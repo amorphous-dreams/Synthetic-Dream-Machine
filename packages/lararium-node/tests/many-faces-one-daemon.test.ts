@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
 
 vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
@@ -98,4 +98,69 @@ test("RED: a joined face whose light refused answers that refusal by name, and t
     expect(answer.reason).toContain("Archive");
     expect(rig.settledWord()).toMatchObject([{ atomKey: rig.b.daemonAuth.atom.key, ok: false }]);
   } finally { await rig.done(); }
+});
+
+test("RED: a sibling grants, hands over, cards again, revokes, and the house stops; the worn hive reads none before that sibling lights, and the next start crosses nothing", async () => {
+  const a = await standFoundedIsland(teardown);
+  const b = await standFoundedIsland(teardown, { seedOffset: 10 });
+  const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
+  const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge,
+    signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [DAEMON_BAG_ID, B_BAG] }] };
+  const { shore } = await veilShore(teardown, a, b);
+  const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+  const providers: KeyhiveProvider[] = [];
+  let gate: Promise<void> = Promise.resolve();
+  const opens: Array<() => void> = [];
+  const hold = (): void => { gate = new Promise<void>((resolve) => { opens.push(resolve); }); };
+  const init = KeyhiveProvider.prototype.init;
+  const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(async function (this: KeyhiveProvider, ...args) {
+    // The sibling's own hive waits at its boot while the gate stands; a hive held there never joins the house.
+    if (hex((args[0] as { seed: Uint8Array }).seed) === atom.seed) await gate;
+    providers.push(this);
+    return init.apply(this, args);
+  });
+  const lines: string[] = [];
+  const logs = vi.spyOn(console, "log").mockImplementation((...words: unknown[]) => { lines.push(words.join(" ")); });
+  const crossed = (): string[] => lines.filter((line) => line.includes("rested cap event(s) crossed"));
+  const live = async () => (await Promise.all(providers.map(async (p) => { try { await p.whoami(); return p; } catch { return null; } }))).filter((p): p is KeyhiveProvider => p !== null);
+  const stand = () => operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", sealedStore: shore });
+  // The house stops: every hive that stood leaves, and a sibling still held at its gate stays there.
+  const stop = async (): Promise<void> => { await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); providers.length = 0; };
+  try {
+    const first = stand();
+    await first.verifierFactory!(a.ctx);
+    await first.facesSettled();
+    const stood = await live();
+    const joined = stood.find((p) => p.docIdOfBag(B_BAG))!, worn = stood.find((p) => p !== joined && p.docIdOfBag(DAEMON_BAG_ID))!;
+    const wornHex = await worn.vesselIdentifierHex(), docId = joined.docIdOfBag(B_BAG)!;
+    // The sibling grants the worn face a seat and hands it over.
+    const { id } = await joined.receiveContactCard(await worn.contactCard());
+    await joined.delegate({ audience: id, bagUrl: B_BAG, access: "read" });
+    await worn.ingestPeerEvents(await joined.eventsForPeer(id));
+    expect(await worn.accessInDoc(wornHex, docId)).toBe("read");
+    // It cards again (new prekey operations), then revokes; nothing hands over, and the house stops.
+    await joined.contactCard(); await joined.contactCard();
+    expect(await joined.revokeAudience(B_BAG, id)).toBe("revoked");
+    await joined.settleEvents(); await worn.settleEvents();
+    await stop();
+
+    hold();
+    lines.length = 0;
+    const verifier = await within(stand().verifierFactory!(a.ctx), 120_000);
+    expect(verifier, "the daemon's ea waited on a joined face's light").not.toBe("still-waiting");
+    const again = (await live()).find((p) => p.docIdOfBag(DAEMON_BAG_ID) && !p.docIdOfBag(B_BAG))!;
+    expect(await again.vesselIdentifierHex()).toBe(wornHex);
+    // The sibling's hive still waits at its boot: its rested revocation already stands in the worn hive.
+    expect(await again.accessInDoc(wornHex, docId), "a revoked seat read as held while its granter still lit").toBeNull();
+    expect(crossed()).toHaveLength(1);
+    expect(crossed()[0]).not.toMatch(/: 0 of /);
+    await stop();
+
+    // The store names what crossed: a start with nothing new at rest opens no body.
+    hold();
+    lines.length = 0;
+    await within(stand().verifierFactory!(a.ctx), 120_000);
+    expect(crossed()).toHaveLength(1);
+    expect(crossed()[0]).toMatch(/: 0 of [1-9]/);
+  } finally { logs.mockRestore(); spy.mockRestore(); for (const open of opens) open(); await new Promise((r) => setTimeout(r, 50)); await stop(); }
 });

@@ -355,7 +355,7 @@ const lightAFace = (verb: string): VerbReactor => async () => {
   );
 };
 
-export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions {
+export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly facesSettled: () => Promise<void> } {
   const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
@@ -448,6 +448,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return {
       ...daemonExtra,
       verifierFactory: async () => { throw new WorkingLayerAttachRefusal(wikiSlotUri("daemon", "working"), "daemonAuth absent"); },
+      facesSettled: async () => {},
     };
   }
 
@@ -482,6 +483,29 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lighting = new Map<string, Promise<void>>();
   /** Why a composed face's light refused, by face key, until its next light. */
   const lightRefused = new Map<string, string>();
+  /**
+   * THE LIGHTING SIBLINGS THE WORN HIVE NEVER MET: it holds no agent for them, so a seat such a sibling granted reads only once
+   * its light hands over its card and its events. The worn face's "no" waits on these lights alone.
+   */
+  const unmet = new Set<string>();
+  /** The lighting siblings whose rested events never crossed (the store refused the read): every worn answer waits on their lights. */
+  const unheard = new Set<string>();
+  const lightsOf = (keys: ReadonlySet<string>): Promise<void>[] => [...keys].flatMap((key) => { const lit = lighting.get(key); return lit ? [lit] : []; });
+  /** Every composed face's light has ended, lit or refused. */
+  const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
+  /** The light a composed face still runs, named by its handle index; undefined once it ended or where the composition names none. */
+  const wakingByHandle = (handleIndex: number): Promise<void> | undefined => {
+    const face = (daemonAuth.joinedFaces ?? []).find((f) => f.handleIndex === handleIndex);
+    return face ? lighting.get(bareKey(face.atom.key)) : undefined;
+  };
+  /** The same light, named by a hat's key-id (`hatOfWikiId`). */
+  const wakingByKeyId = (keyId: string): Promise<void> | undefined => {
+    const face = (daemonAuth.joinedFaces ?? []).find((f) => hearthName(bareKey(f.atom.key)) === keyId);
+    return face ? lighting.get(bareKey(face.atom.key)) : undefined;
+  };
+  /** A FENCE THAT CANNOT WAIT SAYS SO BY ONE NAME: the face lights on its own queue and stands neither lit nor shut yet. */
+  const stillWaking = (who: string, verb?: string): VerbRefusal =>
+    new VerbRefusal("face-still-waking", `face-still-waking: ${verb === undefined ? "" : `${verb}: `}${who} still lights on this island; ask again once it stands, and nothing ran.`);
   /** Wait while `presenter`'s face still lights. */
   const litOrRefused = async (presenter: string | undefined): Promise<void> => { if (presenter !== undefined) await lighting.get(bareKey(presenter)); };
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
@@ -1047,6 +1071,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };
     }
+    if (lit === null && wakingByHandle(handleIndex)) throw stillWaking(faceWho(handleIndex));
     if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: ${faceWho(handleIndex)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     return { lit, wornFace };
   };
@@ -1892,6 +1917,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         mountedKey: () => daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey,
         mountedOrdinal: () => (typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null),
         lit: (key) => { const face = litSiblings.get(key); return face && typeof face.handleIndex === "number" ? { handleIndex: face.handleIndex } : null; },
+        waking: (face) => (typeof face === "number" ? wakingByHandle(face) : lighting.get(face)),
         target: async (face, bag) => {
           const resolved = await litFaceTargetOf(ctx)(face, bag);
           return resolved ? { store: resolved.store, owner: resolved.owner } : null;
@@ -1912,6 +1938,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         view: (face) => crossFaceViewsOf(ctx).of(face),
         wikiView: visitedWikiOf(ctx),
         readAs: (face) => async (access, bagUrl) => {
+          await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (access !== "read") return { ok: false, reason: `cross-face-read: a visit to ${faceWho(face)} reads alone, and takes no ${access}` };
           if (key === null || !intentVerifier) return { ok: false, reason: `face-not-open: ${faceWho(face)} stands shut on this island` };
@@ -1971,6 +1998,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk, hat?: string): Promise<WikiGrant> => {
         const slug = ground.wiki;
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
+        await lighting.get(asks);
         const sibling = litSiblings.get(asks);
         if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
         // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, by its own keys alone.
@@ -2081,6 +2109,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // A hat mints no layer here: its own wear made them (`hatLayersOf`).
         run: async (face, verb, args, vctx) => {
           if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of ${faceWho(face)}; nothing ran.`);
+          await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
           return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
@@ -3019,10 +3048,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (typeof target === "number" || (typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target))) {
             const face = typeof target === "number" ? target : Number(target.replace(/^h/, ""));
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
+            if (lighting.has(key)) throw stillWaking("the face that asks", verb);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
               if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
+              if (!lit && wakingByHandle(face)) throw stillWaking(faceWho(face), verb);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }
           }
@@ -3247,6 +3278,24 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
       // its own stands behind a manifest light.
+      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE BEFORE EA: the sibling's cap events rest in custody under its own
+      // face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those cross. A
+      // revocation the sibling landed therefore stands in the worn hive before it answers its first ask.
+      unmet.clear(); unheard.clear();
+      for (const face of daemonAuth.joinedFaces ?? []) {
+        const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
+        try {
+          await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
+            const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
+            if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
+            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
+          })());
+        } catch (error) {
+          unheard.add(key);
+          console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
+        }
+        if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
+      }
       let prior: Promise<void> = Promise.resolve();
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
@@ -3261,7 +3310,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             return;
           }
           ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
-        }).catch(() => {}).finally(() => { if (lighting.get(key) === lit) lighting.delete(key); });
+        }).catch(() => {}).finally(() => { if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); } });
         lighting.set(key, lit);
         prior = lit;
         // A SIBLING LIT WITH THE COMPOSITION takes its lit pass behind its light, on its own queue.
@@ -3308,12 +3357,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && !mounted(args.presenter) && !providers.has(bareKey(args.presenter))) {
             return { ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" };
           }
+          const worn = mounted(args.presenter);
+          // A sibling whose rested events stayed unread holds every worn answer until its light hands them over.
+          if (worn) await Promise.all(lightsOf(unheard));
           const answer = await mountedKahuVerifier.verify(args);
-          // THE WORN FACE'S "NO" WAITS ON THE HANDOVERS: a lighting sibling hands the worn hive the cap events it delegated to
-          // it, so a seat the worn face reads as absent may stand once those lights end. The ask runs once more then. A "yes"
-          // stands as the worn hive holds it: a revocation converges when its events arrive (the hive's own law).
-          if (answer.ok || !mounted(args.presenter) || lighting.size === 0) return answer;
-          await Promise.all([...lighting.values()]);
+          // THE WORN FACE'S "NO" WAITS ON A SIBLING IT NEVER MET: that sibling's grant reads only after its light hands over its
+          // card, so the ask runs once more then. A "yes" stands: every rested revocation crossed before ea.
+          const owing = worn && !answer.ok ? lightsOf(unmet) : [];
+          if (owing.length === 0) return answer;
+          await Promise.all(owing);
           return mountedKahuVerifier.verify(args);
         },
       };
@@ -3330,6 +3382,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
       const hat = hatOfWikiId(wikiSlug);
       if (hat !== null) {
+        await wakingByKeyId(hat);
         const lit = litByKeyId(hat), face = lit && asLit(lit);
         if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
         return hatLayersOf({
@@ -3392,6 +3445,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const answerBinding = options.resolveBinding!;
   return {
     ...options,
+    facesSettled,
     onComposed: (composed) => {
       if (!faceComposed) return;
       // The kernel never awaits this start: the writable marker and ea read the same memories, and meet any refusal there.
