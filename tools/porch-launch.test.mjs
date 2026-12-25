@@ -63,7 +63,7 @@ test('RED a body outlives the keeper that asked for it: its own witness hears it
   const keeper=`import { witnessBody } from ${JSON.stringify(new URL('./porch-launch.mjs',import.meta.url).href)}; const r=await witnessBody(${JSON.stringify(ask)},${JSON.stringify({title:'lar:///ha.ka.ba/shrine/spirit/serpent/one',house:root,authFile:auth})}); console.log(r.pid);`;
   assert.ok(words.includes(`house=${root}`));
   const out=join(root,'out'); const { openSync, closeSync, watch } = await import('node:fs'); const fd=openSync(out,'a');
-  const code=await new Promise(done=>spawn(process.execPath,['--input-type=module','-e',keeper],{stdio:['ignore',fd,fd],env:{...process.env,PATH:`${bin}:${process.env.PATH}`,LARES_BIN:join(bin,'lares.mjs')}}).once('exit',done)); closeSync(fd);
+  const code=await new Promise(done=>spawn(process.execPath,['--input-type=module','-e',keeper],{stdio:['ignore',fd,fd],env:{...process.env,LAR_ROOT:root,PATH:`${bin}:${process.env.PATH}`,LARES_BIN:join(bin,'lares.mjs')}}).once('exit',done)); closeSync(fd);
   assert.equal(code,0,await readFile(out,'utf8'));
   const landed=async()=>(await readFile(puts,'utf8').catch(()=>'')).trim().split('\n').filter(Boolean).map(l=>JSON.parse(l.slice(7)));
   const until=want=>new Promise(done=>{ const look=async()=>{ const got=await landed(); if(want(got)){ w.close(); done(got); } }; const w=watch(root,look); void look(); });
@@ -76,7 +76,7 @@ test('RED a body outlives the keeper that asked for it: its own witness hears it
 test('RED a room whose body and witness went with the machine lands its end and burns; a living, foreign or unnamed room stays',async t=>{
   const {root}=await fixture(t); const { mkdir } = await import('node:fs/promises'); const { closeLostRoom, lostRooms } = await import('./porch-launch.mjs');
   const parent=join(root,'realms','herm','lanai'), title='lar:///ha.ka.ba/shrine/spirit/serpent/one';
-  const room=async(name,owners)=>{ await mkdir(join(parent,name,'log'),{recursive:true}); await writeFile(join(parent,name,'log','stderr.log'),'the lights went out\n'); if (owners) await writeFile(join(parent,name,'room.json'),JSON.stringify({title,island:'herm',owners:owners.map(o=>JSON.stringify(o))})); };
+  const room=async(name,owners)=>{ await mkdir(join(parent,name,'log'),{recursive:true}); await writeFile(join(parent,name,'log','stderr.log'),'the lights went out\n'); if (owners) await writeFile(join(parent,name,'room.json'),JSON.stringify({title,island:'herm',cap:'claude-cli',owners:owners.map(o=>JSON.stringify(o))})); };
   const at=(pid,host='here')=>({pid,start:'7',host});
   await room('gone',[at(1),at(2)]); await room('witnessed',[at(1),at(3)]); await room('working',[at(3),at(2)]); await room('elsewhere',[at(1,'there'),at(2,'there')]); await room('unnamed',null);
   const lost=await lostRooms(root,{host:'here',probe:pid=>pid===3});
@@ -86,4 +86,26 @@ test('RED a room whose body and witness went with the machine lands its end and 
   await closeLostRoom(lost[0],hands); assert.equal(await gone(lost[0].body),true);
   assert.deepEqual([fields[0].breath,fields[0].refused,fields[0].exit,fields[0].log],['refused','forge-body-died','code=none signal=lost','']); assert.match(fields[0].why,/the lights went out/);
   assert.equal((await lostRooms(root,{host:'here',probe:pid=>pid===3})).length,0);
+});
+
+test('RED a room hands its conversation to the memory intake before it burns; a copy that fails keeps the room, and the next keeper burns it with no second end',async t=>{
+  const {root,auth}=await fixture(t); const { mkdir, readdir } = await import('node:fs/promises'); const { closeLostRoom, lostRooms } = await import('./porch-launch.mjs');
+  const title='lar:///ha.ka.ba/shrine/spirit/serpent/one', ask={place:'herm-lanai',doorsOnly:true,island:'herm',cap:'claude-cli',prompt}, fields=[];
+  const said='{"type":"user","message":"why the second recipe left"}\n', aside='{"type":"assistant"}\n';
+  const work=async(extra={})=>{ const r=await launchPorch(ask,{house:root,authFile:auth,title,spawn:fakeSpawn,card:bare,put:async f=>{fields.push(f);},standing:async()=>({returned:'x'}),...extra});
+    await mkdir(join(r.home,'projects','-room','s1','subagents'),{recursive:true}); await writeFile(join(r.home,'projects','-room','s1.jsonl'),said); await writeFile(join(r.home,'projects','-room','s1','subagents','a.jsonl'),aside); await mkdir(join(r.home,'projects','-room','s1','tool-results')); await writeFile(join(r.home,'projects','-room','s1','tool-results','t.txt'),'a long answer');
+    r.child.emit('exit',0,null); await r.finished; return r; };
+  const first=await work(); assert.equal(await gone(first.body),true);
+  const intake=join(root,'sensoriums','intake','claude'), [room]=await readdir(intake), kept=join(intake,room);
+  assert.equal(await readFile(join(kept,'projects','-room','s1.jsonl'),'utf8'),said); assert.equal(await readFile(join(kept,'projects','-room','s1','subagents','a.jsonl'),'utf8'),aside);
+  const source=JSON.parse(await readFile(join(kept,'source.json'),'utf8'));
+  assert.deepEqual([source.stream,source.pet,source.harness,source.sessions,source.room,source.cwd,Object.keys(source.files).length],[title,'serpent','claude',['s1'],room,first.body,3]);
+  assert.equal(await readFile(join(kept,'projects','-room','s1','tool-results','t.txt'),'utf8'),'a long answer','what a transcript points at crosses with it');
+  assert.deepEqual((await readdir(kept)).sort(),['projects','source.json'],'neither the sign-in link nor a half copy crosses'); assert.equal((await stat(kept)).mode & 0o777,0o700);
+  await work(); assert.deepEqual((await readdir(intake)).sort(),[room,`${room}-2`],'a second life never writes over the first');
+  // A copy that fails: the end landed once, the room stands, and the next keeper hands it over and burns it.
+  const third=await work({keep:async()=>{ throw new Error('the disk is full'); }}); assert.equal(await gone(third.body),false);
+  const ends=fields.length, [lost]=await lostRooms(root,{probe:()=>false}); assert.deepEqual([lost.body,lost.ended],[third.body,true]);
+  await closeLostRoom(lost,{put:async f=>{fields.push(f);},standing:async()=>({}),steps:async()=>null});
+  assert.equal(await gone(third.body),true); assert.equal(fields.length,ends,'no second end'); assert.ok((await readdir(intake)).includes(`${room}-3`));
 });
