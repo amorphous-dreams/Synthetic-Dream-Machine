@@ -5,3 +5,5 @@ export { glassPortOpen } from "./glass-port-adaptor.js";
 export type { GlassTransport } from "./glass-port-adaptor.js";
 export { makeBootHandoff } from "./glass-handoff.js";
 export type { GlassBootInputs, GlassBootNames } from "./glass-handoff.js";
+export { standWikisBeside, placeOfAddress } from "./wikis-beside.js";
+export type { BesidePort, BesideRank, WikiBeside, WikisBeside, WikisBesideOptions } from "./wikis-beside.js";

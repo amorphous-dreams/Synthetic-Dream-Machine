@@ -114,7 +114,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds", "modules/title-indexer", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
-  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call",
+  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));

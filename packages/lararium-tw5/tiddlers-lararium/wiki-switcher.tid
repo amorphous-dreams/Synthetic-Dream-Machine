@@ -1,0 +1,34 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher
+tags: $:/tags/SideBar
+caption: Wikis
+type: text/vnd.tiddlywiki
+
+<!-- The wikis this page can stand beside the face (lar:///pinned.wikis-stand.beside). It lists WIKIS and nothing else: the ones
+     the page holds open (`$:/temp/lares/wikis/<word>`) and the ones the vessel offers (`$:/temp/lares/wikis-offered`), each by
+     its word. No face, device or person reads here. Open shows a wiki's river in the story; pin keeps it beside the face, so its
+     settings fall through to the face above every wiki that only a link opened; let go closes it and takes its settings away. -->
+\whitespace trim
+\procedure wiki-entry()
+<div class="lar-wiki-entry" data-lar-wiki=<<word>>>
+<$link to={{{ [<word>addprefix[lar://]addsuffix[/]] }}} class="lar-wiki-open"><$text text=<<word>>/></$link>
+&#32;
+<$let state={{{ [<word>addprefix[$:/temp/lares/wikis/]] }}}>
+<$list filter="[<state>is[tiddler]]" emptyMessage="""<$button class="tc-btn-invisible lar-wiki-pin" message="tm-lar-wiki-pin" param=<<word>> tooltip="keep this wiki beside the face">pin</$button>""">
+<span class="lar-wiki-status"><$text text={{{ [<state>get[rank]] }}}/>,&#32;<$text text={{{ [<state>get[status]] }}}/></span>
+&#32;
+<$list filter="[<state>get[rank]match[loaded]]" variable="-"><$button class="tc-btn-invisible lar-wiki-pin" message="tm-lar-wiki-pin" param=<<word>> tooltip="keep this wiki beside the face">pin</$button>&#32;</$list>
+<$list filter="[<state>get[rank]!match[beneath]]" variable="-"><$button class="tc-btn-invisible lar-wiki-unpin" message="tm-lar-wiki-unpin" param=<<word>> tooltip="close this wiki and take its settings away">let go</$button></$list>
+<$list filter="[<state>get[text]!is[blank]]" variable="why"><div class="lar-wiki-why"><$text text=<<why>>/></div></$list>
+<$list filter="[<state>get[wants-reload]!is[blank]]" variable="-"><div class="lar-wiki-why">holds ~JavaScript plugins that run only after a reload</div></$list>
+</$list>
+</$let>
+</div>
+\end
+<div class="lar-wiki-switcher">
+<$list filter="[list[$:/temp/lares/wikis]] [list[$:/temp/lares/wikis-offered]] +[sort[]]" variable="word" emptyMessage="No wiki stands beside this one yet."><<wiki-entry>></$list>
+<p>
+<$edit-text tiddler="$:/temp/lares/wiki-word" tag="input" default="" placeholder="a wiki's word" class="lar-wiki-word"/>
+&#32;
+<$button class="lar-wiki-open-word" message="tm-lar-wiki-pin" param={{$:/temp/lares/wiki-word}}>pin</$button>
+</p>
+</div>
