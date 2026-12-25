@@ -871,7 +871,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
   let wikiIslands: { has(peerId: string): boolean } = new Set<string>();
   let wikiReach: ReturnType<typeof wikiIslandReach> = () => undefined;
-  // AN ISLAND HEARS ONLY OF WHAT IT OPENED, as on the node (`islandHearsWhatItOpened`): nothing pushes a held document into a worker that never opened it.
+  // AN ISLAND HEARS OF WHAT IT OPENED, as on the node, and of what the vessel's store lacks (`islandHearsWhatItOpened`): nothing pushes a held document into a worker that never opened it.
   let asksFirst: AsksFirstFn = () => false;
   let   fedGate: FederationGate | null = null;
   /** The public boards and the admitted hearth canon alone (`hearthCrossingOf().clearShelf`): what the clear-name roster reads. */

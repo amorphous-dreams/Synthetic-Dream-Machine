@@ -2110,7 +2110,7 @@ async function prepareNodeBootOn(
   stood.push({ what: "the stop's receipt fence", phase: "producers", down: () => { stopping = true; } });
   houseIslands = islandPeersOf(repo);
   // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), beneath its compaction: each island loads and saves its own
-  // documents there, the vessel tells an island only of a document that island opened, and a document the vessel opened
+  // documents there, the vessel tells an island of a document that island opened or one the store lacks, and a document the vessel opened
   // only to carry between peers leaves once nobody needs the carry (`relay-release`).
   const restDoor = seatRestDoor(repo as never, wire.storage as never);
   asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger, repo as never);
