@@ -130,6 +130,6 @@ describe("judge: one ask against the live holds", () => {
     expect(judge({ key: "k", ancestry: [], cFree: 36 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [], config)).toEqual({ status: "admitted" });
     const v = judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], config);
     expect(v.status).toBe("waiting");
-    expect(v.reason).toMatch(/past the 35\.00G floor/);
+    expect(v).toMatchObject({ reason: expect.stringMatching(/past the 35\.00G floor/) });
   });
 });

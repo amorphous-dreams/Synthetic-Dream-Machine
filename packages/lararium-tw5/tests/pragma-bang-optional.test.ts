@@ -23,7 +23,7 @@ import { collectEvents, buildMemeAst } from "../src/meme-ast/index.js";
 import { GENERATED_SIGILS, GENERATED_FAMILIES } from "../src/meme-ast/grammar-table.generated.js";
 import type { GrammarRules } from "../src/meme-ast/types.js";
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, parseTree, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js";
 
 const GRAMMAR: GrammarRules = { sigils: GENERATED_SIGILS, families: GENERATED_FAMILIES };
 const URI = "lar:///test.pragma.bang";
@@ -81,10 +81,10 @@ describe("pragma-kind sigils accept an optional `!` — both spellings PAIR (sca
 function compoundTransclude(engine: TW5Engine, head: string, wikitext: string): Record<string, unknown> | undefined {
   const title = "lar:///test/pragma-bang-probe";
   engine.setTiddler({ title, type: "text/vnd.tiddlywiki", text: wikitext });
-  const tree = engine.wiki.parseTiddler(title)!.tree as unknown as Array<{
+  const tree = parseTree<{
     type: string;
     attributes?: Record<string, { value?: string; type?: string }>;
-  }>;
+  }>(engine, title);
   const node = tree.find((n) => n.type === "transclude" && n.attributes?.["$variable"]?.value === `~${head}`);
   if (!node) return undefined;
   const out: Record<string, unknown> = {};

@@ -105,7 +105,7 @@ interface Page {
 describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six legs, live over Chromium ★", () => {
   let fork: Fork | undefined;
   let root = "";
-  let browser: { close(): Promise<void>; newPage(): Promise<Page> } | undefined;
+  let browser: { close(): Promise<void>; newPage(): Promise<unknown> } | undefined;
   let page: Page | undefined;
   /** Every non-GET the page issued, as `METHOD /path -> status`. */
   let wire: string[] = [];
@@ -124,7 +124,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     try {
       const { chromium } = await import("playwright");
       browser = await chromium.launch();
-      page = await browser!.newPage();
+      page = (await browser!.newPage()) as Page;
       page.on("response", ((r: { status(): number; request(): { method(): string; url(): string } }) => {
         const req = r.request();
         if (req.method() !== "GET") wire.push(`${req.method()} ${new URL(req.url()).pathname} -> ${r.status()}`);

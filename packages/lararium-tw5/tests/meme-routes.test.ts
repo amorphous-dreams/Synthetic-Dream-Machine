@@ -37,7 +37,7 @@ interface Reply { status: number; headers: Record<string, string>; body: string 
 function fire(
   route: { handler: (req: never, res: never, state: never) => void },
   w: ReturnType<typeof wiki>,
-  opts: { uri?: string; data?: string; ifMatch?: string; ifNoneMatch?: string },
+  opts: { uri?: string; data?: string; ifMatch?: string | undefined; ifNoneMatch?: string },
 ): Promise<Reply> {
   return new Promise((resolve) => {
     const reply: Reply = { status: 0, headers: {}, body: "" };

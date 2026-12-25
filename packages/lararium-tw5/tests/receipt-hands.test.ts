@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
       r.wiki.addTiddler(new r.Tiddler({ title, text: "still owed" }));
       await afterDispatch();
       const stopping = r.adaptor.stop();
-      await asked;
+      await request;
       receipt.close();
       await stopping;
       const alert = r.wiki.getTiddler(`$:/temp/lares/alert/unsaved/${title}`);

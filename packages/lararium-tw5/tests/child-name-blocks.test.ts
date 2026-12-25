@@ -41,7 +41,7 @@ const KID  = `${ROOT}#/kid`;
 const reader = (map: Record<string, TiddlerFields>) => (t: string): TiddlerFields | undefined => map[t];
 const project = (map: Record<string, TiddlerFields>) => expandMemeRefs(reader(map), ROOT)!;
 const parse = (text: string) =>
-  memeticWikitextDeserializer.call({ wiki: {} } as never, text, { title: ROOT }, CARRIER_TYPE) as TiddlerFields[];
+  memeticWikitextDeserializer(text, { title: ROOT }) as TiddlerFields[];
 
 /**
  * The child's meta block, located by REGION rather than by adjacency.

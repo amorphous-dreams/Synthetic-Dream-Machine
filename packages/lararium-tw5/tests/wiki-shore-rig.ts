@@ -13,7 +13,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
@@ -21,7 +21,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bootTestWiki } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
-export const canonBag = wikiSlotUri("shore-road", "canon");
+export const canonBag = wikiBagUri("shore-road");
 export const workingBag = wikiSlotUri("shore-road", "working");
 export const draftBag = wikiSlotUri("shore-road", "draft");
 export const personalBag = wikiSlotUri("shore-road", "personal");

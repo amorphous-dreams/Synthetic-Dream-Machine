@@ -72,7 +72,7 @@ describe.skipIf(wikiSkip)(`$tw.lares.meme — the in-VM face${skipNote}`, () => 
     const out = face.project(URI, "mem");
     expect(out).toMatchObject({ uri: URI, to: "mem", contentType: CARRIER_TYPE });
     expect(out.text).toBe((await face.read(URI))!.text);
-    const records = memeticWikitextDeserializer.call({ wiki: engine.wiki } as never, out.text, { title: URI }, CARRIER_TYPE) as Array<{ title: string }>;
+    const records = memeticWikitextDeserializer(out.text, { title: URI }) as Array<{ title: string }>;
     // Content records travel with carrier and worksite carriage records, whose final path segment begins `$`.
     expect(records.map((r) => r.title).filter((t) => !t.includes("/$")).sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
   });

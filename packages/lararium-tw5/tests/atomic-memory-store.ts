@@ -10,10 +10,10 @@ import { assertStorableTitle } from "@lararium/mesh/lar-uris";
  * stays non-atomic, and the port refuses it by name.
  */
 export class AtomicMemoryStore extends MemoryTiddlerStore {
-  readonly notifiesSynchronously = true;
+  override readonly notifiesSynchronously = true;
   constructor(private readonly atomicBag?: string) { super(atomicBag); }
 
-  async writeFamily(puts: readonly LarTiddlerRecord[], tombstones: readonly string[], origin: ChangeOrigin, _options?: LarWriteOptions): Promise<void> {
+  override async writeFamily(puts: readonly LarTiddlerRecord[], tombstones: readonly string[], origin: ChangeOrigin, _options?: LarWriteOptions): Promise<void> {
     for (const record of puts) assertStorableTitle(record.tiddler.title);
     for (const title of tombstones) assertStorableTitle(title);
     const bag = this.atomicBag !== undefined ? { bag: this.atomicBag } : {};

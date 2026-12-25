@@ -691,24 +691,10 @@ describe("IslandAdaptor — the apply flag does not classify a hand", () => {
 // ---------------------------------------------------------------------------
 
 describe("IslandAdaptor — the family write", () => {
-  const WORKING = wikiSlotUri("test-wiki", "working");
-  const DEFAULT = "lar:///ha.ka.ba/bags/writable-canon";
   let tw5: FakeTW5Engine;
 
   beforeEach(() => { vi.useFakeTimers(); tw5 = new FakeTW5Engine(); });
   afterEach(() => { vi.useRealTimers(); });
-
-
-  /** A composite with a writable canon layer (`fallback`) beneath the working layer, the default
-   *  writable — a tombstone misrouted beneath the working layer reads plainly. */
-  function twoBagComposite(): { composite: CompositeStore; working: MemoryTiddlerStore; fallback: MemoryTiddlerStore } {
-    const working  = new MemoryTiddlerStore();
-    const fallback = new MemoryTiddlerStore();
-    const composite = new CompositeStore();
-    composite.addLayer({ bagId: DEFAULT, store: fallback, writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: WORKING, store: working,  writable: true, defaultWritable: true });
-    return { composite, working, fallback };
-  }
 
   test("★ a draft keeps its ahu bodies whole — a draft never splits ★", async () => {
     const DRAFT = `Draft of '${LAR_URI}' by Alice`;

@@ -30,15 +30,10 @@ class RecordingStore extends MemoryTiddlerStore {
 }
 
 
-const URI  = "lar:///t/bridge/anchor";
-const meme = (slots: readonly string[]): string =>
-  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/bridge/anchor"\n\`\`\`\n\n` +
-  slots.map((s) => `<<~ ahu slot=\`#${s}\`>>\n\n! ${s}\n\n<<~/ahu>>\n`).join("\n") +
-  `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
 test("repeated dispatches over one pending generation attach one fault reaction", async () => {
   type ChangeListener = (changes: Record<string, unknown>) => void;
-  let onChange: ChangeListener | null = null;
+  let onChange = null as ChangeListener | null;
   const wiki = {
     addEventListener(_type: "change", fn: ChangeListener) { onChange = fn; },
     removeEventListener(_type: "change", fn: ChangeListener) { if (onChange === fn) onChange = null; },
@@ -243,8 +238,9 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     let acknowledgements = 0;
     adaptor.caps.receipt = {
       ack: async () => { if (++acknowledgements === 1) { asked(); await held; } },
-      begin: () => ({ done: () => {} }), held: () => null, idle: async () => {},
+      begin: () => ({ done: async () => true }), held: () => null, idle: async () => {},
       answer: () => false, stalledAsks: () => 0, close: () => {},
+      unrested: () => [], asked: async () => {}, holds: () => true,
     };
     await type(0);
     await firstAck;
