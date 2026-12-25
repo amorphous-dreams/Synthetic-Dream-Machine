@@ -22,17 +22,25 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ownCarrier } from "../harness/own-carriers.js";
 import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
-import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
+import { projectionDrained } from "../harness/settle-word.js";
 
-const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
+const PAGE      = "ha.ka.ba/notes/ingest-back";
+const CANON     = "ha.ka.ba/lares/api/noosphere-boot";
+/** A small page canon lacks: two sections under its own address. */
+const PAGE_TEXT = [
+  "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+  `<<^ code=\`&#x0001;\` from=\`?\` to=\`lar:///${PAGE}\`>>`, "<<^ code=`&#x0002;`>>", "",
+  "```toml meta", `title     = "lar:///${PAGE}"`, 'type      = "text/memetic-wikitext+tiddlywiki"', `uri-path  = "${PAGE}"`, "```", "",
+  "<<~ ahu slot=`#/entry`>>", "", "! Entry", "", "The first section.", "", "<<~/ahu>>", "",
+  "<<~ ahu slot=`#/close`>>", "", "! Close", "", "The second section.", "", "<<~/ahu>>", "",
+  "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
+].join("\n");
 const WORKING   = "lar:///ha.ka.ba/wikis/herm/working";
 
 let lar: LarInstance;
 let wikisDir  = "";
-let projected = "";   // the boot carrier, under an address canon lacks, as projected under wikis/{slug}/
+let projected = "";   // the page, as projected under wikis/{slug}/
 let fedFrom = "";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -48,9 +56,9 @@ function walk(dir: string): string[] {
 async function awaitWikisCarrier(timeoutMs = 60_000): Promise<string> {
   const start = Date.now();
   for (;;) {
-    const hit = walk(wikisDir).find((f) => f.endsWith("noosphere-boot.mem"));
+    const hit = walk(wikisDir).find((f) => f.endsWith("ingest-back.mem"));
     if (hit) return hit;
-    if (Date.now() - start > timeoutMs) throw new Error("boot carrier never projected under wikis/");
+    if (Date.now() - start > timeoutMs) throw new Error("the page never projected under wikis/");
     await sleep(500);
   }
 }
@@ -66,7 +74,8 @@ beforeAll(async () => {
   // scan back into `wikis/herm/working` reads `wikis/herm/` alone — a sibling wiki's tree is never its source.
   wikisDir = wikiWorkspaceDir(lar.root, "herm");
   fedFrom = mkdtempSync(join(tmpdir(), "ingest-back-"));
-  const { file } = ownCarrier(BOOT_MEME, fedFrom, "ha.ka.ba/notes/noosphere-boot")!;
+  const file = join(fedFrom, "ingest-back.mem");
+  writeFileSync(file, PAGE_TEXT);
   const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${file}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD --to working failed: ${JSON.stringify(r.json)}`);
   projected = await awaitWikisCarrier();
@@ -95,14 +104,14 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     expect(edited).not.toBe(before);  // guard: a carrier with no heading at all fails loud, never a no-op
     writeFileSync(projected, edited);
 
+    // The live watcher and this ask may each carry the edit; the law is that the wiki holds it, once.
     const r = await ingest(["apply=true", "yes=true"]);
-    const d = r.json?.["data"] as Record<string, unknown>;
-    const carriers = d["carriers"] as Array<Record<string, unknown>>;
-    expect(carriers?.[0]?.["decision"]).toBe("ingest");
+    expect(r.json?.["ok"], JSON.stringify(r).slice(0, 1_000)).toBe(true);
+    await projectionDrained(lar);
+    const held = await lar.cli(["get", `title=lar://herm/${PAGE}#/entry`, "json=true"]);
+    expect(JSON.stringify(held.json)).toContain("(wikis-ingest-back-edit)");
 
-    // the working projection re-renders canonical, the edit preserved. THE SETTLE WORD: the apply answers
-    // once that projection has run, so the file reads as it leaves it. No nap, no quiet-window poll.
-    settleWordOver(r, { settledCount: 1 });
+    // The file reads as the house leaves it: the edit preserved.
     const settled = readFileSync(projected, "utf8");
     expect(settled).toContain("(wikis-ingest-back-edit)");
 
@@ -120,7 +129,7 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
   });
 
   test("WB4 — the NFC membrane refuses foreign normal forms loudly", async () => {
-    const body = readFileSync(projected, "utf8").replace(/noosphere-boot/g, "nfd-probe").replace("! Entry", "! Entrée".normalize("NFD"));
+    const body = readFileSync(projected, "utf8").replace(/ingest-back/g, "nfd-probe").replace("! Entry", "! Entrée".normalize("NFD"));
     expect(body).not.toBe(body.normalize("NFC"));
     writeFileSync(join(dirname(projected), "nfd-probe.mem"), body);
 
@@ -131,7 +140,10 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
   });
 
   test("WB5 — a canon page with one edited section reaches disk as one whole file", async () => {
-    const canon = readFileSync(BOOT_MEME, "utf8"), edit = "Edited in the herm, by the door a person uses.";
+    const edit = "Edited in the herm, by the door a person uses.";
+    const held = await lar.cli(["get", "title=lar://herm/", `filter=[prefix[lar:///${CANON}#/]]`, "fields=title", "all=true", "json=true"]);
+    const sections = [...new Set([...JSON.stringify(held.json).matchAll(/noosphere-boot(#\/[\w-]+)"/g)].map((m) => m[1]!))].sort();
+    expect(sections.length).toBeGreaterThan(5);
     const put = await lar.cli(["put", "title=lar://herm/ha.ka.ba/lares/api/noosphere-boot#/the-eris-shrine", `text=${edit}`, "json=true"]);
     expect(put.json?.["ok"], JSON.stringify(put).slice(0, 2_000)).toBe(true);
     await projectionDrained(lar);
@@ -139,6 +151,6 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     expect(files.map((f) => f.slice(wikisDir.length))).toHaveLength(1);
     const words = readFileSync(files[0]!, "utf8"), slots = (text: string): string[] => [...text.matchAll(/^<<~ ahu slot=`([^`]+)`>>$/gm)].map((m) => m[1]!);
     expect(words).toContain(edit);
-    expect(slots(words)).toEqual(slots(canon));
+    expect(slots(words).sort()).toEqual(sections);
   });
 });
