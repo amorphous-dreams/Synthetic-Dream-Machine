@@ -22,7 +22,7 @@ import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } from "../src
 import { loadRecoveryDeviceShare } from "../src/recovery-share-store.js";
 import { fixtureWard } from "./custody-seat-fixture.js";
 
-import { enrolmentDigestOf } from "@lararium/mesh";
+import { enrolmentDigestOf } from "@lararium/mesh/persona-kel";
 
 const ROOT = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 61 + 13) & 0xff));
 const PLACE = "bafkreic7r3jrao44srh5bp47uryotaqp62bnmovzpqccbfy2kclf447bra";
