@@ -39,8 +39,9 @@ import { mintDelegatedHostingAct, signHostingDelegation, verifyDelegatedHostingA
 import { grantPublicHalf, issueWalkerGrant, verifyWalkerGrant } from "../src/walker-grant.js";
 import { hex } from "../src/crypto.js";
 
+import type { DiskMirrorGrant } from "../src/index.js";
+
 const REALM_A = "0x" + "aa".repeat(32);
-const FACE_1  = "0x" + "11".repeat(32);
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 // ② THE REALM'S FEED MUST CROSS — a realm-plane fact on a Nexus-plane board
@@ -358,9 +359,9 @@ describe("⑦ the daemon wiki, held to the laws every other wiki obeys", () => {
   // The control plane — verb tiddlers, outcomes, flows, binding records — stays off the operator's
   // tracked tree by designating one and not the other, and no new mechanism is owed.
   test("the mirror resolver already separates a wiki's working slot from its canon bag", () => {
-    const grant = [
-      { bagId: "", mirrorRoot: "wikis", wikiSlot: "working" as const },
-      { bagId: "", mirrorRoot: "bags",  selfCanon: true },
+    const grant: DiskMirrorGrant = [
+      { bagId: "", mirrorRoot: "wikis", scope: "working", wikiSlot: "working" as const },
+      { bagId: "", mirrorRoot: "bags",  scope: "canon", selfCanon: true },
     ];
     const workingOnly = resolveDiskMirrors(grant, [mesh.wikiSlotUri("daemon", "working")], "daemon");
     expect(workingOnly.map((g) => g.bagId)).toEqual([mesh.wikiSlotUri("daemon", "working")]);
@@ -464,7 +465,7 @@ describe("⑩ removal's reach, past the gates that stand built", () => {
     const { inception, ...bare } = (await seatedCharter({ seats: 2, threshold: 2, seed: 77 })).chain[0]!;
     expect(mesh.verifySealLineage([bare])).toBe(false);
     expect(mesh.verifySealLineage([{ ...bare, inception: { ...inception!, signatures: inception!.signatures.slice(0, 1) } }])).toBe(false);
-    expect(mesh.verifySealLineage([{ ...bare, inception }])).toBe(true);
+    expect(mesh.verifySealLineage([{ ...bare, inception: inception! }])).toBe(true);
   });
   test("A HOUSEHOLD SEED NEVER BECOMES A JOINT NEXUS — COFOUND_OFFER_IS_NOT_A_CHARTER; nexus-cofound-law.test.ts. The cofound door keeps both seed charter homes byte-identical while the joint charter files under its own AID (node cofound-ceremony.test.ts W1, CLI seal-cofound.test.ts C1).", () => {
     for (const name of ["readCofoundOffer", "cofoundCharterDoc", "verifyCadenceInception"]) expect(Object.keys(mesh)).toContain(name);

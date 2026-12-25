@@ -24,13 +24,13 @@ const S0: MeshCoupling = {
   children: ["a", "b", "c", "d"],
   te: [[0, 0.7, 0.05, 0.05], [0.7, 0, 0.05, 0.05], [0.05, 0.05, 0, 0.7], [0.05, 0.05, 0.7, 0]],
   strongestEdge: { from: "a", to: "b", coupling: 0.7 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 const S1: MeshCoupling = {
   children: ["a", "b", "c", "d"],
   te: [[0, 0.05, 0.7, 0.05], [0.05, 0, 0.05, 0.7], [0.7, 0.05, 0, 0.05], [0.05, 0.7, 0.05, 0]],
   strongestEdge: { from: "a", to: "c", coupling: 0.7 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 
 const b0 = couplingBoundary(S0, { k: 1 });

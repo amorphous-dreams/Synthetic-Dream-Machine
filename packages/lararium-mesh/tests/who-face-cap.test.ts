@@ -31,7 +31,7 @@ const pubOf  = async (seed: Uint8Array): Promise<string> => chainOf(await rawPub
 async function publish(seed: Uint8Array, glamour: string): Promise<HandleCard> {
   const chain = chainOf(await rawPub(seed));
   return signHandleCard({
-    nym: chain[0]!.prefix, chain, glamour, parents: [], standing: null,
+    nym: chain[0]!.prefix, chain, glamour, parents: [], standing: null, fleetProof: null,
   }, signer(seed));
 }
 

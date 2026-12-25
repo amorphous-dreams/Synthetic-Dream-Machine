@@ -29,7 +29,7 @@ describe("joinFaceDocuments", () => {
     const identities = origin.create(emptyIdentitiesDoc()), circles = origin.create(emptyCirclesDoc());
     const urls = { identities: identities.url, circles: circles.url };
     const joinee = new Repo({});
-    const arrival = joinFaceDocumentsOnArrival(joinee, urls, KEY, "device");
+    joinFaceDocumentsOnArrival(joinee, urls, KEY, "device");
     const stopped = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() }, KEY, "device");
     stopped.stop();
     joinee.import(A.save(identities.doc()!), { docId: identities.documentId });

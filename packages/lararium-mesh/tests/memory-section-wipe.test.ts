@@ -38,7 +38,7 @@ function watched<T>(read: () => T): { out: T; cutOut: Uint8Array[]; decrypted: U
   const cutOut: Uint8Array[] = [];
   opened.length = 0;
   const realSlice = Uint8Array.prototype.slice;
-  Uint8Array.prototype.slice = function (...a: [number?, number?]) { const out = realSlice.apply(this, a); cutOut.push(out); return out; } as never;
+  Uint8Array.prototype.slice = function (this: unknown[], ...a: [number?, number?]) { const out = realSlice.apply(this, a); cutOut.push(out); return out; } as never;
   try { return { out: read(), cutOut, decrypted: [...opened] }; } finally { Uint8Array.prototype.slice = realSlice; }
 }
 

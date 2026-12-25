@@ -258,17 +258,17 @@ export function nodeNewSyncChannel(): { mainPort: MessagePort; syncPort: Message
 
 /** Spawn the vessel's DAEMON island: the one worker that reaches every member of its vessel's capability record. */
 export function nodeSpawnDaemonWorker(url: string | URL, caps: CapabilityRecord, workerData?: unknown): VesselWorkerHandle {
-  return nodeWorkerHandle(new Worker(url, workerData !== undefined ? { workerData } : undefined), { island: "daemon", caps });
+  return nodeWorkerHandle(new Worker(url, { name: "daemon", ...(workerData !== undefined ? { workerData } : {}) }), { island: "daemon", caps });
 }
 
 /** Spawn a WIKI island: a worker that reaches its record's `cas` and its `restsAt` alone. */
-export function nodeSpawnWikiWorker(url: string | URL, caps: CapabilityRecord, workerData?: unknown): VesselWorkerHandle {
-  return nodeWorkerHandle(new Worker(url, workerData !== undefined ? { workerData } : undefined), { island: "wiki", caps });
+export function nodeSpawnWikiWorker(url: string | URL, caps: CapabilityRecord, workerData?: unknown, name = "wiki"): VesselWorkerHandle {
+  return nodeWorkerHandle(new Worker(url, { name, ...(workerData !== undefined ? { workerData } : {}) }), { island: "wiki", caps });
 }
 
 /** Spawn a SESSION's island: a worker that reaches no member of the record. */
 export function nodeSpawnSessionWorker(url: string | URL, caps?: CapabilityRecord, workerData?: unknown): VesselWorkerHandle {
-  return nodeWorkerHandle(new Worker(url, workerData !== undefined ? { workerData } : undefined), { island: "session", ...(caps ? { caps } : {}) });
+  return nodeWorkerHandle(new Worker(url, { name: "session", ...(workerData !== undefined ? { workerData } : {}) }), { island: "session", ...(caps ? { caps } : {}) });
 }
 
 // THE DOCUMENT STORE'S DOOR, vessel side (`@lararium/mesh` `sealed-rest.ts`). The vessel's Repo seals and opens through

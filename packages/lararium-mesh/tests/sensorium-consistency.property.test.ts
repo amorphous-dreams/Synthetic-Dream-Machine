@@ -92,7 +92,7 @@ describe("consistencyRadius — 0 iff glue (property)", () => {
     for (let i = 0; i < RUNS; i++) {
       const K = 2 + Math.floor(u() * 5);
       const units = Array.from({ length: K }, (_, j) => `u${j}`);
-      const base = new Map(units.map((unit) => [unit, 0.5] as const));
+      const base = new Map(units.map((unit) => [unit, 0.5] as [string, number]));
       const seedUnit = units[Math.floor(u() * K)]!;
       const delta = 1e-6 + u(); // any non-zero gap
       const perturbed = new Map(base);

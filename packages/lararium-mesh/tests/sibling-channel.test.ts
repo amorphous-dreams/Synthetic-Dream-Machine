@@ -135,7 +135,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
     let armed = false;
     let parked = false;
     const held: Array<() => void> = [];
-    const { relay, x, y } = await pair((relay, xKey, yKey) => {
+    const { x, y } = await pair((relay, xKey, yKey) => {
       const transportFor = relay.transportFor.bind(relay);
       vi.spyOn(relay, "transportFor").mockImplementation((key) => async () => {
         const transport = await transportFor(key)();
@@ -700,7 +700,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
       const chain = await rotatedKeeping([SEEDS.deviceX, SEEDS.deviceY]);
       const keyY = await pubOf(SEEDS.deviceY);
       const open = (await import("../src/persona-group-secret.js")).groupSecretOpenerFromSeed(SEEDS.deviceY);
-      const mine = [];
+      const mine: unknown[] = [];
       for (const e of chain[1]!.enrolments!) if (open.enrolment(e, { prefix: inception.prefix, opKeyDid: chain[1]!.opKeyDid })) mine.push(e);
       expect(mine).toHaveLength(1);
       const stripped = [chain[0]!, { ...chain[1]!, enrolments: chain[1]!.enrolments!.filter((e) => !mine.includes(e)) }];

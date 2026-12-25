@@ -33,7 +33,7 @@ const mkClass = (sinkClass: SinkClass): SinkClassVerdict => ({
   sinkClass,
   signalPlanes: sinkClass === "signal-boundary" ? ["content"] : [],
   bornCrossPlane: sinkClass === "receiver-boundary",
-  observerDependence: sinkClass === "receiver-boundary" ? 1 : 0,
+  cymaticTestable: false,
   invalid: false,
 });
 

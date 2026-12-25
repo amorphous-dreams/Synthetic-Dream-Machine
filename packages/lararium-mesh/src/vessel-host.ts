@@ -55,9 +55,10 @@ export interface VesselIslandHost {
   /**
    * Spawn a fresh island worker (closes over the platform worker URL). `session: true` names a SESSION's
    * island: the host hands that worker NONE of the vessel's own doors (the fetch door, the receipt capability, the
-   * custody write door). A session island reaches the vessel through its scoped view alone.
+   * custody write door). A session island reaches the vessel through its scoped view alone. `name` names the thread after
+   * the wiki it runs, so the platform's own thread list tells one island from another.
    */
-  spawnWorker(opts?: { readonly session?: boolean }): VesselWorkerHandle;
+  spawnWorker(opts?: { readonly session?: boolean; readonly name?: string }): VesselWorkerHandle;
   /** Create a sync channel; the pool keeps mainPort, transfers syncPort. */
   newSyncChannel(): { mainPort: MessagePort; syncPort: MessagePort };
   /** Browser ES-module workers signal "ready" before manifest; node omits. */

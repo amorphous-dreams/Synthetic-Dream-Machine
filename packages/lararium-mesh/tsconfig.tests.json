@@ -9,5 +9,6 @@
     "noEmit": true
   },
   "include": ["tests/**/*"],
-  "exclude": ["node_modules", "dist"]
+  // `planted-raw-read.ts` must fail to compile: stored-value-census.test.ts reads that refusal under the fixture's own config.
+  "exclude": ["node_modules", "dist", "tests/fixtures/stored-read/planted-raw-read.ts"]
 }

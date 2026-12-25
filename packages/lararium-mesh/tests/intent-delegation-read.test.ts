@@ -16,7 +16,7 @@ const fixture = async () => {
   const grant = (signer = root, agentKey = agent.key, bound = { until: { roster: "a".repeat(64) } }) => buildDelegation({ group: "face", signer, epoch: 0, agent: agentKey, prefix: "MOVE", policy, bound, nonce: agentKey });
   const call = (delegation: SignedIntentEntry, signer = agent) => buildAgentIntent({ group: "face", signer, delegation: intentEntryCid(delegation), verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs });
   const id = intentId({ issuer: agent.key, verb: "MOVE", args: { x: 1 }, nonce: "" });
-  const fold = (records: SignedIntentEntry[], opts: { rosterCids?: string[]; heldFrontiers?: ReadonlySet<string>; lineage?: typeof lineage } = {}) => readIntentPlane({ group: "face", records, verbs, face: { ...face, ...opts }, heldFrontiers: opts.heldFrontiers, standing: () => "stands" });
+  const fold = (records: SignedIntentEntry[], opts: { rosterCids?: string[]; heldFrontiers?: ReadonlySet<string>; lineage?: typeof lineage } = {}) => readIntentPlane({ group: "face", records, verbs, face: { ...face, ...opts }, ...(opts.heldFrontiers ? { heldFrontiers: opts.heldFrontiers } : {}), standing: () => "stands" });
   return { device, root, agent, other, lineage, verbs, grant, call, id, fold };
 };
 

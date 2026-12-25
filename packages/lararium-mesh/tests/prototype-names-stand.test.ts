@@ -182,7 +182,7 @@ describe("CONTROL: `__proto__` alone refuses by name, on every path", () => {
       "hW9KgxtHT78AoQIBEJG2bhA4/3CkEdPXXPS2Z3IBz7Rh8PLy5jblA7EAQQEWi/18WNVB8pHwYPxn4LT79QIHAQIDAhMDIwdAA0MCVgIMAQQCEBEMExMVPiECIwo0BEIMVghXGIABAgIAAgF+Bxh+07Wg1wYAfgABfwACBwABHgAAAQIBfwIEA38IAgkGCg4LAAUDAAAEBQAAAQ0AAAR+AAQCAQADfnoMBAF+cBIMAXwIdGlkZGxlcnMJX19wcm90b19fBHJlYWwFdGl0bGUABH0ObGFyOi8vL3BoYW50b20EdGV4dAV0aXRsZQAUHwB9AQd6BQF/AhYBBAQDFAMAfwQEAX8AAgQUAQQABBYDABQWcmVhbGZvcmdlZGxhcjovLy9waGFudG9tHwAB",
       "base64"));
     expect(chunkPrototypeKey(poisoned)).toMatch(/__proto__/);
-    const adapter = shoreStorage({ async load() { return poisoned; }, async loadRange() { return [{ key: ["d", "snapshot", "x"], data: poisoned }]; } });
+    const adapter = shoreStorage({ async load(_key: string[]) { return poisoned; }, async loadRange() { return [{ key: ["d", "snapshot", "x"], data: poisoned }]; } });
     await expect(adapter.load(["d", "snapshot", "x"])).rejects.toMatchObject({ reason: "prototype-key" });
     const msg = encodeSyncMessage({ heads: [], need: [], have: [], changes: [poisoned] } as never);
     const net = new EventEmitter();
