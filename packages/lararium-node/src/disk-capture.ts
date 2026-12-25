@@ -13,8 +13,8 @@
  *      containment wall, `confineMirrorWrite`), and a DROPped bag takes nothing (INGEST's `bag-retired`).
  *   2. PARSES IT THROUGH THE INGEST GRADE: a memetic carrier through the one congruence (`carrierLanding`), a native carrier
  *      through TW5's own deserializer with its sidecar merged over (`nativeCarrierLanding`).
- *      The compare reads each record as the house holds it WHOLE: a floor's skinny header opens its envelope first, and the
- *      floor's VM-only markers never count, so a file equal to what the floor holds reads floor-equal and moves nothing.
+ *      The compare reads each record as the house holds it, so a file equal to what the floor holds reads floor-equal and
+ *      moves nothing.
  *   3. LANDS THE WORDS only where the records stand exactly as the base left them (only the disk moved): ONE wiki act writes
  *      each record the file moved, the shape the wiki shore reads as a SAVE, so each merges at field grain through the CRDT
  *      with any hand that moved since. Each target must save into the moved file's own bag. A landing never deletes: a
@@ -43,7 +43,6 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { structureText } from "@lararium/mesh/field-form";
-import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
 import type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
 
@@ -52,9 +51,6 @@ type Fields = Readonly<Record<string, unknown>>;
 /** The island's wiki, as the capture writes it: TW5's own reads and writes, and its `change` dispatch. */
 export interface CaptureWiki {
   get(title: string): Fields | undefined;
-  /** The record whole, where the wiki holds it as a floor's skinny header (`$floor-cid`, no text): the island's floor hydrator
-   *  opens its envelope. Absent, or where no envelope opens, `get` answers. */
-  whole?(title: string): Promise<Fields | undefined>;
   titles(): string[];
   /** Run `write` (the adds and deletes) and settle once the wiki dispatched the change it caused, so the wiki shore reads the writes as one act. */
   act(write: (put: (fields: Fields) => void, del: (title: string) => void) => number): Promise<void>;
@@ -151,12 +147,9 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   }
   const records = landed.records.filter((r): r is Fields & { title: string } => typeof r["title"] === "string");
   const said = new Set(records.map((r) => r.title));
-  // WHAT THE HOUSE HOLDS, WHOLE: a canon record the island carries as its floor's skinny header opens its envelope before the
-  // compare, and the floor's VM-only markers never count as words. A file whose every record equals what the house holds
-  // reads floor-equal: no field moved, no draft stands, nothing writes (kīnā capture-unlinks-floor-twins).
-  const held = new Map<string, Fields | undefined>();
-  for (const r of records) held.set(r.title, await heldWhole(deps.wiki, r.title));
-  const heldOf = (title: string): Fields | undefined => held.has(title) ? held.get(title) : deps.wiki.get(title);
+  // A file whose every record equals what the house holds reads floor-equal: no field moved, no draft stands, nothing writes
+  // (kīnā capture-unlinks-floor-twins).
+  const heldOf = (title: string): Fields | undefined => deps.wiki.get(title);
   // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
@@ -221,15 +214,6 @@ async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: 
   return drafts;
 }
 
-/** The record `title` as the house holds it, whole and with no floor marker: a skinny header opened where the wiki can open it. */
-async function heldWhole(wiki: CaptureWiki, title: string): Promise<Fields | undefined> {
-  const fields = (await wiki.whole?.(title)) ?? wiki.get(title);
-  return fields === undefined ? undefined : withoutFloorMarkers(fields);
-}
-
-/** The key an island's lazy resolver seats its floor hydrator under on the wiki (`@lararium/tw5` place-meme `FLOOR_HYDRATOR`). */
-const FLOOR_HYDRATOR = "larariumHydrateFloor";
-
 /** The TW5 wiki surface the capture reads and writes. */
 export interface Tw5WikiLike {
   readonly Tiddler: new (...fields: Array<Record<string, unknown>>) => unknown;
@@ -250,13 +234,6 @@ export interface Tw5WikiLike {
 export function captureWikiOf($tw: Tw5WikiLike): CaptureWiki {
   return {
     get: (title) => $tw.wiki.getTiddler(title)?.fields,
-    // A FLOOR HEADER OPENS WHOLE through the hydrator the lazy resolver seats; a record that names no envelope answers as it stands.
-    whole: async (title) => {
-      const fields = $tw.wiki.getTiddler(title)?.fields;
-      const hydrate = ($tw.wiki as unknown as Record<string, unknown>)[FLOOR_HYDRATOR] as ((f: Fields) => Promise<Fields | null>) | undefined;
-      if (fields === undefined || hydrate === undefined || typeof fields[FLOOR_CID_FIELD] !== "string" || typeof fields["text"] === "string") return fields;
-      return (await hydrate(fields).catch(() => null)) ?? fields;
-    },
     titles: () => $tw.wiki.allTitles(),
     act: async (write) => {
       let seen!: () => void;

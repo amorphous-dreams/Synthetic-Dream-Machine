@@ -473,6 +473,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     const kept = Object.fromEntries(Object.entries(params).filter(([key]) => key !== crossed));
     throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, { ...kept, ...cure }));
   }
+  const byAddress = params["recipe"] === undefined;
   params = folded.params;
   // A BLANK WIKI READS WHERE THE CALLER STANDS (`here`, the wiki a page's button stands in): it fills the wiki a card takes from its
   // address, and leaves every other card's call as spoken.
@@ -492,7 +493,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
       for (let n = words.length; n > 0; n--) {
         const spelled = words.slice(0, n).join(" ");
         let plan: ReturnType<typeof planCall>;
-        try { plan = planCall(reader, spelled, params, surface, source.now, speak); }
+        try { plan = planCall(reader, spelled, params, surface, source.now, speak, byAddress); }
         catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
         return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };
       }
@@ -536,7 +537,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
   }
   const reader = await source.readerOf(ctx, params);
-  try { return { means: "run", plan: planCall(reader, verb, params, surface, source.now, speak), reader, reach: atShore ? reach : null }; }
+  try { return { means: "run", plan: planCall(reader, verb, params, surface, source.now, speak, byAddress), reader, reach: atShore ? reach : null }; }
   catch (fault) {
     // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
     if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
