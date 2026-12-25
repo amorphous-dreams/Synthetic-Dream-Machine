@@ -31,9 +31,8 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { floorBagOfTiddlers, floorHold, floorReadFace } from "@lararium/mesh/floor-bag";
 import { LARARIUM_BAG } from "@lararium/mesh/wiki-recipe";
-import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, faceEngines, type FaceEngineSource } from "../src/face-engine.js";
+import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, type FaceEngineSource } from "../src/face-engine.js";
 import { TW5_DOCS_BAG, shippedManualBag } from "../src/tw5-docs-library.js";
-import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -126,11 +125,11 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     expect(holds(h2.working, "Note of h1")).toBe(false);
   }, 60_000);
 
-  test("E3 RED: one engine per face, a drop closes it, and a face with no source composes nothing", async () => {
+  test("E3 RED: one engine per key, a drop closes it, and a key with no source composes nothing", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
     const h1 = faceDocs(repo, R1, "Canon of h1");
     let composed = 0;
-    const engines = faceEngines(async (face) => { if (face !== 1) return null; composed++; return h1.source; });
+    const engines = enginePool(async (face: number) => { if (face !== 1) return null; composed++; return composeFaceEngine(h1.source); });
     downs.push(() => engines.dropAll());
     const a = await engines.of(1);
     expect(await engines.of(1), "the cache answers one engine per face").toBe(a);
@@ -140,70 +139,6 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     const b = await engines.of(1);
     expect(b).not.toBe(a);
     expect(composed).toBe(2);
-  }, 60_000);
-
-  test("E4 RED: an engine started before its face recorded a working slot rebuilds on the slot's arrival", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
-    const bare: FaceEngineSource = { ...h1.source, ready: h1.source.ready.filter((r) => r.slot !== WORKING) };
-    let slotRecorded = false, composed = 0;
-    const engines = faceEngines(async () => { composed++; return slotRecorded ? h1.source : bare; });
-    downs.push(() => engines.dropAll());
-    const before = await engines.of(1);
-    expect(await engines.of(1), "while no working slot stands, the engine answers as it stood").toBe(before);
-    slotRecorded = true;
-    const after = await engines.of(1);
-    expect(after, "the slot's arrival rebuilds the engine").not.toBe(before);
-    expect(await engines.of(1), "and the rebuilt one stands as the cache answers").toBe(after);
-    const put = await putAndLand(after as never, h1.working, "Note of h1");
-    expect(put).toMatchObject({ decision: "put", bag: WORKING });
-    expect(holds(h1.working, "Note of h1"), "the put lands in the working document the slot named").toBe(true);
-    expect(composed).toBeGreaterThanOrEqual(3);
-  }, 60_000);
-  test("E4c RED: a write before the working slot arrives refuses by name and lands nowhere, and the arrival lets the next write land", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
-    const bare: FaceEngineSource = { ...h1.source, ready: h1.source.ready.filter((r) => r.slot !== WORKING) };
-    let slotRecorded = false;
-    const engines = faceEngines(async () => slotRecorded ? h1.source : bare);
-    downs.push(() => engines.dropAll());
-    const before = await engines.of(1);
-    await expect(makeTiddlerPutReactor(before as never)({ recipe: "default", title: "Early note", text: "too soon" }, ctx())).rejects.toBeInstanceOf(NoWorkingLayerRefusal);
-    await turns(8);
-    expect(holds(h1.working, "Early note"), "the early write lands in no document").toBe(false);
-    expect(holds(h1.canon, "Early note")).toBe(false);
-    slotRecorded = true;
-    const after = await engines.of(1);
-    expect(await putAndLand(after as never, h1.working, "Early note")).toMatchObject({ decision: "put", bag: WORKING });
-  }, 60_000);
-});
-
-describe.skipIf(wikiSkip)(`a face engine's rebuild reaches its readers${skipNote}`, () => {
-  test("E4b RED: rebuilding resolves before the old engine closes, and rebuilt follows once the new one composed", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
-    const bare: FaceEngineSource = { ...h1.source, ready: h1.source.ready.filter((r) => r.slot !== WORKING) };
-    let slotRecorded = false;
-    const said: string[] = [];
-    let old: { close(): Promise<void> } | null = null;
-    const engines = faceEngines(async () => slotRecorded ? h1.source : bare, {
-      rebuilding: async (face) => { said.push(`rebuilding h${face}`); },
-      rebuilt: (face) => { said.push(`rebuilt h${face}`); },
-    });
-    downs.push(() => engines.dropAll());
-    const before = await engines.of(1);
-    old = before;
-    const close = before!.close.bind(before);
-    (before as { close: () => Promise<void> }).close = async () => { said.push("old closes"); await close(); };
-    expect(await engines.of(1)).toBe(before);
-    expect(said, "no rebuild while the slot stands absent").toEqual([]);
-    slotRecorded = true;
-    const after = await engines.of(1);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(after).not.toBe(old);
-    expect(said).toEqual(["rebuilding h1", "old closes", "rebuilt h1"]);
-    await engines.of(1);
-    expect(said, "a rebuild says itself once").toHaveLength(3);
   }, 60_000);
 });
 

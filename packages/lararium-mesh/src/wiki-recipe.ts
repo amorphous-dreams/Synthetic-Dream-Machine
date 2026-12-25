@@ -681,6 +681,25 @@ export async function computeRecipeFingerprint(
 // pool's `diskMirrorGrant`), never in the method's shape. The caller hands
 // typed structural grants; the island resolves library bags from the catalog registry
 // itself and reads TW5 core + plugins from the lararium CRDT doc after sync.
+/** A HAT'S OWN DAEMON WIKI AS AN ISLAND: every hat holds a wiki named `daemon`, so an unworn hat's id names its handle index beside it. */
+const HAT_WIKI = /^daemon@h(0|[1-9]\d*)$/;
+export const hatWikiId = (handleIndex: number): string => `daemon@h${handleIndex}`;
+/** The hat a wiki id names, or null: a shared wiki's id is its bare slug whichever face asks. */
+export const hatOfWikiId = (wikiId: string): number | null => { const read = HAT_WIKI.exec(wikiId); return read ? Number(read[1]) : null; };
+
+/** What a hat's mount carries of its own, where every other mount reads the worn face's: its folder grants, and the name its drafts wear. */
+export interface HatMount {
+  /** The folders this hat's island writes, where the vessel holds a disk. Absent: it writes none. */
+  readonly diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+  readonly hearth: string | null;
+}
+
+/** What the daemon names of a lit hat beside its slot layers: its daemon canon, and what its mount carries. */
+export interface HatLayers extends HatMount {
+  readonly canonBag?: string;
+  readonly canonUrl?: string;
+}
+
 export interface WikiMountSpec {
   /** SHA-256 hex of the TW5 core blob. null = pre-CAS; island resolves bytes from the mesh. */
   coreHash: string | null;
@@ -693,6 +712,8 @@ export interface WikiMountSpec {
   /** `standing`: a read woke this wiki, so its slot grants name only the layers that already stood. Absent: a person's opening
    *  or a write asked for it, and every layer the face may hold was minted. */
   slots?: "standing";
+  /** An unworn hat's own daemon wiki: the mount reads this hat's grants, and its island receives this hat's slot documents alone. */
+  hat?: HatMount;
 }
 
 /** Words that ask past the herm's early door: a face, a seat's ordinal, another's standing, or a filter. */

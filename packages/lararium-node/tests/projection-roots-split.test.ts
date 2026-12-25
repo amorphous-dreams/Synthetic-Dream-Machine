@@ -118,7 +118,7 @@ describe("the projector's write lands durably", () => {
   /** One carrier projected through a real projector, `onSync` standing in for the disk's confirmation. */
   async function project(onSync: (nth: number, file: string) => void): Promise<string> {
     dir = mkdtempSync(join(tmpdir(), "proj-mode-"));
-    const file = join(dir, "faces", "Heron", "wikis", "daemon", "ha.ka.ba/t/x.mem");
+    const file = join(dir, "faces", "Heron", "wikis", "daemon", "ha.ka.ba", "t", "x.mem");
     const { sync } = durableSyncIo;
     let nth = 0;
     durableSyncIo.sync = async (fh) => { onSync(++nth, file); await sync(fh); };
