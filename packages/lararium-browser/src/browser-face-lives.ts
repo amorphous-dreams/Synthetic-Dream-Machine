@@ -72,10 +72,14 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
       const custody = await seat.custodyIdOf(proved.personaGroupId);
       await seat.seal?.seat(proved, live);
-      await seat.island().lightFace(proved);
+      // The hat reads lit here before its own door drains in the daemon island, so no word left for it meets a shut face.
+      const hat = hearthName(proved.atom.key);
+      seat.hats()?.stand(hat);
+      try { await seat.island().lightFace(proved); }
+      catch (error) { void seat.hats()?.rest(hat).catch(() => {}); throw error; }
       entries.set(ordinal, proved);
       // A browser writes no folder, so the hat's island wakes at its first call.
-      await seat.hats()?.light(hearthName(proved.atom.key), { holds: false });
+      await seat.hats()?.light(hat, { holds: false });
       return { atomKey: proved.atom.key, custody };
     },
     // The hat's own island closes first: what it still holds becomes saves the drain seals.
