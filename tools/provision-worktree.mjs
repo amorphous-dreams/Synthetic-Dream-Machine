@@ -203,6 +203,9 @@ const SEED_STAMP = '.forge-seed';
  *  The copy lands under a private name and renames in, so two benches racing for the seed leave one whole store. */
 function seatVolumeStore({ store, storeSeed, log }) {
   if (!store || !storeSeed || !existsSync(storeSeed)) return false;
+  // A hand that provisions from a shell in the forge reads the image's own store as its store: that store already serves the install,
+  // and its folder takes no copy beside it.
+  if (resolve(store) === resolve(storeSeed)) return false;
   const identity = seedIdentity(storeSeed);
   const stamp = join(store, SEED_STAMP);
   if (existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === identity) return false;
