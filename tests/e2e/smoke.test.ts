@@ -107,7 +107,7 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
 
 describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI", () => {
   test("LOAD feeds the hearth carrier-borne: boot meme → parent + every ahu child", async () => {
-    const working = "lar:///ha.ka.ba/wikis/lararium/working";
+    const working = "lar:///ha.ka.ba/wikis/herm/working";
     const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${working}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(true);
     const data = r.json?.["data"] as { count: number; titles: string[] };
@@ -122,7 +122,7 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
   });
 
   test("LOAD refuses a carrier-less gesture loudly (islands never fetch)", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.loads", "source-uri=https://example.org/nope", "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.loads", "source-uri=https://example.org/nope", "to=lar:///ha.ka.ba/wikis/herm/working", "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(false);
     // The CLI's error rides a STRUCTURED envelope — `{ code, message, hint? }`. Stringifying the whole
     // object yields "[object Object]", which matches no assertion and names no cause.
@@ -130,13 +130,12 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
     expect(typeof err === "string" ? err : (err?.message ?? "")).toMatch(/no carriers/);
   });
 
-  test("LOAD into canon names the working slot and its promotion MOVE", async () => {
+  test("LOAD into canon refuses and names the herm, where the edit rests", async () => {
     const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${LARES_URI}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(false);
     const err = r.json?.["error"] as { message?: string } | undefined;
-    expect(err?.message).toMatch(/load-into-canon/);
-    expect(err?.message).toContain("lar:///ha.ka.ba/wikis/lararium/working");
-    expect(err?.message).toContain("MOVE");
+    expect(err?.message).toMatch(/canon-rests-in-git/);
+    expect(err?.message).toContain("lar://herm/");
   });
 
   test("wiki init + add-bag compose the user registry", async () => {
