@@ -134,7 +134,7 @@ export const proposalTitle = (bench: string): string => `${PROPOSAL}${benchKeyOf
 export type Decision = readonly ["kept" | "reap", string];
 /**
  * One decision per bench, ranked: an unreadable bench keeps, unsaved work keeps it, a living body (or an open wake) keeps it, a held
- * claim keeps it, a failed body keeps its log, an unlanded head keeps it; past those it goes. No clock decides. A head standing at
+ * claim keeps it, a failed body whose work never landed keeps its log, an unlanded head keeps it; past those it goes. No clock decides. A head standing at
  * its own cut (`carried` false, the fact's `at-cut`) carried no commit, so its verdict names nothing landed. Pure.
  */
 export function decide({ dirty, live, held = false, closed, landed, readable = true, failed, carried = true }: { dirty: boolean; live: boolean; held?: boolean; closed: boolean; landed: boolean; readable?: boolean; failed?: string; carried?: boolean }): ["kept" | "reap", string] {
@@ -142,9 +142,9 @@ export function decide({ dirty, live, held = false, closed, landed, readable = t
   if (dirty) return ["kept", "uncommitted work"];
   if (live) return ["kept", "body lives"];
   if (held) return ["kept", "cut by this forge, body not yet logged"];
-  // A FAILED BREATH KEEPS ITS TESTIMONY: a body that exited other than code=0 leaves its log as the only word on why; the bench stays
-  // until a hand reads it (reaper-burns-failed-body-testimony).
-  if (failed) return ["kept", `body failed (${failed}): its log keeps the testimony`];
+  // A FAILED BREATH KEEPS ITS TESTIMONY: a body that exited other than code=0 and landed nothing leaves its log as the only word on
+  // why; the bench stays until a hand reads it (reaper-burns-failed-body-testimony). Work that landed speaks for itself.
+  if (failed && !(landed && carried)) return ["kept", `body failed (${failed}): its log keeps the testimony`];
   if (!landed) return ["kept", "head neither landed nor pushed"];
   if (!carried) return ["reap", closed ? "body closed, nothing landed" : "no body, nothing landed"];
   return ["reap", closed ? "body closed and head landed" : "no body, head landed"];

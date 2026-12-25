@@ -345,6 +345,7 @@ import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
+import { builtHouseSource, checkoutMoves, sourceAheadOf } from "./house-source.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -352,7 +353,7 @@ import { makeHoldBudgetCell } from "./hold-budget-cell.js";
 import { wikiSwitchVerb } from "./wiki-switch-verb.js";
 import { runFlow } from "./flow-run.js";
 import { faceRecordDoor } from "./face-record-door.js";
-import { wakeHat } from "./hat-wake.js";
+import { composedWords, faceStandsAfter, wakeHat } from "./hat-wake.js";
 
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
 // herm wiki's `$:/config/lares/wiki/hold-budget` record sets (default `HOLD_BUDGET_DEFAULT`, ten); the cap refuses by name past
@@ -423,7 +424,8 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { writeFaceLabel, keepFaceBases, islandKeptDoc, readFaceLabel, faceSiteOf, type IslandKeptDoc, type KeptDoc } from "./face-labels.js";
+import { writeFaceLabel, keepFaceBases, readFaceLabel, faceSiteOf, type IslandKeptDoc, type KeptDoc } from "./face-labels.js";
+import { islandKeptDoc } from "./face-bases-reader.js";
 import { REST_READS_BYTES, flushRepoAndDoor, restDoorOf } from "@lararium/mesh/rest-door";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
@@ -1277,16 +1279,30 @@ async function prepareNodeBootOn(
   const folders = faceFolders(join(larHouseRoot(), FACES_PROJECTION_DIR));
   /** Each lit hat's key-id, by the handle index this vessel derives it at. */
   const hatKeyIds = new Map<number, string>();
-  /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
-   *  otherwise woken by its first call. The hat's light never waits on it, and the wake rests on the daemon island answering
-   *  verbs (`hat-wake`). */
-  const standHat = (entry: JoinedFaceAuth): void => {
+  /** Each face the daemon island's open composed with, and the island's settled word for it (`hat-wake`). */
+  const composedFaceWords = composedWords();
+  /** A LIT HAT READS LIT HERE BEFORE ITS DOOR DRAINS. The face's own door stands in the daemon island and pays what other faces left, in
+   *  this hat's island; a hat still unmarked here would answer `face-not-open` to its own words. So each road marks it before the daemon
+   *  island hears of the face, and the pool's wiring marks whichever face lit before it. */
+  const markHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
     if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
     const keyId = hearthName(entry.atom.key);
     hatKeyIds.set(ordinal, keyId);
+    wikiActivation.hats.stand(keyId);
+  };
+  /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
+   *  otherwise woken by its first call. The hat's light never waits on it, and the wake rests on the daemon island holding
+   *  that face lit (`hat-wake`). */
+  const standHat = (entry: JoinedFaceAuth): void => {
+    const ordinal = entry.handleIndex;
+    if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    markHat(entry);
+    const keyId = hearthName(entry.atom.key);
     const hats = wikiActivation.hats;
-    void wakeHat({ islandAnswers, stillLit: () => hatKeyIds.get(ordinal) === keyId, light: () => hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 }) })
+    // A face the island's open composed with waits on its own lit word; any other lit by its own ask, which answered.
+    const faceStands = faceStandsAfter(islandAnswers, composedFaceWords, entry.atom.key);
+    void wakeHat({ faceStands, stillLit: () => hatKeyIds.get(ordinal) === keyId, light: () => hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 }) })
       .catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
   };
   const restHat = async (ordinal: number): Promise<void> => { const keyId = hatKeyIds.get(ordinal); if (keyId !== undefined) { hatKeyIds.delete(ordinal); await wikiActivation?.hats.rest(keyId); } };
@@ -3452,8 +3468,14 @@ async function prepareNodeBootOn(
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
   const floorBytes = shelfOrHeld(cidDir, heldBytes, (cid) => { sweepProtect.add(cid); });
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
+  // CANON WAITS FOR ITS CODE (`house-source`): a checkout whose packages moved past what this house got built from cuts nothing here.
+  const builtFrom = builtHouseSource(dirname(genesisDir ?? defaultGenesisDir()));
+  let recutAsked: () => void = () => undefined;
+  const checkoutGit = floorSource === "checkout" && builtFrom !== null ? checkoutMoves(dirname(resolvePath(daemonBagsDir())), () => recutAsked()) : null;
+  if (checkoutGit) stood.push({ what: "the checkout's git seat", phase: "producers", down: async () => { checkoutGit.stop(); } });
+  const heldToCode = builtFrom === null || checkoutGit === null ? {} : { ahead: () => sourceAheadOf(builtFrom, dirname(resolvePath(daemonBagsDir()))), moving: checkoutGit.moving };
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...heldToCode, ...(known ? { known } : {}), stage: stageFloor }),
     stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
     restamp: (cut, code) => restampCheckoutFloor(cut, { casDir: cidDir, ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(floorBytes(manifest)),
@@ -4651,6 +4673,7 @@ async function prepareNodeBootOn(
         if (first) {
           faceEntries.set(ordinal, face);
           await adoptFirstLit(faceLife, ordinal, face.atom.key, noteCustody);
+          if (faceLife.state(ordinal).kind === "lit") markHat(face);
         }
         const opening = faceLife.opening(ordinal);
         if (opening === null) return;
@@ -4667,6 +4690,8 @@ async function prepareNodeBootOn(
         const ordinal = face.handleIndex!, opening = faceLife.opening(ordinal);
         return ordinal !== mountedFace && opening !== null ? [{ ordinal, atomKey: face.atom.key, opening }] : [];
       });
+      // Each face this open composes with owes its settled word; a former open's owed words go by name.
+      composedFaceWords.open(composedManifest.map((face) => face.atomKey));
       if (standing.length > 0) mapMoved();
       return standing;
     };
@@ -4688,14 +4713,16 @@ async function prepareNodeBootOn(
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
         // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
         // carries it, so no reopen recards again.
+        markHat(entry);
         await daemonVm.lightFace(recard ? { ...entry, recard: true } : entry);
-      } catch (error) { dropSiblingPlanes(entry.personaGroupId); throw error; }
+      } catch (error) { void restHat(ordinal).catch(() => {}); dropSiblingPlanes(entry.personaGroupId); throw error; }
       faceEntries.set(ordinal, entry);
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
       if (!live()) return lit;
       // The mint refused, or the island left: release the face's provider too, so nothing of it stands in the island. An island that
       // restarts holds nothing to drop.
       const release = async (error: unknown): Promise<never> => {
+        void restHat(ordinal).catch(() => {});
         await daemonVm.dropFace(entry.atom.key).catch(() => {});
         dropSiblingPlanes(entry.personaGroupId);
         throw error;
@@ -4721,7 +4748,7 @@ async function prepareNodeBootOn(
       // AN ISLAND THAT OPENED MEANWHILE NEVER MET THIS FACE (its open composed lit faces alone, and this one still lit): it lights there
       // too, last, so no step stands between the check and the actor's word.
       while (live() && litInOpen !== islandOpens) { litInOpen = islandOpens; await daemonVm.lightFace(entry).catch(release); }
-      if (live()) standHat(entry);
+      if (live()) { composedFaceWords.forget(entry.atom.key); standHat(entry); }
       return lit;
     });
     // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
@@ -4869,7 +4896,9 @@ async function prepareNodeBootOn(
         daemonAuth: daemonAuthNow(joinedFaces),
         // THE ISLAND'S OPEN REFUSED A FACE ITS MANIFEST CARRIED: the face read lit here before the island opened, so its actor
         // hears the refusal for the life that stood at THIS open (`composeRefusalHearing`; the recard guard and the door read it).
-        onFaceRefused: composeRefusalHearing(composedManifest, faceLife),
+        onFaceRefused: ((hear) => (atomKey: string, reason: string) => { composedFaceWords.heard(atomKey, false, reason); hear(atomKey, reason); })(composeRefusalHearing(composedManifest, faceLife)),
+        // THE ISLAND LIGHTS EACH COMPOSED FACE AFTER ITS EA and says so by name: that face's hat wakes on this word.
+        onFaceLit: (atomKey: string) => composedFaceWords.heard(atomKey, true),
         // THE ISLAND'S REST GRANT, the vessel's storage root: the daemon island rests its holder there and owns no document;
         // the daemon document rests once, in this vessel's replica (custody follows the keys).
         storageDir,
@@ -6057,6 +6086,7 @@ async function prepareNodeBootOn(
       islandUrl:     assembly.islandHandle.url,
       catalogHandle: assembly.catalogHandle,
     });
+    for (const ordinal of faceLife.lit()) { const entry = faceEntries.get(ordinal); if (entry) markHat(entry); }
     return vmManager;
   };
 
@@ -6166,19 +6196,31 @@ async function prepareNodeBootOn(
       // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
       let floorLanded: Promise<unknown> = Promise.resolve();
       if (houseCodeStood) {
-        const floorWatch = armCheckoutWatch({
-          bags: canonSource, log: ckLog,
-          ports: checkoutFloorPorts({
-            cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
-            moved: async (cut) => {
-              house.moved(cut);
-              checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
-              ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-              const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);
-              ckLog(`${moves.length} island floor entry(s) moved; each island swaps on the floor document's change`);
-            },
-          }),
+        // A PAGE SAVED IN THE CHECKOUT NEVER WAITS UNSAID: the herm answers for canon, so its wiki shows why the checkout's canon waits
+        // (`lares floor` says the same), and the alert leaves once a pass finds that canon in the floor.
+        let waitSaid: string | null = null;
+        const canonWaits = (why: string | null): void => {
+          if (why === waitSaid) return;
+          waitSaid = why;
+          const cid = house.cid();
+          checkoutFloorStanding = why === null ? `verified checkout floor ${cid} stands` : `last verified checkout floor ${cid} stands; ${why}`;
+          void vmManager.placeWikiVerb(HERM_WIKI_SLUG, { verb: "system-alert", requestedBy: "checkout-floor",
+            args: { kind: "canon-waits", key: "ca9091a5", cause: "checkout-floor", ...(why === null ? { clear: true, message: "" } : { message: `Canon saved in the checkout waits: ${why}.` }) },
+          }).catch((e: unknown) => ckLog(`the herm wiki heard no word of it: ${e instanceof Error ? e.message : String(e)}`));
+        };
+        const floorPorts = checkoutFloorPorts({
+          waits: canonWaits,
+          cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
+          moved: async (cut) => {
+            house.moved(cut);
+            checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
+            ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+            const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);
+            ckLog(`${moves.length} island floor entry(s) moved; each island swaps on the floor document's change`);
+          },
         });
+        recutAsked = () => { void floorPorts.catchUp(); };
+        const floorWatch = armCheckoutWatch({ bags: canonSource, log: ckLog, ports: floorPorts });
         stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
         floorLanded = floorWatch.caughtUp;
       }

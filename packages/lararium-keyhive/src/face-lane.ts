@@ -62,13 +62,15 @@ export interface FaceLanePorts {
   mountedOrdinal(): number | null;
   /** The lit sibling a bare presenter key names (its handle index), or null. */
   lit(key: string): { readonly handleIndex: number } | null;
+  /** The light a face of the composition still runs, named by bare key or handle index: a call naming it waits on that light. */
+  waking?(face: string | number): Promise<void> | undefined;
   /** The lit set's resolution of `bag` for face `face`: a store over that face's own document and the face the control
    *  document names as its owner, or null where none resolves. */
   target(face: number, bag: string): Promise<{ readonly store: LarTiddlerStore; readonly owner: number | null } | null>;
 }
 
 /** The ports the engine verbs read: who the presenter names, and a lit face's own engine. */
-export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
+export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking">, Partial<Pick<FaceLanePorts, "target">> {
   /** Whether the lit face's own daemon wiki mounts `bag`: a call naming it then runs in that wiki's island. */
   mounts?(face: number, bag: string): boolean;
   /** Run the verb in the lit face's own daemon wiki, which stands in an island of its own. */
@@ -84,6 +86,12 @@ const withFace = (out: unknown, face: number | null): Record<string, unknown> =>
 };
 
 /** The face a call's presenter names: the mount (or no presenter), a lit sibling, or a refusal for a shut face. */
+/** A call waits while the face that asks, or the face it names, still lights: such a face stands neither lit nor shut yet. */
+async function lightsEnd(ctx: VerbContext, ports: Pick<FaceLanePorts, "waking">, target?: number | null): Promise<void> {
+  if (ctx.presenter !== undefined) await ports.waking?.(bare(ctx.presenter));
+  if (typeof target === "number") await ports.waking?.(target);
+}
+
 function presenterFace(verb: string, ctx: VerbContext, ports: Pick<FaceLanePorts, "mountedKey" | "lit">): { readonly handleIndex: number } | "mounted" {
   const presenter = ctx.presenter === undefined ? null : bare(ctx.presenter);
   const mount = ports.mountedKey();
@@ -103,6 +111,7 @@ export function faceLaneReactor(
   ports: FaceLanePorts,
 ): VerbReactor {
   return async (args, ctx) => {
+    await lightsEnd(ctx, ports);
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
@@ -127,6 +136,7 @@ export function faceEngineReactor(
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
 ): VerbReactor {
   return async (args, ctx) => {
+    await lightsEnd(ctx, ports);
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
@@ -151,7 +161,7 @@ export function faceEngineReactor(
 }
 
 /** The ports a visit reads: who the presenter names, which faces stand lit, a target's cross-face view and its standing read. */
-export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit"> {
+export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking"> {
   /** Whether `face` stands lit on this island now (the mount, or a lit sibling). */
   stands(face: number): boolean;
   /** The target's cross-face view over its daemon wiki, or null where none composes. */
@@ -202,6 +212,7 @@ export function crossFaceReactor(
     if (target === null) {
       throw new VerbRefusal("target-unresolved", `target-unresolved: ${verb} — the target ${JSON.stringify(raw)} names no face by handle index; the vessel's door resolves a pet name before the call reaches this island, and nothing ran.`);
     }
+    await lightsEnd(ctx, ports, target);
     const wearing = presenterFace(verb, ctx, ports);
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);

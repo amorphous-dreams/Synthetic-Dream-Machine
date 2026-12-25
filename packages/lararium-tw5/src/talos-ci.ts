@@ -27,6 +27,8 @@ export interface CiWiki {
 const SHRINE = "lar:///ha.ka.ba/shrine/sprite/talos";
 export const RUN = `${SHRINE}/run-`;
 export const WORD = `${SHRINE}/word-`;
+/** The one side run Talos holds open (talos-side.ts), overwritten in place; the hand reads the name off this leaf (tools/talos-side.mjs). */
+export const SIDE = `${SHRINE}/side`;
 /** What a word asks of the hand that carries it (vulcan-pass.ts `askOf`). */
 export const TELL = "tell";
 

@@ -31,6 +31,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import type { IslandContext } from "./island-context.js";
+import { startPluginWatch } from "./plugin-watch.js";
 
 /** The engine-waiting alert tiddler title. Stable title = one coalesced alert;
  *  volatile (temp) → self-clearing on the reboot that adopts the epoch. */
@@ -48,7 +49,8 @@ const label = (version: string): string => (version ? ` (labelled ${version})` :
  * startEngineWatch — subscribe to the island's lararium-doc handle; on any change
  * whose core-blob sha256 differs from the booted engine, write the waiting
  * alert. Returns a cleanup (unsubscribe) for onHooAnu, or undefined when the
- * island carries no lararium slot (e.g. bare test recipes).
+ * island carries no lararium slot (e.g. bare test recipes). The plugins ride the same watch (`plugin-watch`): each mounted
+ * plugin reads beside the offering of the floor this recipe's entry names, and a changed, new or leaving one alerts by its id.
  */
 export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
   const handle = ctx.handles.get(BAG_IDS.floor) as DocHandle<LarDoc> | undefined;
@@ -107,5 +109,6 @@ export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
 
   const onChange = (): void => check();
   handle.on("change", onChange);
-  return () => handle.off("change", onChange);
+  const stopPlugins = startPluginWatch(ctx);
+  return () => { handle.off("change", onChange); stopPlugins?.(); };
 }
