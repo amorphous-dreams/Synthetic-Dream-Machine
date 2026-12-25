@@ -27,7 +27,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { plainMeta, storedDeleted, isPrototypeKey, type StoredTiddlers } from "@lararium/mesh/stored-value";
-import type { RestDoor } from "@lararium/mesh/rest-door";
+import { standRestReader, type RestDoor } from "@lararium/mesh/rest-door";
 import {
   FACE_LABELS_DIR,
   FACE_LABEL_SCHEMA,
@@ -296,3 +296,6 @@ export function islandKeptDoc(door: Pick<RestDoor, "read" | "onSaved">, document
     watch: (listener) => door.onSaved((saved) => { if (saved === documentId) listener(); }),
   };
 }
+
+/** Stand the bases reader in this island thread: a face's working document that rests here answers the vessel's keeper. */
+export function standFaceBasesReader(): void { standRestReader(FACE_BASES_READER, (doc) => basesOfDoc(doc as KeptDocState)); }
