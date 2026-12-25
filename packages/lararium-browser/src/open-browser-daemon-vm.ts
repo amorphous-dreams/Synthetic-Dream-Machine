@@ -139,7 +139,7 @@ export async function openBrowserDaemonVm(
   const host: DaemonVmHost = {
     newSyncChannel: browserNewSyncChannel,
     // Each island this VM spawns asks through the record, and its answers leave with the worker.
-    spawnWorker:    (url) => islandAskingThroughRecord((spawnWorker ?? browserSpawnWorker)(url), caps),
+    spawnWorker:    (url) => islandAskingThroughRecord(spawnWorker ? spawnWorker(url) : browserSpawnWorker(url, "daemon"), caps),
     awaitReady:     true,
   };
 
