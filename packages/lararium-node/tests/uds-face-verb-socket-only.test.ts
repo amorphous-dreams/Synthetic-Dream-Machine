@@ -24,6 +24,8 @@ import { makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-chan
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
+import { fakeSigner } from "./fake-session-signer.js";
+
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
@@ -71,7 +73,7 @@ async function stand() {
   const claim = await claimStore(dir, { holder: "vessel" });
   const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "nexus", aid: "nexus-one.synthetic" }), open: async ({ faceRef }) => ({ ok: true, supply: {
     face: face(faceRef.replace(/^hint-/, "")), ordinal: Math.max(0, "abc".indexOf(faceRef.slice(-1))), profile: "seat", presenter: `verified-${faceRef}`,
-    anchor: { kind: "nexus", aid: "nexus-one.synthetic" }, mint: async () => ({ ok: true, signer: { drop() {} } }) } }) };
+    anchor: { kind: "nexus", aid: "nexus-one.synthetic" }, mint: async () => ({ ok: true, signer: fakeSigner() }) } }) };
   const placed: Array<{ verb: string; requestId: string }> = [];
   const ran: Array<{ act: string; args: Record<string, unknown>; worn: unknown }> = [];
   const sessionActs = { names: new Set(["cabal-face", "realm-bag"]), run: async (act: string, args: Record<string, unknown>, worn?: unknown) => {

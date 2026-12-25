@@ -19,7 +19,7 @@ import { mkdirSync, rmSync, existsSync, cpSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
-import { WebSocketServer } from "ws";
+import { WebSocketServer } from "isomorphic-ws";
 import type { CapabilityRecord } from "@lararium/mesh/capability-record";
 
 const captured: CapabilityRecord[] = [];
@@ -155,7 +155,7 @@ describe("the herm floor and the lifted vessel in one process", () => {
       // itself, which no bare "no door" refusal can say: the lift's daemon reaches its book, the herm's (same ask id) draws
       // the bare refusal.
       const release = lift.sessionSigns.hold("call-1", "sealed-seal", {
-        anchor: { kind: "nexus", aid: "nexus-one" }, subject: "subject-1",
+        anchor: { kind: "nexus" }, subject: "subject-1",
         signer: { certificate: {}, dropped: true, async sign() { throw new Error("a dropped signer signs nothing"); } } as never,
       });
       try {

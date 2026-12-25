@@ -80,7 +80,7 @@ describe("relay service S entry", () => {
     const recoveryContactKeys = await Promise.all(recoveryContacts.map(pub));
     const start = provisionThresholdRecoveryAtFounding({
       foundingOpKeyDid: `0x${await pub(key(51))}`,
-      recoveryContacts: recoveryContactKeys.map((value, i) => recoveryContactRegistrationCard(["mine", "contact-a", "contact-b"][i]!, value, null)),
+      recoveryContacts: recoveryContactKeys.map((value, i) => recoveryContactRegistrationCard((["mine", "contact-a", "contact-b"] as const)[i]!, value, null)),
       recoveryThreshold: 2,
     }).inception;
     const rotated = await attestAndRotate({

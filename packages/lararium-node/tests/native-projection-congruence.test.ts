@@ -29,6 +29,11 @@ import { canonicalizeNativeCarrierText } from "@lararium/tw5";
 import type { Tw5Deserializer } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 
+/** The projector with its one-carrier flush open to the test. */
+class FlushingProjector extends LarDiskProjector {
+  override flush(bagId: string, tiddlerUri: string): Promise<void> { return super.flush(bagId, tiddlerUri); }
+}
+
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
@@ -63,7 +68,7 @@ function jsonDeserializer(): Tw5Deserializer {
 /** A projector wired exactly as `island-behaviors.ts` wires the live one — a
  *  `canonicalizeNativeFn` closing over the real `canonicalizeNativeCarrierText`
  *  door, the SAME function the memetic clause reads through `canonicalizeFn`. */
-function rig(recordsFields: Record<string, unknown>, syncedHash: string | null): { projector: LarDiskProjector; root: string; syncedTree: SyncedTree; refusals: string[] } {
+function rig(recordsFields: Record<string, unknown>, syncedHash: string | null): { projector: FlushingProjector; root: string; syncedTree: SyncedTree; refusals: string[] } {
   root = mkdtempSync(join(tmpdir(), "lar-native-congruence-"));
   const uri = String(recordsFields["title"]);
   const deserializer = jsonDeserializer();
@@ -72,7 +77,7 @@ function rig(recordsFields: Record<string, unknown>, syncedHash: string | null):
   if (syncedHash !== null) syncedTree.set(syncedTreeKey("wiki", uri), join(root, `${uri.replace(/[:/]/g, "_")}.json`), syncedHash);
   const file: CarrierFile = { ext: ".json", body: recordsRendered.body, defaultRelPath: `${uri.replace(/[:/]/g, "_")}.json` };
   const refusals: string[] = [];
-  const projector = new LarDiskProjector({
+  const projector = new FlushingProjector({
     mirrors: [{ bagId: "wiki", mirrorRoot: root }],
     carrierFileFn: async () => file,
     syncedTree,
@@ -137,7 +142,7 @@ describe("the projecting leg's native congruence, wired into LarDiskProjector.fl
     const recordsRendered = deserializer.renderCarrier(uri, { title: uri, type: "application/json", a: "1", b: "2" });
     const refusals: string[] = [];
     const file: CarrierFile = { ext: ".json", body: recordsRendered.body, defaultRelPath: `${uri.replace(/[:/]/g, "_")}.json` };
-    const projector = new LarDiskProjector({
+    const projector = new FlushingProjector({
       mirrors: [{ bagId: "wiki", mirrorRoot: root }],
       carrierFileFn: async () => file,
       syncedTree,

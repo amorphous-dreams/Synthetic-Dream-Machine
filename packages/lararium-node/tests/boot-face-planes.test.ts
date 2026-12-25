@@ -20,7 +20,7 @@ const U2 = "automerge:g2plane";
 const BOOT = (b: Record<string, { text?: string }>, o: Record<string, unknown>, w: string | null) =>
   (bootFacePlanes as unknown as (b: unknown, w: unknown, o: unknown) => ReturnType<typeof bootFacePlanes>)(b, w, o);
 const asBootstrap = (entries: PlaneEntry[]): Record<string, { text?: string }> =>
-  Object.fromEntries(entries.map((e) => [e.title, { text: e.text ?? undefined }]));
+  Object.fromEntries(entries.map((e) => [e.title, e.text == null ? {} : { text: e.text }]));
 const planeOf = (g: string, url: string): PlaneEntry[] => personaMembershipEntries({ personaGroupId: g, url });
 const floorRec = (text: string) => ({ tiddler: { text } });
 const floorOf = (entries: PlaneEntry[]): Record<string, unknown> =>

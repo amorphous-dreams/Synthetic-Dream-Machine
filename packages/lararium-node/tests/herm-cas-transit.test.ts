@@ -48,7 +48,7 @@ describe("hermCasTransit — the Herm's /cas/<cid> as the fetch door's last leg"
     const herm = await fakeHerm({ [cid]: likeness });
     const casDir = mkdtempSync(join(tmpdir(), "lr-herm-transit-")); dirs.push(casDir);
     const asked: string[] = [];
-    const fleet: CasTransitTransport = { ...darkFleet, fetchBlock: async (c, h) => { asked.push(h); return null; } };
+    const fleet: CasTransitTransport = { ...darkFleet, fetchBlock: async (_c, h) => { asked.push(h); return null; } };
     const resolve = makeCidResolver(
       (c) => readCasBlobFromFs(c, casDir),
       composeCasTransits(fleet, hermCasTransit(herm)),

@@ -149,7 +149,7 @@ function offeringSourceDir(base: string): string {
 async function peerSees(peer: Repo, url: string, read: (doc: LarDoc) => boolean | Promise<boolean>): Promise<boolean> {
   const handle = await peer.find<LarDoc>(url as AutomergeUrl);
   for (let i = 0; i < 100; i++) {
-    if (await read(handle.doc())) return true;
+    if (await read(handle.doc()!)) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
   return false;
@@ -233,7 +233,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
         const url = String(liveOut["boardUrl"]);
         expect(url).toBe(boardUrl);
         expect(await peerSees(peer, url, (doc) => w.carries(doc, w.id(liveOut))), `the live peer never saw the ${w.verb} act`).toBe(true);
-        if (w.verb === "cabal-vouch") liveSig = await vouchSigOf((await live.find<LarDoc>(url as AutomergeUrl)).doc());
+        if (w.verb === "cabal-vouch") liveSig = await vouchSigOf((await live.find<LarDoc>(url as AutomergeUrl)).doc()!);
       } finally {
         await peer.shutdown().catch(() => {});
         await live.rest();
@@ -247,7 +247,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
       expect(w.id(directOut)).toBe(w.id(liveOut));
       const reader = restingRepo(larDataDir());
       try {
-        const doc = (await reader.find<LarDoc>(String(directOut["boardUrl"]) as AutomergeUrl)).doc();
+        const doc = (await reader.find<LarDoc>(String(directOut["boardUrl"]) as AutomergeUrl)).doc()!;
         expect(await w.carries(doc, w.id(directOut))).toBe(true);
         if (w.verb === "cabal-vouch") expect(await vouchSigOf(doc)).toBe(liveSig);
       } finally { await reader.rest(); }

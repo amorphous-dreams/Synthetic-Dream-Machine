@@ -22,7 +22,7 @@ const groupA = "0x" + "55".repeat(16), groupB = "0x" + "66".repeat(16);
 function vessel() {
   const stage = generateAutomergeUrl(), daemon = generateAutomergeUrl(), wiki = generateAutomergeUrl();
   const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemon } };
-  for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = { text: e.text ?? undefined };
+  for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = e.text == null ? {} : { text: e.text };
   // The catalog the vessel holds while it wears face A: A's stage entry beside an ordinary book.
   const catalog = { tiddlers: {
     [KAHUA_BAG]: storedLarRecord(KAHUA_BAG, { text: stage }, "pin"),

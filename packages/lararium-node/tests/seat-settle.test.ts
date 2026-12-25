@@ -227,7 +227,7 @@ describe("the settler's own rules", () => {
   const ROOT = "aa".repeat(32);
   const foldOwing = (cids: string[], rolled: string[] = [], selfAside = false): EdgeShadowFold => ({
     realms: [],
-    fleets: [{ fleetRoot: ROOT, selfAside, rolled: new Set(rolled), readings: new Map([["edge-1", { stands: true, raiseCids: cids } as never]]) }],
+    fleets: [{ fleetRoot: ROOT, selfAside, frontier: { status: "known", asOf: {}, counted: {} }, rolled: new Set(rolled), readings: new Map([["edge-1", { stands: true, raiseCids: cids } as never]]) }],
   });
   /** Resolves once the settler has placed its ask: the harness's own `answer` port says so. */
   const asked = (h: { readonly placed: Promise<void> }): Promise<void> => h.placed;

@@ -66,6 +66,7 @@ const edgeFor = (rootDid: string): DeviceDelegationTiddler => ({
   hearthTrueName: "",
   boundEpoch: "1",
   signature: "dd".repeat(64),
+  atomSignature: "ee".repeat(64),
 });
 const anchorsFor = (n: number, withMount: boolean): IdentityAnchors => ({
   personaGroupId: `aa${n}`, meshCabalDocIdHex: `bb${n}`,

@@ -66,7 +66,7 @@ function signer(): { dropped: boolean; certificate: unknown; signed: Uint8Array[
   return { dropped: false, certificate: { stand: "in" }, signed, async sign(_p, bytes) { signed.push(bytes); return { signature: "sig-standing" }; } };
 }
 const payload = new Uint8Array([7, 7, 7]);
-const signAsk = (ask: string) => ({ type: "session:sign", requestId: `w-${ask}`, op: "sign", ask, verb: "sealed-seal", payload });
+const signAsk = (ask: string) => ({ type: "session:sign" as const, requestId: `w-${ask}`, op: "sign" as const, ask, verb: "sealed-seal", payload });
 
 describe("a node seats session:sign on a sovereign composition alone", () => {
   test("S1 PIN: a floor node answers a booked call `signer-unavailable`; its record carries no door", async () => {

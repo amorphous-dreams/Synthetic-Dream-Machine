@@ -82,8 +82,8 @@ describe("D3 — a SAME-OPERATOR session reads through its proven face, never a 
 });
 
 describe("the no-leak — a CROSS-OPERATOR peer reaches ONLY the federatable-own planes", () => {
-  const cross = (documentId: DocumentId) => selfSlotShareDecision({
-    hasWsSocket: true, peerClass: "stranger", selfSlotFedGate: fedGate, antigenRing: NO_BANS, membership: null, planeSeal: null, peerId: CROSS_PEER, documentId,
+  const cross = (documentId: DocumentId | undefined) => selfSlotShareDecision({
+    hasWsSocket: true, peerClass: "stranger", selfSlotFedGate: fedGate, antigenRing: NO_BANS, membership: null, planeSeal: null, peerId: CROSS_PEER, documentId: documentId as DocumentId,
     shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
   });
 

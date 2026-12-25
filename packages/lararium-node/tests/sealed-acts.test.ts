@@ -118,7 +118,7 @@ describe("the sealed-act table", () => {
     const sign = (args: Record<string, unknown>) => runSealedAct("seal.sign", { seat, ...args }, ctx) as Promise<{ signer: string; sig: string }>;
     // A WELL-FORMED ROLL SIGNS ONLY UNDER A CHARTER THAT LICENSES IT (`seal-ceremony.test.ts` walks the license).
     // No charter stands here: the roll the parent commit's record signed for any caller refuses.
-    const roll = sealRollBytes({ prevEpochCid: "nexus-" + "ab".repeat(32), keys: [seat], threshold: 1, nextKeyDigests: ["cd".repeat(32)], nextThreshold: 1 });
+    const roll = sealRollBytes({ predecessor: "nexus-" + "ab".repeat(32), keys: [seat], threshold: 1, nextKeyDigests: ["cd".repeat(32)], nextThreshold: 1 });
     expect(await reasonOf(sign({ image: hex(roll) }))).toBe("act-refused");
     // EVERY OTHER IMAGE REFUSES TOO, a crossing record among them: the crossing's hands mark through the rite's own acts.
     const crossing = canonicalJsonBytes({ domain: RESERVE_TRANSITION_DOMAIN, fromEpochCid: "a", toEpochCid: "b" });
@@ -166,7 +166,7 @@ describe("the sealed-act table", () => {
   });
 
   test("T5 — pet-names, declarations and the handle-book round-trip through their acts and rest sealed", async () => {
-    const c = await vessel("acts-t5");
+    await vessel("acts-t5");
     await runSealedAct("petname.set", { handleIndex: 1, petname: "the-burner" }, ctx);
     await runSealedAct("petname.set", { handleIndex: 0, petname: "home" }, ctx);
     expect(await runSealedAct("petname.entries", {}, ctx)).toEqual({ entries: [[0, "home"], [1, "the-burner"]] });

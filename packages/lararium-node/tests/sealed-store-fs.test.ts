@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { fsSealedStoreRest, sealedStoreDir } from "../src/sealed-store-fs.js";
 import { mintOutboxKey, readsAsOutboxSeal, restDigest, SealedStore, type RestKind } from "@lararium/mesh/sealed-store-rest";
 
+import type { LockboxRecord } from "@lararium/mesh";
+
 const root = () => mkdtempSync(join(tmpdir(), "sealed-fs-"));
 const tree = (path: string): string[] => {
   if (!existsSync(path)) return [];
@@ -20,7 +22,7 @@ describe("filesystem store mirrors memory integrity laws", () => {
   it("tampered durable values vanish and a restart finds exactly one of each", async () => {
     const dir = join(root(), "sealed"), rest = fsSealedStoreRest(dir), store = new SealedStore(rest);
     try {
-      const lockbox = { bag: "a".repeat(64), keyVersion: "b".repeat(64), wrap: "keyhive" as const, box: Uint8Array.of(1) };
+      const lockbox: LockboxRecord = { bag: "a".repeat(64) as LockboxRecord["bag"], keyVersion: "b".repeat(64) as LockboxRecord["keyVersion"], wrap: "keyhive", box: Uint8Array.of(1) };
       await store.putLockbox(lockbox); await store.putIndexEntries([]);
       const [name] = await rest.list("lockbox"); const bytes = readFileSync(join(dir, "lockbox", name!));
       writeFileSync(join(dir, "lockbox", name!), Buffer.concat([bytes.subarray(0, -1), Buffer.from([bytes[bytes.length - 1]! ^ 1])]));

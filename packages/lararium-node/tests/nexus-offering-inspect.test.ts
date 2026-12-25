@@ -131,7 +131,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
     const repo = restingRepo(larDataDir());
-    const board = await materializeSharedLarDoc(repo, offered.boardUrl, "board:publication");
+    const board = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     board.change((doc) => { doc.tiddlers[offeringAnnounceKey(offered.offeringCid)] = { tiddler: { title: offeringAnnounceKey(offered.offeringCid), text: "not-json" }, meta: { authority: "test" } }; });
     await repo.rest();
     await expect(direct(runNexusInspectOffering)({ offeringCid: offered.offeringCid, storageDir: larDataDir() }))
@@ -143,7 +143,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
     const repo = restingRepo(larDataDir());
-    const board = await materializeSharedLarDoc(repo, offered.boardUrl, "board:publication");
+    const board = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     const key = offeringAnnounceKey(offered.offeringCid);
     const prior = tiddlerText(board.doc()?.tiddlers[key]);
     expect(typeof prior).toBe("string");
@@ -166,7 +166,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
     const repo = restingRepo(larDataDir());
-    const publication = await materializeSharedLarDoc(repo, offered.boardUrl, "board:publication");
+    const publication = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     publication.change((doc) => { delete doc.tiddlers[offeringAnnounceKey(offered.offeringCid)]; });
     const crossroads = await materializeSharedLarDoc(repo, crossroadsDocUrl(await loadVesselVerifyingKey()), "board:crossroads");
     crossroads.change((doc) => writeOfferingAnnounce(doc, offered.offering));

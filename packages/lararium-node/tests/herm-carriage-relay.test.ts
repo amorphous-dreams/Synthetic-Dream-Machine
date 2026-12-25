@@ -83,7 +83,7 @@ function boardOf(): { doc: LarDoc; handle: { doc(): LarDoc; change(fn: (d: LarDo
 }
 
 /** Stand a herm: its floor gate at `w` (the vessel's own assembly), its FLOW-map read-face, and its gate-native carriage. */
-async function stand(h: Herm, w: World, readings: () => Promise<readonly CarriedNexusReading[]>, board: ReturnType<typeof boardOf>, opts: { tiddlers?: MeshPalaceDoc["tiddlers"]; peers?: Array<{ endpoint: string; gatePubKey: string }> } = {}) {
+async function stand(h: Herm, _w: World, readings: () => Promise<readonly CarriedNexusReading[]>, board: ReturnType<typeof boardOf>, opts: { tiddlers?: MeshPalaceDoc["tiddlers"]; peers?: Array<{ endpoint: string; gatePubKey: string }> } = {}) {
   const repo = new Repo({ sharePolicy: async () => true });
   disposers.push(() => repo.shutdown().catch(() => {}));
   const handle = repo.create<MeshPalaceDoc>({ tiddlers: opts.tiddlers ?? {} });

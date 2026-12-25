@@ -158,7 +158,7 @@ describe("a gate's memory behind the custody seat", () => {
     expect(alien.equals(mine)).toBe(false);                                                 // the probe moved the encoded bytes …
     writeFileSync(recordPath(c, NAME), alien);
     // … and the decoded ones: the record no longer opens under this vessel's key.
-    const read = await records.read(NAME)!.catch((e: unknown) => e);
+    const read = await Promise.resolve().then(() => records.read(NAME)!).catch((e: unknown) => e);
     expect(read).toBeInstanceOf(CustodyRecordUnavailable);
     expect((read as CustodyRecordUnavailable).reading).toBe("key-fails");
     await expect(records.write(NAME, text("[\"mine\",\"more\"]"))).rejects.toBeInstanceOf(CustodyRecordUnavailable);
@@ -237,12 +237,12 @@ describe("a gate's memory behind the custody seat", () => {
     const MAL = "ef".repeat(32);
     await c.holder.writeRecord("identity", gateMemoryRecordFile(0, MAL), text("{}"));
     const malformed = readFileSync(recordPath(c, MAL));
-    const refused = await records.write(MAL, text("[1]")).catch((err: unknown) => err);
+    const refused = await Promise.resolve().then(() => records.write(MAL, text("[1]"))).catch((err: unknown) => err);
     expect(refused).toBeInstanceOf(CustodyRecordUnavailable);
     expect((refused as CustodyRecordUnavailable).reading).toBe("malformed");
     expect(readFileSync(recordPath(c, MAL)).equals(malformed)).toBe(true);
     // The read refuses the same way, so a gate over that record falls silent and never reads the face as unlearned.
-    const unread = await records.read(MAL)!.catch((err: unknown) => err);
+    const unread = await Promise.resolve().then(() => records.read(MAL)!).catch((err: unknown) => err);
     expect(unread).toBeInstanceOf(CustodyRecordUnavailable);
     expect((unread as CustodyRecordUnavailable).reading).toBe("malformed");
     await expect(storedWithdrawals(records).read({ faceKey: "00".repeat(32), nexus: "nexus-a.synthetic" } as never)).resolves.toBeNull();   // CONTROL: a face with no record reads as nothing

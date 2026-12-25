@@ -119,7 +119,7 @@ describe.skipIf(skipReason)(
         mainRepo:        vesselRepo,
         storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
         resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
-        onWorkerEvent:   (_id, msg) => { console.log("[test] onWorkerEvent:", JSON.stringify(msg)); events.push(msg); },
+        onWorkerEvent:   (_id, msg) => { console.log("[test] onWorkerEvent:", JSON.stringify(msg)); if (msg.type === "event") events.push(msg); },
       });
 
       try {
@@ -202,7 +202,7 @@ describe.skipIf(skipReason)(
         storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
         resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
         onWorkerEvent:   (_id, msg) => {
-          if (msg.payload["verb"]) verbEvents.push(msg);
+          if (msg.type === "event" && msg.payload["verb"]) verbEvents.push(msg);
         },
       });
 

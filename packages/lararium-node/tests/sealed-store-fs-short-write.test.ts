@@ -18,7 +18,7 @@ vi.mock("node:fs", async (original) => {
   const real = await original<typeof import("node:fs")>();
   return {
     ...real,
-    openSync: (path: string, flags?: string | number, mode?: number): number => { const fd = real.openSync(path, flags, mode); short.opened.set(fd, String(path)); return fd; },
+    openSync: (path: string, flags: string | number, mode?: number): number => { const fd = real.openSync(path, flags, mode); short.opened.set(fd, String(path)); return fd; },
     fsyncSync: (fd: number): void => { short.flushed.push(short.opened.get(fd) ?? "?"); real.fsyncSync(fd); },
     writeSync: (fd: number, bytes: Uint8Array, offset?: number, length?: number): number => {
       short.calls += 1;

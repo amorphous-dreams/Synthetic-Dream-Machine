@@ -48,6 +48,8 @@ import { mountedFaceOrdinal, setMountedFace } from "../src/node-vessel-identity.
 import { listFaceCustodyIds } from "../src/identity-anchors.js";
 import { faceRouteBindDigest, FaceRouteAbsent, FaceRouteRefused, gatherFaceRoute, seatFaceRoute, withFaceRoute } from "../src/face-route.js";
 
+import type { Credential } from "@lararium/mesh/keyslot-door";
+
 const RIGHT = "frames-test-passphrase-right";
 
 function fakeSock(): { sock: Socket; answer: Promise<Record<string, unknown>> } {
@@ -66,16 +68,16 @@ function harness(opts: {
   const heard: unknown[] = [];
   const proved: unknown[] = [];
   const holder = {
-    unlock: async (creds): Promise<HolderUnlock> => {
+    unlock: async (creds: readonly Credential[]): Promise<HolderUnlock> => {
       heard.push(creds);
       if (unlocked) return { reading: "already-unlocked" };
       if (spent >= BOUND) return { reading: "attempts-spent" };
       const ok = creds.some((c) => c.kind === "passphrase" && c.passphrase === RIGHT);
       if (!ok) { spent += 1; return { reading: "no-slot-opens", attemptsLeft: BOUND - spent }; }
       unlocked = true;
-      return { reading: "opens", slot: "slot-1" };
+      return { reading: "opens", slot: "slot-1", opener: [0] };
     },
-    proves: async (creds): Promise<HolderProof> => {
+    proves: async (creds: readonly Credential[]): Promise<HolderProof> => {
       proved.push(creds);
       if (!unlocked) return { reading: "locked" };
       if (spent >= BOUND) return { reading: "attempts-spent" };
@@ -260,7 +262,7 @@ describe("the custody door's act frame", () => {
   });
 
   test("A3 — an act the table does not name refuses by name, and the caller's text reaches no log", async () => {
-    const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, personaSelves: null, walk: null }) });
+    const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: null, walk: null }) });
     await h.send(unlockFrame(RIGHT)).answer;
     const a = await h.send({ op: "act", act: "vault.export-everything-CALLER-TEXT", args: {} }).answer;
     expect(a).toMatchObject({ op: "act", status: "error", refusal: { reason: "unknown-act" } });
@@ -286,7 +288,7 @@ describe("the custody door's act frame", () => {
   });
 
   test("A5 — arguments outside an act's own shape refuse bad-args before any record opens", async () => {
-    const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, personaSelves: null, walk: null }) });
+    const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: null, walk: null }) });
     await h.send(unlockFrame(RIGHT)).answer;
     for (const args of [{ handleIndex: 0, petname: "x", passphrase: "an-argument-no-record-named" }, { handleIndex: -1, petname: "x" }, { handleIndex: 0 }, "not-a-record", [1]]) {
       expect(await h.send({ op: "act", act: "petname.set", args }).answer).toMatchObject({ op: "act", status: "error", refusal: { reason: "bad-args" } });

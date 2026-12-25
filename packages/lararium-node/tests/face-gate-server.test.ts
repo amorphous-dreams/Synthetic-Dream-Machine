@@ -29,6 +29,8 @@ import { AUDIENCE, presenter, validFlight, world, type Presenter, type World } f
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { WebSocket as WsSocket } from "ws";
 
+import type { GateSocket } from "@lararium/mesh/face-gate-door";
+
 /** Slice B's dial socket over the `ws` client: `seen` keeps the 101's headers and the live socket beneath. */
 function liveDialSocket(base: string) {
   const seen: { headers: Readonly<Record<string, unknown>>; ws: WsSocket | null } = { headers: {}, ws: null };
@@ -316,7 +318,7 @@ async function rawKnock(url: string, w?: World): Promise<{ ws: WsSocket | null; 
   return { ws: opened ? ws : null, closed };
 }
 /** A gate that takes its socket and reads nothing, ever. */
-const deafGate = (taken: unknown[] = []): FaceGate => ({ accept: (socket) => { taken.push(socket); return new Promise(() => {}); }, preflight: () => true, get pending() { return 0; } } as unknown as FaceGate);
+const deafGate = (taken: unknown[] = []): FaceGate => ({ accept: (socket: GateSocket) => { taken.push(socket); return new Promise(() => {}); }, preflight: () => true, get pending() { return 0; } } as unknown as FaceGate);
 const stillOpen = async (closed: Promise<number>, ms = 150): Promise<boolean> =>
   Promise.race([closed.then(() => false), new Promise<boolean>((r) => setTimeout(() => r(true), ms))]);
 

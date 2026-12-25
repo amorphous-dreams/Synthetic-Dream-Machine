@@ -20,6 +20,8 @@ import { ShoreRig, RIG_BAG, coreBlobSkip } from "./shore-rig.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { scanSource } from "../../lares-cli/src/ingest-core.js";
 
+import { cliTree } from "./fixtures/cli-tree.js";
+
 const HOLDING_LINE = "A LINE ADDED IN THE HOLDING COPY.";
 const HAND_LINE = "A HAND WROTE THIS LINE IN THE MIRROR FILE.";
 const addLine = (text: string, line: string): string => text.replace(/\n! ([^\n]*)\n/, (m) => `${m}\n${line}\n`);
@@ -67,8 +69,8 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     expect(fresh.baseAt(key, rig.fileOf(uri!))).not.toBeNull();
     expect(fresh.bases(key)).toHaveLength(2);
     // The holding file's next scan reads its own record; the mirror's next scan reads the mirror's.
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
-    expect(scanSource(rig.scratch, rig.fileOf(uri!), RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
+    expect(scanSource(rig.scratch, holding, RIG_BAG, cliTree(fresh))!.entries.map((r) => r.status)).toEqual(["unchanged"]);
+    expect(scanSource(rig.scratch, rig.fileOf(uri!), RIG_BAG, cliTree(fresh))!.entries.map((r) => r.status)).toEqual(["unchanged"]);
     expect(rig.captures).toEqual([]);
   });
 
@@ -98,10 +100,10 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     expect(fresh.baseAt(key, holding)).not.toBeNull();
     // The copy still reads against the agreement it reached: no later ingest of that directory re-lands a
     // carrier the wiki dropped.
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
+    expect(scanSource(rig.scratch, holding, RIG_BAG, cliTree(fresh))!.entries.map((r) => r.status)).toEqual(["unchanged"]);
     // CONTROL: a base with no file of its own would read the same copy as new.
     fresh.deleteAt(key, holding);
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["new"]);
+    expect(scanSource(rig.scratch, holding, RIG_BAG, cliTree(fresh))!.entries.map((r) => r.status)).toEqual(["new"]);
   });
 
   test("CONTROL: a mirror file a hand already removed gives up its base when the wiki drops the carrier", async () => {

@@ -271,7 +271,7 @@ describe("a two-founder Nexus anchors its roll across its two vaults", () => {
     expect(String(rec["refused"])).toMatch(/prior-roll-unanchored/);
     // The custody door's roll opens ask the same check against the store their door lends, before any card reads.
     const lent: SealedActContext = {
-      kelHead: null, personaSelves: null, walk: null, backup: null, hosting: { withRepo: (act) => act(A.repo), rolled: async () => {} },
+      kelHead: null, island: null, personaSelves: null, walk: null, backup: null, hosting: { withRepo: (act) => act(A.repo), rolled: async () => {} },
     };
     const card = "0b".repeat(32);
     const door = (name: string, args: Record<string, unknown>, ctx: SealedActContext): Promise<string> => runSealedAct(name, args, ctx)

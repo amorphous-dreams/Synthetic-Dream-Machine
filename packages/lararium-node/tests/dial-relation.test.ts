@@ -53,14 +53,14 @@ type DialRelationModule = {
 const dialRelation = async (): Promise<DialRelationModule | null> =>
   (await import("../src/dial-relation.js").catch(() => null)) as DialRelationModule | null;
 
-const G1 = "0x" + "11".repeat(16), G2 = "0x" + "22".repeat(16);
+const G1 = "0x" + "11".repeat(16);
 const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
 const ONE = urls(G1);
 const DAEMON = generateAutomergeUrl();
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const f of faces) {
-    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
+    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
     out[sib!.identities] = { text: f.identities }; out[sib!.circles] = { text: f.circles };
     out[sib!.sessions] = { text: f.sessions }; out[sib!.intents] = { text: f.intents };

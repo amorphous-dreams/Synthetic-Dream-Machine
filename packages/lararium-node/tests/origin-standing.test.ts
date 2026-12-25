@@ -57,7 +57,7 @@ describe("herm (waystone) origin composition", () => {
 
   test("a herm with only relay/read declarations, and no Pronaos input, passes custody", () => {
     expect(() => assertWaystoneCustody("herm", {}, {})).not.toThrow();
-    expect(() => assertWaystoneCustody("herm", { sameOrigin: true, flowOrigin: undefined }, { LAR_PUBLIC_URL: "https://w.example" })).not.toThrow();
+    expect(() => assertWaystoneCustody("herm", { sameOrigin: true }, { LAR_PUBLIC_URL: "https://w.example" })).not.toThrow();
     expect(() => assertWaystoneCustody("herm", { flowOrigin: "http://flow.local" }, { LAR_PRONAOS_WEB_ROOT: undefined })).not.toThrow();
   });
 });

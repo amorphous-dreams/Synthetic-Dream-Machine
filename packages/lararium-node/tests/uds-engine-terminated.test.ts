@@ -58,7 +58,7 @@ interface Rig { socketPath: string; placed: Placed[]; engine: EngineWatch; kill:
 
 async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
   const repo = new Repo({ sharePolicy: async () => true });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  repo.create<LarDoc>(emptyLarDoc());
   const dir = mkdtempSync(join(tmpdir(), "uds-engine-"));
   const claim = await claimStore(dir, { holder: "vessel" });
   const placed: Placed[] = [];

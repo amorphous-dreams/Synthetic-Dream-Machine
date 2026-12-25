@@ -128,7 +128,7 @@ describe.skipIf(skipReason)(
           mainRepo:        vesselRepo,
           storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
           resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
-          onWorkerEvent:   (_id, msg) => events.push(msg),
+          onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },
         });
 
         try {

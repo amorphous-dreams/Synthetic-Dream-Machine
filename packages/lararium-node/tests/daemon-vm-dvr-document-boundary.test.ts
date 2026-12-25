@@ -71,7 +71,7 @@ describe("D-VR-C: the island owns no document", () => {
     const repo = new Repo({ sharePolicy: async () => true });
     repos.push(repo);
     const ordinary = repo.create<LarDoc>(emptyLarDoc());
-    ordinary.change((doc) => { doc.tiddlers[ORDINARY_MARKER] = { title: ORDINARY_MARKER, text: "parent-attached" }; });
+    ordinary.change((doc) => { doc.tiddlers[ORDINARY_MARKER] = { tiddler: { title: ORDINARY_MARKER, text: "parent-attached" } }; });
     const daemon = repo.create<LarDoc>(emptyLarDoc());
     const events: IslandMsg_Event[] = [];
     const core = await openDaemonVm({ caps: {},

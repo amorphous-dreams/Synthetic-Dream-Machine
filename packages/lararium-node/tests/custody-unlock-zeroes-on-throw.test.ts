@@ -13,7 +13,6 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Credential } from "@lararium/mesh/keyslot";
 import type { TreeKey } from "@lararium/mesh/tree-key-door";
 import { mintKdfPort } from "@lararium/mesh/keyslot";
 import { FsCustodyIo } from "../src/custody-io.js";
@@ -21,7 +20,7 @@ import { foundCustody, openCustodyNodeKey, openServingTree, unlockCustody } from
 
 vi.setConfig({ testTimeout: 180_000 });
 
-const pass = (passphrase: string): Credential => ({ kind: "passphrase", passphrase });
+const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const refusing = mintKdfPort(async () => { throw new Error("ERR_CRYPTO_INVALID_SCRYPT_PARAMS"); });
 const roots: string[] = [];
 function stage() {

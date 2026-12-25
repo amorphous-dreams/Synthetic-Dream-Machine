@@ -22,6 +22,8 @@ import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } from "../src
 import { loadRecoveryDeviceShare } from "../src/recovery-share-store.js";
 import { fixtureWard } from "./custody-seat-fixture.js";
 
+import { enrolmentDigestOf } from "@lararium/mesh";
+
 const ROOT = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 61 + 13) & 0xff));
 const PLACE = "bafkreic7r3jrao44srh5bp47uryotaqp62bnmovzpqccbfy2kclf447bra";
 
@@ -64,7 +66,7 @@ const fakeKelChain = (prefix: string, opKeyDid: string) => [{
   seq: 0, eventCid: "recovery-probe-cid-0", prefix, opKeyDid,
   recoverySetHash: "recovery-probe-recovery-hash", nextRecoverySetHash: "recovery-probe-recovery-hash",
   recoveryRoster: [], recoveryThreshold: 0, prevEventCid: null, provisional: false,
-  vetoOfCid: null, rotationSigs: [],
+  vetoOfCid: null, rotationSigs: [], enrolmentDigest: enrolmentDigestOf([]),
 }];
 const readmitFields = (joineeVerifyingKey: string, boundEpoch = 0) => ({
   joineeVerifyingKey, personaKelPrefix: ROOT_PREFIX,

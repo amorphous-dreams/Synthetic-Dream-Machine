@@ -85,7 +85,7 @@ describe("nexus-doc — disk round-trip, fail-closed", () => {
     expect(parseNexusDoc(renderNexusDoc(doc))).toEqual(doc);
     // fail-closed math: 2 seated + epoch → quorum stands
     expect(foundingQuorumSeated(back)).toBe(true);
-    expect(foundingRoster(back).keys.sort()).toEqual([...keys].sort());
+    expect([...foundingRoster(back).keys].sort()).toEqual([...keys].sort());
   });
 
   test("parseNexusDoc reads charter BYTES with no home — the round-trip, and torn bytes fail closed", () => {

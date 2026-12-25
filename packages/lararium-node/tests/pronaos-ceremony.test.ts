@@ -46,12 +46,12 @@ function fixture(withCeremony = true) {
   writeFileSync(join(genesis, "cas", cid), cas);
   const sha = (file: string) => createHash("sha256").update(readFileSync(join(web, file))).digest("hex");
   const routes = [
-    { path: "/", file: "index.html", contentType: "text/html; charset=utf-8", cache: "no-store", sha256: sha("index.html") },
-    ...["assets/index-abc.js", "assets/wiki.worker-def.js", "assets/ceremony-abc.js"].map((file) => ({ path: `/${file}`, file, contentType: "application/javascript", cache: "immutable", sha256: sha(file) })),
+    { path: "/", file: "index.html", contentType: "text/html; charset=utf-8", cache: "no-store" as const, sha256: sha("index.html") },
+    ...["assets/index-abc.js", "assets/wiki.worker-def.js", "assets/ceremony-abc.js"].map((file) => ({ path: `/${file}`, file, contentType: "application/javascript", cache: "immutable" as const, sha256: sha(file) })),
     ...(withCeremony ? [
-      { path: "/ceremony.html", file: "ceremony.html", contentType: "text/html; charset=utf-8", cache: "no-store", sha256: sha("ceremony.html") },
-      { path: "/ceremony-broker.js", file: "ceremony-broker.js", contentType: "application/javascript", cache: "no-store", sha256: sha("ceremony-broker.js") },
-      { path: "/bundle-closure.json", file: "bundle-closure.json", contentType: "application/json", cache: "no-store", sha256: sha("bundle-closure.json") },
+      { path: "/ceremony.html", file: "ceremony.html", contentType: "text/html; charset=utf-8", cache: "no-store" as const, sha256: sha("ceremony.html") },
+      { path: "/ceremony-broker.js", file: "ceremony-broker.js", contentType: "application/javascript", cache: "no-store" as const, sha256: sha("ceremony-broker.js") },
+      { path: "/bundle-closure.json", file: "bundle-closure.json", contentType: "application/json", cache: "no-store" as const, sha256: sha("bundle-closure.json") },
     ] : []),
   ];
   return { web, genesis, record: { schema: "lararium-pronaos-artifact" as const, routes } };
