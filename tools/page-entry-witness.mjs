@@ -3,7 +3,7 @@
 // vessel (the Repo, custody, identity, the ward's records, the seed wrap) runs on the vessel worker's own thread. This instrument walks
 // the page entry's import graph and names every vessel module the page's main thread still loads.
 //
-// THE WALK, from `packages/lararium-web/src/main.ts`:
+// THE WALK, from `packages/lararium-web/src/page/entry.ts`:
 //   static     `import … from "x"`, `export … from "x"`, `import "x"`: reached. `import type` / `export type`: erased, NOT reached.
 //   dynamic    `import("x")` with a literal specifier: reached (a main-thread load, only later). `import("x").Name` in a
 //              type position erases, NOT reached.
@@ -26,7 +26,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_ENTRY = "packages/lararium-web/src/main.ts";
+export const DEFAULT_ENTRY = "packages/lararium-web/src/page/entry.ts";
 export const FORBIDDEN_PACKAGES = ["@automerge/automerge-repo", "@lararium/keyhive"];
 export const FORBIDDEN_FILES = ["browser-custody", "browser-vessel-identity", "ward-core", "seed-wrap-prf"];
 

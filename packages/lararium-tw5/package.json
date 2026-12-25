@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./glass": {
-      "import": "./dist/glass.js",
-      "types": "./dist/glass.d.ts"
+    "./page": {
+      "import": "./dist/page.js",
+      "types": "./dist/page.d.ts"
     },
     ".": {
       "import": "./dist/index.js",

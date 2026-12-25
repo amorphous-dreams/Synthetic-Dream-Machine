@@ -1,0 +1,22 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "House acts"
+role      = "Every affordance carrier this wiki holds, by bearing, each with its one line; a link opens the carrier"
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/house-acts"
+```
+
+\whitespace trim
+<$list filter="[all[shadows+tiddlers]tag[lar:///ha.ka.ba/lares/api]sort[title]]">
+<div class="lar-glass-layer"><$link><$text text={{{ [<currentTiddler>removeprefix[lar:///]] }}}/></$link> · <$text text={{!!role}}/></div>
+</$list>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5YcGqj1hklg_4Z6A7hCenwP5iDJKU5x7rLypuEjPYGQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

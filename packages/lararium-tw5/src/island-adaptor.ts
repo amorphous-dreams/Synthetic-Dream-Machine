@@ -279,6 +279,8 @@ export interface WholeAct {
   /** The heads the act read, and the change's own message. */
   readonly base?: readonly string[] | undefined;
   readonly message?: string | undefined;
+  /** One title a person moved on a page of this island: it leaves as this wiki's own save does, at what this wiki holds (`_basePlan`). */
+  readonly own?: true | undefined;
 }
 interface Whole extends WholeAct {
   readonly titles: readonly string[];
@@ -2035,7 +2037,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /** Write a whole act: each title's state in the wiki now, in one change. */
   private async _flushWhole(whole: Whole): Promise<void> {
-    const wiki = this.tw5.$tw.wiki, { bag, base, titles } = whole;
+    const wiki = this.tw5.$tw.wiki, { bag, titles } = whole;
+    const plan = whole.base || !whole.own ? { base: whole.base } : wiki.getTiddler(titles[0]!) ? this._basePlan(titles[0]!, bag) : { base: this._handBaseFor(titles[0]!, bag) };
+    const base = plan.base;
     const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
     const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
@@ -2057,7 +2061,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       const leaves = whole.retracts === undefined ? await this._leavesAs(bag, gone, base)
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
-      await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+      if ("moved" in plan && plan.moved !== undefined) await this._surfaceHand(titles[0]!, fieldStringsOf(puts[0]!.tiddler), plan.moved);
+      else await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
       whole.landed = true;
     } catch (error) {
       whole.refused = { error };

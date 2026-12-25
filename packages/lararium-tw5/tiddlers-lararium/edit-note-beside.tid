@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/edit-note-beside
+tags: $:/tags/EditTemplate
+list-before: $:/core/ui/EditTemplate/title
+type: text/vnd.tiddlywiki
+
+<!-- Above a draft that stands in a wiki beside the face: whose tiddler the person edits. The words rest in
+     `lar:///ha.ka.ba/lararium/tw5/ui/edit-note-beside/words`; a tiddler of that title in the wiki itself rewords them. -->
+\whitespace trim
+<$list filter="[<lar-wiki>!is[blank]]" variable="-">
+<div class="lar-edit-note" data-lar-wiki=<<lar-wiki>>>{{lar:///ha.ka.ba/lararium/tw5/ui/edit-note-beside/words}}</div>
+</$list>

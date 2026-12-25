@@ -41,6 +41,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -89,7 +90,7 @@ function presenterFace(verb: string, ctx: VerbContext, ports: Pick<FaceLanePorts
   if (presenter === null || (mount !== null && presenter === bare(mount))) return "mounted";
   const sibling = ports.lit(presenter);
   if (sibling === null) {
-    throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${presenter.slice(0, 12)}… stands shut on this island; nothing ran.`);
+    throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — the asking face stands shut on this island; nothing ran.`);
   }
   return sibling;
 }
@@ -105,7 +106,7 @@ export function faceLaneReactor(
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own lane alone (its daemon canon, \`--bag lar:///ha.ka.ba/bags/daemon-<its relation>\`, or a daemon slot its own wear named); ${why}, and nothing moved.`);
+      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own lane alone (its daemon canon, \`--bag lar:///ha.ka.ba/bags/daemon-<its relation>\`, or a daemon slot its own wear named); ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
     // A bag rides inside its recipe (affordance#/takes/container), so `recipe: default` beside it names the same lane.
     if (bag === null || (args["recipe"] !== undefined && args["recipe"] !== "default") || args["realm"] !== undefined) throw holds("this container names no bag of its own");
@@ -129,7 +130,7 @@ export function faceEngineReactor(
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
+      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
     // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
     // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.
@@ -144,7 +145,7 @@ export function faceEngineReactor(
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
     if (!asksAVisit(args)) return withFace(await ports.run(sibling.handleIndex, verb, args, ctx), sibling.handleIndex);
     const view = await ports.view(sibling.handleIndex);
-    if (view === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${sibling.handleIndex} lays no layer a visit reads here; nothing ran.`);
+    if (view === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${faceWho(sibling.handleIndex)} lays no layer a visit reads here; nothing ran.`);
     return withFace(await viewOf(view)(args, ctx), sibling.handleIndex);
   };
 }
@@ -205,14 +206,14 @@ export function crossFaceReactor(
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);
     if (!CROSS_FACE_READ_VERBS.has(verb)) {
-      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
+      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face ${faceWho(target)} while the session wears ${worn === null ? "no face" : faceWho(worn)}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
     }
     if (!ports.stands(target)) {
-      throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
+      throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${faceWho(target)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     }
     const named = typeof rest["recipe"] === "string" && rest["recipe"] !== "default" ? rest["recipe"] : null;
     if (rest["realm"] !== undefined || (rest["recipe"] !== undefined && rest["recipe"] !== "default" && (named === null || ports.wikiView === undefined))) {
-      throw new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: ${verb} — a visit to face h${target} reads its daemon wiki (\`--recipe default\`, or one of its daemon bags); its named wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone, and nothing ran.`);
+      throw new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: ${verb} — a visit to face ${faceWho(target)} reads its daemon wiki (\`--recipe default\`, or one of its daemon bags); its named wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone, and nothing ran.`);
     }
     if (named !== null) {
       // THE NAMED WIKI: the target's own engine of that wiki answers, and the call reads it as its default (the engine IS the wiki).
@@ -223,7 +224,7 @@ export function crossFaceReactor(
     }
     const view = await ports.view(target);
     if (view === null) {
-      throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} composes no cross-face view on this island; nothing ran.`);
+      throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${faceWho(target)} composes no cross-face view on this island; nothing ran.`);
     }
     const out = await viewOf(view)(rest, { ...ctx, cap: ports.readAs(target) });
     return { ...withFace(out, target), ...(worn !== null ? { worn } : {}), visit: true };

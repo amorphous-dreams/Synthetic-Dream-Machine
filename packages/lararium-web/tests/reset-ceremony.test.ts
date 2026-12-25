@@ -50,7 +50,6 @@ import {
   ambientResetEnv, burnPlace, clearOwnedKeys, forgetResetAsk, OWNED_STORAGE_PREFIX, RETRY_FILES_OFFER, recordResetAsk, RESET_PHRASE, RESET_PROCEDURE, resetAskBurned, resetAskKey, resetAskStands,
   ResetRefused, resetRefusal, type AskRecord, type ResetEnv,
 } from "../src/ceremony/reset-core.js";
-import { mirrorEvidenceKey, mirrorStandingKey } from "../src/glass/stand.js";
 import { standResetTab } from "../src/reset-tab.js";
 
 const ASK = "00000000-0000-4000-8000-0000000000aa";
@@ -405,16 +404,14 @@ test("R7b RED A LATE TAB: the channel keeps no order with the record, so a tab t
   expect(other.acts).toEqual([]);
 });
 
-test("R8 RED every storage key the page writes rides the vessel's prefix, the mirror's per-tab records among them; CONTROL: another hand's key stays", () => {
+test("R8 RED every storage key the page writes rides the vessel's prefix; CONTROL: another hand's key stays", () => {
   // THE CENSUS: every `*_KEY` constant under `src/` names a storage key, and each reads the vessel's own prefix.
   const sources = import.meta.glob("../src/**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const keys = Object.entries(sources).flatMap(([file, src]) => [...src.matchAll(/const ([A-Z0-9_]+_KEY) = [`"]([^`"]*)[`"]/g)].map((m) => ({ file, name: m[1]!, key: m[2]! })));
-  expect(keys.map((k) => k.name), "the census reads the page's, the port's and the mirror's keys (a zero would read nothing)").toEqual(expect.arrayContaining(["TAB_FACE_KEY", "FLOOR_CARD_KEY", "MIRROR_EVIDENCE_KEY", "MIRROR_STANDING_KEY", "RESET_ASK_KEY"]));
+  expect(keys.map((k) => k.name), "the census reads the page's and the port's keys (a zero would read nothing)").toEqual(expect.arrayContaining(["TAB_FACE_KEY", "FLOOR_CARD_KEY", "RESET_ASK_KEY"]));
   expect(keys.filter((k) => !k.key.startsWith(OWNED_STORAGE_PREFIX)).map((k) => `${k.file} ${k.name}=${k.key}`), "storage keys outside the vessel's prefix").toEqual([]);
-  // The mirror's two records, as a tab holds them, leave with the tab's own clearing.
-  expect(mirrorEvidenceKey("wiki")).toBe("lares:mirror:began:wiki");
-  expect(mirrorStandingKey("wiki")).toBe("lares:mirror:full-standing:wiki");
-  const tab = storageOf({ [mirrorEvidenceKey("wiki")]: "began", [mirrorStandingKey("wiki")]: "standing", "lares:tab-face": "pg", "another-hand": "stays" });
+  // The keys a tab holds leave with the tab's own clearing.
+  const tab = storageOf({ "lares:floor-card:http://h": "card", "lares:floor-anchor:http://h": "aid", "lares:tab-face": "pg", "another-hand": "stays" });
   expect(clearOwnedKeys(tab.storage)).toBe(3);
   expect([...tab.map.keys()]).toEqual(["another-hand"]);
 });

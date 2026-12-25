@@ -20,6 +20,7 @@
  *     intent (capability-bearing verb-summons), never a session or login.
  */
 
+import { speakFacesFromShelf } from "@lararium/node/door";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
@@ -486,6 +487,7 @@ async function drainStdout(): Promise<void> {
  * the exit code stays the verb's own, so one process serves one call and no caller reads a changed code.
  */
 export function runCli(): void {
+  speakFacesFromShelf();
   const argv = [...bearingArgv(process.argv.slice(2))];
   // A KEYWORD LINE ROUTES AS THE LINE IT READS: the host reads it once (its set line echoed here), and the line it runs crosses the
   // bridge, so `lares rite=kukulu` stands where `lares rite kukulu` stands and `lares get=<title>` forwards into the vessel.

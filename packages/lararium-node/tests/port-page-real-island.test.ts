@@ -64,21 +64,21 @@ describe("page port on the real island kernel", () => {
       expect(pool.placePort(key, "A", open, session)).toEqual({ ok: true });
       await until(() => received.some((msg) => msg.type === "port:snapshot"));
       expect(pool.placePort(key, "B", { type: "port:close", portId: "p" }, session)).toEqual({ ok: false, reason: "port-owned" });
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", txId: "tx-denied", records: [{ title: "Denied", fields: { text: "no" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.txId === "tx-denied"));
-      expect(received.find((msg) => msg.type === "port:written" && msg.txId === "tx-denied")).toMatchObject({ reason: "edits-not-granted" });
+      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "Denied", fields: { text: "no" } }] }, session)).toEqual({ ok: true });
+      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Denied")));
+      expect(received.find((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Denied"))).toMatchObject({ records: [{ title: "Denied", refused: "edits-not-granted" }] });
       edits = true;
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", txId: "tx-1", records: [{ title: "First", fields: { text: "one" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.txId === "tx-1"));
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.causedBy.includes("tx-1")))).toHaveLength(1);
-      expect(received.findIndex((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.causedBy.includes("tx-1"))))
-        .toBeLessThan(received.findIndex((msg) => msg.type === "port:written" && msg.txId === "tx-1"));
-      expect(received.filter((msg) => msg.type === "port:written" && msg.txId === "tx-1")).toHaveLength(1);
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", txId: "tx-2", records: [{ title: "Second", fields: { text: "two" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.txId === "tx-2"));
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.causedBy.includes("tx-2")))).toHaveLength(1);
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.causedBy.includes("tx-1")))).toHaveLength(1);
-      expect(received.filter((msg) => msg.type === "port:written" && msg.txId === "tx-1")).toHaveLength(1);
+      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "First", fields: { text: "one" } }] }, session)).toEqual({ ok: true });
+      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First")));
+      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First"))).toHaveLength(1);
+      expect(received.findIndex((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First")))
+        .toBeLessThan(received.findIndex((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First")));
+      expect(received.filter((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First"))).toHaveLength(1);
+      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "Second", fields: { text: "two" } }] }, session)).toEqual({ ok: true });
+      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Second")));
+      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "Second"))).toHaveLength(1);
+      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First"))).toHaveLength(1);
+      expect(received.filter((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First"))).toHaveLength(1);
     } finally {
       await pool.disposeAll(); await repo.shutdown(); cas.cleanup();
     }

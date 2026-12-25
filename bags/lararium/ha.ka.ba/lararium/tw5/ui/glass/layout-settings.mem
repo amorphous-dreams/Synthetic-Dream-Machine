@@ -1,0 +1,48 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/layout-settings`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "Glass layout"
+role      = "Control panel tab: where layout rests. Window positions, tabs, story and palette rest as ordinary tiddlers in this face's own wiki and sync with it; this tab holds the window mode for the face, an override for this device alone, and the switch for a live shared layout (off)"
+tags      = ["$:/tags/ControlPanel/Appearance"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/layout-settings"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layout-settings"
+```
+
+\whitespace trim
+
+Window positions (<code>$:/config/S_Wilson/Volantis_Mark_3/windows/…</code>), a Mentat window's tabs, the story and the palette choice rest as ordinary tiddlers in this face's own wiki. They sync with the face, so each of its devices opens the same layout.
+
+!! Windows on this face
+
+<$select tiddler="$:/config/lares/glass/windows" default="auto">
+<option value="auto">Float on wide screens, dock in the river on narrow ones</option>
+<option value="float">Always float</option>
+<option value="dock">Always dock in the river</option>
+</$select>
+
+Dock below this width: <$edit-text tiddler="$:/config/lares/glass/dock-below" tag="input" size="8" default="700px" placeholder="700px"/>
+
+!! On this device alone
+
+<$select tiddler="$:/state/lares/glass/windows" default="">
+<option value="">Follow the face</option>
+<option value="float">Float here</option>
+<option value="dock">Dock here</option>
+</$select>
+
+This choice stays in this page (<code>$:/state/…</code> never leaves the device) and lasts until a reload.
+
+!! Live shared layout
+
+<$checkbox tiddler="$:/config/lares/glass/shared-layout" field="text" checked="yes" unchecked="no" default="no">&#32;Share this layout live with a room</$checkbox>
+
+Off by default. The switch records the choice alone: a live room view waits on its own talk story, and each device would still adapt by the rules above.
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3SdDMSozI3T1YU5Wn3Rexsvs7ltKGr9lqvSNbqwYXdo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

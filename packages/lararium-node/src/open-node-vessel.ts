@@ -1,3 +1,4 @@
+import { faceWho } from "@lararium/mesh/face-who";
 import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandShutdownCut, closeRefusedComposition, type ShutdownEntry } from "./composition-shutdown.js";
 /**
  * openNodeVessel — local-first Node.js vessel factory.
@@ -1140,7 +1141,7 @@ async function prepareNodeBootOn(
   // stands and does not open refuses this composition by entry name, and the vessel stands at the floor naming it.
   if (sovereign) await sovereign.personaRoots();
   if (wornMount && wornMount.handleIndex !== 0) {
-    console.log(`[persona] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
+    console.log(`[persona] worn ${faceWho(wornMount.handleIndex)} — the face lights from its OWN mount entry`);
   }
   const emit = (p: NodeOpenPhase) => onPhase?.(p);
 
@@ -1239,10 +1240,10 @@ async function prepareNodeBootOn(
       if (diskMirrors.length === 0) return entry;
       const met = folders.take(entry.handleIndex, diskMirrors.map((grant) => grant.mirrorRoot));
       if (met === null) return { ...entry, diskMirrors };
-      console.warn(`[faces] face h${entry.handleIndex} writes no folder: ${met.root} belongs to face h${met.holder}; name one of them another folder`);
+      console.warn(`[faces] face ${faceWho(entry.handleIndex)} writes no folder: ${met.root} belongs to face ${faceWho(met.holder)}; name one of them another folder`);
       return entry;
     } catch (e) {
-      console.warn(`[faces] face h${entry.handleIndex} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
+      console.warn(`[faces] face ${faceWho(entry.handleIndex)} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
       return entry;
     }
   };
@@ -1285,7 +1286,7 @@ async function prepareNodeBootOn(
     hatKeyIds.set(ordinal, keyId);
     const hats = wikiActivation.hats;
     void wakeHat({ islandAnswers, stillLit: () => hatKeyIds.get(ordinal) === keyId, light: () => hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 }) })
-      .catch((e: unknown) => console.warn(`[faces] face h${ordinal}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
+      .catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
   };
   const restHat = async (ordinal: number): Promise<void> => { const keyId = hatKeyIds.get(ordinal); if (keyId !== undefined) { hatKeyIds.delete(ordinal); await wikiActivation?.hats.rest(keyId); } };
   /** The saves a refused face holds in this composition's memory alone: a save at rest under the vessel's key survives any
@@ -1296,7 +1297,7 @@ async function prepareNodeBootOn(
    * sibling's. The actor alone holds a face's opening, its island atom key and its custody opening; the door admits work and
    * visits through it, a lock closes through it, and the island composes again from its states. Its slow work binds below.
    */
-  let lightSlow: (ordinal: number, opening: string, live: () => boolean) => Promise<FaceLit> = async (ordinal) => { throw new Error(`face h${ordinal} cannot light before the composition stands`); };
+  let lightSlow: (ordinal: number, opening: string, live: () => boolean) => Promise<FaceLit> = async (ordinal) => { throw new Error(`face ${faceWho(ordinal)} cannot light before the composition stands`); };
   let restartForFaces: (reason: string) => Promise<void> = async () => {};
   /** The light watch, bound once the composition stands: every return of a face to dark replays it. */
   let replayLight: () => void = () => {};
@@ -3024,8 +3025,8 @@ async function prepareNodeBootOn(
       const cause = faceLife.refusedCause(expected.ordinal);
       if (cause !== null) refusedHeldCause.set(expected.ordinal, cause);
     } else { refusedHeldDocs.delete(expected.ordinal); refusedHeldCause.delete(expected.ordinal); }
-    if (dropped > 0) console.log(`[sealed-rest] face h${expected.ordinal} left: ${dropped} waiting save(s) of its own dropped from memory, none written`);
-    if (held > 0) console.log(`[sealed-rest] face h${expected.ordinal} went dark refused: ${held} waiting save(s) of its own stay held in memory, unwritten, until its next light seals them`);
+    if (dropped > 0) console.log(`[sealed-rest] face ${faceWho(expected.ordinal)} left: ${dropped} waiting save(s) of its own dropped from memory, none written`);
+    if (held > 0) console.log(`[sealed-rest] face ${faceWho(expected.ordinal)} went dark refused: ${held} waiting save(s) of its own stay held in memory, unwritten, until its next light seals them`);
     dropSiblingSession(group);
     siblingBasesKeepers.get(group)?.stop();
     siblingBasesKeepers.delete(group);
@@ -3083,7 +3084,7 @@ async function prepareNodeBootOn(
     // (the next light reads it afresh).
     faceEntries.delete(ordinal);
     mapMoved();
-    void intentRelay?.refresh().catch((e: unknown) => console.warn(`[lit-set] the relay did not refresh after face h${ordinal} closed: ${e instanceof Error ? e.message : String(e)}`));
+    void intentRelay?.refresh().catch((e: unknown) => console.warn(`[lit-set] the relay did not refresh after face ${faceWho(ordinal)} closed: ${e instanceof Error ? e.message : String(e)}`));
   };
   /**
    * A LOCK CLOSES THE FACE THROUGH ITS ACTOR: the promise answers at CLOSED (no visit or work admits, its saves drained, the
@@ -4576,10 +4577,10 @@ async function prepareNodeBootOn(
             // The sibling's pool takes its git tree where none stands (a face lit for the first time), then tends its own ignore
             // block here, whichever face the vessel wears: no watch arms over it.
             if (current() && petname !== undefined) {
-              try { const founded = poolTreeLine(ensurePoolTree(faceRoot(projections, petname), { face: petname })); if (founded !== null) console.log(`[faces] face h${entry.handleIndex}: ${founded}`); }
-              catch (e) { console.warn(`[faces] the pool of h${entry.handleIndex} took no git tree: ${e instanceof Error ? e.message : String(e)}`); }
-              try { tendLitFacePool(faceRoot(projections, petname), `face h${entry.handleIndex}`, (line) => console.log(`[faces] ${line}`)); }
-              catch (e) { console.warn(`[faces] the pool of h${entry.handleIndex} stands untended: ${e instanceof Error ? e.message : String(e)}`); }
+              try { const founded = poolTreeLine(ensurePoolTree(faceRoot(projections, petname), { face: petname })); if (founded !== null) console.log(`[faces] face ${faceWho(entry.handleIndex)}: ${founded}`); }
+              catch (e) { console.warn(`[faces] the pool of ${faceWho(entry.handleIndex)} took no git tree: ${e instanceof Error ? e.message : String(e)}`); }
+              try { tendLitFacePool(faceRoot(projections, petname), `face ${faceWho(entry.handleIndex)}`, (line) => console.log(`[faces] ${line}`)); }
+              catch (e) { console.warn(`[faces] the pool of ${faceWho(entry.handleIndex)} stands untended: ${e instanceof Error ? e.message : String(e)}`); }
             }
           } catch (e) {
             if (!current()) return;
@@ -4648,7 +4649,7 @@ async function prepareNodeBootOn(
         const live = (): boolean => faceLife.opening(ordinal) === opening;
         try { await litSibling(face, live); }
         catch (error) {
-          console.warn(`[lit-set] the sibling h${ordinal} did not stand; it closes, and a light retries: ${error instanceof Error ? error.message : String(error)}`);
+          console.warn(`[lit-set] the sibling ${faceWho(ordinal)} did not stand; it closes, and a light retries: ${error instanceof Error ? error.message : String(error)}`);
           void faceLife.close(ordinal, "it did not stand").catch(() => {});
         }
       }));
@@ -4667,15 +4668,15 @@ async function prepareNodeBootOn(
      * atom key back, so the close drops that entry.
      */
     lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
-      if (!siblingPorts) throw new Error(`face h${ordinal} cannot light without a mounted face`);
+      if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light without a mounted face`);
       const custody = await noteCustody(ordinal);
       const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live() });
-      if (!proved) throw new Error(`face h${ordinal} stands shut, or proves nothing here`);
+      if (!proved) throw new Error(`face ${faceWho(ordinal)} stands shut, or proves nothing here`);
       const entry = await withFaceMirrors(proved);
       // A LIGHT THAT REFUSES DROPS THE MOUNT ITS PROOF LANDED: a refused light reaches no close, so no teardown would.
       let litInOpen = islandOpens;
       try {
-        if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
+        if (!live()) throw new Error(`face ${faceWho(ordinal)} closed while it lit`);
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
         // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
         // carries it, so no reopen recards again.
@@ -4718,7 +4719,7 @@ async function prepareNodeBootOn(
     // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
     lightFace = async (ordinal) => {
       const answer = await faceLife.light(ordinal);
-      if (answer === "refused") console.warn(`[lit-set] face h${ordinal} did not light`);
+      if (answer === "refused") console.warn(`[lit-set] face ${faceWho(ordinal)} did not light`);
       return answer;
     };
     // THE LIGHT WATCH AND THE MOUNT'S ONE LIFE (`face-light`): the mount's actor reads lit from this turn on; every custody event

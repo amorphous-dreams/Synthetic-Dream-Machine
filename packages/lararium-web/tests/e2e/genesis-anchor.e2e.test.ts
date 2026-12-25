@@ -48,14 +48,13 @@ async function freshDevice(): Promise<Page> {
 
 const tail = (page: Page): string => (consoles.get(page) ?? []).slice(-80).join("\n");
 
-/** The vessel's status line once it reads an outcome: live, a boot failure, or a named genesis refusal. */
+/** The boot's outcome on the stock page, off `window.lares.boot`: live, or the name the boot ended on (a genesis refusal among them). */
 async function statusOutcome(page: Page): Promise<string> {
   return page.waitForFunction(() => {
-    const t = document.querySelector("#status")?.textContent ?? "";
-    const items = [...document.querySelectorAll("#vessel .line")];
-    const live = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
-    for (const s of [t, live]) if (s.startsWith("live") || s.startsWith("boot failed") || s.startsWith("genesis-")) return s;
-    return false;
+    const state = (window as unknown as { lares?: { boot?: { state(): { phases: readonly string[]; ended: { why: string } | null } } } }).lares?.boot?.state();
+    if (!state) return false;
+    if (state.ended) return state.ended.why;
+    return state.phases.includes("live") ? "live" : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
 }
 

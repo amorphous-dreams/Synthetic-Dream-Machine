@@ -848,6 +848,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               if (!(typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__)) { post({ t: "reply", callId: msg.callId, ok: false, error: { name: "Error", message: "walk-door-absent" } }); return; }
               reply(msg.callId, async () => { const v = await vessel(); return { ...(await v.restartDaemonIsland(msg.reason)), leg: await v.daemon.syncLegReady() }; });
               return;
+            case "walk:end":
+              // A harness-only door, compiled out of every default build: the vessel's own `ended` word leaves by its own post, so
+              // a walk reads what the page does when its vessel ends.
+              if (!(typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__)) return;
+              post({ t: "ended", why: msg.why, stage: "open" });
+              return;
             case "walk:ward":
               // A harness-only door, compiled out of every default build: one ward act over the founding face's root, its
               // passphrase asked through the ceremony exactly as the promote board's acts ask it.

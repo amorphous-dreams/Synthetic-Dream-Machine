@@ -8,7 +8,8 @@ module-type: global
  *
  * The engine builds `$tw.perf` from the `Performance` its global modules export, before it compiles its first filter; the last
  * title wins, so this one stands in every house wiki. `$:/config/Performance/Instrumentation` (Control Panel, Settings) reading
- * `yes` as the wiki boots hands each compiled filter and each page draw to it; any other value leaves them as the engine made them.
+ * `yes` hands each compiled filter and each page draw to it; any other value leaves them as the engine made them. The switch acts as
+ * the wiki boots and again whenever it moves (`perf-switch`).
  *
  * What it hears goes to the ledger the host keeps for this thread (`@lararium/mesh/thread-share`), beside the Repo's own timings:
  * the engine's stock timer reaches for a `window` no island holds. Each reading rests in one tiddler, `WIKI_PERF`, that the next
@@ -20,6 +21,7 @@ type Fn = (this: unknown, ...args: unknown[]) => unknown;
 interface StockPerformance { readonly enabled: boolean; measure(name: string, fn: Fn): Fn; report(name: string, fn: Fn): Fn; log(): void }
 
 declare const $tw: {
+  readonly perf: StockPerformance;
   readonly wiki: { addTiddler(fields: Record<string, string>): void; getTiddlerText(title: string, fallback: string): string };
   /** The host's ledger for this thread (`bootWithHostBridge`); a plain TiddlyWiki stands none. */
   readonly larariumThread?: (hear: (reading: ThreadReading) => void) => ThreadShare;
@@ -50,7 +52,7 @@ export class Performance extends Stock {
   constructor(enabled: boolean) {
     super(enabled);
     // The reading lands after the job that ended the stride has returned, so no filter meets a wiki that moves beneath it.
-    if (enabled) this.share = $tw.larariumThread?.((r) => { void Promise.resolve().then(() => $tw.wiki.addTiddler(perfRecord(r))); });
+    if (enabled) this.share = $tw.larariumThread?.((r) => { void Promise.resolve().then(() => { if ($tw.perf.enabled) $tw.wiki.addTiddler(perfRecord(r)); }); });
   }
   /** Each filter the engine compiles passes here. */
   override measure(name: string, fn: Fn): Fn {

@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/address-tiddler
+type: text/vnd.tiddlywiki
+caption: a tiddler of a wiki beside the face, drawn under its full address
+
+<!-- A story entry titled by a full address (`lar://herm/#Room%204`, `lar://herm/ha.ka.ba/notes`) draws the tiddler that address
+     names, IN the wiki it names: `<$lar-wiki drawn=…>` hands that wiki's store to everything beneath, so the vendored TW5 core's
+     own view and edit templates paint it, and edit, save, cancel and delete work on that wiki's record through that wiki's own
+     port. The face's wiki takes no copy. Close leaves the face's story; clone and new land in the face's wiki. A draft of the
+     tiddler in that wiki shows in place of its view, as the core's story does. -->
+\whitespace trim
+<$lar-wiki address=<<currentTiddler>> drawn=<<currentTiddler>>>
+<div class="lar-address-tiddler" data-lar-wiki=<<lar-wiki>> data-lar-address=<<lar-address>>>
+<div class="lar-address-line"><$text text=<<lar-address>>/></div>
+<$list filter="[all[tiddlers]field:draft.of<lar-title>limit[1]]" variable="draft" emptyMessage="""<$tiddler tiddler=<<lar-title>>><$transclude $tiddler={{$:/config/ui/ViewTemplate}} $mode="block"/></$tiddler>""">
+<$tiddler tiddler=<<draft>>><$transclude $tiddler={{$:/config/ui/EditTemplate}} $mode="block"/></$tiddler>
+</$list>
+</div>
+</$lar-wiki>

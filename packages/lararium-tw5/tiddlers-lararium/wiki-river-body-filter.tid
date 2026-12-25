@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/wiki-river-body-filter
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: $:/config/ViewTemplateBodyFilters/testcase
+type: text/vnd.tiddlywiki
+
+[prefix[lar://]!prefix[lar:///]suffix[/]split[/]count[]match[4]then[lar:///ha.ka.ba/lararium/tw5/ui/wiki-river-body]]

@@ -91,7 +91,6 @@
   "packages/lararium-node/tests/workspace-pool.test.ts",
   "packages/lararium-sensorium/scripts/test_tree_sitter_pins.py",
   "packages/lararium-tw5/tests/canon-mounts-after-ea.test.ts",
-  "packages/lararium-tw5/tests/glass-door-census.test.ts",
   "packages/lararium-tw5/tests/grammar-in-a-wiki.test.ts",
   "packages/lararium-tw5/tests/ingest-gate-ahu.test.ts",
   "packages/lararium-tw5/tests/ingest-gate.test.ts",

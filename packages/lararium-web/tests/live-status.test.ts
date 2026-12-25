@@ -23,11 +23,11 @@ describe("served-origin crossing", () => {
     const sources = import.meta.glob("../src/**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const query = /location\.search|URLSearchParams|searchParams\.get\(/;
     const fragment = /location\.hash/;
-    // The mirror's permalink door reads and writes the wiki's own fragment; the ceremony is a separate document (no wiki
-    // stands in it) whose navigation names its ask; the daemon worker reads its own script URL, never the page's.
-    const fragmentReaders = ["../src/ceremony/ceremony.ts", "../src/projection-sink.ts"];
+    // The page's stock engine alone reads and writes the wiki's own fragment (the core's `story` startup); the ceremony is a
+    // separate document (no wiki stands in it) whose navigation names its ask; the daemon worker reads its own script URL, never the page's.
+    const fragmentReaders = ["../src/ceremony/ceremony.ts"];
     const ownScriptUrlReaders = ["../src/ceremony/ceremony-core.ts", "../src/workers/daemon.worker.ts"];
-    expect(Object.keys(sources)).toContain("../src/main.ts");
+    expect(Object.keys(sources)).toContain("../src/page/entry.ts");
     expect(Object.entries(sources).filter(([, src]) => query.test(src)).map(([name]) => name).sort(), "sources that read a query string").toEqual(ownScriptUrlReaders);
     expect(Object.entries(sources).filter(([, src]) => fragment.test(src)).map(([name]) => name).sort(), "sources that read the fragment").toEqual(fragmentReaders);
     // CONTROL: the daemon worker's read names its own script URL, and the ceremony parses the hash its own document hands it.
