@@ -60,7 +60,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     writeFileSync(join(scratch, "ab.mem"), meme(["a", "b"]));
     const bound = await awaitRendezvous(lar);
     if (!bound) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
-  }, 200_000);
+  });
   afterAll(async () => {
     if (fork) { await fork.stop(); fork.remove(); }
     if (lar) await lar.stop();
@@ -90,7 +90,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     islandText = String(d["text"]);
     islandHash = String(d["canonicalHash"]);
     expect(islandHash).toMatch(/^sha256:/);
-  }, 90_000);
+  });
 
   test("a put that speaks recipe= lands nothing and prints the whole call back; run as printed, it lands the words it carried", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; this seats the checkout's own card there.
@@ -122,7 +122,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     expect(again).toEqual(["put", "title=lararium:lar:///#Long%20page", `file=${long}`]);
     const whole = await lar.cli([...again, "json=true"]);
     expect(whole.json?.["ok"], said(whole)).toBe(true);
-  }, 120_000);
+  });
 
   test("★ the two doors answer IDENTICAL bytes and the SAME canonicalHash ★", () => {
     expect(islandText).toBe(serverText);

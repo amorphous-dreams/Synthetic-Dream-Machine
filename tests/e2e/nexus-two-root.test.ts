@@ -126,7 +126,7 @@ beforeAll(async () => {
     seeds.set(h.lar.root, seedBytes(h));
   }
   writeFileSync(file("release.json"), JSON.stringify(RELEASE));
-}, 600_000);
+});
 
 afterAll(async () => {
   for (const h of [A, B, C]) {
@@ -150,7 +150,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
     expect(bSeat).not.toBe(aSeat);
     const sealed = await ok(A, ["nexus", "seal", "cofound", "seal", file("join.json"), `heard=${seatFingerprint(bSeat)}`, `out=${file("inception.json")}`]);
     expect(data(sealed)["aid"]).toBe(aid);
-  }, 300_000);
+  });
 
   test("T2 — an offer, a half-signed join, and a stripped charter refuse at both imports", async () => {
     // Taken from A, which holds the whole charter; B has not filed the inception yet.
@@ -173,7 +173,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
       expect(read["threshold"]).toBe(2);
       expect(read["seatedKeys"]).toBe(2);
     }
-  }, 300_000);
+  });
 
   test("T3 — each founder's admit crosses as files: opened by its own vault, cosigned and landed by the other", async () => {
     const nyms: string[] = [];
@@ -195,7 +195,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
     for (const h of [A, B]) {
       expect([...(data(await ok(h, ["nexus", "members", "list=true", `nexus=${aid}`]))["members"] as string[])].sort()).toEqual([...nyms].sort());
     }
-  }, 300_000);
+  });
 
   test("T4 — each hearth restarts on its own and reads the joint AID, its seats and both admits off its own board", async () => {
     const before = new Map<string, string[]>();
@@ -210,7 +210,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
       expect(read["members"]).toEqual(before.get(h.lar.root));
       expect((read["members"] as string[]).length).toBe(2);
     }
-  }, 600_000);
+  });
 
   test("T6 — the roll crosses both roots with fresh successors, its anchor after, and survives a restart", async () => {
     const before = data(await ok(A, ["nexus", "members", "list=true", `nexus=${aid}`]));
@@ -246,7 +246,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
       heads.add(String(read["sealEpochCid"]));
     }
     expect(heads.size).toBe(1);
-  }, 900_000);
+  });
 
   test("T7 — a dormant root catches up: B sits a roll out, then re-imports the newest charter along the one lineage", async () => {
     C = { lar: await openStaged({ tag: "two-root-c" }), daemon: null, log: "" };
@@ -308,7 +308,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
     const read = data(await ok(B, ["nexus", "members", "list=true", `nexus=${aid}`]));
     expect(read["threshold"]).toBe(2);
     expect(read["seatedKeys"]).toBe(2);
-  }, 1_200_000);
+  });
 
   test("T5 — both household seeds stand byte-identical", () => {
     for (const h of [A, B]) expect(seedBytes(h)).toBe(seeds.get(h.lar.root));

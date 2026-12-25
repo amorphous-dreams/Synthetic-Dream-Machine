@@ -104,7 +104,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     mark(`persona new 1 (rc ${p.code})`);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -128,7 +128,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     const visit = await bound("the steward visits the page", lar.cli(["get", `title=engineer:lar:///${pageOf("o1")}`, "json=false"]), 90_000);
     say("h0 visits the page", visit);
     expect(said(visit), "the address the put answered reads back").toContain(words);
-  }, 600_000);
+  });
 
   test("O2: the engineer locked, the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward", async ({ signal }) => {
     await lock(1);
@@ -156,7 +156,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     say("h1 lists the page's title", shelf);
     expect((said(shelf).match(new RegExp(pageOf("o2"), "g")) ?? []).length, "the page stands once").toBeLessThanOrEqual(2);
     await wear(0);
-  }, 900_000);
+  });
 
   test("O3: each leaves one for the other while the other stands locked, then both light and both pages stand", async () => {
     const forEngineer = `for the engineer ${PID}`, forSteward = `for the steward ${PID}`;
@@ -182,7 +182,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     say("h0 reads what the engineer left", stewardReads);
     expect(said(stewardReads)).toContain(forSteward);
     expect(said(stewardReads), "the page names who left it").toContain("engineer");
-  }, 900_000);
+  });
 
   test("O4: the same words put twice with the page deleted between: the second put lands", async () => {
     await wear(0); await wear(1); await wear(0);
@@ -204,5 +204,5 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     say("h1 reads the page again", back);
     expect(said(back)).toContain(words);
     await wear(0);
-  }, 600_000);
+  });
 });

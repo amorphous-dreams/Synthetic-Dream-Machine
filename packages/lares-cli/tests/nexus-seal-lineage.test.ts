@@ -57,9 +57,6 @@ async function incepted(keys: readonly string[], threshold: number, next?: { dig
 }
 
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
 const saved: Record<string, string | undefined> = {};
@@ -88,7 +85,7 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   // The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
-  beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); setMountedFace(0); });
+  beforeEach(async () => { custody = await seatScratchCustody(); setMountedFace(0); });
   // One rite per charter: it carries each chair's cold-key card from the seat to the roll, as a person does.
   let rite: SealRite;
   beforeEach(() => { rite = sealRite(); });

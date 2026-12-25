@@ -16,7 +16,7 @@
  *
  * Synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,8 +35,6 @@ import { splitRootAtFounding } from "@lararium/mesh/recovery-keel-core";
 import { SEALED_BYTES_LINE } from "../src/vault-backup.js";
 import { importLines, restoreFromBundle, restoreFromCards, restoreLines, type RestoreLanded, type RunAct } from "../src/vault-restore.js";
 import { nativeKdf } from "@lararium/mesh/node";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const ROUTE = "the-bundle-route-for-a-restore-test";
 const credentials = [{ kind: "passphrase", passphrase: ROUTE }] as const;

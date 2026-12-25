@@ -30,9 +30,6 @@ async function incepted(keys: readonly string[], threshold: number, next?: { dig
 }
 
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const args = (positional: string[], options: Record<string, string> = {}): ParsedArgs => ({ command: "nexus", positional, options, flags: { json: true } });
 async function run(a: ParsedArgs): Promise<{ code: number; out: Record<string, any> }> {
@@ -54,7 +51,7 @@ describe("seal rotate refusal codes", () => {
   // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
-  beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });
+  beforeEach(async () => { custody = await seatScratchCustody(); });
   afterEach(async () => { await custody.drop(); });
   // One rite per charter: it carries each chair's cold-key card from the seat to the roll, as a person does.
   let rite: SealRite;

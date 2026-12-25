@@ -158,7 +158,7 @@ beforeAll(async () => {
   // NAME WHAT IT SAID. A bare count reads as "the corpus grew past the budget" whichever way the door
   // answered, and those are different faults with different cures.
   console.error(`corpus-feed MEASURE the LOAD landed ${loadCount} record(s) in ${Math.round((Date.now() - at) / 1000)}s · code ${r.code} · ${`${r.stdout}\n${r.stderr}`.trim().slice(-600)}`);
-}, 600_000);
+});
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture (staged witness)", () => {
@@ -193,7 +193,7 @@ describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture 
       absent.length === 0 ? "" : `${absent.length} of ${roots.size} corpus root(s) never projected — first 8: ${absent.slice(0, 8).join(" · ")} · ${measure} · DAEMON LOG TAIL ${lar.bootLog().slice(-2500)}`,
     ).toEqual([]);
     expect(fileUris.size).toBe(files.length);   // one file, one name — no aliasing
-  }, 360_000);
+  });
 
   test("F3 — the boot meme projects content-whole (iam framing normalizes once)", async () => {
     const projected = join(wikiWorkspaceDir(lar.root, "lararium"), BOOT_PROJ);
@@ -227,5 +227,5 @@ describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture 
     // allow a flush wave, then assert the working projection held still
     await new Promise((res) => setTimeout(res, 8_000));
     expect(readFileSync(projected, "utf8")).toBe(before);
-  }, 120_000);
+  });
 });

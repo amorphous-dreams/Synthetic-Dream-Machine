@@ -64,7 +64,7 @@ beforeAll(async () => {
   projected = await awaitWikisCarrier();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.
   await projectionDrained(lar);
-}, 120_000);
+});
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer round-trips", () => {
@@ -76,7 +76,7 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     expect((d["skipped"] as string[]) ?? [], `skipped: ${JSON.stringify(d["skipped"])}`).toHaveLength(0);
     expect(d["new"]).toBe(0);
     expect(d["changed"]).toBe(0);
-  }, 60_000);
+  });
 
   test("WB2 — a disk edit on a wikis/ file ingests back to working in one cycle", async () => {
     const before = readFileSync(projected, "utf8");
@@ -103,5 +103,5 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     const d2 = r2.json?.["data"] as Record<string, unknown>;
     expect(d2["changed"]).toBe(0);
     expect(Number(d2["unchanged"])).toBeGreaterThanOrEqual(1);
-  }, 120_000);
+  });
 });

@@ -54,7 +54,7 @@ beforeAll(async () => {
   await awaitProjection();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.
   await projectionDrained(lar);
-}, 120_000);
+});
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds still", () => {
@@ -64,7 +64,7 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
     expect(d["changed"]).toBe(0);
     expect(d["new"]).toBe(0);
     expect(d["unchanged"]).toBe(1);
-  }, 60_000);
+  });
 
   test("Q2 — a disk content edit converges in ONE cycle", async () => {
     const before = readFileSync(projected, "utf8");
@@ -92,7 +92,7 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
     const d2 = r2.json?.["data"] as Record<string, unknown>;
     expect(d2["changed"]).toBe(0);
     expect(d2["unchanged"]).toBe(1);
-  }, 120_000);
+  });
 
   test("Q3 — quiescence: zero writes after round N", async () => {
     // Q2's settle word ended round N: the file stands as the projection left it.
@@ -102,7 +102,7 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
     const shore = await projectionDrained(lar);
     expect(shore).toEqual({ pending: 0 });
     expect(readFileSync(projected, "utf8")).toBe(settled);
-  }, 60_000);
+  });
 
   test("Q4 — the NFC membrane assertion refuses foreign normal forms loudly", async () => {
     const nfdPath = join(lar.root, "bags/lararium/ha.ka.ba/lares/api/nfd-probe.mem");
@@ -118,5 +118,5 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
     expect(nonNfc).toContain("lar:///ha.ka.ba/lares/api/nfd-probe");
     expect(d["changed"]).toBe(0);
     expect(d["new"]).toBe(0);
-  }, 60_000);
+  });
 });

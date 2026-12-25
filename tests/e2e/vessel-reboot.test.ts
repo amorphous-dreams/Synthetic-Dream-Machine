@@ -36,7 +36,7 @@ let secondLog = "";
 
 beforeAll(async () => {
   lar = await targetInstance();
-}, 180_000);
+});
 
 afterAll(async () => {
   if (second) await stopChild(second);
@@ -147,5 +147,5 @@ describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting o
     expect([...after.entries()].filter(([, v]) => v.startsWith("MISSING")).slice(0, 10)).toEqual([]);
     // Each carrier reads back as itself: its body names its own title.
     expect([...after.entries()].filter(([uri, v]) => !v.includes(`"${uri}"`)).map(([uri]) => uri).slice(0, 10)).toEqual([]);
-  }, 600_000);
+  });
 });

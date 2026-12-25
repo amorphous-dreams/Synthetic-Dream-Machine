@@ -13,8 +13,6 @@ import { cmdPersona } from "../src/commands/persona.js";
 import { vesselStanding } from "../src/custody-door.js";
 import { udsSocketPath } from "../src/local-connector.js";
 
-vi.setConfig({ testTimeout: 30_000 });
-
 describe("a vessel that recomposes", () => {
   let house: Scratch;
   let server: Server;
