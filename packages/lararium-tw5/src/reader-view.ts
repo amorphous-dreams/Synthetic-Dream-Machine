@@ -11,7 +11,9 @@
  * single call brought: a call that writes, rehearses or lends a widget lays its own object over the view (`overView`).
  */
 
+import { SKINNY_FIELD } from "@lararium/mesh/floor-bag";
 import { HOUSE_FILTERS_TITLE, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
+import { LAZY_RESOLVES_IN_FLIGHT, floorCidOf } from "./lazy-resolver.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, withheldFromReads } from "./stay-home.js";
 import { heedChanges } from "./wiki-changes.js";
 
@@ -130,14 +132,67 @@ function redactedAlert(tiddler: Page): Page {
   return new Make(fields);
 }
 
-function makeView(wiki: ViewedWiki, { key, visible }: Reach, house: { text: string; document: FakeDocument } | null): ViewedWiki {
+// ── words that rest elsewhere ──────────────────────────────────────────────────────
+
+/** A header's page with its words, held as long as the wiki holds that very header: a header that moves makes another page. */
+const WHOLE = new WeakMap<Page, Page>();
+
+/** A header whose words rest in the content store. It answers as it stands, and tells `heard` when a reader asks for those words. */
+function askedPage(header: Page, heard: () => void): Page {
+  const words = (name: string | symbol): boolean => name === "text" || name === SKINNY_FIELD;
+  const fields = new Proxy(header.fields, {
+    get: (held, name) => { if (words(name)) heard(); return Reflect.get(held, name); },
+    getOwnPropertyDescriptor: (held, name) => { if (words(name)) heard(); return Reflect.getOwnPropertyDescriptor(held, name); },
+  });
+  return Object.create(header, { fields: { value: fields, enumerable: true } }) as Page;
+}
+
+/**
+ * DRAW WITH EVERY WORD THE DRAWING READS. Canon stands in an island as headers, and TiddlyWiki fetches a header's words only for a
+ * transclusion, after the draw that asked has ended; a filter that reads them (`get[text]`) gets a blank and fetches nothing. So a
+ * drawing view hears each header whose words were read, `open` brings those words from the content store, and the draw runs again until
+ * it asks for nothing new. Each header opens once, so the draws end by themselves; a header whose words never come draws as it stands.
+ */
+export async function drawWhole<T>(view: object, open: (fields: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown> | null>, draw: () => T): Promise<T> {
+  const slots = view as Record<string, unknown>;
+  const owed = slots["laresOwed"] as Map<string, Page> | undefined;
+  if (owed === undefined) return draw();
+  const asked = new Set<Page>();
+  for (;;) {
+    owed.clear();
+    let drawn: { readonly value: T } | null = null, fault: unknown;
+    try { drawn = { value: draw() }; } catch (error) { fault = error; }
+    const fresh = [...owed.values()].filter((page) => !asked.has(page));
+    // A blank parse leaves before anyone else draws over this view: it would hide the ask.
+    if (owed.size > 0) { for (const title of owed.keys()) delete (slots["caches"] as Record<string, unknown>)[title]; slots["globalCache"] = Object.create(null); }
+    if (fresh.length === 0) { if (drawn === null) throw fault; return drawn.value; }
+    for (const page of fresh) asked.add(page);
+    for (let at = 0; at < fresh.length; at += LAZY_RESOLVES_IN_FLIGHT) {
+      await Promise.all(fresh.slice(at, at + LAZY_RESOLVES_IN_FLIGHT).map(async (page) => {
+        const fields = await open(page.fields);
+        const Make = (page as unknown as { constructor: new (...fields: unknown[]) => Page }).constructor;
+        if (typeof fields?.["text"] === "string") WHOLE.set(page, new Make(fields));
+      }));
+    }
+    // What a reader derived from the blanks (`laresViewKey` names its holder) answers no later draw.
+    slots["laresViewKey"] = `${String(slots["laresViewKey"])}+`;
+  }
+}
+
+function makeView(wiki: ViewedWiki, { key, visible }: Reach, house: { text: string; document: FakeDocument } | null, drawing: boolean): ViewedWiki {
   const view = Object.create(wiki) as ViewedWiki & Record<string, unknown>;
   view["laresViewBase"] = wiki;
   // A reader that holds a derivation across calls keys it on this.
-  view["laresViewKey"] = key;
+  view["laresViewKey"] = drawing ? `${key}|drawing` : key;
+  const owed = new Map<string, Page>();
+  if (drawing) view["laresOwed"] = owed;
   ownCaches(view);
   const shown = (title: string): boolean => visible(title, wiki.getTiddler(title));
-  const read = (title: string, tiddler: Page): Page => (isHouseAlert(title) ? redactedAlert(tiddler) : tiddler);
+  const read = (title: string, tiddler: Page): Page => {
+    if (isHouseAlert(title)) return redactedAlert(tiddler);
+    if (!drawing || floorCidOf(tiddler.fields) === null) return tiddler;
+    return WHOLE.get(tiddler) ?? askedPage(tiddler, () => owed.set(title, tiddler));
+  };
   view.getTiddler = (title) => {
     const tiddler = wiki.getTiddler(title);
     return tiddler && visible(title, tiddler) ? read(title, tiddler) : undefined;
@@ -174,14 +229,16 @@ function makeView(wiki: ViewedWiki, { key, visible }: Reach, house: { text: stri
   return view;
 }
 
-/** The most reaches one wiki holds a view for; the one asked longest ago leaves first. */
-const REACHES = 8;
+/** The most views one wiki holds, a reading and a drawing one for each reach; the one asked longest ago leaves first. */
+const REACHES = 16;
 interface Standing { readonly view: ViewedWiki; readonly text: string | null }
 const STANDING = new WeakMap<object, Map<string, Standing>>();
 
-/** The view of `wiki` this reach names: the one standing, or a new one that stands from here. */
-export function viewOfReach<W extends object>(wiki: W, reach: Reach, house: { text: string; document: FakeDocument } | null): W {
-  const make = (): ViewedWiki => makeView(wiki as unknown as ViewedWiki, reach, house);
+/** The view of `wiki` this reach names: the one standing, or a new one that stands from here. A `drawing` view stands apart, for
+ *  `drawWhole`: it alone hears which words a draw asks for. */
+export function viewOfReach<W extends object>(wiki: W, reach: Reach, house: { text: string; document: FakeDocument } | null, drawing = false): W {
+  const make = (): ViewedWiki => makeView(wiki as unknown as ViewedWiki, reach, house, drawing);
+  const name = `${drawing ? "drawing" : "reading"} ${reach.key}`;
   if (fleeting(wiki)) return make() as unknown as W;
   let held = STANDING.get(wiki);
   if (held === undefined) {
@@ -197,10 +254,10 @@ export function viewOfReach<W extends object>(wiki: W, reach: Reach, house: { te
       }
     });
   }
-  const text = house?.text ?? null, found = held.get(reach.key);
+  const text = house?.text ?? null, found = held.get(name);
   const standing = found !== undefined && found.text === text ? found : { view: make(), text };
-  held.delete(reach.key);
-  held.set(reach.key, standing);
+  held.delete(name);
+  held.set(name, standing);
   if (held.size > REACHES) held.delete(held.keys().next().value!);
   return standing.view as unknown as W;
 }

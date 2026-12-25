@@ -114,15 +114,20 @@ export function exportCarrierFile(tw5: TW5Engine, memeUri: string): CarrierFile 
 export async function exportCarrierFileWhole(tw5: TW5Engine, memeUri: string): Promise<CarrierFile | null> {
   const wiki = tw5.$tw.wiki as unknown as {
     allTitles(): string[];
+    each: { byPrefix?: (prefix: string) => string[] };
     getTiddler(title: string): { fields?: TiddlerFields } | undefined;
     [FLOOR_HYDRATOR]?: (fields: TiddlerFields) => Promise<TiddlerFields | null>;
   };
   const fieldsOf = (title: string): TiddlerFields | undefined => wiki.getTiddler(title)?.fields;
   if (!fieldsOf(memeUri)) return null;
   const hydrate = wiki[FLOOR_HYDRATOR];
-  const titles = [memeUri, ...wiki.allTitles().filter((title) => title.startsWith(`${memeUri}#`))];
+  if (!hydrate) return exportCarrierFile(tw5, memeUri);
+  // THE CARRIER'S OWN SLOTS READ OFF THE TITLE INDEX (`modules/title-indexer`): it names the titles under `<root>#` and walks no
+  // other, so a projector that renders every carrier of a wiki reads each family once. A wiki that lays no index walks its titles.
+  const slots = wiki.each.byPrefix?.(`${memeUri}#`) ?? wiki.allTitles().filter((title) => title.startsWith(`${memeUri}#`));
+  const titles = [memeUri, ...slots];
   const skinny = (title: string): boolean => floorCidOf((fieldsOf(title) ?? {}) as Record<string, unknown>) !== null;
-  if (!hydrate || !titles.some(skinny)) return exportCarrierFile(tw5, memeUri);
+  if (!titles.some(skinny)) return exportCarrierFile(tw5, memeUri);
   const records = new Map<string, Record<string, unknown>>();
   for (const title of titles) {
     const fields = fieldsOf(title);

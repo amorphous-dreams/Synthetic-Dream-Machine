@@ -20,7 +20,7 @@ import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-
 import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
 import { shoreInbound } from "./prototype-key-shore.js";
-import { markEngineActSync } from "./engine-raise-ledger.js";
+import { hearRepoWork } from "./thread-share.js";
 
 export interface IslandRepoConfig {
   /** Platform storage adapter (NodeFS / IndexedDB); undefined = in-memory. */
@@ -177,6 +177,7 @@ export function makeIslandRepo(cfg: IslandRepoConfig): Repo {
   // this island's Repo makes inside it names the call's documents, so the seat owes that call's writes alone.
   const repo = islandRepoOf(cfg);
   watchCallTouches(repo as never);
+  hearRepoWork(repo as never);
   return repo;
 }
 
@@ -433,7 +434,7 @@ function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: See
     if (bytes && bytes.byteLength > 0 && !repo.handles[documentId]) {
       const started = clock();
       const before = engineBytesNow();
-      try { markEngineActSync("seed-import", documentId, () => repo.import(bytes, { docId: documentId })); } catch { return; }
+      try { repo.import(bytes, { docId: documentId }); } catch { return; }
       islandLoadMs = Math.round(clock() - started);
       const after = engineBytesNow();
       engineRaisedBytes = before === null || after === null ? null : Math.max(0, after - before);
