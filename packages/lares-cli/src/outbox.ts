@@ -309,8 +309,8 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
 
 /** The decisions a write answers where nothing landed (the seat's `unlanded_refusal` reads the same three): the pour holds such an entry. */
 const UNLANDED = new Set(["conflict", "exists", "refused"]);
-/** The decisions that say a write landed: a put, a delete, a rename, and a msg's own acts. */
-const LANDED = new Set(["put", "removed", "renamed", "retracted", "mended"]);
+/** The decisions that say a write landed: a put, a delete, a rename, a msg's own acts, and a card's act (`acted`: a wake, a breath). */
+const LANDED = new Set(["put", "removed", "renamed", "retracted", "mended", "acted"]);
 /** The decisions that say the act already stands, or lands nothing by design. */
 const STANDS = new Set(["noop", "whole", "mend-dry"]);
 
