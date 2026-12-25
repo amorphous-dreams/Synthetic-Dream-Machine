@@ -23,18 +23,34 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/herm-vessel"
 <tr><th align="left">Page</th><td><$text text={{$:/info/url/host}}/></td></tr>
 </tbody></table>
 
-<$list filter="[[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[shadow]] [[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[tiddler]] +[first[]]" variable="info">
-
 !! This house
+
+<$let standing="$:/temp/lares/canon/standing">
+<table class="lar-glass-facts"><tbody>
+<tr><th align="left">Floor</th><td><$text text={{{ [<standing>get[floor]!is[blank]split[]first[12]join[]addsuffix[…]] ~[[unknown: this page has not said]] }}}/></td></tr>
+<tr><th align="left">Engine</th><td><$text text={{{ [<standing>get[engine]!is[blank]split[]first[12]join[]addsuffix[…]] ~[[unknown: this page has not said]] }}}/></td></tr>
+<tr><th align="left">A floor waits</th><td><$text text={{{ [<standing>get[waiting]!is[blank]split[]first[12]join[]addsuffix[…]] ~[<standing>has[floor]then[none]] ~[[unknown]] }}}/></td></tr>
+</tbody></table>
+</$let>
+
+<$list filter="[[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[shadow]] [[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[tiddler]] +[first[]]" variable="info">
+<div class="lar-glass-nested">
 
 <$transclude $tiddler=<<info>> $mode="block"/>
 
+</div>
 </$list>
 
 !! This vessel
 
-<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/vessel-console" $mode="block"/>
+<$list filter="[[lar:///ha.ka.ba/lararium/tw5/ui/vessel-console]is[shadow]] [[lar:///ha.ka.ba/lararium/tw5/ui/vessel-console]is[tiddler]] +[first[]]" variable="console" emptyMessage="//This page carries no vessel console.//">
+<div class="lar-glass-nested">
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_0FS1NkxrB1DnJHpD2jlSHJJqRTHzMS3WXv7WAHtyDU`>>
+<$transclude $tiddler=<<console>> $mode="block"/>
+
+</div>
+</$list>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lr7rTGMHy_s6JAPEd2xh0xjS-9xb1F9QteqQw2raL70`>>
 
 <<^ code=`&#x0004;` to=`?`>>
