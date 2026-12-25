@@ -8,8 +8,8 @@ type: text/vnd.tiddlywiki
      its word. No face, device or person reads here. Open shows a wiki's river in the story; pin keeps it beside the face, so its
      settings fall through to the face above every wiki that only a link opened; let go closes it and takes its settings away. -->
 \whitespace trim
-\procedure wiki-row()
-<div class="lar-wiki-row" data-lar-wiki=<<word>>>
+\procedure wiki-entry()
+<div class="lar-wiki-entry" data-lar-wiki=<<word>>>
 <$link to={{{ [<word>addprefix[lar://]addsuffix[/]] }}} class="lar-wiki-open"><$text text=<<word>>/></$link>
 &#32;
 <$let state={{{ [<word>addprefix[$:/temp/lares/wikis/]] }}}>
@@ -25,7 +25,7 @@ type: text/vnd.tiddlywiki
 </div>
 \end
 <div class="lar-wiki-switcher">
-<$list filter="[list[$:/temp/lares/wikis]] [list[$:/temp/lares/wikis-offered]] +[sort[]]" variable="word" emptyMessage="No wiki stands beside this one yet."><<wiki-row>></$list>
+<$list filter="[list[$:/temp/lares/wikis]] [list[$:/temp/lares/wikis-offered]] +[sort[]]" variable="word" emptyMessage="No wiki stands beside this one yet."><<wiki-entry>></$list>
 <p>
 <$edit-text tiddler="$:/temp/lares/wiki-word" tag="input" default="" placeholder="a wiki's word" class="lar-wiki-word"/>
 &#32;
