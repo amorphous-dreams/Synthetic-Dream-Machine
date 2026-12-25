@@ -213,7 +213,7 @@ export interface FloorAdoptionPorts {
 }
 
 /** The draft record a collision stands: the merged record with the live edit's words at each conflict, in TW5's draft shape. */
-function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
+export function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
   const removed = merge.conflicts.filter((key) => merge.ours[key] === undefined);
   return {
     tiddler: {

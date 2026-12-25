@@ -3,7 +3,8 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type LarDoc } from "@lararium/mesh/base-doc";
+import { Repo } from "./wiki-shore-rig.js";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
@@ -58,6 +59,29 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     expect((await working!.get(title))?.tiddler.text).toBe("wiki edit");
     expect((await oracle!.get(title))?.tiddler.text).toBe("floor carrier");
     expect(floorRecords[title]?.tiddler.text).toBe("floor carrier");
+  });
+
+  test("an edit saved in the herm meets the floor that rewrites its page: both stand, and a page the floor adds under it shows", async () => {
+    const repo = new Repo({ network: [] });
+    try {
+      const at = (text: string) => ({ [title]: { tiddler: { title, text } } });
+      const page = "a tpyo here\n\nmiddle\n\nthe old closing", released = page.replace("the old closing", "a new closing");
+      const hold = floorHold([floorBagOfTiddlers("lararium", at(page))]);
+      const composite = new CompositeStore(), slot = wikiSlotUri("herm", "working");
+      layIslandComposition({
+        composite, recipe: { wikiSlug: "herm" }, floorBags: hold,
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot, handle: repo.create(emptyLarDoc()) as never }],
+      });
+      const layer = composite.storeForBag(slot)!;
+      await composite.put({ tiddler: { title, text: page.replace("tpyo", "typo") } }, { kind: "tw-local", instanceId: "floor-mount-test" });
+      // The save itself carries canon's words: no later pass writes them.
+      expect(String((await layer.get(title))?.meta?.["canonWords"])).toContain("a tpyo here");
+      hold.swap([floorBagOfTiddlers("lararium", at(released))]);
+      await vi.waitFor(async () => expect((await composite.get(title))?.tiddler.text).toBe(released.replace("tpyo", "typo")));
+      hold.swap([floorBagOfTiddlers("lararium", at(released.replace("tpyo", "typo")))]);
+      await vi.waitFor(async () => expect(await layer.get(title)).toBeNull());
+      expect(await layer.listVisible()).toEqual([]);
+    } finally { await repo.shutdown(); }
   });
 
   test("without floor tiddlers, @floor cannot read the carrier", async () => {

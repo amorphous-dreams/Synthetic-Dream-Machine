@@ -37,7 +37,9 @@ import {
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { standArriving } from "./floor-arriving.js";
 import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { bagUri, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { watchEditsUnderCanon } from "@lararium/mesh/canon-under-edit";
+import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
@@ -109,8 +111,13 @@ function readOnlyStore(store: LarTiddlerStore, slot: string): LarTiddlerStore {
  */
 function exposedBeneath(composite: CompositeStore, slot: string, title: string): boolean {
   if (composite.unknownBeneath(slot)) return true;
+  return heldIn(composite, 0, slot, title);
+}
+
+/** Whether a mounted layer from `from` up to `slot` holds `title`; one that reads nothing at once counts as holding it. */
+function heldIn(composite: CompositeStore, from: number, slot: string, title: string): boolean {
   const at = composite.layerIndexOf(slot);
-  return composite.layerIds.slice(0, Math.max(at, 0)).some((bagId) => {
+  return composite.layerIds.slice(from, Math.max(at, from)).some((bagId) => {
     const read = composite.storeForBag(bagId) as (LarTiddlerStore & { readNow?: (t: string) => { record: unknown } }) | null;
     return read?.readNow ? read.readNow(title).record !== null : true;
   });
@@ -204,6 +211,14 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
           await working.put(draft, FLOOR_DRAFT_ORIGIN);
           return true;
         },
+      });
+    }
+    // AN EDIT OF A CANON PAGE MEETS EACH CANON MOVE (`canon-under-edit.ts`): the herm's working layer lies over the house's canon.
+    if (floored && !readOnly && "handle" in bound && slot === workingLayerOfCanon(LARARIUM_DOC_URI)) {
+      watchEditsUnderCanon(base, {
+        bagFor: floorBagNaming,
+        heldBetween: (title) => heldIn(composite, composite.layerIndexOf(FLOOR_BAG) + 1, slot, title),
+        canonMoved: (fn) => hold.subscribe(fn),
       });
     }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade

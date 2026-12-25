@@ -33,6 +33,7 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { forkMarks } from "@lararium/mesh/canon-under-edit";
 import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { wearOf } from "@lararium/mesh/repo-wear";
@@ -103,7 +104,6 @@ import {
   overrideBaseOf,
   OVERRIDE_BASE_META,
 } from "@lararium/mesh/override-base";
-import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
@@ -2022,13 +2022,13 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
     if (!working || record.meta?.deleted === true || overrideBaseOf(record) !== null) return record;
     const title = String(record.tiddler.title);
     const held = await working.get(title);
-    let base: string | null = null;
-    if (held && held.meta?.deleted !== true) base = overrideBaseOf(held);
+    let marks: Record<string, string> | null = null;
+    if (held && held.meta?.deleted !== true) { const base = overrideBaseOf(held); if (base !== null) marks = { [OVERRIDE_BASE_META]: base }; }
     else if (canon) {
       const lower = await canon.get(title);
-      if (lower && lower.meta?.deleted !== true) base = carrierHashOf(lower.tiddler);
+      if (lower && lower.meta?.deleted !== true) marks = forkMarks(title, lower);
     }
-    return base === null ? record : { ...record, meta: { ...(record.meta ?? {}), [OVERRIDE_BASE_META]: base } };
+    return marks === null ? record : { ...record, meta: { ...(record.meta ?? {}), ...marks } };
   };
 }
 
