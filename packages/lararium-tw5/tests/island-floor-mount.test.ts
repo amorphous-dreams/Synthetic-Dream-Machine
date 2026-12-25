@@ -65,7 +65,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     const repo = new Repo({ network: [] });
     try {
       const at = (text: string) => ({ [title]: { tiddler: { title, text } } });
-      const page = "a tpyo here\n\nmiddle\n\nthe old closing", released = page.replace("the old closing", "a new closing");
+      const page = "middle\n\nthe old closing", released = page.replace("the old closing", "a new closing");
       const first = floorBagOfTiddlers("lararium", at(page)), hold = floorHold([first]);
       // A later cut of the bag opens an older page through the CAS, as a mounted floor does.
       const later = (records: Record<string, LarTiddlerRecord>) => ({ ...floorBagOfTiddlers("lararium", records), openCid: first.openCid });
@@ -77,12 +77,12 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       });
       if (late) await laid.join(slot, handle);
       const layer = composite.storeForBag(slot)!;
-      await composite.put({ tiddler: { title, text: page.replace("tpyo", "typo") } }, { kind: "tw-local", instanceId: "floor-mount-test" });
+      await composite.put({ tiddler: { title, text: page, caption: "mine" } }, { kind: "tw-local", instanceId: "floor-mount-test" });
       // The save itself names the canon version it began from, by the id the floor's index gives it.
       expect((await layer.get(title))?.meta?.["floorBase"]).toBe(hold.bags()[0]!.cidOf(title));
       hold.swap([later(at(released))]);
-      await vi.waitFor(async () => expect((await composite.get(title))?.tiddler.text).toBe(released.replace("tpyo", "typo")));
-      hold.swap([floorBagOfTiddlers("lararium", at(released.replace("tpyo", "typo")))]);
+      await vi.waitFor(async () => expect((await composite.get(title))?.tiddler).toMatchObject({ text: released, caption: "mine" }));
+      hold.swap([floorBagOfTiddlers("lararium", { [title]: { tiddler: { title, text: released, caption: "mine" } } })]);
       await vi.waitFor(async () => expect(await layer.get(title)).toBeNull());
       expect(await layer.listVisible()).toEqual([]);
     } finally { await repo.shutdown(); }

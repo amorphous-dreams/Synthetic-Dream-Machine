@@ -43,16 +43,16 @@ describe("an edit meets the release that moves its page", () => {
     expect(layer.headsNow()).toEqual(heads);
   });
 
-  test("two releases rewrite other lines: the edit stands in both, with no draft", async () => {
-    const { layer, under } = await edited(page(V1.replace("tpyo", "typo"), { caption: "mine" }));
+  test("two releases rewrite the text: the edit of another field stands over both, with no draft", async () => {
+    const { layer, under } = await edited(page(V1, { caption: "mine" }));
     for (const release of [V2, V3]) {
       await under(page(release));
-      expect((await layer.get(T))!.tiddler).toMatchObject({ text: release.replace("tpyo", "typo"), caption: "mine" });
+      expect((await layer.get(T))!.tiddler).toMatchObject({ text: release, caption: "mine" });
     }
     expect(await layer.listVisible()).toEqual([T]);
   });
 
-  test("a release words the same line another way: canon shows, and the edit's words stand in one draft", async () => {
+  test("a release and an edit both move the text: canon shows, and the edit's words stand whole in one draft", async () => {
     const { layer, under } = await edited(page(V1.replace("the old closing", "my closing")));
     await under(page(V2));
     expect(await layer.get(T)).toBeNull();
@@ -87,18 +87,18 @@ describe("an edit meets the release that moves its page", () => {
   });
 
   test("a version no road reaches leaves the edit as it stands, and the edit meets canon once it opens", async () => {
-    const { layer, under } = await edited(page(V1.replace("tpyo", "typo")));
+    const { layer, under } = await edited(page(V1, { caption: "mine" }));
     const cid = floorBaseOf((await layer.get(T))!)!;
     lost.add(cid);
     try { await under(page(V2)); } finally { lost.delete(cid); }
-    expect((await layer.get(T))!.tiddler.text).toBe(V1.replace("tpyo", "typo"));
+    expect((await layer.get(T))!.tiddler.text).toBe(V1);
     await under(page(V2));
-    expect((await layer.get(T))!.tiddler.text).toBe(V2.replace("tpyo", "typo"));
+    expect((await layer.get(T))!.tiddler.text).toBe(V2);
   });
 
-  test("an edit naming nothing takes the canon standing now; one whose hash names another canon stands whole in a draft", async () => {
+  test("an edit naming nothing, or whose hash names another canon, stands whole in a draft", async () => {
     const bare = await edited(page("my words"), false);
-    expect(floorBaseOf((await bare.layer.get(T))!)).toBe(floorEnvelopeCid(page(V1)));
+    expect([await bare.layer.get(T), (await bare.layer.get(floorDraftTitle(T)))!.tiddler.text]).toEqual([null, "my words"]);
     const repo = new Repo({ network: [] }); repos.push(repo);
     const layer = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), LAYER);
     await layer.put({ ...page("my words"), meta: { [OVERRIDE_BASE_META]: carrierHashOf(page(V1).tiddler) } }, hand);
@@ -114,13 +114,13 @@ describe("an edit meets the release that moves its page", () => {
   });
 
   test("two vessels settle one release at once: the page reads alike on both and raises no draft", async () => {
-    const one = await edited(page(V1.replace("tpyo", "typo")));
+    const one = await edited(page(V1, { caption: "mine" }));
     const repo = new Repo({ network: [] }); repos.push(repo);
     const handle = repo.import<LarDoc>(Automerge.save(one.handle.doc()!)), two = new AutomergeDocStore(handle, LAYER);
     await one.under(page(V2)); await settleEditsUnderCanon(two, cut(page(V2)));
     one.handle.merge(handle); handle.merge(one.handle);
     for (const layer of [one.layer, two]) {
-      expect((await layer.get(T))!.tiddler.text).toBe(V2.replace("tpyo", "typo"));
+      expect((await layer.get(T))!.tiddler).toMatchObject({ text: V2, caption: "mine" });
       expect(layer.parallelDrafts(T)).toEqual([]);
     }
   });
