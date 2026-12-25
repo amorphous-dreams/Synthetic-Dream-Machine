@@ -9,7 +9,7 @@ module-type: filteroperator
  *   [[lar://herm/#Room%204]lar-place[title]]   -> Room 4       the title inside the wiki an address names
  *   [[lar://herm/#Room%204]lar-place[wiki]]    -> herm         the wiki's word
  *   [[Room 4]lar-beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
- *   [[Room 4]lar-canon[]]                      -> held | edited          what the herm says the title holds of canon
+ *   [[Room 4]lar.canon[]]                      -> held | edited          what the herm says the title holds of canon
  *   [[Room 4]lar.bag[]]                        -> lar:///ha.ka.ba/wikis/daemon/working   the bag the title rests in, by its address
  *
  * `lar-place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
@@ -48,7 +48,7 @@ function beside(source: Source, operator: { operand: string }): string[] {
   return out;
 }
 
-/** `[all[current]lar-canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs in. */
+/** `[all[current]lar.canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs in. */
 function canon(source: Source, _operator: { operand: string }, options: { wiki?: { canonOf?(title: string): string | undefined } }): string[] {
   const out: string[] = [];
   source((_tiddler, title) => { const word = options.wiki?.canonOf?.(title); if (word) out.push(word); });
@@ -69,4 +69,4 @@ function bag(source: Source, _operator: { operand: string }, options: { wiki?: {
   return out;
 }
 
-export { place as "lar-place", beside as "lar-beside", canon as "lar-canon", bag as "lar.bag" };
+export { place as "lar-place", beside as "lar-beside", canon as "lar.canon", bag as "lar.bag" };
