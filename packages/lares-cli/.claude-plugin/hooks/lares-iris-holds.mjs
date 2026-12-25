@@ -51,13 +51,13 @@ export function lay(text, env = process.env) {
 /**
  * Inside the hook: ask through a process of its own, and `say` what it laid; where it ended saying nothing, `say` never runs. Where the
  * harness's bound comes first, `late(words so far or null)` names what the hook says as it leaves, and `keeps` leaves the place
- * standing for the next hearing.
+ * standing for the next hearing. Words nobody keeps rest under a name of their own (`now-`), so words laid while their hook leaves reach no later hearing.
  */
 export async function askPast(hookUrl, name, { input, raw, leaveMs, late, say, keeps = true, env = process.env }) {
   const hearer = hearerOf(input), id = randomUUID();
   let base = null;
   for (const dir of placesOf(env)) {
-    try { mkdirSync(dir, { recursive: true }); base = join(dir, `late-${hearer ?? id}-${name}`); put(`${base}.ask`, id); break; } catch { base = null; }
+    try { mkdirSync(dir, { recursive: true }); base = join(dir, `${keeps ? "late" : "now"}-${hearer ?? id}-${name}`); put(`${base}.ask`, id); break; } catch { base = null; }
   }
   if (base === null) return hand(say(late(null)));
   rmSync(`${base}.said`, { force: true });
@@ -97,6 +97,6 @@ export function lateAnswer(input, env = process.env) {
 export function dropLate(input, env = process.env) {
   const hearer = hearerOf(input);
   if (hearer !== null) for (const dir of placesOf(env)) {
-    try { for (const n of readdirSync(dir)) if (n.startsWith(`late-${hearer}-`)) rmSync(join(dir, n), { force: true }); } catch { /* no such place */ }
+    try { for (const n of readdirSync(dir)) if (n.startsWith(`late-${hearer}-`) || n.startsWith(`now-${hearer}-`)) rmSync(join(dir, n), { force: true }); } catch { /* no such place */ }
   }
 }
