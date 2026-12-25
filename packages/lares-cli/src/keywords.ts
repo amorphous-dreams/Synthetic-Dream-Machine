@@ -10,8 +10,8 @@
  *                     command table holds; an affordance by address rides its own line (`lares lar:///t1.t2.t3 …`).
  *                     Two act keywords refuse, naming both lines. None: the house reads (the bare door).
  *   SHAPING KEYWORDS  shape the act: the set panel's own keywords (`mu` the lens, `aperture` the range, `stance`, `mode`,
- *                     `mood`, `note`), then `recipe` · `face` · `slot` · `by` · `base` · `file` · `append` · `replace` ·
- *                     `with`, and any param the act's carrier takes (`text`, `fields`, `to`, …), which the VM binds against
+ *                     `mood`, `note`), then `recipe` · `face` · `slot` · `by` · `base` · `file` · `with`,
+ *                     and any param the act's carrier takes (`text`, `fields`, `to`, …), which the VM binds against
  *                     the carrier's live `#/takes`.
  *
  * The call door's act keywords route through the carriers' cli skin lines like any spelling (the VM resolves `get` by `title`
@@ -43,7 +43,7 @@ export const DIAL_KEYS: readonly string[] = ["mu", "aperture"];
 export const CONTAINER_KEYS: readonly string[] = ["recipe", "bag", "realm", "face", "target"];
 
 /** Every shaping keyword the law names; a carrier's own params ride beside them. */
-export const SHAPING_KEYS: readonly string[] = [...DIAL_KEYS, ...SET_KEYS, "recipe", "face", "slot", "by", "base", "file", "append", "replace", "with"];
+export const SHAPING_KEYS: readonly string[] = [...DIAL_KEYS, ...SET_KEYS, "recipe", "face", "slot", "by", "base", "file", "with"];
 
 /** A keyword line the grammar refuses: its code, the words, and the keyword line that cures it. */
 export class KeywordUsage extends Error {

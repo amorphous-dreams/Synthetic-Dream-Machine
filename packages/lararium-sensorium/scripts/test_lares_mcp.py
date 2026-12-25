@@ -1157,7 +1157,7 @@ def test_the_work_door_reaches_no_write_param(tmp_path, monkeypatch):
     # the seat act's signature carries no write-shaped name, so `_run_seat` drops any the vessel might bind
     import inspect
     names = set(inspect.signature(build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]).parameters)
-    assert names.isdisjoint({"text", "append", "fields", "create", "family", "way", "to", "base", "file", "unset"})
+    assert names.isdisjoint({"text", "fields", "create", "family", "way", "to", "base", "file", "unset"})
 
 
 def test_the_seat_refuses_by_name_an_argument_no_tool_schema_declares(monkeypatch):

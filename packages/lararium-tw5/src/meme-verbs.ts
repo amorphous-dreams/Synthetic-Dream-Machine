@@ -452,13 +452,16 @@ const WIKI_SLOT_BAG_RE = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(temp|draft|wor
 /** The cascade's config tiddler naming where a `lar:` save lands in this wiki (island-adaptor reads it). */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 
+/** The bag this wiki's cascade names for a save, or "" where no write layer stands. */
+export const writeBagOf = (opts: Pick<MemeVerbOptions, "tw5">): string =>
+  (opts.tw5.$tw.wiki as { getTiddlerText?: (t: string, d?: string) => string }).getTiddlerText?.(CURRENT_WIKI_BAG, "") ?? "";
+
 /**
  * The bag the anchor's cap gate checks: the one the in-wiki cascade routes a `lar:` title to — the same
  * bag a write through the live wiki lands in: the daemon's mounted working layer.
  */
 export function anchorBagOf(opts: Pick<MemeVerbOptions, "tw5">): string {
-  const wiki = opts.tw5.$tw.wiki as { getTiddlerText?: (t: string, d?: string) => string };
-  const configured = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") ?? "";
+  const configured = writeBagOf(opts);
   if (!configured) throw new NoWorkingLayerRefusal("The write into the daemon's own wiki", "Wait until the daemon working layer attaches, or name another container (a `lar://<wiki>/<path>` address or bag=<slug>).");
   return configured;
 }

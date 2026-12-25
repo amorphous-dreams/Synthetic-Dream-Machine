@@ -29,7 +29,7 @@ function rig(opts: { mirror?: string | null; answers?: Record<string, string> } 
 
 describe("the ask reads only read-shaped args", () => {
   test("RED: every write-shaped arg refuses by name, before any read", async () => {
-    for (const key of ["text", "append", "fields", "create", "family", "way", "to", "unset", "tag-add", "file", "base"]) {
+    for (const key of ["text", "fields", "create", "family", "way", "to", "unset", "tag-add", "file", "base"]) {
       const r = rig();
       expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", [key]: "x" })).toThrow(/work-door-write-shaped/);
       expect(r.gits).toEqual([]);

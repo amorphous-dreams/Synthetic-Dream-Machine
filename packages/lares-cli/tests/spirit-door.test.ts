@@ -178,10 +178,6 @@ function stage(opts: StageOpts = {}) {
     if (isShrinePut(verb, args)) founded.add(String(args["title"]));
     if (isShrinePut(verb, args)) return { decision: "put", created: true, hash: "sha256-shrine", canonicalHash: "sha256:" + "22".repeat(32) };
     if (verb === "tiddler-put") {
-      // The tiddler door's own laws (tiddler-verbs.ts): an append carries no text, base, field patch or unset; an append to a
-      // title no record holds refuses unless `create` names it. The real reactor's own test rides below.
-      const crossed = ["text", "base", "fields", "unset"].filter((n) => args[n] !== undefined && args[n] !== null);
-      if (typeof args["append"] === "string" && crossed.length > 0) return { refuse: `append-alone: an append carries no ${crossed.join(", ")}; send those as their own put. Nothing moved.` };
       if (standing(args["title"]) && args["fields"] !== undefined && conflicts > 0) { conflicts--; return { decision: "conflict" }; }
       if (args["title"] === URI && (args["fields"] !== undefined || args["unset"] !== undefined)) {
         Object.assign(fields, (args["fields"] ?? {}) as Record<string, string>);
@@ -384,7 +380,6 @@ describe("a breath returns to its named home face", () => {
     const writes = h.calls.filter((c) => c.verb === "tiddler-put");
     expect(reads.some((c) => String(c.args["title"]).startsWith("home-face:lar:///"))).toBe(true);
     expect(writes.some((c) => String(c.args["title"]).startsWith("home-face:lar:///"))).toBe(true);
-    expect(writes.every((c) => c.args["append"] === undefined)).toBe(true);
   });
 });
 

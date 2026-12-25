@@ -201,7 +201,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" exec "*"/lar/run/vessel-live.log"*) [ -z "\${FAKE_VESSEL_LIVE:-}" ] || printf '%s\\n' "\${FAKE_VESSEL_LIVE}"; exit "\${FAKE_LIVE_RC:-0}";; esac\n` +
       `case " $* " in *" up -d --wait lares "*) [ "\${FAKE_UP_RC:-0}" = 0 ] || printf '%s\\n' 'compose readiness failed' >&2; exit "\${FAKE_UP_RC:-0}";; esac\n` +
       (refuseInput ? `case " $* " in *" put "*|*" hum "*) printf "lares put: usage refusal\\n" >&2; exit 2;; esac\n` : "") +
-      `case " $* " in *" put "*" file=- "*|*" spirit "*" file=- "*|*" spirit "*" append=- "*) cat > "$CALL_LOG.stdin";; esac\n` +
+      `case " $* " in *" put "*" file=- "*|*" spirit "*" file=- "*) cat > "$CALL_LOG.stdin";; esac\n` +
       // A WEAR the vessel answers as a test scripts (its prose and its exit); unscripted, it answers as any exec does.
       `case " $* " in *" wear "*) if [ -n "\${FAKE_WEAR_OUT:-}" ]; then printf '%s\\n' "\${FAKE_WEAR_OUT}" >&2; exit "\${FAKE_WEAR_RC:-0}"; fi;; esac\n` +
       // THE VERB'S OWN PROCESS REPORTS THE STANDING, asked by nothing (`standing-report.ts`): a tagged exec (`-e LARES_EXEC_TAG`) whose
@@ -3205,7 +3205,7 @@ test("pulama-closure: comments, an unreached module of a reached package, an unr
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-// THE SOURCE PARAMS: a spirit verb names its host file as `file=` or `append=`, as the call shape's put names `file=` (above).
+// THE SOURCE PARAMS: a spirit verb names its host file as `file=`, as the call shape's put names `file=` (above).
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
   const wire = ["spirit", "hum", "om-wright"];
@@ -3214,7 +3214,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     const r = await run(shim, [...wire, "file=@HOST_FILE@"], { env, hostInput: bytes });
     assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, bytes); assert.match(r.calls, /file=-/);
   });
-  for (const [label, params, hostInput] of [["missing file", ["file=@HOST_FILE@"]], ["empty file", ["file="]], ["two files", ["file=@HOST_FILE@", "append=@HOST_FILE@"], bytes]]) {
+  for (const [label, params, hostInput] of [["missing file", ["file=@HOST_FILE@"]], ["empty file", ["file="]], ["two files", ["file=@HOST_FILE@", "file=@HOST_FILE@"], bytes]]) {
     test(`${name}: a spirit verb refuses ${label} before docker`, { skip }, async () => {
       const r = await run(shim, [...wire, ...params], { env, hostInput });
       assert.notEqual(r.status, 0); assert.equal(r.calls, "");
@@ -3225,11 +3225,11 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     // A run that never reached its exec (a refusal, a spawn timeout under load) names itself here, never as a bare null below.
     assert.equal(piped.status, 0, `${piped.stderr}${piped.error ? ` (${piped.error.message})` : ""}${piped.signal ? ` (signal ${piped.signal})` : ""}`);
     assert.deepEqual(piped.received, bytes);
-    const value = await run(shim, [...wire, "text=file=x", "note=append=y"], { env });
+    const value = await run(shim, [...wire, "text=file=x", "note=file=y"], { env });
     assert.equal(value.status, 0, value.stderr); assert.equal(value.received, null);
-    const appended = await run(shim, ["spirit", "ah", "lares-alpha", "text=--note", "slot=#/a", "append=@HOST_FILE@"], { env, hostInput: bytes });
-    assert.equal(appended.status, 0, appended.stderr); assert.deepEqual(appended.received, bytes);
-    assert.match(appended.calls, /append=-/);
+    const slotted = await run(shim, ["spirit", "ah", "lares-alpha", "text=--note", "slot=#/a", "file=@HOST_FILE@"], { env, hostInput: bytes });
+    assert.equal(slotted.status, 0, slotted.stderr); assert.deepEqual(slotted.received, bytes);
+    assert.match(slotted.calls, /file=-/);
   });
 }
 
@@ -3275,7 +3275,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
   test(`${name}: dash-prefixed source paths preserve the host file or refuse before docker`, { skip }, async () => {
-    const lines = [["spirit", "hum", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "append=-x:y"]];
+    const lines = [["spirit", "hum", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "file=-x:y"]];
     for (const line of lines) {
       const r = await run(shim, line, { env, hostCwd: true, hostName: "-x:y", hostInput: "right", hostSibling: "wrong" });
       if (name === "ps1") {
@@ -3285,11 +3285,9 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
       }
     }
   });
-  test(`${name}: a spirit verb's stdin sources pass through`, { skip }, async () => {
-    for (const param of ["file", "append"]) {
-      const r = await run(shim, ["spirit", "ah", "lares-alpha", "slot=#/a", `${param}=-`], { env, input: "stdin bytes" });
-      assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, Buffer.from("stdin bytes"));
-    }
+  test(`${name}: a spirit verb's stdin source passes through`, { skip }, async () => {
+    const r = await run(shim, ["spirit", "ah", "lares-alpha", "slot=#/a", "file=-"], { env, input: "stdin bytes" });
+    assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, Buffer.from("stdin bytes"));
   });
 }
 

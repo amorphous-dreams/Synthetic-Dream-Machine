@@ -12,8 +12,8 @@
  * parser in the VM; params beside the `-` fill what the sigil leaves out.
  *
  * WHAT CROSSES ON THIS SIDE, AND NOTHING ELSE: the bytes a terminal holds. `file=<path|->` names a host file (or stdin) whose
- * words become the put's `text`, a pointer kind staging its bytes into the content tier first (the blob law); `append=-` reads
- * the words to append from stdin (`append=<words>` rides as written). The call rides the worn face, and `recipe`, `realm` or a
+ * words become the put's `text`, a pointer kind staging its bytes into the content tier first (the blob law); `text=-`
+ * reads the words from stdin. The call rides the worn face, and `recipe`, `realm` or a
  * `lar://<island>/…` title reach another wiki. The answer prints by the carrier that shaped it: a record on its gradient, a page of entries, a receipt; any other answer prints its has
  * line and its data.
  *
@@ -100,14 +100,12 @@ function declaredFields(fields: string | undefined): Record<string, unknown> {
   } catch { return {}; }
 }
 
-/** A call's host crossings read and folded into its params: `file=` into `text` (or a pointer's fields), `text=-` and `append=-` from stdin. */
+/** A call's host crossings read and folded into its params: `file=` into `text` (or a pointer's fields), `text=-` from stdin. */
 export async function crossHost(params: Readonly<Record<string, string>>, sources: CallSources = LIVE_SOURCES): Promise<Record<string, string>> {
   const { file, ...rest } = params;
   const out: Record<string, string> = { ...rest };
-  if (out["append"] === "-" && file === "-") throw new DoorUsage("stdin carries one source: name file=- or append=-, never both");
-  if (out["text"] === "-" && (out["append"] === "-" || file === "-")) throw new DoorUsage("stdin carries one source: name text=-, file=- or append=-, only one");
+  if (out["text"] === "-" && file === "-") throw new DoorUsage("stdin carries one source: name text=- or file=-, never both");
   if (out["text"] === "-") out["text"] = (await sources.stdin()).toString("utf8");
-  if (out["append"] === "-")out["append"] = (await sources.stdin()).toString("utf8");
   if (file === undefined) return out;
   if (file === "") throw new DoorUsage("file= names no host file (an empty value); name a path, or - for stdin");
   if (out["text"] !== undefined) throw new DoorUsage("name one text source: text=<words> or file=<path>, never both");
@@ -720,8 +718,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
   const changed = Array.isArray(receipt["changed"]) ? (receipt["changed"] as string[]) : [];
   const ok = decision === "put" || decision === "noop";
   const code = ok ? "ok" : decision === "conflict" || decision === "exists" ? "conflict" : "verb-error";
-  const message = decision === "conflict" && params["append"] !== undefined ? `conflict: ${title} kept moving under the append; it reads ${receipt["hash"] ?? "absent"} now and nothing landed. Send the append again`
-                : decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now. Read again and hand back the live hash`
+  const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now. Read again and hand back the live hash`
                 : decision === "exists" ? `exists: a tiddler already stands at ${title} (create=true lands only where none does); drop create and pass base=<hash> from \`lares get ${recallOf(receipt, params, title)} aperture=measure\` to replace it`
                 : `${decision}: ${title}`;
   emit(args, {

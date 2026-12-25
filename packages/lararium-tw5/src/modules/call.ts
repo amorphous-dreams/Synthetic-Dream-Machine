@@ -665,7 +665,7 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
 /** The params each MCP seat tool names itself; every other param of its call rides inside `params`. */
 const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
 const SEAT_WRITE_ARGS: Readonly<Record<string, ReadonlySet<string>>> = {
-  "lar:///engine.record.puts": new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]),
+  "lar:///engine.record.puts": new Set(["title", "text", "fields", "base", "create", "mu", "bag"]),
   "lar:///engine.record.removes": new Set(["title", "way", "family", "base", "mu", "bag"]),
   "lar:///engine.record.renames": new Set(["title", "to", "base", "mu"]),
 };
@@ -675,10 +675,10 @@ const seatValue = (v: unknown): string => (v === true ? "True" : v === false ? "
 
 /**
  * The refused call as a terminal runs it. Words past one shell word's reach (`SHELL_WORD_MAX`) never start a command, so they ride
- * the file the caller read them from, where the terminal named one, else a pipe into `text=-` or `append=-`, which holds any length.
+ * the file the caller read them from, where the terminal named one, else a pipe into `text=-`, which holds any length.
  */
 function terminalLine(spells: string, params: ReadonlyArray<readonly [string, string]>, file: string): string {
-  const long = params.find(([k, v]) => (k === "text" || k === "append") && !(k === "text" && file !== "") && !wordRuns(k, v));
+  const long = params.find(([k, v]) => k === "text" && file === "" && !wordRuns(k, v));
   const words = params.map(([k, v]) => (k === "text" && file !== "" ? `file=${shellValue(file)}` : long?.[0] === k ? `${k}=-` : `${k}=${shellValue(v)}`));
   const line = [spells, ...words].join(" ");
   return long === undefined ? line : `printf %s ${shellValue(long[1])} | ${line}`;
