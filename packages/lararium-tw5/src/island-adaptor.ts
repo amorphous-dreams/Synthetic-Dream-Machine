@@ -92,6 +92,7 @@ import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold 
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
+import { bagOfLayers, type BagOf } from "./bag-of.js";
 import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -170,7 +171,7 @@ export class UnroutedSaveRefusal extends Error {
  * cascade NAMES. Every production wiring hands it the wiki's `CompositeStore` (`island-recipe`), and a
  * store that could only write to its own default would land a routed save in a bag no rule chose.
  */
-export type IslandStore = LarTiddlerStore & Pick<CompositeStore, "writeFamily" | "tombstoneInBag" | "storeForBag" | "resolveLayered" | "resolveAll" | "defaultWritableBagId" | "layerIndexOf"> & Partial<Pick<CompositeStore, "unknownBeneath">>;
+export type IslandStore = LarTiddlerStore & Pick<CompositeStore, "writeFamily" | "tombstoneInBag" | "storeForBag" | "resolveLayered" | "resolveAll" | "defaultWritableBagId" | "layerIndexOf"> & Partial<Pick<CompositeStore, "unknownBeneath" | "standsNow">>;
 
 export class LandingDoorUnavailableError extends Error {
   override readonly name = "LandingDoorUnavailableError";
@@ -497,8 +498,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.engineApply = apply;
     this.door = (change) => landing.enqueue(change);
     lares.enqueueNalu = this.door;
+    // THE WIKI ASKS ITS LAYERS where a title rests (`lar.bag[]`, `bag-of`); a store that answers no such question leaves the seat empty.
+    if (typeof this.store.standsNow === "function") {
+      this.bagOf = bagOfLayers(this.store as Pick<CompositeStore, "standsNow">);
+      (this.tw5.$tw.wiki as { bagOf?: BagOf }).bagOf = this.bagOf;
+    }
   }
 
+  private bagOf: BagOf | null = null;
   private readonly sliceHearers = new Set<(landed: number) => void>();
   /** Hear each slice the shore's queue lands (the entries it landed), until the returned unsubscribe: the kernel's breath rides it. */
   onSliceLanded(hear: (landed: number) => void): () => void {
@@ -1395,6 +1402,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // The door leaves with the shore that installed it, and only that one.
     const lares = (this.tw5.$tw as unknown as LaresTw5Extension).lares;
     if (lares && this.door !== null && lares.enqueueNalu === this.door) delete lares.enqueueNalu;
+    const wiki = this.tw5.$tw.wiki as { bagOf?: BagOf };
+    if (this.bagOf !== null && wiki.bagOf === this.bagOf) delete wiki.bagOf;
+    this.bagOf = null;
     this.door = null;
     this.landing = null;
     this.engineApply = null;

@@ -45,6 +45,8 @@ import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
+import { ENVELOPE_FIELDS } from "./envelope-fields.js";
+import { compareValue } from "@lararium/mesh/field-form";
 
 import { carrierMarkPattern, headUriOf, maskedExec, maskedExecAll } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -666,6 +668,15 @@ function inFamilyTurn<T>(uri: string, act: () => Promise<T>, wait: Pick<PlaceMem
   return turn;
 }
 
+/** Whether a standing tiddler already says what a landing record would, the envelope's own marks aside. */
+function saysTheSame(standing: TiddlerFields | undefined, next: TiddlerFields): boolean {
+  if (standing === undefined) return false;
+  const words = (fields: TiddlerFields): string => JSON.stringify(Object.keys(fields)
+    .filter((name) => fields[name] !== undefined && !(ENVELOPE_FIELDS as readonly string[]).includes(name)).sort()
+    .map((name) => [name, compareValue(name, fields[name], fields)]));
+  return words(standing) === words(next);
+}
+
 async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<PlaceMemeReceipt> {
   const { uri } = input;
   const hash = input.hash ?? defaultHash;
@@ -733,7 +744,9 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
   const tombstoned = [...stale];
   if (sink.landFamily) await sink.landFamily(records, tombstoned, input.message);
   else {
-    for (const fields of records) await sink.land(fields);
+    // A MEMBER THE TEXT NEVER MOVED LANDS NOTHING: a second write of the same words would drop the stamp that names the bag
+    // the member answers from, and the projector reads that mark to tell an edited slot of a canon meme from a meme of its own.
+    for (const fields of records) if (!saysTheSame(await sink.read(fields.title as string), fields)) await sink.land(fields);
     for (const title of tombstoned) await sink.tombstone(title);
   }
   // THE QUOTEBLOCK FLOOR SURFACES (`ahu.mem#/quoteblock-floor`): a fence nobody sees reads as a drop

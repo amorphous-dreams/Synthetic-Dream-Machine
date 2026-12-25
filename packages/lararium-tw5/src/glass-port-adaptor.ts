@@ -19,6 +19,8 @@ export interface GlassWiki {
   readonly changedTiddlers?: Readonly<Record<string, unknown>>;
   addTiddler(tiddler: unknown): void;
   deleteTiddler(title: string): void;
+  /** TiddlyWiki's own change telling: a `shadow` change paints a title again and crosses no port. */
+  enqueueTiddlerEvent?(title: string, isDeleted?: boolean, isShadow?: boolean): void;
 }
 /** What the road itself says: another vessel stands under the page, or the vessel refused a message (`opening` where that message opened). */
 export type GlassRoadMsg = { readonly type: "transport:rebound"; readonly reason?: string } | { readonly type: "transport:refused"; readonly reason: string; readonly portId?: string; readonly opening?: boolean };
@@ -149,6 +151,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const inStore = <R extends { title: string }>(record: R): R => (opts.titles ? { ...record, title: opts.titles.toStore(record.title) } : record);
   /** The titles the island holds, and the layer each copy rests in: a snapshot sweeps by them, and a delete names the layer it takes from. */
   const landed = new Map<string, string | undefined>();
+  /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
+  const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
   const sent = new Map<string, number>();
   /** Titles changed and not sent: the road stands shut or opens now. */
@@ -199,11 +203,19 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     });
   };
   /** The island's copy of a title, shown whole. Nothing moves where the page reads so already. */
-  const show = ({ title, fields: { title: _name, ...fields }, bag, deleted }: PortWireRecord, peer = false): void => {
+  const show = ({ title, fields: { title: _name, ...fields }, bag, deleted, canon: word }: PortWireRecord, peer = false): void => {
     if (local(title)) return;
     if (deleted) landed.delete(title); else landed.set(title, bag);
+    const marked = canon.get(title);
+    // A leave keeps its word: a section deleted over canon still makes its page an edited one.
+    if (word === undefined) canon.delete(title); else canon.set(title, word);
     const own = ownFields(wiki, title);
-    if (deleted ? own === null : own !== null && sameFields(own, fields)) return;
+    if (deleted ? own === null : own !== null && sameFields(own, fields)) {
+      // The mark moved and the words stand as they stood: a shadow change paints the title again, and no port carries it.
+      // The telling raises the title's change count, so the port marks it seen: no hand typed here.
+      if (!deleted && marked !== word && wiki.enqueueTiddlerEvent) { wiki.enqueueTiddlerEvent(title, false, true); mark(title); }
+      return;
+    }
     crested(() => hand!({ title, record: deleted ? null : { tiddler: { ...fields, title } }, origin }));
     mark(title);
     if (peer) for (const listener of peerListeners) listener({ title, fields, ...(deleted ? { deleted } : {}) });
@@ -346,7 +358,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
   // What the engine booted with stands as landed before the port's next message can arrive.
-  for (const { title, bag, deleted } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title) && !deleted) landed.set(title, bag);
+  for (const { title, bag, deleted, canon: word } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title) && !deleted) { landed.set(title, bag); if (word !== undefined) canon.set(title, word); }
   crested(() => { for (const record of opts.opened?.held ?? []) show(inStore(record)); });
   const unsubscribe = transport.onMessage(onMessage);
   if (!opts.opened) transport.send(glassPortOpen(opts));
@@ -378,6 +390,24 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   return {
     call,
     raiseKapae,
+    /**
+     * The bag the island's copy of `title` rests in, by its `lar:` address (`lar.bag[]`). A title this page made and has heard no
+     * answer for says nothing, and so does a layer named by anything short of an address.
+     */
+    bagOf(title: string): string | undefined {
+      const bag = landed.get(title);
+      return bag !== undefined && bag.startsWith("lar:") ? bag : undefined;
+    },
+    /**
+     * What the herm says `title` holds of canon, or nothing for a page canon never held and for every other wiki. A page with one
+     * edited section reads `edited`, as the read doors say of a meme; `alone` answers for the title's own copy and no section.
+     */
+    canonOf(title: string, alone = false): "held" | "edited" | undefined {
+      const own = canon.get(title);
+      if (alone || own !== "held") return own;
+      for (const [other, word] of canon) if (word === "edited" && other.startsWith(`${title}#/`)) return "edited";
+      return own;
+    },
     /** The titles whose words the island refused: they rest in this page alone, as it shows them now. */
     unkeptDrafts(): string[] { return [...unkept].filter(real); },
     /** The port holds nothing the island has yet to answer. */

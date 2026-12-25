@@ -8,6 +8,6 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 <$list filter="[all[current]is[shadow]!is[tiddler]shadowsource[]removeprefix[$:/temp/lares/bundle/]]" variable="word">
 <div class="lar-supplied-by" data-lar-wiki=<<word>>>
-<$text text=<<word>>/>&#32;supplies this tiddler. Edit that wiki's own at&#32;<$link to={{{ [all[current]lar-beside<word>] }}}><$text text={{{ [all[current]lar-beside<word>] }}}/></$link>; an edit here makes this face's own copy over it.
+<$text text=<<word>>/>&#32;supplies this tiddler. Edit that wiki's own at&#32;<$link to={{{ [all[current]lar.beside<word>] }}}><$text text={{{ [all[current]lar.beside<word>] }}}/></$link>; an edit here makes this face's own copy over it.
 </div>
 </$list>

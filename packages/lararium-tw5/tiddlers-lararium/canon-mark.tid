@@ -1,0 +1,31 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/canon-mark
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/subtitle
+type: text/vnd.tiddlywiki
+caption: what the herm says a page holds of canon
+
+<!-- A light line under a page's title, where the herm's port said a word beside the record: `canon` for a page canon holds as
+     the checkout wrote it, `edited here` for a page whose edit rests in the herm over canon's own. The word rests beside the
+     store (`lar.canon`), never in a field, so a save carries none of it. A page canon never held draws nothing.
+
+     Beside `edited here` stand the buttons that let an edit go: one for the page whole, and one for each section whose own copy
+     reads edited. Each calls the engine's own delete on the copy this wiki holds; the port carries it as a plain delete, the
+     person's copy leaves and canon's words stand again. A section canon held and this wiki hid holds no copy here, so it
+     draws no button. -->
+\whitespace trim
+\procedure lar-canon-edits() [all[current]] [all[tiddlers]prefix<lar-canon-parts>] :filter[lar.canon:own[]match[edited]]
+<$list filter="[all[current]lar.canon[]]" variable="word">
+<div class="lar-canon-mark" data-lar-canon=<<word>> style="font-size: 0.8em; opacity: 0.65;">
+<$list filter="[<word>match[edited]]" variable="-" emptyMessage="canon">
+edited here
+<$let lar-canon-parts={{{ [all[current]addsuffix[#/]] }}}>
+<$list filter="[subfilter<lar-canon-edits>limit[1]]" variable="-">
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-canon-undo" data-lar-undo="page" tooltip="Let every edit on this page go, so canon's words stand again"><$action-deletetiddler $filter="[subfilter<lar-canon-edits>]"/>Let this edit go</$button>
+</$list>
+<$list filter="[all[tiddlers]prefix<lar-canon-parts>] :filter[lar.canon:own[]match[edited]]" variable="part">
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-canon-undo" data-lar-undo=<<part>> tooltip="Let the edit to this section go, so canon's words stand again"><$action-deletetiddler $tiddler=<<part>>/>Let the edit to&#32;<$text text={{{ [<part>removeprefix<lar-canon-parts>] }}}/>&#32;go</$button>
+</$list>
+</$let>
+</$list>
+</div>
+</$list>

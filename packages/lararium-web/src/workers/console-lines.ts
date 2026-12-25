@@ -153,7 +153,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
           asks: ctx.asks(),
           waits: ctx.waits?.standing() ?? [],
           custody: { place: custody, face: faceCustody, ...("unread" in seed ? { seed } : seed), ...(admitted ? { held: house.census() } : {}) },
-          vessel: lit && worn ? { did: didFromVerifyingKey(lit.identity.verifyingKey), verifyingKey: lit.identity.verifyingKey, activeWikiId: lit.activeWikiId, ...(lit.wikiAwaitsFace ? { wikiAwaits: lit.wikiAwaitsFace.message } : {}) } : null,
+          vessel: lit && worn ? { did: didFromVerifyingKey(lit.identity.verifyingKey), verifyingKey: lit.identity.verifyingKey, mountedWikiId: lit.activeWikiId, ...(lit.wikiAwaitsFace ? { wikiAwaits: lit.wikiAwaitsFace.message } : {}) } : null,
           withheld: admitted ? [] : ["faces.worn", "custody.place.unlocked", "custody.face.unlocked", "custody.held"],
         };
       },

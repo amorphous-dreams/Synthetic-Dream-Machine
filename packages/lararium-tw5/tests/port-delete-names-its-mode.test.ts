@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
 import { standRefusedWords } from "../src/refused-words.js";
-import { ofType, open, pump, realPort, verdict } from "./record-port-real-rig.js";
+import { ofType, open, pump, realPort, verdict, WORKING } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const foreign = { kind: "tw-local", instanceId: "foreign" } as const;
@@ -17,8 +17,8 @@ const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 async function layered(o: { top?: string; below?: string; lent?: true }) {
   const engine = await bootTestWiki(), canon = new AtomicMemoryStore("canon");
   const stands: { at?: (title: string) => string } = {};
-  const r = await realPort({}, engine, o.lent ? { saveBagOf: () => "working", deleteBagOf: (title: string) => stands.at!(title) } : {});
-  stands.at = (title) => r.composite.standsNow(title)?.bagId ?? "working";
+  const r = await realPort({}, engine, o.lent ? { saveBagOf: () => WORKING, deleteBagOf: (title: string) => stands.at!(title) } : {});
+  stands.at = (title) => r.composite.standsNow(title)?.bagId ?? WORKING;
   await r.composite.addLayer({ bagId: "canon", store: canon, writable: o.lent === true, defaultWritable: false }, 0);
   if (o.below !== undefined) await canon.put(rec("Map", o.below), foreign);
   if (o.top !== undefined) await r.defaultStore.put(rec("Map", o.top), foreign);
@@ -124,7 +124,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     await r.send(open);
     await r.send({ type: "port:ask", portId: "p", askId: "l", kind: "load", subject: "Map", fields: ["text"] });
     await pump();
-    expect(ofType(r.messages, "port:answer").at(-1)?.result).toMatchObject([{ title: "Map", bag: "working" }]);
+    expect(ofType(r.messages, "port:answer").at(-1)?.result).toMatchObject([{ title: "Map", bag: WORKING }]);
     expect(await r.leave("reveal")).toBe("applied");
     expect([await r.working(), (await r.canon.get("Map"))?.tiddler.text]).toEqual(["absent", "beneath"]);
     await r.close();
@@ -132,8 +132,8 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
 
   test("port-reveal-passes-an-unread-layer: a page names its mode, so a layer this composition could not reach holds up no reveal", async () => {
     const r = await layered({ top: "mine" });
-    r.composite.markUnreached(["working", "far"], ["far"]);
-    expect(r.composite.unknownBeneath("working")).toBe(true);
+    r.composite.markUnreached([WORKING, "far"], ["far"]);
+    expect(r.composite.unknownBeneath(WORKING)).toBe(true);
     await r.send(open);
     expect(await r.leave("reveal")).toBe("applied");
     expect(await r.working()).toBe("absent");

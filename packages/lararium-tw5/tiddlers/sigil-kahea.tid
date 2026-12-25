@@ -35,7 +35,7 @@ type: text/vnd.tiddlywiki
 <$transclude $variable="_k-call"/>
 </$let>
 <%else%>
-<$set name="_k-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar-uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
+<$set name="_k-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
 <$let _k-cascade={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/kahea-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/kahea/html]] }}} _k-template={{{ [<mask>!is[blank]else<_k-cascade>] }}}>
 <$tiddler tiddler=<<_k-uri>>>
 <$transclude $tiddler=<<_k-template>>/>

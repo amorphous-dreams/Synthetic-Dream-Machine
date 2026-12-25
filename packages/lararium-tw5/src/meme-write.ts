@@ -26,6 +26,8 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/meme-write
  */
 
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { expandMemeRefs, type TiddlerFields } from "./deserializer.js";
 import { recomposeMeme } from "./meme-project.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -113,7 +115,7 @@ export function exportCarrierFile(tw5: TW5Engine, memeUri: string): CarrierFile 
  * Returns null when the bag holds no record of the root.
  */
 export function exportRecordCarrierFile(
-  tw5: TW5Engine, memeUri: string, records: ReadonlyMap<string, Record<string, unknown>>,
+  tw5: TW5Engine, memeUri: string, records: Pick<ReadonlyMap<string, Record<string, unknown>>, "get">,
 ): CarrierFile | null {
   const fields = records.get(memeUri) as TiddlerFields | undefined;
   if (!fields) return null;
@@ -130,6 +132,43 @@ export function exportRecordCarrierFile(
     } catch { /* fall through to the raw text */ }
     return typeof fields["text"] === "string" ? fields["text"] as string : "";
   });
+}
+
+/** One carrier read off a composition: its file, and the bag that answers the root and each member the file draws. */
+export interface ComposedCarrier { readonly file: CarrierFile | null; readonly bags: ReadonlyMap<string, string> }
+
+/**
+ * ONE READ GIVES THE WORDS AND THEIR OWNER. Render a carrier root off the composition's own records: `resolve` answers a title's
+ * topmost record and its bag (`CompositeStore.resolveLayered`), so no mark on the wiki's copy says whose the carrier is, and no
+ * words drawn from one state get filed under a bag read from another. The render names the members it draws; each unread one
+ * gets read, and the render runs again until it asks for nothing new. Null where the composition holds no live record of the root.
+ */
+export async function composedCarrierFile(
+  tw5: TW5Engine, memeUri: string, resolve: (title: string) => Promise<{ readonly bagId: string; readonly record: LarTiddlerRecord } | null>,
+): Promise<ComposedCarrier | null> {
+  const records = new Map<string, Record<string, unknown>>(), bags = new Map<string, string>(), read = new Set<string>();
+  const take = async (title: string): Promise<boolean> => {
+    read.add(title);
+    const top = await resolve(title);
+    if (!top || !naluLands({ title, record: top.record })) return false;
+    records.set(title, naluFieldsOf({ title, record: top.record }));
+    bags.set(title, top.bagId);
+    return true;
+  };
+  if (!await take(memeUri)) return null;
+  for (;;) {
+    const unread = new Set<string>();
+    let file: CarrierFile | null = null;
+    try {
+      file = exportRecordCarrierFile(tw5, memeUri, { get: (title) => {
+        if (!read.has(title) && title.startsWith(`${memeUri}#`)) unread.add(title);
+        return records.get(title);
+      } });
+    } catch (error) { console.warn(`[meme-write] carrier for ${memeUri} not exported: ${error instanceof Error ? error.message : String(error)}`); }
+    let grew = false;
+    for (const title of unread) grew = await take(title) || grew;
+    if (!grew) return { file, bags };
+  }
 }
 
 /** The shore both renders share: the root's fields decide type, extension and siting; `memeText` composes a carrier. */

@@ -10,7 +10,7 @@
  *
  * ── THE FIELD DECIDES ───────────────────────────────────────────────────────────────────────────
  * Operator ruling (2026-09-11, quote license): "Approve moving to `draft.of` as the switch (pono w/
- * TW5 server/client setups)." `Tiddler.isDraft` reads `hasField("draft.of")`; so does `lar-kind`;
+ * TW5 server/client setups)." `Tiddler.isDraft` reads `hasField("draft.of")`; so does `lar.kind`;
  * so does the cascade's `[is[draft]…]` rule. The CONTROL is a tiddler titled `Draft of Beer` with no
  * field: content, routed to working.
  *
@@ -76,9 +76,9 @@ type Wiki = {
 describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${skipNote}`, () => {
   let engine: TW5Engine;
   let wiki: Wiki;
-  const kindOf = (title: string): string => wiki.filterTiddlers(`[[${title}]lar-kind[]]`)[0] ?? "";
+  const kindOf = (title: string): string => wiki.filterTiddlers(`[[${title}]lar.kind[]]`)[0] ?? "";
   const ofKind = (kind: string): string[] =>
-    wiki.filterTiddlers(`[all[tiddlers]] :filter[lar-kind[]match[${kind}]] +[sort[]]`);
+    wiki.filterTiddlers(`[all[tiddlers]] :filter[lar.kind[]match[${kind}]] +[sort[]]`);
 
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: CENSUS });
@@ -87,7 +87,7 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
 
   test("★ the operator is REGISTERED under its hyphenated name ★", () => {
     // An unregistered operator yields an EMPTY list, which reads like a kind that matched nothing.
-    expect(kindOf("HelloThere"), "`lar-kind` resolves to nothing — the export binding lost its name").toBe("content");
+    expect(kindOf("HelloThere"), "`lar.kind` resolves to nothing — the export binding lost its name").toBe("content");
   });
 
   test("★ draft reads the `draft.of` FIELD — the localized, user-attributed title decides nothing ★", () => {
@@ -114,7 +114,7 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
     expect(ofKind("volatile")).toEqual(wiki.filterTiddlers("[all[tiddlers]prefix[$:/temp/volatile/]sort[]]"));
     expect(ofKind("temporary")).toEqual(wiki.filterTiddlers("[all[tiddlers]prefix[$:/temp/]!prefix[$:/temp/volatile/]sort[]]"));
     // system = TW5's `is[system]` minus the kinds that read more specifically.
-    const personal = wiki.filterTiddlers("[all[tiddlers]is[system]] :filter[lar-kind[]match[personal]] +[sort[]]");
+    const personal = wiki.filterTiddlers("[all[tiddlers]is[system]] :filter[lar.kind[]match[personal]] +[sort[]]");
     expect(ofKind("personal")).toEqual(personal);
     expect(ofKind("system")).toEqual(
       wiki.filterTiddlers("[all[tiddlers]is[system]!prefix[$:/temp/]sort[]]").filter((t) => !personal.includes(t)),
@@ -136,7 +136,7 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
 
 /**
  * THE CASCADE READS THE SAME PREDICATES. The packed `bag-paths` cascade routes `personal` through
- * `lar-kind` and `draft` through `is[draft]`, so the slot a save lands in and the word the kind
+ * `lar.kind` and `draft` through `is[draft]`, so the slot a save lands in and the word the kind
  * operator answers cannot drift apart — one spelling of each set.
  */
 describe.skipIf(wikiSkip)(`lar-kind — the cascade reads the kind${skipNote}`, () => {
@@ -176,7 +176,7 @@ describe.skipIf(wikiSkip)(`lar-kind — the cascade reads the kind${skipNote}`, 
 
   test("every title lar-kind calls personal routes to the personal slot, and no other does", () => {
     for (const t of wiki.filterTiddlers("[all[tiddlers]]")) {
-      const kind = wiki.filterTiddlers(`[[${t}]lar-kind[]]`)[0];
+      const kind = wiki.filterTiddlers(`[[${t}]lar.kind[]]`)[0];
       if (kind === "personal") expect(route(t), t).toBe(SLOT_PERSONAL);
       else expect(route(t), t).not.toBe(SLOT_PERSONAL);
     }
@@ -263,7 +263,7 @@ describe.skipIf(wikiSkip)(`lar-kind — the adaptor lands a draft where the fiel
 });
 
 /** The packed cascade reads the field and the kind — rebuild the plugin if this reds. */
-describe("the packed cascade reads `is[draft]` and `lar-kind[]match[personal]`", () => {
+describe("the packed cascade reads `is[draft]` and `lar.kind[]match[personal]`", () => {
   test("the plugin's bag-paths carries no title-prefix draft rule", () => {
     const plugin = JSON.parse(
       readFileSync(path.join(REPO, "packages/lararium-tw5/plugins/lares-memetic-wikitext.json"), "utf8"),
@@ -271,7 +271,7 @@ describe("the packed cascade reads `is[draft]` and `lar-kind[]match[personal]`",
     const packed = (JSON.parse(plugin.text) as { tiddlers: Record<string, { text: string }> })
       .tiddlers["lar:///ha.ka.ba/lararium/config/bag-paths"]!.text;
     expect(packed).toContain("[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]");
-    expect(packed).toContain("[lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]");
+    expect(packed).toContain("[lar.kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]");
     expect(packed).not.toContain("Draft of ");
   });
 });

@@ -22,13 +22,16 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: "Solo" })).toMatchObject({ decision: "absent" });
   });
 
-  test("a title in three layers asks which delete: `reveal` lifts the top one, `kapae` shades them all, neither named refuses", async () => {
+  test("a title in three layers: a plain delete takes the top copy and the next one shows, `reveal` says the same, `kapae` shades them all", async () => {
     const seat = async (): Promise<void> => { for (const [bag, text] of [[CANON, "canon"], [DAEMON, "working"], [PERSONAL, "personal"]] as const) await r.seat(bag, { title: "Tri", text }); };
     const layers = (): Promise<(string | null)[]> => Promise.all([PERSONAL, DAEMON, CANON].map((bag) => r.layer(bag, "Tri")));
     await seat();
-    const asked = await r.del({ title: "Tri" }, everywhere);
-    expect(asked).toMatchObject(NEEDS_MODE);
-    expect(asked["why"]).toMatch(/way=kapae[\s\S]*way=reveal|way=reveal[\s\S]*way=kapae/);
+    expect(await r.del({ title: "Tri" }, everywhere)).toMatchObject({ ...PLAIN, retracted: ["Tri"], tombstoned: [], shows: DAEMON });
+    expect([r.text("Tri"), await layers()]).toEqual(["working", [null, "working", "canon"]]);
+    expect(await r.del({ title: "Tri" }, everywhere)).toMatchObject({ ...PLAIN, shows: CANON });
+    expect([r.text("Tri"), await layers()], "no mark stands over canon's copy").toEqual(["canon", [null, null, "canon"]]);
+    expect(await r.del({ title: "Tri" }, everywhere), "canon's own copy leaves by no hand").toMatchObject(NEEDS_MODE);
+    await seat();
     expect(await r.del({ title: "Tri", mode: "reveal" }), "a layer this face cannot write").toMatchObject({ decision: "refused", refusal: "reveal-top-unwritable" });
     await expect(r.del({ title: "Tri", mode: "burn" }, everywhere)).rejects.toMatchObject({ reason: "delete-mode-unknown" });
     expect(await layers()).toEqual(["personal", "working", "canon"]);
@@ -108,6 +111,19 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(gone).toMatchObject({ ...PLAIN, retracted: [MEME, A_SLOT, B_SLOT], consequence: { leaves: [{ title: `${MEME}/child`, why: "path-child-stands-as-its-own-meme" }] } });
     expect(r.changes).toEqual([{ puts: [], tombstones: [], retracts: [MEME, A_SLOT, B_SLOT], bag: DAEMON }]);
     expect([MEME, A_SLOT, B_SLOT, `${MEME}/child`].map(r.stands)).toEqual([false, false, false, true]);
+  });
+
+  test("an edited meme lets go whole by `family`: the meme beneath shows again; a section cut from a page stays cut", async () => {
+    await r.family("a", "b");
+    const words = { [MEME]: r.text(MEME)!, [A_SLOT]: r.text(A_SLOT)!, [B_SLOT]: r.text(B_SLOT)! };
+    await r.hold(CANON, MEME, A_SLOT, B_SLOT);
+    for (const title of [MEME, A_SLOT]) await r.seat(DAEMON, { ...(r.wiki.getTiddler(title)!.fields as { title: string }), text: title === MEME ? words[MEME]! : "mine" });
+    expect(r.text(A_SLOT)).toBe("mine");
+    expect(await r.del({ title: MEME, family: true })).toMatchObject({ tombstoned: [] });
+    expect([r.text(A_SLOT), await r.layer(DAEMON, A_SLOT)]).toEqual([words[A_SLOT], null]);
+    expect(await r.del({ title: MEME, family: true }), "canon own copy leaves by no plain delete").toMatchObject(NEEDS_MODE);
+    expect(await r.del({ title: A_SLOT, mode: "kapae" })).toMatchObject({ decision: "removed", mode: "cut" });
+    expect([r.stands(A_SLOT), r.stands(B_SLOT), await r.layer(CANON, A_SLOT)]).toEqual([false, true, words[A_SLOT]]);
   });
 
   test("a slot leaves with the call that names it; an orphan subtree leaves by `family`; a mode names no cut", async () => {

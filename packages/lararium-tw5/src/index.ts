@@ -136,7 +136,7 @@ export { startPluginWatch, PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX
 export { startRecipeWatch } from "./recipe-watch.js";
 export type { ActionHandlerOptions } from "./action-handler.js";
 
-export { exportMemeText, exportCarrierFile, exportRecordCarrierFile } from "./meme-write.js";
+export { exportMemeText, exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, type ComposedCarrier } from "./meme-write.js";
 export { armRenderedTiddlers, hasRenderedTiddlers, marksRendered, renderedTitleOf, renderTypeOf, RENDER_TYPE_FIELD, RENDER_TITLE_FIELD, RENDERED_TITLE_SUFFIX, type RenderedTiddlerPorts } from "./rendered-tiddler.js";
 export {
   familyRefsOf, familyViewOf, wikiFamilyView, removeMeme, surfaceOrphanAlert, tendOrphanAlert, tendOrphanAlerts, retitleSlotsInWiki,

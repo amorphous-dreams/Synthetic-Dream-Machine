@@ -1,7 +1,7 @@
 /** Orphan record serialization and siting. Heleuma ha: see lararium/mesh/disk-projector-orphan-files. */
 
-/** The host's stamps and the edit buffer's base: fields that never reach a file. */
-const ORPHAN_FILE_DENY = new Set(["text", "$origin-bag", "revision", "draft.base.bag", "draft.base.heads"]);
+/** What the header leaves out: the host's stamps, which never reach a file, and the text, which stands below it. */
+const ORPHAN_FILE_DENY = new Set(["text", "$origin-bag", "revision"]);
 
 /**
  * AN ORPHAN'S FILE: the record as a plain TiddlyWiki `.tid` (header fields, a blank line, the text), the

@@ -16,6 +16,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
+import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
@@ -91,25 +92,6 @@ export interface ScanEntry {
    *  re-links records change-id-preserving, `pairRenames`), the source rides
    *  the wave as a rename-deletion, and the CLI moves the observation post-confirm. */
   readonly renameFrom?: string;
-  /** THE OVERRIDE BASE A CARRY RESTORES: the carrier identity (`carrierHash`, `sha256:…`) of the canon record a working copy forked from, as an export
-   *  read it off the record's meta envelope. The island stamps it on the record a working-layer wave lands, so a bundle's
-   *  override keeps its base across a re-founding. Absent for every disk scan: a base never projects. */
-  readonly overrideBase?: string;
-  /** The family's other bases, by fragment title (`<uri>#…`): each fragment record of a working copy forked its own, so
-   *  canon may move a fragment while the root holds still. The island stamps each on the fragment it lands. */
-  readonly familyBases?: Readonly<Record<string, string>>;
-}
-
-/**
- * THE BASES ONE CARRIER CARRIES, out of a by-title map (an override-bases read, a face's bases sidecar): its root's
- * (`overrideBase`) and each fragment's of its family (`familyBases`, every title `<uri>#…`). A carrier none names carries none.
- */
-export function carriedBasesOf(uri: string, bases: Readonly<Record<string, string>>): { overrideBase?: string; familyBases?: Readonly<Record<string, string>> } {
-  const family = Object.entries(bases).filter(([title]) => title.startsWith(`${uri}#`));
-  return {
-    ...(bases[uri] !== undefined ? { overrideBase: bases[uri] } : {}),
-    ...(family.length > 0 ? { familyBases: Object.fromEntries(family) } : {}),
-  };
 }
 
 /** A file a scan read no carrier from, and why: every file a scan lists lands as an entry, a shadow, or one of these. */
@@ -1352,6 +1334,8 @@ export interface SubmitIngestOpts {
   /** WHO WROTE THE WORDS (operator ruling 2026-11-28, the disk as one more replica): `disk` where a watch read them off a file; the
    *  island carries it into the wave's summary, so a canon record a disk edit landed names its writer. Absent: a gesture a hand named. */
   readonly writer?: "disk";
+  /** The canon floor the folder lay over, by CID (`canonDrawnOver`): the island begins each new slot of the layer there. */
+  readonly canonFloor?: string;
 }
 
 // ── the submit port ────────────────────────────────────────────────────────────────────────────────────────────
@@ -1440,8 +1424,6 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
         ...(staged.staged ? { textCid: staged.cid } : { text: r.text }),
         ...(staged.skinny ? { skinny: true } : {}),
         ...(r.meta !== undefined ? { meta: r.meta } : {}),
-        ...(r.overrideBase !== undefined ? { overrideBase: r.overrideBase } : {}),
-        ...(r.familyBases !== undefined ? { familyBases: r.familyBases } : {}),
       };
     }),
     ...(deletions.length > 0 ? { deletions: deletions.map((d) => ({ uri: d.uri, syncedHash: d.syncedHash })) } : {}),
@@ -1449,6 +1431,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
     ...(opts.unattended === true ? { unattended: true } : {}),
     ...(opts.face !== undefined ? { face: opts.face } : {}),
     ...(opts.writer === "disk" ? { writer: "disk" } : {}),
+    ...(opts.canonFloor !== undefined ? { "canon-floor": opts.canonFloor } : {}),
   };
 }
 
@@ -1526,10 +1509,6 @@ export interface MirrorWave {
   readonly wiki?: string;
   /** Top-level dirs under the folder that carry no layer of their own (`recovery`, `temp`). */
   readonly skipTop: readonly string[];
-  /** THE BASES A WORKING WAVE RESTORES (title -> the carrier identity of the canon record its copy forked from), read off each owning face's
-   *  bases sidecar: the island stamps each on the record it lands (a carrier's root and each fragment of its family,
-   *  `carriedBasesOf`), so a fork keeps its base across a re-founding. */
-  readonly bases?: Readonly<Record<string, string>>;
   /** THE FACE-NAMED WAVE (the lit set): the open face, other than the mount, whose own layer takes this wave. The island
    *  lands it only where that face owns the document, never on the daemon mount. Absent: the daemon mount's layer. */
   readonly face?: number;
@@ -1604,8 +1583,7 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
   const tree = openSyncedTree();
   const abs = mirrorFiles(wave.source, wave.skipTop).filter((r) => !r.endsWith(".meta")).map((r) => join(wave.source, ...r.split("/")));
   const scan = scanFiles(wave.source, abs, wave.toBag, tree, (_r, f) => { const s = siteWaveFile(wave, f, tree); return "why" in s ? s : s.title; });
-  const bases = wave.bases ?? {};
-  const candidates = candidatesOf(scan.entries).map((r) => ({ ...r, ...carriedBasesOf(r.uri, bases) }));
+  const candidates = candidatesOf(scan.entries);
   const kapae = scan.shadows ?? [];
   const refused = [
     ...scan.entries.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: "non-NFC bytes" })),
@@ -1759,9 +1737,11 @@ async function folderWave(
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
   const ride = pairedDeletions(gone, candidates);
   if (candidates.length === 0 && ride.length === 0) return { sense, vanishedNow, pour: QUIET_POUR };
+  // A FILE NO AGREEMENT COVERS (a house founded again over its folders) begins where the folder's last close says canon stood.
+  const canonFloor = candidates.some((c) => c.syncedHash === null || c.headBase === true) ? canonDrawnOver(folder.dir, folder.bag) : null;
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
   const settled = await settleIngest({
-    source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk",
+    source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk", ...(canonFloor !== null ? { canonFloor } : {}),
     ...(folder.wiki !== undefined ? { wiki: folder.wiki } : {}),
   }, tree, o.submit, {}, o.base?.(tree));
   if (settled.first.status === "error") {
@@ -1790,7 +1770,10 @@ async function folderWave(
   if (bases !== undefined && bases.outsideMirror > 0) log(`${bases.outsideMirror} base(s) from ${folder.label} pinned nothing: each file lies outside every mirror root of ${folder.bag}, so a rescan changes nothing; move the file under a mirror root or leave it unpinned`);
   if (bases !== undefined && bases.owed > 0) log(`${bases.owed} base(s) from ${folder.label} reached no owner (${bases.why ?? "the island gave no answer"}); the next wave over those files asks again`);
   // A CARRIER THAT STOOD OFF GOES TO THE SHORE: the gate landed nothing for it, and the projector raises its keyed alert.
-  for (const c of settled.conflicts) { sense.push(c.uri); log(`stands off: ${c.uri} (${c.why}); \`lares shore\` names it with its key`); }
+  // A CANON MEME'S FILE SHOWS TWO LAYERS, the edits over canon, and the wave reads one: the file writer, which draws the whole
+  // meme, reads the hand's words in, and speaks up itself where both sides moved. Nothing here counts as a stand-off.
+  const whole = folder.bag === CANON_EDITS;
+  for (const c of settled.conflicts) { sense.push(c.uri); log(whole ? `${c.uri}: the file writer reads this file in, over the canon beneath it` : `stands off: ${c.uri} (${c.why}); \`lares shore\` names it with its key`); }
   for (const r of settled.refused) log(`refuses: ${r.uri} (${r.why})`);
   for (const r of settled.derived) log(`derived: ${r.uri} (${r.why})`);
   for (const uri of settled.unanswered) { sense.push(uri); log(`unanswered: ${uri}; the shore weighs it`); }
@@ -1805,7 +1788,7 @@ async function folderWave(
     sense, vanishedNow,
     pour: {
       landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
-      standsOff: settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
+      standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
     },
   };
 }

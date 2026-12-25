@@ -9,7 +9,7 @@ import type { ProjectorCore } from "./core.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
-import { filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
+import { CANON_EDITS, filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
 import { docOf } from "./bases.js";
 
 /**
@@ -30,7 +30,8 @@ export function settledMarks(core: ProjectorCore, looksShed: boolean): readonly 
     const doc = docOf(core, mirror.bagId);
     const heads = core.viewHeads?.(mirror.bagId) ?? null;
     if (doc === undefined || heads === null || heads.length === 0) return [];
-    return [{ bagId: mirror.bagId, root: mirror.mirrorRoot, doc: settledDocName(doc), heads, render }];
+    const canon = mirror.bagId === CANON_EDITS ? core.canonFloor?.() ?? null : null;
+    return [{ bagId: mirror.bagId, root: mirror.mirrorRoot, doc: settledDocName(doc), heads, render, ...(canon ? { canon } : {}) }];
   });
 }
 
@@ -54,17 +55,12 @@ export function movedSinceSettled(core: ProjectorCore, mirror: BagMirrorConfig):
 
 /**
  * The carriers a bag holds only in part, the floor answering the rest: a release moves the floor's words with no edit in this bag,
- * so no mark covers them and each start looks.
+ * so no mark covers them and each start looks. The bag's own store names its titles and the floor's store says which roots it holds.
  */
-export function overFloorRoots(core: ProjectorCore, bagId: string): string[] {
-  const wiki = core._tw5?.$tw.wiki as unknown as { allTitles?: () => string[]; getTiddler?: (t: string) => { fields: Record<string, unknown> } | undefined } | undefined;
-  const originOf = (title: string): unknown => wiki?.getTiddler?.(title)?.fields["$origin-bag"];
-  const roots = new Set<string>();
-  for (const title of wiki?.allTitles?.() ?? []) {
-    if (!title.includes("#")) continue;
-    const root = rootAddressOf(title);
-    const [own, above] = [originOf(title), originOf(root)];
-    if ((own === bagId && above === FLOOR_BAG) || (own === FLOOR_BAG && above === bagId)) roots.add(root);
-  }
-  return [...roots];
+export async function overFloorRoots(core: ProjectorCore, bagId: string): Promise<string[]> {
+  const [own, floor] = [core.bagStore?.(bagId), core.bagStore?.(FLOOR_BAG)];
+  if (!own || !floor) return [];
+  const roots = [...new Set((await own.listVisible()).map(rootAddressOf))];
+  const held = await Promise.all(roots.map(async (root) => await floor.get(root) !== null));
+  return roots.filter((_, i) => held[i]);
 }

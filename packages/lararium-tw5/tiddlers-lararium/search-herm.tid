@@ -6,7 +6,8 @@ type: text/vnd.tiddlywiki
 <!-- The search's herm section, apart from this wiki's own hits and never mixed with them: the first tab lists the pages of the
      wiki a person stands in, and this tab says how many the herm finds by the same words and lists them. The same title
      search the core runs reads the herm's own store beside the face. Each hit links to the herm's page; the link crosses the
-     page's route door, so the story opens it under its `lar://herm/…` address. The scope takes the typed words as an
+     page's route door, so the story opens it under its `lar://herm/…` address. The tab already names the herm, so a hit shows
+     its path (a `lar:///` title without that prefix) or its plain title, and wraps inside the dropdown. The scope takes the typed words as an
      attribute, so it paints again as a person types. A page that stands in the herm itself says so: its first tab already
      searches the herm. -->
 \whitespace trim
@@ -15,7 +16,7 @@ type: text/vnd.tiddlywiki
 <$lar-wiki address="lar://herm/" term=<<userInput>>>
 <p class="lar-herm-finds">The herm finds&#32;<$text text={{{ [!is[system]search:title<userInput>count[]] }}}/>&#32;by the same words.</p>
 <$list filter="[!is[system]search:title<userInput>sort[title]limit[250]]" variable="hit">
-<div class="tc-menu-list-item lar-herm-hit"><$link to=<<hit>>><$text text={{{ [<hit>lar-beside[herm]] }}}/></$link></div>
+<div class="tc-menu-list-item lar-herm-hit" data-lar-address={{{ [<hit>lar.beside[herm]] }}} style="white-space: normal; overflow-wrap: anywhere;"><$link to=<<hit>>><$text text={{{ [<hit>removeprefix[lar:///]] ~[<hit>] }}}/></$link></div>
 </$list>
 </$lar-wiki>
 </$list>

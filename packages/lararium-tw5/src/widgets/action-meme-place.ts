@@ -173,7 +173,7 @@ ActionMemePlaceWidget.prototype.invokeAction = function (this: ActionMemePlace):
 };
 
 /**
- * THE WIDGET'S NAME IS ITS EXPORTED NAME (the `lar-uri` filter carries the same law).
+ * THE WIDGET'S NAME IS ITS EXPORTED NAME (the `lar.uri` filter carries the same law).
  *
  * TW5 registers widgets by walking a module's exports, so the binding name IS the element an author
  * types. `action-meme-place` carries hyphens and cannot be an identifier: a plain

@@ -299,17 +299,17 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
 // A STANDING HOUSE STAMPS CANON WITH THE FLOOR'S BAG, a rig's live layer with canon's own: both read as canon.
 describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's own bag", CANON]])(`the herm answers for canon under %s${skipNote}`, (_name, STAMP) => {
   const LAW = "lar:///ha.ka.ba/lares/api/law", HERMS = "herm:lar:///ha.ka.ba/lares/api/law";
-  const lay = (at: Rig, title: string, text: string, bag: string): void => { at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag === CANON ? STAMP : bag })); };
+  const lay = async (at: Rig, title: string, text: string, bag: string): Promise<void> => { await at.seat(bag, { title, text }); at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag === CANON ? STAMP : bag })); };
   let herm: Rig;
   beforeEach(async () => {
     shelf = await rig({ as: "shelf" }); herm = await rig({ as: "herm" });
     r = await callRig({ wikis: { shelf, herm } });
-    lay(herm, LAW, "the law", CANON); lay(herm, "lar:///ha.ka.ba/notes/shared", "a shared note", DAEMON);
+    await lay(herm, LAW, "the law", CANON); await lay(herm, "lar:///ha.ka.ba/notes/shared", "a shared note", DAEMON);
   });
 
   test("a wiki that lacks a canon page hears it from the herm, named as the herm's own", async () => {
     for (const title of [LAW, "lar://shelf/ha.ka.ba/lares/api/law"]) expect(await r.call("get", { title }), title).toMatchObject({ recipe: "herm", address: HERMS, tiddler: { fields: { text: "the law" } } });
-    lay(r, LAW, "my own copy", DAEMON);
+    await lay(r, LAW, "my own copy", DAEMON);
     expect(await r.call("get", { title: LAW }), "a page of one's own answers first").toMatchObject({ recipe: "default", tiddler: { fields: { text: "my own copy" } } });
     await r.call("delete", { title: LAW });
     expect(await r.call("get", { title: LAW }), "and canon shows again under the herm's name").toMatchObject({ address: HERMS });
@@ -321,7 +321,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await render({ title: LAW }, ctx())).toMatchObject({ recipe: "herm", text: expect.stringContaining("the law") });
     expect(await parse({ title: LAW }, ctx())).toMatchObject({ recipe: "herm" });
     for (const args of [{ title: "lar:///ha.ka.ba/notes/shared" }, { title: LAW, bag: DAEMON }]) await expect(render(args, ctx()), JSON.stringify(args)).rejects.toThrow();
-    lay(r, LAW, "my own copy", DAEMON);
+    await lay(r, LAW, "my own copy", DAEMON);
     expect(await render({ title: LAW }, ctx()), "a page of one's own draws first").toMatchObject({ recipe: "default", text: expect.stringContaining("my own copy") });
   });
 
@@ -337,6 +337,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
   test("a canon meme answers a face whole, by the slot or by its card, at every aperture; edited in the herm it says so", async () => {
     const page = "lar:///ha.ka.ba/lares/api/whole";
     herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
     for (const aperture of ["pulse", "beat", "measure", "arc"]) {
       const answer = await r.call("get", { title: page, meme: true, aperture });
       expect(answer, aperture).toMatchObject({ recipe: "herm", lens: "meme", address: `herm:${page}`, canon: "held" });
@@ -344,9 +345,50 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     }
     expect((await r.call("get", { title: page, meme: true, aperture: "arc" }))["meme"].text).toContain("body of two");
     expect(await r.call("get", { title: page, meme: true, slot: "#/two" })).toMatchObject({ recipe: "herm", meme: { slotText: expect.stringContaining("body of two") } });
-    await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
-    await herm.seat(DAEMON, { ...herm.fields(`${page}#/two`), title: `${page}#/two`, text: "the edit" });
+    const { "$origin-bag": _bag, ...two } = herm.fields(`${page}#/two`)!;
+    await herm.seat(DAEMON, two);
+    const { "$origin-bag": _root, ...bare } = herm.fields(page)!;
+    herm.wiki.addTiddler(bare); herm.wiki.addTiddler(two);
+    expect(await r.call("get", { title: page, meme: true }), "canon's own words over canon, and a copy that lost its stamp, still read as canon's").toMatchObject({ canon: "held" });
+    await herm.seat(DAEMON, { ...two, text: "the edit" });
     expect(await r.call("get", { title: page, meme: true, aperture: "arc" })).toMatchObject({ lens: "meme", canon: "edited", note: "edited in the herm; canon does not carry this edit yet", meme: { text: expect.stringContaining("the edit") } });
+  });
+
+  test("one slot's edit lets go by a plain delete: canon's slot stands again, the page's other edit stays, and a preview moves nothing", async () => {
+    const page = "lar:///ha.ka.ba/lares/api/let-go", at = `herm:${page}`;
+    herm = await rig({ as: "herm shored", shore: true });
+    r = await callRig({ wikis: { shelf, herm } });
+    herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
+    for (const slot of ["one", "two"]) {
+      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`)!;
+      await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
+    }
+    const words = async (): Promise<string> => { await herm.landed(); return (await r.call("get", { title: at, meme: true, aperture: "arc" }))["meme"].text; };
+    expect(await r.call("delete", { title: `${at}#/two`, mu: "pentacle" })).toMatchObject({ retracted: [`${page}#/two`], tombstoned: [] });
+    expect(await words()).toContain("my two");
+    expect(await r.call("delete", { title: `${at}#/two` })).toMatchObject({ decision: "removed", retracted: [`${page}#/two`], tombstoned: [] });
+    expect(await words()).toMatch(/my one[^]*body of two/);
+    expect(await herm.layer(DAEMON, `${page}#/two`)).toBeNull();
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
+    expect(await r.call("delete", { title: `${at}#/one` })).toMatchObject({ decision: "removed" });
+    await herm.landed();
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
+    // The whole page lets go the same way: every edit of it leaves, a slot canon lacks among them, and canon's own page stands.
+    for (const slot of ["one", "two", "three"]) {
+      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`) ?? { ...herm.fields(`${page}#/two`), title: `${page}#/three`, "$slot": "#/three" };
+      await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
+    }
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
+    expect(await r.call("delete", { title: at, family: true })).toMatchObject({ decision: "removed", tombstoned: [] });
+    expect(await words()).toMatch(/body of one[^]*body of two/);
+    expect(await words()).not.toContain("my ");
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
+    // Canon's own slot leaves by no plain delete; hiding it takes the word, and the page sheds the call with it.
+    expect(await r.call("delete", { title: `${at}#/two` })).toMatchObject({ decision: "refused", refusal: "delete-mode-needed" });
+    expect(await words()).toContain("body of two");
+    expect(await r.call("delete", { title: `${at}#/two`, way: "kapae" })).toMatchObject({ decision: "removed", mode: "cut" });
+    expect(await words()).not.toMatch(/body of two|#\/two/);
   });
 
   test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
@@ -368,7 +410,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
   });
 
   test("a search answers its own wiki's pages and says what the herm finds by the same words; a listing, the herm's own search and a later page say nothing", async () => {
-    lay(r, "lar:///ha.ka.ba/notes/law", "my note on the law", DAEMON);
+    await lay(r, "lar:///ha.ka.ba/notes/law", "my note on the law", DAEMON);
     const filter = "[!is[system]search:title[law]sort[title]]";
     const answer = await r.call("get", { filter });
     expect(answer["titles"]).toEqual(["lar:///ha.ka.ba/notes/law"]);
@@ -435,14 +477,14 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
   });
 
   test("a plain title this wiki lacks hears the herm's address for it, never the page, and that address reads", async () => {
-    lay(herm, "Filters", "the manual's page", CANON); lay(herm, "Filter Operators", "another", CANON);
+    await lay(herm, "Filters", "the manual's page", CANON); await lay(herm, "Filter Operators", "another", CANON);
     for (const [title, at] of [["Filters", "herm:lar:///#Filters"], ["Filter Operators", "herm:lar:///#Filter%20Operators"], ["lar://shelf/#Filters", "herm:lar:///#Filters"]] as const) {
       const answer = await r.call("get", { title });
       expect(answer, title).toMatchObject({ tiddler: null, miss: { hermHolds: at, words: expect.stringContaining(`the herm holds one: ${at}`) } });
       expect((await r.call("get", { title: at }))["tiddler"].fields.title, at).toBe(title.includes("Operators") ? "Filter Operators" : "Filters");
     }
     expect((await r.call("get", { title: "Filterz" }))["miss"].words).not.toContain("herm");
-    lay(r, "Filters", "my own", DAEMON);
+    await lay(r, "Filters", "my own", DAEMON);
     expect(await r.call("get", { title: "Filters" })).toMatchObject({ recipe: "default", tiddler: { fields: { text: "my own" } } });
   });
 
@@ -461,8 +503,8 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
   test("a delete counts the herm's pages that name the title beside this wiki's own, each at its address; a copy stacked here counts once", async () => {
     const GONE = "lar:///ha.ka.ba/notes/gone", OTHER = "lar:///ha.ka.ba/lares/api/other";
     const says = `see [[${GONE}]]`;
-    lay(herm, LAW, says, CANON); lay(herm, OTHER, says, CANON); lay(herm, "Manual [page]", says, CANON);
-    lay(r, OTHER, says, CANON);
+    await lay(herm, LAW, says, CANON); await lay(herm, OTHER, says, CANON); await lay(herm, "Manual [page]", says, CANON);
+    await lay(r, OTHER, says, CANON);
     await r.seat(DAEMON, { title: GONE, text: "x" }, { title: "Mine", text: says });
     const mentions = { count: 4, named: [OTHER, "Mine"].sort(), herm: ["herm:lar:///#Manual%20%5Bpage%5D", HERMS].sort((a, b) => Number(a.includes("#")) - Number(b.includes("#"))) };
     for (const mu of [{ mu: "pentacle" }, {}]) {
@@ -488,7 +530,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect([r.stands(OLD), r.stands(TO)]).toEqual([true, false]);
     // The herm's own notes are no canon: a rename passes them, and says who still names the title it left.
     const SPOKEN = "lar:///ha.ka.ba/notes/spoken", shared = "lar:///ha.ka.ba/notes/shared";
-    lay(herm, shared, `see [[${SPOKEN}]]`, DAEMON);
+    await lay(herm, shared, `see [[${SPOKEN}]]`, DAEMON);
     await r.seat(DAEMON, { title: SPOKEN, text: "x" });
     for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: SPOKEN, to: TO, ...mu })).toMatchObject({ decision: "renamed", mentions: { count: 1, named: [], herm: [`herm:${shared}`] } });
   });
@@ -496,7 +538,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
   test("a rename onto a title the herm alone holds lands here for any asker and names the herm's page; one a layer of this wiki holds waits for a hand", async () => {
     herm = await rig({ as: "herm linked", relink: true });
     r = await callRig({ wikis: { shelf, herm } });
-    lay(herm, LAW, "the law", CANON);
+    await lay(herm, LAW, "the law", CANON);
     await r.seat(DAEMON, { title: "Mine", text: "x" }, { title: "Other of mine", text: "x" }, { title: "Third of mine", text: "x" });
     for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: "Mine", to: LAW, ...mu })).toMatchObject({ decision: "renamed", note: expect.stringContaining(`put to ${HERMS}`) });
     expect([r.text(LAW), herm.text(LAW)]).toEqual(["x", "the law"]);

@@ -452,6 +452,25 @@ export function floorBagsFor(floor: Pick<ResolvedFloor, "bags">, wikiSlug: strin
 }
 
 /**
+ * WHAT A FLOOR NAMED, BY TITLE, with no page opened: the envelope CID each index of `manifestCid` gives a title, null where that floor
+ * carries none. Null whole where the manifest or an index rests in no CAS this shore reaches: nobody can say what that floor held.
+ */
+export async function floorCidsAt(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<((title: string) => string | null) | null> {
+  const bytes = await resolveByCid(manifestCid);
+  if (!bytes || sha256HexBytesSync(bytes) !== manifestCid) return null;
+  const opened = readFloorManifest(bytes);
+  if ("refusal" in opened) return null;
+  const indexes: FloorIndex[] = [];
+  for (const slug of floorSlugs(opened.manifest)) {
+    const cid = opened.manifest.records[slug]!, held = await resolveByCid(cid);
+    const read = held ? readFloorIndex(held, cid) : null;
+    if (!read || "refusal" in read) return null;
+    indexes.push(read.index);
+  }
+  return (title) => { for (const index of indexes) if (hasOwnEntry(index, title)) return ownEntry(index, title)!.cid; return null; };
+}
+
+/**
  * A BAG OFF A MOUNTED FLOOR, by bag uri (`lar:///ha.ka.ba/bags/<slug>`): the bag of the one slug the manifest names, or null
  * where the floor carries none of it. A door that reads ONE house canon bag from the floor (a face that holds no read on the
  * live document) asks here.

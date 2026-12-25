@@ -4,17 +4,19 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * Two filter operators over the wikis that stand beside the face on a page (`wikis-beside.ts`).
+ * Filter operators over where a title stands: the wikis beside the face on a page (`wikis-beside.ts`), and the bag beneath a wiki.
  *
- *   [[lar://herm/#Room%204]lar-place[title]]   -> Room 4       the title inside the wiki an address names
- *   [[lar://herm/#Room%204]lar-place[wiki]]    -> herm         the wiki's word
- *   [[Room 4]lar-beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
+ *   [[lar://herm/#Room%204]lar.place[title]]   -> Room 4       the title inside the wiki an address names
+ *   [[lar://herm/#Room%204]lar.place[wiki]]    -> herm         the wiki's word
+ *   [[Room 4]lar.beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
+ *   [[Room 4]lar.canon[]]                      -> held | edited          what the herm says the title holds of canon
+ *   [[Room 4]lar.bag[]]                        -> lar:///ha.ka.ba/wikis/daemon/working   the bag the title rests in, by its address
  *
- * `lar-place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
+ * `lar.place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
  * takes reads here (`lar://herm/…`, `herm:lar://herm/…`, `herm:lar:///…`). It answers nothing for a title outside the address
- * grammar, for the face's own wiki, and (asked for the title) for an address that names a wiki whole. `lar-beside` asks each
+ * grammar, for the face's own wiki, and (asked for the title) for an address that names a wiki whole. `lar.beside` asks each
  * wiki's live store on the page as the filter runs: it keeps no list and no cache, and it counts only a record the wiki itself
- * holds (a shadow read through from the face says nothing). `lar-beside[herm]` asks that one wiki alone.
+ * holds (a shadow read through from the face says nothing). `lar.beside[herm]` asks that one wiki alone.
  */
 import { addressIn } from "../beside-scope.js";
 
@@ -46,4 +48,29 @@ function beside(source: Source, operator: { operand: string }): string[] {
   return out;
 }
 
-export { place as "lar-place", beside as "lar-beside" };
+/**
+ * `[all[current]lar.canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs
+ * in. A page answers `edited` where any section of it does; `lar.canon:own[]` answers for the title's own copy alone.
+ */
+function canon(source: Source, operator: { operand: string; suffix?: string }, options: { wiki?: { canonOf?(title: string, alone?: boolean): string | undefined } }): string[] {
+  const out: string[] = [];
+  const alone = operator.suffix === "own";
+  source((_tiddler, title) => { const word = options.wiki?.canonOf?.(title, alone); if (word) out.push(word); });
+  return out;
+}
+
+/**
+ * `[all[current]lar.bag[]]` -> the bag whose copy shows, as its `lar:` address (lar:///ha.ka.ba/course/a-page-carries-no-place). The wiki asks its
+ * connector (`bagOf`), and no tiddler carries the answer. It says nothing of a title this view does not show, of one no bag holds (the
+ * engine's own, a shadow: `shadowsource[]` answers there), and of one whose layers cannot answer yet.
+ */
+function bag(source: Source, _operator: { operand: string }, options: { wiki?: { bagOf?(title: string): string | null | undefined; tiddlerExists(title: string): boolean } }): string[] {
+  const out: string[] = [];
+  source((_tiddler, title) => {
+    const at = options.wiki?.tiddlerExists(title) ? options.wiki.bagOf?.(title) : null;
+    if (at?.startsWith("lar:")) out.push(at);
+  });
+  return out;
+}
+
+export { place as "lar.place", beside as "lar.beside", canon as "lar.canon", bag as "lar.bag" };

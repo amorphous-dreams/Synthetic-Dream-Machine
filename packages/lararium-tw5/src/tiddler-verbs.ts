@@ -133,7 +133,7 @@ import { arrivingBagOf, arrivingBags } from "./floor-arriving.js";
 import { canonStanding, HERM_CANON } from "./canon-standing.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
-import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
+import { FLEETING, overView, viewOfReach, weighReach, type Reach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
@@ -594,7 +594,7 @@ const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => bag === FL
  * THE CALLER'S FACE DECIDES REACH. The door's own gate asks the face's read cap on the anchor's working bag. Past it, a
  * record names the bag that answered it (`$origin-bag`): the face reads that record where it holds a read on that bag,
  * where the bag rests public (`openToAll`), or where the bag names the daemon wiki's own device-local temp slot.
- * A record with no stamp belongs to the engine itself (a shadow, a boot tiddler). One ask per bag per verb.
+ * A record that names none asks the stores (`weighReach`); one no layer holds belongs to the engine itself. One ask per bag per verb.
  */
 async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"]): Promise<(bag: string | null) => Promise<boolean>> {
   const proof = await cap("read", anchor.bag);
@@ -633,13 +633,13 @@ interface ViewReader { readonly lasting?: boolean }
  *  free-text claim or a bare ordinal; null where the call rode no session (and so names no face to attribute). */
 export const watchFaceOf = (ctx: Pick<VerbContext, "worn">): string | null => ctx.worn?.presenter ?? null;
 
-async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], reader: ViewReader = {}): Promise<{ view: EngineWiki; visible: Visible; mayRead: (bag: string | null) => Promise<boolean>; pragmas: string }> {
+async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], reader: ViewReader = {}): Promise<{ view: EngineWiki; visible: Visible; bagOf: Reach["bagOf"]; mayRead: (bag: string | null) => Promise<boolean>; pragmas: string }> {
   const mayRead = await reachOf(opts, anchor, cap);
   const wiki = anchor.engine.wiki;
-  const reach = await weighReach(wiki, anchor.bag, mayRead, reader.lasting === true);
+  const reach = await weighReach(wiki, anchor.bag, mayRead, reader.lasting === true, opts.composite);
   const text = await filtersText(opts.composite, wiki, mayRead);
   const document = (engineOf(opts) as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument;
-  return { view: viewOfReach(wiki, reach, document ? { text, document } : null), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
+  return { view: viewOfReach(wiki, reach, document ? { text, document } : null), visible: reach.visible, bagOf: reach.bagOf, mayRead, pragmas: functionPragmasOf(text) };
 }
 
 /** What a sibling door reads of a reader's view: each record, one record, a filter run under the house widget. */
@@ -1615,7 +1615,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // AN OPEN HOUSE ALERT READS here (`withheldFromReads`): the wiki's own engine holds it; a bag's store never does. The meme
     // lens never reads one: an alert holds no meme, so the lens keeps the door's whole stay-home law.
     refuseWithheld(title, "tiddler-get", !lens);
-    const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
+    const { view, mayRead, bagOf } = await viewFor(opts, anchor, ctx.cap);
     const engine = anchor.engine;
     const wiki = engine.wiki;
     const answered = { recipe: anchor.recipe };
@@ -1623,14 +1623,12 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     if (lens) {
       // The meme lens reads through the reader's view, so a record this face may not read enters no carrier.
       const top = wiki.getTiddler(rootAddressOf(title)) ?? wiki.getTiddler(title);
-      const bag = top ? readRecord(top).bag : null;
+      const bag = top ? bagOf(top.fields["title"] as string, top) : null;
       if (top && !(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       const sink = { titles: () => view.allTitles(), inReach: () => titlesSeen(view), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
-      // One edited slot makes an edited meme: the slot's own layer speaks where the root still reads as canon's.
-      const bags = !isHermWiki(anchor.slug) ? [] : view.allTitles().filter((t) => t.startsWith(prefix)).map((t) => { const at = view.getTiddler(t); return at ? readRecord(at).bag : null; });
-      const over = await canonStanding(opts.composite, anchor.slug, bags.find((at) => at !== null && !HERM_CANON.includes(at)) ?? bag, title);
+      const over = await canonStanding(opts.composite, anchor.slug, title, true);
       return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
@@ -1645,7 +1643,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // A HOUSE ALERT READS THROUGH THE VIEW, so it leaves redacted (`redactedAlert`); every other record reads as the engine holds it.
     const tiddler = isHouseAlert(title) ? view.getTiddler(title) : wiki.getTiddler(title);
     if (!tiddler) return missAnswer(answered, title, titlesSeen(view));
-    const { fields, bag } = readRecord(tiddler);
+    const { fields } = readRecord(tiddler), bag = bagOf(title, tiddler);
     if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
     if (pinHex !== null) {
       const held = [hashOf(fields), textHashOf(fields) ?? ""].map((h) => h.replace(/^sha256[-:]/, ""));
@@ -1655,7 +1653,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
     const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
     if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
-    const over = await canonStanding(opts.composite, anchor.slug, bag, title);
+    const over = await canonStanding(opts.composite, anchor.slug, title);
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
   };
 });
@@ -1865,7 +1863,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     const outputType = RENDER_FORMS[form];
     if (!outputType) throw new Error(`wiki-render: args.form reads "text" or "html"; got "${form}"`);
     if (title !== null) refuseWithheld(title, "wiki-render", true);
-    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap);
+    const { view, mayRead, bagOf, pragmas } = await viewFor(opts, anchor, ctx.cap);
     // THE HOUSE'S FUNCTIONS RIDE AFTER THE GLOBAL IMPORT, from canon alone: a working-layer `$:/tags/Global` tiddler never shadows one.
     const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
     const wiki = anchor.engine.wiki;
@@ -1876,7 +1874,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       // An alert renders through the view, so one this reader may not read stands absent here too.
       const tiddler = isHouseAlert(title) ? view.getTiddler(title) : wiki.getTiddler(title);
       if (!tiddler) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no tiddler stands at "${title}" in wiki "${anchor.recipe}"; wiki-render renders a title that stands, or a span passed as args.text.`);
-      const { bag } = readRecord(tiddler);
+      const bag = bagOf(title, tiddler);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       rendered = view.renderText(outputType, WIKITEXT,
         // The blank lines keep the wrapper in block mode, so no stray paragraph wraps the tiddler's own blocks.
@@ -1951,14 +1949,14 @@ export const makeWikiParseReactor = everyWiki("wiki-parse", false, (opts: Tiddle
     if ((title === null) === (span === null)) throw new Error("wiki-parse: name exactly one of args.title (a tiddler to parse) or args.text (a wikitext span)");
     const rank = rankAsked(args["aperture"]) ?? "beat";
     if (title !== null) refuseWithheld(title, "wiki-parse", true);
-    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap);
+    const { view, mayRead, bagOf, pragmas } = await viewFor(opts, anchor, ctx.cap);
     const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
     let type = optionalStringArg(args, "type") ?? WIKITEXT;
     let text = span ?? "";
     if (title !== null) {
       const tiddler = isHouseAlert(title) ? view.getTiddler(title) : anchor.engine.wiki.getTiddler(title);
       if (!tiddler) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no tiddler stands at "${title}" in wiki "${anchor.recipe}"; wiki-parse parses a title that stands, or a span passed as args.text.`);
-      const { fields, bag } = readRecord(tiddler);
+      const { fields } = readRecord(tiddler), bag = bagOf(title, tiddler);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       type = fields["type"] || WIKITEXT;
       text = fields["text"] ?? "";
@@ -2107,7 +2105,7 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
 /** A wiki's seat: the anchor's live engine, read through the reader's view. `laneBag` names the layer the title rests in. */
 async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbContext, laneBag: string = anchor.bag): Promise<PutSeat> {
   const { wiki, Tiddler } = anchor.engine;
-  const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
+  const { view, mayRead, bagOf } = await viewFor(opts, anchor, ctx.cap);
   const face = wornOrigin(ctx.worn).face;
   const act = actOf(ctx);
   const bare = wikiMemeSink(wiki as unknown as Parameters<typeof wikiMemeSink>[0]);
@@ -2150,9 +2148,9 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     read: async (title) => {
       const standing = wiki.getTiddler(title);
       if (!standing) return null;
-      const held = readRecord(standing);
-      if (!(await mayRead(held.bag))) throw new Error(`cap-denied: read on ${held.bag} required (the bag that answers "${title}")`);
-      return held.fields;
+      const bag = bagOf(title, standing);
+      if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
+      return readRecord(standing).fields;
     },
     exists: async (title) => wiki.tiddlerExists(title),
     place: async (title) => placeOf(anchor, view, title),
@@ -3331,7 +3329,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     if (to.includes("```")) throw new VerbRefusal("fields-malformed", "fields-malformed: a new title carries no triple backtick (the forwarder quotes it).");
     refuseMalformedStagePath(to);
     const { wiki, Tiddler } = anchor.engine;
-    const { view, visible, mayRead } = await viewFor(opts, anchor, ctx.cap);
+    const { view, visible, mayRead, bagOf } = await viewFor(opts, anchor, ctx.cap);
     const { readable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
     const act = actOf(ctx);
     /** A standing record this face reads. */
@@ -3346,7 +3344,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     for (let round = 0; ; round++) {
       const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
       if (!standing) return { recipe: anchor.recipe, title, to, decision: "absent" };
-      const { fields, bag } = readRecord(standing);
+      const { fields } = readRecord(standing), bag = bagOf(title, standing);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       const hash = hashOf(fields);
       const refusedAs = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
@@ -3711,13 +3709,13 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const wiki = anchor.engine.wiki;
     const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
     if (!standing) return await retractBareKapae(opts, anchor, args, ctx, title, named);
-    const { fields, bag } = readRecord(standing);
-    const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
+    const { view, mayRead, bagOf } = await viewFor(opts, anchor, ctx.cap);
+    const { fields } = readRecord(standing), bag = bagOf(title, standing);
     if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
     const hash = hashOf(fields);
 
     // A PLAIN DELETE where no mode is named: the record leaves its own layer and nothing stays set aside. It reads as
-    // a reveal that reveals nothing, so the reveal's consequence answers it; where a lower layer would surface, or a
+    // a reveal, so the reveal's consequence answers it, and a copy beneath shows again (`shows` names its bag); where a
     // member rests in a layer this face cannot retract from, the delete refuses `delete-mode-needed` below.
     const mode: DeleteMode = named === "kapae" ? "kapae" : "reveal";
     const modeName = named ?? "plain";
@@ -3736,30 +3734,34 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // face reads none of stands orphaned, and a record that carries no slot name of its own (a carriage part, a fragment a
     // hand laid) takes no cut: each leaves as the consequence below reads it.
     const standsAs = familyOf(familyViewAt(anchor, view, layers), title);
-    if (cutsAsSlot(standsAs, fields)) {
+    // A SLOT STANDS AS ITS OWN TIDDLER (lar:///ha.ka.ba/kina/one-section-edit-has-no-way-back): where another layer's copy stands beneath, a plain
+    // delete takes this layer's copy and that one shows. The parent keeps every word, so nothing gets cut and no call dangles.
+    const live = layers.of.get(title)?.filter((layer) => layer.state === "live") ?? [];
+    const shows = read.acts.find((entry) => entry.act === "retract" && entry.title === title)?.reveals ?? null;
+    const letsGo = shows !== null;
+    const stays = named !== "kapae" && live.length > 0 && read.refusals.some((entry) => entry.code === "reveal-top-unwritable" && entry.title === title);
+    // Hiding a slot a layer beneath holds sheds its call too, so the cut serves `way=kapae` there; over nothing beneath, a mode names nothing.
+    const hides = named === "kapae" && live.some((layer) => layer.bag !== anchor.bag);
+    if (!letsGo && !stays && cutsAsSlot(standsAs, fields)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
-      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
-    if (read.position !== "plain" && !flagOn(args["family"])) {
+    if (!letsGo && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
     if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
     if (named === null) {
-      // THE DEFAULT NEVER CHOOSES FOR A LOWER LAYER. A record of the title beneath the one this delete removes (or a
-      // record this face cannot retract at all) makes the delete a choice between hiding it and letting it surface.
+      // A PLAIN DELETE TAKES ONE COPY, as TiddlyWiki's own delete of an edited shadow does: the copy beneath shows, and `shows` names its bag. A
+      // record this face cannot retract stays, so hiding it takes the word `way=kapae`.
       const kept = read.refusals.find((entry) => entry.code === "reveal-top-unwritable")?.title
         ?? read.leaves.find((entry) => entry.why.startsWith("reveal-keeps:"))?.title;
       if (kept !== undefined) {
         const rests = layers.of.get(kept)?.find((layer) => layer.state === "live")?.bag ?? bag ?? "a lower layer";
         return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`);
-      }
-      const beneath = read.acts.find((entry) => entry.act === "retract" && typeof entry.reveals === "string");
-      if (beneath !== undefined) {
-        return refused("delete-mode-needed", `"${beneath.title}" also stands in ${beneath.reveals} beneath the record in ${beneath.bag}, so this delete must name what happens to it: \`way=kapae\` raises a tombstone that keeps it hidden; \`way=reveal\` removes the record in ${beneath.bag} and lets ${beneath.reveals}'s surface. Nothing moved.`);
       }
       // AN UNREAD LAYER BENEATH COUNTS AS HOLDING THE TITLE: a recipe slot the composer could not reach, or a stand-in for a
       // document the vessel has not read, may hold any record (recipe-layer-model#/the-delete), so the plain delete asks.
@@ -3776,7 +3778,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       return refused(first.code, why);
     }
     // A slot its parent calls leaves with the call: the parent's text would move, and that rides a put of the parent's text.
-    const dangling = read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
+    const dangling = letsGo ? undefined : read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
     if (dangling) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a slot "${dangling.title}" calls by \`kahea\`; the call leaves with the slot, and the parent's text moves by its own put: \`lares put ${calledIn(anchor.recipe, dangling.title)} cut-slot='${String(title).slice(rootAddressOf(title).length)}'\` cuts the slot and its call in one put.`);
     }
@@ -3790,7 +3792,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
     // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
-    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName,
+    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
       tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
       hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
@@ -3803,7 +3805,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
     // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
     // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.
-    if (named === null && read.position === "plain" && mark === undefined) {
+    if (named === null && read.position === "plain" && mark === undefined && shows === null) {
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);

@@ -15,6 +15,7 @@ import type { SyncedTree } from "../synced-tree.js";
 import type { BaseFromGit } from "../pool-head.js";
 import type { CarrierTracking } from "../checkout-carriers.js";
 import type { LarDiskProjectorOptions } from "./options.js";
+import type { StandingCarrier } from "./reconcile.js";
 import type { SettleInbox, ReconcileWatch, MovedFile, CaptureOutcome } from "./entries.js";
 import type { PendingRemoval } from "./pending.js";
 
@@ -39,6 +40,7 @@ export interface ProjectorCore {
   readonly mirrors: readonly BagMirrorConfig[];
   readonly wave: LarDiskProjectorOptions["wave"];
   readonly bagStore: LarDiskProjectorOptions["bagStore"];
+  readonly composition: LarDiskProjectorOptions["composition"];
   readonly recordFileFn: LarDiskProjectorOptions["recordFileFn"];
   readonly topRecordFn: LarDiskProjectorOptions["topRecordFn"];
   readonly carrierFileFn: (tiddlerUri: string) => Promise<CarrierFile | null>;
@@ -68,6 +70,7 @@ export interface ProjectorCore {
   readonly syncedTree: SyncedTree;
   readonly baseFromGit: BaseFromGit | undefined;
   readonly renderDigest: LarDiskProjectorOptions["renderDigest"];
+  readonly canonFloor: LarDiskProjectorOptions["canonFloor"];
   /** The render digest this sitting started under: a close names its marks while it still reads. */
   drawnBy: string | null;
   readonly movedSince: LarDiskProjectorOptions["movedSince"];
@@ -90,7 +93,7 @@ export interface ProjectorCore {
   readonly failedRoots: Set<string>;
 
   // ── instance methods the modules call through the instance ──
-  flush(bagId: string, tiddlerUri: string, ownRecord?: boolean, signal?: AbortSignal): Promise<void>;
+  flush(bagId: string, tiddlerUri: string, ownRecord?: boolean, signal?: AbortSignal, stands?: StandingCarrier): Promise<void>;
   reconcile(rootUri: string, signal?: AbortSignal): Promise<void>;
   atomicWrite(candidate: string, body: string | Buffer, still?: () => boolean): Promise<boolean>;
   idle(): Promise<void>;

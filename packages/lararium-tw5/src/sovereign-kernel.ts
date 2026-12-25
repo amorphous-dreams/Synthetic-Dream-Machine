@@ -506,6 +506,7 @@ export function runSovereignKernel(
     let floorBags: readonly FloorBag[] = [];
     // One house canon bag off that floor (`IslandContext.floorCanon`): a read door's floor answer.
     let floorCanon: ((bag: string) => FloorBag | null) | undefined;
+    let floorStands: (() => string) | undefined;
     // The floor this island holds, swappable live (`floorHold`), and the swap the house's moved-floor signal calls.
     let floorHeld: FloorHold | undefined;
     let floorFollow: IslandContext["floorFollow"];
@@ -529,6 +530,7 @@ export function runSovereignKernel(
       let canonNow = floorCanon;
       floorCanon = (bag) => canonNow(bag);
       let floorNow = floorCidField;
+      floorStands = () => floorNow;
       const held = floorHeld;
       const lacks = (bags: Readonly<Record<string, FloorBag>>): boolean => Object.values(bags).some((bag) => bag.arriving !== undefined);
       let partial = lacks(floor.bags);
@@ -622,7 +624,7 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, standLayers, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, standLayers, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorStands ? { floorNow: floorStands } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {

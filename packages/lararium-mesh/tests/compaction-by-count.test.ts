@@ -8,6 +8,9 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
+import { save } from "@automerge/automerge";
+import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { openRepo, shareWithEveryPeer } from "../src/automerge-repo.js";
 import { compactingStorage } from "../src/compacting-storage.js";
 
 class MemoryStore implements StorageAdapterInterface {
@@ -179,5 +182,111 @@ describe("compaction by count and bytes", () => {
     expect(records.snapshotSaves).toBe(saved);
     expect(records.chunks(handle.documentId, "incremental")).toBe(0);
     expect(records.chunks(handle.documentId, "snapshot")).toBe(1);
+  });
+});
+
+/** A store whose load of the small chunks waits at its door, so a peer's copy can arrive first. */
+class SlowStore extends MemoryStore {
+  door: Promise<void> | null = null;
+  fault = false;
+  #gone: Array<() => void> = [];
+  /** Resolves as the next chunk leaves. */
+  removal(): Promise<void> { return new Promise((r) => this.#gone.push(r)); }
+  override async remove(key: StorageKey) { await super.remove(key); for (const r of this.#gone.splice(0)) r(); }
+  override async loadRange(prefix: StorageKey): Promise<Chunk[]> {
+    const read = await super.loadRange(prefix);
+    if (prefix[1] === "incremental" && this.door) await this.door;
+    if (prefix[1] === "incremental" && this.fault) throw new Error("load-faulted");
+    return read;
+  }
+}
+
+describe("a peer delivers a document while its load from the store still runs", () => {
+  /** Stand a house Repo over `records` beside a peer that already holds the document, one change ahead. */
+  async function start(records: SlowStore, documentId: never, peerCopy: Uint8Array, mark: string) {
+    const { port1, port2 } = new MessageChannel();
+    const far = openRepo({ share: shareWithEveryPeer, signer: null, network: [new MessageChannelNetworkAdapter(port2 as never)] });
+    repos.push(far);
+    far.import<Ledger>(peerCopy, { docId: documentId }).change((d) => { d.n[`peer-${mark}`] = mark; });
+    let open!: () => void;
+    records.door = new Promise((r) => { open = r; });
+    const repo: Repo = openRepo({
+      share: shareWithEveryPeer, signer: null, network: [new MessageChannelNetworkAdapter(port1 as never)],
+      storage: records, compaction: {},
+    });
+    repos.push(repo);
+    repo.findWithProgress(documentId);
+    const handle = repo.handles[documentId]! as unknown as { doc(): Ledger; isReady(): boolean; on(e: string, f: () => void): void; change(f: (d: Ledger) => void): void };
+    await new Promise<void>((arrived) => {
+      const look = (): void => { if (handle.isReady() && handle.doc().n?.[`peer-${mark}`] === mark) arrived(); };
+      handle.on("heads-changed", look); look();
+    });
+    const saved = repo.flush([documentId]);
+    open();
+    return { repo, handle, saved };
+  }
+  async function rested(): Promise<{ records: SlowStore; documentId: never; copy: Uint8Array }> {
+    const records = new SlowStore();
+    const first = stand(records);
+    const handle = first.create<Ledger>({ big: heavy(), n: {} });
+    await first.flush();
+    return { records, documentId: handle.documentId as never, copy: save(handle.doc()!) };
+  }
+
+  test("LAW: start after start, one whole copy rests, and a fresh Repo reads every word", async () => {
+    const { records, documentId, copy } = await rested();
+    let held = copy;
+    for (const mark of ["a", "b", "c"]) {
+      const { repo, handle, saved } = await start(records, documentId, held, mark);
+      await saved;
+      handle.change((d) => { d.n[`own-${mark}`] = mark; });
+      await repo.flush([documentId]);
+      held = save(handle.doc() as never);
+    }
+    records.door = null;
+    const reread = await stand(records).find<Ledger>(documentId);
+    expect(Object.keys(reread.doc()!.n).sort()).toEqual(["own-a", "own-b", "own-c", "peer-a", "peer-b", "peer-c"]);
+  });
+
+  test("LAW: a document nobody edits keeps one whole copy too: the load's end folds it", async () => {
+    const { records, documentId, copy } = await rested();
+    const folded = records.removal();
+    const { saved } = await start(records, documentId, copy, "far");
+    await saved;
+    await folded;
+    expect(records.chunks(documentId, "snapshot")).toBe(1);
+    records.door = null;
+    expect((await stand(records).find<Ledger>(documentId)).doc()!.n).toEqual({ "peer-far": "far" });
+  });
+
+  test("LAW: copies an older engine piled fold into one at the next save", async () => {
+    const { records, documentId } = await rested();
+    for (const mark of ["x", "y", "z"]) {
+      const old = stand(records);
+      const handle = await old.find<Ledger>(documentId);
+      handle.change((d) => { d.n[mark] = mark; });
+      const heads = mark.charCodeAt(0).toString(16).repeat(32);
+      await records.save([documentId, "snapshot", heads], save(handle.doc()!));
+    }
+    expect(records.chunks(documentId, "snapshot")).toBe(4);
+    const repo: Repo = openRepo({ share: shareWithEveryPeer, signer: null, storage: records, compaction: {} });
+    repos.push(repo);
+    const handle = await repo.find<Ledger>(documentId);
+    handle.change((d) => { d.n["after"] = "1"; });
+    await repo.flush([documentId]);
+    expect(records.chunks(documentId, "snapshot")).toBe(1);
+    const reread = await stand(records).find<Ledger>(documentId);
+    expect(Object.keys(reread.doc()!.n).sort()).toEqual(["after", "x", "y", "z"]);
+  });
+
+  test("LAW: a load that faults removes no copy, however many rest", async () => {
+    const { records, documentId, copy } = await rested();
+    await records.save([documentId, "snapshot", "ab".repeat(32)], copy);
+    records.fault = true;
+    const { repo, handle, saved } = await start(records, documentId, copy, "far");
+    await saved;
+    for (const n of ["1", "2", "3"]) { handle.change((d) => { d.n[n] = n; }); await repo.flush([documentId]); }
+    expect(await records.load([documentId, "snapshot", "ab".repeat(32)])).toEqual(copy);
+    expect(records.chunks(documentId, "snapshot")).toBeGreaterThanOrEqual(3);
   });
 });

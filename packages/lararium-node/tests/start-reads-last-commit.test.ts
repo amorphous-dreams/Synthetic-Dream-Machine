@@ -18,6 +18,7 @@ import { SyncedTree } from "../src/synced-tree.js";
 import { shoreFlush } from "../src/shore-verb.js";
 import { workspaceCommitSeam, runGit } from "../src/watch-core.js";
 import { codeDigest } from "../src/code-digest.js";
+import { canonDrawnOver, settledAt } from "../src/settled-mark.js";
 
 const BAG = "wikis/home";
 const page = (n: number): string => `lar:///ha.ka.ba/probe/page-${n}`;
@@ -49,14 +50,23 @@ function house() {
     const queue = (title: string): void => { told[title] = { modified: true }; };
     const dispatch = (): void => { const changes = told; told = {}; hear(changes); };
     const write: Write = async (title, text) => { await put(title, text); records.set(title, { title, text, "$origin-bag": BAG }); queue(title); };
+    const fileOf = async (uri: string) => {
+    looked.add(uri);
+    if (uri === opts.fails) throw new Error("the render fell over");
+    const text = records.get(uri)?.["text"];
+    return text === undefined ? null : { ext: ".tid", body: `title: ${uri}\n\n${String(text)}`, encoding: "utf8" as const };
+    };
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: dir }],
-      carrierFileFn: async (uri) => {
-        looked.add(uri);
-        if (uri === opts.fails) throw new Error("the render fell over");
-        const text = records.get(uri)?.["text"];
-        return text === undefined ? null : { ext: ".tid", body: `title: ${uri}\n\n${String(text)}`, encoding: "utf8" as const };
+      carrierFileFn: (uri) => fileOf(uri),
+      composition: {
+        resolve: async (title) => { const bag = records.get(title)?.["$origin-bag"]; return typeof bag === "string" ? { bagId: bag } : null; },
+        draw: async (uri) => {
+          const family = [...records.keys()].filter((title) => title === uri || title.startsWith(`${uri}#`));
+          return records.has(uri) ? { file: await fileOf(uri), bags: new Map(family.map((title) => [title, String(records.get(title)!["$origin-bag"])])) } : null;
+        },
       },
+      bagStore: (bag) => bag === BAG ? store : bag === FLOOR_BAG ? { get: async (title: string) => state.floor[title] ?? null } as never : null,
       syncedTree: new SyncedTree(synced),
       documentOf: () => (store as unknown as { documentId: string }).documentId,
       lineageOf: () => ({ heads: store.headsNow(), holds: (named) => store.holdsHeads(named) }),
@@ -228,4 +238,12 @@ describe("a start reads its folder's last closing commit", () => {
       return shipped(`../lararium-${pkg}/${exports[[".", ...sub].join("/")]!.import}`).href;
     })).not.toBeNull();
   });
+});
+
+test("a closing line names the canon its files lay over, and a house whose documents all stand anew still reads that name", async () => {
+  const { dir } = house(), canon = "c".repeat(64), mark = { root: dir, doc: "sha256:one", heads: ["ab".repeat(32)], render: "drawn-one-way" };
+  writeFileSync(join(dir, "page.tid"), "title: page\n\nwords");
+  await workspaceCommitSeam(dir, "lock", runGit, dir, [{ ...mark, bagId: BAG, canon }, { ...mark, bagId: `${BAG}-beside` }]);
+  expect([canonDrawnOver(dir, BAG), canonDrawnOver(dir, `${BAG}-beside`), canonDrawnOver(dir, "wikis/unheard")]).toEqual([canon, null, null]);
+  expect(settledAt(dir, { ...mark, bagId: BAG })).toMatchObject({ heads: mark.heads });
 });

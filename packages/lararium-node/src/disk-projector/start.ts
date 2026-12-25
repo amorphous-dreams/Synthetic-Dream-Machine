@@ -17,7 +17,7 @@ import { mountsBag } from "./bases.js";
 import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanFolderRoots } from "./orphans.js";
-import { ownRecordMirrors, familyIndexMoved } from "./reconcile.js";
+import { ownRecordMirrors } from "./reconcile.js";
 import { movedSinceSettled, overFloorRoots } from "./settled.js";
 import { vanished } from "./pending.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
@@ -73,7 +73,6 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // Each title change is one queue mark and a `getTiddler` + one field read — the reconcile is
   // level-triggered and idempotent, so a nudge that resolves to no mirror costs exactly that.
   const handler = (changes: Record<string, unknown>) => {
-    familyIndexMoved(core);
     core.measure.changeEvents++;
     core.measure.lastChangeAt = performance.now();
     core.measure.holdsSinceChange = 0;
@@ -95,15 +94,18 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // A START LOOKS AT WHAT MOVED (`settled.ts`): where the folder's own git names the heads a bag's files settled at, this start
   // looks at the titles its document moved since, the carriers the floor half answers, and the files that left disk. A bag no commit
   // vouches for gets the whole look below. Each bag is asked once, as it is first heard.
-  const settled = new Map<BagMirrorConfig, readonly string[] | null>();
+  const settled = new Map<BagMirrorConfig, readonly string[] | null>(), floorLooks: Promise<void>[] = [];
   const movedIn = (mirror: BagMirrorConfig): readonly string[] | null => {
     let moved = settled.get(mirror);
     if (moved === undefined) {
       settled.set(mirror, moved = movedSinceSettled(core, mirror));
       if (moved !== null) {
-        const roots = new Set([...moved.map(rootOf), ...overFloorRoots(core, mirror.bagId)]);
+        const roots = new Set(moved.map(rootOf));
         for (const root of roots) gate.mark(root, LOOK);
-        console.log(`[projector] start: ${mirror.bagId} settled at its last close; ${roots.size} carrier(s) get a look`);
+        floorLooks.push(overFloorRoots(core, mirror.bagId).then((half) => {
+          for (const root of half) { roots.add(root); gate.mark(root, LOOK); }
+          console.log(`[projector] start: ${mirror.bagId} settled at its last close; ${roots.size} carrier(s) get a look`);
+        }));
       }
     }
     return moved;
@@ -135,7 +137,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
       if (typeof store.listTombstoned !== "function" || movedIn(mirror) !== null) continue;
       for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title), LOOK);
     }
-    core.ownScan = Promise.all(scans).then(() => {});
+    core.ownScan = Promise.all([...scans, ...floorLooks.splice(0)]).then(() => {});
   };
   core.hearBags();
   // The scan follows subscription in this synchronous turn. The gate starts in a microtask and
@@ -155,6 +157,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   const unsettledBags = new Set(core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId) && movedIn(mirror) === null).map((mirror) => mirror.bagId));
   if ([...settled.values()].some((moved) => moved !== null)) for (const uri of vanished(core)) gate.mark(uri, LOOK);
   if (unsettledBags.size > 0) for (const { bagId, uri } of core.syncedTree.entries()) if (unsettledBags.has(bagId) && roots.has(uri)) gate.mark(uri, LOOK);
+  core.ownScan = Promise.all([core.ownScan, ...floorLooks.splice(0)]).then(() => {});
   // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads
   // the view afresh: every root that holds orphans raises its flag and reconciles, and every orphan folder
   // a mirror still holds marks its root, so a family that re-rooted while nothing watched gives its folder back.

@@ -25,7 +25,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { ShoreRig, RIG_BAG, coreBlobSkip } from "./shore-rig.js";
 import { syncedTreeKey } from "../src/synced-tree.js";
 import { candidatesOf, fileToUriForSource, listSourceFiles, scanFiles, settleIngest } from "../src/ingest-scan.js";
-import { poolHeads, walledGit } from "../src/pool-head.js";
+import { ownerRootHeads, poolHeads, walledGit } from "../src/pool-head.js";
 import type { GitRun } from "../src/watch-core.js";
 
 const DISK_EDIT = "A HAND WROTE THIS LINE IN THE POOL.";
@@ -141,6 +141,22 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
 });
 
 describe("G6 — no pool, no HEAD", () => {
+  test("a face's pool and a realm's tree each answer for their own files; a folder beside them reads none", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "owner-roots-"));
+    try {
+      const file = (owner: string): string => path.join(root, owner, "wikis", "herm", "page.mem");
+      for (const owner of ["faces/kai", "realms/herm", "cache/kai"]) {
+        mkdirSync(path.dirname(file(owner)), { recursive: true });
+        writeFileSync(file(owner), `words of ${owner}`);
+        const at = path.join(root, owner);
+        git(at, "init", "-q"); git(at, "add", "-A");
+        git(at, "-c", "user.name=probe", "-c", "user.email=probe@probe.invalid", "commit", "-q", "-m", "closes");
+      }
+      const heads = ownerRootHeads(() => root);
+      expect(["faces/kai", "realms/herm", "cache/kai"].map((owner) => heads(file(owner))?.body ?? null)).toEqual(["words of faces/kai", "words of realms/herm", null]);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   let scratch: string;
   beforeAll(() => { scratch = mkdtempSync(path.join(tmpdir(), "lar-base-from-git-")); });
   afterAll(() => { rmSync(scratch, { recursive: true, force: true }); });

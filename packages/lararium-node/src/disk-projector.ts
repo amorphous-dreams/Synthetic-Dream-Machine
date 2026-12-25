@@ -104,6 +104,7 @@ import type { ProjectorCore } from "./disk-projector/core.js";
 import * as wiring from "./disk-projector/start.js";
 import * as agreement from "./disk-projector/agreement.js";
 import * as reconciling from "./disk-projector/reconcile.js";
+import type { StandingCarrier } from "./disk-projector/reconcile.js";
 import * as pending from "./disk-projector/pending.js";
 import * as removals from "./disk-projector/removals.js";
 import * as settlement from "./disk-projector/settlement.js";
@@ -160,6 +161,7 @@ export class LarDiskProjector {
   protected readonly mirrors: ProjectorCore["mirrors"];
   protected readonly bagStore: ProjectorCore["bagStore"];
   protected readonly wave: ProjectorCore["wave"];
+  protected readonly composition: ProjectorCore["composition"];
   protected readonly recordFileFn: ProjectorCore["recordFileFn"];
   protected readonly topRecordFn: ProjectorCore["topRecordFn"];
   protected readonly carrierFileFn: ProjectorCore["carrierFileFn"];
@@ -196,6 +198,7 @@ export class LarDiskProjector {
   protected readonly baseFromGit: ProjectorCore["baseFromGit"];
   protected readonly untrackedAt: ProjectorCore["untrackedAt"];
   protected readonly renderDigest: ProjectorCore["renderDigest"];
+  protected readonly canonFloor: ProjectorCore["canonFloor"];
   protected readonly movedSince: ProjectorCore["movedSince"];
   /** True once a stop let looks go: some carrier stands unlooked-at, so this sitting settles no bag. */
   protected looksShed = false;
@@ -236,6 +239,7 @@ export class LarDiskProjector {
     this.wave = opts.wave;
     this.documentOf = opts.documentOf;
     this.lineageOf = opts.lineageOf;
+    this.composition = opts.composition;
     this.recordFileFn = opts.recordFileFn;
     this.topRecordFn = opts.topRecordFn;
     this.resolveByCid = opts.resolveByCid;
@@ -263,6 +267,7 @@ export class LarDiskProjector {
     this.baseFromGit  = opts.baseFromGit;
     this.untrackedAt  = opts.untrackedAt;
     this.renderDigest = opts.renderDigest;
+    this.canonFloor = opts.canonFloor;
     this.movedSince   = opts.movedSince;
     this.journal      = opts.journal;
     this.onBagProjected = opts.onBagProjected;
@@ -445,7 +450,7 @@ export class LarDiskProjector {
   }
 
   /** Render, site and write one carrier into one bag's mirror (`flush.ts`). An instance method, so every internal flush reaches an instance's own. */
-  protected flush(bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal): Promise<void> {
-    return flushing.flush(core(this), bagId, tiddlerUri, ownRecord, signal);
+  protected flush(bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal, stands?: StandingCarrier): Promise<void> {
+    return flushing.flush(core(this), bagId, tiddlerUri, ownRecord, signal, stands);
   }
 }

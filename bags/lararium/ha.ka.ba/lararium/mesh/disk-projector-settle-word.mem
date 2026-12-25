@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-settle-word"
 role          = "code-meme: waits until the projection a gesture caused has run"
 source-file   = "packages/lararium-node/src/disk-projector/settle-word.ts"
-source-sha256 = "sha256:3d8b4b53fa420e04303b626220eca8643040a065de94c6994b0159499e6bd095"
+source-sha256 = "sha256:ecff107ffb8140e5ed84c2cdb8d6b8aa9587cb7dd6dbdb65370feb729ff98883"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-settle-word"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-settle-word"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-settle-word"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TFejRIDmGUAS-8hAxZrq_LKFn0ncpzqxwOZdBRj1uak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SNC_3a1rDky5NHtOOebfRvdutVg0YbfpQ4UzyhVjEIg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

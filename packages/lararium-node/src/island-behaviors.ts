@@ -21,7 +21,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -32,7 +32,7 @@ import { SyncedTree, contentHash, syncedTreeDir, syncedTreeKey } from "./synced-
 import { codeDigest } from "./code-digest.js";
 import { PROJECTION_FILTER } from "@lararium/mesh/projection-filter";
 import { larProjectionCheckpointDir, larHouseRoot, larFacesHome, larRealmsHome } from "./vessel-paths.js";
-import { facePoolHeads } from "./pool-head.js";
+import { ownerRootHeads } from "./pool-head.js";
 import { nativeCarrierLanding } from "./native-landing.js";
 import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js";
 import { checkoutTracking } from "./checkout-carriers.js";
@@ -212,6 +212,10 @@ export function mountDiskProjection(
   // + a `.meta` sidecar). The VM registry decides type + bytes; the
   // projector only sites them.
   carrierFileFn: vmCarrierFile(ctx.tw5),
+  composition: {
+    resolve: (title) => ctx.composite.resolveLayered(title),
+    draw: (uri) => composedCarrierFile(ctx.tw5, uri, (title) => ctx.composite.resolveLayered(title)),
+  },
   bagStore: (bagId) => ctx.composite.storeForBag(bagId),
   // THE DOCUMENT EACH MIRRORED BAG RESTS IN: every base names it, so a file another face's working layer document mirrored
   // under the same bag id answers to that document alone.
@@ -327,11 +331,12 @@ export function mountDiskProjection(
   canonicalizeNativeFn: (uri, ext, diskBody, diskMeta) =>
     canonicalizeNativeCarrierText(makeTw5Deserializer(ctx.tw5), uri, ext, diskBody, diskMeta),
   syncedTree,
-  // HEAD'S WORDS WHERE NO BASE STANDS (face-pools A5): a re-found clears the tree, and a face pool's last sitting names the
-  // agreement in its stead. A file outside every face pool, or a pool with no `.git`, reads none and spawns no git.
-  baseFromGit: facePoolHeads(() => { try { return larHouseRoot(); } catch { return null; } }),
+  // HEAD'S WORDS WHERE NO BASE STANDS (face-pools A5): a re-found clears the tree, and the last sitting of a face's pool or a
+  // realm's tree names the agreement in its stead. A file outside both, or a root with no `.git`, reads none and spawns no git.
+  baseFromGit: ownerRootHeads(() => { try { return larHouseRoot(); } catch { return null; } }),
   // A START LOOKS AT WHAT MOVED since the folder's last closing commit (`settled-mark.ts`), where the same render drew its files.
   renderDigest: () => renderDigestOf(ctx.tw5),
+  canonFloor: () => ctx.floorNow?.() ?? null,
   movedSince: (bagId, heads) => (ctx.composite.storeForBag(bagId) as { titlesMovedSince?: (heads: readonly string[]) => readonly string[] | null } | null)?.titlesMovedSince?.(heads) ?? null,
   // THE OWED COMMITS: a file a mirror root inside a checkout holds and git never tracked holds the only copy, so the records
   // dropping its carrier never unlinks it, and the census names it by path. The house's own face pools stand apart.

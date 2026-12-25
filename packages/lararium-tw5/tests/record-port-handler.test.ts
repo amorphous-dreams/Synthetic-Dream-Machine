@@ -8,12 +8,13 @@ import { hasRecordPort } from "../src/record-port-handler.js";
 import type { IslandContext } from "../src/island-context.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { HERM_CANON } from "../src/canon-standing.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
 const kahuReachOfTab = await kahuHand();
 
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton, addBag, verdict } from "./record-port-real-rig.js";
+import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton, addBag, verdict, WORKING } from "./record-port-real-rig.js";
 
 describe("record port handler", () => {
   test("port refuses a non-atomic family without a member write; CONTROL: atomic layer writes the family", async () => {
@@ -54,7 +55,7 @@ describe("record port handler", () => {
     await r.send(openMsg());
     const before = r.messages.length;
     await r.send({ type: "port:write", portId: "p", records: [
-      { title: "FirstBag", fields: { text: "a" }, bag: "working" },
+      { title: "FirstBag", fields: { text: "a" }, bag: WORKING },
       { title: "SecondBag", fields: { text: "b" }, bag: "second" },
     ] });
     const output = r.messages.slice(before).filter(message => message.type === "port:changes" || message.type === "port:written");
@@ -117,6 +118,50 @@ describe("record port handler", () => {
     await r.close();
   });
 
+  test("port-says-canon-beside: the herm's port says held or edited beside each record, never in its fields, and a save carries none of it; CONTROL: another wiki says nothing", async () => {
+    const canon = HERM_CANON[1]!;
+    const stand = async (wikiSlug: string) => {
+      const r = await rig({}, undefined, undefined, { recipe: { wikiSlug } as never });
+      const floor = new MemoryTiddlerStore(canon);
+      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other"]) await floor.put({ tiddler: { title, text: "canon's words" } }, origin);
+      await r.composite.addLayer({ bagId: canon, store: floor, writable: false, defaultWritable: false }, 0);
+      await r.composite.put({ tiddler: { title: "Edited", text: "a person's words" } }, origin);
+      await r.composite.put({ tiddler: { title: "Mine", text: "never canon's" } }, origin);
+      // A copy in the working layer that says canon's own words still reads held: the two CIDs decide, never the layer.
+      await r.composite.put({ tiddler: { title: "Same", text: "canon's words" } }, origin);
+      await r.send(openMsg());
+      await ioSettle();
+      return { r, floor };
+    };
+    const words = (records: readonly { title: string; canon?: string; fields: Record<string, string> }[]) => Object.fromEntries(records.map(record => [record.title, record.canon]));
+    const { r, floor } = await stand("herm");
+    const snapshot = ofType(r.messages, "port:snapshot").flatMap(msg => msg.records);
+    expect(words(snapshot)).toMatchObject({ Held: "held", Edited: "edited", Same: "held", Meme: "held", "Meme#/part": "held", "Meme#/other": "held" });
+    expect(words(snapshot)["Mine"]).toBeUndefined();
+    expect(snapshot.every(record => !("canon" in record.fields))).toBe(true);
+    // A save of canon's page rests in the working layer: the answer says edited, and the record that rests carries no such field.
+    await sendAwait(r, writeMsg("Held", { text: "a person's edit" }));
+    const answer = ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Held");
+    expect(answer?.canon).toBe("edited");
+    expect(Object.keys((await r.composite.get("Held"))!.tiddler)).not.toContain("canon");
+    expect((await floor.get("Held"))?.tiddler["text"]).toBe("canon's words");
+    // One section's edit says edited of that section; the page keeps the word beside its own store.
+    await sendAwait(r, writeMsg("Meme#/part", { text: "a section's edit" }));
+    expect(ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Meme#/part")?.canon).toBe("edited");
+    // The meme's parent answers for the whole meme; the section nobody touched still reads held.
+    const loaded = async (title: string) => { await r.send(askMsg("load", { subject: title })); await ioSettle(); return (ofType(r.messages, "port:answer").at(-1)?.result as Array<{ canon?: string }>)[0]?.canon; };
+    expect([await loaded("Edited"), await loaded("Meme"), await loaded("Meme#/other")]).toEqual(["edited", "edited", "held"]);
+    // A page deleted in the herm over canon: the leave says edited beside it.
+    await sendAwait(r, { type: "port:write", portId: "p", records: [{ title: "Gone", fields: {}, tombstone: true, mode: "kapae" }] } as never);
+    const gone = ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Gone");
+    expect(gone).toMatchObject({ deleted: true, canon: "edited" });
+    expect((await floor.get("Gone"))?.tiddler["text"]).toBe("canon's words");
+    await r.close();
+    const other = await stand("daemon");
+    expect(ofType(other.r.messages, "port:snapshot").flatMap(msg => msg.records).some(record => record.canon !== undefined)).toBe(false);
+    await other.r.close();
+  });
+
   test("port-write-explicit-system-bag-meets-kahu: an edit grant does not reach canon; CONTROL: an explicit user bag lands", async () => {
     const canon = "lar:///ha.ka.ba/bags/lararium";
     const r = await rig();
@@ -156,7 +201,7 @@ describe("record port handler", () => {
     expect(verdict(r)).toBe("applied");
     const bare = await rig({}, hasRecordPort({ mayEdit: () => true }));
     await bare.send(openMsg());
-    await bare.send({ type: "port:write", portId: "p", records: [{ title: "Probe", fields: { text: "x" }, bag: "working" }] });
+    await bare.send({ type: "port:write", portId: "p", records: [{ title: "Probe", fields: { text: "x" }, bag: WORKING }] });
     expect(verdict(bare)).toBe("bag-not-granted");
     await r.close(); await bare.close();
   });
@@ -285,7 +330,7 @@ describe("record port handler", () => {
       verbCap: () => async () => { if (hold) { grantStarted(); await gate; } return { ok: true }; } });
     await r.send(openMsg());
     await r.store.put({ tiddler: { title: "Keep", text: "stays" } }, origin);
-    const pending = askMsg("verb", { askId: "slow", subject: "CLEAR", args: { bag: "working" } });
+    const pending = askMsg("verb", { askId: "slow", subject: "CLEAR", args: { bag: WORKING } });
     await r.send(pending);
     await started;
     face = { id: "bob" };
@@ -295,7 +340,7 @@ describe("record port handler", () => {
     face = { id: "alice" };
     hold = false;
     await r.send(openMsg("again", { actor: "again" }));
-    await r.send({ ...askMsg("verb", { askId: "steady", subject: "CLEAR", args: { bag: "working" } }), portId: "again" }); await ioSettle();
+    await r.send({ ...askMsg("verb", { askId: "steady", subject: "CLEAR", args: { bag: WORKING } }), portId: "again" }); await ioSettle();
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ askId: "steady", status: "answered" });
     expect((await r.store.get("Keep"))?.meta?.deleted).toBe(true);
     await r.close();
@@ -317,7 +362,7 @@ describe("record port handler", () => {
       expect(args).toEqual({ word: "yes" });
       expect(context.invocation.targets).toEqual(["Target"]);
       expect(context.invocation.requestedBy).toBe("admin-id");
-      expect(await context.cap("admin", "working")).toEqual({ ok: true });
+      expect(await context.cap("admin", WORKING)).toEqual({ ok: true });
       return { ran: true };
     }); return table; };
     const face = { id: "admin-id", role: "admin" };
@@ -347,7 +392,7 @@ describe("record port handler", () => {
     await r.send(openMsg());
     await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: "lar:///ha.ka.ba/bags/lararium" } }));
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "kahu-reach" });
-    await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: "working" } }));
+    await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: WORKING } }));
     expect(ofType(r.messages, "port:answer").at(-1)?.status).toBe("answered");
     await r.close();
   });
@@ -433,7 +478,7 @@ describe("record port handler", () => {
 
   test("port-verb-default-cap-denies: a gated verb's bag check refuses without a lend; CONTROL: a lent cap permits it", async () => {
     const face = { id: "verified" };
-    const ask = askMsg("verb", { subject: "CLEAR", args: { bag: "working" } });
+    const ask = askMsg("verb", { subject: "CLEAR", args: { bag: WORKING } });
     const denied = await rig({ faceOf: () => face, authority: () => ({ allowed: true }) });
     await denied.send(openMsg()); await sendAwait(denied, ask);
     expect(ofType(denied.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "cap-denied" });
@@ -453,13 +498,13 @@ describe("record port handler", () => {
     const r = await rig({ faceOf: () => face, authority: () => ({ allowed: true }),
       verbCap: () => async () => grant ? { ok: true } : { ok: false, reason: privateReason } });
     await r.send(openMsg());
-    await sendAwait(r, askMsg("verb", { askId: "private-refusal", subject: "CLEAR", args: { bag: "working" } }));
+    await sendAwait(r, askMsg("verb", { askId: "private-refusal", subject: "CLEAR", args: { bag: WORKING } }));
     const denied = ofType(r.messages, "port:answer").at(-1);
     expect(denied).toMatchObject({ status: "refused", reason: "cap-denied" });
     expect(denied).not.toHaveProperty("result");
     expect(JSON.stringify(denied)).not.toContain("private-id");
     grant = true;
-    await sendAwait(r, askMsg("verb", { askId: "granted", subject: "CLEAR", args: { bag: "working" } }));
+    await sendAwait(r, askMsg("verb", { askId: "granted", subject: "CLEAR", args: { bag: WORKING } }));
     expect(ofType(r.messages, "port:answer").at(-1)?.status).toBe("answered");
     await r.close();
   });
@@ -574,12 +619,12 @@ describe("record port handler", () => {
     await r.store.put({ tiddler: { title: "Page", text: "words" } } as never, { kind: "canon-hydrate", receipt: "t" });
     await r.send(openMsg());
     const records = ofType(r.messages, "port:snapshot").flatMap(part => part.records);
-    expect(records.map(record => record.title).sort()).toEqual(["$:/temp/lares/arriving/working", "Page"]);
-    expect(records.find(record => record.title.startsWith("$:/temp/"))?.fields).toMatchObject({ bag: "working", list: "Book", offers: "wiki" });
+    expect(records.map(record => record.title).sort()).toEqual([`$:/temp/lares/arriving/${WORKING}`, "Page"]);
+    expect(records.find(record => record.title.startsWith("$:/temp/"))?.fields).toMatchObject({ bag: WORKING, list: "Book", offers: "wiki" });
     expect(records.every(record => record.title === "Page" ? record.fields.text === "words" : true)).toBe(true);
     await r.composite.put({ tiddler: { title: "Book", text: "short now" } }, origin); await settle();
     const changes = ofType(r.messages, "port:changes").flatMap(part => part.entries);
-    expect(changes).toEqual([{ title: "Book", fields: { title: "Book", text: "short now" }, bag: "working" }, { title: "$:/temp/lares/arriving/working", fields: {}, deleted: true }]);
+    expect(changes).toEqual([{ title: "Book", fields: { title: "Book", text: "short now" }, bag: WORKING }, { title: `$:/temp/lares/arriving/${WORKING}`, fields: {}, deleted: true }]);
     await r.close();
   });
   test("port-rejected-opening-read-resets: failed entries resets; CONTROL: fresh read snapshots", async () => {
@@ -615,9 +660,9 @@ describe("record port handler", () => {
     let fault: "sealed-default" | "sealed-second" | "plain" | null = "sealed-default";
     r.composite.writeFamily = async (...args) => {
       const bag = args[3]?.bag;
-      if (fault === "sealed-default" && bag === "working") throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the working layer stands read-only");
+      if (fault === "sealed-default" && bag === WORKING) throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the working layer stands read-only");
       if (fault === "sealed-second" && bag === "second") throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the second bag stands read-only");
-      if (fault === "plain" && bag === "working") throw new Error("transient");
+      if (fault === "plain" && bag === WORKING) throw new Error("transient");
       return original(...args);
     };
     await r.send(writeMsg("Whole"));

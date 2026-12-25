@@ -3,4 +3,4 @@ tags: $:/tags/ViewTemplateBodyFilter
 list-before: $:/config/ViewTemplateBodyFilters/testcase
 type: text/vnd.tiddlywiki
 
-[is[missing]lar-beside[]limit[1]then[lar:///ha.ka.ba/lararium/tw5/ui/missing-offer]]
+[is[missing]lar.beside[]limit[1]then[lar:///ha.ka.ba/lararium/tw5/ui/missing-offer]]

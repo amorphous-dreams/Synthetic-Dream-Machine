@@ -14,12 +14,12 @@
  * preference stays in a short list beside the others.
  *
  * Where a TiddlyWiki engine stands (an island), the live tiddler text runs through `wiki.filterTiddlers`, and the house's
- * `[lar-path[]]` operator (`@lararium/tw5` `filters/lar-path`) maps a title to {@link resolvedTitlePath} there. Where none
+ * `[lar.path[]]` operator (`@lararium/tw5` `filters/lar-path`) maps a title to {@link resolvedTitlePath} there. Where none
  * stands (a CLI scan, a projector under test), {@link filterSelects} runs the SAME text over the operator subset these
- * filters use: `prefix`, `suffix`, `match`, `regexp` (each negatable with `!`) and `lar-path`. An operator outside that
+ * filters use: `prefix`, `suffix`, `match`, `regexp` (each negatable with `!`) and `lar.path`. An operator outside that
  * subset reads the filter as unreadable, and the caller withholds.
  *
- * Imports nothing: the plugin's `lar-path` module inlines it.
+ * Imports nothing: the plugin's `lar.path` module inlines it.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
@@ -69,7 +69,7 @@ function standsResolved(title: string): boolean {
 /**
  * The path a title resolves to, read the way a reader resolves a URL: the scheme lower-cased, each percent escape decoded
  * (a malformed one keeps its bytes), and the `.` and `..` segments folded. A rule that reads a title by prefix reads it
- * here first (`[lar-path[]prefix[…]]`), so no spelling of a path slips past the prefix it resolves to.
+ * here first (`[lar.path[]prefix[…]]`), so no spelling of a path slips past the prefix it resolves to.
  */
 export function resolvedTitlePath(title: string): string {
   if (standsResolved(title)) return title;
@@ -110,7 +110,7 @@ function parseRuns(text: string): Step[][] {
       if (i >= text.length) fail("an unclosed run");
       const negate = text[i] === "!";
       if (negate) i++;
-      const name = /^[a-z][a-z0-9-]*/.exec(text.slice(i))?.[0];
+      const name = /^[a-z][a-z0-9.-]*/.exec(text.slice(i))?.[0];
       if (!name) fail("a step names no operator");
       i += name!.length;
       if (text[i] !== "[") fail("an operand opens with `[`");
@@ -149,8 +149,8 @@ function runSelects(run: readonly Step[], title: string): boolean {
   let at = title;
   let kept = true;
   for (const s of run) {
-    if (s.op !== "lar-path") { if (passes(at, s) === s.negate) kept = false; continue; }
-    if (s.negate || s.operand !== "") throw new ProjectionFilterUnreadable("`lar-path` takes no operand and no `!`");
+    if (s.op !== "lar.path") { if (passes(at, s) === s.negate) kept = false; continue; }
+    if (s.negate || s.operand !== "") throw new ProjectionFilterUnreadable("`lar.path` takes no operand and no `!`");
     at = resolvedTitlePath(at);
   }
   return kept;
