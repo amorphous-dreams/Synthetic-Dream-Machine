@@ -102,7 +102,7 @@ Testimony: the door checks; this slot grants nothing.
 <$text text=<<msg>>/><$text text=` (${ [<msg>get[msg-from]!is[blank]] :else[<msg>get[from]!is[blank]] :else[<msg>get[stream]] }$: `/><$text text={{{ [<msg>get[note]search-replace:g:regexp[\s+],[ ]trim[]] }}}/><$text text=`)$(nl)$`/>
 </$list>
 <$list filter="[<waits>match[0]] :filter[<landed>is[tiddler]]" variable="stands">
-<$let line={{{ [<said>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}} rows={{{ [<said>splitregexp[\n]count[]] }}}><$text text=`returned: $(at)$$(nl)$  words landed: ${ [<said>length[]] }$ chars, $(rows)$ line${ [<rows>!match[1]then[s]] }$ · "`/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$"$(nl)$`/></$let>
+<$let line={{{ [<said>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}} lines={{{ [<said>splitregexp[\n]count[]] }}}><$text text=`returned: $(at)$$(nl)$  words landed: ${ [<said>length[]] }$ chars, $(lines)$ line${ [<lines>!match[1]then[s]] }$ · "`/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$"$(nl)$`/></$let>
 <$list filter="[<words>lares.breath.struck[]!match[0]]" variable="struck"><$text text=`  $(struck)$ secret-shaped string${ [<struck>!match[1]then[s]] }$ struck before the words landed$(nl)$`/></$list>
 <$list filter="[<title>get[landed]]" variable="head"><$text text=`  landed: $(at)$ reads landed $(head)$$(nl)$`/></$list>
 <$list filter="[<answer>jsonindexes[messages]]" variable="n"><$let stream={{{ [<title>get[msg-from]] }}} entry={{{ [<answer>jsonget[messages],<n>,[title]] }}} why={{{ [<answer>jsonget[messages],<n>,[refused]] :else[<answer>jsonget[messages],<n>,[decision]] }}}><$text text=`  ${ [<entry>!is[blank]then[msg: ]] :else[[no line joined the summoner's stream: ]] }$`/><$text text={{{ [<entry>!is[blank]addsuffix[ on ]addsuffix<stream>] :else[<why>] }}}/><$text text=<<nl>>/></$let></$list>
@@ -137,6 +137,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jb_AVYbNPVbgaY_01jGb_7Fml6pISleynVqiafxCeYk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DuXWxHT6W8oPNuz75BwPLuuYMVr4cOGNLcclH4ETjHE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

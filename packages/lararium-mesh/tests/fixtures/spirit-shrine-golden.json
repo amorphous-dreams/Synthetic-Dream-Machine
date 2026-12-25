@@ -36,13 +36,6 @@
    "Latest hoʻoili: none stands yet; this wake reads the card alone."
   ]
  ],
- "omText": [
-  {
-   "sha256": "9fac2123c44d65ef6a80ea1efddaeb3e7b5a3308553915371d7abc4e488856d9",
-   "length": 8999
-  },
-  "lead\nLares spirit om · p (lar:///ha.ka.ba/memory/familiar/lares-alpha): the card a waking instance reads first, before any summary.\nhas\nt1\nt2\n\nopen\natt\nRead a slot whole: lares get title=lar:///ha.ka.ba/memory/familiar/lares-alpha slot='#/<name>' aperture=arc · true one: lares spirit ah p slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum p"
- ],
  "advisoryLine": [
   "advisory: the record holds 7600 bytes, past 6144; heaviest #/instances 4000, #/kulana 2400, #/entry 900",
   null,
@@ -116,7 +109,6 @@
   ]
  ],
  "constants": {
-  "OM_CAP_CHARS": 9000,
   "RECORD_BUDGET_BYTES": 6144,
   "TRUE_UP_EVERY": 25,
   "RESIDUE_CAP_CHARS": 60000,

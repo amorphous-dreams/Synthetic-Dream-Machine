@@ -237,11 +237,11 @@ export function stageDir(): string {
   return tmpdir();
 }
 
-/** Copy the tracked seed island into an isolated root before its founding rite. */
+/** Copy the run's seed (`stage-seed.ts`; the tracked one where no run cut any) into an isolated root before its founding rite. */
 export function stageGenesis(root: string): void {
   const target = join(root, "genesis");
   if (existsSync(join(target, "seed.json")) && existsSync(join(target, "cas"))) return;
-  cpSync(join(REPO_ROOT, "genesis"), target, { recursive: true });
+  cpSync(process.env["LAR_STAGED_SEED"] || join(REPO_ROOT, "genesis"), target, { recursive: true });
 }
 
 /** How a staged vessel is founded and stood — the defaults are the hearth every suite inherits. */

@@ -22,7 +22,7 @@ export default defineConfig({
   test: {
     // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
     maxWorkers: 4,
-    globalSetup: ["../tools/vitest-dist-guard.mjs"],
+    globalSetup: ["../tools/vitest-dist-guard.mjs", "./harness/stage-seed.ts"],
     // STATED, not inherited. `isolate: true` is vitest's default, and suites here depend on it:
     // several modules hold process-global registries (a Map of holders, memo caches) that no reset
     // clears, so a fresh module registry per file is the only thing returning them to zero. Left
