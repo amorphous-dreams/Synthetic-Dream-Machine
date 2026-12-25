@@ -162,7 +162,7 @@ describe("the vessel's secret home rests sealed from its first byte", () => {
       const door = islandSecretHome(island, home.url, (documentId) => holder.rest.restsSealed(documentId));
       expect(await door.rest.assertSealed()).toBe(true);
       const title = `${SECRET_HOME_ID}/cap/island/written`;
-      await door.store.put({ tiddler: { title, text: WORD }, meta: {} } as never, { kind: "lares-verb", requestId: "island-cap" });
+      await door.store.writeFamily([{ tiddler: { title, text: WORD }, meta: {} } as never], [], { kind: "lares-verb", requestId: "island-cap" });
       expect((await door.store.listVisible())).toContain(title);
       for (let i = 0; i < 100 && !home.handle.doc()!.tiddlers[title]; i++) await new Promise((r) => setTimeout(r, 20));
       expect(home.handle.doc()!.tiddlers[title]).toBeDefined();

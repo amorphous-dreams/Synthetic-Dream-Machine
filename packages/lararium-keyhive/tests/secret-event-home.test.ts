@@ -4,7 +4,7 @@ import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { SECRET_HOME_ID } from "@lararium/mesh/secret-home";
+import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { DaemonEventStore } from "../src/daemon-event-store.js";
 
 test("cap events land and replay through the explicitly held secret store", async () => {
