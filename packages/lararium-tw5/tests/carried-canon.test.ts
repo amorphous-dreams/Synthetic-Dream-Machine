@@ -1,7 +1,7 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { CARRIED_CANON, CARRIED_CHROME } from "../plugin-build/carried-canon.js";
+import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
 import { GLOBAL_IMPORT, bootTestWiki, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/tern", STREAM = `${SHRINE}/tern.reads.water`;
@@ -29,7 +29,10 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const e = await bootTestWiki({});
     const titles = (filter: string): string[] => e.wiki.filterTiddlers(filter);
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
-    for (const title of CARRIED_CHROME) expect(titles(`[[${title}]is[shadow]]`), title).toEqual([title]);
+    // THE PACKED LIST: the plugin carries exactly these glass pages and palettes, each a slot child included.
+    const PALETTES = ["dark", "light"].flatMap((shade) => [`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}`, `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`]);
+    const PAGES = ["dock-styles", "herm-button", "herm-vessel", "herm-waits", "herm-window", "hidden-here", "house-acts", "kapae-button", "layers", "layout-settings", "palette-herm-window", "palette-house-acts", "palette-kukulu-preview", "palette-layers", "palette-spirit-graph", "spirit-graph"].map((name) => `${GLASS}/${name}`);
+    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual([...PALETTES, ...PAGES].sort());
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
     expect(houseCanon("lar:///ha.ka.ba/lararium/tw5/ui/lar-hud").length, "the page stands in canon").toBeGreaterThan(0);
     expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);

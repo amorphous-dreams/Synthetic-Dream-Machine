@@ -1,17 +1,8 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/layers`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "Layers"
-role      = "Tiddler info tab: the stack for a title, asked of the house's residency door. Which layer answers, which lie beneath, and any raised kāpae; where a kāpae itself answers, a button lowers it"
-tags      = ["$:/tags/TiddlerInfo"]
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/layers"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/layers
+caption: Layers
+role: Tiddler info tab: the stack for a title, asked of the house's residency door. Which layer answers, which lie beneath, and any raised kāpae; where a kāpae itself answers, a button lowers it
+tags: $:/tags/TiddlerInfo
+type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
 \procedure read-stack()
@@ -66,7 +57,3 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
 
 </$list>
 </$let>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g5C3Otk6Q_AQ73Q3BKB0A7FVXGLw0MBwvZS4lGdksLw`>>
-
-<<^ code=`&#x0004;` to=`?`>>
