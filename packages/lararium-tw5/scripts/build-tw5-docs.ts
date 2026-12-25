@@ -1,8 +1,8 @@
 /**
  * build-tw5-docs.ts — pack TiddlyWiki5's own native docs, two vendored wiki folders read whole, into the read-only TW5 docs
  * libraries (`src/tw5-docs.generated.ts`): the tw5.com edition (`TiddlyWiki5/editions/tw5.com/tiddlers`, `TW5_DOCS_PACK`) and the
- * dev edition (`TiddlyWiki5/editions/dev/tiddlers`, `TW5_DEV_PACK`). `tw5-docs-library` loads them on a face's first read of
- * `--recipe tw5-docs` or `--recipe tw5-dev`, or where the herm/hearth wiki stacks them (THE CANON FLOOR BY PLACE).
+ * dev edition (`TiddlyWiki5/editions/dev/tiddlers`, `TW5_DEV_PACK`). `tw5-docs-library` loads them where
+ * the herm stacks them (THE CANON FLOOR BY PLACE).
  *
  * ONE REVISION, TW5'S OWN READER. Each edition loads through TW5's own `loadTiddlersFromPath` (the `.tid` deserializer, `.meta`
  * sidecars, `.multids`, `tiddlywiki.files`) from the same submodule the core blob renders from (`build-tw5-vendor.ts`), so the

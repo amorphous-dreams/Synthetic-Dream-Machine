@@ -395,7 +395,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         let lent = false;
         try { lent = opts.bagGrant?.(msg.portId, port.boundActor, bag) === true; } catch { /* A failed lookup grants nothing. */ }
         if (!lent) { refuse(named, "bag-not-granted"); continue; }
-        try { await requireKahuReach(bag, opts.kahuReach?.(msg.portId), "port write"); } catch { refuse(named, "kahu-reach"); continue; }
+        try { await requireKahuReach(bag, opts.kahuReach?.(msg.portId), "port write"); }
+        catch (err) { refuse(named, isVerbRefusal(err) ? err.reason : "kahu-reach"); continue; }
         if (!ctx.composite.hasBag(bag)) refuse(named, "bag-unavailable");
       }
       // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft

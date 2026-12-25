@@ -36,7 +36,7 @@ describe("the verifier answers the Kahu predicate for a bag inside a routed enve
     const stranger = withKahuReach(inner, await strangerHand("admitted-not-joined"));
     await expect(stranger.kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach" });
     await expect(withKahuReach(inner, undefined).kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach" });
-    await expect(withKahuReach(inner, await kahuHand()).kahuReach!(BAG_IDS.lararium, "wiki-act")).resolves.toBeUndefined();
+    await expect(withKahuReach(inner, await kahuHand()).kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "canon-rests-in-git" });
     await expect(stranger.kahuReach!(bagUri("garden"), "wiki-act")).resolves.toBeUndefined();
   });
 });

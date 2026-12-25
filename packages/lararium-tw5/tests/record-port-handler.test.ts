@@ -132,14 +132,14 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("port-write-tab-meets-kahu-alone (seat-canon-reach control): a tab whose hand holds the Kahu cabal lands its write in canon; the seat gate adds nothing to the record port", async () => {
+  test("port-write-tab-meets-kahu-alone (seat-canon-reach control): a tab whose hand holds the Kahu cabal hears that canon rests in git, never the seat's refusal", async () => {
     const canon = "lar:///ha.ka.ba/bags/lararium";
     const r = await rig({ kahuReach: () => kahuReachOfTab });
     const canonStore = addBag(r, canon);
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", records: [{ title: "Canon", fields: { text: "x" }, bag: canon }] });
-    expect(verdict(r)).toBe("applied");
-    expect(await canonStore.get("Canon")).not.toBeNull();
+    expect(verdict(r)).toBe("canon-rests-in-git");
+    expect(await canonStore.get("Canon")).toBeNull();
     await r.close();
   });
 
@@ -959,7 +959,7 @@ describe("composed record port lease", () => {
     await r.close();
   });
 
-  test("system-canon-write-requires-kahu-reach; CONTROL: proven cabal facts admit it", async () => {
+  test("system-canon-write-requires-kahu-reach; CONTROL: proven cabal facts pass the who, and the edit points at the herm", async () => {
     const bag = bagUri("lararium");
     const r = await rig({}, makeWikiBehavior());
     addBag(r, bag);
@@ -971,7 +971,7 @@ describe("composed record port lease", () => {
     const source = await kahuHand();
     await r.send(lease(grant({ bags: [bag], kahu: await source() })));
     await r.send(write("Kahu"));
-    expect(verdict(r)).toBe("applied");
+    expect(verdict(r)).toBe("canon-rests-in-git");
     await r.close();
   });
 

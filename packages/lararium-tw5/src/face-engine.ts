@@ -24,8 +24,7 @@
  */
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { FLOOR_BAG, KAHUA_BAG, recipeFloorStack, wikiSlotKindOf, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { FLOOR_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
@@ -142,27 +141,14 @@ export async function crossFaceViewSource(deps: {
   readonly boot: FaceBoot;
   readonly recipe: WikiRecipe;
   readonly bind: (slot: string) => Promise<RecipeReadyBinding | null>;
-  /** A house canon bag's floor snapshot (`IslandContext.floorCanon`): the public canon every face reads, laid beneath the view. */
-  readonly floor?: (slot: string) => FloorBag | null;
 }): Promise<CrossFaceViewSource> {
   const ready: RecipeReadyBinding[] = [];
   for (const slot of crossFaceViewSlots(deps.recipe)) {
     const bound = await deps.bind(slot);
     if (bound !== null) ready.push(bound);
   }
-  // THE FLOOR UNDER THE VISIT: the house canon every face reads (the boot seed, the Mu family) stands in the floor's snapshots, never in
-  // a face's own document, so a view of ready bindings alone answers "no tiddler" for it. The floor lays beneath the same stack a wiki's
-  // engine reads (`recipeFloorStack`), skipping the layers a visit never opens (temp, kahua, the vessel's daemon document, a private layer).
-  const floorBags: FloorBag[] = [];
-  if (deps.floor !== undefined) {
-    const slug = deps.recipe.wikiSlug;
-    for (const slot of recipeFloorStack(deps.recipe)) {
-      if (wikiSlotKindOf(slug, slot) !== null || slot === KAHUA_BAG || slot === DAEMON_BAG_ID || slot === FLOOR_BAG) continue;
-      const floor = deps.floor(slot);
-      if (floor !== null) floorBags.push(floor);
-    }
-  }
-  return { boot: deps.boot, recipe: deps.recipe, ready, ...(floorBags.length > 0 ? { floorBags } : {}) };
+  // Canon rests in the herm: a visit answers for the face's own layers, and a canon title asked through it goes home (`canonFromTheHerm`).
+  return { boot: deps.boot, recipe: deps.recipe, ready };
 }
 
 /** What a view checks each binding's DOCUMENT against: every document a lit face's private slot names. */

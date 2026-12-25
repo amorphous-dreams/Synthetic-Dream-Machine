@@ -39,7 +39,7 @@ MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c commands/refresh*
-GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk book-put-then-promote wikis-ingest-back ingest-quiescence catfood-memory-restand
+GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk book-put-then-promote wikis-ingest-back catfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
@@ -48,7 +48,7 @@ MOVES ingest-gate t ingest-gate* deserializer* load-corpora*
 MOVES ingest-gate c ingest-core* commands/ingest* seal-import*
 MOVES ingest-gate m ingest-wave-budget*
 MOVES ingest-gate k ingest-tolerant*
-GUARDS ingest-gate e2e ingest-quiescence wikis-ingest-back watcher-cut-c corpus-feed carrier-roundtrip smoke load-tw5-filetypes
+GUARDS ingest-gate e2e wikis-ingest-back corpus-feed carrier-roundtrip smoke load-tw5-filetypes
 GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-entry.test.ts
 
 SEAM disk-shore
@@ -56,7 +56,7 @@ MOVES disk-shore n shore-verb*
 MOVES disk-shore m shore-log* sensory-shore* parallel-drafts*
 MOVES disk-shore c shore-core* shore-retirement* shore-saga* commands/shore*
 MOVES disk-shore t shore-log-island* draft-book* wiki-draft-handlers*
-GUARDS disk-shore e2e watcher-cut-c ingest-quiescence herm-reshares-public-blob.e2e
+GUARDS disk-shore e2e herm-reshares-public-blob.e2e
 GUARDS disk-shore path packages/lararium-tw5/tests/wiki-shore*.test.ts
 
 SEAM island-vessel-boot trunk
@@ -248,7 +248,7 @@ MOVES sensorium-capture-recall path packages/lararium-sensorium/** packages/lara
 MOVES sensorium-capture-recall n sense-* recall-holder* palace-organs* watch-core*
 MOVES sensorium-capture-recall c commands/sense* commands/recall* commands/watch* mcp*
 MOVES sensorium-capture-recall m transfer-entropy* gaussian-cmi* fisher-rao*
-GUARDS sensorium-capture-recall e2e mcp-seat-binds-the-hearth watcher-cut-c
+GUARDS sensorium-capture-recall e2e mcp-seat-binds-the-hearth
 
 SEAM glass-record-port
 MOVES glass-record-port t glass* record-port* recording-* tw5-camera* outbound-bridge* boot-census* nalu-form*

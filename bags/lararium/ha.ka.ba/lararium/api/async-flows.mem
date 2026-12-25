@@ -48,8 +48,7 @@ off-TTY / `--detach` it returns the id and exits.
 ''As built'' (`packages/lares-cli/src/bin/lares.ts`): `lares vessel request <requestId>` reads a request's
 receipt from the vessel's own ledger and durable outcome doc, dispatching nothing; `lares vessel request <requestId> cancel=true`
 marks the id abandoned only when no decision already stands, so a later request under that id refuses — it
-stops no running job; and
-`lares ingest watch=true` names a source-directory ingest watcher. The four verbs above, the `pollInterval` hint,
+stops no running job. The four verbs above, the `pollInterval` hint,
 exit 124 and the progress event stream read UNBUILT.
 
 Precedent: `gh run watch --exit-status`, `kubectl wait --for=condition --timeout`,
@@ -175,6 +174,6 @@ write toward; it describes no current emission.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o88MQceWiUt9rxXCguVzHCZGmH5h6Lj2eV7EpctivJ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gQn-oiqww2UKX5fNO2JdW7l1kFgs9k0QPbl2aMyK8oM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

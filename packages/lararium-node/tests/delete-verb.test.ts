@@ -23,10 +23,10 @@ import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
-/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
+/** The suite stands as a Kahu hand (a counted admission AND a sentinel membership), so its bag takes the wave seated as canon or not. */
 const KAHU = await kahuHand();
 
-const BAG = "lar:///ha.ka.ba/bags/lararium";
+const BAG = "lar:///ha.ka.ba/bags/sdm";
 
 function makeComposite(): CompositeStore {
   const c = new CompositeStore();

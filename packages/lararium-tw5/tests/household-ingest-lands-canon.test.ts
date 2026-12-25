@@ -22,7 +22,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { householdHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
-const HOUSE = bagUri("lararium");
+const HOUSE = bagUri("sdm");
 const URI = "lar:///ha.ka.ba/lares/api/pono/weave-red";
 const meme = `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
   `\`\`\`toml meta\nuri-path = "ha.ka.ba/lares/api/pono/weave-red"\n\`\`\`\n\nthe weave\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
@@ -34,9 +34,9 @@ const capOutsideCabal = async (access: string, bag: string) =>
 const capHousehold = async (access: string, bag: string) =>
   access === "admin" && isHouseCanonBag(bag) ? { ok: true, reason: "household-edit" } : { ok: true };
 
-const GRANT = [{ bagId: HOUSE, mirrorRoot: "/workspace/bags/lararium", scope: "canon" }];
+const GRANT = [{ bagId: HOUSE, mirrorRoot: "/workspace/bags/sdm", scope: "canon" }];
 
-async function wave(verb: "INGEST" | "LOAD", diskMirrors?: { bagId: string; mirrorRoot: string; scope: string }[], sourceUri = "/workspace/bags/lararium/ha.ka.ba/lares/api/pono/weave-red.mem", household = false) {
+async function wave(verb: "INGEST" | "LOAD", diskMirrors?: { bagId: string; mirrorRoot: string; scope: string }[], sourceUri = "/workspace/bags/sdm/ha.ka.ba/lares/api/pono/weave-red.mem", household = false) {
   const composite = new CompositeStore();
   const store = new MemoryTiddlerStore();
   composite.addLayer({ bagId: HOUSE, store, writable: true, defaultWritable: true });
@@ -56,7 +56,7 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the wave a grant list once carried alone.
   test("RED: canon-live's grant-list bridge burns: a face outside the household refuses, a granted mirror notwithstanding", async () => {
     try {
-      seatHouseCanon([...seated, "lararium"], { household: true });
+      seatHouseCanon([...seated, "sdm"], { household: true });
       const { store, refusal } = await wave("INGEST", GRANT);
       expect(refusal).toBe("kahu-reach");
       expect(await store.get(URI)).toBeNull();
@@ -65,7 +65,7 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
 
   test("a household face's INGEST into house canon lands under a grant list, past a verifier answering the household edit cap", async () => {
     try {
-      seatHouseCanon([...seated, "lararium"], { household: true });
+      seatHouseCanon([...seated, "sdm"], { household: true });
       const { store, refusal } = await wave("INGEST", GRANT, undefined, true);
       expect(refusal).toBeNull();
       expect(await store.get(URI)).not.toBeNull();
@@ -74,7 +74,7 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
 
   test("a stranger's INGEST with no disk grant and no seated source refuses, and lands nothing", async () => {
     try {
-      seatHouseCanon([...seated, "lararium"], { household: true });
+      seatHouseCanon([...seated, "sdm"], { household: true });
       const { store, refusal } = await wave("INGEST");
       expect(refusal).toBe("kahu-reach");
       expect(await store.get(URI)).toBeNull();
@@ -83,7 +83,7 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
 
   test("CONTROL: a shared tier refuses the same wave by the Kahu predicate, and lands nothing", async () => {
     try {
-      seatHouseCanon([...seated, "lararium"]);
+      seatHouseCanon([...seated, "sdm"]);
       const { store, refusal } = await wave("INGEST");
       expect(refusal).toBe("kahu-reach");
       expect(await store.get(URI)).toBeNull();
@@ -92,7 +92,7 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
 
   test("CONTROL: a household's LOAD into house canon still refuses, and lands nothing", async () => {
     try {
-      seatHouseCanon([...seated, "lararium"], { household: true });
+      seatHouseCanon([...seated, "sdm"], { household: true });
       const { store, refusal } = await wave("LOAD");
       expect(refusal).not.toBeNull();
       expect(await store.get(URI)).toBeNull();
