@@ -97,8 +97,11 @@ test("N4 a founding that dies after its name rests leaves no name for a face tha
   expect([...s.names].sort(([a], [b]) => a - b)).toEqual([[0, "heron"], [1, "moth"]]);
   // A dead founding's name past the slot leaves too, so the ordinal after this face starts empty.
   s.names.set(3, "ghost");
-  await foundFaceNamed({ names: s.store, typed: "wren", slot: async () => index.length, make: async () => { index.length += 1; return "group-c"; }, ordinalOf: async () => 2 });
+  await foundFaceNamed({ names: s.store, typed: "wren", slot: async () => index.length, slotEndsTheIndex: true, make: async () => { index.length += 1; return "group-c"; }, ordinalOf: async () => 2 });
   expect([...s.names].sort(([a], [b]) => a - b)).toEqual([[0, "heron"], [1, "moth"], [2, "wren"]]);
+  // CONTROL: a mint into a slot among standing faces (its slot ends no index) clears no name beside it.
+  await foundFaceNamed({ names: s.store, typed: "ibis", slot: async () => 0, make: async () => "root", ordinalOf: async () => 0 });
+  expect([...s.names].sort(([a], [b]) => a - b)).toEqual([[0, "ibis"], [1, "moth"], [2, "wren"]]);
   // A JOIN takes the next ordinal with no name of its own: the boot that lands it clears what no face took first.
   const joined = shelf();
   joined.names.set(0, "heron"); joined.names.set(1, "gecko");

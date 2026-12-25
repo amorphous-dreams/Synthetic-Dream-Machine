@@ -56,12 +56,15 @@ export async function foundFaceNamed<T>(o: {
   /** The ordinal the made face took, or null where the index does not read. */
   readonly ordinalOf: (made: T) => Promise<number | null>;
   readonly act?: string;
+  /** True where `slot` reads the face index's own length (a founding): every name past it then names no face. */
+  readonly slotEndsTheIndex?: boolean;
 }): Promise<T> {
   const name = petNameOrRefuse(o.typed, o.act ?? "found a face");
   const slot = await o.slot();
   const before = await o.names.get(slot);
-  // A founding that died here earlier left its name at this slot or past it: none of those names a face that stood.
-  await clearNamesNoFaceTook(o.names, slot + 1);
+  // A founding that died here earlier left its name at this slot or past it: none of those names a face that stood. Only a
+  // slot that ends the face index may say so; a mint into a slot among standing faces clears nothing beside it.
+  if (o.slotEndsTheIndex) await clearNamesNoFaceTook(o.names, slot + 1);
   await renameOwnPersona(o.names, slot, name);
   let made: T;
   try { made = await o.make(); } catch (err) {

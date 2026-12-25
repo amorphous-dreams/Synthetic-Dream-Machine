@@ -1467,7 +1467,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // name that does not rest founds nothing.
     const f = await foundFaceNamed({
       names: await makeBrowserPersonaPetnameStore(idbName), typed: opts.faceName, act: foundsFirst ? "found this browser's first face" : "found another face in this browser",
-      slot: async () => (await readFaceIndexEntries(idbName)).length,
+      slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
       ordinalOf: (face) => browserFaceOrdinal(idbName, face.personaGroupId),
       make: async () => {
         let bornUnder: CustodyAnswer = null;
