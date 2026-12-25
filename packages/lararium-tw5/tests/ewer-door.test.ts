@@ -22,7 +22,7 @@ describe.skipIf(wikiSkip)(`the ewer's door${skipNote}`, () => {
   };
   /** An ask whose words reached the asker, so the next one names their offer. */
   const hear = async (): Promise<string | null> => { const a = await ask(); got = a.offer ?? ""; return a.heard; };
-  const walks = () => filters.filter((f) => f.includes("prefix["));
+  const walks = () => filters.filter((f) => /\[prefix\[/.test(f));
 
   beforeEach(async () => {
     r = await rig(); got = "";
