@@ -4,12 +4,14 @@
  *
  *   N1  the name rests at the face's own ordinal BEFORE the face gets made, so no reading of the face finds it unnamed;
  *   N2  a road that carries no name refuses `face-needs-a-pet-name` and writes no word of its own in its place;
- *   N3  a founding whose name does not rest makes nothing, and one whose making fails leaves no name behind.
+ *   N3  a founding whose name does not rest makes nothing, and one whose making fails leaves no name behind;
+ *   N4  a founding that dies between its name resting and its face standing leaves a name no face took: the next founding
+ *       takes the same ordinal under its own name, and a join that takes it reads no dead name.
  * (The founding itself rides `openBrowserVessel` over a real IndexedDB; the engine suites walk it.)
  */
 import { expect, test } from "vitest";
 import type { OwnPersonaPetnameStore } from "@lararium/mesh/persona-petname";
-import { FACE_NEEDS_A_PET_NAME, FACE_NAME_UNFIT, foundFaceNamed, petNameOrRefuse } from "../src/face-pet-name.js";
+import { clearNamesNoFaceTook, FACE_NEEDS_A_PET_NAME, FACE_NAME_UNFIT, foundFaceNamed, petNameOrRefuse } from "../src/face-pet-name.js";
 
 function shelf(fails = false) {
   const names = new Map<number, string>();
@@ -75,4 +77,31 @@ test("N3 a founding whose name does not rest makes nothing, and one whose making
   const unread = shelf();
   await foundFaceNamed({ names: unread.store, typed: "gecko", slot: async () => 4, make: async () => "g", ordinalOf: async () => null });
   expect([...unread.names]).toEqual([[4, "gecko"]]);
+});
+
+test("N4 a founding that dies after its name rests leaves no name for a face that never stood, and the next ordinal does not shift", async () => {
+  const s = shelf();
+  s.names.set(0, "heron");                       // one face stands at ordinal 0
+  const index = { length: 1 };                   // the face index: the dead founding never reaches its entry
+  // The tab closes mid-founding: the name rested, the making never ends, and no line after it runs.
+  void foundFaceNamed({ names: s.store, typed: "gecko", slot: async () => index.length, make: () => new Promise<string>(() => { /* the tab closed */ }), ordinalOf: async () => null });
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+  expect([...s.names]).toEqual([[0, "heron"], [1, "gecko"]]);
+  // A second founding, under another name: the index never moved, so it takes the same ordinal and its own name stands there.
+  const seen: (string | undefined)[] = [];
+  await foundFaceNamed({
+    names: s.store, typed: "moth", slot: async () => index.length,
+    make: async () => { seen.push(s.names.get(1)); index.length += 1; return "group-b"; }, ordinalOf: async () => 1,
+  });
+  expect(seen).toEqual(["moth"]);
+  expect([...s.names].sort(([a], [b]) => a - b)).toEqual([[0, "heron"], [1, "moth"]]);
+  // A dead founding's name past the slot leaves too, so the ordinal after this face starts empty.
+  s.names.set(3, "ghost");
+  await foundFaceNamed({ names: s.store, typed: "wren", slot: async () => index.length, make: async () => { index.length += 1; return "group-c"; }, ordinalOf: async () => 2 });
+  expect([...s.names].sort(([a], [b]) => a - b)).toEqual([[0, "heron"], [1, "moth"], [2, "wren"]]);
+  // A JOIN takes the next ordinal with no name of its own: the boot that lands it clears what no face took first.
+  const joined = shelf();
+  joined.names.set(0, "heron"); joined.names.set(1, "gecko");
+  await clearNamesNoFaceTook(joined.store, 1);
+  expect([...joined.names]).toEqual([[0, "heron"]]);
 });

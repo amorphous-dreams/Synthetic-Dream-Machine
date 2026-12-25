@@ -249,7 +249,7 @@ import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
 import { fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
-import { FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
+import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
 import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
@@ -1268,6 +1268,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE RECORD AT REST, read before the island resolves: a joined face's overlay names the island its landing seeded.
   const bootKeys = await readBootKeys(idbName);
   const foundingAsk = admit ? null : foundingAskOf(bootKeys.bootstrap, opts.foundFace);
+  // A JOIN TAKES THE NEXT ORDINAL ON THE FACE INDEX, and carries no pet name of its own: a name a founding left there before it
+  // died (`face-pet-name.ts`) clears first, so the joined face never reads as a face that never stood.
+  if (admit) await clearNamesNoFaceTook(await makeBrowserPersonaPetnameStore(idbName), (await readFaceIndexEntries(idbName)).length);
   const joinedOverlay = await joinedOverlayOfBoot(idbName, bootKeys.bootstrap, opts.face, admit !== undefined || foundingAsk !== null);
   let nexusPubkey: string;
   if (admit) {

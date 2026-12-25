@@ -35,6 +35,15 @@ export function petNameOrRefuse(typed: unknown, act: string): string {
 }
 
 /**
+ * Clear every name that rests at or past `from`, the ordinal the face index gives its next face. A founding that died after its
+ * name rested and before its face stood (a tab that closed) left such a name; no face ever took that ordinal, so the name
+ * speaks for nobody, and the next face to take it (a founding, or a join that carries no name) must never read as the dead one.
+ */
+export async function clearNamesNoFaceTook(names: OwnPersonaPetnameStore, from: number): Promise<void> {
+  for (const [ordinal] of await names.entries()) if (ordinal >= from) await names.clear(ordinal);
+}
+
+/**
  * Make a face that wears its name from its first moment. The name rests at `slot` (the ordinal the face index gives its next
  * face) before `make` runs; a name that does not rest makes nothing. A making that fails leaves the slot as it read before the act. A face that landed on another ordinal takes its name with it.
  */
@@ -51,6 +60,8 @@ export async function foundFaceNamed<T>(o: {
   const name = petNameOrRefuse(o.typed, o.act ?? "found a face");
   const slot = await o.slot();
   const before = await o.names.get(slot);
+  // A founding that died here earlier left its name at this slot or past it: none of those names a face that stood.
+  await clearNamesNoFaceTook(o.names, slot + 1);
   await renameOwnPersona(o.names, slot, name);
   let made: T;
   try { made = await o.make(); } catch (err) {
