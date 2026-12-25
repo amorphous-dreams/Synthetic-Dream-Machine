@@ -3309,12 +3309,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
         try {
           await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-            const wornStore = secretEvents(ctx, daemonAuth.personaGroupId!);
             const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
-            const before = await wornStore.weight();
             if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-            const after = owed.length > 0 ? await wornStore.weight() : before;
-            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive; the worn store rests ${before.records} record(s), ${before.bytes} bytes -> ${after.records} record(s), ${after.bytes} bytes`);
+            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
           })());
         } catch (error) {
           unheard.add(key);
