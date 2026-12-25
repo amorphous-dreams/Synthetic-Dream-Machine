@@ -28,6 +28,7 @@ import {
   corpusLarUri,
 } from "./lar-uris.js";
 import { assertStorableTitle } from "./title-law.js";
+import { floorBaseOf } from "./floor-overlay.js";
 import { OVERRIDE_BASE_META, isWorkingLayerBag, overrideBaseOf } from "./override-base.js";
 import { forkMarks } from "./canon-under-edit.js";
 import { buildEffectRecordTiddler, effectLedgerPrefix, effectRecordUri, isEffectRecordUri, isRetirementMarker, parseEffectRecord, refuseEffectLedgerWrite, RETIRED_EVENT_ID, storeIsRetired } from "./effect-record.js";
@@ -388,7 +389,7 @@ export class CompositeStore implements LarTiddlerStore {
       try { return reader.call(stores[i], title).record; } catch { return undefined; }
     };
     return puts.map((record) => {
-      if (record.meta?.deleted === true || overrideBaseOf(record) !== null) return record;
+      if (record.meta?.deleted === true || overrideBaseOf(record) !== null || floorBaseOf(record) !== undefined) return record;
       const title = record.tiddler.title;
       const held = read(at, title);
       if (held === undefined) return record;

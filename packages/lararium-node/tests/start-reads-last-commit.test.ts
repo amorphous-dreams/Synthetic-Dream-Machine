@@ -18,6 +18,7 @@ import { SyncedTree } from "../src/synced-tree.js";
 import { shoreFlush } from "../src/shore-verb.js";
 import { workspaceCommitSeam, runGit } from "../src/watch-core.js";
 import { codeDigest } from "../src/code-digest.js";
+import { canonDrawnOver, settledAt } from "../src/settled-mark.js";
 
 const BAG = "wikis/home";
 const page = (n: number): string => `lar:///ha.ka.ba/probe/page-${n}`;
@@ -237,4 +238,12 @@ describe("a start reads its folder's last closing commit", () => {
       return shipped(`../lararium-${pkg}/${exports[[".", ...sub].join("/")]!.import}`).href;
     })).not.toBeNull();
   });
+});
+
+test("a closing line names the canon its files lay over, and a house whose documents all stand anew still reads that name", async () => {
+  const { dir } = house(), canon = "c".repeat(64), mark = { root: dir, doc: "sha256:one", heads: ["ab".repeat(32)], render: "drawn-one-way" };
+  writeFileSync(join(dir, "page.tid"), "title: page\n\nwords");
+  await workspaceCommitSeam(dir, "lock", runGit, dir, [{ ...mark, bagId: BAG, canon }, { ...mark, bagId: `${BAG}-beside` }]);
+  expect([canonDrawnOver(dir, BAG), canonDrawnOver(dir, `${BAG}-beside`), canonDrawnOver(dir, "wikis/unheard")]).toEqual([canon, null, null]);
+  expect(settledAt(dir, { ...mark, bagId: BAG })).toMatchObject({ heads: mark.heads });
 });

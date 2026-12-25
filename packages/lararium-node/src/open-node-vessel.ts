@@ -397,7 +397,7 @@ import { islandAskRefusal, tapInboundDocs, ISOLATE_ENGINE } from "./engine-watch
 import { fallAwareProbeDoors, heldBackReason, heldInFlight, holdBackStorage, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "./routing-arg.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import type { SettledMark } from "./settled-mark.js";
+import { CANON_EDITS, canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import { faceCanonThroughState } from "./commands/kahua.js";
 import type { BackupDoor }                from "./face-bundle-cut.js";
@@ -5523,8 +5523,12 @@ async function prepareNodeBootOn(
       floorCollect = floorCollect.then(async () => {
         // EVERY HELD FLOOR RESTS IN GIT BEFORE THE COLLECT READS THE CACHE (held-git.ts): each accept's manifest, its local base and
         // the prior it keeps for a red revert, with their closures, under `refs/held/floor/<manifest>`. A miss names class and cid.
-        const floorsOf = (stateDoc: LarDoc | undefined): string[] => { const houseCid = house.cid(); return [...new Set([...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])])]; };
+        const floorsOf = (stateDoc: LarDoc | undefined): string[] => { const houseCid = house.cid(); return [...new Set([...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...drawnOver, ...(houseCid ? [houseCid] : [])])]; };
         const census = heldCensus(), holds = new Map<string, HoldReading>();
+        // THE CANON A FOLDER WAS DRAWN OVER STAYS while the folder's closing line names it: a house founded again reads the herm's edits
+        // back in against it. A floor no home holds whole keeps nothing here and never stalls the collect.
+        const drawnOver = wikiLeavesOf(larHouseRoot(), null).filter((l) => l.slug === HERM_WIKI_SLUG).flatMap((l) => canonDrawnOver(l.dir, CANON_EDITS) ?? [])
+          .filter((m) => { const short = holdNamed("floor", m, [m], heldHomes, undefined, census).missing.length; if (short > 0) console.warn(`[floor] the herm's folder lay over canon ${m.slice(0, 12)}…, whose ${short} member(s) rest in no home here`); return short === 0; });
         const hold = (m: string): void => { if (!holds.has(m)) holds.set(m, holdNamed("floor", m, [m], heldHomes, undefined, census)); };
         for (const m of floorsOf((await readDaemonDoc()).doc())) { hold(m); await new Promise<void>((next) => { setImmediate(next); }); }
         // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a

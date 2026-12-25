@@ -219,11 +219,11 @@ export { PoolTreeRefused, poolGit, POOL_PRE_COMMIT, poolPreCommit, IN_IMAGE_CLI,
   healPoolTrees, liftNestedTrees, commitRealmMove, retagRealmAuthor, type LiftedTree, type PoolInitResult, type PoolOwner, type PoolTreeEnsured } from "./pool-tree.js";
 // HEAD's words for a file with no synced base (face-pools A5): both gates read the pool's last sitting as the base a re-found cleared.
 export { checkoutTracking, type CarrierTracking, type UntrackedReading } from "./checkout-carriers.js";
-export { walledGit, poolPlaceOf, blobAt, poolHeads, facePoolHeads, basePoolText, POOL_BASE_DEPTH, type PoolPlace, type PoolHead, type BaseFromGit, type PoolBase } from "./pool-head.js";
+export { walledGit, poolPlaceOf, blobAt, poolHeads, ownerRootHeads, basePoolText, POOL_BASE_DEPTH, type PoolPlace, type PoolHead, type BaseFromGit, type PoolBase } from "./pool-head.js";
 // The disk→records gesture's pure machinery behind one submit port (tideline-surface #/seam point 1): the CLI fills it with the
 // verb socket, the vessel with its daemon island's INGEST, so the watch over the worn face's pool lands an edit by itself.
 export {
-  carriedBasesOf, skipLines, openSyncedTree, readCarrierText, listCarriers, listSourceFiles, fileToUriForSource, siteFaceFile, siteMirrorFile,
+  skipLines, openSyncedTree, readCarrierText, listCarriers, listSourceFiles, fileToUriForSource, siteFaceFile, siteMirrorFile,
   scanFiles, recordLandedCarriers, landBases, baseAsksOf, renameBaseAsksOf, basePathsNamed, treeBaseDoor, islandBaseDoor, BASE_PAGE, readCarrierAnswer, INGEST_PAGE, ingestVerdict, renamesOf, renamedSources, absentSources, NO_STANDING_ASKS,
   standsClean, standingAfterFault, standingAfterWave, settleIngest, candidatesOf, applyConfirmedRenames, deletionsOf, pairedDeletions,
   carrierCasFlagged, declaredType, inlineStage, ridesInline, ingestWaveArgs, ingestWaveVerb, islandIngestSubmit, poolIngestPorts, workspaceIngestPorts,

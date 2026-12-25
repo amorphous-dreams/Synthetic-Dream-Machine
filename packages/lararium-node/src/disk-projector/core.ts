@@ -70,6 +70,7 @@ export interface ProjectorCore {
   readonly syncedTree: SyncedTree;
   readonly baseFromGit: BaseFromGit | undefined;
   readonly renderDigest: LarDiskProjectorOptions["renderDigest"];
+  readonly canonFloor: LarDiskProjectorOptions["canonFloor"];
   /** The render digest this sitting started under: a close names its marks while it still reads. */
   drawnBy: string | null;
   readonly movedSince: LarDiskProjectorOptions["movedSince"];
