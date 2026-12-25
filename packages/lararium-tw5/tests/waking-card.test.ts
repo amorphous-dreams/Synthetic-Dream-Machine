@@ -175,7 +175,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const heading = /^!!\s*(.+)$/m.exec(slot)![1]!.trim();
     const line = slot.split("\n").map((l) => l.trim()).find((l) => l !== "" && !l.startsWith("!"))!;
     const oneLine = `${heading} · ${line}`;
-    const whole = ["''A write that can lose something'' waits for the operator's word", "''A down house reads as a fire''", "Claude, Codex, a forge sprite, a summoned body"];
+    const whole = ["''An act nobody can undo'' asks first", "''A dark house reads as a fire''", "whatever its model or harness"];
     const familiar = (rank: (typeof UNFOLD_RANKS)[number]): string =>
       e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { seat: "familiar" })!);
     const summoned = (rank: (typeof UNFOLD_RANKS)[number]): string =>

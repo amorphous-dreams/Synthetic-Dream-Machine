@@ -21,7 +21,7 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     expect(bare).toEqual(await wake(CARRIED_CANON.flatMap(houseCanon)));
     expect(bare.at(-1)).toContain("Read the tide marks.");
     // Every aperture, the narrowest too, hands a new mind the frame it works in.
-    for (const card of bare) { expect(card).toContain("You arrive welcome and trusted"); expect(card).toContain("a write that can lose a byte or a key waits for the operator's word"); }
+    for (const card of bare) { expect(card).toContain("You arrive welcome and trusted"); expect(card).toContain("You breathe in the wikis"); }
     expect(bare.at(-1), "the weave's own words").toContain("The intent drives, never a stream");
   });
 
