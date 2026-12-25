@@ -90,7 +90,7 @@ Testimony: the door checks; this slot grants nothing.
 
 !! draws ~ the weave, drawn
 
-```text/vnd.tiddlywiki template
+````text/vnd.tiddlywiki template
 \whitespace trim
 <$let said={{{ [<words>lares.breath.clear[]] }}} landed={{{ [<said>lares.breath.title<title>,[ah]] }}}>
 <$list filter="[<hear>match[home]] ~[<landed>is[tiddler]]" variable="stands">
@@ -103,7 +103,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let>
 </$list>
 </$let>
-```
+````
 
 <<~/ahu>>
 
@@ -132,6 +132,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;renqfd4BjaoyiKvjexsh5G48V7gzilOGG99qk6CIiO4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7Nq81A7H3aJNlzC0DE0dY9rJD5quEsJbohuXyDCf95I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

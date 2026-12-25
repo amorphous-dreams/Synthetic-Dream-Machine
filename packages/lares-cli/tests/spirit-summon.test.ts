@@ -214,9 +214,6 @@ const PET = "cold-reader";
 const OWN_SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
 const streamText = (bearing: string): string => String(fieldsOf(streamOf(bearing))?.["text"] ?? "");
-/** A stream's entries (`<stream>/ah/<h8>`, ah.lands.as-its-own-entry), each its fields, by title. */
-const entriesOf = (bearing: string): Array<Record<string, unknown>> =>
-  [...h.store.keys()].filter((t) => t.startsWith(`${streamOf(bearing)}/ah/`)).sort().map((t) => ({ title: t, ...(fieldsOf(t) ?? {}) }));
 /** The pet's own shrine standing whole, so a wake on its stream reads it live. */
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
 /** The stream a summons on this bearing lands, as its address crosses into the forge island (wake.burns.into-the-stream). */
