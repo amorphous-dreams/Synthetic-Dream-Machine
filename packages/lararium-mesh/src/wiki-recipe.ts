@@ -258,6 +258,14 @@ export interface WikiRecipe {
    */
   readonly floorPlugins?: readonly string[];
   readonly floorPluginsFault?: string;
+  /**
+   * The floor's optional plugins that serve THE PAGE ALONE, by plugin title: windows, graphs, a command palette. The recipe says
+   * so in this field of its own (`page-plugins`); nobody reads it off a plugin's name or a vessel's kind. No island engine of the
+   * wiki boots one: the resolver answers their CIDs apart, the island's manifest carries them beside the list it boots, and the
+   * island hands their bytes to a page that opens on it.
+   */
+  readonly pagePlugins?: readonly string[];
+  readonly pagePluginsFault?: string;
   readonly pluginOfferings?: readonly string[];
   /**
    * M2 — a `plugin-offerings` field this record cannot honestly parse (a bare number, an array
@@ -551,10 +559,16 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
   let floorPluginsFault: string | undefined;
   try { floorPlugins = parseFloorPlugins(rec.tiddler["floor-plugins"]); } catch (err) { floorPluginsFault = String(err); }
   if (rec.tiddler["floor-plugins"] === undefined) floorPlugins = [...unnamedFloorPlugins(slug)];
+  let pagePlugins: string[] = [];
+  let pagePluginsFault: string | undefined;
+  try { pagePlugins = parseFloorPlugins(rec.tiddler["page-plugins"]); } catch (err) { pagePluginsFault = String(err); }
+  if (rec.tiddler["page-plugins"] === undefined) pagePlugins = [...unnamedPagePlugins(slug)];
   return {
     wikiSlug: slug,
     ...(floorPlugins.length ? { floorPlugins } : {}),
     ...(floorPluginsFault ? { floorPluginsFault } : {}),
+    ...(pagePlugins.length ? { pagePlugins } : {}),
+    ...(pagePluginsFault ? { pagePluginsFault } : {}),
     ...(libraryBags.length > 0 ? { libraryBags } : {}),
     ...(pluginOfferings.length > 0 ? { pluginOfferings } : {}),
     ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
@@ -575,8 +589,8 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * "an absent offering never reads as an empty or successful recipe" extends here to the FIELD
  * itself — a malformed field must never read as an empty one either.
  */
-/** The shelf plugins the daemon wiki's glass affordances stand on (windows, graph, relink, command palette), by plugin title. */
-export const DAEMON_FLOOR_PLUGINS: readonly string[] = [
+/** The shelf plugins the daemon wiki's page affordances stand on (windows, graph, relink, command palette), by plugin title. */
+export const DAEMON_PAGE_PLUGINS: readonly string[] = [
   "$:/plugins/flibbles/graph",
   "$:/plugins/flibbles/relink",
   "$:/plugins/flibbles/vis-network",
@@ -585,9 +599,11 @@ export const DAEMON_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/souk21/commandpalette",
 ];
 
-/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, the daemon wiki its shelf six, every other wiki none. */
-export const unnamedFloorPlugins = (slug: string): readonly string[] =>
-  slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : slug === DAEMON_WIKI_SLUG ? DAEMON_FLOOR_PLUGINS : [];
+/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, every other wiki none. */
+export const unnamedFloorPlugins = (slug: string): readonly string[] => slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : [];
+
+/** The page plugins a wiki takes where no record names any: the daemon wiki its shelf six, every other wiki none. */
+export const unnamedPagePlugins = (slug: string): readonly string[] => slug === DAEMON_WIKI_SLUG ? DAEMON_PAGE_PLUGINS : [];
 
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);
@@ -629,6 +645,7 @@ export function recipeRecordFields(
     "bag-stack": stack.join(" "),
     "writable-bag": wikiSlotUri(r.wikiSlug, "working"),
     ...(r.floorPlugins?.length ? { "floor-plugins": r.floorPlugins.map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ") } : {}),
+    ...(r.pagePlugins?.length ? { "page-plugins": r.pagePlugins.map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ") } : {}),
     ...(r.pluginOfferings?.length ? { "plugin-offerings": r.pluginOfferings.join(" ") } : {}),
   };
 }
