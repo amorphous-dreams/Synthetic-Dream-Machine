@@ -1881,6 +1881,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registerCanonOfferVerbs(registry, {
           composite: ctx.composite, reach, tw5,
           ...(kahuReach ? { kahuReach } : {}),
+          ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
           nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
           board: async (nexus) => {
             const handle = await materializeSharedLarDoc(ctx.repo, canonOfferDocUrl(nexus), "board:canon-offer");
