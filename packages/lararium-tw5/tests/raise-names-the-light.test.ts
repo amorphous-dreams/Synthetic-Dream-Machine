@@ -70,7 +70,7 @@ describe.skipIf(wikiSkip)(`RED the card renders the owed light at every band, fo
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI), { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" }] });
-  }, 60_000);
+  });
   const render = (rank: (typeof UNFOLD_RANKS)[number], light: string | null, seat: "arm" | "familiar" = "arm"): string =>
     e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { light, seat })!);
 

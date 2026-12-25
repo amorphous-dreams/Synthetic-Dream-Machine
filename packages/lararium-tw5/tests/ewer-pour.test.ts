@@ -28,7 +28,7 @@ beforeAll(() => {
   const at = tid.indexOf("\n\n");
   const fields = Object.fromEntries(tid.slice(0, at).split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1).trim()]));
   tw.wiki.addTiddler({ ...fields, text: tid.slice(at + 2) });
-}, 60_000);
+});
 
 const add = (fields: Record<string, string>) => tw.wiki.addTiddler(fields);
 const msg = (n: string, text: string, more: Record<string, string> = {}) => add({ title: `${SHRINE}/msg/hear/${n}`, text, "msg-to": SHRINE, "msg-from": AHI, ...more });

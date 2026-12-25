@@ -80,5 +80,5 @@ describe.skipIf(!forkPresent)("a stock server with the plugin evaluates every mo
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 });

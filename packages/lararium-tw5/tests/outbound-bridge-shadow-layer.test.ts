@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`the bridge and the shadow layer${skipNote}`, () => {
     await boundary.settle();
     expect(r.calls.slice(mark).filter((c) => c.puts.includes(surface) || c.deletes.includes(surface)), "a re-laid shadow reached a store").toEqual([]);
     await r.stop();
-  }, 120_000);
+  });
 
   test("a hand's delete of an override retracts it plainly (the engine shadow sits in no layer, so no kāpae), never saving the shadow's content", async () => {
     const boundary = new ManualBoundary();
@@ -51,5 +51,5 @@ describe.skipIf(wikiSkip)(`the bridge and the shadow layer${skipNote}`, () => {
     expect(issued.filter((c) => c.deletes.includes(surface)), "no tombstone rises over nothing a layer holds").toEqual([]);
     expect(storeAbsent(r, workingBag, surface)).toBe(true);
     await r.stop();
-  }, 120_000);
+  });
 });

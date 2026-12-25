@@ -26,5 +26,5 @@ describe.skipIf(genesisSkip)(`browser VM module global detection${genesisNote}`,
     tw.utils.evalSandboxed(code, { exports: {} }, "global-probe.js");
     const warnings = log.mock.calls.filter((args) => String(args[0]).includes("Global assignment detected"));
     expect(warnings.map((args) => args[1])).toEqual(expected.length ? [expected] : []);
-  }, 120_000);
+  });
 });

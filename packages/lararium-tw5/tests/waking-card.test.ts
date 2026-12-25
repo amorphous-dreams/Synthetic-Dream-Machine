@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       { title: "lar:///ha.ka.ba/shrine/spirit/other-circle/msg/om/hi", text: "" },
       { title: "lar:///ha.ka.ba/shrine/spirit/quiet-circle", text: "! no stream breathes here" },
     ] });
-  }, 60_000);
+  });
   const render = (aperture: Parameters<typeof wakingCardCall>[1]): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
 
   test("CONTROL — the canon template stands in the wiki under its own title, its procedures in its text", () => {

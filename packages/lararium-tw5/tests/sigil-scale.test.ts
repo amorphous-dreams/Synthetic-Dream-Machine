@@ -23,7 +23,7 @@ const CALL = "<<~ scale name=`organ` ranks=`mempalace ~ FIRST — the worldline-
 
 describe.skipIf(wikiSkip)(`scale — a registered sigil${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
   /** Did the DEFINITION run, or did the sigil echo itself? The gradient makes "not empty" useless. */
   const rendered = (src: string) => { const h = r(src); return h !== "" && !h.includes("&lt;&lt;~") && !h.includes("<<~"); };

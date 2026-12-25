@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`the waking card carries the intent and the aspect${sk
       { title: `${SHRINE}#/intent`, text: `\n! ${HEADING}\n\nThe grounds to read first.` },
       { title: STREAM, breath: "om", text: `${ASPECT}\nlanded the first act` },
     ] });
-  }, 60_000);
+  });
   const render = (pet: string, aperture: (typeof UNFOLD_RANKS)[number], read?: WakingRead): string =>
     e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(pet, aperture, null, read)!);
   const ARM: WakingRead = { stream: { at: STREAM, words: `${ASPECT}\nlanded the first act` } };

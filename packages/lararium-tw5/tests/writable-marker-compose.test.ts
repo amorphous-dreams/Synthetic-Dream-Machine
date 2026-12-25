@@ -88,7 +88,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     expect(store.puts.some((p) => p.title === "probe/after-writable" && p.bag === SLOTS.working), "the dependent's write reached the working bag").toBe(true);
     expect(warns.filter((w) => w.includes("probe/after-writable")), "nothing warned of the dependent's write").toEqual([]);
     expect(engine.wiki.getTiddler("$:/temp/lares/writable")).toBeDefined();
-  }, 120_000);
+  });
 
   test("a fault after residency detaches before a dependent writes", async () => {
     const store = new RecordingStore();
@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     await new Promise((r) => setTimeout(r, 30));
     expect(engine.wiki.getTiddler("$:/temp/lares/writable")?.fields.text).toBe("fault");
     expect(store.puts.some((p) => p.title === "probe/fault-dependent"), "faulted backing must not persist the dependent").toBe(false);
-  }, 120_000);
+  });
 
   test("T6: a call before the marker leaves the door and shore unchanged", async () => {
     const store = new RecordingStore();
@@ -132,7 +132,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     expect(earlyUnchanged).toBe(true);
     expect(calls).toBe(1);
     expect(adaptor.value, "the one stand stood the shore").toBeDefined();
-  }, 120_000);
+  });
 
   test("CONTROL: a module with no `after` writes before the shore stands: its title stands synced at the shore's start, so it stays in the engine, unsaved, and nothing warns (native TW5 reads boot state as synced)", async () => {
     const warns: string[] = [];
@@ -152,7 +152,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     expect(store.puts.some((p) => p.title === "probe/early"), "a boot write never saves").toBe(false);
     expect(adaptor.value!.holdsHand("probe/early"), "and holds no hand").toBe(false);
     expect(warns.filter((w) => w.includes("probe/early")), "nothing warns of it").toEqual([]);
-  }, 120_000);
+  });
 
   test("T6: a module that calls the stand itself changes nothing (the door is gone once the marker takes it)", async () => {
     const store = new RecordingStore();
@@ -164,5 +164,5 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     });
     expect(calls).toBe(1);
     expect(Object.keys(engine.$tw as object)).not.toContain("larariumWritableStand");
-  }, 120_000);
+  });
 });

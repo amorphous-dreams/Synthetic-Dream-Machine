@@ -60,5 +60,5 @@ describe.skipIf(wikiSkip)(`a detached render id${skipNote}`, () => {
     expect(s.wiki.getTiddler(CLICKED)?.fields["text"], "the detached button ran no handler").toBe("untouched");
     expect(s.wiki.getTiddler(CLICKED)?.fields["typed"], "the detached input wrote nothing").toBeUndefined();
     expect(s.results.slice(-2).map((r) => r.status), "both stale answers crossed ctx.post").toEqual(["stale-target", "stale-target"]);
-  }, 120_000);
+  });
 });

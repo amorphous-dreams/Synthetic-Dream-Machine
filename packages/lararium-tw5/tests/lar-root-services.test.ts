@@ -72,7 +72,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     const [ask] = asks(s);
     expect(ask).toMatchObject({ type: LAR_SERVICE, wikiUri: s.ctx.wikiUri, kind: "clipboard", args: { text: "copy me" }, userActivation: true });
     expect(ask!.requestId).toMatch(/\S/);
-  }, 120_000);
+  });
 
   test("RED: print outside the default manifest refuses at once — page-action-unavailable on the act, the alert raised, no ask — CONTROL: download and clipboard, inside it, ask", async () => {
     s = await mountSurface(BUTTONS, WORLD);
@@ -84,7 +84,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(click(s, "dl")).toMatchObject({ status: "applied" });
     expect(asks(s).map((a) => a.kind)).toEqual(["download"]);
     expect(asks(s)[0]!.args).toMatchObject({ filename: T("text"), text: "copy me", type: "text/plain" });
-  }, 120_000);
+  });
 
   test("RED: the manifest the surface opened with gates the doors — CONTROL: a manifest naming print, fullscreen, open-surface and open-external asks each, and one lacking clipboard refuses it", async () => {
     s = await mountSurface(BUTTONS, WORLD);
@@ -99,7 +99,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(click(s, "copy")).toMatchObject({ status: "refused", reason: "page-action-unavailable" });
     await s.flush();
     expect(alert(s, "clipboard")).toBeDefined();
-  }, 120_000);
+  });
 
   test("RED: service-result ok correlates by requestId and paints the clipboard's success notification — CONTROL: a refusal raises the kind's alert, an unknown id refuses unknown-request", async () => {
     s = await mountSurface(BUTTONS, WORLD);
@@ -117,7 +117,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(alert(s, "clipboard")).toMatchObject({ tags: ["$:/tags/Alert"] });
     expect(htmlOf(s.last())).toContain("Failed to copy to clipboard!");
     expect(answer(s, "lar:service:never-minted", "ok")).toMatchObject({ status: "refused", reason: "unknown-request" });
-  }, 120_000);
+  });
 
   test("notification persists until dismissed or superseded", async () => {
     s = await mountSurface([
@@ -134,7 +134,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(click(s, "lar-notify-dismiss")).toMatchObject({ status: "applied" });
     await s.flush();
     expect(htmlOf(s.last())).not.toContain("Second notice");
-  }, 120_000);
+  });
 
   test("RED: tm-http-request refuses by name under the Web3-only law — the alert names it, no ask crosses — CONTROL: the alert stands only after the click", async () => {
     s = await mountSurface(BUTTONS, WORLD);
@@ -145,7 +145,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(String(alert(s, "http-request")!["text"])).toMatch(/tm-http-request/);
     expect(asks(s)).toEqual([]);
     expect(s.others, "nothing but frames and answers crossed").toEqual([]);
-  }, 120_000);
+  });
 
   test("RED: rename, relink and home run as wiki logic on the island — CONTROL: the untouched tiddler stands", async () => {
     s = await mountSurface([
@@ -161,7 +161,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(s.wiki.getTiddler(T("tagged"))?.fields["tags"]).toEqual([T("d")]);
     expect(s.wiki.getTiddler("$:/StoryList")?.fields["list"]).toEqual([T("keep")]);
     expect(s.wiki.getTiddler(T("keep"))?.fields["text"]).toBe("K");
-  }, 120_000);
+  });
 
   test("RED: tm-modal and tm-show-switcher paint an aria-modal dialog in the frame's root layer; its close button closes it — CONTROL: the frame carries no modal before", async () => {
     s = await mountSurface(send("modal", "tm-modal", { $param: T("dialog"), who: "Ana" }),
@@ -176,7 +176,7 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(click(s, "lar-modal-close")).toMatchObject({ status: "applied" });
     await s.flush();
     expect(htmlOf(s.last())).not.toContain('aria-modal="true"');
-  }, 120_000);
+  });
 
   test("RED: tm-scroll and tm-focus-selector ride as hints the frame carries, each under a rising hint number — CONTROL: no hint before the act", async () => {
     s = await mountSurface([
@@ -196,5 +196,5 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(html).toMatch(/data-lar-focus="\.field"/);
     const hints = [...html.matchAll(/data-lar-hint="(\d+)"/g)].map((m) => Number(m[1]));
     expect(new Set(hints).size, "each hint carries its own number").toBe(hints.length);
-  }, 120_000);
+  });
 });

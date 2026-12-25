@@ -31,7 +31,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, blocks sink${skipNote}`, () => {
         "11": [],
       };
       expect(run.refusals).toEqual(named[number]);
-    }, 120_000);
+    });
   }
   test("CONTROL 02: a false button write reads red while the lawful write passes", async () => {
     const script = byNumber("02");
@@ -42,7 +42,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, blocks sink${skipNote}`, () => {
     vi.useRealTimers();
     const falseWrite = await runBlocksGolden(mutate(script, at, { writes: [{ title: "lar:///t/button/target", text: "normal" }] }), hooks());
     expect(falseWrite.failures.join("\n")).toMatch(/holds text="ctrl", expected "normal"/);
-  }, 120_000);
+  });
   test("CONTROL 01: a false story write reads red while ordinary navigation passes", async () => {
     const script = byNumber("01");
     expect((await runBlocksGolden(script, hooks())).failures).toEqual([]);
@@ -50,7 +50,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, blocks sink${skipNote}`, () => {
     const altered = mutate(script, 3, { writes: [{ title: "$:/StoryList", list: ["lar:///t/link/alpha"] }] });
     const falseStory = await runBlocksGolden(altered, hooks());
     expect(falseStory.failures.join("\n")).toMatch(/\$:\/StoryList holds list=/);
-  }, 120_000);
+  });
   test("CONTROL 06: a false select field reads red while the chosen option passes", async () => {
     const script = byNumber("06");
     expect((await runBlocksGolden(script, hooks())).failures).toEqual([]);
@@ -58,14 +58,14 @@ describe.skipIf(wikiSkip)(`interaction goldens, blocks sink${skipNote}`, () => {
     const altered = mutate(script, 12, { writes: [{ title: "lar:///t/toggle/rec", size: "s" }] });
     const falseSelect = await runBlocksGolden(altered, hooks());
     expect(falseSelect.failures.join("\n")).toMatch(/holds size="l", expected "s"/);
-  }, 120_000);
+  });
   test("CONTROL 11: a false delete reads red while the lawful confirm passes", async () => {
     const script = byNumber("11");
     expect((await runBlocksGolden(script, hooks())).failures).toEqual([]);
     vi.useRealTimers();
     const falseDelete = await runBlocksGolden(mutate(script, script.steps.length - 1, { writes: [{ title: "lar:///t/confirm/x", tombstone: true }] }), hooks());
     expect(falseDelete.failures.join("\n")).toMatch(/lar:\/\/\/t\/confirm\/x still stands/);
-  }, 120_000);
+  });
   test("CONTROL: an unknown affordance fails closed while the named button resolves", async () => {
     const script = byNumber("02");
     const lawful = await runBlocksGolden(script, hooks());
@@ -75,5 +75,5 @@ describe.skipIf(wikiSkip)(`interaction goldens, blocks sink${skipNote}`, () => {
     const unknown = await runBlocksGolden(altered, hooks());
     expect(unknown.failures.join("\n")).toMatch(/unknown affordance button.absent/);
     expect(unknown.refusals).toContainEqual({ step: 2, refused: "unknown-affordance" });
-  }, 120_000);
+  });
 });

@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`a click racing a repaint${skipNote}`, () => {
     await s.flush();
     expect(hit(s)).toBe("hit");
     expect(s.results.filter((r) => r.eventId === ev.eventId)).toHaveLength(1);
-  }, 120_000);
+  });
 
   test("RED: a click racing a repaint lands on the re-resolved target while the id still names the same tiddler", async () => {
     s = await mount();
@@ -58,7 +58,7 @@ describe.skipIf(wikiSkip)(`a click racing a repaint${skipNote}`, () => {
     expect(dispatchLarControlEvent(ev)).toMatchObject({ eventId: ev.eventId, status: "applied" });
     await s.flush();
     expect(hit(s), "the re-resolved button ran its handler once").toBe("hit");
-  }, 120_000);
+  });
 
   test("RED: a click whose id names another tiddler after the repaint lands nothing and answers the refusal", async () => {
     s = await mount();
@@ -69,5 +69,5 @@ describe.skipIf(wikiSkip)(`a click racing a repaint${skipNote}`, () => {
     expect(dispatchLarControlEvent(ev)).toMatchObject({ eventId: ev.eventId, status: "stale-target" });
     await s.flush();
     expect(hit(s), "the other tiddler's button ran nothing").toBeUndefined();
-  }, 120_000);
+  });
 });

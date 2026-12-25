@@ -33,7 +33,7 @@ const RE_ENTRANT = [
 
 describe.skipIf(wikiSkip)(`the dispatcher's floor${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("CONTROL — the harness stands", () => {
     expect(renderWikitext(e, "plain prose")).toContain("plain prose");

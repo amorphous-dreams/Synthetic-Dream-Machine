@@ -50,7 +50,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     expect(field(s, "done"), "TW5's handler read the person's state off its node").toBe("yes");
     expect(tagOf(s, "cb")).toMatch(/\bchecked="checked"/);
     expect(s.last().sensedRevision, "the act's revision rides into the next frame").toEqual({ cb: 3 });
-  }, 120_000);
+  });
 
   test("CONTROL: a toggle act carrying `checked: false` on an unchecked box writes nothing and paints no `checked`", async () => {
     s = await mountSurface(CHECKBOX, [{ title: REC, text: "", done: "no" }]);
@@ -58,7 +58,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(field(s, "done")).toBe("no");
     expect(tagOf(s, "cb")).not.toMatch(/\bchecked=/);
-  }, 120_000);
+  });
 
   test("unchecking a box TW5 first painted checked paints the absence: the property outranks the first render's attribute", async () => {
     s = await mountSurface(CHECKBOX, [{ title: REC, text: "", done: "yes" }]);
@@ -67,7 +67,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(field(s, "done")).toBe("no");
     expect(tagOf(s, "cb")).not.toMatch(/\bchecked=/);
-  }, 120_000);
+  });
 
   test("a radio act lands `checked`, TW5's radio writes its value, and the frame paints it checked", async () => {
     s = await mountSurface(RADIO, [{ title: REC, text: "", colour: "red" }]);
@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(field(s, "colour")).toBe("blue");
     expect(tagOf(s, "rd")).toMatch(/\bchecked="checked"/);
-  }, 120_000);
+  });
 
   test("a choice lands the whole key set before TW5's multiple select gathers it; each option paints its own `selected`", async () => {
     s = await mountSurface(MULTI, [{ title: REC, text: "", tags: [] }]);
@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(field(s, "tags")).toEqual([]);
     expect(optionOf(s, "multi", "b")).not.toMatch(/\bselected=/);
-  }, 120_000);
+  });
 
   test("a single select's value paints as the `selected` of the one option it names, and a peer's write moves it", async () => {
     s = await mountSurface(SINGLE, [{ title: REC, text: "", size: "m" }]);
@@ -100,7 +100,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(optionOf(s, "sel", "s")).toMatch(/\bselected="selected"/);
     expect(optionOf(s, "sel", "m")).not.toMatch(/\bselected=/);
-  }, 120_000);
+  });
 
   test("an indeterminate checkbox paints `data-lar-indeterminate`; CONTROL: a determinate one paints none", async () => {
     const tri = `<$checkbox data-control-id="tri" tiddler="${REC}" field="done" checked="yes" unchecked="no" indeterminate="yes"/>`;
@@ -110,7 +110,7 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     await s.flush();
     expect(field(s, "done")).toBe("yes");
     expect(tagOf(s, "tri")).not.toMatch(/\bdata-lar-indeterminate=/);
-  }, 120_000);
+  });
 
   test("a toggle with no `checked`, or an act of the wrong family, refuses by name and runs nothing", async () => {
     s = await mountSurface(CHECKBOX + SINGLE, [{ title: REC, text: "", done: "no", size: "m" }]);
@@ -124,5 +124,5 @@ describe.skipIf(wikiSkip)(`the projected toggle family${skipNote}`, () => {
     expect(act(s, "sel", { action: "lar:choice", wholeValue: ["s"] })).toMatchObject({ status: "applied" });
     await s.flush();
     expect(field(s, "size")).toBe("s");
-  }, 120_000);
+  });
 });

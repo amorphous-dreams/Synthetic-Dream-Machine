@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
       expect(results.find((r) => r.eventId === "race-known")).toMatchObject({ status: "applied" });
       expect((engine.$tw as unknown as { wiki: { getTiddlerText(t: string): string | undefined } }).wiki.getTiddlerText("$:/state/race")).toBe("yes");
     } finally { stop(); engine.dispose(); }
-  }, 120_000);
+  });
 
   test("NO CAMERA: an act on an island whose camera stands no longer answers stale-target through the island's door; CONTROL: a mounted camera answers through its own post", async () => {
     const engine = await bootTestWiki({ tiddlers: [] });
@@ -99,5 +99,5 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
         status: "stale-target", cameraId: mounted.cameraId, mountEpoch: mounted.mountEpoch, renderId: "no-camera-rid" });
       warn.mockRestore();
     } finally { engine.dispose(); }
-  }, 120_000);
+  });
 });

@@ -132,7 +132,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
       .toEqual([`${LARES_VERB_ARG_PREFIX}clears`, `${LARES_VERB_ARG_PREFIX}confirmed`]);
     expect(JSON.stringify(verb)).not.toMatch(/passphrase|route|credential/i);
     await r.stop();
-  }, 120_000);
+  });
 
   test("weld: the engine carries the question door, and the plugin's ignored-fields list names every envelope field", async () => {
     const r = await shoreRig();
@@ -144,7 +144,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     // CONTROL: a name the engine never carried reads absent.
     expect(($tw.utils as Record<string, unknown>)["confirmThroughAWindow"]).toBeUndefined();
     await r.stop();
-  }, 120_000);
+  });
 
   test("Delete parks a question that never reaches a store, then applies on yes; an empty tiddler deletes at once", async () => {
     const boundary = new ManualBoundary();
@@ -188,7 +188,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await boundary.settle();
     expect(r.calls.slice(markTemp).some((c) => c.bag === tempBag && c.puts.includes("$:/temp/lararium-test/ordinary"))).toBe(true);
     await r.stop();
-  }, 120_000);
+  });
 
   test("Discard of a typed draft parks, survives the draft's own landing, and applies; decline leaves every tiddler as it stood", async () => {
     const boundary = new ManualBoundary();
@@ -240,7 +240,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await boundary.settle();
     expect(storeDeleted(r, draftBag, d)).toBe(true);
     await r.stop();
-  }, 120_000);
+  });
 
   test("A draft edit arriving while a save receipt is pending is neither lost nor wrongly confirmed", async () => {
     const boundary = new ManualBoundary();
@@ -307,7 +307,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(storeDeleted(r, draftBag, d)).toBe(true);
     expect(storeText(r, workingBag, z)).toBe("first save value");
     await r.stop();
-  }, 120_000);
+  });
 
   test("a rename onto a standing title whose content changed underneath refuses on the alert rail and writes nothing", async () => {
     const boundary = new ManualBoundary();
@@ -352,7 +352,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await afterDispatch();
     await boundary.settle();
     await r.stop();
-  }, 120_000);
+  });
 
   test("a newer question withdraws the older, and an answer to the older reads withdrawn", async () => {
     const r = await shoreRig();
@@ -384,7 +384,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(a)).toBeDefined();
     await turns(24);
     await r.stop();
-  }, 120_000);
+  });
 
   test("an action before `$action-confirm` runs once across ask and yes; `$prompt=no` asks nothing", async () => {
     const r = await shoreRig();
@@ -411,7 +411,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(out)?.fields["text"]).toBe("unasked");
     await turns(24);
     await r.stop();
-  }, 120_000);
+  });
 });
 
 const ROOT = "$:/temp/lararium/confirm-road-root";
@@ -484,5 +484,5 @@ describe.skipIf(wikiSkip)(`the confirm road through a projected frame${skipNote}
     expect(html()).not.toContain('aria-modal="true"');
     expect(wiki.getTiddler(SUBJECT), "yes deleted").toBeUndefined();
     expect(html()).not.toContain("inert");
-  }, 120_000);
+  });
 });

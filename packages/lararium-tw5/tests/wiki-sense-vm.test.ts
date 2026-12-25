@@ -66,7 +66,7 @@ describe.skipIf(coreBlobSkip)(
     const coreBlob = vendoredCore();
     await engine.boot(coreBlob, houseSkins());
     for (const s of GLUE_SEEDS) engine.setTiddler({ title: s.title, text: s.text });
-  }, 60_000);
+  });
 
   test("the indexer enumerates — wiki.getIndexer reaches WikiSenseIndexer (never the module-gate trap)", () => {
     const indexer = engine.wiki.getIndexer("WikiSenseIndexer");
@@ -97,7 +97,7 @@ describe.skipIf(coreBlobSkip)(
     expect(new Set(merged).size).toBe(merged.length);
     // an unknown verb fails LOUD, never silent-empty.
     expect(wiki.filterTiddlers("[wikisense:nonsense[x]]")[0]).toMatch(/unknown verb/);
-  }, 30_000);
+  });
 
   test("the indexer follows a live addTiddler — the update() pulse invalidates, the next lookup sees it", () => {
     const wiki = engine.wiki;
@@ -118,7 +118,7 @@ describe.skipIf(coreBlobSkip)(
     // the whole universe folds ordinary + shadow/plugin-bundled + $:/ system tiddlers (operator law).
     expect(whole.corpusSize).toBeGreaterThan(1000);
     expect(whole.corpusSize).toBeGreaterThan(ordinary.corpusSize);
-  }, 30_000);
+  });
 
   test("THE CROSS-BEAT AGREEMENT — the same corpus through the wiki face and the composite face", async () => {
     const wiki = engine.wiki;
@@ -149,5 +149,5 @@ describe.skipIf(coreBlobSkip)(
     } finally {
       wiki.deleteTiddler(ORNATE_NOVEL.title);
     }
-  }, 30_000);
+  });
 });

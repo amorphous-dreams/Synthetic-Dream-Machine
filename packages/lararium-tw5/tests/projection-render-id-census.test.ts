@@ -45,5 +45,5 @@ describe.skipIf(wikiSkip)(`the render-id census after a hundred edits${skipNote}
     expect(renderIdCensus().nodes).toBeGreaterThan(after.nodes);
     await s.flush();
     expect(renderIdCensus().nodes - before.nodes).toBeLessThanOrEqual(liveIdsOf(htmlOf(s.last())) + ROOTS);
-  }, 120_000);
+  });
 });

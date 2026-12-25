@@ -67,7 +67,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — a live wiki change reaches the ad
     adaptor.start();
     bridgeWikiToAdaptor(engine, adaptor);
     await adaptor.armSeedCheckpoint();
-  }, 120_000);
+  });
 
   afterEach(() => { store.puts.length = 0; store.tombstones.length = 0; });
 

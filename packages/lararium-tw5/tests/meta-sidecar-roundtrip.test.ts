@@ -35,7 +35,7 @@ describe.skipIf(wikiSkip)(
 
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: [{ ...SEEDED }] });
-  }, 60_000);
+  });
 
   test("parseFields + deserialize recover the fields the sidecar carried", () => {
     const file = exportCarrierFile(engine, URI);

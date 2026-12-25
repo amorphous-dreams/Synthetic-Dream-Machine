@@ -9,7 +9,7 @@ const ITERATORS = ["each", "eachShadow", "eachTiddlerPlusShadows", "eachShadowPl
 
 describe.skipIf(wikiSkip)(`the title index${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki({}); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki({}); });
 
   /** What the core's walk answers, against what the index does, for each source a filter may open on. */
   const agree = (prefix: string): void => {

@@ -97,7 +97,7 @@ describe.skipIf(wikiSkip)(`tw5-file-info parity — the port sites what the fork
     engine = await bootTestWiki({ tiddlers: VECTORS });
     $tw = engine.$tw as unknown as TW5Instance;
     fork = loadForkFilesystem($tw as unknown as { utils: object });
-  }, 120_000);
+  });
 
   for (const pathFilters of PATH_CASCADES) {
     for (const extFilters of EXT_CASCADES) {

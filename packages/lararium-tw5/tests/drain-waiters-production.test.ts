@@ -41,5 +41,5 @@ describe("drain waiters on the save path", () => {
     await boundary.settle();
     await Promise.all(saves);
     await r.stop();
-  }, 120_000);
+  });
 });

@@ -44,7 +44,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
       .toThrow(/lar:\/\/\/ha\.ka\.ba\/wikis\/herm\/working.*lares wear/);
     expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-bag", ""), "the working pointer stays empty").toBe("");
     expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "withheld" });
-  }, 120_000);
+  });
 
   test("a herm holding a working layer routes its gauge there, and a plain title beside it, as any wiki does", async () => {
     const working = wikiSlotUri("herm", "working");
@@ -56,7 +56,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     const wiki = tw5.$tw.wiki as never as CascadeWiki;
     expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "slot", uri: working });
     expect(routeBag(wiki, ORDINARY), "every face shares the herm: a plain save rests in its working layer").toMatchObject({ kind: "slot", uri: working });
-  }, 120_000);
+  });
 
   test("a face's own wiki (the daemon's) holds no herm layer even where it writes a working layer: the herm's records never land there by fallback", () => {
     const working = wikiSlotUri("daemon", "working");

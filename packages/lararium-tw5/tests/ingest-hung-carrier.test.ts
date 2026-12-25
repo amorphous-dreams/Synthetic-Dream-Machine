@@ -142,7 +142,7 @@ test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", asyn
   const hashes = JSON.parse(String((await store.get("$:/config/OriginalTiddlerHashes"))!.tiddler["text"])) as Record<string, string>;
   expect(Object.keys(paths).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
   expect(Object.keys(hashes).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
-}, 60_000);
+});
 
 /**
  * A FLOOR READ THAT HANGS UNDER ONE CARRIER, at each native grain: the lane reads the floor beneath every title the carrier's parse
@@ -191,11 +191,11 @@ test.skipIf(wikiSkip)("another carrier in the same wave lands while a pack membe
   expect((wave["carriers"] as Array<Record<string, unknown>>)[1]).toMatchObject({ uri: FREE, decision: "ingest" });
   expect((await store.get(`${PACK}-one`))?.tiddler["text"]).toBe("one");
   expect((await store.get(`${PACK}-two`))?.tiddler["text"]).toBe("two");
-}, 60_000);
+});
 
 test.skipIf(wikiSkip)("another carrier in the same wave lands while a single native carrier's floor read waits", async () => {
   const NATIVE = "lar:///t.native/hung";
   const { wave, store } = await hungFloorWave(NATIVE, { uri: NATIVE, text: "plain words\n", ext: ".txt" });
   expect(wave["carriers"]).toMatchObject([{ uri: NATIVE, decision: "ingest" }, { uri: FREE, decision: "ingest" }]);
   expect((await store.get(NATIVE))?.tiddler["text"]).toBe("plain words\n");
-}, 60_000);
+});

@@ -37,5 +37,5 @@ describe.skipIf(wikiSkip)(`the camera answer ring${skipNote}`, () => {
     expect(dispatchLarControlEvent(firstEvent)).toMatchObject({ eventId: firstEvent.eventId, status: "stale-target" });
     await surface.flush();
     expect(surface.wiki.getTiddler(title)?.fields["text"]).toBe("2");
-  }, 120_000);
+  });
 });
