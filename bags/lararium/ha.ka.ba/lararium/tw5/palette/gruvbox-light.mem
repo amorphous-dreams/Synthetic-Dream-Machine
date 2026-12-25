@@ -71,6 +71,9 @@ sidebar-controls-foreground-hover: #3c3836
 sidebar-foreground: #3c3836
 sidebar-muted-foreground: #928374
 sidebar-muted-foreground-hover: #7c6f64
+table-border: #d5c4a1
+table-footer-background: #d5c4a1
+table-header-background: #ebdbb2
 tab-background: #f2e5bc
 tab-background-selected: #fbf1c7
 tab-border: #d5c4a1
@@ -112,6 +115,6 @@ wikilist-toolbar-foreground: #3c3836
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QFXSA52HATYEGTu1yhUWmxoyLQXDKdLiafxRxJN7xCs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EMhVlNz9pNmhZdaBGCxLUoYXfdF7nJ90Axp8a2BmaA4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
