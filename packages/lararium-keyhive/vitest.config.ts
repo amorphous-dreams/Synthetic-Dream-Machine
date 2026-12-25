@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import path from "path";
 import { readFileSync } from "fs";
 
@@ -10,6 +11,7 @@ const meshReseated = Object.entries(meshExports).flatMap(([key, target]) => {
 });
 
 export default defineConfig({
+  plugins: [stillRunning()],
   resolve: {
     alias: [
       // Every mesh subpath reads SOURCE, as the bare barrel does (the sibling lanes hold the same rule): a subpath that
@@ -35,9 +37,5 @@ export default defineConfig({
     isolate: true,
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    // The ceremonies drive real Keyhive wasm — first construction pays a load cost the default misreads
-    // as a hang. The probes have always run at this speed; the lane simply has to allow for it.
-    testTimeout: 60_000,
-    hookTimeout: 60_000,
   },
 });

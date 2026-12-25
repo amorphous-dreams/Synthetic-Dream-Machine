@@ -12,7 +12,7 @@
  *
  * Synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-cut
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,8 +22,6 @@ import { type SlotSpec } from "@lararium/mesh/keyslot-door";
 import type { CustodyFrame } from "../src/custody-door.js";
 import { SEALED_BYTES_LINE, backupLines, cutBundleToFile } from "../src/vault-backup.js";
 import { nativeKdf } from "@lararium/mesh/node";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const VESSEL_ROUTE = "the-vessel-route-for-a-backup-test";
 const BUNDLE_ROUTE = "the-bundle-route-for-a-backup-test";

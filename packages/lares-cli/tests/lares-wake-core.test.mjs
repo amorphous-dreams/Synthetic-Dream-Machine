@@ -476,3 +476,14 @@ test("wake names attractor stores, their absence and read failures", async () =>
   const down = await wake({ run: runner({ ...base, observe: answered(JSON.stringify({ data: { node: { up: false } } })) }) });
   assert.match(down, /Attractor stores: unavailable \(no vessel answers\)/);
 });
+
+// The store's count rides the session's wing: the wake hands the folder the session runs in to the observation, since the
+// stand's own folder (the container's `/app`) names a wing capture never files under.
+test("the observation carries the session's folder, and names none where the wake holds none", async () => {
+  const calls = {};
+  const answers = { observe: answered(UP), index: answered(page([])), homes: answered("home reading\n") };
+  await wake({ run: runner(answers, calls), sessionCwd: "/home/kanaka/Proj-One" });
+  assert.deepEqual(calls.observe, ["vessel", "stand", "observe=true", "json=true", "session-cwd=/home/kanaka/Proj-One"]);
+  await wake({ run: runner(answers, calls) });
+  assert.deepEqual(calls.observe, ["vessel", "stand", "observe=true", "json=true"]);
+});

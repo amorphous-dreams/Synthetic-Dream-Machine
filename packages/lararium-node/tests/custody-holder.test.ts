@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,8 +10,6 @@ import { makeCustodyHolder, seatFaceAutoFounder, CustodyLocked, CustodyRecordUnk
 import { sSlotsPath, type CustodyHomes } from "../src/vault-carriers.js";
 import { handleRecordPathIn } from "./face-paths.js";
 
-// Every unlock runs the slot's own key derivation, priced to cost a guesser; the suite waits it out.
-vi.setConfig({ testTimeout: 180_000 });
 
 const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "holder-test-passphrase-A";

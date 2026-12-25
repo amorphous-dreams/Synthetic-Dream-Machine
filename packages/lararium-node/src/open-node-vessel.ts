@@ -372,7 +372,7 @@ import {
   retireSensorium, unRetireSensorium, purgeSensorium, reconcileSensorium, reconcileAllSensoria,
 } from "./sensorium-lifecycle-verbs.js";
 import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
-import { holderJobWaitRoad, makeContentPalace, type ContentPalace } from "./sensorium.js";
+import { holderJobWaitRoad, listContentDrawers, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, seatSealedRest } from "./repo-helpers.js";
 import { actReleaseAsks, makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail, releaseAskLine } from "./doc-load-probe.js";
@@ -3201,15 +3201,7 @@ async function prepareNodeBootOn(
     },
     listDrawers: async (a) => {
       recallContent ??= makeContentPalace(larContentDir());
-      const limit = typeof a["limit"] === "number" ? a["limit"] : 50;
-      const wing = typeof a["wing"] === "string" ? a["wing"] : undefined;
-      const page = await recallContent.scan({ limit });
-      let recs = page.records as ReadonlyArray<{ cid: string; document?: string; metadata?: Record<string, unknown> }>;
-      if (wing) recs = recs.filter((r) => r.metadata?.["wing"] === wing);
-      return {
-        imagines: recs.map((r) => ({ imago_id: r.cid, content: r.document ?? "", wing: r.metadata?.["wing"], room: r.metadata?.["room"] })),
-        total: page.total,
-      };
+      return await listContentDrawers(recallContent, a);
     },
   };
   // One Python source-stream owner for the sovereign memory sensorium. It receives pointers only;

@@ -12,7 +12,7 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import * as ed from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
@@ -23,8 +23,6 @@ import {
 } from "../src/node-vessel-identity.js";
 import { faceRecordNames, handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const pairOf = async (fill: number) => {
   const seed = Uint8Array.from({ length: 32 }, (_, i) => (i * 5 + fill) & 0xff);

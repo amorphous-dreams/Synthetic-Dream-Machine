@@ -70,7 +70,7 @@ beforeAll(async () => {
     await new Promise((r) => setTimeout(r, 250));
   }
   browser = await chromium.launch({ headless: true, ...(process.env["LAR_CHROMIUM"] ? { executablePath: process.env["LAR_CHROMIUM"] } : {}) });
-}, 600_000);
+});
 
 afterAll(async () => {
   for (const c of contexts) await c.close().catch(() => undefined);

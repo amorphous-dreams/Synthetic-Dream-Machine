@@ -31,4 +31,4 @@ test.skipIf(wikiSkip)(`a rejected placed family retains its overlapping child fo
   expect(plainDoc(r.workingHandle.doc()).tiddlers[child]?.tiddler.text, "the carried child persists on retry").toBe("pending child");
   await r.adaptor.stop();
   await r.repo.shutdown();
-}, 120_000);
+});

@@ -15,7 +15,7 @@ describe.skipIf(wikiSkip)(`spirit cards transclude their public slots${skipNote}
       const title = `${base}${kind}-template`;
       await face.place(title, readFileSync(`${REPO}/bags/lararium/ha.ka.ba/lares/docs/pono/${kind}-template.mem`, "utf8"));
     }
-  }, 60_000);
+  });
 
   for (const kind of ["mask-spirit", "tasked-spirit"]) {
     test(`${kind}: missing optional slots stay empty and extra sealed content stays out`, () => {

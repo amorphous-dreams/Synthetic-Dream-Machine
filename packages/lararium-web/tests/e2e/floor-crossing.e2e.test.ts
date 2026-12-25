@@ -223,7 +223,7 @@ beforeAll(async () => {
     await new Promise((r) => setTimeout(r, 250));
   }
   browser = await chromium.launch({ headless: true, ...(process.env["LAR_CHROMIUM"] ? { executablePath: process.env["LAR_CHROMIUM"] } : {}) });
-}, 600_000);
+});
 
 afterAll(async () => {
   // What each side said, kept beside the run's scratch for a reader of a red.
@@ -455,7 +455,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(unjoined.ok, JSON.stringify(unjoined)).toBe(false);
     expect(unjoined.error?.code, JSON.stringify(unjoined)).toBe("verb-not-held");
     expect(await wornOf(), "neither control turns the worn h1").toBe(h1);
-  }, 900_000);
+  });
 
   test.skip("F9 — the wear relights a real vessel on the lit sibling with no ceremony ask; a fresh tab wears the face the keeper remembers", async () => {
     const page = faceless!;
@@ -518,7 +518,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const control = await fresh(() => { indexedDB.deleteDatabase("lares:keeper-worn"); });
     await settle(control, h0);
     expect(await wornOf(control), `no record: the lowest face\n${tail(control)}`).toBe(h0);
-  }, 900_000);
+  });
 
   test.skip("F10 — no control record reaches the hearth's plaintext trees after the joins and wears above; CONTROL: a record put by hand projects there", async () => {
     // CONTROL: one plain record crosses to disk, so an empty reading below speaks of the control plane and not of a still projector.

@@ -135,5 +135,5 @@ describe("a booting vessel holds its store", () => {
     // The rendezvous name still answers the live vessel.
     expect(existsSync(rendezvousSocket({ root } as unknown as LarInstance))).toBe(true);
     expect(via(await cli(PROBE))).toBe("daemon");
-  }, 400_000);
+  });
 });

@@ -21,6 +21,7 @@ import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, OutcomeUn
 import { HouseStandsDown } from "./env.js";
 import { VESSEL_RISING, type SubmitResult, type SubmitOptions } from "./verb-result.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
+import { faceWho, handleWho } from "@lararium/mesh/face-who";
 
 export interface RunVerbOptions extends SubmitOptions {
   readonly dataDir?: string;
@@ -114,7 +115,7 @@ export function verbFailure(err: unknown): VerbFailure {
   if (err instanceof OutcomeUnknown) {
     return {
       code: "outcome-unknown", message: err.message, requestId: err.requestId, dark: true,
-      hint: `this request was sent and no answer came back; it may have already run. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of face ${err.face}`} before running it again.`,
+      hint: `this request was sent and no answer came back; it may have already run. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of ${handleWho(err.face)}`} before running it again.`,
     };
   }
   if (err instanceof DaemonUnreachable) {
@@ -165,7 +166,7 @@ export async function runVerbAsFace(
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) {
       if (VESSEL_RISING.has(e.refusal)) return composingAnswer();
-      return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} stands shut on this vessel (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
+      return { status: "error", requestId: "", errorMessage: `face-not-open: ${faceWho(face)} stands shut on this vessel (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     }
     throw e;
   }
@@ -180,7 +181,7 @@ export async function runVerbAsFace(
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused && VESSEL_RISING.has(e.refusal)) return composingAnswer();
-    if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
+    if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: ${faceWho(face)} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     throw e;
   } finally {
     await session.close().catch(() => { /* the socket already went */ });

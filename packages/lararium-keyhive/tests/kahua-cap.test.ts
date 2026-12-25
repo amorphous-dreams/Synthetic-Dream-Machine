@@ -17,7 +17,7 @@ async function stand(store: InMemoryEventStore, seed: number): Promise<KeyhivePr
 }
 
 describe("the lōkahi cap on the kahua stage", () => {
-  test("RED: a stranger and an unseated face hold no cap; CONTROL: the face's group holds it, idempotently", { timeout: 120_000 }, async () => {
+  test("RED: a stranger and an unseated face hold no cap; CONTROL: the face's group holds it, idempotently", async () => {
     const store = new InMemoryEventStore();
     const face = await stand(store, 0x5a), member = await stand(new InMemoryEventStore(), 0x33), stranger = await stand(new InMemoryEventStore(), 0x44);
     await face.receiveContactCard(await member.contactCard());
@@ -35,7 +35,7 @@ describe("the lōkahi cap on the kahua stage", () => {
     for (const p of [face, member, stranger]) await p.dispose();
   });
 
-  test("RED (security read M2): a read verifies before it mints and writes nothing; only an ensure from a write path mints, and only once", { timeout: 120_000 }, async () => {
+  test("RED (security read M2): a read verifies before it mints and writes nothing; only an ensure from a write path mints, and only once", async () => {
     const store = new InMemoryEventStore();
     const face = await stand(store, 0x5b), member = await stand(new InMemoryEventStore(), 0x34);
     await face.receiveContactCard(await member.contactCard());

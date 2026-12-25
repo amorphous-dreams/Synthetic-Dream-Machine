@@ -137,7 +137,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     }
     const status = JSON.parse(await (await fetch(`${fork.base}/status`)).text()) as { tiddlywiki_version?: string };
     process.stderr.write(`syncer-back-parity.e2e: contact with TiddlyWiki ${status.tiddlywiki_version ?? "?"} at ${TW5_JS}\n`);
-  }, 120_000);
+  });
 
   afterAll(async () => {
     await browser?.close();
@@ -208,7 +208,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
       method: "PUT", headers: { "x-requested-with": "TiddlyWiki" }, body: meme("lar:///t/sound", "t/sound", ["a"]),
     });
     expect(sound.status).toBe(200);
-  }, 30_000);
+  });
 
   // ── (a) a meme ROOT edited in the browser and saved ──────────────────────────────────────────────
   test("(a) a framed root saved in the browser rides the charm to `/memes/`; a plain tiddler rides the native door", async () => {
@@ -222,7 +222,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     expect(wire).toContain("PUT /recipes/default/tiddlers/lar%3A%2F%2F%2Ft%2Fa-plain -> 204");
     expect(await under("lar:///t/a")).toEqual(["lar:///t/a", "lar:///t/a#/a", "lar:///t/a#/b", "lar:///t/a-plain"]);
     expect((await shelf("lar:///t/a"))["text"]).toBe("<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>");
-  }, 60_000);
+  });
 
   // ── (e) the `revision`/`bag` stamps stock's GET lays on ──────────────────────────────────────────
   test("(e) the `revision` and `bag` stamps ride the ENVELOPE — they reach the client and never the record's fields", async () => {
@@ -241,7 +241,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     // child's native save hands both back and the gate strips the anchor `bag`, stock strips `revision`.
     const child = await shelf("lar:///t/a#/a");
     expect(Object.keys(child["fields"] as Record<string, unknown>).sort()).toEqual(["$fragment-parent", "$slot", "uri-path"]);
-  }, 60_000);
+  });
 
   // ── (b) a SLOT CHILD edited in the browser and saved ─────────────────────────────────────────────
   test("(b) a slot child saved in the browser rides the NATIVE door; the meme's hash moves, the root never re-cuts, the backstop never fires", async () => {
@@ -264,7 +264,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     // The root's own record never moved: no re-cut, and the backstop reads `framedRootOf` null on a child.
     expect((await shelf("lar:///t/a"))["text"]).toBe("<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>");
     expect(fork!.log.join("").split("\n").filter((l) => l.includes("[memetic-wikitext]"))).toEqual([]);
-  }, 60_000);
+  });
 
   // ── (b) the seam under it: a child whose TEXT carries a head ─────────────────────────────────────
   test("(b′) a slot child whose text carries a framed head rides the NATIVE door — a child is never a founding", async () => {
@@ -286,7 +286,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     expect(await under("lar:///t/a#")).not.toContain("lar:///t/a#/a#/z");
     expect(String((await shelf("lar:///t/a#/a"))["text"])).toContain("<<^ code=");
     await laterSaveLands();
-  }, 90_000);
+  });
 
   // ── (c) a DELETE from the browser ────────────────────────────────────────────────────────────────
   test("(c′) deleting a slot child leaves the root's `kahea` standing — the SCAR, MARKED", async () => {
@@ -316,7 +316,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     // CONTROL: the sibling that still stands reads as FILLED in the same render.
     expect(html).toContain("lar-ahu-filled");
     await laterSaveLands();
-  }, 90_000);
+  });
 
   test("(c) deleting a meme root in the browser takes the GROUP with it — `removeMeme`'s law rides the native delete door", async () => {
     if (!page) return;
@@ -334,7 +334,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     await settle();
     expect(wire).toContain("DELETE /bags/default/tiddlers/lar%3A%2F%2F%2Ft%2Fa-plain -> 204");
     expect(await under("lar:///t/a")).toEqual([]);
-  }, 60_000);
+  });
 
   // ── (d) `syncFromServer` pulling a meme a second client changed ──────────────────────────────────
   test("(d′) the poll lands a meme's group WHOLE — no dispatch stands with a fat root over a skinny child", async () => {
@@ -378,7 +378,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     expect(entry("lar:///t/d")?.["text"]).toBeUndefined();
     expect(entry("lar:///t/a-plain")?.["text"]).toBeUndefined();
     await laterSaveLands();
-  }, 120_000);
+  });
 
   // ── (f) `$:/StoryList` and `$:/config/SyncFilter` ────────────────────────────────────────────────
   test("(f) the plugin creates NO `$:/lares/…` in a stock client, so the syncer never offers one; `$:/StoryList` rides to the server as stock's filter admits", async () => {
@@ -401,5 +401,5 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     expect(seen.dirty).toBe(false);
     // The server holds ONE story list for every client that ever opened it — `$__StoryList.tid` on disk.
     expect(readdirSync(path.join(root, "wiki/tiddlers"))).toContain("$__StoryList.tid");
-  }, 60_000);
+  });
 });

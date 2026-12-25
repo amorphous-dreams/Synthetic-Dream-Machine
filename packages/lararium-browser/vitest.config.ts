@@ -1,6 +1,7 @@
 import { defineConfig, type TestProjectConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import wasm from "vite-plugin-wasm";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
 import path from "path";
 
@@ -35,6 +36,7 @@ const browserNode = {
     environment: "node" as const,
     include: [
       "tests/opfs-hold.test.ts",
+      "tests/face-pet-name.test.ts",
       "tests/kept-spec-follows-seat.test.ts",
       "tests/alert-drop-diagnostics.test.ts",
       "tests/browser-veil-archive-route.test.ts",
@@ -52,6 +54,7 @@ const browserNode = {
       "tests/browser-floor-pin.test.ts",
       "tests/browser-engine-serving.test.ts",
       "tests/return-visit-survives-a-raise.test.ts",
+      "tests/house-gone-opens-on-the-founding-record.test.ts",
       "tests/dropped-plugin-survives-a-raise.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
@@ -102,7 +105,7 @@ export const browserProjects: TestProjectConfiguration[] = [
 ];
 
 export default defineConfig({
-  plugins: [cryptoStubForCodeUnderTest, wasm()],
+  plugins: [stillRunning(), cryptoStubForCodeUnderTest, wasm()],
   resolve: {
     alias: [
       // NO `fs`/`path` stub rides here, and none may. The isomorphic `@lararium/mesh` barrel carries no
@@ -130,6 +133,5 @@ export default defineConfig({
     isolate: true,
     // Chromium runs every test under LAR_BROWSER=1.
     projects: [browserNode, ...(process.env.LAR_BROWSER === "1" ? browserProjects : [])],
-    testTimeout: 30_000,
   },
 });

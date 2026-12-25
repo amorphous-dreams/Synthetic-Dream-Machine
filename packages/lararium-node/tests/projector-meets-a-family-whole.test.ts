@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`the projector meets a family whole${skipNote}`, () =>
       expect(w.seen.filter((n) => n !== children), `renders that held ${children} children: ${JSON.stringify(w.seen)}`).toEqual([]);
       await w.stop();
       await r.stop();
-    }, 120_000);
+    });
   }
 
   test("CONTROL: the same records in separate changes each stand as their own grain, and the last render holds every child", async () => {
@@ -94,5 +94,5 @@ describe.skipIf(wikiSkip)(`the projector meets a family whole${skipNote}`, () =>
     expect(w.seen.some((n) => n < 3), `separate changes rendered in between: ${JSON.stringify(w.seen)}`).toBe(true);
     await w.stop();
     await r.stop();
-  }, 120_000);
+  });
 });

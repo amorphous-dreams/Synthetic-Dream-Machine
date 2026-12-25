@@ -101,8 +101,12 @@ export const leiArgv = (rite, branch, head) => ["lei", "show", `rite=${rite}`, `
 export const halvesArgv = () => ["rite", "receipts", "json=true"];
 /** The shim's argv for the keep line at one workspace: a keep lei names its workspace as its branch, and no head. */
 export const keepArgv = (workspace) => ["lei", "show", "rite=keep", `branch=${workspace}`, "json=true"];
-/** The shim's argv for the vessel observation. */
-export const observeArgv = () => ["vessel", "stand", "observe=true", "json=true"];
+/**
+ * The shim's argv for the vessel observation. `sessionCwd` names the folder this session runs in: the stand counts the
+ * store's drawers in that folder's wing (the wing capture files this session under), since the stand's own folder
+ * (the container's `/app`) names another.
+ */
+export const observeArgv = (sessionCwd = "") => ["vessel", "stand", "observe=true", "json=true", ...(sessionCwd ? [`session-cwd=${sessionCwd}`] : [])];
 /** The shim's argv for one page of the memory index, read in the worn face's daemon wiki. */
 export const indexArgv = (after) => [
   "get", `filter=${INDEX_FILTER}`, "fields=title,description",
@@ -492,8 +496,8 @@ export function halvesLines(result) {
  * reads, and the wake says once that it skipped them.
  */
 // `source` (startup, resume, clear, compact) changes nothing the wake reads: every wake leads with the entries in play.
-export async function wake({ run, source: _source = "", keepWorkspace = null, workspaces = [], treeStands = () => true }) {
-  const reads = { observe: run("observe", observeArgv()), index: run("index", indexArgv()), homes: run("homes", homesArgv()) };
+export async function wake({ run, source: _source = "", keepWorkspace = null, workspaces = [], treeStands = () => true, sessionCwd = "" }) {
+  const reads = { observe: run("observe", observeArgv(sessionCwd)), index: run("index", indexArgv()), homes: run("homes", homesArgv()) };
   // The optional reads: a runner that answers none leaves their lines out.
   const optional = (name, argv) => run(name, argv) ?? null;
   const attractorsRead = optional("attractors", attractorsArgv());

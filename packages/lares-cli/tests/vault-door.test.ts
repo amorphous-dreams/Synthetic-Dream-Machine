@@ -11,9 +11,6 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key from a passphrase and every bind derives another, so a case here runs for seconds. A timeout stated inside a hook reaches no
-// case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const answers: string[] = [];
 let tty = true;
@@ -138,7 +135,7 @@ describe("vault door — one face's own tree", () => {
     out.length = 0;
     expect(await cmdVault(parseArgs(["vault", "status", "json=false"]))).toBe(0);
     const text = out.join("\n");
-    expect(text).toMatch(/face h0 +[0-9a-f]{12}…  \d+ record\(s\): \d+ sealed under its key, 0 at fault +group 111111111111…/);
+    expect(text).toMatch(/h0 \(face=0\) +[0-9a-f]{12}…  \d+ record\(s\): \d+ sealed under its key, 0 at fault +group 111111111111…/);
     expect(text).not.toMatch(/face-owner/);
   });
 
@@ -204,7 +201,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(out.join("")).toMatch(/"rotated":true/);
     expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
     expect(await opens(PW)).toBe(true);                // the staying route still opens
-  }, 60_000);
+  });
 
   it("★ `unbind rotate=true <id>` rotates, exactly as `unbind <id> rotate=true` does ★", async () => {
     answers.push("p", PW, "n", PW2);
@@ -217,7 +214,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(await slots()).toHaveLength(1);
     expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
     // `rotate=<a word>` refuses at the dispatcher by the carrier's stated kind (fold-flags-refuse-by-name), before this door runs.
-  }, 60_000);
+  });
 
   it("★ status --verbose gives ONE reading of each standing file: a floor tiddler beside its law, a bare hot entry as a fault, a private file outside the table by name ★", async () => {
     const homes = vesselCustodyHomes();

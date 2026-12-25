@@ -24,7 +24,7 @@ const hexOf = (b: Uint8Array): string => "0x" + Array.from(b).map((x) => x.toStr
 const bytesOf = (idHex: string): Uint8Array => Uint8Array.from(Buffer.from(idHex.replace(/^0x/, ""), "hex"));
 
 describe("G1 scope probes", () => {
-  test("DOOR 1 — the veil as CO-PARENT at birth", { timeout: 90_000 }, async () => {
+  test("DOOR 1 — the veil as CO-PARENT at birth", async () => {
     const creator = await vessel(0x41);
     const veil = await vessel(0x42);
     const { id: veilId } = await creator.receiveContactCard(await veil.contactCard());
@@ -43,7 +43,7 @@ describe("G1 scope probes", () => {
     expect((await creator.verifySentinelMembership(veilId, hexOf(docId.toBytes()))).ok).toBe(true);
   });
 
-  test("DOOR 2 — read-grade access vs the CGKA enumeration", { timeout: 90_000 }, async () => {
+  test("DOOR 2 — read-grade access vs the CGKA enumeration", async () => {
     try {
       const creator = await vessel(0x43);
       const reader = await vessel(0x44);
@@ -64,7 +64,7 @@ describe("G1 scope probes", () => {
     } catch (e) { throw new Error(`door 2 no longer opens: ${String(e).slice(0, 200)}`); }
   });
 
-  test("DOOR 3 — carriage without membership", { timeout: 90_000 }, async () => {
+  test("DOOR 3 — carriage without membership", async () => {
     try {
       const veilBorn = await vessel(0x45);
       const daemon = await vessel(0x46);

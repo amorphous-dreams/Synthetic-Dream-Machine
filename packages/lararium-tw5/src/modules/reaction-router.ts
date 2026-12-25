@@ -24,6 +24,9 @@ module-type: startup
  * kau's branch redraws through TW5's refresh(changedTiddlers) one wave later, and the widget
  * tree keeps TW5's upward bubbling only (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands).
  *
+ * A LOAD RAISES NO CHANGE: the wires bind at the boot scan, and a wire's source fires when it moves. The wiki still owes
+ * one firing to each dispatch-marked summon it booted holding, so the engine's host asks for those once the boot stands (`fireStanding`).
+ *
  * Runs on both platforms so the island's TW5 instance and the browser's
  * TW5 instance both carry nalu-driven reaction routing.
  *
@@ -39,7 +42,9 @@ import {
 import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // Leaf subpath (NOT the barrel) — this file bundles into the CJS plugin-tiddler, and the
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
-import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX, isVolatileVmUri } from "@lararium/mesh/lar-uris";
+import { papaloheMsgTitle, sourceHead } from "../wire-pass.js";
+import { standReader } from "../standing-readers.js";
 
 // ---------------------------------------------------------------------------
 // TW5 startup lifecycle
@@ -116,6 +121,52 @@ interface Reaction {
   args?: Record<string, unknown>;
 }
 
+/** A summon's head: its own fields, the residency stamp left out, since the same summon gains one as it saves. */
+function summonHead(fields: Readonly<Record<string, unknown>>): string {
+  const { ["$origin-bag"]: _stamp, ...own } = fields;
+  return sourceHead(own);
+}
+
+/** The msg that answers one summon, in the wires' one shape (`wire-pass.ts`): under the summon, `caused-by` the head that fired. */
+const answerTitle = (uri: string, listenable: string, verb: string): string =>
+  papaloheMsgTitle({ fromUri: uri, toUri: uri, listenable, subscribable: verb });
+
+/**
+ * Lay the answer beside each summon that fires, so the next load reads it as spent the way the wire pass reads a delivered wire:
+ * by `caused-by`. A volatile summon never stands at a load and keeps none; an engine where nobody hears the verse event (a face's
+ * second engine) answered nothing and says so by laying none.
+ */
+function answerSummon(wiki: TW5Wiki, uri: string, listenables: ReadonlyMap<string, Reaction>): void {
+  const fields = wiki.getTiddler(uri)?.fields;
+  if (!fields || isVolatileVmUri(uri) || !verseHeard(wiki)) return;
+  const head = summonHead(fields);
+  for (const [listenable, { verb }] of listenables) {
+    if (verb === undefined) continue;
+    const title = answerTitle(uri, listenable, verb);
+    if (wiki.getTiddler(title)?.fields["caused-by"] === head) continue;
+    wiki.addTiddler({ title, "msg-from": uri, "msg-to": uri, listenable, subscribable: verb, "caused-by": head });
+  }
+}
+
+const verseHeard = (wiki: TW5Wiki): boolean =>
+  ((wiki as unknown as { eventListeners?: Record<string, unknown[]> }).eventListeners?.["tm-verse-event"]?.length ?? 0) > 0;
+
+/**
+ * Fire each summon the wiki booted holding that no answer names yet. A title already waiting in TiddlyWiki's change queue fires on
+ * its own change, so it stays out here.
+ */
+function fireStanding(wiki: TW5Wiki, graph: ReactionGraph): void {
+  if (!verseHeard(wiki)) return;
+  const queued = (wiki as unknown as { changedTiddlers?: Record<string, unknown> }).changedTiddlers ?? {};
+  for (const uri of wiki.filterTiddlers(`[prefix[lar:]has[${LARES_DISPATCH_FIELD}]has[verb]]`)) {
+    const fields = wiki.getTiddler(uri)?.fields;
+    if (!fields || uri in queued) continue;
+    const verb = String(fields["verb"]), listenable = String(fields["listenable"] || verb);
+    if (wiki.getTiddler(answerTitle(uri, listenable, verb))?.fields["caused-by"] === summonHead(fields)) continue;
+    fireReactionsForUri(wiki, graph, uri);
+  }
+}
+
 /**
  * Fire tm-verse-event for every unique listenable on uri.
  *
@@ -159,6 +210,8 @@ function fireReactionsForUri(wiki: TW5Wiki, graph: ReactionGraph, uri: string): 
     }
   }
 
+  answerSummon(wiki, uri, listenables);
+
   const stamps = (wiki as unknown as { __larSurfaceWrites?: Map<string, unknown> }).__larSurfaceWrites;
   const origin = stamps?.get(uri) === tiddler && tiddler ? "surface" : "content";
   stamps?.delete(uri);
@@ -193,6 +246,8 @@ export function startup(): void {
     const bindings = bindingsFromUri(wiki, uri);
     if (bindings.length > 0) graph.updateUri(uri, bindings);
   }
+
+  standReader(tw.lares, () => { fireStanding(wiki, graph); });
 
   // Nalu hook — fires after TW5 coalesces a batch of addTiddler() calls.
   wiki.addEventListener("change", (changedTiddlers) => {

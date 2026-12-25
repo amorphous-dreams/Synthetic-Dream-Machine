@@ -47,5 +47,5 @@ describe.skipIf(wikiSkip)(`an act's receipt hold under a displaced whole-drain t
     expect(dones.map((d) => d.n).sort(), "every hold released once the receipts returned").toEqual([1, 2, 3]);
     for (const d of dones) expect(d.slots, `hold ${d.n} names the bag its act wrote`).not.toEqual([]);
     await r.stop();
-  }, 60_000);
+  });
 });

@@ -107,7 +107,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     expect(wiki.isShadowTiddler(READING)).toBe(true);
     expect(renderWikitext(engine, `{{${READING}#/reading}}`)).toContain("Sublime creative power can provide happiness.");
     expect(wiki.filterTiddlers("[all[tiddlers]prefix[lar:///ha.ka.ba/lares/library/]]"), "the wiki keeps its one index record and nothing per body").toEqual([libraryIndexTitle("e-jing")]);
-  }, 120_000);
+  });
 
   test("★ bytes that miss the anchor render REFUSED where the words would stand, never a fallback ★", async () => {
     const honest = enc.encode(carrier(READING, "the words the anchor vouches for"));
@@ -122,7 +122,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     expect(rendered).toContain("Refused.");
     expect(rendered).not.toContain("someone slipped");
     expect(rendered).not.toContain("the anchor vouches");
-  }, 120_000);
+  });
 
   test("a line no commit pins renders refused at its own address", async () => {
     const body = enc.encode(carrier(READING, "unpinned words"));
@@ -130,7 +130,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     engine = stood.engine;
     expect(String(engine.$tw.wiki.getTiddler(shelfLineTitle("e-jing", "hexagram-01.mem"))?.fields[SHELF_REFUSED_FIELD])).toContain("names no commit");
     expect(engine.$tw.wiki.isShadowTiddler(READING)).toBe(false);
-  }, 120_000);
+  });
 
   test("a moved index re-lays on its change event, and teardown withdraws every shelf shadow", async () => {
     const one = enc.encode(carrier(READING, "first reading"));
@@ -146,5 +146,5 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     expect(renderWikitext(engine, "{{lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-02#/reading}}")).toContain("second reading");
     stood.teardown();
     expect(wiki.isShadowTiddler(READING)).toBe(false);
-  }, 120_000);
+  });
 });

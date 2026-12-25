@@ -161,6 +161,6 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
       const rendered = library.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
       expect(rendered).toContain(proseOf(kind).slice(0, 40));
       expect(rendered).toContain("15. Modesty");
-    }, 60_000);
+    });
   }
 });

@@ -38,7 +38,7 @@ describe.skipIf(wikiSkip)(`the frontier and the stream render in the house engin
   let e: TW5Engine;
   const render = (title: string, current?: string): string =>
     e.wiki.renderTiddler("text/html", title, current === undefined ? undefined : { variables: { currentTiddler: current } });
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); });
 
   test("RED: the frontier lists each head, both heads of a forked stream, each opening its stream's root", () => {
     const html = render("lar:///ha.ka.ba/lararium/tw5/stream/frontier");

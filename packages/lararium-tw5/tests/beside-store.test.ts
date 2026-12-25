@@ -39,7 +39,7 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(tw.wiki.filterTiddlers("[tag[npc]]")).toEqual(["Face Npc"]);
     expect(tw.wiki.getTiddlerText("Room 5")).toBe("FACE room five");
     expect(tw.wiki.tiddlerExists("Room 4")).toBe(false);
-  }, 60_000);
+  });
 
   test("the face's shadows stand beneath, and none of them counts as the wiki's own record", async () => {
     const { tw, camp } = await twoWikis();
@@ -57,7 +57,7 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(framed).toContain("a camp npc");
     expect(framed).toContain("tc-title");
     expect(framed).toContain("npc");
-  }, 60_000);
+  });
 
   test("a record of the wiki's own stands over the face's shadow of that title", async () => {
     const { tw, camp } = await twoWikis();
@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(tw.wiki.getTiddlerText(shadow)).not.toBe("New Camp Page");
     camp.deleteTiddler(shadow);
     expect(camp.getTiddlerText(shadow)).toBe(tw.wiki.getTiddlerText(shadow));
-  }, 60_000);
+  });
 
   test("a shadow that lands, changes or leaves in the face tells the wiki beside", async () => {
     const { engine, camp, beside } = await twoWikis();
@@ -89,5 +89,5 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     engine.setShadowTiddlers("$:/temp/witness/late", [{ title: "$:/config/Witness/Late", text: "again" }]);
     await tick();
     expect(heard).toEqual([]);
-  }, 60_000);
+  });
 });

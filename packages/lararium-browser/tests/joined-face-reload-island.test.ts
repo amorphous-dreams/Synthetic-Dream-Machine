@@ -58,7 +58,6 @@ vi.mock("../src/hearth-canon.js", async (orig) => {
   return { ...real, hearthCrossingOf: (at: Parameters<typeof real.hearthCrossingOf>[0]) => { seen.islands.push(at.nexusPubkey); return real.hearthCrossingOf(at); } };
 });
 
-const SLOW = 180_000;
 const CHARTER = `nexus-${"e7".repeat(32)}`;
 const HEARTH = "cd".repeat(32);
 
@@ -116,20 +115,20 @@ describe("a joined face's island rests with its overlay", () => {
     expect(reload.chain, "the gate's read reaches the chain the landing seated (null here reads as the fail-closed throw)").toBe(1);
     // Idempotent by intent: a third boot reads the same.
     expect(await boot({ idbName })).toEqual(reload);
-  }, SLOW);
+  });
 
   test("JR2 CONTROL a face founded here seats on the vessel's own island and reads there after a reload", async () => {
     const idbName = `founded-reload-${crypto.randomUUID()}`;
     watched = null;
     await boot({ idbName });
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: true, askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
     expect(founding.island).toBe(await ownKeyOf(idbName));
     watched = (await recordOf(idbName))!.personaKelPrefix!;
     const reload = await boot({ idbName });
     expect(reload.island).toBe(founding.island);
     expect(reload.chain, "the founded chain stands on the board the reload reads").toBe(1);
-  }, SLOW);
+  });
 
   test("JR3 a face founded beside a joined one seats on the vessel's own island, and each face's reload reads its own", async () => {
     const idbName = `beside-reload-${crypto.randomUUID()}`;
@@ -137,7 +136,7 @@ describe("a joined face's island rests with its overlay", () => {
     const { island, group } = await joined(idbName);
     const own = await ownKeyOf(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: { beside: [group] }, askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: { beside: [group] }, faceName: "moth", askWardRoute: fixtureWardDialog });
     expect(founding.island, "the founding seats its chain on this vessel's own island, never on the joined face's").toBe(own);
     const founded = (await recordOf(idbName))!;
     expect(founded.personaGroupId).not.toBe(group);
@@ -147,7 +146,7 @@ describe("a joined face's island rests with its overlay", () => {
     watched = inception.prefix;
     const wearsJoined = await boot({ idbName, face: group });
     expect(wearsJoined).toEqual({ island, chain: 1 });
-  }, SLOW);
+  });
 
   test("JR4 CONTROL a joined face whose custody left this browser falls back to the floor's own island", async () => {
     const idbName = `burned-reload-${crypto.randomUUID()}`;
@@ -159,5 +158,5 @@ describe("a joined face's island rests with its overlay", () => {
     expect(floor.island, "the floor stands on the vessel's own key").toBe(await ownKeyOf(idbName));
     expect(floor.island).not.toBe(island);
     expect((await recordOf(idbName))?.personaGroupId, "the burned face's overlay left the record").toBeUndefined();
-  }, SLOW);
+  });
 });

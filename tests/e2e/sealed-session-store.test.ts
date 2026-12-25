@@ -50,7 +50,7 @@ beforeAll(async () => {
   pair = await openStagedJoinee({ tag: "sealed-session", riteA: async (_cli, rootA) => { await mintStagedNexusKey(rootA); } });
   if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
   await crossed(pair.B);
-}, 600_000);
+});
 
 afterAll(async () => { await B2?.stopDaemonOnly(); await pair?.stop(); });
 
@@ -65,7 +65,7 @@ describe.runIf(staged)("a face's session reaches the sealed store on a real vess
     expect(String(sealed["keyVersion"])).toMatch(/^[0-9a-f]+$/);
     expect(String(sealed["ref"])).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(answer).includes(BODY)).toBe(false);
-  }, 180_000);
+  });
 
   test("W2 — B restarts over the same root, and a fresh session opens the body by its digest, whole", async () => {
     expect(sealed["ref"]).toBeTruthy();
@@ -78,11 +78,11 @@ describe.runIf(staged)("a face's session reaches the sealed store on a real vess
     expect(opened["keyVersion"]).toBe(sealed["keyVersion"]);
     expect(opened["cid"]).toBe(sealed["ref"]);
     expect(opened["bytes"]).toBe(Buffer.byteLength(BODY));
-  }, 300_000);
+  });
 
   test("W3 — a place session (A dials no Nexus) seals at A's own place: the outcome names a digest, and no plaintext", async () => {
     const answer = await call(pair!.A, "sealed-seal", { bag: BAG, text: "x" });
     expect(refusalOf(answer), JSON.stringify(answer).slice(0, 800)).toBeUndefined();
     expect(String(resultOf(answer)["cid"]), JSON.stringify(answer).slice(0, 800)).toMatch(/^blake3:[0-9a-f]{64}$/);
-  }, 180_000);
+  });
 });

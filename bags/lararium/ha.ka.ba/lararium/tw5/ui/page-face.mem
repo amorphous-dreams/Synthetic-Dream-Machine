@@ -1,0 +1,32 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-face`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "Face"
+role      = "The control panel's Face tab: the form that asks a person for a pet name and then makes a face that wears it"
+tags      = ["$:/tags/ControlPanel/Info"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-face"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-face"
+```
+
+!! Make a face
+
+A face holds your own keys and your own daemon wiki in this browser. Give it a pet name first: you read the face as that name, then `@daemon`. The name stays in this browser.
+
+<$edit-text tiddler="$:/temp/lares/face/name" tag="input" default="" placeholder="a pet name"/> <$button message="tm-lares-found-face" param={{$:/temp/lares/face/name}}>Make a face with this name</$button>
+
+The page loads again to make the face, and asks what the new face needs.
+
+<$list filter="[[$:/temp/lares/face/said]is[tiddler]]">
+
+<$text text={{!!text}}/>
+
+</$list>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IKGxNMeWtgBlFmhxRO7LLOC6yrf9vJ6YLewWZvs7Sm8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

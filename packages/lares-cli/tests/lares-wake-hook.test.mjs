@@ -68,9 +68,9 @@ if (process.argv[2] === "mcp") {
   ].join("\n");
   try {
     await t.test("reports the vessel's port and cap", () => {
-      // The observation's argv reads exact: no budget word rides it.
-      writeFileSync(shim, '#!/bin/sh\ncase "$*" in "vessel stand observe=true json=true") ;; *) exit 2 ;; esac\nprintf \'%s\\n\' \'{"data":{"node":{"up":true,"port":4321,"cap":"observe"}}}\'\n', { mode: 0o755 });
-      const context = run();
+      // The observation's argv reads exact: the session's folder rides it, and no budget word does.
+      writeFileSync(shim, '#!/bin/sh\ncase "$*" in "vessel stand observe=true json=true session-cwd=/work/seat") ;; *) exit 2 ;; esac\nprintf \'%s\\n\' \'{"data":{"node":{"up":true,"port":4321,"cap":"observe"}}}\'\n', { mode: 0o755 });
+      const context = run(JSON.stringify({ hook_event_name: "SessionStart", cwd: "/work/seat" }));
       assert.match(context, /"up":true/);
       assert.match(context, /"port":4321/);
       assert.match(context, /"cap":"observe"/);

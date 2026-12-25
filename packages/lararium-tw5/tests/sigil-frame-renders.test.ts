@@ -9,7 +9,7 @@ import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js
 
 describe.skipIf(wikiSkip)(`the turn frame and the five tools render as words${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("RED: a set firing renders its keys as text, in the firing's order, and links nothing", () => {

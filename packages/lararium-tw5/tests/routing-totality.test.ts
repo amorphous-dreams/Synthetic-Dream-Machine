@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`routing totality — the cascade routes, it does not 
       const v = verdict(title);
       return v.kind === "slot" ? v.uri : null;
     };
-  }, 120_000);
+  });
 
   test("★ every title a hand writes routes to a slot ★", () => {
     const dropped = HAND_WRITTEN.filter((t) => route(t) === null);
@@ -185,7 +185,7 @@ describe("the packed cascade is the shipped cascade", () => {
 describe.skipIf(wikiSkip)(`routing totality — the adaptor persists what it routes${skipNote}`, () => {
   let engine: TW5Engine;
 
-  beforeAll(async () => { engine = await bootTestWiki(); }, 120_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   /**
    * One adaptor over a real wiki, so the cascade under test is the PACKED one the vessel runs — the
@@ -257,7 +257,7 @@ describe.skipIf(wikiSkip)(`routing totality — the adaptor persists what it rou
 describe.skipIf(wikiSkip)(`routing totality — a delete lands where the save landed${skipNote}`, () => {
   let engine: TW5Engine;
 
-  beforeAll(async () => { engine = await bootTestWiki(); }, 120_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   const SLOTS = {
     temp:     "lar:///ha.ka.ba/wikis/test/temp",

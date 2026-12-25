@@ -30,7 +30,6 @@ import {
 } from "../src/browser-face-custody.js";
 import { answerEmberAsk, emberAskBytes, mintEmber } from "../src/browser-ember.js";
 
-const SLOW = 240_000;
 const PASS_A = { kind: "passphrase", passphrase: "face A keeps its own fire" } as const;
 const PASS_B = { kind: "passphrase", passphrase: "face B keeps another fire" } as const;
 const store = (tag: string): string => `face-custody-${tag}-${crypto.randomUUID()}`;
@@ -62,7 +61,7 @@ describe("each face's records rest under its own key", () => {
       bBytesUnchanged: true,
       controlReadBAfterUnlock: "B's ledger",
     });
-  }, SLOW);
+  });
 
   test("FC2 RED a face's first persistence refuses no-custody-slot until its tree binds — CONTROL: bound they land; locked they refuse", async () => {
     const idbName = store("first"), a = face("a");
@@ -81,7 +80,7 @@ describe("each face's records rest under its own key", () => {
     await expect(readFaceRecord(idbName, a, "outbox/1")).rejects.toMatchObject({ reading: "face-locked" });
     expect(await unlockFaceCustody(idbName, a, [PASS_B])).toMatchObject({ reading: "no-slot-opens" });
     expect(await unlockFaceCustody(idbName, a, [PASS_A])).toMatchObject({ reading: "opens" });
-  }, SLOW);
+  });
 
   test("FC3 RED a clear names one face; a wrong route and an unconfirmed ask clear nothing — CONTROL: the confirmed clear takes A alone", async () => {
     const idbName = store("clear"), a = face("a"), b = face("b");
@@ -115,7 +114,7 @@ describe("each face's records rest under its own key", () => {
     expect(after[bRecord], "B's record stands byte-identical").toBe(before[bRecord]);
     expect(after[treeOf(bRecord)], "B's tree stands byte-identical").toBe(before[treeOf(bRecord)]);
     expect(text(await readFaceRecord(idbName, b, "outbox/1")), "CONTROL: B still reads its own").toBe("B");
-  }, SLOW);
+  });
 
   test("FC4 RED a face names a PersonaGroup, never h<N>; swapped index entries refuse at the anchor and seat nothing", async () => {
     const idbName = store("index"), a = face("a"), b = face("b");
@@ -137,7 +136,7 @@ describe("each face's records rest under its own key", () => {
     // CONTROL: the honest index seats its face.
     await io.write(FACE_INDEX_RECORD, bytes(JSON.stringify(raw)));
     expect(await unlockFaceCustody(idbName, a, [PASS_A])).toMatchObject({ reading: "opens" });
-  }, SLOW);
+  });
 });
 
 describe("the leaf's ember record", () => {
@@ -171,5 +170,5 @@ describe("the leaf's ember record", () => {
     await expect(answerEmberAsk(idbName, a, { hearth, blinded, signature }, exchange)).rejects.toMatchObject({ reading: "face-locked" });
     await unlockFaceCustody(idbName, a, [PASS_A]);
     expect([...(await answerEmberAsk(idbName, a, { hearth, blinded, signature }, exchange))]).toEqual([...answer]);
-  }, SLOW);
+  });
 });

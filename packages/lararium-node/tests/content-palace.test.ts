@@ -11,8 +11,6 @@ import { afterEach, expect, test } from "vitest";
 import { makeContentPalace, _liveContentHolderCount, type ContentPalace } from "../src/sensorium.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 60_000;
-
 const opened: ContentPalace[] = [];
 function openPalace(dir: string): ContentPalace {
   const pal = makeContentPalace(dir);
@@ -31,11 +29,11 @@ palaceSuite("makeContentPalace (non-memory targeted content, driven live)", () =
     expect(got!.cid).toBe("c-1");
     expect(got!.document).toBe("Call me Ishmael.");
     expect(got!.metadata["source"]).toBe("twain");
-  }, TEST_TIMEOUT);
+  });
 
   test("get absent → null", async () => {
     expect(await openPalace(await palaceDir()).get("nope")).toBeNull();
-  }, TEST_TIMEOUT);
+  });
 
   test("search returns k matches over the content (the search wire, live)", async () => {
     const pal = openPalace(await palaceDir());
@@ -44,7 +42,7 @@ palaceSuite("makeContentPalace (non-memory targeted content, driven live)", () =
     expect(near).toHaveLength(3);
     expect(near.every((m) => m.cid.startsWith("c-"))).toBe(true);
     expect(near.every((m) => typeof m.distance === "number")).toBe(true);
-  }, TEST_TIMEOUT);
+  });
 
   test("one holder per palace, never a pile", async () => {
     const dir = await palaceDir();
@@ -56,7 +54,7 @@ palaceSuite("makeContentPalace (non-memory targeted content, driven live)", () =
     const before = _liveContentHolderCount();
     openPalace(dir); openPalace(dir);
     expect(_liveContentHolderCount()).toBe(before + 1);
-  }, TEST_TIMEOUT);
+  });
 
   test("taxonomy aggregates wings/rooms/entities across drawers (the status read)", async () => {
     const pal = openPalace(await palaceDir());
@@ -67,5 +65,5 @@ palaceSuite("makeContentPalace (non-memory targeted content, driven live)", () =
     expect(tax.wings).toEqual(["w1"]);
     expect(tax.rooms).toEqual(["r1", "r2"]);
     expect(tax.entities["alice"]).toBe(2);
-  }, TEST_TIMEOUT);
+  });
 });

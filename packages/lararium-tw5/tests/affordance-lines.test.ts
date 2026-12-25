@@ -318,7 +318,7 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     engine = await bootTestWiki();
     const utils = (engine.$tw as unknown as { utils: { parseMacroInvocationAsTransclusion: MacroCallParse } }).utils;
     parse = utils.parseMacroInvocationAsTransclusion.bind(utils);
-  }, 60_000);
+  });
   /** What a neutral call reads back as: its word and its params, a switch `true`. */
   const asRead = (word: string, call: NeutralCall) => ({ word, params: Object.fromEntries(call.args) });
 

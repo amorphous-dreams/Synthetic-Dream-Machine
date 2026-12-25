@@ -52,7 +52,7 @@ describe.skipIf(wikiSkip)(`the kind reads in a booted house wiki${skipNote}`, ()
       { title: `${STAGE}misc/odd`, text: "no stage claims it" },
       { title: `${STAGE}misc/declared`, [KIND_FIELD]: "log" },
     ] });
-  }, 60_000);
+  });
   const kinds = (word: string): string[] => e.wiki.filterTiddlers(`[prefix[${STAGE}]lares.kind[${word}],[${FACE_PROFILE}]]`);
 
   test("RED 3: the shipped face profile kinds the stage; an unclaimed record reads unknown; a stray word throws", () => {

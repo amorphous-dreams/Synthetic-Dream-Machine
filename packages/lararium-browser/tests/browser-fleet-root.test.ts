@@ -56,7 +56,7 @@ async function foundFace(): Promise<Founder> {
   const idbName = `browser-fleet-root-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
   const before = seen.foundings.length;
-  await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+  await expect(openBrowserVessel({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
     if (phase === "bootstrap-kept") throw new BootHalted();
   } } as unknown as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
   const founding = seen.foundings[before];
@@ -150,5 +150,5 @@ describe("a leaf fleet: a browser that founded a face offers and answers, with n
     expect(second.vesselTag).toBe(request.vesselTag);
     await expect(answerOf(founder, second)).rejects.toMatchObject({ refusal: "vessel-already-admitted" });
     expect(actsOf(founder, "admission", second.atomKey)).toBe(0);
-  }, 180_000);
+  });
 });

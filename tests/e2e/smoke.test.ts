@@ -38,9 +38,8 @@ let lar: LarInstance;
 beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => { await lar.stop(); });
 
-/** A hang guard for each wait below: the test's own budget less a margin for the assertion to report. */
+/** A hang guard for each wait below: past it the wait fails and names what it waited on. */
 const WAIT_CEILING_MS = 55_000;
-const TEST_BUDGET_MS  = 60_000;
 /** How often a wait re-reads a source that grows on its own (the log buffer, the stored doc). It paces reads; it never decides. */
 const READ_PACE_MS = 100;
 
@@ -89,7 +88,7 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
   test("staged vessel reaches live with the lares hearth wiki seated", async () => {
     expect(lar.bootLog()).toContain("phase → live");
     expect(await untilLogLine(lar, /live — wiki: herm/)).toMatch(/live — wiki: herm/);
-  }, TEST_BUDGET_MS);
+  });
 
   test("the Kahu realm names the live lares document, and no catalog entry does", async () => {
     await untilLogLine(lar, /catalog:\s+automerge:[A-Za-z0-9]+/);
@@ -99,7 +98,7 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
     expect(named.docUrl).toMatch(/^automerge:/);
     // CONTROL: the catalog entry that once named it retired with slice 3
     expect(named.catalogEntry).toBe(false);
-  }, TEST_BUDGET_MS);
+  });
 
   test("CONTROL: a wait on a line the vessel never prints fails, naming the line", async () => {
     await expect(untilLogLine(lar, /a line no vessel prints/, 300)).rejects.toThrow(/never printed \/a line no vessel prints\//);

@@ -34,6 +34,7 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { VAULT_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 function usage(args: ParsedArgs, typed?: string): number {
   return refuseUsage(args, "vault", helpLines("vault"), typed ? `unknown sub-verb "${typed}"` : undefined);
@@ -172,7 +173,7 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
     const sealedHere = mine.filter((r) => r.reading === "sealed" && !r.fault).length;
     const faultsHere = mine.filter((r) => r.fault).length;
     const dg = (d: string | null): string => (d === null ? "-" : `${d.slice(0, 12)}…`);
-    console.log(`  face h${ordinal}        ${f.custodyId.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
+    console.log(`  ${faceWho(ordinal)} (face=${ordinal})  ${f.custodyId.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
   });
   const sealed = c.entries.filter((r) => r.reading === "sealed" && !r.fault).length;
   const byLaw = c.entries.filter((r) => r.bare !== null && !r.fault).length;
@@ -250,7 +251,7 @@ function faceOption(args: ParsedArgs): number | undefined {
 /** `vault lock face=N`: that face drops its key; the vessel stands at the floor only when N was the face it wore. */
 async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number): Promise<number> {
   if (!daemonUp) {
-    emit(args, { ok: true, data: { locked: true, was: "no-vessel", face }, human: () => console.log(`no vessel stands on this store: nothing holds face h${face}'s key, so nothing to lock.`) });
+    emit(args, { ok: true, data: { locked: true, was: "no-vessel", face }, human: () => console.log(`no vessel stands on this store: nothing holds ${faceWho(face)}'s key, so nothing to lock.`) });
     return 0;
   }
   const a = await sendCustodyFrame({ op: "lock", face });
@@ -258,7 +259,7 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
   if (a === null) {
     const census = await confirmLockByCensus(face, () => sendCustodyFrame({ op: "census" }));
     if (census.confirmed) {
-      emit(args, { ok: true, data: { locked: true, face, confirmedBy: "census", standing: census.census["standing"] }, human: () => console.log(`locked; confirmed by census: the census names face h${face} locked, and the vessel stands as ${String(census.census["standing"])}.`) });
+      emit(args, { ok: true, data: { locked: true, face, confirmedBy: "census", standing: census.census["standing"] }, human: () => console.log(`locked; confirmed by census: the census names ${faceWho(face)} locked, and the vessel stands as ${String(census.census["standing"])}.`) });
       return 0;
     }
   }
@@ -268,8 +269,8 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
     return 1;
   }
   emit(args, { ok: true, data: a, human: () => console.log(a["was"] === "unlocked"
-    ? `locked: face h${face} dropped its key; the vessel stands as ${String(a["standing"])}.`
-    : `already locked: face h${face} held no key.`) });
+    ? `locked: ${faceWho(face)} dropped its key; the vessel stands as ${String(a["standing"])}.`
+    : `already locked: ${faceWho(face)} held no key.`) });
   return 0;
 }
 
@@ -277,12 +278,12 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
 async function openFaceOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHomes, io: FsCustodyIo, face: number, creds: readonly Credential[]) {
   const entry = readFaceIndexSync(homes.identity).faces[face];
   if (entry === undefined || !("custodyId" in entry)) {
-    emit(args, { ok: false, error: { code: "face-not-named", message: `no face h${face} stands in the floor index` }, human: () => console.error(`lares vault ${verb}: no face h${face} stands in the floor index — nothing changed`) });
+    emit(args, { ok: false, error: { code: "face-not-named", message: `no face stands at face=${face} in the floor index` }, human: () => console.error(`lares vault ${verb}: no face stands at face=${face} in the floor index — nothing changed`) });
     return null;
   }
   const o = await openFaceTree({ io, homes, custodyId: entry.custodyId, credentials: creds });
   if (o.reading !== "opens") {
-    const why = o.reading === "no-slot-opens" ? `no route of face h${face} opens under what was presented — nothing was changed` : `the slot tree of face h${face} reads ${o.reading} — nothing was changed`;
+    const why = o.reading === "no-slot-opens" ? `no route of ${faceWho(face)} opens under what was presented — nothing was changed` : `the slot tree of ${faceWho(face)} reads ${o.reading} — nothing was changed`;
     emit(args, { ok: false, error: { code: o.reading, message: why }, data: { reading: o.reading }, human: () => console.error(`lares vault ${verb}: ${why}`) });
     return null;
   }
@@ -344,7 +345,7 @@ async function vaultRestore(args: ParsedArgs, daemonUp: boolean): Promise<number
     file, credentials, memory, ...(asRaw !== undefined ? { as: Number(asRaw) } : {}),
     run: async (act, actArgs) => {
       const faceRouteRef = daemonUp && act === "bundle.restore"
-        ? await handFaceRouteToVessel(`h${asRaw ?? "restore"}`, "bundle.restore", actArgs) : undefined;
+        ? await handFaceRouteToVessel(asRaw === undefined ? "restored" : `h${asRaw}`, "bundle.restore", actArgs) : undefined;
       return sealedActVia(act, { ...actArgs, ...(faceRouteRef ? { faceRouteRef } : {}) });
     },
   });
@@ -401,7 +402,7 @@ async function vaultBind(args: ParsedArgs): Promise<number> {
     if (!f) return 1;
     const spec = await gatherNewSlot(`lares vault bind face=${face}`, args.flags["paper"] ? "paper" : "passphrase");
     const out = await bindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, spec });
-    emit(args, { ok: true, data: { face, slotId: out.slotId, slots: out.tree.slots.length }, human: () => console.log(`bound: slot ${out.slotId} now opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`) });
+    emit(args, { ok: true, data: { face, slotId: out.slotId, slots: out.tree.slots.length }, human: () => console.log(`bound: slot ${out.slotId} now opens ${faceWho(face)} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`) });
     return 0;
   }
   const creds = await gatherCredentials("lares vault bind", { kind: "vessel" });
@@ -424,8 +425,8 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
   const entry = readFaceIndexSync(homes.identity).faces[face];
   const treeBytes = await io.read(`${homes.identity}/faces/${f.custodyId}/fk-slots.bin`);
   const tree = decodeSlotTree(treeBytes);
-  if (tree.reading !== "readable") throw new UsageError(`the slot tree of face h${face} does not read; nothing changed`);
-  if (!tree.tree.slots.some((sl) => sl.id === slotId)) throw new UsageError(`no slot ${slotId} stands in face h${face}'s tree`);
+  if (tree.reading !== "readable") throw new UsageError(`the slot tree of ${faceWho(face)} does not read; nothing changed`);
+  if (!tree.tree.slots.some((sl) => sl.id === slotId)) throw new UsageError(`no slot ${slotId} stands in ${faceWho(face)}'s tree`);
   let staying: SlotSpec[] | undefined;
   if (rotate) {
     staying = [];
@@ -439,7 +440,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
   const out = await unbindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, slotId, ...(staying ? { rotate: staying } : {}) });
   void entry;
   const say = (line: string): void => { if (!wantsJson(args)) console.log(line); };
-  say(`unbound: slot ${slotId} no longer opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`);
+  say(`unbound: slot ${slotId} no longer opens ${faceWho(face)} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`);
   say(out.rotated ? "rotated: a new face key seals this face's records; the removed route opens nothing." : "not rotated: a copy of the face tree taken before this unbind still opens the face key through the removed slot. `rotate=true` ends that route.");
   emit(args, { ok: true, data: { face, slotId, rotated: out.rotated, slots: out.tree.slots.length }, human: () => undefined });
   return 0;

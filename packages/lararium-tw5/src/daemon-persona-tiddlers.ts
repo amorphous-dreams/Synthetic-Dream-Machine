@@ -41,6 +41,9 @@ const PAGECTRL_TITLE = "$:/lares/ui/PageControls/personas";
 // reaction-router forwards it — the loop-break), and its render-time args as `arg-<name>`
 // fields the router lifts into the structured payload.
 const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
+/** What the person types as the minted face's pet name: volatile, read at the click and sent as the verb's `name`. */
+export const PERSONA_MINT_NAME_TITLE = "$:/temp/lares/persona/mint-name";
+const MINT_NAME_TITLE = PERSONA_MINT_NAME_TITLE;
 
 // ── The persona surface (LIST · MINT · WEAR) ──────────────────────────────────
 //
@@ -77,12 +80,13 @@ const SURFACE_BODY = `\\whitespace trim
 </$list>
 
 <div class="lares-persona-mint">
+<$edit-text tiddler="${MINT_NAME_TITLE}" tag="input" default="" placeholder="a pet name" class="lares-persona-mint-name"/>&#32;
 <$button class="lares-persona-mint-btn" data-lares-mint="1">
-<$action-setfield $tiddler="${VERB_PREFIX}persona-mint" verb="persona-mint" ${LARES_DISPATCH_FIELD}="1"/>
+<$action-setfield $tiddler="${VERB_PREFIX}persona-mint" verb="persona-mint" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}name={{${MINT_NAME_TITLE}}}/>
 + Mint a new persona
 </$button>
 <$list filter="[{${PERSONA_STATE_TITLE}!!refused}minlength[1]]" variable="why"><p class="lares-persona-refused" role="alert" data-lares-refused="persona-mint"><$text text=<<why>>/></p></$list>
-<p class="lares-persona-note">A mint gives a face that holds no root its first one, and names it for you.</p>
+<p class="lares-persona-note">A mint gives a face that holds no root its first one, under the pet name you type here. A mint with no name refuses.</p>
 </div>
 
 <$list filter="[{${PERSONA_STATE_TITLE}!!custody}match[sealed]]" variable="_">

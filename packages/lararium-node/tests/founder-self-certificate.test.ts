@@ -13,7 +13,7 @@
  *       it would have poisoned is never written; a face with no anchors owns no group. CONTROL: the owning face issues
  */
 import { createPrivateKey, createPublicKey } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { foldWithdrawals, type WithdrawalMemory } from "../../lararium-mesh/src/face-authority.js";
 import { openJoinedFaceSession } from "../../lararium-mesh/src/session-face.js";
 import { SessionTable, sessionBinding } from "../../lararium-mesh/src/session-contract.js";
@@ -24,8 +24,6 @@ import { keepFaceJoinRecord, readFaceJoinRecord } from "../src/fleet-join-custod
 import { ensureFounderCertificate, FounderCertificateRefused, readFounderFaceProof } from "../src/founder-self-certificate.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
 const publicOf = (secret: Uint8Array): string =>

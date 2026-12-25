@@ -95,7 +95,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
     laptop.adoptBag(BAG, docId);
 
     expect(new TextDecoder().decode(await laptop.decryptContent(BAG, sealed))).toBe("what the phone knows");
-  }, 60_000);
+  });
 
   test("a THIRD leaf joins the same face, and all three open one chunk", async () => {
     const phone  = await leaf(41);
@@ -129,7 +129,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
       v.adoptBag(BAG, docId);
       expect(new TextDecoder().decode(await v.decryptContent(BAG, sealed))).toBe("one face, three devices");
     }
-  }, 60_000);
+  });
 
   test("★ ANOTHER human's leaf is refused — with no hearth name, only the root signature keeps fleets apart ★", async () => {
     const mine     = await leaf(51);
@@ -154,7 +154,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
     expect(out.ok).toBe(false);
     if (out.ok) return;
     expect(out.reason).toMatch(/pinned root|edge refused/i);
-  }, 60_000);
+  });
 
   test("a leaf that re-asks keeps its seat and moves no epoch — the same ruling, no node in sight", async () => {
     const phone  = await leaf(61);
@@ -177,5 +177,5 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
     expect(again.ok).toBe(true);
     if (!again.ok) return;
     expect(again.grant.reKeyed).toBe(false);
-  }, 60_000);
+  });
 });

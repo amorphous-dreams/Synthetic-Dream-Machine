@@ -15,7 +15,7 @@
  *   W3  CONTROL: a re-admission stands the reading again.
  * W1–W3 load the watch by name, so on the parent they read red at the missing export.
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,7 +30,6 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const group = "0x" + "ab".repeat(32);
 const canon = { lararium: deterministicDocUrl("live-lararium") as never };
 const sameOp = { class: "same-operator", face: { personaGroup: group } };

@@ -153,7 +153,7 @@ describe("a lit face lands on its own home wiki", () => {
     await vessel.homeWikiSettled();
     expect(vessel.activeWikiId, "the lit face lands on its home wiki").toBe("home-own");
     expect(vessel.activeWikiSource).toBe("home-preference");
-  }, 600_000);
+  });
 
   test("H2 RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active", async () => {
     const at = await stageFounded();
@@ -164,7 +164,7 @@ describe("a lit face lands on its own home wiki", () => {
     await vessel.homeWikiSettled();
     expect(vessel.activeWikiId, "a refused activation moves no slot").toBe("lararium");
     expect(vessel.activeWikiSource).not.toBe("home-preference");
-  }, 600_000);
+  });
 
   test("H0 CONTROL: a lit face with no home preference stays on the boot's own ask", async () => {
     const at = await stageFounded();
@@ -172,7 +172,7 @@ describe("a lit face lands on its own home wiki", () => {
     await vessel.homeWikiSettled();
     expect(vessel.activeWikiId).toBe("lararium");
     expect(vessel.activeWikiSource).not.toBe("home-preference");
-  }, 600_000);
+  });
 
   test("K1 RED: the lit face's close frees its holds at the budget, where its hold list seated them at light", async () => {
     const at = await stageFounded();
@@ -187,5 +187,5 @@ describe("a lit face lands on its own home wiki", () => {
     expect(ordinal, "the worn face stands lit").not.toBeNull();
     await vessel.dropFace(ordinal!);
     expect(await heldNow(at, vessel), "the face's close frees every hold it held").toEqual([]);
-  }, 600_000);
+  });
 });

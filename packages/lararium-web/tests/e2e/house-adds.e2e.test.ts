@@ -24,7 +24,7 @@ beforeAll(async () => {
   const stood = await standPreview();
   preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
-}, 60_000);
+});
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
 const stoodPage = async (context: BrowserContext, hash = ""): Promise<Page> => {
@@ -45,7 +45,7 @@ const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (wi
 
 const CONSOLE = "lar:///ha.ka.ba/lararium/tw5/ui/vessel-console";
 
-test("H2 (L8): a pasted house address opens its record, and a permalink carries the wiki it names", { timeout: 600_000 }, () => inContext("house-links", async (context) => {
+test("H2 (L8): a pasted house address opens its record, and a permalink carries the wiki it names", () => inContext("house-links", async (context) => {
   const page = await stoodPage(context, "/#lar://herm/ha.ka.ba/lararium/tw5/ui/vessel-console");
   const story = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
   assert.ok((await story()).includes(CONSOLE), `a pasted address opens its record (story: ${(await story()).join(", ")})`);
@@ -63,7 +63,7 @@ test("H2 (L8): a pasted house address opens its record, and a permalink carries 
   assert.equal(await second.evaluate(() => (window as unknown as Tw).$tw.locationHash.includes(":")), false, "the folded hash carries no raw colon for the core to split at");
 }));
 
-test("H3 (L5): a load after one that never painted says so and offers safe mode; a load after a whole one says nothing", { timeout: 900_000 }, () => inContext("house-died-mid-boot", async (context) => {
+test("H3 (L5): a load after one that never painted says so and offers safe mode; a load after a whole one says nothing", () => inContext("house-died-mid-boot", async (context) => {
   // The splash's state as the page's script leaves it, read before the wiki paints.
   await context.addInitScript(() => {
     const seen = (): void => {
@@ -95,7 +95,7 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   assert.deepEqual(mode, { safe: true, plugin: false, painted: true }, "safe mode stands and paints, with the page's plugin set aside like every other");
 }));
 
-test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", { timeout: 600_000 }, () => inContext("house-info", async (context) => {
+test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", () => inContext("house-info", async (context) => {
   const page = await stoodPage(context);
   await page.waitForFunction(() => { const t = (window as unknown as Tw).$tw.wiki.getTiddler("$:/info/lares/storage"); return t !== undefined && t.fields.persisted !== "unasked"; }, undefined, { timeout: 60_000 })
     .catch(() => { throw new Error("the browser's storage answer never landed as $:/info/lares/storage"); });
@@ -116,7 +116,7 @@ test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info ti
   assert.match(read.words, read.persisted === "persistent" ? /keeps the house's records for good/ : /may clear|does not say/);
 }));
 
-test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer lands as an alert", { timeout: 600_000 }, () => inContext("house-waits", async (context) => {
+test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer lands as an alert", () => inContext("house-waits", async (context) => {
   const page = await stoodPage(context);
   assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/waits")), false, "CONTROL: no wait stands, so no waits alert does");
   await page.evaluate(() => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-lares-end-wait", widget: tw.rootWidget, param: "wiki/no-such-wiki" }); });
@@ -127,7 +127,7 @@ test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer l
   assert.notEqual(answer.outcome, "no-vessel");
 }));
 
-test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's lost-slots tab; with its parent it does not", { timeout: 600_000 }, () => inContext("house-orphans", async (context) => {
+test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's lost-slots tab; with its parent it does not", () => inContext("house-orphans", async (context) => {
   const page = await stoodPage(context);
   const TAB = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans";
   const words = (): Promise<string> => page.evaluate((tab) => (window as unknown as Tw).$tw.wiki.renderTiddler("text/plain", tab), TAB);
@@ -139,7 +139,7 @@ test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's l
   assert.doesNotMatch(await words(), /walk\.lost\.slot#\/a/, "CONTROL: with its parent standing, the slot leaves the tab");
 }));
 
-test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core's own unload task asks", { timeout: 600_000 }, () => inContext("house-dirty", async (context) => {
+test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core's own unload task asks", () => inContext("house-dirty", async (context) => {
   const page = await stoodPage(context);
   const state = (): Promise<{ body: boolean; dirty: boolean; leave: unknown }> => page.evaluate(() => {
     const tw = (window as unknown as Tw).$tw;

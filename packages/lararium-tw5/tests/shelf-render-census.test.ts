@@ -131,7 +131,7 @@ describe("the shelf, as source", () => {
 
 describe.skipIf(wikiSkip)(`the shelf, as render${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   const withExample = shelf.filter((s): s is Shelf & { example: string } => s.example !== null);
   const defined = withExample.filter((s) => s.defined);

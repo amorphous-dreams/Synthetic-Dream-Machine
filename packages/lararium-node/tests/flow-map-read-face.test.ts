@@ -63,5 +63,5 @@ describe("the FLOW-map read-face — a Herm serves the public projection, shore 
 
     second.dispose();
     await new Promise<void>((r) => server.close(() => r()));
-  }, 30_000);
+  });
 });

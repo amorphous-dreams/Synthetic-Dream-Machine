@@ -19,8 +19,6 @@ import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tes
 import { cmdFound, setFoundingHand } from "../src/commands/found.js";
 import { larDataDir, larIdentityDir } from "../src/env.js";
 
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
-
 let house: Scratch;
 const HAND = () => ({ admit: "hand" }) as const;
 const AI = () => ({ refusal: "hand-act-only" }) as const;

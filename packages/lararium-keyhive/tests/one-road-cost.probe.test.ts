@@ -82,7 +82,7 @@ describe("one-road-cost — the fleet-gather's per-dyad price, measured", () => 
     expect(per16).toBeLessThan(CEILING_PER_CALL_16);
     // And the shape holds: every trip landed (16 measured calls, none thrown past).
     expect(b16.perCallMs).toHaveLength(16);
-  }, 120_000);
+  });
 
   test("★ the road's product stands — the face VERIFIES on a bag the road carried ★", async () => {
     // A mint grants the group on the face provider.
@@ -91,5 +91,5 @@ describe("one-road-cost — the fleet-gather's per-dyad price, measured", () => 
     await oneRoadTrip(rig, bagUrl);
     const verdict = await rig.veilKh.verify({ presenter: rig.faceAgent, bagUrl, access: "admin" });
     expect(verdict.ok).toBe(true);
-  }, 60_000);
+  });
 });

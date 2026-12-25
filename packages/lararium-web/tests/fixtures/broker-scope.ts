@@ -20,10 +20,14 @@ export function client(id: string, path: string): Client {
   return { id, url: `${ORIGIN}${path}`, type: "window", posted, postMessage: (msg, transfer = []) => { posted.push({ msg, ports: transfer as MessagePort[] }); } };
 }
 
-/** What the broker answers a fetch from: the lines the build writes into it, the origin's caches, and the house (`null`, silent). */
-export interface Visit { readonly built: Record<string, { sha256: string; headers: Record<string, string> }>; readonly kept: Record<string, string>; readonly house: Record<string, string> | null }
+/**
+ * What the broker answers a fetch from: the lines the build writes into its script (`built`), the origin's caches by name
+ * (`caches`: each a map of path to body, the standing pointer and the kept seed among them), and the seeding peer (`peer`: its
+ * bodies by path, or `null` where it stays away).
+ */
+export interface Kept { built: Record<string, { sha256: string; headers: Record<string, string> }>; caches: Record<string, Record<string, string>>; peer: Record<string, string> | null }
 
-export function standBroker(clients: Client[], visit: Visit = { built: {}, kept: {}, house: null }) {
+export function standBroker(clients: Client[], visit: Kept = { built: {}, caches: {}, peer: null }) {
   const listeners = new Map<string, Array<(event: unknown) => void>>();
   const seen: unknown[] = [];
   const kept: Promise<unknown>[] = [];
@@ -33,8 +37,10 @@ export function standBroker(clients: Client[], visit: Visit = { built: {}, kept:
   const scope = {
     location: { origin: ORIGIN },
     caches: {
-      keys: () => Promise.resolve(["lares-visit-one"]),
-      open: () => Promise.resolve({ match: (path: string) => Promise.resolve(Object.hasOwn(visit.kept, path) ? new Response(visit.kept[path]) : undefined) }),
+      keys: () => Promise.resolve(Object.keys(visit.caches)),
+      has: (name: string) => Promise.resolve(Object.hasOwn(visit.caches, name)),
+      // The platform's `open` makes a cache that stood absent: an absent one here reads as empty.
+      open: (name: string) => Promise.resolve({ match: (path: string) => Promise.resolve(Object.hasOwn(visit.caches, name) && Object.hasOwn(visit.caches[name]!, path) ? new Response(visit.caches[name]![path]) : undefined) }),
     },
     skipWaiting: () => Promise.resolve(),
     clients: {
@@ -44,15 +50,19 @@ export function standBroker(clients: Client[], visit: Visit = { built: {}, kept:
     },
     addEventListener: (type: string, l: (event: unknown) => void) => { listeners.set(type, [...(listeners.get(type) ?? []), l]); },
   };
+  /** Every path the broker asked the seeding peer for, in order. */
+  const asked: string[] = [];
   const house = (request: { url: string }): Promise<Response> => {
     const path = new URL(request.url).pathname;
-    return visit.house === null ? Promise.reject(new TypeError("refused")) : Promise.resolve(new Response(visit.house[path] ?? "", { status: Object.hasOwn(visit.house, path) ? 200 : 404 }));
+    asked.push(path);
+    return visit.peer === null ? Promise.reject(new TypeError("refused")) : Promise.resolve(new Response(visit.peer[path] ?? "", { status: Object.hasOwn(visit.peer, path) ? 200 : 404 }));
   };
   new Function("self", "fetch", brokerSource.replace("/*built-lines*/{}/*built-lines*/", () => JSON.stringify(visit.built)))(scope, house);
   /** One request through the broker: its answer, or undefined where it leaves the request to the browser. */
-  const ask = async (path: string, mode = "no-cors"): Promise<Response | undefined> => {
+  const ask = async (path: string, mode = "no-cors", headers: Record<string, string> = {}): Promise<Response | undefined> => {
     let answer: Promise<Response> | Response | undefined;
-    for (const l of listeners.get("fetch") ?? []) l({ request: { url: `${ORIGIN}${path}`, method: "GET", mode }, respondWith: (r: Promise<Response>) => { answer = r; } });
+    const sent = new Headers(headers);
+    for (const l of listeners.get("fetch") ?? []) l({ request: { url: `${ORIGIN}${path}`, method: "GET", mode, headers: sent }, respondWith: (r: Promise<Response>) => { answer = r; } });
     return answer;
   };
   const settle = async (): Promise<void> => { for (let i = 0; i < 16; i++) await Promise.resolve(); };
@@ -64,5 +74,5 @@ export function standBroker(clients: Client[], visit: Visit = { built: {}, kept:
     // barrier: the broker's own async hand (its clients reads) settles before the test reads what it posted.
     await settle();
   };
-  return { ask, send, seen, kept, settled: (p: Promise<unknown>) => done.has(p), settle, claims };
+  return { ask, asked, send, seen, kept, settled: (p: Promise<unknown>) => done.has(p), settle, claims };
 }

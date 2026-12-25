@@ -66,7 +66,7 @@ const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVer
 describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${skipNote}`, () => {
   let engine: TW5Engine;
   let repo: InstanceType<typeof Repo>;
-  beforeAll(async () => { engine = await bootTestWiki(); repo = new Repo({ network: [] }); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); repo = new Repo({ network: [] }); });
   afterAll(async () => { await repo?.shutdown(); });
 
   function rig(floor: ReadonlyArray<Record<string, unknown>> = []): { composite: CompositeStore; store: AutomergeDocStore; table: VerbTable } {

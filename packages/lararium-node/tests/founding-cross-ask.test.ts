@@ -48,5 +48,5 @@ describe("a founding checkpoint stays with its compartment", () => {
       expect(h1.personaGroupId, "h1 re-enters its checkpoint").toBe(h1Group);
       expect(await loadFaceAtomOfGroup(h1.personaGroupId)).toEqual(h1Seed);
     });
-  }, 180_000);
+  });
 });

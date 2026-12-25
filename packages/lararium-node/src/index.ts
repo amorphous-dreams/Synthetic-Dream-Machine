@@ -448,8 +448,8 @@ export { PalaceHolder, PalaceHolderRegistry, canonicalDirOf } from "./sensorium.
 export type { PalaceHolderProc, PalaceHolderSpawn, PalaceFeedCap } from "./sensorium.js";
 export { makePersistencePalace } from "./sensorium.js";
 export type { PersistencePalace, RecordProvenance, PersistencePalaceOptions } from "./sensorium.js";
-export { makeContentPalace } from "./sensorium.js";
-export type { ContentPalace, ContentEntry, ContentMatch, ScannedRecord, ScanPage, Taxonomy, ContentPalaceOptions } from "./sensorium.js";
+export { makeContentPalace, listContentDrawers } from "./sensorium.js";
+export type { ContentPalace, ContentEntry, ContentMatch, ScannedRecord, ScanPage, Taxonomy, StoreCensus, ContentPalaceOptions } from "./sensorium.js";
 export { importGuestPalace } from "./guest-import.js";
 export type { GuestImportResult } from "./guest-import.js";
 export { makeSearchCap } from "./search-cap.js";

@@ -490,6 +490,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const unmet = new Set<string>();
   /** The lighting siblings whose rested events never crossed (the store refused the read): every worn answer waits on their lights. */
   const unheard = new Set<string>();
+  /**
+   * THE CROSSING: each sibling's rested cap events land in the worn hive, begun as the island answers and ended before any
+   * light begins. Every worn answer waits on it, so the worn hive answers only once it holds every revocation a sibling rested.
+   */
+  let crossing: Promise<void> = Promise.resolve();
+  /** The worn hive has heard every sibling: the crossing ended, and a sibling whose crossing refused has lit. */
+  const wornHeard = async (): Promise<void> => { await crossing; await Promise.all(lightsOf(unheard)); };
   const lightsOf = (keys: ReadonlySet<string>): Promise<void>[] => [...keys].flatMap((key) => { const lit = lighting.get(key); return lit ? [lit] : []; });
   /** Every composed face's light has ended, lit or refused. */
   const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
@@ -901,13 +908,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           return face.hold ? face.hold(run) : run;
         };
         const done = await runAs(invocation);
-        // A DELETE LEFT OVER THIS FACE'S NEWER WORDS TELLS THIS FACE: the covering lands one msg from the vower at this face's stream (the
+        // A DELETE OR A SAVE LEFT OVER THIS FACE'S NEWER WORDS TELLS THIS FACE: the covering lands one msg from the vower at this face's stream (the
         // papalohe road: the entry lands here, kilo's `wire` pass lands the msg at the shrine), naming the title and the heads that hold the words.
-        const covered = (done as { covered?: { words?: unknown } } | null)?.covered;
+        const covered = (done as { covered?: Parameters<typeof coveredMsgOf>[3] } | null)?.covered;
         const by = leftArgs["leftBy"], pet = petOfGroup(face.group);
-        if (verb === "tiddler-delete" && typeof covered?.words === "string" && typeof by === "string" && pet !== null) {
+        const told = covered !== undefined && typeof by === "string" && pet !== null ? coveredMsgOf(by, pet, String(leftArgs["title"]), covered) : null;
+        if (told !== null) {
           await runAs({ requestId: `${at.intentId}-covered`, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}-covered`, action: "msg",
-            args: coveredMsgOf(by, pet, String(leftArgs["title"]), covered.words), targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" })
+            args: told, targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" })
             .catch((cause) => console.log(`[daemon] the covered face ${pet} heard no msg: ${String(cause)}`));
         }
         return done;
@@ -1196,9 +1204,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // noted on its first stand under a face. Every face of the vessel reads the one ledger, and it binds a slug to ONE realm;
   // the seat in that realm's own key Document decides whether a face mounts the working layer.
   let workingLayerLedger: Promise<DocHandle<LarDoc>> | null = null;
-  const workingLayerLedgerOf = (ctx: IslandContext): Promise<DocHandle<LarDoc>> =>
-    (workingLayerLedger ??= materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(daemonAuth.placeVerifyingKey), "ledger:working-layer")
+  // EVERY SEAT READ PASSES THIS LEDGER, AND THE LEDGER WAITS ON THE CROSSING: a hive answers who sits in a realm straight off
+  // its own replica, so no seat reads before the worn hive holds what each sibling rested.
+  const workingLayerLedgerOf = async (ctx: IslandContext): Promise<DocHandle<LarDoc>> => {
+    await crossing;
+    return (workingLayerLedger ??= materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(daemonAuth.placeVerifyingKey), "ledger:working-layer")
       .then((ledger) => { ledger.on("change", () => seatWatch?.moved()); return ledger; }));
+  };
   const asLedgerDoc = (h: DocHandle<LarDoc>): LedgerDoc => ({ doc: () => h.doc(), change: (fn) => h.change(fn) });
   /**
    * THE WORKING LAYER PORT UNDER ONE FACE (`faceWorkingLayerRealm`): the realm whose own key Document seats that face's hive (one
@@ -3305,28 +3317,28 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
       // its own stands behind a manifest light.
-      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE BEFORE EA: the sibling's cap events rest in custody under its own
-      // face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those cross. A
-      // revocation the sibling landed therefore stands in the worn hive before it answers its first ask.
+      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE AS THE ISLAND ANSWERS: the sibling's cap events rest in custody under
+      // its own face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those
+      // cross. The island's ea waits on none of it; the worn face's answers do (`wornHeard`), so a revocation the sibling
+      // landed stands in the worn hive before it answers its first ask. The lights queue behind the crossing.
       unmet.clear(); unheard.clear();
-      for (const face of daemonAuth.joinedFaces ?? []) {
-        const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
-        try {
-          await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-            const wornStore = secretEvents(ctx, daemonAuth.personaGroupId!);
-            const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
-            const before = await wornStore.weight();
-            if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-            const after = owed.length > 0 ? await wornStore.weight() : before;
-            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive; the worn store rests ${before.records} record(s), ${before.bytes} bytes -> ${after.records} record(s), ${after.bytes} bytes`);
-          })());
-        } catch (error) {
-          unheard.add(key);
-          console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
+      crossing = (async () => {
+        for (const face of daemonAuth.joinedFaces ?? []) {
+          const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
+          try {
+            await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
+              const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
+              if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
+              console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
+            })());
+          } catch (error) {
+            unheard.add(key);
+            console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
+          }
+          if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
         }
-        if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
-      }
-      let prior: Promise<void> = Promise.resolve();
+      })().catch(() => {});
+      let prior: Promise<void> = crossing;
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
         lightRefused.delete(key);
@@ -3385,6 +3397,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await litOrRefused(presenter);
           if (presenter === undefined) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`);
           if (!mounted(presenter) && !(editsCanon(act) && providers.has(bareKey(presenter)))) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`);
+          if (mounted(presenter)) await wornHeard();
           return mountedKahuVerifier.kahuReach!(bagUrl, act, presenter);
         },
         verify: async (args) => {
@@ -3393,11 +3406,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             return { ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" };
           }
           const worn = mounted(args.presenter);
-          // A sibling whose rested events stayed unread holds every worn answer until its light hands them over.
-          if (worn) await Promise.all(lightsOf(unheard));
+          // The worn hive answers once it has heard every sibling's rested events.
+          if (worn) await wornHeard();
           const answer = await mountedKahuVerifier.verify(args);
           // THE WORN FACE'S "NO" WAITS ON A SIBLING IT NEVER MET: that sibling's grant reads only after its light hands over its
-          // card, so the ask runs once more then. A "yes" stands: every rested revocation crossed before ea.
+          // card, so the ask runs once more then. A "yes" stands: every rested revocation crossed before this answer.
           const owing = worn && !answer.ok ? lightsOf(unmet) : [];
           if (owing.length === 0) return answer;
           await Promise.all(owing);

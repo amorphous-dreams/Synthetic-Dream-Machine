@@ -15,7 +15,6 @@ import { sealOwnerFace } from "./handle-owner-fixture.js";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD, FIXTURE_WARD_PASSPHRASE, watchByteBuffers } from "./browser-custody-fixture.js";
 import { vesselOptions } from "./vessel-options.js";
 
-const SLOW = 120_000;
 let created = 0;
 const opened = new Set<string>();
 const idb = (): string => { const n = `lares:test-seedzero:${Date.now()}:${created++}`; opened.add(n); return n; };
@@ -46,7 +45,7 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
       planted.fill(0);
       expect(watch.standing(f.seed), "a publish left the root seed un-zeroed").toBe(0);
     } finally { watch.stop(); }
-  }, SLOW);
+  });
 
   test("RED: a self-burn, an owner-burn and an attest each leave no buffer holding the seed; CONTROL: the attestation verifies", async () => {
     const f = await face();
@@ -60,7 +59,7 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
       await burnFaceBrowser({ board: f.board as never, handleIndex: 0, idbName: f.name, ward: FIXTURE_WARD, fromPersona: true, kelBoard: f.owner.kelBoard as never });
       expect(watch.standing(f.seed), "an owner-burn left the root seed un-zeroed").toBe(0);
     } finally { watch.stop(); }
-  }, SLOW);
+  });
 
   test("RED: the founding leaves no buffer holding the root seed; CONTROL: the founding lands a warded root the seed opens", async () => {
     const idbName = `lares:test-seedzero-found:${globalThis.crypto.randomUUID()}`; opened.add(idbName);
@@ -68,11 +67,11 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
     const watch = watchByteBuffers();
     try {
       // The founder face's first bind asks once; its route binds the face's tree and its ward alike.
-      await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
+      await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
         onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } }))).rejects.toBeInstanceOf(BootHalted);
     } finally { watch.stop(); }
     const seed = await loadBrowserPersonaRootSeed(idbName, 0, FIXTURE_WARD);
     expect(seed.some((b) => b !== 0), "control: the warded root opens to a live seed").toBe(true);
     expect(watch.standing(seed), "the founding left the root seed un-zeroed").toBe(0);
-  }, SLOW);
+  });
 });

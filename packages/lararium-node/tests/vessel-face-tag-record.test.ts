@@ -121,7 +121,7 @@ describe("the vessel tag secret rests per face", () => {
       expect((await readCustodyRecord("identity", tagRecordOf(GROUP_B)))?.length).toBe(32);
       expect(await runFleetJoinAbandon()).toBe(true);
     });
-  }, 180_000);
+  });
 
   test("T1 RED: a founding rests its face's tag secret in the group's own record, moved off its ask, and no place-seed child computes it", async () => {
     const root = scratch("found");
@@ -140,5 +140,5 @@ describe("the vessel tag secret rests per face", () => {
       expect((await vesselFaceTagFields(secret!, group, atomKey, ANY_WARD_KEY, NO_POP)).vesselTag).not.toBe(await tagFromPlaceSeed(group, atomKey));
       secret!.fill(0);
     });
-  }, 180_000);
+  });
 });

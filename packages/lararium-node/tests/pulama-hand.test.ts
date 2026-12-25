@@ -19,8 +19,6 @@ import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 let fx: PulamaFixture | null = null;
 const dirs: string[] = [];
 const scratch = (): string => { const d = mkdtempSync(join(tmpdir(), "lar-pulama-state-")); dirs.push(d); return d; };

@@ -8,7 +8,7 @@
  *   (The custody door's answer carrying the count rides custody-frames.test.)
  *   CONTROL: the right route on the 4th miss's heels still opens.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,8 +21,6 @@ import { makeCustodyHolder, seatFaceAutoFounder, UNLOCK_ATTEMPTS_PER_BOOT } from
 import type { CustodyHomes } from "../src/vault-carriers.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 240_000 });
 
 const pass = (passphrase: string): Credential => ({ kind: "passphrase", passphrase });
 const pin = (passphrase: string): PinSpec => ({ kind: "passphrase", passphrase });

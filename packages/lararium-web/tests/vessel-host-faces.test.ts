@@ -28,8 +28,6 @@ import { answerTo } from "../../lararium-browser/tests/fleet-join.fixture.js";
 import { chain, pair } from "../../lararium-mesh/tests/face-proof-fixture.js";
 import { boundFace, fakeVessel, hostOver, stoodIn, until } from "./vessel-host.rig.js";
 
-const SLOW = 300_000;
-
 describe("the host reads each session's face from its hello", () => {
   test("HF1 RED the session's ask names the hello's face, and that face's own unlock admits — CONTROL: no face asks no face", async () => {
     const idbName = `host-faces-${crypto.randomUUID()}`;
@@ -52,7 +50,7 @@ describe("the host reads each session's face from its hello", () => {
     const none = hostOver(`host-faces-none-${crypto.randomUUID()}`, fakeVessel([]))();
     await until("the vessel status", () => stoodIn(none));
     expect(none.asks().filter((a) => a.face !== null), "CONTROL: a hello with no face over no face asks no face").toEqual([]);
-  }, SLOW);
+  });
 
   test("HF2 RED the face's first admitted session lights its provider, and its last drops it", async () => {
     const idbName = `host-providers-${crypto.randomUUID()}`;
@@ -71,7 +69,7 @@ describe("the host reads each session's face from its hello", () => {
     b.send({ t: "page:life", life: "pagehide" });
     await until("the face dropped", () => log.some((l) => l.startsWith(`drop ${face}`)));
     expect(log.indexOf(`drop ${face} pagehide`), "the face's last session drops its provider").toBeGreaterThan(log.indexOf(`lit ${face}`));
-  }, SLOW);
+  });
 });
 
 describe("a session of any lit face reaches its ports (B3)", () => {
@@ -106,7 +104,7 @@ describe("a session of any lit face reaches its ports (B3)", () => {
     await until("the dark face's refusal", () => b.heard.some((m) => m.t === "port:refused" && m.binding === "dark-port"));
     expect(b.heard.find((m) => m.t === "port:refused" && m.binding === "dark-port")).toMatchObject({ reason: "face-dark" });
     expect(log.includes("placed dark-port")).toBe(false);
-  }, SLOW);
+  });
 });
 
 describe("a browser that wears no face stands its glass on the floor", () => {
@@ -123,7 +121,7 @@ describe("a browser that wears no face stands its glass on the floor", () => {
     await until("the port's answer", () => log.includes("placed glass") || t.heard.some((m) => m.t === "port:refused" && m.binding === "glass"));
     expect(t.heard.find((m) => m.t === "port:refused"), "a floor's own session reaches its ports").toBeUndefined();
     expect(log).toContain("placed glass");
-  }, SLOW);
+  });
 });
 
 describe("the wear turns the lit vessel's face (B4)", () => {
@@ -172,7 +170,7 @@ describe("the wear turns the lit vessel's face (B4)", () => {
     expect((back as { value?: unknown }).value, JSON.stringify(back)).toMatchObject({ op: "wear", face: 0, wornAgain: 1 });
     expect(String((back as { value?: { switchRefused?: string } }).value?.switchRefused)).toMatch(/composition refused/);
     expect(log.at(-1) === `open ${sibling}` || log.includes(`lit ${worn}`)).toBe(true);
-  }, SLOW);
+  });
 });
 
 describe("a fleet join acts as the session's own face", () => {
@@ -199,7 +197,7 @@ describe("a fleet join acts as the session's own face", () => {
     t.send({ t: "page:life", life: "pagehide" });
     await until("the join's key drops with its session", () => !faceCustodyHeld(idbName, n));
     expect(faceCustodyHeld(idbName, a), "CONTROL: the sibling's own face stays held").toBe(true);
-  }, SLOW);
+  });
 
   test("HF4 RED the answer lands in a later page, a boot that throws keeps it, and the next act to finish needs no second paste", async () => {
     const idbName = `host-join-outlives-${crypto.randomUUID()}`, group = `0x${"b7".repeat(32)}`;
@@ -269,5 +267,5 @@ describe("a fleet join acts as the session's own face", () => {
     expect(last.waits(), "the page hears the join ended before it hears the boot did").toEqual([]);
     expect(lit, "the plain tab lit the floor, and the last lit the face on the kept answer").toEqual([{ face: null, admit: null }, { face: group, admit: group }]);
     await last.leave();
-  }, SLOW);
+  });
 });

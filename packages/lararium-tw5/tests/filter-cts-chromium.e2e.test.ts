@@ -72,7 +72,7 @@ describe.skipIf(!forkPresent)("filter-cts over Chromium — the frozen suite on 
       console.error(`filter-cts-chromium.e2e: SKIPPED — no browser: ${err instanceof Error ? err.message : String(err)}`);
       browser = undefined;
     }
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await browser?.close();
@@ -114,5 +114,5 @@ describe.skipIf(!forkPresent)("filter-cts over Chromium — the frozen suite on 
     } finally {
       await page.close();
     }
-  }, 120_000);
+  });
 });

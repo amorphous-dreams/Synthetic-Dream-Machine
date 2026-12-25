@@ -24,7 +24,7 @@ const ORC_BAG = "lar:///ha.ka.ba/bags/witness-orc";
 
 let lar: LarInstance;
 let catDocUrl = "";
-beforeAll(async () => { lar = await targetInstance(); }, 120_000);
+beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-aware gate (staged witness)", () => {
@@ -36,7 +36,7 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(JSON.stringify(data), "minted bag not named in the result").toContain("bags/witness-cat");
     catDocUrl = String(data?.["docUrl"] ?? "");
     expect(catDocUrl, "no docUrl minted").toMatch(/^automerge:/);
-  }, 90_000);
+  });
 
   test("C2 — re-CREATE the same bag is idempotent: SAME doc, never a double-mint", async () => {
     const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${CAT_BAG}`, "yes=true", "json=true"]);
@@ -48,13 +48,13 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(r.json?.["ok"], `re-CREATE failed: ${JSON.stringify(r.json)}`).toBe(true);
     const data = r.json?.["data"] as Record<string, unknown> | undefined;
     expect(String(data?.["docUrl"] ?? ""), "DOUBLE-MINT: re-CREATE minted a DIFFERENT doc").toBe(catDocUrl);
-  }, 60_000);
+  });
 
   test("C3 — CREATE a floor-plane bag mints (floor/admin gate)", async () => {
     const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${ORC_BAG}`, "plane=floor", "yes=true", "json=true"]);
     expect(r.json?.["ok"], `CREATE on the floor plane failed: ${JSON.stringify(r.json)}`).toBe(true);
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["verb"]).toBe("CREATE");
-  }, 90_000);
+  });
 
   // ── mu=_0 / preview: see the projected effect, commit NOTHING ──────────
   const DRY_BAG = "lar:///ha.ka.ba/bags/witness-dry";
@@ -67,7 +67,7 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(data?.["dryRun"], "result not flagged dryRun").toBe(true);
     expect(String(data?.["docUrl"] ?? ""), "dry-run minted a real doc").toContain("dry-run");
     expect(Array.isArray(data?.["wouldLand"]), "no wouldLand projection").toBe(true);
-  }, 60_000);
+  });
 
   test("D2 — the dry-run committed NOTHING: a real CREATE of the same bag still mints fresh", async () => {
     // If D1 had registered @witness-dry, this real CREATE would conflict (the
@@ -76,5 +76,5 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(r.json?.["ok"], `real CREATE after dry-run failed (dry-run leaked a write?): ${JSON.stringify(r.json)}`).toBe(true);
     const data = r.json?.["data"] as Record<string, unknown> | undefined;
     expect(String(data?.["docUrl"] ?? ""), "real CREATE did not mint a fresh doc").toMatch(/^automerge:/);
-  }, 90_000);
+  });
 });

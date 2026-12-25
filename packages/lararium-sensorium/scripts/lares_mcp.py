@@ -166,8 +166,9 @@ ANALYZE_LENS_READS = {
 # and it names the face that bound it, so it rides a session of the seat's face, for that address alone. A cancel or a seat
 # that hangs up closes the socket and withdraws the hold.
 WATCH_ADDRESS = "lar:///engine.filter.watches"
-# THE MSG DOOR (lar:///engine.msg.lands) rides `act` too; a summoned process hands its summons word to the vessel whole.
-MSG_ADDRESS = "lar:///engine.msg.lands"
+# THE MSG DOOR rides `act` too: the word `msg`, which picks its card in the vessel, and each card's own address. A summoned process
+# hands its summons word to the vessel whole, so a msg and a wake both sign with the stream that sent them.
+MSG_HEADS = frozenset({"msg", "lar:///engine.msg.lands", "lar:///engine.msg.wakes"})
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -1902,7 +1903,7 @@ def build_mcp(coordinator: LaresCoordinator):
         # `LARES_SUMMONED` word (`<pet>@<stream address>`, which the host launch cap sets) to the vessel as `summoned`, and the
         # vessel fills the stream and from off it; this seat defaults no key itself.
         summoned = (os.environ.get("LARES_SUMMONED") or "").strip()
-        if address == MSG_ADDRESS and summoned and "summoned" not in params:
+        if address in MSG_HEADS and summoned and "summoned" not in params:
             params = {**params, "summoned": summoned}
         if address == WATCH_ADDRESS:
             return _door(address, params, session=True)

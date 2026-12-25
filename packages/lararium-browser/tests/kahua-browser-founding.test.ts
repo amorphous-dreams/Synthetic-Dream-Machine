@@ -44,7 +44,7 @@ describe("a browser founding ends with the kahua stage's plane act", () => {
     const idbName = `browser-kahua-found-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     let read: { pin: string | null; pins: number; founded: boolean; fork: unknown; first: string | null; group: string } | null = null;
-    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
       if (phase !== "bootstrap-kept") return;
       const founding = seen.foundings[0];
       if (!founding) throw new Error("the browser boot ran no founding");
@@ -69,5 +69,5 @@ describe("a browser founding ends with the kahua stage's plane act", () => {
     expect(r.founded).toBe(true);
     expect(r.fork).toBeNull();
     expect(r.first).toBe((seen.foundings[0]!.result["founderEdge"] as { deviceVerifyingKey: string }).deviceVerifyingKey);
-  }, 120_000);
+  });
 });

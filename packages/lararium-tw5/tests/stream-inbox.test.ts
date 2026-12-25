@@ -31,7 +31,7 @@ type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<s
 
 describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); });
   const inbox = (): string[] => e.wiki.filterTiddlers("[lares.owed[skein]]");
 
   /** Render the inbox into the fake document and hand back each send button's click, keyed by its draft. */

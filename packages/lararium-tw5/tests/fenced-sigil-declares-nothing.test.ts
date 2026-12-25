@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(
     engine = await bootTestWiki();
     engine.setTiddler({ title: "carrier-teaches", type: MEMETIC, text: TEACHES });
     engine.setTiddler({ title: "carrier-says",    type: MEMETIC, text: SAYS });
-  }, 60_000);
+  });
 
   test("the carrier that only SHOWS an unreadable sigil carries no diagnostic", () => {
     expect(engine.wiki.filterTiddlers("[[carrier-teaches]parse-diagnostics[]]")).toEqual([]);

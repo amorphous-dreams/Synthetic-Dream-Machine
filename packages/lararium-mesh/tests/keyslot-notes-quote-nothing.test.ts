@@ -19,5 +19,5 @@ describe("an unlock note quotes no credential", () => {
     expect(notes).toMatch(/a paper credential reads no secret/);
     for (const word of sheets.join(" ").split(/\s+/)) expect(notes, `the note quotes "${word}"`).not.toContain(word);
     expect((await openTreeKey(tree, [{ kind: "passphrase", passphrase: "notes-test-passphrase" }], nativeKdf)).reading).toBe("opens");
-  }, 120_000);
+  });
 });

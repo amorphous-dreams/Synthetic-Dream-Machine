@@ -1,9 +1,8 @@
 /**
- * shrine-pin — a record named with the hash its reader holds, a Spirit's shrine pinned so, and the one line a summons speaks
- * and a wake reads. The summons core (`spirit-summons.ts`), the CLI's summon, seat and hum, and the msg door each
- * read a pin through this module alone. DAM: no clock, no state; imports the address reader and the shrine's names. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
+ * shrine-pin — a stream's address read apart, the one line a wake speaks and reads, and a record named with the hash its reader
+ * holds (`refSplit`). The CLI's om and hum, the msg door and the forge each read them through this module alone. DAM: no clock,
+ * no state; imports the address reader and the shrine's names. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
-import { PET_NAME, shq } from "./spirit-shrine.js";
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
 import { islandWordOf, qualifiedLarOf, titleOfLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
@@ -103,48 +102,5 @@ export function refSplit(raw: string): { readonly head: string; readonly hash: s
   return { head: word.slice(0, at), hash: word.slice(at + 1) };
 }
 
-/** `<uri>[@<hash>]`: a `lar:` record named with the hash its reader holds; null where the word names no `lar:` address. */
-export interface RecordRef { readonly uri: string; readonly hash: string | null }
-export function recordRefOf(word: string | null | undefined): RecordRef | null {
-  const raw = String(word ?? "").trim();
-  const { head, hash } = refSplit(raw);
-  return !head.startsWith("lar:///") || /\s/.test(raw) || raw.endsWith("@") ? null : { uri: head, hash };
-}
-export const refLine = (uri: string, hash: string): string => `${uri}@${hash}`;
-
-/** A shrine pinned by its canonical hash: a Spirit's shrine address, then `@` and 64 hex. */
-export interface ShrinePin { readonly uri: string; readonly hash: string; readonly pet: string }
-/**
- * The 64 hex a pin's hash word names: bare hex, or a form the get door hands (`canonicalHash: sha256:<hex>`, and
- * `card:sha256:<hex>` at beat), so one door's output feeds the next door's input as written. Null where the word names none.
- */
-export const pinHexOf = (word: string): string | null => /^(?:card:)?(?:sha256:)?([0-9a-f]{64})$/.exec(word)?.[1] ?? null;
-export function shrinePinOf(word: string | null | undefined): ShrinePin | null {
-  const ref = recordRefOf(word);
-  if (ref === null || ref.hash === null || !ref.uri.startsWith(SPIRIT_PREFIX)) return null;
-  const hash = pinHexOf(ref.hash);
-  if (hash === null) return null;
-  const pet = ref.uri.slice(SPIRIT_PREFIX.length);
-  return PET_NAME.test(pet) ? { uri: ref.uri, hash, pet } : null;
-}
-/**
- * A SHRINE NAMED, NEVER PINNED (wake.speaks.the-nouns): `shrine=<uri>`, a Spirit's shrine address; a hash it still carries rides
- * ignored, since the house reads the shrine live (the `shrine-moved` guard burned). `hash` holds the hex the word named, or "".
- */
-export function shrineRefOf(word: string | null | undefined): ShrinePin | null {
-  const ref = recordRefOf(word);
-  if (ref === null || !ref.uri.startsWith(SPIRIT_PREFIX)) return null;
-  const pet = ref.uri.slice(SPIRIT_PREFIX.length);
-  return PET_NAME.test(pet) ? { uri: ref.uri, hash: ref.hash === null ? "" : pinHexOf(ref.hash) ?? "", pet } : null;
-}
-export const pinLine = (pin: Pick<ShrinePin, "uri" | "hash">): string => refLine(pin.uri, pin.hash);
 /** The 64 hex of a canonical hash (`sha256:<hex>`, `sha256-<hex>`, or a partial base that ends in one); empty where it names none. */
 export const canonicalHex = (base: string): string => /sha256[:-]([0-9a-f]{64})$/.exec(base)?.[1] ?? "";
-
-/** A stream as a line names it: its Spirit's pet and the bearing it takes. */
-export interface PinnedStream { readonly pet: string; readonly bearing: string }
-/** The msg that wakes a stream (a wake crosses as msg), naming the shrine it reads live, each param after it; a cure names it whole. */
-export const summonCall = (tag: PinnedStream, shrine: string, params: Readonly<Record<string, string>> = {}): string =>
-  `lares msg to=${tag.pet} shrine=${shrine} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
-/** A stream's address: `<pet>:<grant>/<bearing>`, the grant its kind carries (worker → writer, thought → reader). */
-export const streamAddress = (tag: PinnedStream & { readonly grant: string }): string => `${tag.pet}:${tag.grant}/${tag.bearing}`;

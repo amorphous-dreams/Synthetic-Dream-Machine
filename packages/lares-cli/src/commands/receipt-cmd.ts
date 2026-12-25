@@ -28,6 +28,7 @@ import { emit, exitFor, refusalCode } from "../render.js";
 import { burnRequest } from "../outbox.js";
 import { refusalHint } from "../verb-call.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 function printReceiptUsage(verb: "receipt" | "cancel"): void {
   console.error(verb === "cancel" ? "usage: lares vessel request <requestId> cancel=true" : "usage: lares vessel request <requestId> [cancel=true]");
@@ -129,7 +130,7 @@ async function runReadOnlyDoor(
       if (code === "cancel-lost") console.log(`  ${message}`);
       if (answer.errorMessage !== undefined) console.log(`  ${answer.errorMessage}`);
       if (hint !== undefined) console.log(`  ${hint}`);
-      if (answer.chore !== undefined) console.log(`  acting h${answer.chore.acting} · asker ${answer.chore.asker}${answer.chore.session !== null ? ` · session ${answer.chore.session}` : ""}`);
+      if (answer.chore !== undefined) console.log(`  acting ${faceWho(answer.chore.acting)} · asker ${answer.chore.asker}${answer.chore.session !== null ? ` · session ${answer.chore.session}` : ""}`);
       if (answer.results !== undefined) console.log(`  results: ${JSON.stringify(answer.results)}`);
     },
   });

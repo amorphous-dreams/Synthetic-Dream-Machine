@@ -62,7 +62,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
         ".bare": { "data-lar-on": null, "data-lar-cancel": null, "data-lar-rid": null },
       } } } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("CONTROL: a stamp the island never declares reads red, token by token and for an absent stamp", async () => {
     const failures = await walk(script(STAMPED_ROOT, [
@@ -80,7 +80,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       `step 2: .kb carries data-lar-keys="enter alt-shift-N", the script expects "escape"`,
       `step 2: .bare carries data-lar-on=none, the script expects "click"`,
     ]);
-  }, 120_000);
+  });
 
   test("a click climbs: on a node that binds only keydown it reaches the $button around it and applies", async () => {
     expect(await walk(script(`<$button class="outer" set="lar:///t/d/target" setTo="climbed"><$keyboard key="enter" class="inner">inner</$keyboard></$button>`, [
@@ -88,7 +88,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: ".inner", action: "lar:click", geometry: RECT } },
       { expect: { answers: ["applied"], writes: [{ title: "lar:///t/d/target", text: "climbed" }] } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("CONTROL: the same climb read as unclaimed, or as writing nothing, reads red", async () => {
     const failures = await walk(script(`<$button class="outer" set="lar:///t/d/target" setTo="climbed"><$keyboard key="enter" class="inner">inner</$keyboard></$button>`, [
@@ -100,7 +100,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       `step 3: answers ["applied"], the script expects ["refused:unclaimed"]`,
       `step 3: lar:///t/d/target holds text="climbed", the script expects "0"`,
     ]);
-  }, 120_000);
+  });
 
   test("a link's own stopPropagation ends the climb: the story moves and the $button around it never fires", async () => {
     const root = `<$navigator story="$:/StoryList" history="$:/HistoryList"><$button class="outer" set="lar:///t/d/target" setTo="climbed"><$link to="lar:///t/d/other" class="ln">other</$link></$button></$navigator>`;
@@ -109,7 +109,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: "a.ln", action: "lar:click", modifiers: { ctrl: false, meta: false, alt: false, shift: false, button: 0 }, geometry: RECT } },
       { expect: { answers: ["applied"], writes: [{ title: "$:/StoryList", list: ["lar:///t/d/other"] }, { title: "$:/HistoryList", "current-tiddler": "lar:///t/d/other" }] } },
     ], [{ title: "lar:///t/d/other", text: "other" }]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("CONTROL: a script claiming the button also fired under the link reads red", async () => {
     const root = `<$navigator story="$:/StoryList" history="$:/HistoryList"><$button class="outer" set="lar:///t/d/target" setTo="climbed"><$link to="lar:///t/d/other" class="ln">other</$link></$button></$navigator>`;
@@ -119,7 +119,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { expect: { writes: [{ title: "$:/StoryList", list: ["lar:///t/d/other"] }, { title: "$:/HistoryList" }, { title: "lar:///t/d/target", text: "climbed" }] } },
     ], [{ title: "lar:///t/d/other", text: "other" }]));
     expect(failures).toEqual([`step 3: lar:///t/d/target holds text="0", the script expects "climbed"`]);
-  }, 120_000);
+  });
 
   test("RED: a modified click and a middle click on a link dispatch nothing and still answer applied — CONTROL: the ordinary click on the same link moves the story", async () => {
     const root = `<$navigator story="$:/StoryList" history="$:/HistoryList"><$link to="lar:///t/d/other" class="ln">other</$link></$navigator>`;
@@ -142,7 +142,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       expect(s.results.map((r) => r.status)).toEqual(["applied", "applied", "applied"]);
       expect(story(), "CONTROL: the ordinary click opens the tiddler").toContain("lar:///t/d/other");
     } finally { s.stop(); }
-  }, 120_000);
+  });
 
   test("a click no binding reaches climbs to the camera's top element and answers unclaimed, touching nothing", async () => {
     expect(await walk(script(`<$button class="b" set="lar:///t/d/target" setTo="1">b</$button><span class="bare">bare</span>`, [
@@ -152,7 +152,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: ".bare", action: "lar:key", key: { key: "Enter", code: "Enter", keyCode: 13, repeat: false } } },
       { expect: { answers: ["refused:unclaimed"], writes: [] } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("CONTROL: the unclaimed click read as applied reads red", async () => {
     const failures = await walk(script(`<$button class="b" set="lar:///t/d/target" setTo="1">b</$button><span class="bare">bare</span>`, [
@@ -161,7 +161,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { expect: { answers: ["applied"] } },
     ]));
     expect(failures).toEqual([`step 3: answers ["refused:unclaimed"], the script expects ["applied"]`]);
-  }, 120_000);
+  });
 
   test("$eventcatcher stamps its discrete declaration; matching descendants run it, outside nodes do not, and continuous events refuse by name", async () => {
     const root = `<$eventcatcher $click="<$action-setfield $tiddler='lar:///t/d/target' text=<<event-type>>/>" selector=".hit" class="catch"><button class="hit">inside</button><button class="miss">outside</button></$eventcatcher>`;
@@ -177,7 +177,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: ".hit", action: "lar:pointerdown", geometry: RECT } },
       { expect: { answers: ["refused:continuous-event-refused"] } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("$eventcatcher that asks for pointer capture refuses it by name, even for a declared click", async () => {
     const root = `<$eventcatcher $click="<$action-setfield $tiddler='lar:///t/d/target' text='ran'/>" pointerCapture="yes" class="catch"><button class="hit">inside</button></$eventcatcher>`;
@@ -186,7 +186,7 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: ".hit", action: "lar:click", geometry: RECT } },
       { expect: { answers: ["refused:pointer-capture-refused"], writes: [] } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 
   test("$keyboard refuses a reserved chord by name and matches a declared key across layouts using real key and code", async () => {
     const root = `<$keyboard key="a" actions="<$action-setfield $tiddler='lar:///t/d/target' text=<<event-key>>/>" class="kb">keys</$keyboard>`;
@@ -197,5 +197,5 @@ describe.skipIf(wikiSkip)(`declared cancellation and bubbling, engine half${skip
       { act: { control: ".kb", action: "lar:key", key: { key: "a", code: "KeyQ", keyCode: 65, repeat: false } } },
       { expect: { answers: ["applied"], writes: [{ title: "lar:///t/d/target", text: "a" }] } },
     ]))).toEqual([]);
-  }, 120_000);
+  });
 });

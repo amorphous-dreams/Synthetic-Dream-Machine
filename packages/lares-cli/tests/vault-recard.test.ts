@@ -11,7 +11,7 @@ import { RecardUsage, recardLines, vaultRecard } from "../src/vault-recard.js";
 describe("the recard's answer", () => {
   test("V1 kept, lost, and the next acts", () => {
     const text = recardLines(4).join("\n");
-    expect(text).toContain("face h4 recarded: it lit again under its own identity");
+    expect(text).toContain("h4 recarded: it lit again under its own identity");
     expect(text).toContain("ContentKeyNotHeld");
     expect(text).toContain("may still arrive by sync");
     expect(text).toContain("lares bag share <bag> read=<this face>");

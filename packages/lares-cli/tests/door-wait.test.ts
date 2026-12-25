@@ -63,7 +63,7 @@ describe("restOnDoor hears the socket appear", () => {
     setTimeout(() => writeFileSync(join(dir, "x.sock"), ""), 20);
     await started; // resolves by the event; a failing watch would stand until the suite's own timeout
     expect(true).toBe(true);
-  }, 10_000);
+  });
 });
 
 describe("wakesSummonedStream", () => {

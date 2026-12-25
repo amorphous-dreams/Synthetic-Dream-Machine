@@ -260,3 +260,42 @@ process.exit(1);
   assert.doesNotMatch(off.stdout, /::error/);
   assert.deepEqual(failuresOfReport(join(dir, "nope.json")), [], "a report that never landed names none");
 });
+
+// ── a test that never ends hides nothing: the cell goes on past it, and the gate names it ──
+const RUN = (file, ...more) => [{ at: "run", files: [file] }, { at: "file-start", project: "main", file }, ...more].map((l) => `${JSON.stringify(l)}\n`).join("");
+
+test("U1 RED: a missing report names each test its result file shows begun and never ended, a half-written last line and all", () => {
+  const cells = selectCells("@lares/cli");
+  const file = "packages/lares-cli/tests/a.test.ts";
+  const text = RUN(file, { at: "start", project: "main", file, test: "one" }, { at: "end", project: "main", file, test: "one", state: "passed" }, { at: "start", project: "main", file, test: "stuck" }) + '{"at":"en';
+  const results = new Map([["results-cli-mesh-lares-cli.jsonl", text]]);
+  const v = evaluateTestCells({ reports: new Map(), results, cells, tracked: TRACKED });
+  assert.equal(v.ok, false);
+  assert.match(v.problems[0], /^missing report: cell cli-mesh .*holds 1 passed, 0 failed, 1 unfinished and 0 file\(s\) never begun\n  still running at the end:\n    packages\/lares-cli\/tests\/a\.test\.ts > stuck$/);
+  const unopened = evaluateTestCells({ reports: new Map(), results: new Map([["results-cli-mesh-lares-cli.jsonl", RUN(file)]]), cells, tracked: TRACKED });
+  assert.match(unopened.problems[0], /still running at the end:\n    packages\/lares-cli\/tests\/a\.test\.ts$/, "a file stuck before its first test gets named itself");
+});
+
+test("U2 a package whose last file never ends lets the next package run, and the cell ends only when it does", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-cells-stuck-"));
+  const bin = join(dir, "bin"); mkdirSync(bin);
+  // A stand-in pnpm: the first package begins its one file and ends only once the last package has run.
+  writeFileSync(join(bin, "pnpm"), `#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path");
+const name = process.argv[process.argv.indexOf("--filter") + 1];
+const mark = ${JSON.stringify(join(dir, "last-ran"))};
+const end = () => { const o = process.argv.find((a) => a.startsWith("--outputFile.json=")); if (o) fs.writeFileSync(o.slice(18), "{}"); console.log("ENDED " + name); };
+if (name === "@lares/cli") {
+  fs.appendFileSync(process.env.LAR_TEST_RESULTS, ${JSON.stringify(RUN("packages/lares-cli/tests/a.test.ts"))});
+  const w = fs.watch(path.dirname(mark), look);
+  function look() { if (fs.existsSync(mark)) { w.close(); end(); } }
+  look();
+} else { end(); if (name === "tiddlywiki") fs.writeFileSync(mark, ""); }
+`);
+  chmodSync(join(bin, "pnpm"), 0o755);
+  const run = spawnAnn(process.execPath, [join(ROOT, "tools/ci-cells.mjs"), "run-test", "cli-mesh", "--out", join(dir, "out")], { cwd: ROOT, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "", PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(run.status, 0, run.stderr);
+  const ended = run.stdout.split("\n").filter((l) => l.startsWith("ENDED ")).map((l) => l.slice(6));
+  assert.equal(ended.at(-1), "@lares/cli", "the unfinished package kept running to its own end");
+  assert.equal(ended.length, TEST_CELLS.find((c) => c.cell === "cli-mesh").packages.length);
+});

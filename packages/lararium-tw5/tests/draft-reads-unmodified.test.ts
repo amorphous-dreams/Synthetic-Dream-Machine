@@ -33,5 +33,5 @@ describe.skipIf(wikiSkip)(`draft content comparison ignores envelope fields${ski
     typeInto(r, draft, text, { "draft.title": `${title}-renamed` });
     expect((r.engine.$tw.wiki as never as { isDraftModified(title: string): boolean }).isDraftModified(draft)).toBe(true);
     await r.stop();
-  }, 120_000);
+  });
 });

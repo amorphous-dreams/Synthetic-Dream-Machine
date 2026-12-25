@@ -51,7 +51,7 @@ async function awaitCarrier(dir: string, want: boolean, timeoutMs = 45_000): Pro
   }
 }
 
-beforeAll(async () => { lar = await targetInstance(); }, 120_000);
+beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("the working layer and the canon shore (island-local, --in-wiki)", () => {
@@ -61,12 +61,12 @@ describe.skipIf(!stagedTarget)("the working layer and the canon shore (island-lo
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "herm"), true), "carrier did not project into the herm's working layer").toBe(true);
     // and NOT into canon yet — promotion is a separate, deliberate act.
     expect(existsSync(join(lar.root, "bags/lararium", REL)), "carrier reached canon without promotion").toBe(false);
-  }, 90_000);
+  });
 
   test("W2 — a MOVE into house canon refuses, names the offer, and leaves the carrier in the working layer", async () => {
     const r = await lar.cli(["lar:///carriage.bag.moves", `title=${BOOT_URI}`, `from=${WORKING}`, `to=${CANON}`, "in-wiki=herm", "yes=true", "json=true"]);
     expect((r.json?.["error"] as { message?: string } | undefined)?.message, JSON.stringify(r.json)).toContain("lares meme offer <uri> bag=lararium");
     expect(existsSync(join(lar.root, "bags/lararium", REL)), "the carrier reached canon").toBe(false);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "herm"), true), "the carrier left the working layer").toBe(true);
-  }, 90_000);
+  });
 });

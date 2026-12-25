@@ -12,7 +12,7 @@ const CASTS = "lar:///ha.ka.ba/lares/oracle/casts/";
 
 describe.skipIf(wikiSkip)(`<$action-oracle-cast> writes a cast as a tiddler${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const casts = (): string[] => e.wiki.filterTiddlers(`[prefix[${CASTS}]]`);
   const fire = (action: string): void =>
     (e.$tw as unknown as { rootWidget: { invokeActionString(s: string): void } }).rootWidget.invokeActionString(action);

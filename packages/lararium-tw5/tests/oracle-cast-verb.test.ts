@@ -144,7 +144,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(fields["tags"]).toEqual(["oracle/cast", ORACLE_AFFORDANCE]);
     expect(String(fields["text"])).toContain(ORACLE_THROW_STANDS);
     expect(out["note"]).toBe(ORACLE_THROW_STANDS);
-  }, 60_000);
+  });
 
   test("the answer carries the readings the wiki holds, and names the ones it holds none of", async () => {
     const r = await rig();
@@ -156,7 +156,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(readings[0]).toMatchObject({ caption: "15. Turn Me On Dead Man", license: "Kopyleft 2022", text: "! 15\n\nA reading." });
     expect(readings[1]).toMatchObject({ absent: true });
     expect(String(out["text"])).toContain("Hexagram 15");
-  }, 60_000);
+  });
 
   test("RED: a reading's body serves by cid and re-hashes: bytes that miss their cid read absent, never the wiki's record", async () => {
     const r = await rig();
@@ -166,7 +166,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const readings = out["readings"] as Array<Record<string, unknown>>;
     expect(readings[0]).toMatchObject({ absent: true });
     expect(JSON.stringify(readings)).not.toContain("words the wiki holds");
-  }, 60_000);
+  });
 
   test("a house cast draws through the platform's entropy door and says so", async () => {
     const r = await rig();
@@ -175,7 +175,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(cast["entropy"]).toBe("platform:crypto.getRandomValues");
     expect((cast["lines"] as number[]).length).toBe(6);
     expect(r.engine.wiki.getTiddler(String(out["title"]))!.fields["entropy"]).toBe("platform:crypto.getRandomValues");
-  }, 60_000);
+  });
 
   test("one asking, one throw: the same asking again answers the standing cast, at any later time, and draws nothing", async () => {
     const r = await rig();
@@ -186,7 +186,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect((again["cast"] as Record<string, unknown>)["lines"]).toEqual((first["cast"] as Record<string, unknown>)["lines"]);
     expect((again["cast"] as Record<string, unknown>)["at"]).toBe(AT);
     expect(r.engine.wiki.filterTiddlers(CAST_ROOTS)).toEqual([first["title"]]);
-  }, 60_000);
+  });
 
   test("another booked asker, other words, or a fresh nonce stands as another asking and throws its own cast", async () => {
     const r = await rig();
@@ -198,7 +198,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     titles.add((await r.cast({ ...base, asking: "which road last?" }, r.ctx))["title"]);
     titles.add((await r.cast({ ...base, nonce: "fresh-1", fresh: true }, r.ctx))["title"]);
     expect(titles.size).toBe(4);
-  }, 60_000);
+  });
 
   test("the throw stands against the asker's own words: a caller-named caster or a trivial edit replays it", async () => {
     const r = await rig();
@@ -207,7 +207,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       const again = await r.cast({ recipe: "default", caster: "operator", asking: "which road first?", at: AT, ...edit }, r.ctx);
       expect(again).toMatchObject({ band: "answered", replayed: true, title: first["title"] });
     }
-  }, 60_000);
+  });
 
   test("a seat's own nonce re-rolls nothing: it answers asks with the person's line, and nothing moves", async () => {
     const r = await rig();
@@ -218,7 +218,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("fresh=true");
     }
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("two worn faces key apart: the same words from each throw their own cast", async () => {
     const r = await rig();
@@ -227,7 +227,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const two = await r.cast({ recipe: "default", asking: "which road first?", at: AT }, face(1, "0x" + "02".repeat(32)));
     expect(one["title"]).not.toBe(two["title"]);
     expect(bookedAsker(face(0, "a"))).not.toBe(bookedAsker(face(1, "b")));
-  }, 60_000);
+  });
 
   test("a seat's bare cast asks for its query first: nothing moves, and the cure names asking=", async () => {
     const r = await rig();
@@ -236,14 +236,14 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(out).toMatchObject({ band: "asks", decision: "asks" });
     expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("asking=");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("a bare cast (no asking, nonce or seed) mints its own nonce: two bare casts stand as two", async () => {
     const r = await rig();
     const one = await r.cast({ recipe: "default", caster: "operator", at: AT }, r.ctx);
     const two = await r.cast({ recipe: "default", caster: "operator", at: AT }, r.ctx);
     expect(one["title"]).not.toBe(two["title"]);
-  }, 60_000);
+  });
 
   test("a seed throws the same coins for the same seed, and the record names the seed's digest", async () => {
     const r = await rig();
@@ -251,7 +251,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const b = await r.cast({ recipe: "default", caster: "operator", asking: "q2", seed: "kahiko", at: AT }, r.ctx);
     expect((a["cast"] as Record<string, unknown>)["lines"]).toEqual((b["cast"] as Record<string, unknown>)["lines"]);
     expect(String((a["cast"] as Record<string, unknown>)["entropy"])).toMatch(/^seed:sha256:[0-9a-f]{16}$/);
-  }, 60_000);
+  });
 
   test("a seat's fresh throw or seed answers `asks`: a person's hand gives it, and nothing moves", async () => {
     const r = await rig();
@@ -264,7 +264,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
     const plain = await r.cast({ recipe: "default", caster: "agent", asking: "which road first?", at: AT }, seat);
     expect(plain["band"]).toBe("answered");
-  }, 60_000);
+  });
 
   test("the readings read labelled as-of the bytes they reflect, and the label moves only when they do", async () => {
     const r = await rig();
@@ -275,7 +275,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     r.reseat("! 15\n\nAnother reading.");
     const three = await r.cast({ recipe: "default", coins: "889688", caster: "operator", asking: "c", at: AT }, r.ctx);
     expect(three["asOf"]).not.toBe(one["asOf"]);
-  }, 60_000);
+  });
 
   test("the verb reads no clock: a call naming no time refuses, and bad coins refuse by name", async () => {
     const r = await rig();
@@ -285,7 +285,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(await why({ recipe: "default", caster: "operator" })).toBe("oracle-cast-untimed");
     expect(await why({ recipe: "default", caster: "operator", at: AT, coins: "7,7,7" })).toBe("oracle-cast-coins");
     expect(await why({ recipe: "default", caster: "operator", at: AT, coins: [7, 7, 7, 7, 7, 5] })).toBe("oracle-cast-coins");
-  }, 60_000);
+  });
 
   test("RED: a seat's typed coins answer asks: a seat never picks the figure, and nothing moves", async () => {
     const r = await rig();
@@ -294,7 +294,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(out).toMatchObject({ band: "asks", decision: "asks" });
     expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("coins=");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("RED: the cast lands as the record of one consultation whose slots read from canon: ground, question, figure, readings; the seat owes nothing", async () => {
     const r = await rig();
@@ -316,7 +316,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(slotText(SLOT_NAMES[3]!)).not.toContain("A reading.");
     expect(SLOT_NAMES.some((s) => slotText(s).includes("owed"))).toBe(false);
     expect((out["next"] as Record<string, unknown>)["append"]).toBeUndefined();
-  }, 60_000);
+  });
 
   test("RED: a replay names the uncertainty the record kept, and the replay's own words never rewrite it", async () => {
     const r = await rig();
@@ -324,7 +324,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const again = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "other words", at: AT }, r.ctx);
     expect(again).toMatchObject({ replayed: true, title: first["title"], uncertain: "the first words", ground: ["a", "b"] });
     expect(String(r.engine.wiki.getTiddler(`${String(first["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).not.toContain("other words");
-  }, 60_000);
+  });
 
   test("RED: a target wiki with no record entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
     const r = await rig({ canon: false, packed: seated({ record: PACKED_RECORD }) });
@@ -333,7 +333,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).toContain("two leans");
     expect(r.engine.wiki.filterTiddlers(CAST_ROOTS)).toEqual([out["title"]]);
-  }, 60_000);
+  });
 
   test("RED: by names the shelf: doa casts under its own asking, and the default shelf keys the id every earlier cast kept", async () => {
     const r = await rig();
@@ -344,7 +344,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(doa["intent"]).toBe(askingId({ asker: bookedAsker(r.ctx), asking: "which road first?", by: "doa" }));
     expect(doa["title"]).not.toBe(ejing["title"]);
     expect(r.engine.wiki.getTiddler(String(doa["title"]))!.fields["by"]).toBe("doa");
-  }, 60_000);
+  });
 
   test("RED: a kind no shelf declares refuses oracle-shelf-unknown, naming the shelves that stand, and nothing moves", async () => {
     const r = await rig();
@@ -354,7 +354,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(unknown.message).toContain("jing=oracle/e-jing/hexagram");
     expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/../e-jing", at: AT })).reason).toBe("oracle-jing-malformed");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("RED: a malformed jing refuses oracle-jing-malformed, naming the shelves that stand; a layout the method cannot lay refuses oracle-jing-layout; by has gone", async () => {
     const r = await rig();
@@ -364,7 +364,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/e-jing/celtic-cross", at: AT })).reason).toBe("oracle-jing-layout");
     expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "doa", at: AT })).reason).toBe("oracle-by-retired");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("RED: a shelf whose method the verb runs not yet refuses oracle-method-unrun; the library wiki's own shelf record answers first", async () => {
     const dice = "lar:///ha.ka.ba/lares/library/oracles/sdm-dice/index";
@@ -375,7 +375,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const r2 = await rig({ packed: seated({ shelves: { ...SHELVES, tarot: { title: "lar:///ha.ka.ba/lares/library/oracles/tarot/index", method: "draw" } } }) });
     expect((await refusalOf(r2, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/tarot/celtic-cross", at: AT })).reason).toBe("oracle-method-unrun");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("RED: a carrier seated at the bare root with one more record slot shapes the act record in canon's place, and the answer's has line names it", async () => {
     const witness = "<<has entity=`slot` name=`#/witness` params=`fills/uncertain ~ the uncertainty a working layer re-reads`>>";
@@ -397,7 +397,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const fell = await floor.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, floor.ctx);
     expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: "sha256-floor" });
     expect(String(fell["has"])).toContain("bag/pack");
-  }, 60_000);
+  });
 
   test("RED: where the stack and the pack both answer no record entries, the cast refuses before any coin draws, and nothing moves", async () => {
     const r = await rig({ canon: false, packed: seated({ record: [] }) });
@@ -406,7 +406,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     catch (e) { reason = isVerbRefusal(e) ? e.reason : String(e); }
     expect(reason).toBe("oracle-record-unread");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   /** A die shelf as the library wiki holds it: the index record declares `die` and its sides, each face rests as a body the index names by cid. */
   function dieShelf(sides: number | null): { library: Array<Record<string, string>>; bodies: Uint8Array[] } {
@@ -439,7 +439,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(again).toMatchObject({ band: "answered", replayed: true, created: false, title: out["title"] });
     expect((again["cast"] as Record<string, unknown>)["face"]).toBe(face);
     expect(again["readings"]).toEqual(out["readings"]);
-  }, 60_000);
+  });
 
   test("RED: a seeded die names its seed's digest and throws the same face for the same seed; typed coins never throw a die", async () => {
     const r = await rig(dieShelf(6));
@@ -448,13 +448,13 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect((a["cast"] as Record<string, unknown>)["face"]).toBe((b["cast"] as Record<string, unknown>)["face"]);
     expect(String((a["cast"] as Record<string, unknown>)["entropy"])).toMatch(/^seed:sha256:[0-9a-f]{16}$/);
     expect((await refusalOf(r, { recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q3", coins: "889688", at: AT })).reason).toBe("oracle-cast-coins");
-  }, 60_000);
+  });
 
   test("RED: a die shelf that names no sides refuses oracle-shelf-sides, and nothing moves", async () => {
     const r = await rig(dieShelf(null));
     expect((await refusalOf(r, { recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q", at: AT })).reason).toBe("oracle-shelf-sides");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("RED: a pure draw answers the shelf's face and its door's source, and writes nothing: no cast record, no asking", async () => {
     const r = await rig(dieShelf(6));
@@ -470,5 +470,5 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
     const refused = await r.draw("oracle/e-jing/hexagram", r.ctx).then(() => "ran", (e) => (isVerbRefusal(e) ? e.reason : String(e)));
     expect(refused).toBe("oracle-method-unrun");
-  }, 60_000);
+  });
 });

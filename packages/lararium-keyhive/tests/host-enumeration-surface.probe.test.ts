@@ -28,7 +28,7 @@ const strip = (id: string): string => id.replace(/^0x/, "").toLowerCase();
 // of THIS bystander stream — group-scoped ops may only ship to group peers; the creator leaked
 // through what ships to ANYONE.)
 describe("what a carrier can read", () => {
-  test("★ THE BYTES ANSWER — do peer-shared events carry member identifiers in cleartext? ★", { timeout: 90_000 }, async () => {
+  test("★ THE BYTES ANSWER — do peer-shared events carry member identifiers in cleartext? ★", async () => {
     const creator = await vessel(0x51);
     const member  = await vessel(0x52);
     const host    = await vessel(0x53);

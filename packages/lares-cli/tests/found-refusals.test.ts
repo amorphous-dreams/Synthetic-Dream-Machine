@@ -99,5 +99,5 @@ describe("vessel stand --init — a refused founding ends the stand non-zero", (
     expect(await cmdStand(parseArgs(["vessel", "stand", "observe=true", "json=false"]))).toBe(0);
     expect(found).not.toHaveBeenCalled();
     vi.doUnmock("../src/standup.js");
-  }, 60_000);
+  });
 });

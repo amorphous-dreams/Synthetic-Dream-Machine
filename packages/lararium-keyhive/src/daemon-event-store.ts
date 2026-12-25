@@ -96,23 +96,50 @@ export class DaemonEventStore implements EventStore {
     return this.opts.secretStore;
   }
 
-  async put(...records: readonly EventRecord[]): Promise<void> {
-    if (records.length === 0) return;
-    const home = await this.home();
-    for (const rec of records) await this.keep(home, rec);
+  /** The events handed over since the last landing began, in the order they fired. */
+  private waiting: EventRecord[] = [];
+  /** The landing under way; every put handed over while it runs rides it. */
+  private landing: Promise<void> | null = null;
+
+  /**
+   * EVERY EVENT HANDED OVER TOGETHER LANDS IN ONE CHANGE. A keyhive operation fires its events one by one and awaits none, and
+   * a change on the secret home costs as much as the home's whole record map, so the events wait here and one family write
+   * lands them all. An event already at rest writes nothing. Each put resolves once its own event rests.
+   */
+  put(...records: readonly EventRecord[]): Promise<void> {
+    if (records.length === 0) return Promise.resolve();
+    this.waiting.push(...records);
+    return (this.landing ??= this.land());
   }
 
-  private async keep(home: SecretHomeStore, rec: EventRecord): Promise<void> {
+  private async land(): Promise<void> {
+    try {
+      const home = await this.home();
+      while (this.waiting.length > 0) {
+        const fresh = new Map<string, LarTiddlerRecord>();
+        for (const rec of this.waiting.splice(0)) {
+          const record = await this.recordOf(rec);
+          if (fresh.has(record.tiddler.title)) continue;
+          const existing = await home.get(record.tiddler.title);
+          if (!existing || existing.meta?.deleted === true) fresh.set(record.tiddler.title, record);
+        }
+        if (fresh.size === 0) continue;
+        const [first] = fresh.values();
+        const origin: ChangeOrigin = { kind: "lares-verb", requestId: `cap-event-${String((first!.tiddler as Record<string, unknown>)["hash"]).slice(0, 8)}` };
+        await home.writeFamily([...fresh.values()], [], origin);
+      }
+    } catch (error) {
+      this.waiting = [];
+      throw error;
+    } finally { this.landing = null; }
+  }
+
+  private async recordOf(rec: EventRecord): Promise<LarTiddlerRecord> {
     const hash    = rec.hash || (await hashBytes(rec.bytes));
     const title   = capEventTitle(this.opts.face, hash);
-    // Avoid re-writing identical events.
-    const existing = await home.get(title);
-    if (existing && existing.meta?.deleted !== true) return;
-
     const subTag = subTagFor(rec.variant);
     const tags   = subTag ? `${CAP_EVENT_TAG} ${subTag}` : CAP_EVENT_TAG;
-
-    const record: LarTiddlerRecord = toLarTiddlerRecord(
+    return toLarTiddlerRecord(
       {
         title,
         text: bytesToBase64(rec.bytes),
@@ -128,8 +155,6 @@ export class DaemonEventStore implements EventStore {
       },
       { authority: "lares-keyhive" },
     );
-    const origin: ChangeOrigin = { kind: "lares-verb", requestId: `cap-event-${hash.slice(0, 8)}` };
-    await home.put(record, origin);
   }
 
   async list(islandId?: string): Promise<readonly EventRecord[]> {
@@ -184,21 +209,6 @@ export class DaemonEventStore implements EventStore {
       try { owed.push(base64ToBytes(text)); } catch { console.warn(`[daemon-event-store] skipped malformed cap event ${title}`); }
     }
     return { owed, rested: mine.length };
-  }
-
-  /** What this face rests: its record count and the bytes its events carry, read off each record's own length field. */
-  async weight(): Promise<{ readonly records: number; readonly bytes: number }> {
-    const home = await this.home();
-    const own = capScopeOf(this.opts.face);
-    let records = 0, bytes = 0;
-    for (const title of await home.listVisible()) {
-      if (!title.startsWith(own)) continue;
-      const rec = await home.get(title);
-      if (!rec || rec.meta?.deleted) continue;
-      records += 1;
-      bytes += Number((rec.tiddler as Record<string, string>)["bytes-len"]) || 0;
-    }
-    return { records, bytes };
   }
 }
 

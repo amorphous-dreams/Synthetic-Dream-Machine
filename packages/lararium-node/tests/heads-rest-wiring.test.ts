@@ -76,19 +76,19 @@ test("W1 an island asks through the production door and reads the vessel's Repo 
   waiting.set(doc.documentId, 1);
   expect(await island.ask(doc.documentId, heads)).toBe("waiting");
   await repo.shutdown();
-}, 20_000);
+});
 
 test("W2 the vessel's save-book word reaches the island thread's listeners", async () => {
   const listeners = new Set<(documentId: string) => void>();
   const island = await standIsland({ rested: (l) => { listeners.add(l); return () => listeners.delete(l); } });
   for (const l of listeners) l("doc-rested");
   expect(await island.next((m) => m.type === "test:rested")).toEqual({ type: "test:rested", documentId: "doc-rested" });
-}, 20_000);
+});
 
 test("W3 a vessel whose record stands no restsAt answers unread, never rested", async () => {
   const island = await standIsland({});
   expect(await island.ask("doc-any", ["h1"])).toBe("unread");
-}, 20_000);
+});
 
 /** A store in memory that refuses each save while `failing` names a fault. */
 class PlantedStore {
@@ -144,7 +144,7 @@ test("W4 RED: heads of a document its island rests read off the vessel's own cou
   await close();
   while (vessel.peers.includes(island.peerId)) await new Promise((resolve) => setImmediate(resolve));
   expect(await restsAt(doc.documentId, rested)).toBe("unread");
-}, 20_000);
+});
 
 test("W5 RED: a call's touched document its island rests settles on the store's answer, and reads owed where the disk refused", async () => {
   const { store, vessel, island, close } = await doorPair();
@@ -162,4 +162,4 @@ test("W5 RED: a call's touched document its island rests settles on the store's 
   // A document nobody rests and the vessel never held answers owed by name.
   expect(await awaitCallHeads(vessel as never, { "doc-nobody-holds": ["0".repeat(64)] })).toEqual(["doc-nobody-holds"]);
   await close();
-}, 20_000);
+});

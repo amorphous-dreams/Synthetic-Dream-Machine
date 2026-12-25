@@ -106,7 +106,7 @@ beforeAll(async () => {
     joinDocUrl: () => boardUrl,
   });
   receiver = fleet.B ?? (() => { throw new Error(`receiver never stood: ${fleet.joinGate ?? "unknown"}`); })();
-}, 300_000);
+});
 
 afterAll(async () => { await fleet?.stop(); });
 
@@ -139,7 +139,7 @@ describe("source offering → receiver Crossroads evidence", () => {
     expect((corrupt.json?.["data"] as { bytes: { invalid: string[] } }).bytes.invalid).toEqual([pluginCid]);
 
     expect(readFileSync(join(receiver.root, "genesis", "seed.json"))).toEqual(seedBefore);
-  }, 120_000);
+  });
 
   test("refuses an unknown record", async () => {
     const wrongCid = `sha256:${"f".repeat(64)}`;
@@ -148,7 +148,7 @@ describe("source offering → receiver Crossroads evidence", () => {
     expect(unknown.json?.["ok"]).toBe(false);
     expect(String((unknown.json?.["error"] as { message?: string } | undefined)?.message)).toMatch(/not present|offering/i);
 
-  }, 60_000);
+  });
 
   // LAST IN THE FILE: this vector stops the receiver's daemon, and every reading below rides the store at rest.
   test("an inspection writes nothing: the receiver's store at rest reads byte-equal across a direct inspect", async () => {
@@ -194,5 +194,5 @@ describe("source offering → receiver Crossroads evidence", () => {
       if (priorRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorRoot;
       rmSync(wrongRoot, { recursive: true, force: true });
     }
-  }, 120_000);
+  });
 });

@@ -86,7 +86,7 @@ describe("a carry bundle carries verified place descent", () => {
     await direct(takeCarryBundle)({ raw: JSON.stringify(issued), ownVesselKey: seal.nym });
     const rotated = await head(start.aid);
     expect(rotated.ok && rotated.seq).toBe(1);
-  }, 60_000);
+  });
 
   it("a forged record, gap, and fork land only a verifying prefix", async () => {
     const { seal, bundle } = await setup();
@@ -99,7 +99,7 @@ describe("a carry bundle carries verified place descent", () => {
       const read = await head(start.aid);
       expect(read.ok && read.seq).toBe(0);
     }
-  }, 60_000);
+  });
 
   it("a bundle without placeKel refuses before its carry lands", async () => {
     const { seal, bundle } = await setup();
@@ -108,5 +108,5 @@ describe("a carry bundle carries verified place descent", () => {
     await expect(direct(takeCarryBundle)({ raw: JSON.stringify(missing), ownVesselKey: seal.nym })).rejects.toBeInstanceOf(CarryBundleError);
     const { start } = chain();
     expect((await head(start.aid)).ok).toBe(false);
-  }, 60_000);
+  });
 });

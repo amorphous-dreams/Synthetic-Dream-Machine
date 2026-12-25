@@ -8,6 +8,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { doorOver, everywhere } from "./door-rig.js";
 import { seatShore } from "../src/island-recipe.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
+import { coveredMsgOf } from "../src/msg-verbs.js";
 import { draftBag, shore, stopShores } from "./wiki-shore-rig.js";
 
 let r: Rig;
@@ -197,6 +198,34 @@ describe("a put at an older version", () => {
     expect(h.heads()).toBe(settled);
   });
 
+  test("that crosses another hand's words names whose, and the read that shows them; a write that crosses none says nothing", async () => {
+    const h = historyRig({ engine: (await rig()).engine });
+    const first = await h.put({ title, text: "read", fields: { tags: "a" }, create: true }), base = first["base"];
+    const met = await h.put({ title, text: "theirs", fields: { modifier: "mara" }, base });
+    for (const uncrossed of [first, met, await h.put({ title, fields: { b: "2", tags: "a c" }, base })]) expect(uncrossed).not.toHaveProperty("covered");
+    const crossed = await h.put({ title, text: "mine", base });
+    expect(crossed).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], words: expect.stringMatching(/(your text reads live, and mara's rests whole as the draft "Draft of 'lar:\/\/\/t\/page' by mara\b.*its own face alone opens.*lares get .* at=heads:|mara's text reads live, and yours rests whole as the draft "Draft of 'lar:\/\/\/t\/page'.*its own face alone opens)/) } });
+    expect((await h.get({ title, at: crossed["covered"].at }))["tiddler"].fields.text).toBe("theirs");
+    expect(await h.put({ title, text: "settled" })).not.toHaveProperty("covered");
+  });
+
+  test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the saver wrote them", async () => {
+    const h = historyRig(), msg = (answer: Answer): Record<string, unknown> | null => coveredMsgOf("steward", "mara", title, answer["covered"]);
+    const base = (await h.put({ title, text: "read", create: true, leftBy: "steward" }))["base"];
+    await h.put({ title, text: "the owner's newer words" });
+    // Within one document the later write reads live, so the owner's words step down here.
+    const crossed = await h.put({ title, text: "late", base, leftBy: "steward" }), told = msg(crossed);
+    expect(crossed["covered"]).toMatchObject({ stepped: true, named: [{ title, by: "another hand" }] });
+    expect(told, "an owner who names no modifier still hears").toMatchObject({ stream: "steward", to: "mara", note: expect.stringMatching(/saved over by steward.*rest whole as a draft: lares get title="Draft of 'lar:\/\/\/t\/page' by .*"; the page as it stood: lares get title="lar:\/\/\/t\/page" at=heads:/) });
+    expect(String(told!["note"])).not.toMatch(/delete/);
+    expect(coveredMsgOf("steward", "mara", title, { ...crossed["covered"], stepped: false }), "words that still read live ring nobody").toBeNull();
+    const own = historyRig(), read = (await own.put({ title, text: "read", create: true }))["base"];
+    await own.put({ title, text: "the visitor's first", base: read, leftBy: "steward" });
+    const second = await own.put({ title, text: "the visitor's second", base: read, leftBy: "steward" });
+    expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "steward" }] });
+    expect(msg(second), "nobody hears of the saver's own words").toBeNull();
+  });
+
   test("a structured page merges section by section: only a section both hands moved leaves a draft", async () => {
     const h = historyRig({ engine: (await rig()).engine }), page = (a: string, b: string): string => memeText(["a", "b"], (s) => s === "a" ? a : b);
     const read = async (more: Record<string, unknown> = {}): Promise<string> => (await h.get({ title: MEME, meme: true, ...more }))["meme"].base;
@@ -206,7 +235,7 @@ describe("a put at an older version", () => {
     let base = await read({ slot: "#/a" });
     expect(base).toBe(`partial:#/a:heads:${h.heads()}`);
     await h.put({ title: B_SLOT, text: "! b\n\nb moved" });
-    expect(await h.put({ title: A_SLOT, text: "a moved", base })).toMatchObject({ decision: "put" });
+    expect(await h.put({ title: A_SLOT, text: "a moved", base })).not.toHaveProperty("covered");
     expect([await held(A_SLOT), await held(B_SLOT), await drafts()]).toEqual(["a moved", "! b\n\nb moved", []]);
     base = await read({ aperture: "arc" });
     await h.put({ title: B_SLOT, text: "b again" });
@@ -217,7 +246,7 @@ describe("a put at an older version", () => {
     const met: string[] = [];
     h.store.onParallelDrafts?.((change) => { for (const d of change.drafts) met.push(`${String(d.tiddler["draft.of"])}: ${String(d.tiddler.text)}`); });
     await h.put({ title: A_SLOT, text: "the first hand" });
-    expect(await h.put({ title: A_SLOT, text: "the later hand", base })).toMatchObject({ decision: "put" });
+    expect(await h.put({ title: A_SLOT, text: "the later hand", base })).toMatchObject({ decision: "put", covered: { named: [{ title: A_SLOT }] } });
     expect([await held(A_SLOT), ...met].join(" | ")).toMatch(/the first hand/);
     expect([await held(A_SLOT), ...met].join(" | ")).toMatch(/the later hand/);
   });

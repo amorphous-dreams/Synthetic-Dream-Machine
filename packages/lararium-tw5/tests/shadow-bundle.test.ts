@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     // A page of the wiki never falls through, and nothing of a bundle counts as the face's own record.
     expect(tw.wiki.getTiddler("Room 4")).toBeUndefined();
     expect(tw.wiki.filterTiddlers("[all[tiddlers]prefix[$:/config/Witness/]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("a palette, a stylesheet and a macro of a pinned wiki work in the face, and an edit there re-lays the bundle", async () => {
     const { tw, stand, at } = await page();
@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     camp.wiki.addTiddler(new tw.Tiddler({ title: "$:/palettes/Witness", type: "application/x-tiddler-dictionary", tags: "$:/tags/Palette", text: "page-background: #abcdef" }));
     await turn();
     expect(colour()).toBe("#abcdef");
-  }, 60_000);
+  });
 
   test("a wikitext plugin of a lower wiki unpacks into its bundle; a JavaScript plugin raises the core's reload alert and loads nothing", async () => {
     const { tw, stand, at } = await page();
@@ -135,7 +135,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     const info = bundleOf(yard.wiki, { faceHolds: () => true });
     expect(Object.keys(info.tiddlers)).toEqual(["$:/config/Witness/Yard"]);
     expect(info.wantsReload).toEqual([]);
-  }, 60_000);
+  });
 
   test("an unpin empties the bundle, and a title under a raised kāpae stays out", async () => {
     const { tw, wikis, hidden, stand, at } = await page();
@@ -150,7 +150,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     expect(at("$:/config/Witness/Shown")).toEqual({ text: null, real: false, from: null });
     expect(heard).toContain("$:/config/Witness/Shown");
     expect(tw.wiki.getPluginInfo(bundleTitle("camp"))?.tiddlers ?? {}).toEqual({});
-  }, 60_000);
+  });
 
   test("a pinned wiki's skin: on, its override of a core template reskins the face; off, the core's returns; the switch outlives a re-pin", async () => {
     const { tw, wikis, roads, stand, at } = await page();
@@ -186,7 +186,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     await turn();
     expect(shown()).toContain("CAMP SKIN over Home");
     void roads;
-  }, 60_000);
+  });
 
   test("the herm's bundle carries nothing that names a face", async () => {
     const { tw, stand } = await page();
@@ -201,5 +201,5 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     // What the page lists of its wikis names wikis alone.
     expect(tw.wiki.filterTiddlers("[prefix[$:/temp/lares/wikis]]").sort()).toEqual(["$:/temp/lares/wikis", "$:/temp/lares/wikis/herm"]);
     expect(Object.keys(tw.wiki.getTiddler("$:/temp/lares/wikis/herm").fields).sort()).toEqual(["address", "rank", "status", "text", "title", "wiki"]);
-  }, 60_000);
+  });
 });

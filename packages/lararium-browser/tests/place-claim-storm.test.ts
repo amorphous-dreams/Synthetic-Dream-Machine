@@ -43,7 +43,7 @@ describe("the storm witness, browser leg", () => {
       outcomes.add(`${String(pins.standingOf(KEY)?.head)}|${JSON.stringify(pins.get(KEY))}`);
     }
     expect([...outcomes]).toHaveLength(1);
-  }, 120_000);
+  });
 
   test("SILENT-ZERO: an empty page serves nothing and shows no fork; the known-positive rotation moves it", async () => {
     const stages = await stormStages(NEXUS, 2);
@@ -76,5 +76,5 @@ describe("the storm witness, browser leg", () => {
       seen.add(JSON.stringify({ forks: pins.forks(), head: pins.standingOf(KEY)?.head }));
     }
     expect(seen.size).toBe(1);
-  }, 120_000);
+  });
 });

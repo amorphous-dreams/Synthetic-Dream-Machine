@@ -36,7 +36,7 @@ const plane = () => {
 };
 
 describe("a face-join request rides the intents plane to the pinned hearth", () => {
-  test("RED: another hearth seats nobody; CONTROL: the pinned hearth seats once and the joinee reads; POSITIVE: a replay re-keys nothing", { timeout: 120_000 }, async () => {
+  test("RED: another hearth seats nobody; CONTROL: the pinned hearth seats once and the joinee reads; POSITIVE: a replay re-keys nothing", async () => {
     const hearth = await provider(7), joinee = await provider(106), group = await hearth.createGroup();
     const h1 = await signerOf(7), h2 = await signerOf(8), j = await signerOf(106), root = await signerOf(200);
     const founderEdge = await buildDeviceDelegation({ personaRootSeed: ROOT, atomSeed: seedOf(7), hearthTrueName: HEARTH, boundEpoch: 0 });

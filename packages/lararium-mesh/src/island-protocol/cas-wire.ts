@@ -26,6 +26,11 @@ export interface IslandMsg_CasBlock {
   bytes: Uint8Array | null;
 }
 
+/** Vessel → island: the vessel's store took a body this island asked for and missed. It names none: the island asks again for what it lacks. */
+export interface IslandMsg_CasArrived {
+  type: "cas:arrived";
+}
+
 /**
  * Island → vessel: THE RECEIPT CAPABILITY's ask. An island mints a document its own Repo holds no store for; the
  * vessel's Repo alone saves it. Before the island records any pointer to that document it asks the vessel for a

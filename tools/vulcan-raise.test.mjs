@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { abandonArgs, clearingOf, keptRun, keptHeads, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { abandonArgs, clearingOf, keptRun, keptHeads, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, quietMoves, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
@@ -45,6 +45,9 @@ test('a running rite reads off the cmdlines, never the hand itself', () => {
   assert.match(riteOf([[12, 'bash\0tools/lares-container.sh\0up\0']], 99), /pid 12/);
   assert.equal(riteOf([[13, 'node\0tools/vulcan-raise.mjs\0']], 99), null);
   assert.equal(riteOf([[99, 'node\0lares.mjs\0rite\0kukulu\0']], 99), null);
+  // A shell that waits for a rite's log line, or a commit message that names one, carries the words inside one argument and runs none.
+  assert.equal(riteOf([[14, 'zsh\0-c\0until grep -q "x: lares rite kukulu runs" keeper.log; do sleep 20; done\0']], 99), null);
+  assert.equal(riteOf([[15, 'zsh\0-c\0grep "tools/lares-container.sh up now" log\0']], 99), null);
 });
 
 test('RED a forge test running the shim holds no raise: a process in another pid namespace stands inside a container, where no rite of this house runs', () => {
@@ -67,7 +70,7 @@ test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", (
 });
 
 /** The forge wiki as the hand sees it: a Map whose puts merge, with kilo's vulcan pass hearing each put (the pointer names it). */
-function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bodies = [], kukulu = { ok: true }, trunkName = 'develop' } = {}) {
+function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bodies = [], kukulu = { ok: true }, trunkName = 'develop', moves = [] } = {}) {
   const wiki = memoryWiki();
   const state = { stands, rites: 0, forgeUps: 0, bodies, lines: [] };
   const ports = {
@@ -75,11 +78,26 @@ function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bo
     put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(wiki); },
     trunk: async () => trunk, trunkName: async () => trunkName, seat: async () => SEAT, house: async () => state.stands, rite: async () => rite,
     forgeMoves: async () => forgeMoves, bodies: async () => state.bodies, forgeUp: async () => { state.forgeUps++; return { ok: true }; },
-    kukulu: async () => { state.rites++; if (kukulu.ok) state.stands = trunk; return kukulu; },
+    kukulu: async () => { state.rites++; if (kukulu.ok) state.stands = trunk; return kukulu; }, moves: async () => moves,
     say: (line) => state.lines.push(line),
   };
   return { wiki, state, keeper: raiseKeeper(ports) };
 }
+
+test('RED a landing that moves tests and cloud checks alone leaves the house standing, and one path of running code raises it', async () => {
+  const quiet = ['packages/lararium-mesh/tests/a.test.ts', 'tests/e2e/b.test.ts', '.github/workflows/ci.yml', 'tools/talos-land.test.mjs'];
+  const still = house({ moves: quiet });
+  await still.keeper.reconcile();
+  await still.keeper.reconcile();
+  assert.equal(still.state.rites, 0);
+  assert.equal(still.wiki.get(RAISE).answer, `stands ${short10(OLD)}`);
+  for (const loud of ['packages/lararium-mesh/src/a.ts', 'tools/talos-land.mjs', 'bags/lararium/a.mem', 'genesis/floor.json', 'pnpm-lock.yaml']) {
+    const h = house({ moves: [...quiet, loud] });
+    await h.keeper.reconcile();
+    assert.equal(h.state.rites, 1, loud);
+  }
+  assert.equal(quietMoves([]), false, 'a diff that reads nothing raises');
+});
 
 test("THE TRUNK READS THE HOUSE REPO'S ENTRY: the trunk fact the hand lays names the trunk its (async) trunk port reads", async () => {
   const h = house({ trunkName: 'main' });

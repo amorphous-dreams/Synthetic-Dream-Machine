@@ -19,7 +19,7 @@ import { BootHalted, admitNaming } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { openBrowserVessel, readBrowserVesselFaces, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
 import { fleetJoinRecords } from "../src/browser-fleet-join.js";
-import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
+import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel, makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.js";
 import { readBrowserCustody } from "../src/browser-custody.js";
 import { clearFaceCustody, lockFaceCustody } from "../src/browser-face-custody.js";
 import { verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
@@ -39,7 +39,6 @@ vi.mock("@lararium/keyhive", async (orig) => {
   };
 });
 
-const SLOW = 180_000;
 type Record_ = { daemonUrl: string; personaGroupId?: string; floor?: { daemonUrl: string }; faces?: Record<string, { personaGroupId?: string; personaUrl?: string }>; personaPlanes: unknown[] };
 async function recordOf(idbName: string): Promise<Record_ | undefined> {
   const idb = await openVesselIdb(idbName);
@@ -85,7 +84,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     await bindSyntheticBrowserCustodySlot(idbName);
     expect((await keystoreRecords(idbName))).toContain("sealed/floor-rest");
     expect(await keystoreRecords(idbName)).not.toContain("sealed/secret-home");
-    await boot({ idbName, foundFace: true, askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
     // THE FACE MINTS ITS SECRET HOME: the address lands under the seal. (The clear read of the daemon document burned 2026-11-28:
     // the floor's documents rest sealed under the floor-rest key, and the control document retires.)
     expect(await keystoreRecords(idbName)).toContain("sealed/secret-home");
@@ -95,26 +94,28 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(faced?.daemonUrl, "the face lands in the floor's own daemon document").toBe(floor!.daemonUrl);
     expect(Object.keys(faced?.faces ?? {})).toEqual([faced!.personaGroupId]);
     expect(await readBrowserVesselFaces(idbName)).toEqual([faced!.personaGroupId]);
-  }, SLOW);
+    // THE FACE WEARS THE PET NAME THE PERSON GAVE, at its own ordinal on this browser's face index (its first face: 0).
+    expect(await (await makeBrowserPersonaPetnameStore(idbName)).entries(), "the founded face reads gecko@daemon").toEqual([[0, "gecko"]]);
+  });
 
   test("VF2b RED a second face founds through the door with its own root and atom, and neither record names the other — CONTROL: the founding ask run again founds nothing twice", async () => {
     const idbName = `veil-second-${crypto.randomUUID()}`;
     await boot({ idbName });
     const floor = await recordOf(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: true, askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
     const one = await recordOf(idbName);
     const first = one!.personaGroupId!;
     const wardsOf = async () => (await keystoreRecords(idbName)).filter((r) => r.startsWith("ward/root/"));
     const firstWard = await wardsOf();
     expect(firstWard.length, "CONTROL: the first face's root rests under one ward").toBe(3);
     // A FACE FOUNDED AGAIN COLLIDES WITH NOTHING: the same ask over the record it already founded reads that record back.
-    await boot({ idbName, foundFace: true, askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
     expect(await recordOf(idbName), "the first founding's ask, run again, founds nothing").toEqual(one);
     expect(await wardsOf()).toEqual(firstWard);
     // THE SECOND FACE: the door's ask names the faces the person saw standing, and the founding lays a second overlay beside them.
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: { beside: [first] }, askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: { beside: [first] }, faceName: "moth", askWardRoute: fixtureWardDialog });
     const two = await recordOf(idbName);
     const second = two!.personaGroupId!;
     expect(second).not.toBe(first);
@@ -136,10 +137,10 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(JSON.stringify(atomTwo)).not.toBe(JSON.stringify(atomOne));
     // THE SAME ASK RUN AGAIN names a set of faces that no longer matches what stands, so it founds nothing more.
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: { beside: [first] }, askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: { beside: [first] }, faceName: "moth", askWardRoute: fixtureWardDialog });
     expect(Object.keys((await recordOf(idbName))?.faces ?? {}).sort(), "the second founding's ask, run again, founds no third face").toEqual([first, second].sort());
     expect((await wardsOf()).length).toBe(6);
-  }, SLOW);
+  });
 
   test("VF3 · VF4 an admit overlays the floor, and a second admit never replaces the first", async () => {
     const idbName = `veil-overlay-${crypto.randomUUID()}`;
@@ -180,7 +181,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     await boot({ idbName, face: second.personaGroupId });
     expect(await recordOf(idbName)).toEqual(two);
     await expect(openBrowserVessel(halted({ idbName, face: "c3".repeat(16) }))).rejects.toThrow(/face-not-worn/);
-  }, SLOW);
+  });
 
   test("VF5 THE BURN'S FALL BACK: a face whose custody left this browser severs forward, and the vessel boots at its floor", async () => {
     const idbName = `veil-burn-${crypto.randomUUID()}`;
@@ -216,7 +217,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     // A REPLAY FALLS NOWHERE FURTHER.
     await boot({ idbName });
     expect(await recordOf(idbName)).toEqual(after);
-  }, SLOW);
+  });
 
   test("VF6 each face keeps its own veil-lift link, signed by the vessel's key, under its own tree, naming no other face", async () => {
     const idbName = `veil-link-${crypto.randomUUID()}`;
@@ -254,5 +255,5 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     // A LOCKED FACE'S LINK READS FOR NO ONE.
     lockFaceCustody(idbName, first.personaGroupId);
     await expect(readBrowserVeilLift(idbName, first.personaGroupId)).rejects.toMatchObject({ reading: "face-locked" });
-  }, SLOW);
+  });
 });

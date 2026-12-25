@@ -85,5 +85,5 @@ describe("the real git reads a scratch repository and moves nothing", () => {
     expect((await readWork(askOf({ branch: "bench/ferry/ferry.crosses.east", path: "a.txt" }), live)).text).toBe("one\ntwo\n");
     // nothing moved: the bench's tracked state reads as it stood
     expect(sh(bench, "status", "--porcelain")).toContain(" M a.txt");
-  }, 60_000);
+  });
 });

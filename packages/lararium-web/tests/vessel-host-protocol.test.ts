@@ -16,8 +16,6 @@ import { describe, expect, test } from "vitest";
 import { PROTOCOL_SKEW, VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
 import { fakeVessel, hostOver, until } from "./vessel-host.rig.js";
 
-const SLOW = 300_000;
-
 describe("the vessel refuses a hello from another build by name, before any house stands", () => {
   const other = `sha256-${"0".repeat(64)}`;
   test.each([
@@ -34,7 +32,7 @@ describe("the vessel refuses a hello from another build by name, before any hous
     expect(ended.why, "the refusal names its cure").toMatch(/Reload or close the other tabs of this site, then reload this one/);
     expect(t.all("greeting"), "a refused hello opens no session").toEqual([]);
     expect(opens, "no vessel opened for a refused hello").toBe(0);
-  }, SLOW);
+  });
 
   test("VP3 CONTROL two tabs of one build on one store both hear a greeting naming this build's protocol, and neither refuses", async () => {
     const sit = hostOver(`host-protocol-${crypto.randomUUID()}`, fakeVessel());
@@ -44,5 +42,5 @@ describe("the vessel refuses a hello from another build by name, before any hous
       expect(t.all("greeting")[0]!.protocol).toBe(VESSEL_PROTOCOL);
       expect(t.all("ended"), "one build never refuses itself").toEqual([]);
     }
-  }, SLOW);
+  });
 });

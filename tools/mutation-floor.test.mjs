@@ -23,17 +23,36 @@ const lowered = (run) => report([mutant(1, "Killed", 1), mutant(2, "Survived", 2
 const fold = (base, pairs) => foldReadings(base, "pkg", pairs.map(([run, make]) => [run, readReading(make(run))]));
 const stood = () => fold({ packages: {} }, [["101", steady], ["102", steady], ["103", steady]]);
 
-test("a reading scores kills alone over valid; a timeout counts apart and never as a kill", () => {
+const COUNTED_OUT = { statusReason: "Hit limit reached (101/100)" };
+
+test("a mutant past its hit limit stands caught by count; one a wall clock ended answers nothing and leaves the score", () => {
+  const r = readReading(report([mutant(1, "Killed", 1), { ...mutant(2, "Timeout", 2), ...COUNTED_OUT }, mutant(3, "Survived", 3), mutant(4, "Timeout", 4)]));
+  assert.deepEqual([r.killed, r.counted, r.survived, r.timeout, r.score], [1, 1, 1, 1, 66.67]);
+  assert.ok(r.detected.includes(mutantKey("src/a.ts", mutant(2, "Timeout", 2))));
+  assert.deepEqual(r.unanswered, [mutantKey("src/a.ts", mutant(4, "Timeout", 4))]);
+});
+
+test("PIN: Stryker still speaks its hit limit in the words the reading knows", async () => {
+  const { createRequire } = await import("node:module");
+  const { pathToFileURL } = await import("node:url");
+  const fromCli = createRequire(new URL("../packages/lares-cli/package.json", import.meta.url));
+  const api = createRequire(fromCli.resolve("@stryker-mutator/core")).resolve("@stryker-mutator/api/test-runner");
+  const { determineHitLimitReached } = await import(pathToFileURL(api).href);
+  const { status, reason } = determineHitLimitReached(101, 100);
+  assert.equal(readReading(report([mutant(1, "Killed", 1), { ...mutant(2, "Timeout", 2), statusReason: reason }])).counted, 1, `${status}: ${reason}`);
+});
+
+test("a reading scores catches over answers; a wall-clock timeout counts apart, never as a kill", () => {
   const r = readReading(report([
     mutant(1, "Killed", 1), mutant(2, "Timeout", 2), mutant(3, "Survived", 3), mutant(4, "NoCoverage", 4),
     mutant(5, "CompileError", 5), mutant(6, "Ignored", 6),
   ]));
   assert.deepEqual({ mutants: r.mutants, killed: r.killed, timeout: r.timeout, survived: r.survived, noCoverage: r.noCoverage, errors: r.errors, ignored: r.ignored },
     { mutants: 6, killed: 1, timeout: 1, survived: 1, noCoverage: 1, errors: 1, ignored: 1 });
-  assert.equal(r.score, 25);
+  assert.equal(r.score, 33.33);
   assert.equal(r.timeoutShare, 0.25);
   assert.deepEqual(r.detected, [mutantKey("src/a.ts", mutant(1, "Killed", 1))]);
-  assert.ok(r.undetected.includes(mutantKey("src/a.ts", mutant(2, "Timeout", 2))));
+  assert.deepEqual(r.unanswered, [mutantKey("src/a.ts", mutant(2, "Timeout", 2))]);
 });
 
 test("a mutant's key names its file, start, operator and replacement, never Stryker's per-run id", () => {
@@ -102,19 +121,24 @@ test("with no floor the check reports and names how many equal readings it still
   assert.match(v.lines.join("\n"), /advisory: no floor stands for pkg; it waits on 2 more equal readings/);
 });
 
-test("a timeout share past the limit reads red, floor or none: a stalled runner never reads green", () => {
+test("a timeout share past the limit gives no reading, floor or none, and the check fails on that alone", () => {
   assert.ok(MAX_TIMEOUT_SHARE > 0 && MAX_TIMEOUT_SHARE < 0.25);
   const stalled = report([mutant(1, "Killed", 1), mutant(2, "Timeout", 2), mutant(3, "Killed", 3), mutant(4, "Survived", 4)]);
-  assert.match(checkReading({ packages: {} }, "pkg", readReading(stalled)).red.join("\n"), /timeout share 0\.25 passes the limit/);
-  assert.match(checkReading(stood(), "pkg", readReading(stalled)).red.join("\n"), /timeout share 0\.25 passes the limit/);
+  for (const base of [{ packages: {} }, stood()]) {
+    const v = checkReading(base, "pkg", readReading(stalled));
+    assert.equal(v.red.length, 1);
+    assert.match(v.red[0], /^NO READING: timeout share 0\.25 passes the limit/);
+    assert.doesNotMatch(v.lines.join("\n"), /holds its floor|advisory/);
+  }
 });
 
-test("under a floor, a floor-killed mutant that now times out reads as let through, never as kept", () => {
+test("under a floor, a floor-killed mutant a clock ended reads neither kept nor let through, and gets named", () => {
   const many = Array.from({ length: 200 }, (_, i) => mutant(10 + i, "Killed", 10 + i));
   const make = (run, two = "Killed") => report([mutant(1, "Killed", 1), mutant(2, two, 2), ...many], run);
   const base = fold({ packages: {} }, [["101", make], ["102", make], ["103", make]]);
   const v = checkReading(base, "pkg", readReading(make(undefined, "Timeout")));
-  assert.match(v.red.join("\n"), /src\/a\.ts:2:3:ConditionalExpression:true .* this run lets it through/);
+  assert.deepEqual(v.red, []);
+  assert.match(v.lines.join("\n"), /a clock ended 1 mutant\(s\), which answer nothing here:\n  src\/a\.ts:2:3:ConditionalExpression:true/);
 });
 
 test("under a floor, a lower score reads red and so does each floor-killed mutant that now survives", () => {

@@ -69,7 +69,7 @@ describe("a mempalace holder that answers nothing ends by a hand", () => {
     expect((err as Error).message).toMatch(/mempalace holder exited \(code 3/);
     expect(client.waits()).toBeNull();
     orphans.push(Number(readFileSync(pidFile, "utf8")));   // the descendant this witness's holder left: reap it
-  }, 20_000);
+  });
 
   it("M4 RED: the holder's wedged call stands on the wait board, and the board's end door ends it by name", async () => {
     client = clientOf("wedge");

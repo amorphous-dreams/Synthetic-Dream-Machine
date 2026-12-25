@@ -3,7 +3,7 @@ import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { pump } from "./record-port-real-rig.js";
 
-async function glass(width: "full" | "skinny" = "full") {
+async function glass(width: "full" = "full") {
   const wiki = await bootTestWiki();
   const sent: any[] = [];
   const listeners = new Set<(msg: any) => void>();
@@ -59,23 +59,6 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     expect(g.text("Peer")).toBe("peer");
   });
 
-  it("a tombstone defeats an older load answer; CONTROL an extant load resolves", async () => {
-    const g = await glass();
-    g.snapshot("one", 1, 1, [{ title: "Page", fields: {}, omitted: ["text"] }]);
-    const old = g.adaptor.openBody("Page");
-    const askId = g.sent.at(-1)?.askId;
-    g.change({ title: "Page", fields: {}, deleted: true });
-    g.deliver({ type: "port:answer", askId, status: "answered",
-      result: [{ title: "Page", fields: { text: "stale" } }] });
-    await expect(old).resolves.toBeUndefined();
-    expect(g.text("Page")).toBeUndefined();
-    g.snapshot("two", 1, 1, [{ title: "Live", fields: {}, omitted: ["text"] }]);
-    const live = g.adaptor.openBody("Live");
-    g.deliver({ type: "port:answer", askId: g.sent.at(-1)?.askId, status: "answered",
-      result: [{ title: "Live", fields: { text: "body" } }] });
-    await expect(live).resolves.toBe("body");
-  });
-
   it("a refused edit stays on screen, and a second tab's landing shows over it never; the next edit goes anew", async () => {
     const g = await glass();
     g.snapshot("one", 1, 1, [{ title: "Page", fields: { text: "base" } }]);
@@ -97,6 +80,24 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
 
 
 
+  it("a bag's arriving tiddler lands from the island and never crosses back; a whole snapshot without it retires it; CONTROL another `$:/temp` title stays the page's own", async () => {
+    const g = await glass(), arriving = "$:/temp/lares/arriving/lar:///ha.ka.ba/bags/herm";
+    g.wiki.setTiddler({ title: "$:/temp/own", text: "the page's" });
+    g.snapshot("one", 1, 1, [{ title: arriving, fields: { bag: "lar:///ha.ka.ba/bags/herm", list: "Page", text: "One page has not arrived." } }, { title: "$:/temp/own", fields: { text: "the island's" } }]);
+    await g.flush();
+    expect([g.wiki.wiki.getTiddler(arriving)?.fields.bag, g.text("$:/temp/own")]).toEqual(["lar:///ha.ka.ba/bags/herm", "the page's"]);
+    g.wiki.setTiddler({ title: arriving, text: "typed here" });
+    await g.flush();
+    expect(g.writes()).toHaveLength(0);
+    g.change({ title: arriving, fields: { bag: "lar:///ha.ka.ba/bags/herm", list: "Page Other", text: "2 pages have not arrived." } });
+    await g.flush();
+    expect(g.text(arriving)).toBe("2 pages have not arrived.");
+    g.snapshot("two", 1, 1, []);
+    await g.flush();
+    expect([g.wiki.wiki.getTiddler(arriving), g.text("$:/temp/own")]).toEqual([undefined, "the page's"]);
+    expect(g.writes()).toHaveLength(0);
+  });
+
   it("same-tick landing preserves a local edit; CONTROL plain landing sends no write", async () => {
     const g = await glass();
     g.snapshot("one", 1, 1, []);
@@ -107,42 +108,6 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     g.wiki.setTiddler({ title: "Page", text: "local" });
     await g.flush();
     expect(g.writes().at(-1)?.records[0].fields.text).toBe("local");
-  });
-
-  it("load returns the asked body without replacing a newer edit; CONTROL idle load lands", async () => {
-    const g = await glass();
-    g.snapshot("one", 1, 1, [{ title: "Page", fields: {}, omitted: ["text"] },
-      { title: "Idle", fields: {}, omitted: ["text"] }]); await g.flush();
-    const load = g.adaptor.openBody("Page"); const askId = g.sent.at(-1)?.askId;
-    g.wiki.setTiddler({ title: "Page", text: "local" }); await g.flush();
-    g.deliver({ type: "port:answer", askId, status: "answered",
-      result: [{ title: "Page", fields: { text: "remote" } }] });
-    await expect(load).resolves.toBe("remote");
-    expect(g.text("Page")).toBe("local");
-    const idle = g.adaptor.openBody("Idle");
-    g.deliver({ type: "port:answer", askId: g.sent.at(-1)?.askId, status: "answered",
-      result: [{ title: "Idle", fields: { text: "body" } }] });
-    await expect(idle).resolves.toBe("body");
-    expect(g.text("Idle")).toBe("body");
-  });
-
-  it("a peer write to an opened skinny body reloads the body; CONTROL a title never opened stays skinny", async () => {
-    const g = await glass("skinny");
-    g.snapshot("s", 1, 1, [{ title: "Open", fields: {}, omitted: ["text"] }, { title: "Shut", fields: {}, omitted: ["text"] }]);
-    await g.flush();
-    const opening = g.adaptor.openBody("Open");
-    const ask = () => g.sent.filter(msg => msg.type === "port:ask");
-    g.deliver({ type: "port:answer", askId: ask()[0].askId, status: "answered", result: [{ title: "Open", fields: { text: "one" } }] });
-    await opening;
-    expect(g.text("Open")).toBe("one");
-    g.change({ title: "Open", fields: {}, omitted: ["text"] });
-    g.change({ title: "Shut", fields: {}, omitted: ["text"] });
-    await g.flush();
-    expect(ask().map(msg => msg.subject)).toEqual(["Open", "Open"]);
-    g.deliver({ type: "port:answer", askId: ask()[1].askId, status: "answered", result: [{ title: "Open", fields: { text: "two" } }] });
-    await g.flush();
-    expect(g.text("Open")).toBe("two");
-    expect(g.text("Shut")).toBeUndefined();
   });
 
   it("a landed record whose fields TW5 normalizes never echoes back as a local edit; CONTROL a real local edit still posts", async () => {

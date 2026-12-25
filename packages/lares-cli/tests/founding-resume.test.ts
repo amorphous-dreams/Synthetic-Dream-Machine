@@ -16,7 +16,6 @@ import { TEST_PASSPHRASE } from "./support/found-route.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const found = (options: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs =>
   ({ command: "found", positional: [], options, flags: { json: true, ...flags } });
 const outcome = (args: ParsedArgs) => cmdFound(args).then((code) => `exit ${code}`, (err: Error) => `${err.name}: ${err.message}`);

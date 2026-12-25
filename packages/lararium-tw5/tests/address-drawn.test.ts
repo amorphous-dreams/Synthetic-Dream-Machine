@@ -92,7 +92,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(run("[[Room 4]lar-beside[]]")).toEqual([ROOM4]);
     expect(run("[[lar:///ha.ka.ba/herm/notes]lar-beside[herm]]")).toEqual(["lar://herm/ha.ka.ba/herm/notes"]);
     expect(run("[[Nowhere]] [[Home]] [[$:/core/ui/ViewTemplate]] +[lar-beside[]]")).toEqual([]);
-  }, 60_000);
+  });
 
   test("the story entry draws the herm's tiddler in the herm's store, and its links carry the herm's address", async () => {
     const { herm, html, show, link, click, story, own } = await page();
@@ -107,7 +107,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     // Neither store took a page of the other, and the herm's own river stays as it stood.
     expect(own()).toEqual(["Home"]);
     expect(story(herm.wiki)).toEqual([]);
-  }, 60_000);
+  });
 
   test("all three forms open the same tiddler, and an edit from any of them saves in the herm's store through the herm's port", async () => {
     for (const form of [ROOM4, "herm:lar://herm/#Room%204", "herm:lar:///#Room%204"]) {
@@ -140,7 +140,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       expect(face.writes().slice(before).map((record) => record.title)).toEqual([]);
       expect(own()).toEqual(["Home"]);
     }
-  }, 120_000);
+  });
 
   test("cancel, rename, close and delete behave as the core's, in the herm's store, and the face's story follows", async () => {
     const { tw, herm, roads, html, show, inside, story } = await page();
@@ -179,7 +179,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(herm.wiki.tiddlerExists("Room 5")).toBe(false);
     expect(roads.get("herm")!.writes().some((record) => record.title === "Room 5" && record.tombstone === true && record.mode === "reveal")).toBe(true);
     expect(story()).toEqual(["Home"]);
-  }, 60_000);
+  });
 
   test("clone lands a copy in the face's wiki under the title the person gives", async () => {
     const { tw, herm, roads, face, find, root, show, inside, story } = await page();
@@ -200,7 +200,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(face.writes().some((record) => record.title === "My Hall" && !record.tombstone)).toBe(true);
     expect(roads.get("herm")!.writes().length).toBe(hermBefore);
     expect(herm.wiki.tiddlerExists("My Hall")).toBe(false);
-  }, 60_000);
+  });
 
   test("a read that misses in the face and hits in the herm offers the herm's address; a shadow the herm supplies says so", async () => {
     const { tw, herm, html, show, click, story } = await page();
@@ -222,5 +222,5 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(html()).toContain("herm supplies this tiddler");
     expect(html()).toContain("lar://herm/#$%3A/config/Witness/Value");
     expect(placeOfAddress("lar://herm/#$%3A/config/Witness/Value")).toEqual({ word: "herm", title: "$:/config/Witness/Value" });
-  }, 60_000);
+  });
 });

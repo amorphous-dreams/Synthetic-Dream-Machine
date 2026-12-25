@@ -13,7 +13,6 @@ import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
 import { readVeilRest } from "@lararium/mesh/veil-rest";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavior";
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); vi.restoreAllMocks(); });
 

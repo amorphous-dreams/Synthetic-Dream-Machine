@@ -42,7 +42,7 @@ describe.skipIf(wikiSkip)(`hana interpreter lookup${skipNote}`, () => {
         text: '\\parameters (hana-key:"" hana-body:"")\n<span class="probe-interp" data-key=<<hana-key>>><<hana-body>></span>',
       }],
     });
-  }, 60_000);
+  });
 
   test("RED→GREEN — a REGISTERED grammar-key's interpreter branch fires (title lookup, not tag)", () => {
     const html = renderWikitext(e, `<<~ hana grammar=\`${REGISTERED_KEY}\`>>\npayload text\n<<~/hana>>`);

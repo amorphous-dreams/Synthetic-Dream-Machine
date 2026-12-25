@@ -614,7 +614,7 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
   }
   if (route.address === null) {
     throw new CallRefusal("call-ambiguous", `"${word}" reaches ${route.choices.map((c) => `${bare(c.address)} by ${c.by}`).join(" · ")}; name exactly one of ${route.choices.map((c) => c.by).join(", ")}`,
-      route.choices.map((c) => cureCall(word, speak({ ...params, [c.by]: `<${c.by}>` }))).join(" · "));
+      route.choices.map((c) => cureCall(word, speak({ ...params, [c.by.split(",")[0]!]: `<${c.by.split(",")[0]}>` }))).join(" · "));
   }
   // THE LEAP: what the API surface lists equals what the door does.
   const listed = reader.listed?.(route.address);

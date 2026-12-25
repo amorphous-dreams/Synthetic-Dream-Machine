@@ -16,8 +16,6 @@ import { palaceSuite } from "./helpers/palace-holder.js";
 
 import type { SearchResult } from "@lararium/mempalace";
 
-const TEST_TIMEOUT = 120_000;
-
 beforeAll(() => { process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm"; });
 
 const closers: Array<() => Promise<void>> = [];
@@ -61,11 +59,11 @@ palaceSuite("makeLaresQuery (verb-first, lens-parameterized, live)", () => {
 
     // the surface reports its lenses
     expect(q.lenses()).toEqual(["content"]);
-  }, TEST_TIMEOUT);
+  });
 
   test("an unknown lens fails loud", async () => {
     const q = makeLaresQuery({ content: "/tmp/x" });
     closers.push(q.close);
     await expect(q.status("nope")).rejects.toThrow(/unknown lens/);
-  }, TEST_TIMEOUT);
+  });
 });

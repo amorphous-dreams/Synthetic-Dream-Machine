@@ -65,7 +65,7 @@ describe.skipIf(gaps.length > 0)("★ the outbound bridge and the daemon mirror,
     writeFileSync(join(scratch, "anchor.mem"), meme(PATH_A, ["a"]));
     const bound = await awaitRendezvous(lar);
     if (!bound) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
-  }, 150_000);
+  });
   afterAll(async () => {
     if (lar) await lar.stop();
     if (priorHome === undefined) delete process.env["HOME"];

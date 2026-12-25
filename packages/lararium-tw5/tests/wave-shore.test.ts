@@ -128,7 +128,7 @@ describe.skipIf(wikiSkip)(`the daemon island stands a port${skipNote}`, () => {
     await new Promise((r) => setTimeout(r, 2200));
     listener.close();
     expect(heard).toContainEqual(wave({ road: "probe/daemon" }));
-  }, 60_000);
+  });
 });
 
 describe("kilo hears a wave out of band", () => {

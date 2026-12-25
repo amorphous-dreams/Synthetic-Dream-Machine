@@ -251,7 +251,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
         expect(await w.carries(doc, w.id(directOut))).toBe(true);
         if (w.verb === "cabal-vouch") expect(await vouchSigOf(doc)).toBe(liveSig);
       } finally { await reader.rest(); }
-    }, 60_000);
+    });
   }
 
   it("RED: a direct holder refuses while a vessel stands on the store, and its record never runs", async () => {

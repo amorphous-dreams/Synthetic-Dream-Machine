@@ -27,7 +27,7 @@ const MEME = [
 
 let lar: LarInstance;
 
-beforeAll(async () => { lar = await targetInstance(); }, 180_000);
+beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => {
   await lar.stop();
   if (lar.mode === "staged") rmSync(lar.root, { recursive: true, force: true });
@@ -57,5 +57,5 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     const got = await lar.cli(["get", `title=${wikiTitle(BOOK, URI)}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], `canon read refused: ${JSON.stringify(got.json)}`).toBe(true);
     expect((got.json?.["data"] as { meme?: { canonicalHash?: string } } | undefined)?.meme?.canonicalHash).toBe(putData?.canonicalHash);
-  }, 300_000);
+  });
 });
