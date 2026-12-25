@@ -13,6 +13,7 @@ import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions }
 import { headsEqual } from "./wiki-recipe.js";
 import { STAMP_FIELDS } from "./field-form.js";
 import { parallelDraftTitle } from "./parallel-drafts.js";
+import { mergeLines } from "./line-merge.js";
 
 /** The meta key an overlay entry names its floor base under. */
 export const FLOOR_BASE_META = "floorBase" as const;
@@ -145,7 +146,7 @@ export interface FloorMerge {
 /**
  * THE FLOOR'S THREE-WAY MERGE (road step-5b §A), the law CRDT fields already follow: base = the envelope the entry was written
  * over, ours = the overlay entry, theirs = the new floor record. Per field: only ours moved → ours; only theirs moved → theirs;
- * both to one value → that; both to different values → a conflict, canon's value standing on the title and the live edit's in
+ * both to one value → that; a text both moved meets by line; any other both moved to different values → a conflict, canon's value standing on the title and the live edit's in
  * the draft. Base absent (no CAS holds it, or the entry was born live): two-way, every differing field conflicts. Hot stamps
  * (created, creator, modified, modifier) never conflict and no clock picks them: they follow THEIRS where no field kept the
  * live edit's value (the merge settles to the floor, so the entry retracts), else OURS (the live edit wrote last). Pure.
@@ -166,6 +167,10 @@ export function floorMerge(title: string, base: LarTiddlerRecord | null, ours: L
     else if (ot === bt) take = "theirs";
     else if (tt === bt) take = "ours";
     else take = "conflict";
+    // A TEXT BOTH SIDES MOVED MEETS BY LINE (`line-merge.ts`): edits of different lines both stand, and only one line changed to two wordings conflicts.
+    const lines = take === "conflict" && key === "text" && [b[key], o[key], t[key]].every((text) => typeof text === "string")
+      ? mergeLines(b[key] as string, o[key] as string, t[key] as string) : null;
+    if (lines !== null) { merged[key] = mine[key] = lines; if (lines !== t[key]) settles = false; continue; }
     if (take === "ours") settles = false;
     if (take === "conflict") conflicts.push(key);
     const canon = take === "ours" ? o[key] : t[key];
