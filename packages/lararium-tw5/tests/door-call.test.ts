@@ -17,7 +17,7 @@ import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
-import { CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
+import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
@@ -332,6 +332,21 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
       expect(answer["miss"].words.split("; the herm holds one: ")[1], params.title).toBe(params.title.endsWith("shared") ? "herm:lar:///ha.ka.ba/notes/shared" : undefined);
     }
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
+  });
+
+  test("a canon meme answers a face whole, by the slot or by its card, at every aperture; edited in the herm it says so", async () => {
+    const page = "lar:///ha.ka.ba/lares/api/whole";
+    herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    for (const aperture of ["pulse", "beat", "measure", "arc"]) {
+      const answer = await r.call("get", { title: page, meme: true, aperture });
+      expect(answer, aperture).toMatchObject({ recipe: "herm", lens: "meme", address: `herm:${page}`, canon: "held" });
+      expect(answer, aperture).not.toHaveProperty("miss");
+    }
+    expect((await r.call("get", { title: page, meme: true, aperture: "arc" }))["meme"].text).toContain("body of two");
+    expect(await r.call("get", { title: page, meme: true, slot: "#/two" })).toMatchObject({ recipe: "herm", meme: { slotText: expect.stringContaining("body of two") } });
+    await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
+    await herm.seat(DAEMON, { ...herm.fields(`${page}#/two`), title: `${page}#/two`, text: "the edit" });
+    expect(await r.call("get", { title: page, meme: true, aperture: "arc" })).toMatchObject({ lens: "meme", canon: "edited", note: "edited in the herm; canon does not carry this edit yet", meme: { text: expect.stringContaining("the edit") } });
   });
 
   test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
