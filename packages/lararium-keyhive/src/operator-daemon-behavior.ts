@@ -475,6 +475,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const litInputs = new Map<string, string>();
   /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `providers`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
+  /**
+   * THE FACES STILL LIGHTING: each face the composition carried lights after the island's ea, on its own queue, and stands here
+   * until that light ends (lit or refused). An ask that names such a face waits on its entry; it never reads the face as shut.
+   */
+  const lighting = new Map<string, Promise<void>>();
+  /** Why a composed face's light refused, by face key, until its next light. */
+  const lightRefused = new Map<string, string>();
+  /** Wait while `presenter`'s face still lights. */
+  const litOrRefused = async (presenter: string | undefined): Promise<void> => { if (presenter !== undefined) await lighting.get(bareKey(presenter)); };
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
   const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...litSiblings].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   /** A lit face's bag ledger, on the persona plane its own signed log names; null, said aloud, where no plane opens. */
@@ -3234,17 +3243,28 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await surfaceFloorRefusals(ctx, floor, null);
       providers.set(bareKey(daemonAuth.atom!.key), { provider: keyhive, group: daemonAuth.personaGroupId! });
       litInputs.set(bareKey(daemonAuth.atom!.key), faceInputsDigest(daemonAuth));
+      // THE COMPOSITION'S OTHER FACES LIGHT AFTER THE ISLAND'S EA, each on its own queue and one after another: the daemon wiki
+      // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
+      // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
+      // its own stands behind a manifest light.
+      let prior: Promise<void> = Promise.resolve();
       for (const face of daemonAuth.joinedFaces ?? []) {
-        try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : bareKey(face.atom.key).slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
-        catch (error) {
-          console.warn(`[daemon] face ${face.atom.key} refused: ${String(error)}`);
-          // THE VESSEL HEARS IT BY NAME: it adopted this face lit before the island opened, and no ask of its own stands
-          // behind a manifest light, so the refusal and its cause ride their own answer (`composed`).
-          ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", false, String(error)));
-          continue;
-        }
-        // A SIBLING LIT WITH THE COMPOSITION takes its lit pass here: its door stands on its own queue, never holding the boot.
-        const key = bareKey(face.atom.key);
+        const key = bareKey(face.atom.key), after = prior;
+        lightRefused.delete(key);
+        const lit = onFaceQueue(key, async () => {
+          await after;
+          try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
+          catch (error) {
+            console.warn(`[daemon] face ${face.atom.key} refused: ${String(error)}`);
+            lightRefused.set(key, String(error));
+            ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", false, String(error)));
+            return;
+          }
+          ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
+        }).catch(() => {}).finally(() => { if (lighting.get(key) === lit) lighting.delete(key); });
+        lighting.set(key, lit);
+        prior = lit;
+        // A SIBLING LIT WITH THE COMPOSITION takes its lit pass behind its light, on its own queue.
         void onFaceQueue(key, async () => {
           if (!litSiblings.has(key)) return;
           try { await standSiblingDoor(face, ctx); }
@@ -3259,7 +3279,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         placeHeldVerifier({ verify: async (args) => {
           const key = bareKey(args.presenter);
           const face = providers.get(key);
-          if (!face) return { ok: false, reason: `no provider for face ${key}` };
+          if (!face) {
+            // A face whose light refused answers that refusal by name; a face this island never lit holds no provider.
+            const refused = lightRefused.get(key);
+            return { ok: false, reason: refused !== undefined ? `face-light-refused: face ${key} refused its light (${refused})` : `no provider for face ${key}` };
+          }
           return holding(face.provider, faceOwnerVerifier({ face: face.provider, mount: { atomKey: key, placeKey: daemonAuth.placeVerifyingKey } }).verify(args));
         } }, { lit: (presenter) => providers.has(bareKey(presenter)) }),
         kahuReachOf(ctx),
@@ -3272,15 +3296,24 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...mountedKahuVerifier,
         // Fail closed, as the content fence does: a call that names no presenter takes no hand. A sibling edits as the household
         // realm and never borrows the mounted face's Kahu chair for a shape act.
-        kahuReach: (bagUrl, act, presenter) => presenter === undefined
-          ? Promise.reject(new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`))
-          : !mounted(presenter) && !(editsCanon(act) && providers.has(bareKey(presenter)))
-            ? Promise.reject(new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`))
-            : mountedKahuVerifier.kahuReach!(bagUrl, act, presenter),
-        verify: (args) => {
+        // EVERY ASK WAITS ON ITS PRESENTER'S LIGHT FIRST: a face still lighting reads lit or refused once its own queue ends.
+        kahuReach: async (bagUrl, act, presenter) => {
+          await litOrRefused(presenter);
+          if (presenter === undefined) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`);
+          if (!mounted(presenter) && !(editsCanon(act) && providers.has(bareKey(presenter)))) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`);
+          return mountedKahuVerifier.kahuReach!(bagUrl, act, presenter);
+        },
+        verify: async (args) => {
+          await litOrRefused(args.presenter);
           if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && !mounted(args.presenter) && !providers.has(bareKey(args.presenter))) {
-            return Promise.resolve({ ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" });
+            return { ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" };
           }
+          const answer = await mountedKahuVerifier.verify(args);
+          // THE WORN FACE'S "NO" WAITS ON THE HANDOVERS: a lighting sibling hands the worn hive the cap events it delegated to
+          // it, so a seat the worn face reads as absent may stand once those lights end. The ask runs once more then. A "yes"
+          // stands as the worn hive holds it: a revocation converges when its events arrive (the hive's own law).
+          if (answer.ok || !mounted(args.presenter) || lighting.size === 0) return answer;
+          await Promise.all([...lighting.values()]);
           return mountedKahuVerifier.verify(args);
         },
       };
