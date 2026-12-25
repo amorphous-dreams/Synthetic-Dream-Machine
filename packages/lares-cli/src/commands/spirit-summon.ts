@@ -582,12 +582,9 @@ export const returnUnanswered = (pet: string, reader: string, waits: readonly st
 const RETURNS = "lar:///face.spirit.returns";
 
 /** ONE RETURN, ONE ASK, in the wiki the stream's address names: whether it landed, and the findings that hold it. */
-async function returnsAt(ctx: SummonCtx, at: StreamRef, ask: EdgeAsk, now: Date): Promise<{ readonly landed: boolean; readonly waits: readonly string[] }> {
-  const page = ahPutOf({ title: at.title, recipe: RECIPE }, ask.words, { breath: "hum", now });
-  const answer = await ctx.soft("call", { verb: RETURNS, surface: "cli", params: {
-    title: `${at.address}${page.title.slice(at.title.length)}`, words: page.text, created: page.fields["created"], returned: now.toISOString(), ...(ask.landed ? { landed: ask.landed } : {}),
-  } });
-  if (!answer.ok) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the return card answered ${answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
+async function returnsAt(ctx: SummonCtx, stream: string, ask: EdgeAsk): Promise<{ readonly landed: boolean; readonly waits: readonly string[] }> {
+  const answer = await ctx.soft("call", { verb: RETURNS, surface: "cli", params: { title: stream, words: ask.words, ...(ask.landed ? { landed: ask.landed } : {}) } });
+  if (!answer.ok) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the return card answered ${answer.message} for ${stream}; nothing returned. Run the hum again once the stream settles.`, 4);
   if (Array.isArray(answer.output["wrote"]) && answer.output["wrote"].length > 0) return { landed: true, waits: [] };
   return { landed: false, waits: String(answer.output["human"] ?? "").split("\n").filter((line) => line.trim() !== "") };
 }
@@ -603,9 +600,8 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   if (ctx.home) return await closeAtFace(ctx, ask);
   const said = streamSaid(ask);
   if (said === null) return null;
-  const now = ctx.now();
   const close = async (at: StreamRef & { readonly recipe: string }) => {
-    const [done, was] = await Promise.all([returnsAt(ctx, at, ask, now), fieldsAt(ctx, "hum", at.title, at.recipe)]);
+    const [done, was] = await Promise.all([returnsAt(ctx, at.address, ask), fieldsAt(ctx, "hum", at.title, at.recipe)]);
     return { at, done, was };
   };
   const home = said.address === said.title;
