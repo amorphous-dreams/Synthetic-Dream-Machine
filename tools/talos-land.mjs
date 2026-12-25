@@ -127,7 +127,7 @@ export function lessonsOf(text) {
 /** The one line a fold lands on its shrine's `#/kulana`: the stream, its landed head, and its lessons. Pure. */
 export function foldLine({ stream, sha, day, lessons }) {
   const leaf = String(stream).split("/").pop();
-  const said = lessons.length ? lessons.join(" · ") : "its hum named no lesson (no `gem:` or `hum ·` line); git holds its words";
+  const said = lessons.length ? lessons.join(" · ") : "it named no lesson (no `gem:` or `hum ·` line); what its last step said went to its summoner";
   return `''Folded (${day}, stream ${leaf}, landed ${sha}).'' ${said}`.replace(/\s+/g, " ");
 }
 
@@ -136,6 +136,9 @@ export function foldLine({ stream, sha, day, lessons }) {
  * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
  * ITS STEPS GO WITH IT: each `ah` rests as its own entry beneath the stream (`steps(stream)` -> `[{ title, fields, hash, base }]`), so
  * their lessons lift beside the head's, and each burns once the line has landed. A step that names something `open:` stays.
+ * WORDS THAT NAMED NO LESSON GO HOME FIRST: a body that ended before its hum leaves its whole report in its last step, and a stream
+ * can land and fold between two commits of the forge's git, so `carry(stream, fields, words)` hands that step to the summoner as one
+ * msg before anything burns. A carry that refuses leaves the stream standing for the next hearing.
  * A stream whose body still breathes (`ask`, `om`) takes `landed=<sha>` and waits: its hum is then the fold's kairos (forge-launch.mjs
  * `actOn` folds a stream that rests naming `landed`). The hands: `read(title)` -> `{ fields, hash }` or null in the forge wiki,
  * `kulana(pet, line)`, `lay(title, line)` (lays the spirit's own `#/kulana` where its shrine holds none), `burn(title, hash)`,
@@ -179,7 +182,7 @@ async function landingHum(pet, stream, sha, { home, hum, branch }) {
   return done?.hummed ? { folded: false, hummed: true } : { folded: false, why: `the landing hum refused: ${done?.why ?? "the hum door answered nothing"}` };
 }
 
-export async function fold(stream, sha, { read, steps = async () => [], kulana, lay, burn, twin, mark, home, hum, branch, now = () => new Date() }) {
+export async function fold(stream, sha, { read, steps = async () => [], carry = async () => {}, kulana, lay, burn, twin, mark, home, hum, branch, now = () => new Date() }) {
   const pet = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\//.exec(String(stream ?? ""))?.[1];
   if (!pet) return { folded: false, why: "names no spirit's stream" };
   const live = await read(stream);
@@ -189,7 +192,10 @@ export async function fold(stream, sha, { read, steps = async () => [], kulana, 
     return { folded: false, why: `breathes ${live.fields.breath}; its hum folds it` };
   }
   const under = await steps(stream);
-  const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons: lessonsOf([...under, live].map((one) => one.fields?.text ?? "").join("\n")) });
+  const lessons = lessonsOf([...under, live].map((one) => one.fields?.text ?? "").join("\n"));
+  const last = String(under.at(-1)?.fields?.text ?? "").trim();
+  if (lessons.length === 0 && last !== "") await carry(stream, live.fields, last);
+  const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons });
   // AN AI STREAM'S LESSON LANDS IN ITS OWN SPIRIT'S SHRINE (spirit.keeps.its-own-lessons): a shrine that calls `#/kulana` but holds
   // no slot yet refuses `spirit-slot-missing`, and the fold lays the slot there, `shrine/spirit/<pet>#/kulana`. A spirit
   // whose pet matches a sprite's name still lays in its own spirit shrine, never the sprite's: the sprite's `#/kulana` takes only
@@ -651,6 +657,12 @@ export async function doorBurn(title, recipe, base) {
 export const homeTwinHands = () => ({ read: async (title) => { const live = await doorRead(title, HOME_RECIPE); return live && { ...live, hash: live.base }; }, remove: (title, base) => doorBurn(title, HOME_RECIPE, base) });
 /** Burn a forge stream's home twin where it reads twin-only. */
 export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
+/** The msg that carries a folded stream's last words to the spirit its summons names (`msg-from`), or to its own pet. Pure. */
+export function carryArgs(stream, fields, words) {
+  const petOf = (address) => /\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)(?:\/|$)/.exec(String(address ?? ""))?.[1];
+  const pet = petOf(stream);
+  return ["msg", `stream=${pet}`, `to=${petOf(fields?.["msg-from"]) ?? pet}`, `slug=${stream.split("/").pop()} folded`, `note=${stream.split("/").pop()} landed and folded; its last words: ${words}`];
+}
 /** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
 export function foldHands() {
   return {
@@ -663,6 +675,8 @@ export function foldHands() {
       for (const title of said.titles) { const live = await doorRead(title, "forge"); if (!live) throw new Error(`the step ${title} did not read`); out.push({ title, ...live }); }
       return out;
     },
+    // The msg keys by its own words, so a fold that hears its landing twice lands one entry.
+    carry: (stream, fields, words) => exec("lares", carryArgs(stream, fields, words)),
     kulana: (pet, line) => exec("lares", ["spirit", "ah", pet, "slot=#/kulana", `add=${line}`]),
     // The slot joins through the shrine root's text, under the hash the read named, so a sibling's write since refuses this one.
     lay: async (title, line) => {

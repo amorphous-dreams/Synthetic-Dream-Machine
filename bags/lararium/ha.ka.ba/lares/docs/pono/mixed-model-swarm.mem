@@ -161,7 +161,7 @@ GitHub Copilot reaches models the Codex budget never spends. Nothing the house g
 A premium request counts per prompt, never per tool call.
 
 !!! Its fences
-# ''One cap, doors-only'': the launch cap's `copilot-cli` starts only the lanai launch (`doors-only=true` on the summons, `lares msg to=<pet> … cap=copilot-cli doors-only=true`: the lares door alone, no built-in MCP server, no ask, no auto-update); a bare Copilot summons refuses `launch-copilot-doors-only` by name. It sits where a place's page names `copilot-cli` among its `caps`: the forge today.
+# ''One cap, doors-only'': the launch cap's `copilot-cli` starts only the lanai launch (`lares msg to=<pet>/<ha.ka.ba> work=read model=copilot note=<orders>`: the lares door alone, no built-in MCP server, no ask, no auto-update); any other Copilot launch refuses `launch-copilot-doors-only` by name. It sits where a place's page names `copilot-cli` among its `caps`: the forge today.
 # ''Read-only when it reads'' (`read`): every write, commit and push tool denied; git and file reads alone.
 # ''Walled when it builds'' (`build`, where a build must go to Copilot): file writes in the lane's build worktree alone, `npx vitest` and `npx tsc` there; every git write, push, network fetch, `rm`, `mv`, `npm` and `pnpm` denied; it refuses the main checkout, a directory that holds no worktree, and a missing or in-checkout `LAR_ROOT`, refuses `--add-dir`, and drops any `LAR_BAGS`. A launch never widens these walls (no `shell(bash)`, no `shell(env)`, never `--allow-all-*` or `--yolo`).
 # ''No laundering.'' A step this session's safety check refused never travels to Copilot, since routing a refused step through a second permission system counts as a retry.
@@ -233,7 +233,7 @@ A lane closes with an o-takiage pass before its branch hands back, and the contr
 
 !! The launch ~ one wake line, any lineage
 
-* ''No brief rides a launch.'' A wake crosses as msg (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=<cap>`); the forge reads the ask off its shore and starts the cap (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> #/one-circle). The body reads its seed, its card, its pinned shrine and this seat law through om.
+* ''No brief rides a launch.'' A wake crosses as msg (`lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>`); the keeper reads the ask off its shore and starts the cap the model's name drives (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> #/one-circle). The body reads its seed, its card, its orders and this seat law through om.
 * ''One launch cap'' (`tools/summon-launch.mjs`, its words each `name=value`; `dry-run=true` prints the argument array and spawns nothing) carries the one wake line and a model (every body hears one ask ahead of the line, `wakeWordsOf`: take up the `goal:` its stream holds, or write one as its first ah; `CARRY_ON` adds how its harness keeps working, and the words name no work, since a body's orders come from its card alone): `claude-cli` (`claude -p … --permission-mode bypassPermissions`), `codex-cli` (`codex exec -c approval_policy="never" -s danger-full-access …`), and `copilot-cli` doors-only. No cap runs walled (operator ruling 2026-11-29, "Approve no sandbox"); custody lives at the doors. Each body carries `LARES_SUMMONED=<pet>`, its stream and the AI mark the house's seat readers read, so a hand verb inside refuses it.
 * ''The Codex preflight'' reads Codex's models cache and the newest rollout's `rate_limits` record just before launch; a window at or under its floor, a reached limit or no readable record refuses by name. That reading speaks as of its record, never as a global now.
 * ''Resume, never respawn'': a successor oms the same shrine and reads its save points (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> #/save-points).
@@ -316,6 +316,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XZj7jDjPAZNfAy3ZlxpUcmcC6_1hmmJuTE2tasqmEzc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qCMWHH8_tk6Hv38p0ZvCOVPnqCNSFC5wuVF3-SopHxw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

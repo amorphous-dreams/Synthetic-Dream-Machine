@@ -14,6 +14,7 @@ import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
 import { callPourAnswer, notYet, outboxDir, owesPour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 import { pour } from "./outbox-pour.js";
+import { MSG_HEADS } from "./summoned-stream.js";
 
 /** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
  *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
@@ -58,7 +59,7 @@ export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" 
 const ADDRESSED_WRITES: ReadonlySet<string> = new Set(["put", "lar:///engine.record.puts", "delete", "lar:///engine.record.removes", "rename", "lar:///engine.record.renames"]);
 
 /** The write that lands in its caller's own wiki alone, so a queued `recipe=default` names where it already lands. */
-const HOME_WRITES: ReadonlySet<string> = new Set(["msg", "lar:///engine.msg.lands"]);
+const HOME_WRITES = MSG_HEADS;
 
 /**
  * A WRITE QUEUED IN THE OLDER WORDS STILL LANDS: `put`, `delete` and `rename` take no `recipe`, so an entry that rested with one pours with the wiki in its

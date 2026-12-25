@@ -171,21 +171,31 @@ def palace_lock_path(palace_path: str) -> str:
     return os.path.join(os.path.expanduser("~"), ".mempalace", "locks", f"mine_palace_{key}.lock")
 
 
+def palace_side_lock_path(palace_path: str) -> str:
+    """The lock the backend takes first, beside the palace: every home (host, container) that shares the dir shares it."""
+    resolved = os.path.realpath(os.path.expanduser(palace_path))
+    parent, name = os.path.split(resolved)
+    return os.path.join(parent, f".{name}.mempalace.lock")
+
+
 def _wait_palace_lock(palace_path: str) -> bool:
-    """Block in the kernel until the palace's write lock frees, then let it go. True once it freed; False where this
-    host shows no lock to wait on (no flock, or no lock file at the backend's path)."""
+    """Block in the kernel until both of the palace's write locks free, then let them go. True once a lock freed; False
+    where this host shows no lock to wait on (no flock, or no lock file at either of the backend's paths)."""
     if _fcntl is None:
         return False
-    try:
-        fh = open(palace_lock_path(palace_path), "rb")
-    except OSError:
-        return False
-    try:
-        _fcntl.flock(fh, _fcntl.LOCK_EX)   # the holder's release, or its death, wakes this
-        _fcntl.flock(fh, _fcntl.LOCK_UN)
-    finally:
-        fh.close()
-    return True
+    waited = False
+    for path in (palace_side_lock_path(palace_path), palace_lock_path(palace_path)):
+        try:
+            fh = open(path, "rb")
+        except OSError:
+            continue
+        try:
+            _fcntl.flock(fh, _fcntl.LOCK_EX)   # the holder's release, or its death, wakes this
+            _fcntl.flock(fh, _fcntl.LOCK_UN)
+        finally:
+            fh.close()
+        waited = True
+    return waited
 
 
 def mine_busy_retry(palace_path, fn):
