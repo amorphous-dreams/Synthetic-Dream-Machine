@@ -39,7 +39,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 * ''The forge opens no port; the shore carries every ask.'' An ask lands as a record in the forge wiki breathing `ask`; the forge hears its projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record. The `asked` moment keys an ask, so none acts twice, and an asker re-arms a refusal by asking again at a new moment, never on a used pin.
 * ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''crest'' (`shrine/sprite/talos/crest-<key>`, a stream of Talos's shrine, tag `crest`, written by kilo's talos pass, never by an arm: Talos's land hand answers `landed`, `refused` naming the `red` heads where it can, or `held`).
 * ''The record carries the truth of a body.'' A breath on its wake record tells what stands; a door's printed line or a process table read a minute later tells nothing.
-* ''The summon road:'' `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the wake asks → Agathodaemon places it (craft → a forge; house act → the lanai) → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → work → `lares spirit hum`.
+* ''The summon road:'' `lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>` (the orders rest on the stream's own page in the forge wiki) → the page breathes `owed` → Agathodaemon places it by its `work` (change → a forge; read → the lanai) → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → work → `lares spirit hum`. `model=mine` stops at the bench: the caller's own session seats a helper there.
 
 <<~/ahu>>
 
@@ -89,7 +89,7 @@ Termites build a mound without a foreman: each leaves a mark, and the next one's
 
 ''Between spirits: msg carries the talk.''
 * A spirit writes into another spirit's shrine by msg alone. One cluster speaks to another by `lares msg to=<pet>`: the msg lands as one record at the target's address, the sender's own tiddler in the addressee's shrine (`<their-shrine>/<my-stream>`), carrying `to`, `from`, `caused-by`, `listenable`, `subscribable` and, across a place boundary, `place` ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]); its next breath reads the unanswered msgs on om, and a reply rides back the same road.
-* A msg that carries `shrine=<uri>@<hash>` asks a wake; a msg without one only speaks, and waits for the receiver's next breath.
+* A msg that names `work` wakes a mind (<<~ loulou uri=`lar:///engine.msg.wakes`>>); a msg without it only speaks, and waits for the receiver's next breath.
 * ''The sprites ride both roads.'' A spirit speaks to a sprite by msg (a wake ask to Agathodaemon) or by record (its pushed head, which the forge readies as the run fact Talos's pass hears); a sprite answers on the ask's own record and by msg into the asking spirit's shrine, so the arm's next breath reads the answer where it reads everything else. Each sprite stands as one kilo pass in a wiki (hears change, writes records, acts nowhere) plus one hand in a place, joined by a record ([[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]]).
 
 ''What the familiar keeps:'' the operator's words, the course and the rulings. It reads every spirit's slots and writes briefs that carry decisions, never open forks: a short breath handed a fork returns a trace, and handed a decision returns commits. It stands off the landing road; Talos lands.
@@ -251,6 +251,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1hI0R5Ynasq8NggQWto7ZjJ5UBsCA0MK1GyvBcxpQyM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hisD3mrF9ceSwb1ityg7qwIw-Xyxou3okLf3fG4MAqI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -210,7 +210,7 @@ export interface AffordRoutes {
   readonly twice: readonly RouteClaim[];
   /**
    * Per surface: the spellings several addresses share, each skin line naming the param that selects it (`by/title`,
-   * `by/filter`: one verb word, `get`, skinning `engine.record.reads` and `engine.filter.pages`). The selection rests in
+   * `by/filter`: one verb word, `get`, skinning `engine.record.reads` and `engine.filter.pages`), several comma-joined. The selection rests in
    * carrier records, so a layer above may move it; `routeOfCall` picks the address whose `by` param a call names, and where the
    * call names none, the one line reading `default/true` (a bare `get meme=true` lists the families through the read).
    */
@@ -303,7 +303,7 @@ export function routeOfCall(routes: AffordRoutes, word: string, params: Readonly
     if (routed !== undefined) return { address: routed };
     const choices = routes.chosen[surface][spelled];
     if (choices === undefined) continue;
-    const named = choices.filter((c) => params[c.by] !== undefined);
+    const named = choices.filter((c) => c.by.split(",").some((param) => params[param] !== undefined));
     if (named.length === 1) return { address: named[0]!.address };
     // A CALL NAMING NO CHOICE takes the one line that reads `default/true`; several, or none, leave the word ambiguous.
     const fallback = choices.filter((c) => c.default === true);

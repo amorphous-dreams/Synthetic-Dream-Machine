@@ -62,7 +62,7 @@ The octopus names a pattern, never a persona: it speaks no span in the voice hou
 
 The research found one relation per word across four seams (names held as proposals until the operator's ear settles them; the house speaks a polycultural creole as its magitech, and each word weighs inside it):
 
-* ''Offering'' (proposal: ''ʻālana'', the free-will offering, set against the prescribed mōhai). The seat sets out the Spirit's shrine, pinned whole as `shrine=<uri>@<hash>`; its `#/open` and `#/grant` carry the open intent and grant. A gift, never a wage: the household-spirit traditions the research read (the brownie above all) warn that a paid spirit leaves.
+* ''Offering'' (proposal: ''ʻālana'', the free-will offering, set against the prescribed mōhai). The seat sets out the Spirit's shrine; its `#/open` and `#/grant` carry the open intent and grant. A gift, never a wage: the household-spirit traditions the research read (the brownie above all) warn that a paid spirit leaves.
 * ''Waking'' (proposal: ''hoʻāla'', to arouse, to summon; the plain verb). The spirit pulls its shrine through the door from the one-line wake and reads the pin, which holds the intent, the whole-carrier hash and the grant.
 * ''Keeping.'' The lane holds the spirit between wakings: rounds, findings, verdicts. Canon already spends kahu and kuleana elsewhere, so this seam's word stays open.
 * ''Release'' (the rite: o-takiage; proposal for the hand's verb: ''hoʻokuʻu'', to release, honorable discharge). See #/release.
@@ -103,7 +103,8 @@ The ʻĀlana Circle holds three spirit pattern integrities, read as weights alon
 ''The doorbell and the room.'' The harness's message door shrinks to a doorbell: one line that names a carrier and its hash and rebuilds nothing. The room, the worn face's daemon wiki, holds everything said.
 
 |!Doorbell line |!It names |
-|`lares spirit om <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` |a summons: the Spirit, the bearing its stream takes (the stream's title names the work it serves), and the shrine pinned by hash |
+|`lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>` |a summons: the Spirit and the bearing its stream takes (the stream's title names the work it serves), what it will do, which mind, and its orders |
+|`lares spirit om <pet> stream=<address>` |the summoned mind's own first line: it wakes on the stream its launch names |
 |`lares spirit hum <pet> bearing=<ha.ka.ba>` (its words on stdin) |a return, its words the stream's last entry |
 |`owed <uri>@<base>` |a write that waits on a dark or restanding house |
 |`landed N · owed M` |a round's close: what reached the house, and what still waits |
@@ -226,9 +227,9 @@ O-takiage fires at ''kairos'' moments, the right moment named by an event, never
 One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` · `hum` · `otakiage`, the forge, the wave. ''What can live in the wiki MUST live in the wiki;'' the host keeps only the gate that starts a process.
 
 |!seam |!the circle keeps |
-|the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |
+|the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing; each stream's page carries its own orders |
 |the name |pet = the work's slug, naming the spirit, the whole animal of intent; each stream of it takes a bearing, never a number, and works on `bench/<pet>/<bearing>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every stream learned |
-|the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |
+|the wake |ONE line: `lares spirit om <pet> stream=<address>`; om renders the seed, the card and the orders on the stream's page |
 |the law |the seat law in canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |
 |exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |
 |idempotence |the wake msg breathes inside the shrine, one stream tiddler per arm keyed by bearing (`<shrine>/<bearing>`, its `breath` field moving om → ah → hum): a second wake on the same pin, bearing and params answers `standing` |
@@ -239,7 +240,7 @@ One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` ·
 |the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the stream's breath reads onto its own stream tiddler (om, then hum at its end; quiet never kills) |
 |the end |the landing, at kairos: Talos folds the stream and the bench, the lane's final hum lifts and burns under the landed head; `lares spirit otakiage <pet>` by hand outside a landing |
 
-''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=codex-cli`, and holds the pin, lands the wake, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit hum` names the record on the wake → at kairos, `otakiage`.
+''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet>/<ha.ka.ba> work=change model=terra note=<orders>`, and lands the orders on the stream's page, breathing `owed` → the kilo places it, and the forge starts the stream with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit hum` names the record on the wake → at kairos, `otakiage`.
 
 <<~/ahu>>
 
@@ -252,7 +253,7 @@ This root names the circle; its code designs stand beside it, each one a meme of
 * ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each summons on the stream it names, the bench's body log names the arm that holds it, and quiet never kills.
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep.
 * ''#/kilo'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>: the watcher every wiki carries, the Kilo engine beside the Nalu engine; its pointer names the passes that wake (placement, proposals, talos, wire, pulama, vulcan, aftermath, floor, grade); every wake, delivery, crest request and reap proposal takes one msg shape; it starts nothing itself.
-* ''#/lanai'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>: the herm lanai, the default summon place: both of Iris's hands (the lares seat and a shell that reaches `lares`) and the sea, no bench, no file tool.
+* ''#/lanai'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>: the herm lanai, where `work=read` wakes, and a stream that names no work: both of Iris's hands (the lares seat and a shell that reaches `lares`) and the sea, no bench, no file tool.
 * ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the one wake line: om renders the seed, the card, the pinned shrine and the launch; the return rides `hum`, a question the shrine's `#/open` plus one msg; memetic-wikitext and never Markdown.
 * ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
 
@@ -283,6 +284,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fLL1n21LDbizRBjuMDOPVVx_C9XXegAt0sdyRbKzCj8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tPVDWqOm_FRc3Em5JZSHeMvyUlAlemXHfslXBNKL_h8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -502,7 +502,8 @@ const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filt
 const labelOf = async (ref, label, kind = 'inspect') => (await run('docker', [kind === 'image' ? 'image' : 'inspect', ...(kind === 'image' ? ['inspect'] : []), '--format', `{{ index .Config.Labels "${label}" }}`, ref])).trim();
 
 /**
- * A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. The host's process list also
+ * A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. A rite's words stand as
+ * separate arguments; a shell that watches a log for them, or carries them inside one longer argument, runs none. The host's process list also
  * shows what runs inside its containers, and a forge test runs the shim there; each process carries its pid namespace, and one that reads
  * apart from the host's own (`home`) holds no rite of this house. A namespace that reads nowhere proves nothing, so that process still holds.
  */
@@ -510,9 +511,9 @@ export function riteOf(cmdlines, self = process.pid, home = null) {
   for (const [pid, line, space = null] of cmdlines) {
     if (pid === self || (home !== null && space !== null && space !== home)) continue;
     const words = line.split('\0').filter(Boolean);
-    const text = words.join(' ');
-    if (/(^|\s)rite\s+(kukulu|kūkulu)(\s|$)/.test(text) && !/vulcan-raise/.test(text)) return `pid ${pid}: ${text.slice(0, 80)}`;
-    if (/lares-container\.sh\s+(up|raise|restart)(\s|$)/.test(text)) return `pid ${pid}: ${text.slice(0, 80)}`;
+    const runs = words.some((word, i) => (word === 'rite' && /^(kukulu|kūkulu)$/.test(words[i + 1] ?? ''))
+      || (/(^|\/)lares-container\.sh$/.test(word) && /^(up|raise|restart)$/.test(words[i + 1] ?? '')));
+    if (runs) return `pid ${pid}: ${words.join(' ').slice(0, 80)}`;
   }
   return null;
 }
