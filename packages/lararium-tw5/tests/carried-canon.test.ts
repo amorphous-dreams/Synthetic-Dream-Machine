@@ -31,7 +31,8 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
     for (const title of CARRIED_CHROME) expect(titles(`[[${title}]is[shadow]]`), title).toEqual([title]);
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
-    expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/boot-splash-styles]is[shadow]]")).toEqual([]);
+    expect(houseCanon("lar:///ha.ka.ba/lararium/tw5/ui/lar-hud").length, "the page stands in canon").toBeGreaterThan(0);
+    expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);
     const tagged = (tag: string): string[] => titles(`[all[shadows]tag[${tag}]prefix[lar:///ha.ka.ba/lararium/]sort[]]`);
     expect(tagged("$:/tags/PageControls")).toEqual([`${GLASS}/herm-button`]);
     expect(tagged("$:/tags/ViewToolbar")).toEqual([`${GLASS}/kapae-button`]);

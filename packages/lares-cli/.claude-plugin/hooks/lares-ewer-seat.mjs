@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { createConnection, createServer } from "node:net";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { hearBlock, hearingsOf, summonedOf } from "./lares-hear-core.mjs";
+import { hearBlock, hearingsOf, lineAt, summonedOf } from "./lares-hear-core.mjs";
 
 /** Where a body's seat listens: `<root>/run/ewer/<digest>.sock`, one per body (its host and pid), short enough for a unix socket's path. */
 export const seatPath = (root, host, pid) => join(root, "run", "ewer", `${createHash("sha256").update(`${host}:${pid}`).digest("hex").slice(0, 16)}.sock`);
@@ -35,22 +35,35 @@ export function ancestorsOf(pid) {
 /** A refusal's first line, short enough to ride a hook's answer. */
 const reasonOf = (why) => String(why instanceof Error ? why.message : why || "the house refused and named no reason").split("\n")[0].slice(0, 200);
 
+/** The refusals that say this house keeps no such wiki: nobody breathes there, so there stands nothing to hear and no reason to tell. */
+const NO_SUCH_WIKI = /^(?:wiki-unreached)\b/;
+
 /**
  * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ewer's act in one wiki and answers `{ heard, pending }`,
  * or `{ unpoured }` where the house refused, which moves nothing there. Answers `{ block, pending, unpoured }` across the wikis; `unpoured`
  * names each reason once, or null where every wiki answered.
+ *
+ * ONE WIKI POURS PER ASK, so each pour holds the whole cup and no word gets cut to make room for another wiki's. The wikis answer
+ * in turn, and the first with words ends the ask; the rest keep theirs for the next call. A count (a Stop) asks them all.
  */
 export async function hearOf(at, door, { event, said = "", fresh = event === "UserPromptSubmit", took }) {
   const count = event === "Stop";
-  const answers = await Promise.all(hearingsOf(at).map(async (h) => {
-    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh, took })) ?? { unpoured: reasonOf(null) }; } catch (why) { return { unpoured: reasonOf(why) }; }
-  }));
-  const linesOf = (a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : []);
-  const lines = [...new Set(answers.flatMap(linesOf))];
-  const more = answers.reduce((n, a) => n + Math.max(0, (Number(a.pending) || 0) - linesOf(a).length), 0);
+  const answers = [];
+  let lines = [];
+  const ask = async (h) => {
+    let a;
+    try { a = (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh, took })) ?? { unpoured: reasonOf(null) }; } catch (why) { a = { unpoured: reasonOf(why) }; }
+    return a.unpoured !== undefined && NO_SUCH_WIKI.test(reasonOf(a.unpoured)) ? { heard: null, pending: 0 } : a;
+  };
+  if (count) answers.push(...(await Promise.all(hearingsOf(at).map(ask))));
+  else for (const h of hearingsOf(at)) {
+    const a = await ask(h);
+    answers.push(a);
+    if (typeof a.heard === "string") { lines = a.heard.split(/\n(?! {4})/).map((line) => lineAt(h.recipe, line)); break; }
+  }
   const pending = answers.reduce((n, a) => n + (Number(a.pending) || 0), 0);
   const unpoured = [...new Set(answers.flatMap((a) => (a.unpoured === undefined ? [] : [reasonOf(a.unpoured)])))].join(" · ") || null;
-  return { block: count || lines.length === 0 ? null : hearBlock(at, lines, more), pending: count ? pending : lines.length, unpoured };
+  return { block: lines.length === 0 ? null : hearBlock(at, lines, Math.max(0, pending - lines.length)), pending: count ? pending : lines.length, unpoured };
 }
 
 /**
