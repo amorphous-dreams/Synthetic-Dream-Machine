@@ -27,7 +27,7 @@ import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./ver
 import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
-import { canonStanding, HERM_CANON, type CanonWord } from "./canon-standing.js";
+import { canonOfLayers, canonStanding, type CanonWord } from "./canon-standing.js";
 import { isHermWiki } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
 
@@ -281,25 +281,10 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     // A meme's parent answers for the whole meme; a section answers for itself. A page deleted over canon reads edited, so a leave carries its word too.
     return isHermWiki(slug) ? { ...entry, ...(await canonStanding(ctx.composite, slug, entry.title, rootAddressOf(entry.title) === entry.title)) } : entry;
   };
-  /**
-   * THE SNAPSHOT'S MARKS, READ ONCE FOR THE WHOLE WIKI. A meme no layer above canon touched answers `held` with no compare, as
-   * `canonStanding` rules: every record of it resolves to a canon layer and none of canon's titles lacks. Only a family that some
-   * other layer covers, or that lacks a title canon holds (a page or section deleted in the herm), gets weighed one by one.
-   */
-  const marksOf = async (ctx: IslandContext, entries: readonly { readonly title: string; readonly bagId: string }[]): Promise<Map<string, CanonWord>> => {
-    const marks = new Map<string, CanonWord>(), slug = ctx.recipe?.wikiSlug ?? "";
-    if (!isHermWiki(slug)) return marks;
-    const held = new Set<string>();
-    for (const bag of HERM_CANON) for (const title of await ctx.composite.storeForBag(bag)?.listVisible() ?? []) held.add(title);
-    const stands = new Set(entries.map(entry => entry.title)), touched = new Set<string>();
-    for (const { title, bagId } of entries) if (!HERM_CANON.includes(bagId)) touched.add(rootAddressOf(title));
-    for (const title of held) if (!stands.has(title)) touched.add(rootAddressOf(title));
-    for (const { title } of entries) {
-      const root = rootAddressOf(title);
-      if (!held.has(title) && !held.has(root)) continue;
-      const word = touched.has(root) ? (await canonStanding(ctx.composite, slug, title, root === title)).canon : "held";
-      if (word) marks.set(title, word);
-    }
+  /** The snapshot's marks: each entry's own word, a meme's parent answering for the whole meme. */
+  const marksOf = (ctx: IslandContext, entries: readonly { readonly title: string }[]): Map<string, CanonWord> => {
+    const marks = new Map<string, CanonWord>(), canonOf = canonOfLayers(ctx.composite, ctx.recipe?.wikiSlug ?? "");
+    for (const { title } of entries) { const word = canonOf(title, rootAddressOf(title) !== title); if (word) marks.set(title, word); }
     return marks;
   };
   /**
@@ -364,7 +349,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
       // pages the island lacks; a later move of one follows as a change (`onEa`).
       const arriving = engineArriving(ctx);
-      const marks = await marksOf(ctx, entries);
+      const marks = marksOf(ctx, entries);
       if (!faceHolds(ctx, port) || ports.get(msg.portId) !== port) return;
       const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.

@@ -14,6 +14,7 @@
  * adaptor over the same `tw.wiki` with `owns` and `titles` (`GlassPortOptions`), which `addPort` does. A per-tree store, a
  * shadow bundle and a kāpae act all work on `tw` as it stands here.
  */
+import { seatLayerAnswers } from "./bag-of.js";
 import { standRefusedWords } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
 import { MIRROR_TOKEN } from "./glass-token.js";
@@ -88,8 +89,7 @@ export async function standStockPage(options: StockPageOptions) {
     };
     const first = seat(options.port, { preloaded: wikiCensus.preloaded, held: wikiCensus.held });
     // The page's own store answers for the canon marks its first port heard (a page that stands in the herm); they rest beside its records.
-    (tw.wiki as unknown as { canonOf?: (title: string, alone?: boolean) => string | undefined }).canonOf = first.canonOf;
-    (tw.wiki as unknown as { bagOf?: (title: string) => string | undefined }).bagOf = first.bagOf;
+    seatLayerAnswers(tw.wiki, first);
     const lares = ((tw as unknown as { lares?: Record<string, unknown> }).lares ??= {});
     // THE WORD THIS ENGINE STANDS UNDER: an address that names it opens here, one that names another wiki opens nothing here.
     lares["here"] = options.port.wikiUri;

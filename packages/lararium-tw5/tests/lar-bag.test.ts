@@ -2,6 +2,10 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { CANON, DAEMON, only, rig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { seatLayerAnswers } from "../src/bag-of.js";
+import { canonOfLayers, HERM_CANON } from "../src/canon-standing.js";
 
 let r: Rig;
 const ask = (filter: string): string[] => (r.wiki as unknown as { filterTiddlers(filter: string): string[] }).filterTiddlers(filter);
@@ -35,6 +39,27 @@ describe.skipIf(wikiSkip)(`lar.bag[]${skipNote}`, () => {
     const drawn = (title: string): string => (r.wiki as unknown as { renderText(to: string, from: string, text: string): string }).renderText("text/html", "text/vnd.tiddlywiki", `{{${title}||lar:///ha.ka.ba/lararium/tw5/ui/canon-mark}}`);
     expect(drawn("Law")).toContain('data-lar-canon="edited"');
     expect(drawn("Room 4")).not.toContain("data-lar-canon");
+  });
+
+  test("`lar.canon[]` answers at a vessel's own engine: the shore seats every answer, and the layers weigh canon by its own calls", async () => {
+    expect(typeof (r.wiki as { canonOf?: unknown }).canonOf).toBe("function");
+    const origin = { kind: "canon-hydrate", receipt: "system" } as const, layers = new CompositeStore();
+    const floor = new MemoryTiddlerStore(HERM_CANON[0]!), mine = new MemoryTiddlerStore("lar:///ha.ka.ba/wikis/herm/working");
+    const meme = "<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>";
+    for (const [title, text] of [["Meme", meme], ["Meme#/a", "a"], ["Meme#/b", "b"], ["Whole", "w"]] as const) await floor.put({ tiddler: { title, text } }, origin);
+    await mine.put({ tiddler: { title: "Meme#/a", text: "mine" } }, origin);
+    await mine.put({ tiddler: { title: "Mine", text: "mine" } }, origin);
+    await layers.addLayer({ bagId: HERM_CANON[0]!, store: floor, writable: false }); await layers.addLayer({ bagId: "lar:///ha.ka.ba/wikis/herm/working", store: mine, writable: true });
+    const said = (slug: string): string[] => {
+      const unseat = seatLayerAnswers(r.wiki, { bagOf: () => null, canonOf: canonOfLayers(layers, slug) });
+      try { return ["Meme", "Meme#/a", "Meme#/b", "Whole", "Mine"].map((title) => ask(`[[${title}]lar.canon[]]`)[0] ?? "-"); } finally { unseat(); }
+    };
+    expect(said("herm")).toEqual(["edited", "edited", "held", "held", "-"]);
+    expect(said("daemon")).toEqual(["-", "-", "-", "-", "-"]);
+    await mine.put({ tiddler: { title: "Meme#/a", text: "a" } }, origin);
+    expect(said("herm")).toEqual(["held", "held", "held", "held", "-"]);
+    await mine.tombstone("Meme#/b", origin);
+    expect(said("herm")).toEqual(["edited", "held", "edited", "held", "-"]);
   });
 
   test("a face that cannot read a bag hears nothing of the titles in it", async () => {

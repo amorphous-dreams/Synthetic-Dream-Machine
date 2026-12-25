@@ -23,6 +23,7 @@
  *
  * DAM: no clock, no timer; state lives in the stores and in the face's `$:/temp` tiddlers.
  */
+import { seatLayerAnswers } from "./bag-of.js";
 import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
@@ -173,8 +174,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     const adaptor = makeGlassPortAdaptor({ ...port, wiki: entry.wiki as unknown as GlassWiki, Tiddler: tw.Tiddler as GlassPortOptions["Tiddler"] });
     entry.adaptor = adaptor;
     // The store answers for the canon marks its port heard; they rest beside its records.
-    (entry.wiki as { canonOf?: (title: string, alone?: boolean) => string | undefined }).canonOf = adaptor.canonOf;
-    (entry.wiki as { bagOf?: (title: string) => string | undefined }).bagOf = adaptor.bagOf;
+    seatLayerAnswers(entry.wiki, adaptor);
     // The adaptor heard each message first (it listened first): the first whole snapshot means the wiki's records stand.
     entry.stops.push(port.transport.onMessage((message) => {
       const snapshot = message as unknown as { type: string; portId?: string; i?: number; n?: number };

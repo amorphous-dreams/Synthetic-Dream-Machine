@@ -92,7 +92,8 @@ import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold 
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
-import { bagOfLayers, type BagOf } from "./bag-of.js";
+import { bagOfLayers, seatLayerAnswers } from "./bag-of.js";
+import { canonOfLayers } from "./canon-standing.js";
 import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -498,14 +499,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.engineApply = apply;
     this.door = (change) => landing.enqueue(change);
     lares.enqueueNalu = this.door;
-    // THE WIKI ASKS ITS LAYERS where a title rests (`lar.bag[]`, `bag-of`); a store that answers no such question leaves the seat empty.
+    // THE WIKI ASKS ITS LAYERS where a title rests and what it holds of canon (`bag-of`); a store that answers no such question leaves the seat empty.
     if (typeof this.store.standsNow === "function") {
-      this.bagOf = bagOfLayers(this.store as Pick<CompositeStore, "standsNow">);
-      (this.tw5.$tw.wiki as { bagOf?: BagOf }).bagOf = this.bagOf;
+      const layers = this.store as CompositeStore;
+      this.unseatAnswers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf: bagOfLayers(layers), canonOf: canonOfLayers(layers, this.instanceId) });
     }
   }
 
-  private bagOf: BagOf | null = null;
+  private unseatAnswers: (() => void) | null = null;
   private readonly sliceHearers = new Set<(landed: number) => void>();
   /** Hear each slice the shore's queue lands (the entries it landed), until the returned unsubscribe: the kernel's breath rides it. */
   onSliceLanded(hear: (landed: number) => void): () => void {
@@ -1402,9 +1403,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // The door leaves with the shore that installed it, and only that one.
     const lares = (this.tw5.$tw as unknown as LaresTw5Extension).lares;
     if (lares && this.door !== null && lares.enqueueNalu === this.door) delete lares.enqueueNalu;
-    const wiki = this.tw5.$tw.wiki as { bagOf?: BagOf };
-    if (this.bagOf !== null && wiki.bagOf === this.bagOf) delete wiki.bagOf;
-    this.bagOf = null;
+    this.unseatAnswers?.();
+    this.unseatAnswers = null;
     this.door = null;
     this.landing = null;
     this.engineApply = null;
