@@ -5,11 +5,11 @@
  * the herm (through the outbox where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { statSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, lastTitleOf,
+  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, FLOOR_FIRST, hostFloorLock, keyOf, procStat, memAvailable, memPressure, lastTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, meteredRun, groupProgress, holderProgress, slotRefusals, type Fields, type FloorHouse, type FloorLock, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -242,6 +242,30 @@ describe("the floor held by the kernel's flock", () => {
       expect(heldByForge).not.toBeNull();
       expect(await hostFloorLock(hostFile, "host gate").tryTake()).toBeNull();
       await heldByForge!();
+    } finally { rmSync(base, { recursive: true, force: true }); }
+  });
+
+  test("a landing that asks after a crowd stands next: every other run waits its turn, one at a time", async () => {
+    const base = mkdtempSync(join(tmpdir(), "floor-turns-")), file = join(base, "floor.lock"), order: string[] = [];
+    try {
+      const first = await hostFloorLock(file, "suite one", false).take();
+      const crowd = ["suite two", "suite three"].map((name) => hostFloorLock(file, name, false).take().then(async (free) => { order.push(name); await free(); }));
+      const landing = hostFloorLock(file, "landing", true).take().then(async (free) => { order.push("landing"); await free(); });
+      // Another try on the floor itself still meets the holder, so the crowd and the landing alike stand waiting here.
+      expect(await hostFloorLock(file, "probe", true).tryTake()).toBeNull();
+      expect(await hostFloorLock(file, "probe", false).tryTake()).toBeNull();
+      // The kernel's own table lists who waits: one blocked ask on the floor (the landing), two on the turn (the crowd).
+      const waiting = (at: string): number => { const inode = statSync(at).ino; return readFileSync("/proc/locks", "utf8").split("\n").filter((l) => l.includes("->") && l.includes(`:${inode} `)).length; };
+      while (waiting(file) < 1 || waiting(`${file}.turn`) < 2) await new Promise((next) => setImmediate(next));
+      expect([waiting(file), order]).toEqual([1, []]);
+      await first();
+      await Promise.all([...crowd, landing]);
+      expect(order[0]).toBe("landing");
+      expect([...order].sort()).toEqual(["landing", "suite three", "suite two"]);
+      expect(FLOOR_FIRST).toEqual(["forge-talos-land", "image-build"]);
+      const free = await hostFloorLock(file, "after", false).tryTake();
+      expect(free).not.toBeNull();
+      await free!();
     } finally { rmSync(base, { recursive: true, force: true }); }
   });
 
