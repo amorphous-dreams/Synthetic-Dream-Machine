@@ -437,10 +437,10 @@ export function wikiCanonOf(r: Pick<WikiRecipe, "wikiSlug" | "canonBag">): SlotU
 
 /**
  * The canon bag a slug names: `bags/<slug>`. A wiki the place holds keeps no canon under its own slug: it reads the house's canon, so
- * it names the top of the floor its place stacks (`canonFloorOf`).
+ * it names `lararium`, the one canon bag, whatever its own floor stacks.
  */
 function canonBagOf(slug: string): SlotUri {
-  return isPlaceWiki(slug) ? canonFloorOf(slug)[0]! : wikiBagUri(slug);
+  return isPlaceWiki(slug) ? LARARIUM_BAG : wikiBagUri(slug);
 }
 
 const FACE_RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
