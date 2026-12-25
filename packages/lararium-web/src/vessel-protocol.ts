@@ -83,6 +83,9 @@ export interface VesselBoot {
   /** THE FOUNDING ACT (the page's founding door, an act on its own surface, never a URL): this person asks the vessel to found a face of its own over its veil floor. Absent, the
    *  vessel stays at its floor until a fleet join overlays a face. `beside` names the faces that stood when the person asked, and founds one more. */
   readonly foundFace?: true | { readonly beside: readonly string[] };
+  /** THE PET NAME THE FOUNDED FACE WEARS, as the person typed it at the page's founding door: every face wears one, so a founding
+   *  ask that carries none refuses `face-needs-a-pet-name` before any vessel lights. */
+  readonly faceName?: string;
 }
 
 /** The vessel's floor state, a public enum: `floor` (locked: public readings alone, `signer-unavailable` on asks), `lighting`, `lit`. */
@@ -277,7 +280,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   records: {
     VesselBoot: {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
-      relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0,
+      relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
     VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
@@ -286,6 +289,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "the hello opens one session and the greeting answers it; each names its protocol, and a differing name refuses protocol-skew",
     "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
     "a boot's foundFace reads true for a first face, or names the faces standing to found one more beside them",
+    "a boot's faceName carries the pet name its founded face wears; a founding ask with none refuses face-needs-a-pet-name",
   ] as readonly string[],
 };
 
@@ -309,7 +313,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-7ebb2fa09c47ad6b46abaf17f35e8b81b3f953922bd3a7a2e5b0bc10b85453f1";
+export const VESSEL_PROTOCOL = "sha256-dd46f1dd9dab999bf128dcd75be770d425fef9122fc5f3153a7b3b9b63162269";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

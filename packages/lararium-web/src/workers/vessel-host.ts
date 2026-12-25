@@ -644,6 +644,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         // house stands or any session opens, and its words carry the cure.
         const skew = protocolSkew(msg.protocol);
         if (skew) { post({ t: "ended", why: skew.why, stage: "open", refusal: skew.refusal }); return; }
+        // EVERY FACE WEARS A PET NAME A PERSON GAVE IT: a founding ask that carries none refuses here, before any house stands.
+        if (msg.boot.foundFace && !(typeof msg.boot.faceName === "string" && msg.boot.faceName.trim() !== "")) {
+          post({ t: "ended", why: "no face was founded: a face needs a pet name, and this ask carried none", stage: "open", refusal: "face-needs-a-pet-name" });
+          return;
+        }
         let h: VesselHouse<BrowserVesselResult>;
         try { h = await houseFor(msg.boot); } catch (err) {
           const refusal = err instanceof VesselSessionRefused ? err.refusal : undefined;
