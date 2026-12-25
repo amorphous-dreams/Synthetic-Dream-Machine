@@ -802,7 +802,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const serving = browserEngineServing(genesisSeed, { onFollowed: (served, recordCore) =>
     console.log(`[lararium-browser] the daemon's floor names the image seed's engine: this boot serves its core ${served.core.slice(0, 12)}…, past the founding record's ${recordCore.slice(0, 12)}…`) });
   // THE SEED THIS VISIT FOLLOWS (`browser-seed-follow`): once the served seed's files rest whole, every recipe no accept decides
-  // mounts the floor that seed names, so a returning page never stands on a floor its house no longer serves.
+  // mounts the floor that seed names, so a returning page stands on a floor its house serves.
   const seedFollow = browserSeedFollow(genesisSeed);
   const emit = (p: LarOpenPhase) => onPhase?.(p);
   /** One ward act's route, asked of the page's ward dialog for this act alone; no dialog refuses by name. */
