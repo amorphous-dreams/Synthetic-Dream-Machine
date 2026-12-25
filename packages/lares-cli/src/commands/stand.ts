@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
-import { fatalLine, derivePronaosDeskInputs, originDeclaration } from "@lararium/node";
+import { fatalLine, derivePronaosDeskInputs, larContentDir, originDeclaration } from "@lararium/node";
 import { faceStandsOnDisk } from "../floor-cure.js";
 import { engineHeldByHost } from "../port-control.js";
 import { standingVerdict } from "@lararium/mesh/rendezvous-path";
@@ -35,54 +35,38 @@ import { readVesselStanding, conditionOk } from "../vessel-condition.js";
 import { emit } from "../render.js";
 import { summaryOutput } from "../verb-result.js";
 import { runVerb } from "../verb-call.js";
-import { checkMempalaceIntegration, standOk } from "../integration-check.js";
+import { checkMempalaceIntegration, readStoreHolds, standOk, standingLine, withStore } from "../integration-check.js";
+import { wingFromDir } from "../wing-law.js";
 import { standPageEnv } from "../stand-page.js";
 import { foundIfAbsent, type FoundStep } from "../standup.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 
-/** This project's wing slug, from the session's cwd (matches the harvest wing). */
-function wakeWing(): string {
-  const base = (process.cwd().replace(/\\/g, "/").split("/").pop() ?? "").toLowerCase().replace(/[ -]/g, "_").replace(/[^a-z0-9_]/g, "");
-  return `wing_${base || "unsorted"}`;
-}
-
-interface WakeRecall {
-  readonly ok: boolean;
-  readonly wing: string;
-  readonly drawers?: number;
-  readonly recent?: ReadonlyArray<{ room: string; preview: string }>;
-  readonly note?: string;
+/**
+ * The wing this wake counts: the one capture files this session's drawers under.
+ *
+ * Capture names a wing after the folder the SESSION runs in (`wing-law.ts`, `wing_derive.py`: the transcript's
+ * recorded cwd through `wingFromDir`). This process may run elsewhere (the container's `/app`), so the session
+ * start hook hands its folder across as `session-cwd=`, and the same `wingFromDir` slugs it. A hand that runs
+ * the stand in the project folder names none, and the process's own folder answers.
+ */
+export function wakeWing(args: ParsedArgs): string {
+  const named = args.options["session-cwd"];
+  return wingFromDir(typeof named === "string" && named.length > 0 ? named.replace(/\\/g, "/").replace(/\/+$/, "") : process.cwd().replace(/\\/g, "/"));
 }
 
 /**
- * recall-into-wake — pull this project's recent journey THROUGH the daemon seat so
- * the woken session climbs already-remembering. Best-effort by construction: any
- * miss (no identity, daemon unreachable, recall error) returns {ok:false,note} and
- * the wake proceeds. A short timeout keeps it inside the SessionStart hook budget.
+ * The store read for the wake: the daemon's `recall` list for this wing, which rides the content holder's
+ * census. A miss (no identity, an unreachable daemon, a refusal) throws, and `readStoreHolds` carries the
+ * words in its note; the wake proceeds either way. One cold holder start can take several seconds; a warm
+ * one answers at once.
  */
-async function recallIntoWake(): Promise<WakeRecall> {
-  const wing = wakeWing();
-  let did: string;
-  try { did = await vesselDid(); }
-  catch { return { ok: false, wing, note: "no operator identity" }; }
-  try {
-    // One cold holder start can take ~8s; after that the daemon pool is warm and
-    // recall is sub-second. Give the first wake room; warm wakes return instantly.
-    const r = await runVerb("recall", { wing, limit: 5 }, did);
-    if (r.status !== "done") return { ok: false, wing, note: r.errorMessage ?? "recall error" };
-    const out = summaryOutput(r) ?? {};
-    const entries = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];
-    const recent = entries.slice(0, 5).map((d) => ({
-      room: typeof d["room"] === "string" ? d["room"] : "",
-      preview: String(d["content_preview"] ?? d["content"] ?? d["preview"] ?? d["text"] ?? "").replace(/\s+/g, " ").trim().slice(0, 140),
-    }));
-    return { ok: true, wing, drawers: typeof out["total"] === "number" ? out["total"] : entries.length, recent };
-  } catch (e) {
-    return { ok: false, wing, note: e instanceof Error ? e.message : String(e) };
-  }
+async function askStore(wing: string): Promise<Record<string, unknown>> {
+  const did = await vesselDid();
+  const r = await runVerb("recall", { wing, limit: 5 }, did);
+  if (r.status !== "done") throw new Error(r.errorMessage ?? "recall error");
+  return summaryOutput(r) ?? {};
 }
-
 
 /**
  * Free the port so the lift's next stand boots fresh, and say how it went.
@@ -149,7 +133,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
   //
   // The CHECK stays here and stays cheap: a wake still REPORTS what stands, because reporting a missing
   // tool serves the operator and installing one behind their back does not.
-  const integration = checkMempalaceIntegration();
+  let integration = checkMempalaceIntegration();
 
   // 2. Ensure the node is up — attach if healthy, start detached if down. NOT a restart.
   // "Up" for the CLI means the UDS verb socket answers — the CLI reaches the daemon there
@@ -329,10 +313,14 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     }
   }
 
-  // 2b. Recall-into-wake — pull this project's recent journey so the woken session
-  //     climbs already-remembering. Best-effort: never breaks the wake; skipped when
-  //     the node isn't up (verbatim-always / recall-eventual).
-  const recall = nodeUp ? await recallIntoWake() : undefined;
+  // 2b. What the store holds: with the library installed and the node up, the content holder opens the
+  //     store and counts it (the whole store, this session's wing, the stored embedder beside the running
+  //     one) and hands back the wing's last drawers. Best-effort: a failed read says so in its note and
+  //     never breaks the wake. A node that stands down opens nothing, and the word stays `installed`.
+  if (integration.ok && nodeUp) {
+    integration = withStore(integration, await readStoreHolds({ storeDir: larContentDir(), wing: wakeWing(args), ask: askStore }));
+  }
+  const store = integration.store;
 
   // 2c. The founding NEXT-STEP hint — naming EVERY kahu rides its OWN deliberate `lares persona new <i>
   //     --name` act, THREE SYMMETRIC commands. The founder-mint (h0) SIGNS the founding bind at standup, so
@@ -341,7 +329,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
   //     MUST land before `lares nexus seal seat` seats the 2-of-3 quorum the immune antigen reads.
   //     Surfaced only under standup.
   const foundingHint: string[] | undefined = founding === undefined ? undefined : [
-    `Founder persona h0 stands as the operator-root — its root signs the founding bind; \`persona new 0\` names it (idempotent — loads the founder, sets its pet-name).`,
+    `The founder persona (face=0) stands as the operator-root — its root signs the founding bind; \`persona new 0\` names it (idempotent — loads the founder, sets its pet-name).`,
     // The founding names come from the OPERATOR, never from this build — the roster forms at the seat from
     // the personas that declared a Handle and stood for a chair. So the counsel shows the SHAPE and leaves
     // every name blank.
@@ -372,8 +360,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
       ...(liftReason !== null ? { lifted: liftReason } : {}),
       ...(standingAct !== null ? { standing: { act: standingAct, reason: standingReason } } : {}),
       node: { up: nodeUp, started, port, note: nodeNote, cap: observeOnly ? "observe" : "observe+stand" },
-      ...(recall !== undefined ? { recall } : {}),
-      mempalace: { ok: integration.ok, standing: integration.standing, checks: integration.checks },
+      mempalace: { ok: integration.ok, standing: integration.standing, ...(store !== undefined ? { store } : {}), checks: integration.checks },
       ...(founding !== undefined ? { founding } : {}),
       ...(foundingHint !== undefined ? { foundingHint } : {}),
       root,
@@ -383,12 +370,11 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     human: () => {
       console.log("lares vessel stand");
       console.log(`  node:        ${nodeUp ? "up" : "down"} on :${port}${nodeNote ? ` — ${nodeNote}` : ""}`);
-      console.log(`  mempalace:   ${integration.standing === "absent" ? "absent (an optional organ; the vessel stands without it)" : integration.standing}`);
+      console.log(`  mempalace:   ${standingLine(integration)}`);
       for (const c of integration.checks) {
         console.log(`    ${c.ok ? "ok     " : integration.standing === "absent" ? "absent " : "MISSING"} ${c.name}: ${c.detail}`);
       }
-      if (recall?.ok) console.log(`  recall:      ${recall.drawers ?? 0} drawers in ${recall.wing} — recent journey surfaced into the wake`);
-      else if (recall) console.log(`  recall:      skipped (${recall.note})`);
+      for (const d of store?.recent ?? []) console.log(`    recent ${d.room || "—"}: ${d.preview}`);
       // A missing sidecar reads as COUNSEL, never as a silent install. The vessel stands without it;
       // the operator decides whether this machine also carries the memory tooling.
       if (integration.checks.some((c) => !c.ok)) {

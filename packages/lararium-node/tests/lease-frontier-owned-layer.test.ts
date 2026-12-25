@@ -128,13 +128,13 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
   test("V1 — an empty, readable lease set reads 0: the persona-bound boot stands", async () => {
     const { ctx, daemonAuth } = await standIsland();
     await expect(boot(daemonAuth, ctx)).resolves.toBeUndefined();
-  }, 60_000);
+  });
 
   test("V2 — a slot present is read: a slot of 1 over an edge bound at 0 refuses STALE", async () => {
     const { ctx, daemonAuth, writeSlot } = await standIsland();
     await writeSlot(1);
     await expect(boot(daemonAuth, ctx)).rejects.toThrow(/delegation lease stale/);
-  }, 60_000);
+  });
 
   test("V2b — RED: an unsigned slot, or a stranger's signed one, raises nothing: the boot stands", async () => {
     const { ctx, daemonAuth, writeUnsignedSlot } = await standIsland();
@@ -143,7 +143,7 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
     writeUnsignedSlot(await signLeaseAdvance({ resource: daemonAuth.personaGroupId, epoch: 9 },
       { key: "ab".repeat(32), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(8)) }));
     await expect(boot(daemonAuth, ctx)).resolves.toBeUndefined();
-  }, 60_000);
+  });
 
   test("V3 — realm-feed and realm-clock reach the composite's daemon layer", async () => {
     const { ctx, daemonAuth, daemonHandle, stateHandle } = await standIsland();
@@ -164,23 +164,23 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
     expect([...Object.keys(daemonHandle.doc()!.tiddlers), ...Object.keys(stateHandle!.doc()!.tiddlers)].some((t) => t.includes(realm))).toBe(true);
     const clock = await call("realm-clock", { realm });
     expect(JSON.stringify(clock)).toContain(writer);
-  }, 60_000);
+  });
 
   test("C1 — the daemon layer genuinely absent reads UNAVAILABLE and refuses, never 0", async () => {
     const { ctx, daemonAuth } = await standIsland({ daemonLayer: false });
     await expect(boot(daemonAuth, ctx)).rejects.toThrow(/current lease frontier unavailable/);
-  }, 60_000);
+  });
 
   test("C2 — an edge for a different atom refuses", async () => {
     const { ctx, daemonAuth } = await standIsland();
     const other = { ...daemonAuth, atom: { seed: hex(OTHER_SEED), key: await pubOf(OTHER_SEED) } };
     await expect(boot(other, ctx)).rejects.toThrow(/Binding Gate/);
-  }, 60_000);
+  });
 
   test("C3 — a broken persona-KEL chain refuses", async () => {
     const { ctx, daemonAuth, chain } = await standIsland();
     const broken = [{ ...chain[0]!, opKeyDid: "0x" + "ee".repeat(32) }, ...chain.slice(1)];
     const tampered = { ...daemonAuth, personaKel: { prefix: daemonAuth.personaKel.prefix, chain: broken } };
     await expect(boot(tampered, ctx)).rejects.toThrow(/Binding Gate/);
-  }, 60_000);
+  });
 });

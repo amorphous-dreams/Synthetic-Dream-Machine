@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { SpiritRefusal, aspectLineOf, bearingTermsOf, intentAsk, intentHeadingOf, streamSeedOf } from "../src/spirit-shrine.js";
-import { streamInstanceOf, streamTagOf } from "../src/spirit-summons.js";
+import { streamInstanceOf } from "../src/spirit-summons.js";
 
 const refusal = (run: () => unknown): SpiritRefusal => {
   try { run(); } catch (e) { if (e instanceof SpiritRefusal) return e; throw e; }
@@ -56,7 +56,6 @@ describe("RED: the aspect a bearing clarifies", () => {
   test("the key a stream wakes under reads its pet and bearing alone: a relaunch on any model takes the same one", () => {
     const key = streamInstanceOf("mantle-holds-intent", "om.seeds.the-intent");
     expect(key).toMatch(/^[0-9a-f]{8}$/);
-    expect(streamTagOf("mantle-holds-intent", "om.seeds.the-intent")!.instance).toBe(key);
     expect(streamInstanceOf("mantle-holds-intent", "om.reads.the-intent")).not.toBe(key);
   });
 });

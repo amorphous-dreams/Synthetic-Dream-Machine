@@ -225,7 +225,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
       expect(line).toMatch(/2 docs · 1 healthy · 1 sealed[^·]*· 0 condemned/);
       expect(line).not.toMatch(/bad magic/);
       expect(quarantined(storageDir)).toEqual([]);
-    }, 120_000);
+    });
   }
 
   test("S3 — a cut pointer and a sealed value cut short of its tag read torn; a plain torn chunk reads torn", async () => {
@@ -251,7 +251,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
       for (const f of filesOf(second, daemonId)) writeFileSync(f, Buffer.from([...MAGIC, 0x01, 0x02, 0x03]));
       expect((await probeDocLoad(second, daemonId)).status).toBe("torn");
     } finally { rmSync(second, { recursive: true, force: true }); }
-  }, 120_000);
+  });
 
   for (const form of ["pointer", "held"] as const) {
     test(`S4 (${form}) — a healthy sealed plane whose key stands at boot mounts writable over its real id`, async () => {
@@ -265,7 +265,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
       expect(booted.record?.tiddler.text).toBe(MARKER);
       expect(quarantined(storageDir)).toEqual([]);
       expect(clearHits(storageDir)).toEqual([]);
-    }, 120_000);
+    });
   }
 
   test("S5 — a session standing past the boot window: read-only until it opens, then writable over the real id, no plaintext on disk", async () => {
@@ -286,7 +286,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(booted.record?.tiddler.text).toBe(MARKER);
     expect(quarantined(storageDir)).toEqual([]);
     expect(clearHits(storageDir)).toEqual([]);
-  }, 120_000);
+  });
 
   test("S6 — a sealed value cut ten bytes short passes the envelope; the keyed load refuses and the plane degrades, quarantined", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -304,7 +304,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     const again = await boot(storageDir, "held", s, { hydrates: true });
     expect(again.entry?.status).toBe("degraded");
     expect(again.writable).toBe(false);
-  }, 120_000);
+  });
 
   test("S7 — a pointer whose sealed value the holder does not hold: the keyed load refuses, the plane degrades, quarantined", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -316,7 +316,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(booted.entry?.status).toBe("degraded");
     expect(booted.writable).toBe(false);
     expect(quarantineHoldOf(storageDir, s.sealedId)).not.toBeNull();
-  }, 120_000);
+  });
 
   test("S8 — a sealed plane an earlier probe quarantined: the restore returns it, and the next boot mounts it writable", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -351,7 +351,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     // No second move: the one manifest stands released, and the bytes stand under the id.
     expect(readQuarantineManifests(storageDir).map((h) => h.manifest.released?.act)).toEqual(["restored"]);
     expect(existsSync(docStorePath(storageDir, s.sealedId))).toBe(true);
-  }, 120_000);
+  });
 
   test("S9 — a sealed document beside a torn clear tail: the recovery keeps every sealed record and moves the tail", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -368,7 +368,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(existsSync(tail)).toBe(false);
     for (const f of s.files) expect(existsSync(f)).toBe(true);
     expect((await probeDocLoad(storageDir, s.sealedId)).status).toBe("sealed");
-  }, 120_000);
+  });
 
   test("S10 — a late sealed load retains its own identity and rests no clear byte", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -382,7 +382,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(fresh.documentId).toBe(s.sealedId);
     await repo.flush(); await repo.shutdown();
     expect(clearHits(storageDir)).toEqual([]);
-  }, 120_000);
+  });
 
   test("S11 — no session before a clean stop: the stop ends the wait, the plane settles pending, no byte moves, nothing held", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -405,7 +405,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(next.entry?.status).toBe("mounted");
     expect(next.writable).toBe(true);
     expect(next.record?.tiddler.text).toBe(MARKER);
-  }, 120_000);
+  });
 
   test("S12 — a session wearing another face: the keyed load refuses session-face-foreign, the plane settles pending", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -417,7 +417,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(booted.writable).toBe(false);
     expect(quarantined(storageDir)).toEqual([]);
     expect(existsSync(docStorePath(storageDir, s.sealedId))).toBe(true);
-  }, 120_000);
+  });
 
   test("S13 — a lifted face plane resting the floor's seals: locked key waits (pending at a stop), key in reach mounts, wrong key pends", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -445,7 +445,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(opened.entry?.status).toBe("mounted");
     expect(opened.writable).toBe(true);
     expect(opened.record?.tiddler.text).toBe(MARKER);
-  }, 120_000);
+  });
 
   test("S14 — a sealed value read under another reference refuses context-mismatch: the plane settles pending, never quarantined", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
@@ -459,5 +459,5 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect(booted.entry?.reason).toMatch(/context-mismatch/);
     expect(booted.writable).toBe(false);
     expect(quarantined(storageDir)).toEqual([]);
-  }, 120_000);
+  });
 });

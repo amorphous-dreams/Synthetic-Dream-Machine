@@ -28,7 +28,7 @@ let diskRoot = "";
 beforeAll(async () => {
   engine = new TW5Engine();
   await engine.boot(vendoredCore());
-}, 60_000);
+});
 afterEach(() => { if (diskRoot) { rmSync(diskRoot, { recursive: true, force: true }); diskRoot = ""; } });
 
 const filesUnder = (dir: string): string[] => readdirSync(dir, { recursive: true, encoding: "utf8" });
@@ -67,5 +67,5 @@ describe("verdict entries never reach the working layer's disk mirror", () => {
     expect(files, "a bookkeeping record reached the mirror").toEqual(["ha.ka.ba/t/daemon/ordinary.mem"]);
     expect(existsSync(join(diskRoot, "ha.ka.ba/t/daemon/ordinary.mem"))).toBe(true);
     for (const title of titles) tw.wiki.deleteTiddler(title);
-  }, 60_000);
+  });
 });

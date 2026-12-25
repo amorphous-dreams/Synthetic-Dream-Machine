@@ -7,7 +7,7 @@
  *       reader's index with no restart, and the older claim then refuses as a rollback; the old signer's claim at the new head
  *       does not exist (the node signs with the key the KEL seats now).
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,7 +21,6 @@ import { foundDirect } from "./found-route.js";
 import { loadPlaceAid, loadVesselVerifyingKey, rotatePlace } from "../src/node-vessel-identity.js";
 import { hearthFloorProof } from "../src/hearth-floor-claims.js";
 
-vi.setConfig({ testTimeout: 240_000 });
 const roots: string[] = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 function root() {

@@ -81,7 +81,7 @@ describe("a write's message rides the change that wrote it", () => {
     console.log(`[the-mark] two reads over ${A.getChangesMetaSince(r.handle.doc()!, []).length} changes: ${Math.round(ms)} ms`);
     expect(ms).toBeLessThan(1500);
     await r.repo.shutdown();
-  }, 120_000);
+  });
 
   test("the read on a document of the daemon's size (about 5,600 changes, about 900,000 ops) stays far under a second", async () => {
     const r = rig();
@@ -100,5 +100,5 @@ describe("a write's message rides the change that wrote it", () => {
     expect([found, absent]).toEqual([true, false]);
     expect(ms).toBeLessThan(2000);
     await r.repo.shutdown();
-  }, 300_000);
+  });
 });

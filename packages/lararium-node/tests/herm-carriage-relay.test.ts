@@ -158,12 +158,12 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     await O.pull("http://127.0.0.1:9", origin.key).catch(() => null);
     H1 = await stand(relayOne, w, readings, board, { peers: [{ endpoint: O.origin, gatePubKey: origin.key }] });
     H2 = await stand(relayTwo, w, readings, board, { peers: [{ endpoint: H1.origin, gatePubKey: relayOne.key }] });
-  }, 60_000);
+  });
 
   test("the hearths carry from the herm: relay one merges the origin's map through the origin's floor gate", async () => {
     await H1.carriage.pullOnce();
     expect(Object.keys(H1.handle.doc()?.tiddlers ?? {})).toContain(dial.tiddler.title);
-  }, 30_000);
+  });
 
   test("RED: with the origin DARK, relay two catches up from relay one and never touches the origin", async () => {
     await O.close();
@@ -174,7 +174,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     expect(dark.ok).toBe(false);                                     // the origin answers nobody now
     await H2.carriage.pullOnce();
     expect(Object.keys(H2.handle.doc()?.tiddlers ?? {})).toContain(dial.tiddler.title);
-  }, 30_000);
+  });
 
   test("multi-hop: the last hop reads relay two's map, VERIFIED under relay two's own key, carrying node/alpha", async () => {
     const reader = readerPull(lastHop, readings, board);
@@ -196,7 +196,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     });
     expect(misnamed.ok).toBe(false);
     expect(misnamed.reason).toMatch(/pointer rejected/);
-  }, 30_000);
+  });
 
   test("RED: a stranger — a place no quorum carried — presents nothing and dials nothing; handed the pin, it knocks, proves and is answered", async () => {
     const stranger = await hermOf(w, "scraper", false);
@@ -214,7 +214,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     });
     expect(handed.ok, handed.reason).toBe(true);
     expect(handed.pointer?.pub).toBe(relayTwo.key);
-  }, 30_000);
+  });
 
   test("RED: a reader standing in ANOTHER Nexus holds no pin here and knocks nowhere; its foreign contract meets silence", async () => {
     const elsewhere = await world({ tier: "floor", route: FLOW_SOCKET_ROUTE, nexus: "nexus-other.synthetic" });
@@ -232,7 +232,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     });
     expect(forced.ok).toBe(false);
     expect(forced.pointer).toBeUndefined();
-  }, 30_000);
+  });
 
   /** relay two's pin as the last hop's index filed it off the board: the claims through the one fold, with the board's KEL records and counted carriers. */
   function lastHopPin() {

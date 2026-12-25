@@ -99,7 +99,7 @@ describe("place KEL reader", () => {
     expect(read.ok && read.seq).toBe(PLACE_KEL_ENTRIES_PER_AID - 1);
     const past = lawful(PLACE_KEL_ENTRIES_PER_AID + 1);   // one rotation past the ceiling
     expect(refusal(foldPlaceKel(past.chain, { aid: past.start.aid }))).toBe("too-many-entries");
-  }, 240_000);
+  });
   it("a key-holder fork flood reads the fork with bounded evidence, and unsigned or foreign records never reach a digest walk", () => {
     const f = fixture();
     const flood = Array.from({ length: 20 }, (_, i) =>
@@ -111,5 +111,5 @@ describe("place KEL reader", () => {
     const foreign = Array.from({ length: 5000 }, (_, i) => ({ ...f.one, aid: wideKey(i + 1) }));
     const noisy = foldPlaceKel([f.start.event, f.one, ...unsigned.slice(0, 20), ...foreign], f.pin);
     expect(noisy.ok && noisy.seq).toBe(1);   // CONTROL: noise under the ceiling reads the lawful head
-  }, 120_000);
+  });
 });

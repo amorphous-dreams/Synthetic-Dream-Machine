@@ -57,5 +57,5 @@ describe("the herm's drop floor stands beside the shut sibling route", () => {
     const herm = httpPersonaKelDropHerm(`ws://127.0.0.1:${relay.port}#${relay.gatePubKey}`);
     const pulled = await pullPersonaKelSuccessors([prov.inception], [herm]);
     expect(pulled.kel.map((e) => e.eventCid)).toEqual([prov.inception.eventCid, rot.event.eventCid]);
-  }, 15_000);
+  });
 });

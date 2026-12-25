@@ -296,7 +296,7 @@ describe("★ the import listing names the fence — TW5's upgrader rail ★", (
 
 describe.skipIf(wikiSkip)(`★ a booted wiki: the registered deserializer fences and the import upgraders speak ★${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   test("`wiki.deserializeTiddlers` (import · drop · paste · boot load) answers the fenced root, and `invokeUpgraders` names it", () => {
     const wiki = engine.$tw.wiki as unknown as {

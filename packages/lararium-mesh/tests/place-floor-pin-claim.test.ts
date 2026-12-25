@@ -157,5 +157,5 @@ describe("a floor pin claim reads at the head it names", () => {
     const report = filePlaceFloorPins(index, placeFloorPinsFromBoard(board), at(entriesOf(place), { via: "anchor", aid: place.aid }));
     expect(report.filed.length).toBe(PLACE_FLOOR_PIN_ENTRIES);
     expect(index.size).toBe(1);
-  }, 120_000);
+  });
 });

@@ -35,6 +35,7 @@ import {
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
+import { standArriving } from "./floor-arriving.js";
 import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
@@ -150,6 +151,10 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   const stores: Array<{ slot: SlotUri; store: LarTiddlerStore }> = [];
   const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
   const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
+  // A page still travelling answers no write its base, so a save over it captures none and meets canon as a draft once it arrives.
+  // Adoption reads the index, which names that page already; while a bag's own index travels, any title no index names may stand in it.
+  const floorBagNaming = (title: string): FloorBag | null =>
+    hold.bags().find((bag) => bag.cidOf(title) !== null) ?? hold.bags().find((bag) => bag.arriving?.titles.length === 0) ?? null;
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
@@ -186,7 +191,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
       const mainWorking = slot === wikiCanonOf(recipe) ? wikiSlotUri(slug, "working") : null;
       armFloorAdoption(base, {
-        bagFor: floorBagFor,
+        bagFor: floorBagNaming,
         exposedBelow: (title) => exposedBeneath(composite, slot, title),
         floorMoved: (fn) => hold.subscribe(fn),
         baseAt: async (cid) => {
@@ -209,6 +214,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     composite.addLayer({ bagId: slot, store: laid(store, slot), ...flagsOf(slot) });
     stores.push({ slot, store });
   }
+
+  if (tempStore) standArriving(tempStore, hold);
 
   // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
   // not reach, a library the island does not hold, the kahua stage and daemon document a sibling's engine leaves out) may hold
@@ -320,14 +327,11 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // here once the seed stands, the way it would have run had it stood in the boot store. On the herm, the one warded wiki, a
   // StartupAction the ward held back (`IslandSeed.held`) stands as data and never runs: only a promoted digest the boot set carries runs.
   //
-  // WAVE ZERO REACHES EVERY OBSERVER, IN ONE DISPATCH (lar:///ha.ka.ba/lares/api/pono/nalu: one wave, all observers, one
-  // dispatch). The preloads stood before TiddlyWiki's change queue woke, so no `change` listener ever heard them: a dispatch-marked
-  // summon the store already held would never reach the reaction router. Once the seed stands, each preloaded title still in
-  // the wiki joins one change event; the seed already stood each in the landed ledger, so the bridge reads it as landed, never as
-  // a hand.
+  // A LOAD MOVES NOTHING (lar:///ha.ka.ba/lares/api/pono/nalu, wave zero): TiddlyWiki booted holding the seed, and no `change` tells
+  // it. Every observer reads what stands at its own start; the modules that owe work to a standing record read it by a direct call
+  // once every startup module stands (`standing-readers.ts`).
   const checkpoint = standing.then(() => adaptor.armSeedCheckpoint()).then(() => {
-    const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined; tiddlerExists(t: string): boolean; enqueueTiddlerEvent(title: string, isDeleted?: boolean): void }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
-    for (const title of seed.titles) if (tw.wiki.tiddlerExists(title)) tw.wiki.enqueueTiddlerEvent(title, false);
+    const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
     for (const title of tw.wiki.filterTiddlers(STARTUP_ACTIONS)) {
       if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});

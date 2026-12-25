@@ -150,5 +150,5 @@ describe("a leaf fleet: a browser that founded a face offers and answers, with n
     expect(second.vesselTag).toBe(request.vesselTag);
     await expect(answerOf(founder, second)).rejects.toMatchObject({ refusal: "vessel-already-admitted" });
     expect(actsOf(founder, "admission", second.atomKey)).toBe(0);
-  }, 180_000);
+  });
 });

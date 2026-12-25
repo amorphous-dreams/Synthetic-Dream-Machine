@@ -119,14 +119,14 @@ describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () 
     expect(await r.reopened(atAnswer, title)).toBe("kept across the kill");
     expect(atAdd).not.toBeNull();
     expect(await r.reopened(atAdd!, title)).toBeUndefined();
-  }, 60_000);
+  });
 
   test("PR2 — a vessel that refuses the receipt answers rested:false and names its reason", async () => {
     const r = await rig({ refuse: "save-rests-in-memory: doc-x (1 save(s) held save-unbooked) rests in memory alone" });
     const answer = await r.put("lar:///t/put/held", "held in memory");
     expect(answer).toMatchObject({ decision: "put", rested: false });
     expect(String(answer["restWhy"])).toMatch(/save-rests-in-memory: doc-x .*save-unbooked/);
-  }, 60_000);
+  });
 
   test("PR4 — the answer says a file stands only where the projector's reading says so, and names the title that got none", async () => {
     const r = await rig("store");
@@ -136,12 +136,12 @@ describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () 
     expect(filed["noFile"]).toBeUndefined();
     const bare = await r.put("lar:///t/put/bare", "has none");
     expect(bare).toMatchObject({ decision: "put", rested: true, filed: false, noFile: [{ title: "lar:///t/put/bare", why: expect.stringContaining("owns no file") }] });
-  }, 60_000);
+  });
 
   test("PR3 — a shore with no receipt capability answers rested:false by name", async () => {
     const r = await rig("none");
     const answer = await r.put("lar:///t/put/no-receipt", "nowhere to rest");
     expect(answer).toMatchObject({ decision: "put", rested: false });
     expect(String(answer["restWhy"])).toMatch(/no receipt capability/);
-  }, 60_000);
+  });
 });

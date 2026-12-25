@@ -356,7 +356,7 @@ export class MempalaceClient {
     where: Readonly<Record<string, string | number | boolean>>,
     opts: { wing?: string; room?: string; pageSize?: number } = {},
   ): Promise<DrawerSummary[]> {
-    const pageSize = opts.pageSize ?? 200;
+    const pageSize = Math.min(opts.pageSize ?? 100, 100); // the server refuses a page past 100
     const clauses = Object.entries(where);
     const out: DrawerSummary[] = [];
     for (let offset = 0; ; offset += pageSize) {

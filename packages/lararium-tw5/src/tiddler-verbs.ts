@@ -108,7 +108,7 @@ import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
-import { isPrivateBag } from "@lararium/mesh/cross-face-reach";
+import { isPrivateBag, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -122,7 +122,8 @@ import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSl
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, formOf, parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
@@ -131,6 +132,7 @@ import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, h
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
+import { arrivingBagOf } from "./floor-arriving.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
@@ -143,7 +145,7 @@ import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
-import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
+import { mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -526,6 +528,16 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       if (write) refuseCardWrite(args, verb);
       else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
+      // A PAGE STILL TRAVELLING SAYS SO: a miss names the bag that carries it, and an older copy that stands says a newer one comes. The
+      // ask itself (TiddlyWiki's own event for a body that lacks) has the island try those bytes again.
+      if (verb === "tiddler-get" && typeof answer["title"] === "string") {
+        const { wiki } = engineOf(active), arriving = arrivingBagOf(wiki, answer["title"]);
+        if (arriving !== null) {
+          (wiki as unknown as { dispatchEvent?: (type: string, title: string) => void }).dispatchEvent?.("lazyLoad", answer["title"]);
+          if (answer["miss"] !== undefined) return { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+          return { ...answer, note: [answer["note"], newerArrivesWords(arriving)].filter((said) => typeof said === "string").join("; ") };
+        }
+      }
       // A delete or a rename that finds nothing says so as a read does.
       if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
@@ -1002,7 +1014,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
     ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
     total: page.total, next: page.next, asOf: page.asOf,
     ...(withheld > 0 ? { withheld } : {}),
-    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
+    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: VISIT_UNSEARCHED },
   };
 }
 
@@ -1625,7 +1637,10 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
     const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
     try {
       const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
-      if (held["miss"] !== undefined) return answer;
+      if (held["miss"] !== undefined) {
+        const { arriving } = held["miss"] as Miss;
+        return arriving === undefined ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+      }
       if (canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
       return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: `herm:${missed}` } };
     } catch (e) {
@@ -1975,6 +1990,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     ...(lane?.headsNow ? { headsNow: () => lane.headsNow!() } : {}),
     ...(lane?.holdsHeads ? { holdsHeads: (heads: readonly string[]) => lane.holdsHeads!(heads) } : {}),
     ...(lane?.getAt ? { readAt: (title: string, heads: readonly string[]) => { const at = lane.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
+    ...(lane?.parallelDrafts ? { crossed: (title: string) => draftsOffLive(lane.parallelDrafts!(title)).map((draft) => draft.tiddler as Record<string, unknown>) } : {}),
     setAside: async (title) => (await lane?.get(title))?.meta?.deleted === true,
     land: async (fields, at) => {
       const landed = String((fields as { title?: unknown }).title ?? "");
@@ -2175,7 +2191,7 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
  * records that differ from that version, written there. A section another hand moved since stays as it stands, a section both
  * moved raises the store's own parallel draft, and nothing here compares two hands' words.
  */
-function familyAt(sink: MemeSink, heads: readonly string[]): MemeSink {
+function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: readonly TiddlerFields[]) => void): MemeSink {
   const at = (title: string): Record<string, unknown> | null => sink.readAt?.(title, heads) ?? null;
   const same = (fields: TiddlerFields): boolean => {
     const stood = at(String(fields.title));
@@ -2194,11 +2210,68 @@ function familyAt(sink: MemeSink, heads: readonly string[]): MemeSink {
     },
     landFamily: async (records, leaving, message) => {
       const moves = records.filter((fields) => !same(fields));
+      landing?.(moves);
       if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
       for (const fields of moves) await sink.land(fields, heads, message);
       for (const title of leaving) await sink.tombstone(title, message, heads);
     },
   };
+}
+
+/**
+ * What a write says of the words it met. A put alone answers `stepped`: whether the other hand's words left the page; `draft` then names
+ * the call that opens them in the page's own wiki.
+ */
+export interface CoveredWords { readonly named: readonly { readonly title: string; readonly by: string }[]; readonly at?: string; readonly words: string; readonly stepped?: boolean; readonly draft?: string }
+
+/** A meme or tiddler where a write met another hand's words: whose they read, and each field both moved with the writer's own value. */
+interface Crossing { readonly title: string; readonly by: string; readonly mine: Readonly<Record<string, string>> }
+
+/**
+ * WHERE A WRITE AT OLDER HEADS CROSSES ANOTHER HAND: each field both sides moved from the version the writer read, to different
+ * values. Stamps lose no act, and a list or structure merges by its members, so neither counts. A `modifier` that held still since the read
+ * and names this writer proves nothing: a hand that writes none leaves the old name standing, so those words read as another hand's.
+ */
+function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: string | null): Crossing[] {
+  const now = sink.headsNow?.() ?? null;
+  if (now === null) return [];
+  return landing.flatMap((record) => {
+    const title = String(record["title"] ?? ""), stands = sink.readAt?.(title, now) ?? null;
+    if (stands === null) return [];
+    const was = stringsOf(sink.readAt?.(title, base) ?? {}), theirs = stringsOf(stands), mine = stringsOf(record);
+    const both = Object.keys(theirs).filter((name) => !STAMP_FIELDS.has(name) && theirs[name] !== was[name] && mine[name] !== was[name] && mine[name] !== theirs[name]
+      && !["members", "structure"].includes(formOf(stands, name)));
+    return both.length === 0 ? [] : [{ title, by: !theirs["modifier"] || (theirs["modifier"] === writer && was["modifier"] === writer) ? "another hand" : theirs["modifier"], mine: Object.fromEntries(both.map((name) => [name, mine[name] ?? ""])) }];
+  });
+}
+
+/**
+ * THE ANSWER OF A PUT THAT CROSSED, read once it landed: the store chose which side reads live, and the shore keeps the other whole as a
+ * draft. It names both sides, the draft, and who may open it; where the other hand's words stepped down, the read that shows them too.
+ */
+async function crossedAnswer(crossed: readonly Crossing[], heads: readonly string[] | null, seat: PutSeat, writer: string | null): Promise<{ covered: CoveredWords } | null> {
+  if (crossed.length === 0) return null;
+  await seat.rest?.(crossed.map(({ title }) => title));
+  const now = seat.sink.headsNow?.() ?? null, at = headsBase(heads);
+  const met = crossed.map(({ title, by, mine }) => {
+    const live = stringsOf((now === null ? null : seat.sink.readAt?.(title, now)) ?? {}), drafts = (seat.sink.crossed?.(title) ?? []).map(stringsOf);
+    const names = Object.keys(mine), won = names.filter((name) => (live[name] ?? "") === mine[name]), lost = names.filter((name) => !won.includes(name));
+    const draftOf = (fields: readonly string[], ours: boolean): string | undefined => drafts.find((draft) => fields.some((name) => ((draft[name] ?? "") === mine[name]) === ours))?.["title"];
+    return { title, by, won, lost, theirs: draftOf(won, false), ours: draftOf(lost, true) };
+  });
+  // The record another hand has most to hear about leads: its words stepped down, and the writer never wrote them.
+  const first = met.find((one) => one.won.length > 0 && one.by !== writer) ?? met.find((one) => one.won.length > 0) ?? met[0]!;
+  const { title, by, won, lost } = first;
+  const rests = (draft: string | undefined): string => draft === undefined ? "rests in the page's history" : `rests whole as the draft "${draft}"`;
+  const said = [
+    ...(won.length > 0 ? [`your ${won.join(", ")} reads live, and ${by}'s ${rests(first.theirs)}`] : []),
+    ...(lost.length > 0 ? [`${by}'s ${lost.join(", ")} reads live, and yours ${rests(first.ours)}`] : []),
+  ].join("; ");
+  const more = met.length > 1 ? ` ${met.length - 1} more of its records crossed too.` : "";
+  const words = `the page moved since you read it: ${said}. A draft rests in the page's own wiki, in a private layer its own face alone opens.${more}${won.length > 0 && at !== null ? ` To read ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
+  const slug = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\//.exec(seat.landing.bag)?.[1] ?? DAEMON_WIKI_SLUG;
+  return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words, stepped: won.length > 0,
+    ...(first.theirs !== undefined ? { draft: calledIn(slug === DAEMON_WIKI_SLUG ? "default" : slug, first.theirs) } : {}) } };
 }
 
 /**
@@ -2382,6 +2455,10 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const changed = movedHere();
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0 && joined === null) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
+    const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null;
+    // The heads before this write: they hold whatever words it may cross.
+    const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
+
     // THE THREE-WAY GATE, INSIDE THE PUT. A text write on a family member, or a first record that founds, lands as the
     // family: the member's record takes its place in a copy of the family, the one recompose frames the carrier
     // (`composeMemberCarrier`), and `placeMeme` lands it in the root's own turn under the hash it composed over. A root
@@ -2394,7 +2471,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const whole = title === root && append === null && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
       // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
-      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads) : seat.sink;
+      const crossed: Crossing[] = [];
+      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, (moves) => { crossed.push(...crossingsOf(seat.sink, basisHeads!, moves, leaver)); }) : seat.sink;
       if (whole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
@@ -2425,7 +2503,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get ${seat.calls(root)} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
         }
         const landed = await seat.read(title);
-        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}) };
+        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) };
         if (receipt.decision === "conflict") {
           // A base the caller named answers; a base this put composed over moved under it, and the round reads again.
           if (carrierBase === null) continue;
@@ -2445,6 +2523,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       // A slot's append that named the postamble found no carrier to recompose: the words join the slot's own record.
       if (joined !== null && joined.title !== title) next["text"] = joinedParagraph(before?.["text"] ?? "", append!);
     }
+    const crossed = basisHeads !== undefined ? crossingsOf(seat.sink, basisHeads, [next], leaver) : [];
     // THE SWAP: the record lands only where it still stands as this round read it.
     if (!(await seat.swap(title, liveHash, next, basisHeads, mark))) continue;
     const landed = (await seat.read(title)) ?? next;
@@ -2460,7 +2539,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}) }),
+      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) }),
     };
   }
 }
@@ -2790,6 +2869,8 @@ interface ActMessage { readonly type: string; readonly from?: string; readonly t
  */
 export const HAND_MESSAGES: ReadonlySet<string> = new Set(["tm-clear-password"]);
 export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-file"]);
+/** The message an act refuses by, its code in `param` and its words in `why`: the capture run hears it, so nothing has landed. */
+const ACT_REFUSES = "tm-lares-refuse";
 
 /**
  * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, address?, params?, dry?}`. The `acts/` tiddler's
@@ -2872,7 +2953,11 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   capture.tiddlerExists = (title) => (captured.has(title) ? captured.get(title) !== null : view.tiddlerExists(title));
   const preview = Object.create(root) as ActWidget;
   preview.wiki = capture;
-  preview.eventListeners = new Proxy({}, { get: (_t, type) => (typeof type === "string" ? [(event: ActEvent) => { sent.push(messageOf(event)); return false; }] : undefined) }) as ActWidget["eventListeners"];
+  preview.eventListeners = new Proxy({}, { get: (_t, type) => (typeof type === "string" ? [(event: ActEvent) => {
+    if (type === ACT_REFUSES) throw new CallRefusal(String(event.param ?? "act-refused"), String(event.paramObject?.["why"] ?? `the act ${act} refuses`));
+    sent.push(messageOf(event));
+    return false;
+  }] : undefined) }) as ActWidget["eventListeners"];
   preview.invokeActionString(actions, preview, undefined, variables);
   const writes = [...captured].map(([title, t]) => ({ title, fields: t === null ? null : readRecord(t).fields }));
   for (const { title, fields } of writes) guard(title, fields);
@@ -3441,7 +3526,7 @@ function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | n
  * last stood. A mark in the same layer hides nothing beneath it, so the words stay in the layer's history, and the answer names the read
  * that brings them back.
  */
-function coveredAnswer(title: string, by: string | null, heads: readonly string[] | null | undefined, calls: (title: string) => string): { covered: { named: readonly { title: string; by: string }[]; at?: string; words: string } } | null {
+function coveredAnswer(title: string, by: string | null, heads: readonly string[] | null | undefined, calls: (title: string) => string): { covered: CoveredWords } | null {
   if (by === null) return null;
   const at = headsBase(heads);
   const words = `set aside over ${by}'s newer edit; those words stay in history${at === null ? "" : `: lares get ${calls(title)} at=${at}`}`;

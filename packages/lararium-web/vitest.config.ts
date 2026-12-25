@@ -2,6 +2,7 @@ import { defineConfig, type TestProjectConfiguration, type TestProjectInlineConf
 import { playwright } from "@vitest/browser-playwright";
 import { webkit } from "playwright";
 import wasm from "vite-plugin-wasm";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { refusalIsHostDependency } from "./engine-refusal.js";
 
 // Web-surface tests run in real Chromium, Firefox and WebKit because this shore owns the DOM adapter and the engines
@@ -41,7 +42,7 @@ async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "web
  * selectable by its existing project and path, and a fresh run answers for itself.
  */
 const webNode = {
-  plugins: [wasm()],
+  plugins: [stillRunning(), wasm()],
   test: {
     name: "web-node",
     setupFiles: ["../../tools/vitest-silence-guard.mjs"],
@@ -55,7 +56,8 @@ const webNode = {
       "tests/floor-tab.test.ts",
       "tests/genesis-anchor.test.ts",
       "tests/glass-hand.test.ts",
-      "tests/kept-visit.test.ts",
+      "tests/kept-build.test.ts",
+      "tests/seeding-peer.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
       "tests/loaf-buffer.test.ts",
       "tests/page-life.test.ts",
@@ -74,7 +76,7 @@ type NamedProject = TestProjectInlineConfiguration & { test: { name: string } };
 /** The three-engine project; building it probes WebKit on this host, so nothing else waits on it. */
 const webBrowser = async (): Promise<NamedProject> => ({
         // Automerge and Keyhive ship their cores as .wasm: a file reaching the browser vessel's graph (the console's wait lines) loads them here as the app does.
-        plugins: [wasm()],
+        plugins: [stillRunning(), wasm()],
         test: {
           name: "web-browser",
           include: ["tests/**/*.test.ts"],
@@ -90,7 +92,7 @@ const launched: NamedProject[] = [
       {
         // The vessel worker's host over the real `@lararium/browser` (its Keyhive and Automerge WASM ride the wasm plugin): a
         // scratch store per case, the vessel it lights standing in, the host's own wiring read.
-        plugins: [wasm()],
+        plugins: [stillRunning(), wasm()],
         test: {
           name: "vessel-host",
           include: ["tests/vessel-host-*.test.ts"],
@@ -99,12 +101,12 @@ const launched: NamedProject[] = [
         },
       },
       {
+        plugins: [stillRunning()],
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 90_000,
         },
       },
       {
@@ -112,40 +114,37 @@ const launched: NamedProject[] = [
         // (`LAR_WALK_DOOR=1 vite build` into a scratch dir, the only build that carries the restart door), serves it and the
         // default dist on two loopback ports, and drives a real Chromium. The build and two previews make it slow, and it
         // owns the host for its run.
+        plugins: [stillRunning()],
         test: {
           name: "daemon-island-reopen-e2e",
           include: ["tests/e2e/daemon-island-reopen.e2e.test.ts"],
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
         },
       },
       {
         // The unlock ceremony (slice 1b): a WALK BUILD of the Pronaos (the walk's ward act rides only that build) served on the
         // loopback, a real Chromium founding, unlocking and signing one ward act through the ceremony document.
+        plugins: [stillRunning()],
         test: {
           name: "ceremony-e2e",
           include: ["tests/e2e/ceremony.e2e.test.ts"],
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
         },
       },
       {
         // The reload walk: a staged hearth (a scratch LAR_ROOT of its own) serves the page and a real Chromium acts on it.
         // It stands a daemon, so its waits run long and it owns the process for its run.
+        plugins: [stillRunning()],
         test: {
           name: "rest-before-reload-e2e",
           include: ["tests/e2e/rest-before-reload.e2e.test.ts"],
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
           // Every staged vessel declares its origins: the hearth serves its page, its relay and its oracle on one origin.
           env: { LAR_SAME_ORIGIN: "true" },
         },

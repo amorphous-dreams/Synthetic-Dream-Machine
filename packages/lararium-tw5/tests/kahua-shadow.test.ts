@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     expect(html).toContain("local draft over shared");
     expect(html).toContain("<ins");
     expect(html).toContain("<del");
-  }, 120_000);
+  });
 
   test("CONTROL 2: a kahua item with no draft carries no mark", async () => {
     const r = await stand();
@@ -63,7 +63,7 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     await settle(r);
     expect(r.wiki.getTiddler(SHADOW_STAMP("Item"))).toBeUndefined();
     expect(renderSegment(r, "Item")).not.toContain("local draft over shared");
-  }, 120_000);
+  });
 
   test("CONTROL 3: a daemon title with no kahua twin carries no mark", async () => {
     const r = await stand();
@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     await settle(r);
     expect(r.wiki.getTiddler(SHADOW_STAMP("Solo"))).toBeUndefined();
     expect(renderSegment(r, "Solo")).not.toContain("local draft over shared");
-  }, 120_000);
+  });
 
   test("RED 4: equal bodies clear the mark, and a discarded draft clears it too", async () => {
     const r = await stand();
@@ -91,7 +91,7 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     await settle(r);
     expect(shadowed(r), "a discarded draft clears it").not.toContain("Item");
     expect(workingBag).toBeTruthy();
-  }, 120_000);
+  });
   // THE WALK'S ORDER (stage walk S3 → S5 → S6): the HAND authors the draft, the stage lifts it beneath (bodies equal), the
   // HAND revises. Every landing above arrives from a store; these arrive from the wiki, through the hand road.
   test("RED 5: a hand revision over a lifted twin stamps the mark", async () => {
@@ -113,7 +113,7 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     expect(storeText(r, workingBag, "Item")).toBe("revised body");
     expect(shadowed(r), "the revised draft casts the mark over the lifted twin").toContain("Item");
     expect(r.wiki.getTiddler(SHADOW_STAMP("Item"))?.fields.text).toBe("first body");
-  }, 120_000);
+  });
 
   test("RED 6: a twin lifted under a standing hand draft with a differing body stamps the mark", async () => {
     const boundary = new ManualBoundary();
@@ -128,5 +128,5 @@ describe.skipIf(wikiSkip)(`the shadow shows its diff${skipNote}`, () => {
     await r.canon.put({ tiddler: { title: "Item", text: "the shared body" } }, remote);
     await settle(r);
     expect(shadowed(r), "the twin landing beneath the draft casts the mark").toContain("Item");
-  }, 120_000);
+  });
 });

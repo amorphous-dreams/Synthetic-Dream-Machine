@@ -34,6 +34,7 @@ import { enqueue, outboxDir, type OutboxEntry, type PourAnswer } from "./outbox.
 import { landsNothing, pour } from "./outbox-pour.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
+import { MSG_HEADS } from "./summoned-stream.js";
 
 /** The live sender loads at the first entry that rests: its door's imports never stand between a client and the greeting. */
 const liveSend = async (entry: OutboxEntry): Promise<PourAnswer> => (await import("./outbox-live.js")).liveSend(entry);
@@ -71,14 +72,14 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
   const args = raw as Record<string, unknown>;
   const addresses: Record<string, string> = { put: "lar:///engine.record.puts", delete: "lar:///engine.record.removes", rename: "lar:///engine.record.renames" };
   const verb = typeof name === "string" ? addresses[name] ?? (name === "act" && typeof args["address"] === "string" ? args["address"] : "") : "";
-  if (![...Object.values(addresses), "lar:///engine.msg.lands"].includes(verb)) return null;
+  if (!Object.values(addresses).includes(verb) && !MSG_HEADS.has(verb)) return null;
   const named = name === "act" ? args["args"] : args;
   if (typeof named !== "object" || named === null || Array.isArray(named)) return null;
   const { params: extra, ...fields } = named as Record<string, unknown>;
   const merged = name === "act" ? named as Record<string, unknown> : { ...(typeof extra === "object" && extra !== null && !Array.isArray(extra) ? extra : {}), ...fields };
   const normalized = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key.replaceAll("_", "-"), value]));
   if (normalized["mu"] !== undefined && (isMuFault(readMu(normalized["mu"])) || landsNothing(verb, normalized))) return null;
-  if (verb === "lar:///engine.msg.lands" && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
+  if (MSG_HEADS.has(verb) && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
   const summons = env["LARES_SUMMONED"]?.trim() ?? "";
   const at = summons.indexOf("@");
   const address = at < 0 ? "" : summons.slice(at + 1);

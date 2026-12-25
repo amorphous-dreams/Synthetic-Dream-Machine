@@ -23,7 +23,7 @@
  *       canon, and a non-Kahu peer the Nexus lane opens draws denial; a live Kahu hand reads it.
  * On the parent the guard and the protected set do not exist, so every case reads red at the missing name.
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,7 +47,6 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 type Guard = { withholds(peerId: string, documentId: string | undefined): Promise<boolean> };
 type GuardFn = (opts: { ids: () => ReadonlyMap<string, "kahu-canon">; decide: { "kahu-canon": (peerId: string) => boolean | Promise<boolean> } }) => Guard;
 const guardOf = (mesh as unknown as { protectedDocGuard?: GuardFn }).protectedDocGuard;

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
+import { stillRunning } from "../tools/vitest-still-running.mjs";
 
 /**
  * THE RUN'S OWN SCRATCH DIRECTORY — where its JSON report and its boot-phase timeline land.
@@ -18,6 +19,7 @@ const RUN_DIR = process.env["LAR_E2E_RUN_DIR"]
 mkdirSync(RUN_DIR, { recursive: true });
 
 export default defineConfig({
+  plugins: [stillRunning()],
   root: fileURLToPath(new URL(".", import.meta.url)),
   test: {
     // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
@@ -41,9 +43,6 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, "**/zz-*", "**/__probe-*"],
     reporters: ["default", "json"],
     outputFile: { json: join(RUN_DIR, "e2e-report.json") },
-    // A staged vessel boots a real daemon (~30s incl. genesis); e2e pacing.
-    testTimeout: 180_000,
-    hookTimeout: 180_000,
     // One instance per run — no parallel daemons fighting over ports.
     fileParallelism: false,
     // EVERY STAGED VESSEL DECLARES ITS ORIGINS. A scratch LAR_ROOT reads its own (absent) config.json and

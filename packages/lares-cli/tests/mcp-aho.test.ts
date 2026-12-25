@@ -161,6 +161,22 @@ describe("the aho's Node binding, over a fake child", () => {
     await until(() => sent.length === 2);
     expect(sent[1]!.intent).toMatchObject({ args: { verb: "lar:///engine.msg.lands", params: { to: stream, note: expect.stringContaining(id) } } });
   });
+  it("rests a wake said while the house stands dark, whichever msg head names it, signed by the summoned stream", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox"), stream = "lar://forge/ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
+      env: { ...process.env, LARES_OUTBOX: outbox, LARES_SUMMONED: `owl@${stream}` }, pacing: { firstMs: 5, capMs: 40 }, outboxSend: async () => ({ state: "landed" }) });
+    const client = wire((line) => stdin.write(line), stdout);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "vessel-dark"), "");
+    const args = { to: "heron/hull.takes.tar", work: "read", model: "sonnet", note: "Read the hull." };
+    for (const [id, address] of [[3, "msg"], [4, "lar:///engine.msg.wakes"]] as const) {
+      await client.ask({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "act", arguments: { address, args } } });
+    }
+    expect(listOutbox(outbox).map((e) => e.intent)).toMatchObject([{ args: { verb: "msg", params: { ...args, summoned: `owl@${stream}` } } }, { args: { verb: "lar:///engine.msg.wakes", params: args } }]);
+  });
   it("sends the outcome through the live house door after the dark write lands", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     const outbox = join(dir, "outbox"), calls: Record<string, unknown>[] = [];
@@ -535,7 +551,7 @@ describe("Python MCP 2.4.0 child", () => {
     const again = await client.ask({ jsonrpc: "2.0", id: 103, method: "tools/call", params: { _meta: meta, name: "hello", arguments: { name: "again" } } });
     expect(again).toMatchObject({ result: { content: [{ text: "hello again" }] } });
     stdin.end();
-  }, 20000);
+  });
 });
 
 // the seat lays the ewer's pour beside a tool call's answer, as one more text block; an error crosses unread.

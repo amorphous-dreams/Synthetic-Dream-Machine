@@ -71,7 +71,7 @@ describe("a face's PersonaGroup stands as a Keyhive group", () => {
     const { f, veil } = await foundAndSeat();
     const members = await veil.groupMembers(f.personaGroupId);
     expect(members).toContain(await veil.vesselIdentifierHex());
-  }, 60_000);
+  });
 
   test("R2: THE ROLL — after the executor's shore revokes the device, the face's bag opens nothing new for it", async () => {
     const { f, veil, device, read, before, sealLater, opens } = await foundAndSeat();
@@ -81,11 +81,11 @@ describe("a face's PersonaGroup stands as a Keyhive group", () => {
     const after = await sealLater("sealed after the device left");
     expect(await opens(after), "the removed device opens content sealed after its removal").toBeNull();
     expect(await opens(before)).toBe("sealed while the device stood");      // forward only: it keeps what it read
-  }, 60_000);
+  });
 
   test("R3 CONTROL: with no revocation the device opens the same later content", async () => {
     const { sealLater, opens } = await foundAndSeat();
     const after = await sealLater("sealed with the device still seated");
     expect(await opens(after)).toBe("sealed with the device still seated");
-  }, 60_000);
+  });
 });

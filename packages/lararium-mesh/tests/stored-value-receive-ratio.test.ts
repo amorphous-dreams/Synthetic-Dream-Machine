@@ -99,5 +99,5 @@ describe("a reader receives immutable field values at a fraction of the plain-st
       for (const member of tags) expect(A.isImmutableString(member), "each tag rests immutable").toBe(true);
       expect(A.isImmutableString(rested.meta["changeId"]), "meta.changeId rests immutable").toBe(true);
     }
-  }, 120_000);
+  });
 });

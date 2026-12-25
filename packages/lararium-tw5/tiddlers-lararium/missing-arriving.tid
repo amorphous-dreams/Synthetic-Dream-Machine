@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/missing-arriving
+type: text/vnd.tiddlywiki
+caption: a page still on its way
+
+<!-- The body of a page this copy lacks while its bag still travels: the bag's arriving tiddler lists it (`floor-arriving`). No offer to
+     create it follows, since the page stands elsewhere. As it arrives TiddlyWiki draws the page in this one's place. -->
+\whitespace trim
+<div class="lar-missing-offer">
+<p>This page has not arrived yet. It travels with&#32;<$text text={{{ [all[tiddlers]prefix[$:/temp/lares/arriving/]contains:list<currentTiddler>removeprefix[$:/temp/lares/arriving/]limit[1]] }}}/>, and it opens here as soon as it lands.</p>
+</div>

@@ -34,7 +34,7 @@ describe.skipIf(wikiSkip)(
       type:  MEMETIC,
       text:  "A carrier holding <<~ zzzznotasigil something>> in its body.\n",
     });
-  }, 60_000);
+  });
 
   test("core's operator finds the carrier the memetic grammar could not fully read", () => {
     const found = engine.wiki.filterTiddlers("[[carrier-degraded]parse-diagnostics[]]");
@@ -84,7 +84,7 @@ describe.skipIf(wikiSkip)(
       type:  MEMETIC,
       text:  "An unclosed ''bold, and a <<~ zzzznotasigil form>> beside it.\n",
     });
-  }, 60_000);
+  });
 
   test("a memetic carrier inherits the substrate's recoveries", () => {
     const codes = engine.wiki.filterTiddlers("[[carrier-unclosed-bold]parse-diagnostics:codes[]]");

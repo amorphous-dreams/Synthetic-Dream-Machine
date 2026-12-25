@@ -60,5 +60,5 @@ describe("W3 — the selves record crosses between two vessels of one face", () 
     expect(stranger.opens.some((o) => o.ok), JSON.stringify(stranger.opens)).toBe(false);
     // CONTROL: another face's own record stands at another address, so no vessel of it ever names this one.
     expect(selvesRecordOf("e5".repeat(16)).url).not.toBe(RECORD.url);
-  }, 120_000);
+  });
 });

@@ -9,7 +9,7 @@ const dataOf = (r: CliResult): Record<string, unknown> => ((r.json?.["data"] ?? 
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("the catalog answers at its own address", () => {
   let lar: LarInstance;
-  beforeAll(async () => { lar = await openStaged({ tag: "catalog-answers" }); }, 240_000);
+  beforeAll(async () => { lar = await openStaged({ tag: "catalog-answers" }); });
   afterAll(async () => { await lar?.stop(); });
 
   test("a wiki made at the CLI stands in the next read, its document id stays out, and a save refuses", async () => {
@@ -29,5 +29,5 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the catalog answers at it
     const save = await lar.cli(["put", "title=lar://catalog/ha.ka.ba/bags/garden", "text=no", "json=true"]);
     expect(save.code).not.toBe(0);
     expect(save.stdout + save.stderr).toContain("catalog-read-only");
-  }, 180_000);
+  });
 });

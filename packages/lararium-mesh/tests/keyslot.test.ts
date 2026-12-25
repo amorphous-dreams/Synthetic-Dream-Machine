@@ -2,12 +2,8 @@
  * keyslot.test — the tree key rests only inside slots, each an `sss{t, pins}` over human routes; a slot opens only under
  * pins that unwrap, a paper pin binds only after its sheet reads back, and an unbind always offers the rotation.
  */
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 
-// The room each case takes, stated where the file loads: every bind and every open of a passphrase pin derives a key
-// by scrypt, and a case here derives several. The work stays fixed; only the machine's share of a core varies, so the
-// room names the derivations and no case waits on a clock.
-vi.setConfig({ testTimeout: 60_000 });
 import {
   bindSlot, unbindSlot, openTreeKey, encodeSlotTree, decodeSlotTree, draftPaperPin, confirmPaperPin, confirmHeldPaper,
   ROTATION_OFFER, type SlotTree, type PinSpec,
@@ -189,9 +185,6 @@ describe("unbind", () => {
   });
 });
 
-/** A test that runs several scrypt derivations (~0.5 s each) needs room under a full parallel suite. */
-const SCRYPT_HEAVY = 30_000;
-
 describe("the tree commits to its tree key — a keyed check that reveals nothing", () => {
   const checkOf = (tree: SlotTree): string => (tree as SlotTree & { keyCheck: string }).keyCheck;
 
@@ -206,7 +199,7 @@ describe("the tree commits to its tree key — a keyed check that reveals nothin
     expect(checkOf(a)).not.toBe(Buffer.from(treeKey).toString("hex"));
     const back = decodeSlotTree(encodeSlotTree(a));
     expect(back.reading === "readable" && checkOf(back.tree)).toBe(checkOf(a));
-  }, SCRYPT_HEAVY);
+  });
 
   test("RED: binding a slot over a tree key the tree does not commit to refuses, naming the mismatch", async () => {
     const tree = await bindSlot(null, mintTreeKey(), { t: 1, pins: [right] }, nativeKdf);
@@ -223,7 +216,7 @@ describe("the tree commits to its tree key — a keyed check that reveals nothin
     expect(o.reading === "no-slot-opens" && o.notes.some((n) => /commit/.test(n))).toBe(true);
     const ok = await openTreeKey(spliced, [right], nativeKdf);
     expect(ok.reading === "opens" && treeKeyEquals(ok.treeKey, treeKey)).toBe(true);
-  }, SCRYPT_HEAVY);
+  });
 
   test("RED: a tree at rest with no check, or a malformed one, reads unreadable", async () => {
     const bytes = encodeSlotTree(await bindSlot(null, mintTreeKey(), { t: 1, pins: [right] }, nativeKdf));
@@ -255,7 +248,7 @@ describe("one slot binds each human route once", () => {
     const o = await openTreeKey(tree, [right, wrong], nativeKdf);
     expect(o.reading === "opens" && treeKeyEquals(o.treeKey, treeKey)).toBe(true);
     expect((await bindSlot(tree, treeKey, { t: 1, pins: [right] }, nativeKdf)).slots.length).toBe(2);
-  }, SCRYPT_HEAVY);
+  });
 });
 
 describe("the paper read-back refusal names a position, never a word", () => {
@@ -349,7 +342,7 @@ describe("an occupied store refuses BEFORE any write", () => {
     await commitSlotTree({ io, path: TREE, expected: null, treeKey, tree: await bindSlot(null, treeKey, { t: 1, pins: [right] }, nativeKdf), carriers: [ROOT, KEYRING] });
     expect(io.files.has(TREE)).toBe(true);
     expect(Buffer.from(io.files.get("/scratch/foreign.bin")!).equals(Buffer.from(LARK))).toBe(true);
-  }, 30_000);
+  });
 
   test("CONTROL: a clean store founds, and a founded tree commits a bind with carriers standing (not a founding)", async () => {
     const io = new ScratchIo();
@@ -361,7 +354,7 @@ describe("an occupied store refuses BEFORE any write", () => {
     const grown = await bindSlot(tree, treeKey, { t: 1, pins: [wrong] }, nativeKdf);
     await commitSlotTree({ io, path: TREE, expected: await io.read(TREE), treeKey, tree: grown, carriers: [ROOT, KEYRING] });
     expect(decodeSlotTree(await io.read(TREE)).reading).toBe("readable");
-  }, 30_000);
+  });
 
   test("RED: a write to a carrier with NO tree standing refuses before any byte, naming the occupant when cleartext stands", async () => {
     const io = new ScratchIo();
@@ -392,7 +385,7 @@ describe("the relation class rides the sealed writer", () => {
     const after = await openSealedCarrier({ io, treeKey: newTreeKey, carrier: KEYRING });
     expect(before.reading === "opens" && after.reading === "opens" && new TextDecoder().decode(after.plaintext)).toBe("convergence-secret-epoch-3");
     expect((await openSealedCarrier({ io, treeKey, carrier: KEYRING })).reading).toBe("key-fails");
-  }, 30_000);
+  });
 
   test("RED: a rotation that cannot open a RELATION carrier refuses with nothing written, and says only the party re-issues it", async () => {
     const { io, treeKey } = await foundedWithKeyring();
@@ -404,7 +397,7 @@ describe("the relation class rides the sealed writer", () => {
     expect(err).toBeInstanceOf(CustodyRefusal);
     expect((err as CustodyRefusal).message).toMatch(/re-issue/);
     expect(io.mutations).toEqual([]);
-  }, 30_000);
+  });
 
   test("CONTROL: the same damage on a NON-relation carrier refuses without the re-issue sentence", async () => {
     const { io, treeKey } = await foundedWithKeyring();
@@ -413,5 +406,5 @@ describe("the relation class rides the sealed writer", () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(CustodyRefusal);
     expect((err as CustodyRefusal).message).not.toMatch(/re-issue/);
-  }, 30_000);
+  });
 });

@@ -20,7 +20,6 @@ import { decodeSlotTree, nobleKdf, openTreeKey } from "@lararium/mesh/keyslot-do
 import { generateOrLoadBrowserVesselIdentity, openVesselIdb } from "../src/browser-vessel-identity.js";
 import { CUSTODY_TREE_RECORD, browserKeystoreCustodyIo, readBrowserCustody, sealBrowserKeystore } from "../src/browser-custody.js";
 
-const SLOW = 60_000;
 const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const PASS = { kind: "passphrase", passphrase: "the hearth keeps its fire" } as const;
 
@@ -48,7 +47,7 @@ async function sealedVessel(tag: string): Promise<string> {
 describe("an unlock belongs to one tab", () => {
   test("KNOWN POSITIVE: a tab worker that faults at load refuses its ask by name, never hangs", async () => {
     await expect(readyWorker(new URL("./fixtures/faulting-tab.worker.ts", import.meta.url))).rejects.toThrow(/the tab worker faulted/);
-  }, SLOW);
+  });
 
   test("TC1 a face unlocked in one tab reads locked in a second tab of the same origin — CONTROL: the first tab still holds it", async () => {
     const idbName = await sealedVessel("two-tabs");   // one derivation: the seal
@@ -58,7 +57,7 @@ describe("an unlock belongs to one tab", () => {
       expect(await ask(second, { op: "status", idbName })).toMatchObject({ reading: "sealed", unlocked: false });
       expect(await ask(second, { op: "read-record", idbName, record: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
     } finally { second.terminate(); }
-  }, SLOW);
+  });
 
   test("TC1b CONTROL: the second tab unlocks on its own and opens its own session", async () => {
     const idbName = await sealedVessel("two-tabs-own-unlock");   // two derivations in all: the seal, then this unlock
@@ -67,7 +66,7 @@ describe("an unlock belongs to one tab", () => {
       expect(await ask(second, { op: "unlock", idbName, passphrase: PASS.passphrase })).toMatchObject({ reading: "opens" });
       expect(await ask(second, { op: "status", idbName })).toMatchObject({ unlocked: true });
     } finally { second.terminate(); }
-  }, SLOW);
+  });
 });
 
 /** Every byte string the origin keeps that another tab could read: all IndexedDB stores, web storage, the Cache API. */
@@ -112,5 +111,5 @@ describe("no key rests where another tab can read it", () => {
     // The real claim: after the unlock, nothing the origin keeps carries the opened key.
     expect((await readBrowserCustody(idbName)).reading).toBe("sealed");
     expect((await everythingTheOriginKeeps(idbName)).filter((s) => s.includes(keyHex))).toEqual([]);
-  }, SLOW);
+  });
 });

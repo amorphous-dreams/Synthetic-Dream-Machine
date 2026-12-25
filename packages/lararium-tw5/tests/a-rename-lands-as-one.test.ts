@@ -75,7 +75,7 @@ describe("a rename lands as one change", () => {
     expect(three.r.changes(workingBag)).toBe(settled);
     whole(three.r);
     await three.r.stop();
-  }, 120_000);
+  });
 
   test("a rename another face left names its sender, and its votum sent again moves nothing, whatever the holder did since", async () => {
     const { r, boundary } = await stand();
@@ -95,7 +95,7 @@ describe("a rename lands as one change", () => {
     expect(await rename(r, { ...left, leftId: "v2" }), "another votum moves it").toMatchObject({ decision: "renamed" });
     expect(inStore(r, "New name")).toMatchObject({ text: "the holder's own words" });
     await r.stop();
-  }, 120_000);
+  });
 
   test("a hand still waiting on its save moves with the record, and no older save lands over the forwarder", async () => {
     const { r, boundary } = await stand();
@@ -109,7 +109,7 @@ describe("a rename lands as one change", () => {
       expect(read("Old name")).toMatchObject({ "forward-to": "New name" });
     }
     await r.stop();
-  }, 120_000);
+  });
 
   test("a hand that writes a referrer between the plan and its landing keeps its words, and the new link stands beside them", async () => {
     const { r, boundary } = await stand();
@@ -125,7 +125,7 @@ describe("a rename lands as one change", () => {
     whole(r);
     expect(inStore(r, "One referrer")?.["text"]).toBe("a hand's newer words");
     await r.stop();
-  }, 120_000);
+  });
 
   test("another vessel's edit that lands while the rename crosses merges beside it, in the same record", async () => {
     const { r, boundary } = await stand();
@@ -149,7 +149,7 @@ describe("a rename lands as one change", () => {
     expect(r.wiki.getTiddler("One referrer")?.fields["text"], "the wiki too").toBe("the laptop's newer words");
     whole(r);
     await r.stop();
-  }, 120_000);
+  });
 
   test("a dry rename lands nothing, and the rename that follows lands what it answered", async () => {
     const { r, boundary } = await stand();
@@ -162,5 +162,5 @@ describe("a rename lands as one change", () => {
     expect(live["relinked"]).toEqual(dry["relinked"]);
     expect(live["hash"]).toBe(dry["hash"]);
     await r.stop();
-  }, 120_000);
+  });
 });

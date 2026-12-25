@@ -166,7 +166,7 @@ describe("BULB — serve a held snapshot; kindle a sovereign hearth (serve fire,
     const idTiddler = idHandle.doc()?.tiddlers?.[identityTiddlerUri(k.did)];
     expect(plainField(idTiddler, "did")).toBe(k.did);
     expect(plainField(idTiddler, "verifyingKey")).toBe(k.deviceVerifyingKey);
-  }, 30_000);
+  });
 
   test("SERVE FIRE, NEVER KEY (KAPU): two devices kindle the SAME bulb → two DISTINCT sovereigns", async () => {
     const bulb = fixtureBulb();
@@ -185,5 +185,5 @@ describe("BULB — serve a held snapshot; kindle a sovereign hearth (serve fire,
     expect(Object.keys(bulb)).not.toContain("readCap");
     expect(new TextDecoder().decode(bulb.seedBytes)).not.toContain(kA.deviceVerifyingKey);
     expect(new TextDecoder().decode(bulb.seedBytes)).not.toContain(kB.deviceVerifyingKey);
-  }, 30_000);
+  });
 });

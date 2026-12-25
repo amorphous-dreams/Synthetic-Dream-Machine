@@ -11,7 +11,7 @@
  *       piece and keeps no record; CONTROL: once the dial's presentation certified it, the target stands
  */
 import { createPrivateKey, createPublicKey } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { SessionTable, sessionBinding } from "../../lararium-mesh/src/session-contract.js";
 import type { FaceScope } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
@@ -19,8 +19,6 @@ import { keepFaceJoinRecord, readFaceJoinRecord } from "../src/fleet-join-custod
 import { nodeFacePresentation, nodeFaceTarget } from "../src/node-face-presentation.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
 const publicOf = (secret: Uint8Array): string =>

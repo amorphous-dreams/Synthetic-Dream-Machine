@@ -131,14 +131,14 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
     release = rooted.release;
     pin = await withLarRoot(ROOT, async () => hearthSovereignPin(carriedAid));
     url = `ws://127.0.0.1:${port}${pin.route}`;
-  }, 180_000);
+  });
 
   afterAll(async () => {
     try { if (!tornDown) await vessel?.teardown(); } catch { /* best-effort */ }
     release();
     await new Promise<void>((res) => wss?.close(() => http?.close(() => res())));
     try { rmSync(ROOT, { recursive: true, force: true }); } catch { /* best-effort */ }
-  }, 60_000);
+  });
 
   /** Seat a fresh stranger at the carried gate; answers once the gate seated it, or throws by name. */
   async function seatStranger(label: string): Promise<Seat> {
@@ -178,7 +178,7 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
       // The next test seats under the OPEN charter again: one refold reads it back.
       await withLarRoot(ROOT, () => vessel.hostingDoor.rolled(carriedAid));
     }
-  }, 60_000);
+  });
 
   test("T19-b, un-carry: a Nexus the vessel stops carrying stands its gate down and closes its seated stranger (slice 1's unstand cut)", async () => {
     const seat = await seatStranger("uncarried stranger");
@@ -193,7 +193,7 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
       await writePartner("open");
       await withLarRoot(ROOT, () => vessel.hostingDoor.rolled(carriedAid));
     }
-  }, 60_000);
+  });
 
   test("T19-c, read failure: carried charters that will not read read as nothing carried, and the carried gate's stranger closes", async () => {
     const seat = await seatStranger("unread stranger");
@@ -208,7 +208,7 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
       await leave(seat);
       await withLarRoot(ROOT, () => vessel.hostingDoor.rolled(carriedAid));
     }
-  }, 60_000);
+  });
 
   test("T27-b/c: a teardown that meets a gate sweep in flight leaves no knock, and the island's capabilities stand until the island shuts; CONTROLS: the standing vessel holds its knocks and its dyad capability", async () => {
     // CONTROL: the standing composition holds a knock for each gate it stands.
@@ -235,5 +235,5 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
     expect([...knocks], "a sweep in flight registered a knock after the teardown drained them").toEqual([]);
     // barrier: the capability's answer read inside the island's shutdown call, which the teardown awaited
     expect(atShutdown, "T27-c RED: the dyad capability dropped before the daemon island shut down").not.toBe("aside");
-  }, 90_000);
+  });
 });

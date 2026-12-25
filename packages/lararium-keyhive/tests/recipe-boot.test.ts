@@ -36,7 +36,7 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
     const plugins: RecipePlugins = async (recipe) => ({ ok: true, pluginCids: recipe.wikiSlug === "forge" ? [...pluginCids, forge] : pluginCids });
     expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["kairos", "talos", "vulcan"]);
     expect(await passesOf(bootForRecipe(from, plugins, { wikiSlug: "notes" }))).toEqual([]);
-  }, 60_000);
+  });
 
   test("B2 RED: a recipe whose plugins refuse is named, and the engine still boots; a set that refuses twice boots nothing", async () => {
     const { engineCid, pluginCids } = stand();
@@ -48,5 +48,5 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
       expect(warned.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("forge") && line.includes("offering unannounced"))).toHaveLength(1);
       await expect(bootForRecipe(from, undefined, FORGE)(async () => [])).rejects.toThrow(/face-engine-unbootable/);
     } finally { warned.mockRestore(); }
-  }, 60_000);
+  });
 });

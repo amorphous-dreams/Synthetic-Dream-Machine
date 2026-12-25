@@ -8,7 +8,7 @@ describe.skipIf(wikiSkip)(`lar references through the wiki filter${skipNote}`, (
   const target = "lar:///ha.ka.ba/memory/state/target";
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: [{ title: source, text: `[[${target}]] See ${target}#/slot, <<~ go to=\`${target}\`>>` }] });
-  }, 60_000);
+  });
   test("out retains fragments, trims punctuation, and reads links and sigils", () => {
     expect(engine.wiki.filterTiddlers(`[[${source}]lar-refs:out[]]`)).toEqual([target, `${target}#/slot`]);
   });

@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
       { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" },
       { title: STREAM, breath: "om", text: "words" },
     ] });
-  }, 60_000);
+  });
   const render = (aperture: (typeof UNFOLD_RANKS)[number], bench: string | null): string =>
     e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture, null, { stream: { at: STREAM, words: "words" }, bench })!);
   const facts = [slot(BRANCH, "405e1f86ff624bb6f42f16a5d79e78cae5d287d1", { touches: "a.ts b.ts" })];
@@ -104,7 +104,15 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
     expect(render("pulse", benchCardOf(facts, "pulse"))).not.toContain("405e1f86ff");
   });
 
+  test("a mind the forge started reads that its commits land at its end, and the hold that keeps one back; a reader and a bench laid for no mind read neither", () => {
+    const land = (stream: Record<string, string>): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, { stream: { at: `lar://forge/${STREAM.slice(7)}`, words: "words", ...stream } })!);
+    const card = land({ work: "change", model: "claude-opus-5-6" }), slotTitle = benchTitleOf(SEAT, BRANCH)!;
+    expect(card).toContain("its commits land when it ends. Not finished? Set your head aside: it's kept on origin, and lands when you or the next stream commits further.");
+    expect(card).toContain(`lares put 'title=lar://forge/${slotTitle.replace(/^lar:\/\/[^/]*\//, "")}' 'fields={"state":"kapae","head":"<full sha>","by":"${PET}","why":"<what still lacks>"}'`);
+    for (const other of [land({ work: "read", model: "claude-opus-5-6" }), land({ work: "change" }), land({})]) expect(other).not.toContain("Set your head aside");
+  });
+
   test("a stream with no bench slot names the read that shows one", () => {
-    expect(render("measure", null)).toContain(`your bench (#/bench): none stands yet; the forge lays it when the bench's head pushes: lares get title=lar://forge/ filter='[prefix[${STREAM}#/bench/]]'`);
+    expect(render("measure", null)).toContain(`your bench (#/bench): the forge writes its facts here once the bench's head pushes: lares get title=lar://forge/ filter='[prefix[${STREAM}#/bench/]]'`);
   });
 });

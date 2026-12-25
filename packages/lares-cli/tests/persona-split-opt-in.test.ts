@@ -11,9 +11,6 @@ import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { makeNodePersonaDeclarationStore } from "@lararium/node";
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const saved: Record<string, string | undefined> = {};
 const env = (key: string, value: string | undefined): void => {
@@ -29,7 +26,6 @@ describe("the root split runs at every founding (one route, no option)", () => {
   const outputs: string[] = [];
   const wire: string[] = [];
   beforeEach(() => {
-    vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
     root = mkdtempSync(join(tmpdir(), "lares-split-opt-in-"));
     env("LAR_ROOT", root);
     outputs.length = 0; wire.length = 0;

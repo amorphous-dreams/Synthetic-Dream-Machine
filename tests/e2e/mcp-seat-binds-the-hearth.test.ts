@@ -127,7 +127,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       if (prior === undefined) delete process.env["LAR_ROOT"];
       else process.env["LAR_ROOT"] = prior;
     }
-  }, 180_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -145,6 +145,33 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     const r = await lar.cli(["get", `title=${URI}`, "mu=!0", "json=true"]);
     expect(r.code).not.toBe(0);
     expect(`${r.stdout}${r.stderr}`).toMatch(/not-found/);
+  });
+
+  test("one `act` wakes a mind through the seat: the orders rest on the stream's page in the forge wiki, and a head sets aside there", async () => {
+    const page = "lar://forge/ha.ka.ba/shrine/spirit/heron/hull.takes.tar", slot = `${page}#/bench/node/amorphous-dreams-Synthetic-Dream-Machine`;
+    // The orders rest in the forge wiki, which a fresh house holds only once someone makes it.
+    const made = await lar.cli(["wiki", "init", "forge"]);
+    expect(made.code, `${made.stdout}${made.stderr}`).toBe(0);
+    const wake = { to: "heron/hull.takes.tar", work: "change", model: "opus", note: "Tar the hull.\nThen rest." };
+    const said = await speak(entry, harnessEnv(entry.env), [
+      { name: "act", arguments: { address: "msg", args: { ...wake, mu: "_0" } } },
+      { name: "get", arguments: { title: page } },
+      { name: "act", arguments: { address: "msg", args: wake } },
+      { name: "act", arguments: { address: "msg", args: wake } },
+    ]);
+    const words = said.results.map((r) => JSON.stringify(r));
+    expect(words[0], said.stderr.slice(-1500)).toContain("heron/hull.takes.tar wakes to change files, in the forge, on bench/heron/hull.takes.tar, as claude-opus-5-6; its commits land when it ends: 'Tar the hull.'");
+    expect(words[0]).toContain("nothing landed");
+    expect(words[1]).not.toContain("Then rest.");
+    expect(words[2]).toContain(`owed: ${page}`);
+    expect(words[3]).toContain("already breathes owed");
+    const read = async (title: string) => (JSON.parse((await lar.cli(["get", `title=${title}`, "mu=!0", "json=true"])).stdout) as { data: { tiddler: { fields: Record<string, string> } } }).data.tiddler.fields;
+    expect(await read(page)).toMatchObject({ text: wake.note, breath: "owed", work: "change", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": "hand" });
+    // The hold the waking card teaches (`templates/waking-card` land), typed as it prints: Talos reads these fields and readies no head they name.
+    const aside = { state: "kapae", head: "a".repeat(40), by: "heron", why: "the keel lacks its tar" };
+    const put = await lar.cli(["put", `title=${slot}`, `fields=${JSON.stringify(aside)}`]);
+    expect(put.code, put.stderr).toBe(0);
+    expect(await read(slot)).toMatchObject(aside);
   });
 
   test("`put` through the seat, and `lares get title=lar:///… meme=true mu=!0` read the same bytes", async () => {
@@ -184,7 +211,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     // receipt it raised rest in the control document, which names no mirror: no projected file names a private home.
     expect(existsSync(join(lar.root, "bags", "daemon")), "control: the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "control: a control, secret or daemon-document title projected").toEqual([]);
-  }, 120_000);
+  });
 
   test("a put and a get that speak `recipe` through the seat refuse with the whole call as an address, and the put as printed lands its words", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; the checkout's own two cards seat there.
@@ -214,7 +241,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(payload(said.results[2])["decision"]).toBe("put");
     expect(refusal(3)).toContain(`get(title="lararium:lar:///#Seat%20page")`);
     expect(JSON.stringify(payload(said.results[4]))).toContain(JSON.stringify(words).slice(1, -1));
-  }, 120_000);
+  });
 
   // THE DIALS RIDE THE SEAT FIRST-CLASS (f5cd1a9766): engine.record.reads#/takes — "A call that names a range opens the meme
   // lens, and the `mu` lens rides beside it (`?0` cup)"; `arc` answers the whole carrier, and the cup reads "the same bytes at
@@ -235,7 +262,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(meme["text"]).toBe(cli.text);
     expect(meme["canonicalHash"]).toBe(cli.canonicalHash);
     expect(typeof out["has"], "the cup's has line names what the read reaches").toBe("string");
-  }, 60_000);
+  });
 
   test("control: the same seat without the entry's LAR_ROOT names no house and reaches no daemon", async () => {
     const said = await speak(entry, harnessEnv({ ...entry.env, LAR_ROOT: "" }), [
@@ -247,5 +274,5 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(said.stderr).toMatch(/aho: child-unresolved/);
     expect(said.stderr).not.toMatch(/aho: child-up/);
     expect(JSON.stringify(said.results[0])).toMatch(/band\/owed ~ the house sleeps/);
-  }, 60_000);
+  });
 });

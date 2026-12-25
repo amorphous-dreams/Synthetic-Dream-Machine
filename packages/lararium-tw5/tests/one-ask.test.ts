@@ -116,12 +116,12 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     const book = islandBookOf({ labels: { notes: "notes", default: "default" } });
     for (const address of out["titles"] as string[]) expect(foldAddressParams({ title: address }, book, h.reach).refusal, address).toBeUndefined();
     expect(addressedAnswer(out, { address: "lar:///engine.filter.pages", params: {} }, { book, ...h.reach }), "no second pass respells them").toEqual(out);
-  }, 120_000);
+  });
 
   test("RED: an address a visit only spelled prints as it stands, and once however many wikis spell it", async () => {
     const h = await house([NOTES, YARD]);
     expect((await h.ask("[all[wikis]] :visit[[lar://garden/#Room%204]]"))["titles"]).toEqual(["lar://garden/#Room%204"]);
-  }, 120_000);
+  });
 
   test("realm, wiki and face narrow the list, a face named asks from its own seat, and a typed address goes in", async () => {
     const h = await house([NOTES, YARD]);
@@ -135,12 +135,12 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     for (const typed of ["lar://notes/", "garden:lar://notes/", "lar://mara@notes/", "garden:lar:///ha.ka.ba/wikis/notes", "lar:///ha.ka.ba/wikis/notes"]) {
       expect((await h.ask(`[[${typed}]] :visit[prefix[Notes b]]`))["titles"], typed).toEqual(["lar://notes/#Notes%20boat"]);
     }
-  }, 120_000);
+  });
 
   test("a record two wikis stack answers under the wiki whose own bag holds it", async () => {
     const h = await house([NOTES, { slug: "shelf", realm: "zoo", faces: ["mara"], layers: {} }]);
     expect((await h.ask("[all[wikis]] :visit[prefix[Shelf]]"))["titles"]).toEqual(["lar://shelf/#Shelf%20boat"]);
-  }, 120_000);
+  });
 
   test("personal, draft and temp layers stay unread, and the shared record beneath one answers in its place", async () => {
     const h = await house([{ ...NOTES, layers: {
@@ -154,7 +154,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     ]);
     const daemons = await h.ask("[all[wikis]wiki[daemon]] :visit[search[boat]]");
     expect(JSON.stringify(daemons["titles"])).not.toContain("own");
-  }, 120_000);
+  });
 
   test("an empty list refuses and names what stands in reach, so a typing slip never reads as nothing found", async () => {
     const h = await house([NOTES], { locked: ["quiet"] });
@@ -165,7 +165,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     await expect(h.ask("[[lar://nowhere/]] :visit[search[boat]]")).rejects.toMatchObject({ reason: "visit-names-no-wiki" });
     // A list that stands and a search that matches nothing reads as an empty page.
     expect(await h.ask("[all[wikis]] :visit[search[zeppelin]]")).toMatchObject({ titles: [], total: 0, visited: { asked: 3 } });
-  }, 120_000);
+  });
 
   test(":visit ends the filter once, takes no flag, and stands in get alone", async () => {
     const h = await house([]);
@@ -176,7 +176,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     await expect(h.ask("[all[wikis]] :visit[search[boat]] ".trim(), {}), "the plain form stands").resolves.toBeTruthy();
     expect((await h.ask("[all[wikis]] :visit[search:text:literal[:visit[x]]"))["total"], "a :visit inside an operand stays words").toBe(0);
     await expect(makeFilterWatchReactor(h.opts)({ recipe: "default", filter: "[all[wikis]] :visit[search[boat]]" }, { ...ctx(), worn: { presenter: "a" } } as never)).rejects.toMatchObject({ reason: "visit-one-wiki" });
-  }, 120_000);
+  });
 
   test("pages across wikis neither skip nor repeat, and a page carries the named fields of each wiki's own record", async () => {
     const many = (n: number, stem: string) => Array.from({ length: n }, (_, i) => boat(`${stem} ${String(i).padStart(2, "0")}`));
@@ -192,7 +192,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     } while (after !== null);
     expect(walked).toEqual(whole["titles"]);
     expect([walked.length, new Set(walked).size, pages]).toEqual([20, 20, 4]);
-  }, 120_000);
+  });
 
   test("a first wiki that overfills the page still shows how many records the second one holds, shared records counted once", async () => {
     const many = Array.from({ length: 40 }, (_, i) => boat(`note ${String(i).padStart(2, "0")}`));
@@ -204,7 +204,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect(found.reduce((sum, one) => sum + one.total, 0)).toBe(page["total"]);
     const none = await h.ask("[all[wikis]!wiki[daemon]] :visit[prefix[Notes]]");
     expect((none["visited"] as { found: unknown }).found, "a wiki that answers nothing stays out").toEqual([{ wiki: "lar://notes/", total: 2 }]);
-  }, 120_000);
+  });
 
   test("one wiki that fails names itself and the rest answer; a face that locks mid-ask answers nothing", async () => {
     const broken: WikiSpec = { ...YARD, open: async () => { throw new Error("cross-face-wiki-unreached: the map names no document"); } };
@@ -215,7 +215,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     const left = await locking.ask("[all[wikis]!wiki[daemon]] :visit[search[boat]]");
     expect(JSON.stringify(left["titles"])).not.toContain("yard");
     expect(left["visited"]).toMatchObject({ failed: [{ wiki: "engineer:lar://yard/", reason: expect.stringContaining("face-not-open") }] });
-  }, 120_000);
+  });
 
   test("get reads a card, hostless or under its realm, and no hand writes one", async () => {
     const h = await house([NOTES]);
@@ -224,5 +224,5 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
       expect(await get({ recipe: "default", title }, ctx()), title).toMatchObject({ tiddler: { fields: { title: "garden:lar:///ha.ka.ba/wikis/notes", wiki: "notes", face: "mara engineer" } } });
     }
     await expect(makeTiddlerPutReactor(h.opts)({ recipe: "default", title: "lar:///ha.ka.ba/wikis/notes", text: "mine" }, ctx())).rejects.toMatchObject({ reason: "wiki-card-derived" });
-  }, 120_000);
+  });
 });

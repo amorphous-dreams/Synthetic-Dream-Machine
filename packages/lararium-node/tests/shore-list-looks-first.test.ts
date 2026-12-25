@@ -23,7 +23,7 @@ describe.skipIf(coreBlobSkip)("the shore list looks at the disk first", () => {
     rig = await ShoreRig.stand(3);
     await rig.ingest();
     await rig.boot();
-  }, 300_000);
+  });
   afterAll(async () => { await rig?.close(); });
 
   test("CONTROL: with every file standing the list names nothing", async () => {

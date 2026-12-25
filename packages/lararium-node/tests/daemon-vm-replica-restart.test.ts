@@ -133,5 +133,5 @@ describe("daemon VM Repo persistence fork", () => {
 
     // The document rests in the vessel alone: the grant holds no file of it.
     expect(readdirSync(storageRoot)).toEqual([]);
-  }, 45_000);
+  });
 });

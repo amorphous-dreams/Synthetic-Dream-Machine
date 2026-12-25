@@ -12,8 +12,6 @@ import { dialPulama, listenPulama } from "../src/pulama-socket.js";
 import type { PulamaChannel } from "../src/pulama-wire.js";
 import { litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const HOT = ".persona-admissions.json";
 let fx: PulamaFixture | null = null;
 let dir: string | null = null;

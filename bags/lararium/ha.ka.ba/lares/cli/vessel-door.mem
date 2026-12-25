@@ -91,6 +91,8 @@ presence, storage size, port, seal state, personas, quorum).
 
 ''What a stand's `ok` answers.'' `ok` reads true where the vessel stands and no organ a hand installed stands broken. The memory library keeps its own door (`lares mempalace install`) and never rides a founding, so a machine that holds none of it reads `mempalace: absent` beside a true `ok`: an absent optional organ never reads as a failed stand. A half-installed library reads `incomplete` and fails the reading (one half of the library standing without the other, or a source directory that holds files and lacks its entry), and a node that fails to answer fails the stand whatever the library says (`packages/lares-cli/src/integration-check.ts`, `mempalaceStanding`, `standOk`; `packages/lares-cli/tests/stand-ok-reads-the-vessel.test.ts`).
 
+''What the library's word claims.'' An installed library reads in three words, and each claims only what the stand read. `installed` says the install checks hold and nobody read the store (the node stands down, or the read failed and `store.note` says why). With the node up the stand opens the content store through the daemon's content holder and counts it: `installed, empty` over zero drawers (or where no store rests on disk, which the stand reads off the store's file and opens nothing, since a holder that opens a folder creates a store there), and `remembers` over one or more, with the whole store's count, the count in this session's wing, and the stored embedder named beside the running one (`mempalace.store` in the frame). The wing follows the folder the session runs in, the name capture files its drawers under: the session-start hook hands that folder across as `session-cwd=`, and a hand's stand reads its own folder (`readStoreHolds`, `standingLine`; `wakeWing` in `commands/stand.ts`; `packages/lares-cli/tests/wake-counts-what-it-holds.test.ts`, `packages/lararium-sensorium/scripts/test_wake_census.py`).
+
 ''RE-DERIVING THE GENESIS ISLAND IS NOT A DOOR.'' Advancing the composition (the engine, the memetic-wikitext
 grammar) is a MESH act that goes out past a single vessel — it rides `nexus kahuli`, the engine/grammar
 ratchet. The LOCAL re-derive rides only as an internal step of the `rebuild` rite and the
@@ -271,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tbDCfI0z8F1cgKhkQB_1aoXAxLfaEvhZ9ExlhcE_fqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JOlQHVQ9r3YQxawuR4T17aFiJNrkfXId5dSRrv0J_Eo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

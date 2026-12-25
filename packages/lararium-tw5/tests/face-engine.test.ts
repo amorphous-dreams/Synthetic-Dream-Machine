@@ -79,7 +79,7 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     expect(put).toMatchObject({ decision: "put", bag: WORKING });
     expect(holds(h1.working, "Note of h1"), "the put lands in the face's own working document").toBe(true);
     expect(holds(h1.canon, "Note of h1"), "and never in its canon").toBe(false);
-  }, 60_000);
+  });
 
   test("E10 RED: a face engine boots over wave zero: its canon rides the boot as preloads, and a canon startup action reads it", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     downs.push(() => engine.close());
     expect(handed.map((t) => t["title"]), "the boot takes the face's canon as preloads").toContain("Canon of h1");
     expect(engine.tw5.$tw.wiki.getTiddlerText("$:/temp/booted-over"), "TW5's startup pass reads the canon at boot").toBe(`canon of ${R1}`);
-  }, 60_000);
+  });
 
   test("E11 RED (talos.crest.rests-then-burns): an engine handed the island's receipt asker rests a put: the ask names its working document, and the put answers rested; CONTROL: an engine handed none answers rested:false by name", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -111,7 +111,7 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     const unrested = await putAndLand(bare as never, h2.working, "Run fact of h2");
     expect(unrested, "CONTROL: no asker, no rest").toMatchObject({ decision: "put", rested: false });
     expect(String(unrested["restWhy"])).toMatch(/no receipt capability/);
-  }, 60_000);
+  });
 
   test("E2 RED: two faces' engines stand apart", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -123,7 +123,7 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     const seen = await makeWikiFilterReactor(two as never)({ recipe: "default", filter: "[[Note of h1]is[tiddler]] [[Canon of h1]is[tiddler]] [[Canon of h2]is[tiddler]]" }, ctx());
     expect(seen["titles"], "h2's wiki reads its own canon alone").toEqual(["Canon of h2"]);
     expect(holds(h2.working, "Note of h1")).toBe(false);
-  }, 60_000);
+  });
 
   test("E3 RED: one engine per key, a drop closes it, and a key with no source composes nothing", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -139,7 +139,7 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     const b = await engines.of(1);
     expect(b).not.toBe(a);
     expect(composed).toBe(2);
-  }, 60_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skipNote}`, () => {
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     expect(filtered["titles"]).toEqual(["Note of h1"]);
     const rendered = await makeWikiRenderReactor(view as never)({ recipe: "default", text: "[{{Private of h1}}] [{{Note of h1}}] [{{Shadowed}}]" }, ctx());
     expect(rendered["text"]).toBe("[] [the working word] [the working text]");
-  }, 60_000);
+  });
 
   test("E6 RED: a source binding a private layer refuses before any engine boots, and the view takes no write", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -205,7 +205,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const deadline = Date.now() + 2_000;
     while (!holds(h1.working, "Visitor note") && Date.now() < deadline) await turns(8);
     expect(holds(h1.working, "Visitor note"), "a visit writes nothing into the face's working document").toBe(false);
-  }, 60_000);
+  });
 
   test("E8 RED: the floor lies under a visit, so shared canon every face reads answers where the face's own documents hold none; a private record still reads absent", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -229,7 +229,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     }), { privateDocs: new Set([personal.documentId]) });
     downs.push(() => bare.close());
     expect((await makeTiddlerGetReactor(bare as never)({ recipe: "default", title: SEED }, ctx()))["tiddler"]).toBeNull();
-  }, 60_000);
+  });
 
   test("E7 RED: a private document under a visitable label refuses, as does another wiki's draft laid as a library", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -249,7 +249,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const anonymous = { listVisible: async () => [], get: async () => null, put: async () => {}, tombstone: async () => {}, remove: async () => {}, subscribe: () => () => {} };
     await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: LIB, store: anonymous as never }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
     expect(booted, "nothing boots over a refused binding").toBe(0);
-  }, 60_000);
+  });
 
   test("E7b RED: a visit to the herm reads the floor whole, canon and manual, off a hold that swaps; a store under the manual's name still refuses", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -267,7 +267,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const posing = floorReadFace({ bags: [manual] });
     await expect(composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: posing }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
     await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
-  }, 60_000);
+  });
 
   test("E8 RED: no layer of the view takes a write, temp included, and a store it hands out refuses a put", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
@@ -284,7 +284,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     expect(holds(h1.working, "Through the store")).toBe(false);
     // The view still reads.
     expect(((await makeTiddlerGetReactor(view as never)({ recipe: "default", title: "Note of h1" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"]).toBe("the working word");
-  }, 60_000);
+  });
   test("E9 RED (fail closed): a deny set that could not read whole refuses the view before any binding is weighed, and nothing boots", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
     const { h1 } = visited(repo);
@@ -297,5 +297,5 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const view = await composeCrossFaceView(source, { privateDocs: new Set(), unread: [] });
     downs.push(() => view.close());
     expect(booted).toBe(1);
-  }, 60_000);
+  });
 });

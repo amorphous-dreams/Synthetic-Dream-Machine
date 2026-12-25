@@ -159,7 +159,7 @@ const notesOf = (handle: DocHandle<Doc>): Record<string, string> => ({ ...(handl
 const compactions = (vessel: Vessel): number => vessel.compacted.length;
 const holdsOpen = (vessel: Vessel, documentId: string): boolean => (vessel.repo.handles as Record<string, unknown>)[documentId] !== undefined;
 
-describe("an island writes its own rest through the vessel's store", { timeout: 60_000 }, () => {
+describe("an island writes its own rest through the vessel's store", () => {
   test("R1: a put in the island rests in the store, the vessel never opens the document, and a cold start reads it back", async () => {
     const vessel = standVessel();
     const island = await standIsland(vessel);
@@ -298,7 +298,7 @@ describe("an island writes its own rest through the vessel's store", { timeout: 
   });
 });
 
-describe("two Repos rest on one store", { timeout: 60_000 }, () => {
+describe("two Repos rest on one store", () => {
   /** A body past the engine's own small-snapshot line, so its saves rest as incrementals and the count rule compacts. */
   const heavy = Buffer.from(crypto.getRandomValues(new Uint8Array(4096))).toString("base64");
   /** A chunk carrying one change the vessel's live document never folds in, resting through an island's door. */
@@ -359,7 +359,7 @@ describe("two Repos rest on one store", { timeout: 60_000 }, () => {
   });
 });
 
-describe("the ledger and the relay", { timeout: 60_000 }, () => {
+describe("the ledger and the relay", () => {
   test("R8: two islands hold one document, the vessel relays between them, and it drops the document once one island's port closes", async () => {
     const vessel = standVessel();
     const one = await standIsland(vessel);
@@ -475,7 +475,7 @@ describe("the ledger and the relay", { timeout: 60_000 }, () => {
   });
 });
 
-describe("a receipt for a document its island rests", { timeout: 60_000 }, () => {
+describe("a receipt for a document its island rests", () => {
   const askFor = (handle: DocHandle<Doc>, requestId: string) =>
     ({ type: "receipt:request" as const, requestId, documentIds: [handle.documentId], heads: { [handle.documentId]: A.getHeads(handle.doc()!) } });
 
@@ -544,7 +544,7 @@ describe("a receipt for a document its island rests", { timeout: 60_000 }, () =>
   });
 });
 
-describe("the vessel asks the holders, and only a living holder vouches for heads", { timeout: 60_000 }, () => {
+describe("the vessel asks the holders, and only a living holder vouches for heads", () => {
   const askFor = (handle: DocHandle<Doc>, requestId: string) =>
     ({ type: "receipt:request" as const, requestId, documentIds: [handle.documentId], heads: { [handle.documentId]: A.getHeads(handle.doc()!) } });
 
@@ -613,7 +613,7 @@ describe("the vessel asks the holders, and only a living holder vouches for head
   });
 });
 
-describe("the vessel reads a document through the island that holds it", { timeout: 60_000 }, () => {
+describe("the vessel reads a document through the island that holds it", () => {
   test("C1: bytes and a named reader's value cross; the vessel opens nothing; each failure names itself", async () => {
     standRestReader("note-count", (doc) => Object.keys((doc as Doc).notes).length);
     standRestReader("throws", () => { throw new Error("the reader broke"); });
@@ -659,7 +659,7 @@ describe("the vessel reads a document through the island that holds it", { timeo
   });
 });
 
-describe("one flush covers the vessel's copies and the islands' documents", { timeout: 60_000 }, () => {
+describe("one flush covers the vessel's copies and the islands' documents", () => {
   test("C3: an island's unsaved edit rests after the flush, and a refused write throws naming its document", async () => {
     const vessel = standVessel();
     const island = await standIsland(vessel);
@@ -702,7 +702,7 @@ import(${JSON.stringify(BUILT)}).then(({ makeIslandRepo }) => {
 });
 `;
 
-describe("a killed island thread", { timeout: 60_000 }, () => {
+describe("a killed island thread", () => {
   test("R14: the store loads what landed, the ledger drops the dead island, and the vessel never opened its document", async () => {
     const vessel = standVessel();
     const channel = new MessageChannel();

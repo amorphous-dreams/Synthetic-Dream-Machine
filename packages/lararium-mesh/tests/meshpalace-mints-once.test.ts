@@ -46,7 +46,7 @@ const restedDocs = (bytes: Map<string, Uint8Array>): Set<string> =>
   new Set([...bytes.keys()].map((k) => k.split("\u0000")[0]!).filter((id) => id !== "storage-adapter-id"));
 
 describe("the meshpalace cap mints its map once", () => {
-  test("two composes over one Repo stand the one map", { timeout: 15_000 }, async () => {
+  test("two composes over one Repo stand the one map", async () => {
     const repo = new Repo({ sharePolicy: async () => false });
     const first = await composeMap(repo, KEY_A);
     const second = await composeMap(repo, KEY_A);
@@ -54,7 +54,7 @@ describe("the meshpalace cap mints its map once", () => {
     await repo.shutdown();
   });
 
-  test("a second boot over the same store finds the map the first rested, and the store holds one document", { timeout: 15_000 }, async () => {
+  test("a second boot over the same store finds the map the first rested, and the store holds one document", async () => {
     const adapter = memoryAdapter();
     const boot1 = new Repo({ storage: adapter, sharePolicy: async () => false });
     const first = await composeMap(boot1, KEY_A);
@@ -72,7 +72,7 @@ describe("the meshpalace cap mints its map once", () => {
     await boot2.shutdown();
   });
 
-  test("the mint census reads no unpointed create across two composes of the map", { timeout: 15_000 }, async () => {
+  test("the mint census reads no unpointed create across two composes of the map", async () => {
     const repo = new Repo({ sharePolicy: async () => false });
     seatMintCensus(repo);
     await composeMap(repo, KEY_A);
@@ -81,7 +81,7 @@ describe("the meshpalace cap mints its map once", () => {
     await repo.shutdown();
   });
 
-  test("two vessels' maps stand apart: the address follows the vessel's own key", { timeout: 15_000 }, async () => {
+  test("two vessels' maps stand apart: the address follows the vessel's own key", async () => {
     const repo = new Repo({ sharePolicy: async () => false });
     const a = await composeMap(repo, KEY_A);
     const b = await composeMap(repo, KEY_B);

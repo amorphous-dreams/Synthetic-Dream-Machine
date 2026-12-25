@@ -26,7 +26,7 @@ describe.skipIf(wikiSkip)(`routeBag — the three verdicts of the one cascade wa
     engine = await bootTestWiki();
     wiki = engine.$tw.wiki as never;
     Tiddler = (engine.$tw as never as { Tiddler: new (f: unknown) => unknown }).Tiddler;
-  }, 120_000);
+  });
 
   const cascade = (rules: readonly string[]): void => {
     wiki.addTiddler(new Tiddler({ title: BAG_PATHS_CONFIG, text: rules.join("\n") }));

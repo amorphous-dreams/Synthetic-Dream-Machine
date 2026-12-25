@@ -38,7 +38,7 @@ const carrier = (uri: string) => ({ uri, file: `/scratch/${uri.split("/").pop()}
 
 describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   function rig(bag: string, diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string }[]) {
     const composite = new CompositeStore();

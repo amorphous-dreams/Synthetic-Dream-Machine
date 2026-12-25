@@ -7,11 +7,9 @@
  *   KO1  RED: a typo then the right passphrase opens, and the opener names the right one's index alone. CONTROL: the tree opens.
  *   KO2  RED: a 2-of-2 slot (passphrase and paper) names both indexes; a stray passphrase beside them stays out.
  */
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { bindSlot, confirmPaperPin, draftPaperPin, nobleKdf, openTreeKey } from "../src/keyslot.js";
 import { mintTreeKey } from "../src/tree-key.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 describe("the open names its opener", () => {
   test("KO1 RED: a typo and the right passphrase: the opener names the right one", async () => {

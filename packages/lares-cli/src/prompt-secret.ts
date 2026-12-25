@@ -16,6 +16,7 @@
 
 import { stdin, stdout } from "node:process";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** True when we can run an interactive no-echo prompt (a real TTY on both ends). */
 export function canPromptSecret(): boolean {
@@ -124,8 +125,8 @@ export function readWardPassphrase(verb: string, opts: { readonly stream?: TtySt
   if (carrier !== undefined) return Promise.reject(new WardNeedsTty(verb, `the environment carries \`${carrier}\`, which this door never reads`));
   const stream = opts.stream ?? stdin;
   if (!stream.isTTY) return Promise.reject(new WardNeedsTty(verb, "stdin is not a terminal (a pipe or a file carries nothing a ward reads)"));
-  // THE PROMPT NAMES WHOSE ROUTE IT ASKS: the face by its handle index, or the worn face where the act names none.
-  return promptSecret(`${verb}: ${opts.face !== undefined ? `face h${opts.face}'s` : "the worn face's"} passphrase for this one act: `, stream);
+  // THE PROMPT NAMES WHOSE ROUTE IT ASKS: the face by its pet name, or the worn face where the act names none.
+  return promptSecret(`${verb}: ${opts.face !== undefined ? `${faceWho(opts.face)}'s` : "the worn face's"} passphrase for this one act: `, stream);
 }
 
 /**

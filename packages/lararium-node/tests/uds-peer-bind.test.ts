@@ -113,13 +113,13 @@ test("RED: a one-shot line with no seat mark, from a client a harness shell laun
   const v = await stand();
   await runClient(v.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xunmarked", requestId: "harness-line" }], true);
   expect(v.placed.map(askerOf)).toEqual(["seat"]);
-}, 20_000);
+});
 
 test("CONTROL: the same unmarked line from a plain shell (the operator's terminal) places with asker cli", async () => {
   const v = await stand();
   await runClient(v.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "plain-line" }], false);
   expect(v.placed.map(askerOf)).toEqual(["cli"]);
-}, 20_000);
+});
 
 test("RED: a session opened with hand cli from a harness-launched client wears the seat's hand; its call places with asker seat", async () => {
   const v = await stand();
@@ -129,7 +129,7 @@ test("RED: a session opened with hand cli from a harness-launched client wears t
   ], true);
   expect(out).toMatch(/"session:opened"/);
   expect(v.placed.map(askerOf)).toEqual(["seat"]);
-}, 20_000);
+});
 
 test("CONTROL: the same session from a plain shell keeps hand cli; its call places with asker cli", async () => {
   const v = await stand();
@@ -138,7 +138,7 @@ test("CONTROL: the same session from a plain shell keeps hand cli; its call plac
     { op: "session:call", requestId: "get-h0", verb: "tiddler-get", args: MEME },
   ], false);
   expect(v.placed.map(askerOf)).toEqual(["cli"]);
-}, 20_000);
+});
 
 test("CONTROL: an in-process client (the vessel's own process) keeps the line's own reading: unmarked reads cli", async () => {
   const v = await stand();
@@ -162,7 +162,7 @@ test("RED: an unread peer's one-shot line places with no asker; CONTROL: a peer 
   const c = await stand({ peerKind: async () => "hand" });
   await runClient(c.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "read-line" }], false);
   expect(c.placed.map(askerOf)).toEqual(["cli"]);
-}, 20_000);
+});
 
 test("RED: an unread peer's session refuses a hand-only call (retire-wiki, purge) hand-unattested and places a plain call with no asker", async () => {
   const v = await stand({ peerKind: UNREAD });
@@ -174,7 +174,7 @@ test("RED: an unread peer's session refuses a hand-only call (retire-wiki, purge
   ], false);
   expect(out.match(/hand-unattested/g)?.length).toBe(2);
   expect(v.placed.map((p) => [(p as { verb: string }).verb, askerOf(p)])).toEqual([["tiddler-get", undefined]]);
-}, 20_000);
+});
 
 test("CONTROL: a session whose peer reads hand places its hand-only call with asker cli", async () => {
   const v = await stand({ peerKind: async () => "hand" });
@@ -183,7 +183,7 @@ test("CONTROL: a session whose peer reads hand places its hand-only call with as
     { op: "session:call", requestId: "retire-h0", verb: "retire-wiki", args: { slug: "x" } },
   ], false);
   expect(v.placed.map((p) => [(p as { verb: string }).verb, askerOf(p)])).toEqual([["retire-wiki", "cli"]]);
-}, 20_000);
+});
 
 // THE READING ITSELF, over a vector `/proc`: the branch walk, the cut at the vessel's line, and the socket-table read.
 const procOf = (entries: Record<number, { comm: string; ppid: number; env?: string[]; argv?: string[] }>): ProcReader => ({
@@ -234,7 +234,7 @@ test("RED: a session opened with hand tab or watcher from a harness-launched cli
     ], true);
     expect(v.placed.map(askerOf), hand).toEqual(["seat"]);
   }
-}, 30_000);
+});
 
 test("RED (glass-hands): a tab session from a plain shell books no asker on its own word (the glass earns tab by a keeper pass alone)", async () => {
   const v = await stand();
@@ -243,4 +243,4 @@ test("RED (glass-hands): a tab session from a plain shell books no asker on its 
     { op: "session:call", requestId: "get-tab", verb: "tiddler-get", args: MEME },
   ], false);
   expect(v.placed.map(askerOf)).toEqual([undefined]);
-}, 20_000);
+});

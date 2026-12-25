@@ -45,7 +45,7 @@ const stockPageStands = (): Promise<unknown> => page.waitForFunction(() => {
   return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
 }, undefined, { timeout: 240_000 });
 
-test("served wiki saves a draft tiddler without worker errors", { timeout: 400_000 }, async () => {
+test("served wiki saves a draft tiddler without worker errors", async () => {
   wikiWorkerErrors.length = 0;
   browserConsole.length = 0;
   await page.goto(baseUrl);
@@ -201,7 +201,7 @@ test.skip("a tab held at skinny opens the TW5 search dropdown without worker err
   } finally {
     await page.evaluate(() => { for (const key of Object.keys(sessionStorage)) if (key.startsWith("lares:mirror:")) sessionStorage.removeItem(key); });
   }
-}, 240_000);   // LIVENESS: two cold vessel boots on a CI runner, the bare-tab road; the usual road boots once
+});
 
 async function waitForLivePage(target = page): Promise<void> {
   const faults = target === page ? browserConsole.filter((line) => line.includes("[daemon-island:fault]")) : [];

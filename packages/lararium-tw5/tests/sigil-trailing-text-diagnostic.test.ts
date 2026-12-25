@@ -20,7 +20,7 @@ const MEMETIC = "text/memetic-wikitext+tiddlywiki";
 // booted wiki's parse (the door core's `[parse-diagnostics[]]` reads), never the compile layer's source.
 type Diagnostic = { from: number; to: number; severity: string; code?: string };
 let engine: TW5Engine;
-beforeAll(async () => { if (!wikiSkip) engine = await bootTestWiki(); }, 60_000);
+beforeAll(async () => { if (!wikiSkip) engine = await bootTestWiki(); });
 const diagnose = (text: string): Diagnostic[] =>
   (((engine.wiki as any).parseText(MEMETIC, text).diagnostics ?? []) as Diagnostic[]).filter((d) => d.code === CODE);
 

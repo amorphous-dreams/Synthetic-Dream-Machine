@@ -44,7 +44,7 @@ const VESSELS: ReadonlyArray<readonly [string, (repo: Repo) => CapModule[], read
 
 describe("a capability's layer never takes the working role", () => {
   for (const [name, caps, bags] of VESSELS) {
-    test(`${name}: a bagless write refuses by name; a write that names a cap's bag lands`, { timeout: 15_000 }, async () => {
+    test(`${name}: a bagless write refuses by name; a write that names a cap's bag lands`, async () => {
       const repo = new Repo({ sharePolicy: async () => true });
       const composite = assembly(repo);
       await composeVessel([substrateStub(composite), ...caps(repo)]);
@@ -60,7 +60,7 @@ describe("a capability's layer never takes the working role", () => {
       await repo.shutdown();
     });
 
-    test(`${name}: CONTROL, the working layer the vessel named keeps the role when a capability composes after it`, { timeout: 15_000 }, async () => {
+    test(`${name}: CONTROL, the working layer the vessel named keeps the role when a capability composes after it`, async () => {
       const repo = new Repo({ sharePolicy: async () => true });
       const composite = assembly(repo);
       composite.addLayer({ bagId: WORKING, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), WORKING), writable: true, defaultWritable: true });

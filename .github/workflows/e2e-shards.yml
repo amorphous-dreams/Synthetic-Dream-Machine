@@ -153,7 +153,7 @@ jobs:
         run: npx vitest run tests/host-bridge-real-docker.test.ts --reporter=default
         timeout-minutes: 10
       # THE COMPANION SET RIDES THIS RUNNER. A full CI run raises at most ten jobs (tools/ci-graph.test.mjs), so the node
-      # package's 47-second e2e set takes no runner of its own: it runs here, after the shard's slice, and uploads under its
+      # package's e2e set (about eleven minutes; the deal weighs it, `_companions`) takes no runner of its own: it runs here, after the shard's slice, and uploads under its
       # own artifact name (`e2e-shard-node-1`), so the merge gate reads it exactly as it read the shard it replaces.
       - name: Run the companion set beside this shard
         if: ${{ !cancelled() && matrix.companion != '' }}
@@ -168,7 +168,7 @@ jobs:
           npx vitest run --config vitest.e2e.config.ts "${files[@]}" \
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.companion }}-1.json"
-        timeout-minutes: 15
+        timeout-minutes: 25
       # THE RED SAYS ITS TESTS. The runner's check-run annotations name no failing test, only "Process completed with exit code 1.";
       # these steps print one `::error` annotation per failing test off the report the shard already wrote, ten at most per step.
       # They change no exit code and no gate: the merge gate reads the same reports.

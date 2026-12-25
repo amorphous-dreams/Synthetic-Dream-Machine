@@ -436,5 +436,5 @@ describe("runInit seals custody from birth", () => {
         expect(hashes(oldHome)).toEqual(before);   // the store's own adapter-id marker aside, no identity byte moved
       } finally { rmSync(old, { recursive: true, force: true }); }
     } finally { rmSync(r, { recursive: true, force: true }); }
-  }, 60_000);
+  });
 });

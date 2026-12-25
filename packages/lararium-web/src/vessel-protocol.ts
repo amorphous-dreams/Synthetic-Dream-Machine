@@ -69,8 +69,10 @@ export interface VesselBoot {
   readonly idbName: string;
   readonly hostId: string;
   readonly wikiId: string;
-  readonly genesisSeed: GenesisSeed;
-  readonly genesisCasBaseUrl: string;
+  /** The seed the seeding peer served this load, and where its CAS files answer. Both stay absent where the peer served none and this
+   *  browser stood a vessel before: the vessel then opens on the founding record and the files it holds (`page/seeding-peer.ts`). */
+  readonly genesisSeed?: GenesisSeed;
+  readonly genesisCasBaseUrl?: string;
   /** The island workers' built URLs: the vessel worker spawns them nested from its own thread. */
   readonly daemonWorkerUrl: string;
   readonly workerScriptUrl: string;
@@ -282,7 +284,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   } satisfies MessageTable<VesselToPage>,
   records: {
     VesselBoot: {
-      idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
+      idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, daemonWorkerUrl: 1, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0,
     } satisfies StructTable<VesselBoot>,
     VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
@@ -292,6 +294,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "the hello opens one session and the greeting answers it; each names its protocol, and a differing name refuses protocol-skew",
     "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
     "a boot's foundFace reads true for a first face, or names the faces standing to found one more beside them",
+    "a boot that carries no genesisSeed opens on the founding record and the files this browser holds, and asks no peer for a byte",
   ] as readonly string[],
 };
 
@@ -315,7 +318,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-f3f43650157c279035ad161eca76df1ae210b4d2d77ad371de0001cb2e79a69b";
+export const VESSEL_PROTOCOL = "sha256-5b690b2da0481dd1c4de75804f0307b353108f9a313f3c204969e1c603223009";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

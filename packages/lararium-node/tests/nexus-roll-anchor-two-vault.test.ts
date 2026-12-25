@@ -71,8 +71,6 @@ import { chairKey, chairSeed, seatChairs } from "./seat-fixture.js";
 import { seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
 import { makeEdgeShadowRing } from "../src/edge-shadow-ring.js";
 
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
-
 const drops: SeatedScratchCustody[] = [];
 afterEach(async () => {
   await restEvery();

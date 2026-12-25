@@ -31,5 +31,5 @@ describe("the seat hooks (road L43)", () => {
     ], { cwd: REPO, env, encoding: "utf8" });
     expect(ran.status, `${ran.stdout.slice(-4000)}\n${ran.stderr.slice(-1000)}`).toBe(0);
     expect(ran.stdout).toMatch(/ℹ fail 0|# fail 0/);
-  }, 90_000); // LIVENESS: one hung-read case spends the hooks' own 12-second budget; this bound names a stalled run.
+  });
 });

@@ -108,7 +108,7 @@ describe.skipIf(coreBlobSkip)(
   beforeAll(async () => {
     engine = new TW5Engine();
     await engine.boot(vendoredCore(), houseSkins());
-  }, 60_000);
+  });
 
   test("one member with BOTH a wiki-edit and a disk-change conflicts; the others land clean", async () => {
     const composite = makeComposite();

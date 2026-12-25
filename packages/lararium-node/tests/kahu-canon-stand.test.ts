@@ -7,7 +7,7 @@
  * registered); CONTROLS: a place with no face, a group the cabal never admitted, a group the cabal removed and a bare
  * place with no charter each stand none.
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,6 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });

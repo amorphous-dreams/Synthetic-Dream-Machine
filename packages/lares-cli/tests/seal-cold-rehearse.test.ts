@@ -45,8 +45,6 @@ import { setMountedFace } from "@lararium/node";
 beforeEach(() => { setMountedFace(0); });
 afterEach(() => { setMountedFace(undefined); });
 
-// A founding derives a key and every seat seals an entry, so a case here runs for seconds. No assertion reads a clock.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const rehearse = (options: Record<string, string> = {}): ParsedArgs =>
   ({ command: "nexus", positional: ["seal", "cold", "rehearse"], options, flags: { json: true } });

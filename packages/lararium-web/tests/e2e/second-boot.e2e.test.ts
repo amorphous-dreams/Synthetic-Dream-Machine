@@ -143,7 +143,7 @@ async function settled(page: Page): Promise<Reading> {
 
 const names = (m: Map<string, string>) => [...m.keys()].sort();
 
-test("B1/B2 — a browser vessel's second and third boot hold every Document's heads, mint none and add no peer line; CONTROL: a saved edit moves heads", { timeout: 900_000 }, async () => {
+test("B1/B2 — a browser vessel's second and third boot hold every Document's heads, mint none and add no peer line; CONTROL: a saved edit moves heads", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "second-boot");
   const page = await context.newPage();

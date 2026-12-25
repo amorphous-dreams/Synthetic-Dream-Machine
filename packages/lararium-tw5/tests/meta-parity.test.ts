@@ -39,12 +39,12 @@ describe("★ one fence, one reading: the frame and the house read one sealed me
       if (frame !== deser) split.push(f);
     }
     expect(split).toEqual([]);
-  }, 60_000);
+  });
 
   test("★ ONE READING: no carrier's frame keys part from smol-toml's ★", () => {
     const parted = files.filter((f) => metaParityFaults(readFileSync(join(REPO, f), "utf8")).length > 0);
     expect(parted).toEqual([]);
-  }, 60_000);
+  });
 
   test("KNOWN POSITIVE: a meta the frame binds and TOML refuses tears through the house door", () => {
     const text = sealed(meta(`title = "${URI}"`, "gauge = 1", "gauge = 2"));

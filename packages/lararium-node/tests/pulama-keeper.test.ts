@@ -10,7 +10,7 @@ import { signKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import { keeperRiteOver, pulamaSignerOf, vouchSignerOf } from "../src/kukulu-gate.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT, makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
@@ -31,8 +31,6 @@ import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPul
 const benchVerdict = (rev: string, tree: string, code = 0) => ({ kind: "lares-bench-verdict", v: 1, rev, tree, code, line: code === 0 ? `BENCH GATE GREEN at ${rev.slice(0, 9)} · 5 steps · 61 s` : "BENCH GATE REFUSES: build (exit 1) · 9 s", steps: [{ name: "build", code, secs: 9 }], secs: code === 0 ? 61 : 9 });
 /** The hash the keeper names a verdict by: sha256 over the exact bytes the gate wrote (its JSON, as written). */
 const benchHash = (v: unknown) => `sha256:${createHash("sha256").update(JSON.stringify(v)).digest("hex")}`;
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const D = "sha256:" + "d0".repeat(32), D2 = "sha256:" + "94".repeat(32), D3 = "sha256:" + "33".repeat(32), IMAGE = "sha256:" + "1a".repeat(32);
 let fx: PulamaFixture | null = null;

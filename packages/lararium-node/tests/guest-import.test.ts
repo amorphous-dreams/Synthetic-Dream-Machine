@@ -13,8 +13,6 @@ import { makeContentPalace, type ContentPalace } from "../src/sensorium.js";
 import { importGuestPalace } from "../src/guest-import.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 60_000;
-
 const opened: ContentPalace[] = [];
 function open(dir: string): ContentPalace {
   const pal = makeContentPalace(dir);
@@ -47,10 +45,10 @@ palaceSuite("importGuestPalace (source → owned content palace, store-compatibl
     const r2 = await importGuestPalace(source, target, { pageSize: 3 });
     expect(r2.imported).toBe(7);
     expect((await target.scan({ limit: 100 })).total).toBe(7);   // still 7, not 14
-  }, TEST_TIMEOUT);
+  });
 
   test("an empty source imports nothing", async () => {
     const r = await importGuestPalace(open(await palaceDir()), open(await palaceDir()));
     expect(r).toEqual({ imported: 0, skipped: 0, total: 0 });
-  }, TEST_TIMEOUT);
+  });
 });

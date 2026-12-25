@@ -676,7 +676,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     await put({ ...green, staged: "t2" });
     await settle();
     expect(await heard()).toMatchObject({ tiddler: { fields: { ready: "no", why: "tree moved" } } });
-  }, 60_000);
+  });
 
   // THE PLANTED RED: the CI hand's own fields, laid through the put door into a forge wiki running the real pass
   it("RED a red CI run asks one msg for each maker who landed since the run before, none for a failure in a cell that run never finished, and hearing it again asks nothing more", async () => {
@@ -721,7 +721,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     expect(await get(`${CI_WORD}3-kai`)).toBeUndefined();
     expect([await get(`${CI_RUN}1-1`), await get(`${CI_RUN}2-1`), ...(await words())], "healed runs leave with their words").toEqual([undefined, undefined, undefined, undefined]);
     expect((await get(`${CI_RUN}3-1`))!["heard"], "the newest run keeps the one it reads against").toBe("yes");
-  }, 60_000);
+  });
 });
 
 describe("the gates' own doors over the forge wiki: contained, touches, the verdict writes and the raise", () => {

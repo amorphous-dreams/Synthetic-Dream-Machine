@@ -51,7 +51,7 @@ async function runBoots(withLedger: boolean): Promise<{ ids: string[]; added: Ar
 }
 
 describe("the face bag door's mint across boots", () => {
-  test("with a ledger the door keeps one Document and adds no delegation or CGKA event after boot one", { timeout: 120_000 }, async () => {
+  test("with a ledger the door keeps one Document and adds no delegation or CGKA event after boot one", async () => {
     const { ids, added } = await runBoots(true);
     expect(ids[1]).toEqual(ids[0]);
     expect(ids[2]).toEqual(ids[1]);
@@ -61,7 +61,7 @@ describe("the face bag door's mint across boots", () => {
     }
   });
 
-  test("CONTROL: with no ledger the door mints a new Document at every boot and the events grow", { timeout: 120_000 }, async () => {
+  test("CONTROL: with no ledger the door mints a new Document at every boot and the events grow", async () => {
     const { ids, added } = await runBoots(false);
     expect(ids[1]).not.toEqual(ids[0]);
     expect(ids[2]).not.toEqual(ids[1]);

@@ -392,7 +392,7 @@ describe.skipIf(wikiSkip)(`stage reference reaches${skipNote}`, () => {
     const elapsed = performance.now() - start;
     expect(result.filter((title: string) => title.startsWith(base))).toEqual([]);
     expect(elapsed).toBeLessThan(1500);
-  }, 20_000);
+  });
   test("a carrier seated above re-seats the reach functions, and a $:/tags/Global tiddler at another title moves neither", async () => {
     const r = await rig();
     const title = "lar:///ha.ka.ba/memory/state/alone";

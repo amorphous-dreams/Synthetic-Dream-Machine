@@ -13,6 +13,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { tendOrphanAlerts, wikiFamilyView } from "@lararium/tw5";
 import type { TW5Engine } from "@lararium/tw5";
 import type { ProjectorCore } from "./core.js";
+import { mountsBag } from "./bases.js";
 import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanFolderRoots } from "./orphans.js";
@@ -149,7 +150,11 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
     const bagId = fields?.["$origin-bag"];
     if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId && movedIn(mirror) === null)) gate.mark(rootUri, LOOK);
   }
+  // AN UNSETTLED BAG'S OWN BASES GET THE WHOLE LOOK TOO: a root the view answers from another bag, whose file still rests in this
+  // mirror, stands in neither scan above.
+  const unsettledBags = new Set(core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId) && movedIn(mirror) === null).map((mirror) => mirror.bagId));
   if ([...settled.values()].some((moved) => moved !== null)) for (const uri of vanished(core)) gate.mark(uri, LOOK);
+  if (unsettledBags.size > 0) for (const { bagId, uri } of core.syncedTree.entries()) if (unsettledBags.has(bagId) && roots.has(uri)) gate.mark(uri, LOOK);
   // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads
   // the view afresh: every root that holds orphans raises its flag and reconciles, and every orphan folder
   // a mirror still holds marks its root, so a family that re-rooted while nothing watched gives its folder back.

@@ -22,7 +22,7 @@ const PARENT = "lar:///test/render";
 
 describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   /**
    * Render the parent's call to `#/b` with the child's record in one of the three states.

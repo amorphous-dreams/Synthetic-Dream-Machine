@@ -100,7 +100,7 @@ describe("the face, as the host reads it", () => {
   });
 
   test("a face no label names, with the vessel down: refuses by name", async () => {
-    await expect(hostDoors().face(2)).rejects.toThrow(/the face h2/);
+    await expect(hostDoors().face(2)).rejects.toThrow(/the face at face=2/);
     expect(asked).toEqual([["surface", "face", "json=true"]]);
   });
 });
@@ -187,5 +187,5 @@ describe.skipIf(!built)("the pre-commit hook on the host", () => {
     expect(refused.stderr).not.toMatch(/LAR_ROOT names no house root|no house root/);
     // Each `lares` spawn costs about a second of node start, and this test spawns it five times (a direct check, then each commit's hook),
     // so under the parallel suite it outran vitest's default five seconds: it names its own bound.
-  }, 60_000);
+  });
 });

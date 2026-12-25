@@ -58,6 +58,24 @@ export interface IslandCasData {
   readonly breathDir?: string | null;
 }
 
+/** Who asked for a body and heard a miss, by its address. An address names one body, so vessels sharing a process share this safely. */
+const awaited = new Map<string, Set<() => void>>();
+
+/** Tell `tell` once this process lays the body `cid` names (an island asked and heard a miss). Answers the leave. */
+export function awaitCasBody(cid: string, tell: () => void): () => void {
+  const asked = awaited.get(cid) ?? new Set<() => void>();
+  awaited.set(cid, asked.add(tell));
+  return () => { asked.delete(tell); if (asked.size === 0 && awaited.get(cid) === asked) awaited.delete(cid); };
+}
+
+/** The store took these bodies: each one who waited hears once, however many of them came together. */
+function tellAwaited(cids: readonly string[]): void {
+  if (awaited.size === 0) return;
+  const tells = new Set<() => void>();
+  for (const cid of cids) { for (const tell of awaited.get(cid) ?? []) tells.add(tell); awaited.delete(cid); }
+  for (const tell of tells) tell();
+}
+
 /**
  * Write each {cid, bytes} CAS entry as a content-addressed file under `casDir`.
  * Idempotent (content-addressed, immutable → a sound file stays as it stands). The build sink calls
@@ -90,6 +108,7 @@ export function writeCasEntriesFs(
     atomicWriteFileSync(path, bytes);
     written += 1;
   }
+  tellAwaited(entries.map(({ cid }) => cid));
   return written;
 }
 
@@ -114,6 +133,7 @@ export function layReplicaEntriesFs(
     renameSync(tmp, dst);
     laid += 1;
   }
+  tellAwaited(entries.map(({ cid }) => cid));
   return laid;
 }
 

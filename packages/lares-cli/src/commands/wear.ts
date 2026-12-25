@@ -35,6 +35,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, demotedLine, landShares, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
 import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /**
  * HOW THIS COMMAND READS THE HAND THAT RUNS IT: the house hand gate (`readOwnHand`), off its own branch, never a harness mark
@@ -114,15 +115,16 @@ export function shoreLines(shore: unknown): string[] {
 /** What a wear's answer means to a person. */
 function wearLine(a: CustodyDoorAnswer): string {
   const standing = typeof a["standing"] === "string" ? a["standing"] : "?";
-  if (a["already"] === true) return `face h${String(a["face"])} stands worn already; the vessel stands as ${standing}.`;
+  const worn = faceWho(Number(a["face"]));
+  if (a["already"] === true) return `${worn} stands worn already; the vessel stands as ${standing}.`;
   if (typeof a["switchRefused"] === "string" && a["held"] === false) {
-    return `the composition wearing h${String(a["face"])} did not stand (${a["switchRefused"]}), and the face it left would not stand again either: the vessel dropped its key and stands as ${standing}; dial its pūlama again (\`lares wear\`).`;
+    return `the composition wearing ${worn} did not stand (${a["switchRefused"]}), and the face it left would not stand again either: the vessel dropped its key and stands as ${standing}; dial its pūlama again (\`lares wear\`).`;
   }
   if (typeof a["switchRefused"] === "string") {
-    const again = typeof a["wornAgain"] === "number" ? `h${String(a["wornAgain"])} worn again` : "no face worn";
-    return `the composition wearing h${String(a["face"])} did not stand: h${String(a["face"])} did not stand (${a["switchRefused"]}); ${again}, and the vessel key stays held.`;
+    const again = typeof a["wornAgain"] === "number" ? `${faceWho(a["wornAgain"])} worn again` : "no face worn";
+    return `the composition wearing ${worn} did not stand: ${worn} did not stand (${a["switchRefused"]}); ${again}, and the vessel key stays held.`;
   }
-  return `wearing h${String(a["face"])}: the vessel stands as ${standing}. This verb asked for no route.`;
+  return `wearing ${worn}: the vessel stands as ${standing}. This verb asked for no route.`;
 }
 
 export async function cmdWear(given: ParsedArgs): Promise<number> {
@@ -211,7 +213,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   const verdict = outcome !== null ? pourVerdict(outcome) : null;
   const tornWhy = !settle ? null : verdict === null ? ["the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured"] : verdict.whole ? null : [...verdict.why];
   emit(args, {
-    ...(tornWhy !== null ? { ok: false as const, error: { code: "pour-torn", message: `h${face} stands worn, and its pour did not land whole: ${tornWhy.join("; ")}` } } : { ok: true as const }),
+    ...(tornWhy !== null ? { ok: false as const, error: { code: "pour-torn", message: `${faceWho(face)} stands worn, and its pour did not land whole: ${tornWhy.join("; ")}` } } : { ok: true as const }),
     data: { ...a, ...(verdict !== null ? { pourVerdict: verdict } : {}), ...(shares.landed ? { shares: shares.landed } : {}), ...(shares.waits ? { sharesWait: shares.waits } : {}), ...(shares.unhanded ? { sharesUnhanded: shares.unhanded } : {}), ...(shares.demoted ? { sharesDemoted: shares.demoted } : {}) },
     human: () => {
       console.log(wearLine(a));
@@ -231,20 +233,20 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
 export function litPourLines(read: LitFacesPour): { readonly out: string[]; readonly err: string[] } {
   const out: string[] = [], err: string[] = [];
   for (const f of read.faces) {
-    const named = f.petname !== null ? `"${f.petname}"` : "(no sealed pet-name answered)";
+    const named = f.petname !== null ? faceWho(f.handleIndex, f.petname) : `${faceWho(f.handleIndex)} (no sealed pet-name answered)`;
     const label = f.relation !== null ? `labelled ${f.relation}` : "no label written (its stage answered no relation)";
-    if (f.pour.poured) out.push(`pour: h${f.handleIndex} ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces` : ""}; ${label}`);
-    else { err.push(`pour: h${f.handleIndex} ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
+    if (f.pour.poured) out.push(`pour: ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces` : ""}; ${label}`);
+    else { err.push(`pour: ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
   }
   if (read.why !== undefined) err.push(`pour: ${read.why}`);
-  if (read.rest !== null) out.push(`pour: the vessel rests on h${read.rest}`);
+  if (read.rest !== null) out.push(`pour: the vessel rests on ${faceWho(read.rest)}`);
   return { out, err };
 }
 
 /** The stand's pour over every lit face, answered: non-zero where any face's pour did not land whole. */
 async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
   const read = await pourLitFaces();
-  const torn = read.faces.filter((f) => !f.pour.poured).map((f) => `h${f.handleIndex}`);
+  const torn = read.faces.filter((f) => !f.pour.poured).map((f) => faceWho(f.handleIndex, f.petname));
   emit(args, {
     ...(read.whole ? { ok: true as const } : { ok: false as const, error: { code: "pour-torn", message: read.why ?? `the stand's pour did not land whole for ${torn.join(", ")}` } }),
     data: { rest: read.rest, faces: read.faces },
@@ -257,7 +259,7 @@ async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
 function sharesLines(landed: { granted: number; lifted: number; pending: number } | null, face: number): string[] {
   if (!landed) return [];
   return [
-    ...(landed.lifted > 0 ? [`shares: ${landed.lifted} granted share(s) now stand in h${face}'s catalog`] : []),
+    ...(landed.lifted > 0 ? [`shares: ${landed.lifted} granted share(s) now stand in ${faceWho(face)}'s catalog`] : []),
     ...(landed.granted > 0 ? [`shares: ${landed.granted} grant(s) landed for the faces this vessel holds lit`] : []),
     ...(landed.pending > 0 ? [`shares: ${landed.pending} grant(s) wait for a dark face (\`lares pulama light N\`)`] : []),
   ];

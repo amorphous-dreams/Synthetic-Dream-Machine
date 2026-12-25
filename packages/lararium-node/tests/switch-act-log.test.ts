@@ -4,7 +4,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { SwitchIntent, SwitchOutcome } from "@lararium/mesh/session-switch";
 import { updateCustodyRecord } from "../src/custody-seat.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
@@ -15,8 +15,6 @@ import { seatScratchCustody, FIXTURE_PASSPHRASE, type SeatedScratchCustody } fro
 import { rotateCustody } from "../src/custody-session.js";
 import { makeCustodyHolder } from "../src/custody-holder.js";
 import { seatCustody } from "../src/custody-seat.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const intent = (n: number): SwitchIntent => ({ actId: `act-${n}`, ownerEpoch: "owner", generation: n, outgoing: `proof-${n}`, incoming: `proof-${n + 1}` });
 const outcome = (n: number): SwitchOutcome => ({ ...intent(n), outcome: "switched" });

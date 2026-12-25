@@ -34,8 +34,6 @@ import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
-
 const ENTRY = /^(?:[0-9a-f]{4}-){5}[0-9a-f]{4}$/;
 
 /** Everything one verb put on the terminal, stdout and the console alike, in order. */

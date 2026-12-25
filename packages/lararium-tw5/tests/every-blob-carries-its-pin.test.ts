@@ -75,6 +75,6 @@ describe.skipIf(genesisSkip)(`past the blob, the island boots its modules native
       expect(tw.wiki.getTiddler(RAN)?.fields["text"], "the startup module ran at boot").toBe("ran");
       expect(tw.modules.execute(library.title)["answer"]).toBe(42);
       expect(tw.modules.execute("$:/plugins/lar/pin-probe-plugin/lib.js")["packed"]).toBe(7);
-    }, 120_000);
+    });
   }
 });

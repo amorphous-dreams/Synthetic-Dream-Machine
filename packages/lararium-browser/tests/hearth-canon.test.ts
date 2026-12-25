@@ -164,7 +164,7 @@ describe("a leaf's catalog write never reaches its hearth", () => {
       await settle();
       expect(c.leafCatalog.doc()?.tiddlers[DAEMON_BAG_ID], "the hearth's private pointers crossed to the leaf").toBeUndefined();
     } finally { c.close(); }
-  }, 30_000);
+  });
 
   test("CONTROL: a gate that opens the floor plane carries the same write to the hearth", async () => {
     const floorId = id(floorGenesisDocUrl());
@@ -174,7 +174,7 @@ describe("a leaf's catalog write never reaches its hearth", () => {
       await settle();
       expect(tiddlerText(c.hearthFloor.doc()?.tiddlers["lar:///t/leaf/planted"]), "the instrument cannot see a crossing write").toBe("from the leaf");
     } finally { c.close(); }
-  }, 30_000);
+  });
 });
 
 describe("hearthCrossingOf — the vessel's crossing wears the widened gate for its own hearth alone", () => {

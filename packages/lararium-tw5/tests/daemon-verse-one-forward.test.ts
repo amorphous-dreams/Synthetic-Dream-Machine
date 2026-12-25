@@ -48,11 +48,11 @@ describe.skipIf(wikiSkip)(`one summon in an island crosses as one verb event${sk
     const island = await standIsland("daemon", makeDaemonBehavior({ runnableHulls: HULLS_TS_ONLY, verifierFactory: async () => undefined as never }));
     await island.summon();
     expect(island.verbEvents().length, "the daemon island forwarded one summon more than once").toBe(1);
-  }, 60_000);
+  });
 
   test("CONTROL: a pool wiki island under the same kernel posts one event for the same summon", async () => {
     const island = await standIsland("lararium", makeWikiBehavior({}));
     await island.summon();
     expect(island.verbEvents().length).toBe(1);
-  }, 60_000);
+  });
 });

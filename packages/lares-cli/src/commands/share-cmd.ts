@@ -43,7 +43,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, demotedLine, landShares, shareSetArgs, type ShareDoors } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, demotedLine, landShares, shareSetArgs, shareWho, type ShareDoors } from "../share-doors.js";
 
 /** Resolve `hN` tokens to face N's pet-name (bracketed where it holds a space); every other token stands as written. */
 export function petnamesOf(filter: string, faces: readonly ShareFace[]): string {
@@ -100,9 +100,9 @@ export function retractedFaces(prior: ShareEntry, entry: ShareEntry, priorEntrie
   return before.read.filter((i) => i !== owner && (!after.read.includes(i) || (before.write.includes(i) && !after.write.includes(i))));
 }
 
-/** The resolver's answer for one entry, each face by pet-name and handle (`the referee (h2)`). */
+/** The resolver's answer for one entry, each face by pet name (`the referee@daemon`). */
 function resolvedOf(entry: ShareEntry, entries: readonly ShareEntry[], faces: readonly ShareFace[]): { read: string; write: string; waiting: readonly string[] } {
-  const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
+  const label = (i: number): string => shareWho(faces, i);
   const a = resolveShare({ bag: shareEntryBag(entry), entries: entries, faces });
   return { read: a.read.map(label).join(", ") || "(none named)", write: a.write.map(label).join(", ") || "(none named)", waiting: a.waiting };
 }
@@ -209,7 +209,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         if (text !== null) doors.file.write(text);
         await doors.verb("share-set", shareSetArgs(prior!));
         await landShares(doors, faces);
-        const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
+        const label = (i: number): string => shareWho(faces, i);
         for (const i of still) doors.err(`lares ${kind} share: ${label(i)} still reads ${slug}: the grant its entry landed stands, and this vessel cannot revoke it while the owner's face or that face stands shut here.`);
         doors.err(`  The entry stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run the same line again.`);
         return 1;
@@ -244,7 +244,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         for (const u of Array.isArray(w["unhanded"]) ? w["unhanded"] as Array<{ handleIndex?: unknown; cause?: unknown }> : []) {
           unhandedSeats++;
           const at = typeof u.handleIndex === "number" ? u.handleIndex : null;
-          const who = at === null ? "a seated face" : (() => { const f = faces.find((x) => x.handleIndex === at); return f?.petname ? `${f.petname} (h${at})` : `h${at}`; })();
+          const who = at === null ? "a seated face" : shareWho(faces, at);
           doors.err(`lares ${kind} share: ${who} holds a seat in the working layer of ${String(w["slug"])} and took no lockbox: ${String(u.cause ?? "refused")}`);
         }
       }
@@ -267,7 +267,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         const owners = ownerName ? faces.filter((f) => f.petname === ownerName) : [];
         if (owners.length === 1) {
           const at = owners[0]!.handleIndex;
-          doors.out(`  waits: h${at} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
+          doors.out(`  waits: ${shareWho(faces, at)} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
     }

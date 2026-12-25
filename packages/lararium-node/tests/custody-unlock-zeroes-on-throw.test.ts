@@ -9,7 +9,7 @@
  * this suite wraps the real node opener to hold the key it opened, and runs the real serving opener under a port that
  * refuses.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,8 +17,6 @@ import type { TreeKey } from "@lararium/mesh/tree-key-door";
 import { mintKdfPort } from "@lararium/mesh/keyslot";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody, openCustodyNodeKey, openServingTree, unlockCustody } from "../src/custody-session.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const refusing = mintKdfPort(async () => { throw new Error("ERR_CRYPTO_INVALID_SCRYPT_PARAMS"); });

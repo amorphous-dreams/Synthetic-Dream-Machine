@@ -21,6 +21,7 @@ import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { larDataDir } from "./env.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
+import { handleWho } from "@lararium/mesh/face-who";
 
 /** What a seated door's rendezvous reads as on this side: the relay derives the vessel's path inside the vessel. */
 export const DOOR_RENDEZVOUS = "the house door's own rendezvous";
@@ -239,7 +240,7 @@ export class UdsUnreachable extends Error {}
 export class OutcomeUnknown extends Error {
   /** `face` (`h<N>`) names a session call: the vessel scopes its receipt to that face, so only that face's session reads it. */
   constructor(readonly verb: string, readonly requestId: string, readonly face?: string) {
-    super(`local verb "${verb}" — the socket closed before its answer came; outcome unknown. Read it back: ${face === undefined ? `\`lares vessel request ${requestId}\`` : `its receipt under request ${requestId} on a session of face ${face}`}.`);
+    super(`local verb "${verb}" — the socket closed before its answer came; outcome unknown. Read it back: ${face === undefined ? `\`lares vessel request ${requestId}\`` : `its receipt under request ${requestId} on a session of ${handleWho(face)}`}.`);
   }
 }
 

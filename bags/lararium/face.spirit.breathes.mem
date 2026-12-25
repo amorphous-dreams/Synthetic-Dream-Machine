@@ -87,7 +87,7 @@ Testimony: the door checks; this slot grants nothing.
 <$list filter="[<landed>!is[blank]]" variable="head"><$action-setfield $tiddler=<<title>> $timestamp="no" landed=<<head>>/></$list>
 <$list filter="[<title>has[wires]]" variable="wired"><$action-setfield $tiddler=<<title>> $timestamp="no" wires=""/></$list>
 <$action-deletefield $tiddler=<<title>> $timestamp="no" refused why/>
-<$list filter="[<title>get[msg-from]!match[hand]]" variable="summoner"><$let at={{{ [<title>get[msg-to]] :else[<title>] }}}><$action-call $word="msg" stream=<<summoner>> to=<<summoner>> about=<<at>> slug="return" note=`return from ${ [<title>removeprefix[lar:///ha.ka.ba/shrine/spirit/]split[/]first[]] }$: its words landed in $(at)$`/></$let></$list>
+<$list filter="[<title>get[msg-from]!match[hand]]" variable="summoner"><$let at={{{ [<title>get[msg-to]] :else[<title>] }}} writer={{{ [<summoner>split[/shrine/spirit/]last[]split[/]first[]] }}}><$action-call $word="msg" stream=<<writer>> to=<<summoner>> about=<<at>> slug="return" note=`return from ${ [<title>removeprefix[lar:///ha.ka.ba/shrine/spirit/]split[/]first[]] }$: its words landed in $(at)$`/></$let></$list>
 </$list>
 </$list>
 </$let>
@@ -152,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k7XCX2SwGiKeoaQ5S4c5XuDizC23SY55PVwtuYHWA5E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aKp3rS18TIKjpP7-P8GgvDxY-njC0nUK8_iISFVjbyE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

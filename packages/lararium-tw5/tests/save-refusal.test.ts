@@ -62,7 +62,7 @@ describe.skipIf(wikiSkip)(`a save with no bag to land in refuses by name${skipNo
     bridgeWikiToAdaptor(engine, adaptor);
     await adaptor.armSeedCheckpoint();
     // No slot pointer stands in this wiki: the shipped cascade routes through references that hold nothing.
-  }, 120_000);
+  });
 
   const AKI = "lar:///t/refusal/lady-aki";
 

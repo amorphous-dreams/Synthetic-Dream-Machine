@@ -72,6 +72,6 @@ describe.skipIf(wikiSkip)(`a layer that joins after boot runs its code as it joi
       await stood.adaptor.landingIdle();
       await new Promise((r) => setTimeout(r, 200));
       expect($tw.wiki.getTiddler(LATE_RAN), "a write into a standing layer runs no startup work").toBeUndefined();
-    }, 120_000);
+    });
   }
 });

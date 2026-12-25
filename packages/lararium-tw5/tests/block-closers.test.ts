@@ -79,7 +79,7 @@ describe("closePatternToTag — a tag, or nothing", () => {
 
 describe.skipIf(wikiSkip)(`a closer closes${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("CONTROL — the harness stands", () => {
     expect(renderWikitext(e, "plain prose")).toContain("plain prose");

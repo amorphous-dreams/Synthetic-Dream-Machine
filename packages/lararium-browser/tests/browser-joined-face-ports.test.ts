@@ -154,5 +154,5 @@ describe("the browser's joined-face ports", () => {
       expect(await sibling()).toEqual(["group-b"]);
       again.dispose();
     } finally { keeper.terminate(); }
-  }, 120_000);
+  });
 });
