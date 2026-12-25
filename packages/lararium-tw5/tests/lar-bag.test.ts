@@ -30,6 +30,13 @@ describe.skipIf(wikiSkip)(`lar.bag[]${skipNote}`, () => {
     expect(ask("[[Law]lar.bag[]]")).toEqual([]);
   });
 
+  test("`lar.canon[]` beside it: the page's mark draws the herm's word, and draws nothing where the herm has none", () => {
+    Object.assign(r.wiki, { canonOf: (title: string) => (title === "Law" ? "edited" : undefined) });
+    const drawn = (title: string): string => (r.wiki as unknown as { renderText(to: string, from: string, text: string): string }).renderText("text/html", "text/vnd.tiddlywiki", `{{${title}||lar:///ha.ka.ba/lararium/tw5/ui/canon-mark}}`);
+    expect(drawn("Law")).toContain('data-lar-canon="edited"');
+    expect(drawn("Room 4")).not.toContain("data-lar-canon");
+  });
+
   test("a face that cannot read a bag hears nothing of the titles in it", async () => {
     const heard = async (by?: typeof only): Promise<string> => JSON.stringify(await r.filter({ filter: "Law [[Room 4]] +[lar.bag[]]" }, by));
     expect(await heard()).toMatch(new RegExp(`${CANON}[^]*${DAEMON}`));

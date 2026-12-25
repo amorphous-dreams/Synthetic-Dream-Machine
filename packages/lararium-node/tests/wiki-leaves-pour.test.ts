@@ -98,6 +98,18 @@ describe("a leaf's catch-up hands back what it poured", () => {
     expect(readFileSync(file, "utf8")).toContain("moved on disk");
   });
 
+  test("a hand's edit over canon in the herm's folder goes to the file writer, and the pour names no stand-off", async () => {
+    const tree = new SyncedTree(join(house, "tree")), asked: string[] = [];
+    const file = put("realms/herm/wikis/herm/A.tid", tid("A", "moved on disk"));
+    tree.set(syncedTreeKey(wikiSlotUri("herm", "working"), "A"), file, carrierHash(tid("A", "a")), carrierHash(tid("A", "a")));
+    const read = await workspaceIngestPorts({
+      workspace: join(house, "realms", "herm", "wikis", "herm"), slug: "herm", submit: island("conflict") as never,
+      sense: async (uris?: readonly string[]) => { asked.push(...(uris ?? ["the whole folder"])); return {}; }, did: "0xface", tree: () => tree, log: () => {},
+    }).catchUp();
+    expect(read).toMatchObject({ landed: 0, standsOff: [], unanswered: 0 });
+    expect(asked.length).toBeGreaterThan(0);
+  });
+
   test("RED: a carrier the island answers noop (floor-equal, same-but-stamps) wrote nothing, so the pour counts it landed by none; a re-pour over an unchanged tree lands 0", async () => {
     const tree = new SyncedTree(join(house, "tree"));
     put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
