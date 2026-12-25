@@ -6,15 +6,37 @@
  * saves; `restedOnSave` hears each save that reaches the inner rest, so the vessel tells its islands which document rested.
  * Island side: `islandHeadsAsker` asks over the thread's own port (`parentPort`) and hears the vessel's `rest:rested`.
  *
+ * AN ISLAND THAT RESTS ITS OWN DOCUMENT (`rest-door`): the vessel holds no replica of it, so the vessel reads its own count of
+ * that document's saves through the door (`rests`: each holder hands its engine's bytes over first): `rested` once no save
+ * still writes, the last one landed and none waits in memory.
+ *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { hasHeads, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { DocStorage } from "@lararium/mesh/automerge-repo";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { headsRestAt, vesselHeadsAsker, type HeadsRestReading } from "@lararium/mesh/sealed-rest";
+import { restDoorOf } from "@lararium/mesh/rest-door";
 
 /** The vessel's reading of a document's heads at rest, off its Repo's handle table and its sealed store's waiting saves. */
 export function repoHeadsRestAt(
+  repo: { readonly handles: Record<string, unknown>; flush(documentIds?: never[]): Promise<void> },
+  waiting: (documentId: string) => number,
+): (documentId: string, heads: readonly string[]) => Promise<HeadsRestReading> {
+  const replica = replicaHeadsRestAt(repo, waiting);
+  return async (documentId, heads) => {
+    const door = restDoorOf(repo as never);
+    // A document some island rests itself, with no replica here: the vessel's own count of its saves answers.
+    if (door === null || repo.handles[documentId] !== undefined) return replica(documentId, heads);
+    const saves = await door.rests(documentId);
+    if (!saves.held) return replica(documentId, heads);
+    if (heads.length === 0) return "waiting";
+    if (saves.failed !== null || saves.gone) return "unread";
+    return waiting(documentId) === 0 ? "rested" : "waiting";
+  };
+}
+
+function replicaHeadsRestAt(
   repo: { readonly handles: Record<string, unknown>; flush(documentIds?: never[]): Promise<void> },
   waiting: (documentId: string) => number,
 ): (documentId: string, heads: readonly string[]) => Promise<HeadsRestReading> {

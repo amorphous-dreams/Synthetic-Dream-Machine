@@ -6,11 +6,34 @@
  * has flushed the documents. The wait rides the handle's `heads-changed` event and carries no timer. A document the
  * vessel holds no handle for, and a malformed ask, answer with no receipt issued.
  *
+ * AN ISLAND THAT RESTS ITS OWN DOCUMENT (`rest-door`): the vessel holds no copy of it, so the receipt reads the vessel's own
+ * count of that document's saves through the door. It issues once no save still writes and the last one landed, and it
+ * refuses by name where the store refused the last save. The vessel opens no handle for the document.
+ *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/dreamdom#/what-a-sink-keeps
  */
 import { hasHeads } from "@automerge/automerge";
 import type { AutomergeUrl, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
 import type { IslandMsg_ReceiptRequest } from "./island-protocol.js";
+import { restDoorOf } from "./rest-door.js";
+
+/** How a receipt for a document its island rests itself ends: issued (null), or the refusal by name. */
+type DoorVerdict = { readonly why: string; readonly stalled?: boolean } | null;
+
+/**
+ * The door's answer for one document the vessel holds no copy of: `undefined` where no island rests it (the vessel's own copy
+ * must answer), else the verdict. The vessel's own count decides: every save it took has left its store's hands, the last one
+ * landed, and no island that held the document went before handing its bytes over.
+ */
+async function doorVerdictOf(repo: Pick<Repo, "handles">, documentId: string): Promise<DoorVerdict | undefined> {
+  const door = restDoorOf(repo as Repo);
+  if (door === null || repo.handles[documentId as DocumentId] !== undefined) return undefined;
+  const saves = await door.rests(documentId);
+  if (!saves.held) return undefined;
+  if (saves.failed !== null) return { why: `save-failed-at-rest: the vessel's store refused the last save of ${documentId} (${saves.failed})` };
+  if (saves.gone) return { stalled: true, why: `stalled: the island that rests ${documentId} went before it handed its bytes over` };
+  return null;
+}
 
 /** Backstop only: the primary stall is a closed channel the vessel reads. How many changes the vessel's copy may take without holding the island's heads before the ask answers stalled (rounds, never a timer). */
 export const RECEIPT_STALL_ROUNDS = 512;
@@ -27,6 +50,9 @@ export async function answerReceiptWithHeads(repo: Repo | null, ask: IslandMsg_R
     if (typeof id !== "string") return { issued: false, why: "malformed receipt request" };
     const named = Object.hasOwn(heads, id) ? heads[id] : undefined;
     if (!Array.isArray(named) || named.length > MAX_HEADS || !named.every((h) => typeof h === "string" && HEAD_HASH.test(h))) return { issued: false, why: "malformed receipt request" };
+    const viaDoor = await doorVerdictOf(repo, id);
+    if (viaDoor === null) continue;
+    if (viaDoor !== undefined) return { issued: false, ...viaDoor };
     const handle = repo.handles[id as DocumentId] as DocHandle<unknown> | undefined;
     if (!handle) return { issued: false, why: "the vessel holds no copy of the document" };
     if (named.length > 0) {
@@ -116,9 +142,17 @@ export async function receiptInStore(
     // The island names the heads it holds. A derived id the vessel asked for earlier may stand cached unavailable, and
     // that says nothing of the island's copy: the vessel's copy has to come to hold the heads, so the wait rides the
     // handle's own `heads-changed`, never a find that settled before the bytes could arrive.
-    for (const id of documentIds) repo.findWithProgress(`automerge:${id}` as AutomergeUrl);
-    const answer = await answerReceiptWithHeads(repo as unknown as Repo, receiptAskOf(documentIds, heads!), islandPeer);
-    if (!answer.issued) throw new Error(answer.why ?? "the vessel's copy did not come to hold the island's heads");
+    // A document its island rests itself stays unopened here: the door's count answers for it.
+    const replicas: string[] = [];
+    for (const id of documentIds) {
+      const viaDoor = await doorVerdictOf(repo as Pick<Repo, "handles">, id);
+      if (viaDoor === undefined) { replicas.push(id); repo.findWithProgress(`automerge:${id}` as AutomergeUrl); }
+      else if (viaDoor !== null) throw new Error(viaDoor.why);
+    }
+    if (replicas.length > 0) {
+      const answer = await answerReceiptWithHeads(repo as unknown as Repo, receiptAskOf(replicas, heads!), islandPeer);
+      if (!answer.issued) throw new Error(answer.why ?? "the vessel's copy did not come to hold the island's heads");
+    }
     durable();
     return;
   }

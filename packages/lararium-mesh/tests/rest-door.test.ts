@@ -19,6 +19,12 @@
  *   R11  the island's storage id and sync states never cross.
  *   R12  the vessel's own code keeps what it found: a found document never releases.
  *   R13  the engine's Repo grew no opener past the list the relay reads.
+ *   B1   RED: a receipt for a document its island rests issues with the vessel opening nothing, and the vessel asks the
+ *        island to hand its bytes over first, so an edit the island had not saved yet rests before the receipt.
+ *   B2   RED: a write that fails on disk refuses the receipt by name; once the disk takes writes again the next receipt issues
+ *        and both edits rest.
+ *   B3   an island that goes before it hands its bytes over leaves the receipt stalled, never issued.
+ *   B4   `receiptInStore` opens no handle for such a document, and a save the sealed store holds in memory still refuses.
  *   R14  a real worker thread, killed while it writes: the store loads every chunk that landed, the ledger drops the dead
  *        island's entries, and the vessel never opened its document. The worker runs the BUILT module (`dist/island-repo.js`).
  */
@@ -33,6 +39,7 @@ import { compactingStorage } from "../src/compacting-storage.js";
 import { shareConfigOf, type AsksFirstFn } from "../src/federation-gate.js";
 import { islandHearsWhatItOpened, islandRestDoor, seatRestDoor, type RestDoor } from "../src/rest-door.js";
 import { REPO_METHODS_READ, standRelay, type Relay } from "../src/relay-release.js";
+import { answerReceiptWithHeads, receiptInStore } from "../src/receipt-with-heads.js";
 
 type Doc = { notes: Record<string, string> };
 
@@ -456,6 +463,75 @@ describe("the ledger and the relay", { timeout: 60_000 }, () => {
 
   test("R13: the engine's Repo grew no opener past the list the relay reads", () => {
     expect(Object.getOwnPropertyNames(Repo.prototype).sort()).toEqual([...REPO_METHODS_READ].sort());
+  });
+});
+
+describe("a receipt for a document its island rests", { timeout: 60_000 }, () => {
+  const askFor = (handle: DocHandle<Doc>, requestId: string) =>
+    ({ type: "receipt:request" as const, requestId, documentIds: [handle.documentId], heads: { [handle.documentId]: A.getHeads(handle.doc()!) } });
+
+  test("B1 RED: the receipt issues with the vessel opening nothing, after the island handed over an edit it had not saved", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const handle = island.repo.create<Doc>({ notes: {} });
+    await island.repo.flush();
+    // No flush follows this edit: the island's engine still holds it when the receipt asks.
+    handle.change((d) => { d.notes["unsaved"] = "in the island's engine alone"; });
+    expect(await answerReceiptWithHeads(vessel.repo, askFor(handle, "b1"), island.repo.peerId)).toEqual({ issued: true });
+    expect(vessel.store.cold(handle.documentId)?.notes, "the receipt ran ahead of the save").toEqual({ unsaved: "in the island's engine alone" });
+    expect(holdsOpen(vessel, handle.documentId)).toBe(false);
+    expect(vessel.loads).toEqual([]);
+  });
+
+  test("B2 RED: a write that fails on disk refuses the receipt by name, and the next receipt issues once the disk writes again", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const handle = island.repo.create<Doc>({ notes: {} });
+    await island.repo.flush();
+    vessel.store.failing = "EIO: the disk refused the write";
+    handle.change((d) => { d.notes["first"] = "written while the disk failed"; });
+    const refused = await answerReceiptWithHeads(vessel.repo, askFor(handle, "b2"), island.repo.peerId);
+    expect(refused.issued).toBe(false);
+    expect(refused.why).toMatch(/save-failed-at-rest: .*EIO: the disk refused the write/);
+    expect(vessel.store.cold(handle.documentId)?.notes).toEqual({});
+
+    vessel.store.failing = null;
+    handle.change((d) => { d.notes["second"] = "written after the disk healed"; });
+    expect(await answerReceiptWithHeads(vessel.repo, askFor(handle, "b2b"), island.repo.peerId)).toEqual({ issued: true });
+    expect(vessel.store.cold(handle.documentId)?.notes).toEqual({ first: "written while the disk failed", second: "written after the disk healed" });
+  });
+
+  test("B3: an island that goes before it hands its bytes over leaves the receipt stalled", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const handle = island.repo.create<Doc>({ notes: {} });
+    await island.repo.flush();
+    let open!: () => void;
+    vessel.store.gate = new Promise<void>((resolve) => { open = resolve; });
+    handle.change((d) => { d.notes["late"] = "never handed over"; });
+    const ask = askFor(handle, "b3");
+    const answering = answerReceiptWithHeads(vessel.repo, ask, island.repo.peerId);
+    await turns();
+    island.close();
+    vessel.store.gate = null;
+    open();
+    const answer = await answering;
+    expect(answer.issued).toBe(false);
+    expect(answer.why).toMatch(/went before it handed its bytes over|save-failed-at-rest/);
+  });
+
+  test("B4: receiptInStore opens no handle for the document, and a save the sealed store holds in memory still refuses", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const handle = island.repo.create<Doc>({ notes: {} });
+    handle.change((d) => { d.notes["a"] = "x"; });
+    const heads = { [handle.documentId]: A.getHeads(handle.doc()!) };
+    const leg = { ready: Promise.resolve(island.repo.peerId), onClose: () => () => {} };
+    await receiptInStore(vessel.repo, [handle.documentId], leg, heads, { heldOf: () => null, looseOf: () => 0 });
+    expect(holdsOpen(vessel, handle.documentId), "the receipt opened the island's document on the vessel").toBe(false);
+    expect(vessel.store.cold(handle.documentId)?.notes).toEqual({ a: "x" });
+    await expect(receiptInStore(vessel.repo, [handle.documentId], leg, heads, { heldOf: () => "save-unsealed", looseOf: () => 1 }))
+      .rejects.toThrow(/save-rests-in-memory/);
   });
 });
 
