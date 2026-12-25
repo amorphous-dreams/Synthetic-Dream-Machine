@@ -4,7 +4,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-homes.
  */
 
-import { unlinkSync, existsSync, readFileSync } from "fs";
+import { unlinkSync, existsSync, readFileSync, statSync } from "fs";
 import { extname } from "path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
@@ -92,6 +92,19 @@ export function unlinkHome(core: ProjectorCore, bagId: string, uri: string, cont
  * match no base, so nothing can prove it holds no hand's edit. `toward` names the path the carrier would take (for the log).
  */
 export async function settleHomes(core: ProjectorCore, bagId: string, uri: string, homes: readonly string[], recordsHash: string | null, toward: string | null, why: string): Promise<boolean> {
+  const { agreed, held } = await weighHomes(core, bagId, uri, homes, recordsHash, toward, why);
+  for (const home of agreed) if (toward === null || !sameFile(home, toward)) unlinkHome(core, bagId, uri, home);
+  return !held;
+}
+
+/** Whether two paths name one file: a disk that folds letter case answers an earlier home with the file that just landed. */
+function sameFile(a: string, b: string): boolean {
+  try { const x = statSync(a), y = statSync(b); return x.ino === y.ino && x.dev === y.dev; } catch { return false; }
+}
+
+/** The reading {@link settleHomes} acts on, and all a carrier's own move may do before its new file stands: which homes agree,
+ *  and whether one holds a hand's bytes (handed to capture here). Nothing unlinks. */
+export async function weighHomes(core: ProjectorCore, bagId: string, uri: string, homes: readonly string[], recordsHash: string | null, toward: string | null, why: string): Promise<{ readonly agreed: readonly string[]; readonly held: boolean }> {
   const agreed: string[] = [];
   let held = false;
   for (const home of [...new Set(homes)].sort()) {
@@ -112,6 +125,5 @@ export async function settleHomes(core: ProjectorCore, bagId: string, uri: strin
       ...(verdict.behind ? { behind: true as const } : {}),
     });
   }
-  for (const home of agreed) unlinkHome(core, bagId, uri, home);
-  return !held;
+  return { agreed, held };
 }
