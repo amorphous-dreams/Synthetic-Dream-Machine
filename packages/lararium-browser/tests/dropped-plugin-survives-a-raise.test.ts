@@ -5,7 +5,7 @@
  * The road, without a browser: yesterday's floor offers a graph plugin the wiki's recipe names and a theme the founding record's
  * boot set names; today's floor drops both. The store holds both floors whole; a person wrote one record that leans on the graph.
  * REDS:
- *   · the page says in words which plugin left: one `$:/tags/Alert` tiddler per plugin, by its id.
+ *   · the page says in words which plugin left: one `$:/tags/Alert` tiddler per plugin, by its id, under the floor it mounts.
  * CONTROLS: the mount resolves (the page starts) on today's set, and names the recipe's missing plugin; the record a person
  * wrote stands unmoved; an accepted floor still decides over the newer seed, mounts both plugins, and raises no alert.
  */
@@ -24,7 +24,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { MemoryTiddlerStore, type IslandContext } from "@lararium/tw5";
 import { startEngineWatch } from "../../lararium-tw5/src/engine-watch.js";
-import { PLUGIN_LEFT_ALERT_PREFIX } from "../../lararium-tw5/src/plugin-watch.js";
+import { PLUGIN_LEFT_ALERT_PREFIX, pluginLeftAlertTitle } from "../../lararium-tw5/src/plugin-watch.js";
 import { browserSeedFollow } from "../src/browser-seed-follow.js";
 
 type Blob = LarBlobEntry & { bytes: Uint8Array };
@@ -104,9 +104,9 @@ describe("a dropped plugin survives a raise", () => {
     const follow = browserSeedFollow(v.today.seed, () => {});
     follow.stands(v.yesterday.cid);
     const page = await v.mount(follow.over(null) ?? v.yesterday.cid);
-    await vi.waitFor(async () => expect(await page.left()).toEqual([GRAPH.id, THEME.id].map((id) => `${PLUGIN_LEFT_ALERT_PREFIX}${id}`).sort()));
+    await vi.waitFor(async () => expect(await page.left()).toEqual([GRAPH.id, THEME.id].map((id) => pluginLeftAlertTitle(v.today.cid, id)).sort()));
     for (const b of [GRAPH, THEME]) {
-      const alert = (await page.composite.get(`${PLUGIN_LEFT_ALERT_PREFIX}${b.id}`))!.tiddler;
+      const alert = (await page.composite.get(pluginLeftAlertTitle(v.today.cid, b.id)))!.tiddler;
       expect(alert["tags"]).toBe("$:/tags/Alert");
       expect(String(alert["text"])).toContain(`This wiki loads without ${b.id}`);
       expect(String(alert["text"])).toContain("Everything written here stays");

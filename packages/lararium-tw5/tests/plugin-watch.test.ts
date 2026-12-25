@@ -4,7 +4,8 @@
  * REDS:
  *   · a moved floor entry whose offering carries other bytes for a mounted plugin, a new plugin, or drops one raises one
  *     `$:/temp/lares/alert/plugin-waiting/<id>` alert each, tagged `$:/tags/Alert`, in the engine alert's own voice;
- *   · at boot, a plugin the recipe or the founding record names that the mount carries no more raises `plugin-left/<id>`.
+ *   · at boot, a plugin the recipe or the founding record names that the mount carries no more raises
+ *     `plugin-left/<floor>/<id>`, once per plugin per floor: a reload on that floor says nothing more, a new floor speaks again.
  * CONTROLS: a mount equal to its floor stays quiet; a floor whose blobs rest short here raises nothing until they land;
  * a plugin only a recipe mounts stays quiet where no recipe names it; a repeat change puts once; a failed put retries.
  */
@@ -22,7 +23,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { startEngineWatch } from "../src/engine-watch.js";
-import { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, mountedPluginsOf, pluginsLeft, pluginsWaiting } from "../src/plugin-watch.js";
+import { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, mountedPluginsOf, pluginLeftAlertTitle, pluginLeftMarkTitle, pluginsLeft, pluginsWaiting } from "../src/plugin-watch.js";
 import type { IslandContext } from "../src/island-context.js";
 
 type Blob = LarBlobEntry & { bytes: Uint8Array };
@@ -42,7 +43,7 @@ const RELINK = blob("$:/plugins/flibbles/relink", "relink-1", "recipe-plugin");
 
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
 const SLUG = "test-wiki";
-const TEMP_BAG = wikiSlotUri(SLUG, "temp");
+const TEMP_BAG = wikiSlotUri(SLUG, "temp"), WORKING_BAG = wikiSlotUri(SLUG, "working");
 
 /** One floor: a signed offering over `entries` and the manifest that names it. */
 async function floorOf(entries: readonly Blob[]) {
@@ -52,7 +53,7 @@ async function floorOf(entries: readonly Blob[]) {
 }
 
 /** An island standing on `mount`: the founding record names `record`, the recipe's floor entry names `floor`. */
-function island(args: { record: readonly Blob[]; floor: Awaited<ReturnType<typeof floorOf>>; mounted: readonly Blob[]; floorPlugins?: readonly string[] }) {
+function island(args: { record: readonly Blob[]; floor: Awaited<ReturnType<typeof floorOf>>; mounted: readonly Blob[]; floorPlugins?: readonly string[]; working?: MemoryTiddlerStore }) {
   const store = new Map<string, Uint8Array>(args.floor.members.map((m) => [m.cid, m.bytes]));
   const tiddlers: Record<string, unknown> = {};
   const listeners = new Set<() => void>();
@@ -65,6 +66,8 @@ function island(args: { record: readonly Blob[]; floor: Awaited<ReturnType<typeo
   } as unknown as DocHandle<LarDoc>;
   const composite = new CompositeStore();
   composite.addLayer({ bagId: TEMP_BAG, store: new MemoryTiddlerStore(TEMP_BAG), writable: true });
+  // The working layer outlives a reload; the temp layer above starts empty each boot.
+  composite.addLayer({ bagId: WORKING_BAG, store: args.working ?? new MemoryTiddlerStore(WORKING_BAG), writable: true });
   const ctx = {
     composite, handles: new Map([[BAG_IDS.floor, handle]]), engine: { sha256: CORE.sha256, version: "" },
     recipe: { wikiSlug: SLUG, ...(args.floorPlugins ? { floorPlugins: args.floorPlugins } : {}) },
@@ -142,8 +145,7 @@ describe("plugin-watch: a plugin update loads, then arrives as an alert", () => 
     expect(String((await i.composite.get(`${PLUGIN_WAITING_ALERT_PREFIX}${GRAPH.id}`))!.tiddler["text"])).toBe(`A new plugin waits: ${GRAPH.id} ${GRAPH.sha256.slice(0, 12)} — reload to take it.`);
     i.change(); i.change();
     await quiet();
-    expect(putSpy).toHaveBeenCalledTimes(1);
-    expect(putSpy.mock.calls[0]?.[2]).toEqual({ bag: TEMP_BAG });
+    expect(putSpy.mock.calls.filter((call) => call[2]?.bag === TEMP_BAG)).toHaveLength(1);
     stop?.();
   });
 
@@ -164,16 +166,42 @@ describe("plugin-watch: a plugin update loads, then arrives as an alert", () => 
 
   test("RED: at boot, a plugin the recipe or the founding record names that the mount carries no more raises plugin-left by name", async () => {
     const today = [GRAMMAR, HOUSE, BASE];
-    const i = island({ record: [...today, THEME, GRAPH], floor: await floorOf(today), mounted: today, floorPlugins: [GRAPH.id] });
+    const floor = await floorOf(today);
+    const i = island({ record: [...today, THEME, GRAPH], floor, mounted: today, floorPlugins: [GRAPH.id] });
     const stop = startEngineWatch(i.ctx);
-    await vi.waitFor(async () => expect(await i.alerts(PLUGIN_LEFT_ALERT_PREFIX)).toEqual([GRAPH.id, THEME.id].map((id) => `${PLUGIN_LEFT_ALERT_PREFIX}${id}`).sort()));
-    const graph = (await i.composite.get(`${PLUGIN_LEFT_ALERT_PREFIX}${GRAPH.id}`))!.tiddler;
+    await vi.waitFor(async () => expect(await i.alerts(PLUGIN_LEFT_ALERT_PREFIX)).toEqual([GRAPH.id, THEME.id].map((id) => pluginLeftAlertTitle(floor.cid, id)).sort()));
+    const graph = (await i.composite.get(pluginLeftAlertTitle(floor.cid, GRAPH.id)))!.tiddler;
     expect(graph["tags"]).toBe("$:/tags/Alert");
     expect(graph["alert-kind"]).toBe("plugin-left");
     expect(String(graph["text"])).toContain(`This wiki loads without ${GRAPH.id}`);
     expect(String(graph["text"])).toContain("this wiki's recipe names it");
-    expect(String((await i.composite.get(`${PLUGIN_LEFT_ALERT_PREFIX}${THEME.id}`))!.tiddler["text"])).toContain("the founding record names it");
+    expect(String((await i.composite.get(pluginLeftAlertTitle(floor.cid, THEME.id)))!.tiddler["text"])).toContain("the founding record names it");
     stop?.();
+  });
+
+  test("RED: plugin-left speaks once per plugin per floor: a reload on that floor raises nothing, and a new floor speaks again", async () => {
+    const today = [GRAMMAR, HOUSE, BASE];
+    const record = [...today, THEME], working = new MemoryTiddlerStore(WORKING_BAG);
+    const floor = await floorOf(today);
+    const first = island({ record, floor, mounted: today, working });
+    const stopFirst = startEngineWatch(first.ctx);
+    await vi.waitFor(async () => expect(await first.alerts(PLUGIN_LEFT_ALERT_PREFIX)).toEqual([pluginLeftAlertTitle(floor.cid, THEME.id)]));
+    await vi.waitFor(async () => expect(await first.composite.get(pluginLeftMarkTitle(floor.cid, THEME.id))).not.toBeNull());
+    stopFirst?.();
+    // A reload: the temp layer starts empty (whatever a person deleted or left stays gone), the working layer carries on.
+    const again = island({ record, floor, mounted: today, working });
+    const stopAgain = startEngineWatch(again.ctx);
+    again.change();
+    await quiet();
+    expect(await again.alerts(PLUGIN_LEFT_ALERT_PREFIX)).toEqual([]);
+    stopAgain?.();
+    // The house raises again and the theme stays out: another floor, so the page says it once more.
+    const later = [GRAMMAR, HOUSE2, BASE];
+    const next = await floorOf(later);
+    const third = island({ record, floor: next, mounted: later, working });
+    const stopThird = startEngineWatch(third.ctx);
+    await vi.waitFor(async () => expect(await third.alerts(PLUGIN_LEFT_ALERT_PREFIX)).toEqual([pluginLeftAlertTitle(next.cid, THEME.id)]));
+    stopThird?.();
   });
 
   test("a failed alert write rolls its guard back, warns, and the next change retries", async () => {

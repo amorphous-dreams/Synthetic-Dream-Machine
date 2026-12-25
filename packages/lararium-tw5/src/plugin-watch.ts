@@ -8,6 +8,9 @@
  *   - AT BOOT, WHAT LEFT. A plugin this wiki's recipe names (`floor-plugins`), or one the founding record's boot set names, that
  *     the mounted set carries no more: the wiki loads without it, and one alert per plugin says so by name. Nothing written
  *     here leaves with a plugin: a plugin carries shadows alone, and every record a person wrote rests in its own layer.
+ *     The alert speaks ONCE per plugin per floor: its title carries the floor, and a mark in the wiki's own state
+ *     (`$:/state/lares/plugin-left/<floor>/<id>`) rests beside it, so a reload on that floor says nothing more and a
+ *     person's delete stands. Another floor that still lacks the plugin speaks again.
  *   - WHILE IT STANDS, WHAT WAITS. The vessel moves this recipe's floor entry in the floor document (`floorMountOf`); once the
  *     floor it names resolves here, offering verified and every blob re-hashed, each plugin that floor would mount with other
  *     bytes, or newly, or no more, raises one alert. Alert-only: the island keeps the set it booted, and a reload takes the
@@ -32,8 +35,21 @@ import type { IslandContext } from "./island-context.js";
 
 /** One alert per waiting plugin: `<prefix><plugin id>`. Volatile (temp): the reload that takes the floor clears it. */
 export const PLUGIN_WAITING_ALERT_PREFIX = "$:/temp/lares/alert/plugin-waiting/";
-/** One alert per plugin this wiki loads without: `<prefix><plugin id>`. */
+/** One alert per plugin this wiki loads without, per floor: `<prefix><floor, short>/<plugin id>` (`pluginLeftAlertTitle`). */
 export const PLUGIN_LEFT_ALERT_PREFIX = "$:/temp/lares/alert/plugin-left/";
+/** The mark a spoken plugin-left alert leaves in the wiki's state: `<prefix><floor>/<plugin id>` (`pluginLeftMarkTitle`). */
+export const PLUGIN_LEFT_MARK_PREFIX = "$:/state/lares/plugin-left/";
+/** The floor's place in a title where the island mounts none. */
+const NO_FLOOR = "no-floor";
+
+/** The plugin-left alert's title for one plugin on one floor. */
+export function pluginLeftAlertTitle(floor: string | null, id: string): string {
+  return `${PLUGIN_LEFT_ALERT_PREFIX}${floor ? floor.slice(0, 12) : NO_FLOOR}/${id}`;
+}
+/** The mark that alert leaves once it lands, under the floor's whole CID. */
+export function pluginLeftMarkTitle(floor: string | null, id: string): string {
+  return `${PLUGIN_LEFT_MARK_PREFIX}${floor ?? NO_FLOOR}/${id}`;
+}
 /** TW5's built-in alert tag: tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 
@@ -137,18 +153,20 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
   // One guard per alert title: the mark it last raised. It advances SYNCHRONOUSLY (repeat change events coalesce to one put)
   // and rolls back on a failed write while it still names that mark, so the next change retries; the failure surfaces LOUD.
   const raised = new Map<string, string>();
-  const raise = (title: string, mark: string, kind: string, text: string, fields: Record<string, string>): void => {
-    if (raised.get(title) === mark) return;
+  // Answers whether the alert landed.
+  const raise = (title: string, mark: string, kind: string, text: string, fields: Record<string, string>): Promise<boolean> => {
+    if (raised.get(title) === mark) return Promise.resolve(false);
     const prev = raised.get(title);
     raised.set(title, mark);
     const origin: ChangeOrigin = { kind: "lares-verb", requestId: `plugin-watch-${kind}-${fields["plugin-id"]}-${mark}` };
-    void ctx.composite.put(
+    return ctx.composite.put(
       { tiddler: { title, text, tags: TW5_ALERT_TAG, "alert-kind": kind, ...fields } },
       origin,
       { bag: wikiSlotUri(slug, "temp") },
-    ).catch((err: unknown) => {
+    ).then(() => true, (err: unknown) => {
       if (raised.get(title) === mark) { if (prev === undefined) raised.delete(title); else raised.set(title, prev); }
       console.warn(`[plugin-watch] FAILED to write the ${kind} alert for ${fields["plugin-id"]}; rolled back — will retry on the next floor-doc change: ${String(err)}`);
+      return false;
     });
   };
 
@@ -161,7 +179,17 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
     if (stopped) return;
     mounted = mountedPluginsOf(cids, offered ?? [], record);
     for (const left of pluginsLeft({ mounted, wanted, record })) {
-      raise(`${PLUGIN_LEFT_ALERT_PREFIX}${left.id}`, "left", "plugin-left", pluginLeftWords(left), { "plugin-id": left.id, "named-by": left.namedBy });
+      // SPOKEN ONCE PER PLUGIN PER FLOOR: a mark that stands means this floor already said it; the alert stays wherever a
+      // person left it, deleted or read.
+      const said = pluginLeftMarkTitle(standing, left.id);
+      if (await ctx.composite.get(said).catch(() => null)) continue;
+      if (stopped) return;
+      void raise(pluginLeftAlertTitle(standing, left.id), "left", "plugin-left", pluginLeftWords(left), { "plugin-id": left.id, "named-by": left.namedBy, ...(standing ? { floor: standing } : {}) })
+        .then((landed) => landed
+          ? ctx.composite.put({ tiddler: { title: said, text: "", "plugin-id": left.id, ...(standing ? { floor: standing } : {}) } }, { kind: "lares-verb", requestId: `plugin-watch-left-said-${left.id}-${standing ?? NO_FLOOR}` })
+          : undefined)
+        // A wiki with no layer to rest the mark in says the alert again at its next boot.
+        .catch((err: unknown) => console.warn(`[plugin-watch] the plugin-left mark for ${left.id} did not rest; the alert returns at the next boot: ${String(err)}`));
     }
   };
 
@@ -173,7 +201,7 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
     const offered = await offeredBy(next);
     if (stopped || offered === null) return;
     for (const w of pluginsWaiting({ mounted, offered, wanted })) {
-      raise(`${PLUGIN_WAITING_ALERT_PREFIX}${w.id}`, w.sha256 ?? "leaves", "plugin-waiting", pluginWaitingWords(w), {
+      void raise(`${PLUGIN_WAITING_ALERT_PREFIX}${w.id}`, w.sha256 ?? "leaves", "plugin-waiting", pluginWaitingWords(w), {
         "plugin-id": w.id, "waiting-floor": next,
         ...(w.sha256 ? { "waiting-sha256": w.sha256 } : {}), ...(w.was ? { "mounted-sha256": w.was } : {}),
       });
