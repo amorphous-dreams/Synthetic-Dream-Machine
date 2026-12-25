@@ -1,0 +1,4 @@
+title: $:/language/PluginReloadWarning
+type: text/vnd.tiddlywiki
+
+Please reload {{$:/core/ui/Buttons/refresh}} to allow changes to ~JavaScript plugins to take effect

@@ -26,6 +26,7 @@ import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-pr
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
 import { addressIn, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
+import { BUNDLE_PRIORITY, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
 export type BesideRank = "pinned" | "loaded" | "beneath";
 export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "opened" | "crest">;
@@ -40,6 +41,7 @@ interface PageStore extends StockWiki {
   deleteTiddler(title: string): void;
   getTiddlerText(title: string, fallback?: string): string | undefined;
   filterTiddlers(filter: string): string[];
+  each(callback: (tiddler: { fields: Record<string, unknown> }, title: string) => void): void;
 }
 export interface BesidePageTw extends BesideTw<PageStore> {
   Tiddler: new (...fields: Array<Record<string, unknown>>) => unknown;
@@ -57,6 +59,8 @@ export interface WikisBesideOptions {
   wake?(word: string): Promise<string | null>;
   /** The wiki's port closed for good (an unpin): the caller lets its transport go. */
   released?(word: string): void;
+  /** A raised kāpae hides this title of that wiki from the face: the wiki's bundle leaves it out. Absent, nothing hides. */
+  hidden?(word: string, title: string): boolean;
   /** One wiki beside the face moved (opened, landed, changed a record, re-ranked, closed): the bundle maker hears it here. */
   moved?(wiki: WikiBeside, why: "opened" | "landed" | "changed" | "ranked" | "closed"): void;
 }
@@ -89,19 +93,41 @@ export function placeOfAddress(address: string): { readonly word: string; readon
 /** Stand the wikis-beside door on a page's engine. Returns the door, also seated at `$tw.lares.wikis`. */
 export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) {
   const face = tw.wiki;
-  type Entry = { word: string; wiki: PageStore; rank: BesideRank; status: WikiBeside["status"]; why: string; store: { close(): void }; adaptor: Adaptor | null; stops: Array<() => void> };
+  type Entry = { word: string; wiki: PageStore; rank: BesideRank; status: WikiBeside["status"]; why: string; laid: string; wantsReload: string; store: { close(): void }; adaptor: Adaptor | null; stops: Array<() => void> };
   const beside = new Map<string, Entry>();
   let closed = false;
   const RANKS: readonly BesideRank[] = ["beneath", "loaded", "pinned"];
 
   /** What the page shows of one wiki, and of them all: page-local tiddlers in the face's store. */
   const show = (entry: Entry): void => {
-    face.addTiddler(new tw.Tiddler({ title: wikiStateTitle(entry.word), wiki: entry.word, address: addressIn(entry.word, ""), rank: entry.rank, status: entry.status, text: entry.why }));
+    face.addTiddler(new tw.Tiddler({ title: wikiStateTitle(entry.word), wiki: entry.word, address: addressIn(entry.word, ""), rank: entry.rank, status: entry.status, text: entry.why, ...(entry.wantsReload === "" ? {} : { "wants-reload": entry.wantsReload }) }));
   };
   const showList = (): void => { face.addTiddler(new tw.Tiddler({ title: WIKIS_OPEN_TITLE, list: tw.utils.stringifyList([...beside.keys()]), text: "" })); };
   const alert = (word: string, subject: string, text: string): void => {
     face.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/wiki/${word}/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
   };
+
+  /**
+   * THE WIKI'S BUNDLE (`shadow-bundle.ts`): its settings, palettes and wikitext plugins, laid into the face's engine as one
+   * plugin ranked by the wiki's rank. Re-laid only where its content or rank moved, so a repaint of the face (which every
+   * store beside it hears as shadow changes) settles after one pass. A JavaScript plugin raises the core's own reload flag.
+   */
+  const bundles = tw as unknown as BundleTw;
+  const lay = (entry: Entry): void => {
+    const { tiddlers, wantsReload } = bundleOf(entry.wiki, {
+      faceHolds: (title) => face.getTiddler(title) !== undefined,
+      ...(options.hidden ? { hidden: (title: string) => options.hidden!(entry.word, title) } : {}),
+    });
+    const priority = BUNDLE_PRIORITY[entry.rank];
+    const next = `${priority}\n${JSON.stringify(tiddlers)}`;
+    if (next !== entry.laid) { entry.laid = next; layShadowBundle(bundles, bundleTitle(entry.word), Object.values(tiddlers), priority); }
+    const wants = tw.utils.stringifyList(wantsReload);
+    if (wants !== entry.wantsReload) {
+      entry.wantsReload = wants; show(entry);
+      if (wants !== "") face.addTiddler(new tw.Tiddler({ title: RELOAD_FLAG, text: "yes" }));
+    }
+  };
+  const unlay = (entry: Entry): void => { if (entry.laid !== "") { entry.laid = ""; layShadowBundle(bundles, bundleTitle(entry.word), null); } };
 
   /** The wiki's own default story, opened once its records stand, where no story stands yet. */
   const openStory = (entry: Entry): void => {
@@ -121,6 +147,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       const first = entry.status !== "open";
       entry.status = "open"; entry.why = "";
       if (first) { openStory(entry); show(entry); }
+      lay(entry);
       options.moved?.(entry, "landed");
     }));
     entry.stops.push(adaptor.onRefused((refused) => {
@@ -128,7 +155,11 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       if (refused.shut) { entry.status = "shut"; entry.why = refused.reason; show(entry); return; }
       alert(entry.word, refused.title, `The wiki ''${entry.word}'' turned down the change to <$text text="${refused.title.replace(/"/g, "&quot;")}"/> (${refused.reason}). Your words still stand in this page.`);
     }));
-    const onChange = (): void => { options.moved?.(entry, "changed"); };
+    // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`beside-store.ts`) does not.
+    const onChange = (changes: Record<string, { normal?: boolean } | undefined>): void => {
+      if (entry.status === "open" && Object.values(changes).some((mark) => mark?.normal)) lay(entry);
+      options.moved?.(entry, "changed");
+    };
     entry.wiki.addEventListener("change", onChange);
     entry.stops.push(() => entry.wiki.removeEventListener("change", onChange));
   };
@@ -138,11 +169,11 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     const standing = beside.get(word);
     if (standing) {
       // A wiki only rises in rank by an open; `unpin` alone lowers it.
-      if (RANKS.indexOf(rank) > RANKS.indexOf(standing.rank)) { standing.rank = rank; show(standing); options.moved?.(standing, "ranked"); }
+      if (RANKS.indexOf(rank) > RANKS.indexOf(standing.rank)) { standing.rank = rank; show(standing); if (standing.status === "open") lay(standing); options.moved?.(standing, "ranked"); }
       return standing;
     }
     const store = makeBesideStore<PageStore>(tw);
-    const entry: Entry = { word, wiki: store.wiki, rank, status: "opening", why: "", store, adaptor: null, stops: [] };
+    const entry: Entry = { word, wiki: store.wiki, rank, status: "opening", why: "", laid: "", wantsReload: "", store, adaptor: null, stops: [] };
     beside.set(word, entry);
     show(entry); showList();
     options.moved?.(entry, "opened");
@@ -164,6 +195,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     beside.delete(word);
     for (const stop of entry.stops) stop();
     entry.adaptor?.close();
+    unlay(entry);
     entry.store.close();
     face.deleteTiddler(wikiStateTitle(word));
     showList();
