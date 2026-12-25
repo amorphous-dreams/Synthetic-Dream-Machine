@@ -22,7 +22,7 @@ const clear = (source: TW5FilterSource): string[] =>
   inputs(source).map((words) => redactSecretShapes(words, { allow: [], mintedHex: true, everyKeyBlock: true }).text.replace(/\s+$/, "")).filter((words) => words.trim() !== "");
 
 function titled(source: TW5FilterSource, operator: TW5FilterOperator): string[] {
-  const [stream = "", breath = "ah"] = (operator.operands as string[] | undefined) ?? [];
+  const [stream = "", breath = "ah"] = ((operator.operands ?? []) as readonly unknown[]).map(String);
   if (stream === "" || !(ENTRY_BREATHS as readonly string[]).includes(breath)) return [];
   return inputs(source).map((words) => ahTitleOf(stream, sha256HexSync(ahBirthLine({ stream, breath: breath as EntryBreath, words })).slice(0, 8)));
 }
