@@ -23,6 +23,7 @@
  */
 
 import { digestsEqual } from "./agile-digest.js";
+import { HERM_WIKI_SLUG, LARARIUM_DOC_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 
 /** The `meta` key naming the carrier identity of the canon record a working override forked from. */
@@ -36,14 +37,22 @@ export function isWorkingLayerBag(bag: string): boolean {
   return WORKING_LAYER.test(bag);
 }
 
-/** The working layer of the wiki a canon bag opens as (`bags/<slug>` → `wikis/<slug>/working`), or null. */
+const HERM_WORKING = `lar:///ha.ka.ba/wikis/${HERM_WIKI_SLUG}/working`;
+
+/**
+ * The working layer whose edits lie over a canon bag, or null: the herm's for the house's own canon (`bags/lararium`, which no wiki
+ * of its own opens: lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm), else the bag's own wiki's (`bags/<slug>` →
+ * `wikis/<slug>/working`).
+ */
 export function workingLayerOfCanon(canonBag: string): string | null {
+  if (canonBag === LARARIUM_DOC_URI) return HERM_WORKING;
   const m = CANON_BAG.exec(canonBag);
   return m ? `lar:///ha.ka.ba/wikis/${m[1]}/working` : null;
 }
 
-/** The canon bag a working layer composes over (`wikis/<slug>/working` → `bags/<slug>`), or null. */
+/** The canon bag a working layer lies over, or null: {@link workingLayerOfCanon} read the other way. */
 export function canonOfWorkingLayer(workingBag: string): string | null {
+  if (workingBag === HERM_WORKING) return LARARIUM_DOC_URI;
   const m = WORKING_LAYER.exec(workingBag);
   return m ? `lar:///ha.ka.ba/bags/${m[1]}` : null;
 }
