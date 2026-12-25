@@ -1764,6 +1764,35 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
   };
 });
 
+/**
+ * A CANON PAGE A WIKI LACKS ANSWERS FROM THE HERM (lar:///ha.ka.ba/memory/rulings/the-herm-answers-for-canon), named as the herm's own
+ * (`herm:lar:///…`). It rides around the one door every wiki's read passes, so a wiki in its own island hears it as the daemon wiki does.
+ *   · The wiki answers first: a page of its own at a canon address stands.
+ *   · Canon alone answers for a miss. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's.
+ *   · A read of one bag, of a past state or of another face asks for that place and hears that place alone.
+ *   · A silent herm leaves the miss standing and says so.
+ */
+export function canonFromTheHerm(get: VerbReactor): VerbReactor {
+  const canon = new Set<unknown>(canonFloorOf(HERM_WIKI_SLUG));
+  return async (args, ctx) => {
+    const answer = await get(args, ctx) as Record<string, unknown>;
+    const missed = answer["title"], asked = args["title"];
+    if (answer["miss"] === undefined || typeof missed !== "string" || !missed.startsWith("lar:///") || typeof asked !== "string") return answer;
+    if (answer["recipe"] === HERM_WIKI_SLUG || answer["visit"] === true || ["bag", "at", "target"].some((word) => args[word] !== undefined)) return answer;
+    const { slot, ...rest } = args;
+    const pin = pinOf(asked);
+    const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
+    try {
+      const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
+      return held["miss"] === undefined && canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"]) ? held : answer;
+    } catch (e) {
+      // A pin the herm's page breaks names a real difference, so its reader hears it.
+      if (e instanceof VerbRefusal && e.reason === "pin-mismatch") throw e;
+      return { ...answer, miss: { ...(answer["miss"] as Miss), hermSilent: true } };
+    }
+  };
+}
+
 // ── wiki-render ───────────────────────────────────────────────────────────────────────────────────────
 
 const WIKITEXT = "text/vnd.tiddlywiki";

@@ -4,6 +4,7 @@
  * the return that hums the stream lays the field blank, so a wire lives one breath.
  */
 import { describe, expect, it } from "vitest";
+import { returnCard } from "./return-card.js";
 import { closeEdge, shrineWake, type SummonCtx } from "../src/commands/spirit-summon.js";
 import { wiresOn } from "@lararium/tw5/kilo-pour";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -40,7 +41,8 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
   const ctx: SummonCtx = {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
     launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
-    soft: async (_verb, a) => {
+    soft: async (verb, a) => {
+      if (verb === "call") return { ok: true, output: returnCard(a, { read: (t) => records.get(t), write: (t, f) => { records.set(t, { title: t, ...f }); } }) } as never;
       const title = String(a["title"]);
       const was = records.get(title) ?? { title, text: "" };
       records.set(title, { ...was, text: `${was["text"]}${String(a["append"] ?? "")}` });

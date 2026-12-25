@@ -539,19 +539,28 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
 
 // ── the return: the hum appends to the stream ─────────────────────────────────────────────────────────────────────────
 
+/** THE STREAM A LINE NAMES, READ WITH NO ASK: its address (`stream=`), else the summoned one, else the pet's on `bearing=` as home spells it. A `recipe` rides where the summons names the wiki. */
+export function streamSaid(ask: Pick<EdgeAsk, "pet" | "bearing" | "stream">, env: Readonly<Record<string, string | undefined>> = process.env): (StreamRef & { readonly recipe?: string }) | null {
+  if (ask.stream !== null) {
+    const named = streamRefOf(ask.stream);
+    if (named === null || named.pet !== ask.pet) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
+    return named;
+  }
+  const own = summonedStreamRef(env);
+  if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
+  return ask.bearing === null ? null : streamRefOf(`${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`);
+}
+
 /**
  * WHICH STREAM A RETURN LANDS IN: the address the line names (`stream=`), else the stream the summons started this process under
  * (`LARES_SUMMONED`, where it names this pet), else the pet's stream on `bearing=` (in the wiki where a summons landed
  * it, else beside its shrine). Null where none reads.
  */
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
-  const named = ask.stream === null ? null : streamRefOf(ask.stream);
-  if (ask.stream !== null && (named === null || named.pet !== ask.pet)) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
-  if (named !== null) return { ...named, recipe: spaceOrRefuse(named.island, named.address, await islandBookAtDoor()) };
-  const own = summonedStreamRef(env);
-  if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
-  if (ask.bearing === null) return null;
-  const title = `${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`;
+  const said = streamSaid(ask, env);
+  if (said === null || said.recipe !== undefined) return said === null ? null : { ...said, recipe: said.recipe! };
+  if (ask.stream !== null) return { ...said, recipe: spaceOrRefuse(said.island, said.address, await islandBookAtDoor()) };
+  const { title } = said;
   // A bearing outlasts its streams, so it may rest in more than one summons wiki: the one that breathes answers, else the first that stands.
   const rests: Array<{ readonly wiki: string; readonly breathes: boolean }> = [];
   for (const wiki of new Set([...(await placesAt(ctx, "hum")).values()].map((place) => place["realm"] ?? "").filter((realm) => realm !== ""))) {
@@ -563,39 +572,75 @@ export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk,
   return { ...streamRefOf(title)!, recipe: RECIPE };
 }
 
+/** The refusal a return meets while partner findings wait: each line names one, `<title> (<who>: <note>)`. */
+export const returnUnanswered = (pet: string, reader: string, waits: readonly string[]): SpiritRefusal => {
+  const one = waits.length === 1;
+  return new SpiritRefusal("return-unanswered", `return-unanswered: ${waits.length} partner finding${one ? "" : "s"} for ${reader} stand${one ? "s" : ""} unanswered, so nothing landed: ${waits.join("; ")}. Answer each with a msg from this stream, then return again: \`lares msg stream=${pet} caused-by=${waits[0]!.split(" ")[0]} note='<answer>'\``, 4);
+};
+
+/** The card that lands a stream's last words, lays its end marks and holds a return while a partner's finding waits. */
+const RETURNS = "lar:///face.spirit.returns";
+
+/** ONE RETURN, ONE ASK, in the wiki the stream's address names: whether it landed, and the findings that hold it. */
+async function returnsAt(ctx: SummonCtx, at: StreamRef, ask: EdgeAsk, now: Date): Promise<{ readonly landed: boolean; readonly waits: readonly string[] }> {
+  const page = ahPutOf({ title: at.title, recipe: RECIPE }, ask.words, { breath: "hum", now });
+  const answer = await ctx.soft("call", { verb: RETURNS, surface: "cli", params: {
+    title: `${at.address}${page.title.slice(at.title.length)}`, words: page.text, created: page.fields["created"], returned: now.toISOString(), ...(ask.landed ? { landed: ask.landed } : {}),
+  } });
+  if (!answer.ok) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the return card answered ${answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
+  if (Array.isArray(answer.output["wrote"]) && answer.output["wrote"].length > 0) return { landed: true, waits: [] };
+  return { landed: false, waits: String(answer.output["human"] ?? "").split("\n").filter((line) => line.trim() !== "") };
+}
+
 /**
- * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle; the return record leaves the
- * vocabulary): the words append to the stream the summons started, the stream takes `returned` (the moment), and the summoner's
- * own stream (the msg's `msg-from`, where it names a pet with a stream) takes one line naming the return, as words in THAT
- * spirit's stream. Null where no stream answers this pet.
+ * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the return card lands the words
+ * as the stream's last entry and rests the stream in the same run, `breath: hum` beside `returned`, its brief untouched and its
+ * ewer wires lifted; `landed` stays where the return names the head that reached develop. The stream's record reads beside it, for
+ * the summoner its msg fields name, and that stream takes one line naming the return. A bearing's stream may rest in another wiki:
+ * where home holds none, the terminal looks for it and asks there. Null where the line names no stream.
  */
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
+  if (ctx.home) return await closeAtFace(ctx, ask);
+  const said = streamSaid(ask);
+  if (said === null) return null;
+  const now = ctx.now();
+  const close = async (at: StreamRef & { readonly recipe: string }) => {
+    const [done, was] = await Promise.all([returnsAt(ctx, at, ask, now), fieldsAt(ctx, "hum", at.title, at.recipe)]);
+    return { at, done, was };
+  };
+  const home = said.address === said.title;
+  let { at, done, was } = await close(home ? { ...said, recipe: RECIPE } : (await returnStreamOf(ctx, ask))!);
+  if (home && !done.landed && done.waits.length === 0) {
+    const far = await returnStreamOf(ctx, { ...ask, stream: null, bearing: said.name });
+    if (far !== null && far.recipe !== RECIPE) ({ at, done, was } = await close(far));
+  }
+  if (done.waits.length > 0) throw returnUnanswered(ask.pet, at.title, done.waits);
+  if (!done.landed) throw new SpiritRefusal("spirit-stream-unopened", `spirit-stream-unopened: no stream stands at ${at.address}, so nothing landed; open it, then return again: \`lares spirit om ${ask.pet} bearing=<heading.angle.dynamic>\``, 4);
+  return await closed(ctx, at, was.fields, ask.landed ?? null);
+}
+
+/** What follows a landed return: a crossing's twin burns, and the summoner's stream hears of it. */
+async function closed(ctx: SummonCtx, at: StreamRef & { readonly recipe: string }, was: Readonly<Record<string, string>>, landed: string | null): Promise<EdgeClosed> {
+  // THE CROSSING'S TWIN BURNS AT THE HUM: the home island's pointer served while the body breathed.
+  const [, join] = await Promise.all([twinBurns(ctx, at), joinSummoner(ctx, at, was)]);
+  return { edge: at.address, offerer: was["msg-from"] ?? was["offerer"] ?? "", decision: "put", join, landed, shrine: was["shrine"] || at.shrine };
+}
+
+/** A RETURN INTO ANOTHER FACE'S HOME (`home=`) runs no card for a visitor: the bare puts, owed while that face stays locked. */
+async function closeAtFace(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
   const at = await returnStreamOf(ctx, ask);
   if (at === null) return null;
-  let was = ctx.home && at.recipe === RECIPE ? null : await fieldsAt(ctx, "hum", at.title, at.recipe);
-  const stamp = ctx.now().toISOString();
-  // THE HUM LANDS AS THE STREAM'S LAST ENTRY (ah.lands.as-its-own-entry): its words at `<stream>/ah/<h8>` under breath `hum`, the
-  // same create-only landing every ah takes, so the head keeps its brief and never grows.
+  const now = ctx.now(), stamp = now.toISOString(), head = ask.landed ?? null;
   let answer: DoorAnswer;
-  try { answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() })); } catch (e) {
-    if (e instanceof OwedHome) throw await queueMark(ctx, at, e, stamp, ask.landed ?? null);
+  try { answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now })); } catch (e) {
+    if (e instanceof OwedHome) throw await queueMark(ctx, at, e, stamp, head);
     throw e;
   }
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
-  const landed = AH_LANDED.includes(decision);
-  if (landed && was === null) was = await fieldsAt(ctx, "hum", at.title, at.recipe);
-  // THE HUM MARKS ITS BREATH (rulings/the-breath-om-ah-hum): the hum ends the stream, so its head reads `breath: hum` beside
-  // `returned`, on every island alike; a reader taking `om` as live never misreads a hummed stream. The forge's own end-mark agrees.
-  // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.
-  // A STREAM CLOSES AS IT LANDS (rulings/an-owed-act-is-a-stream-tiddler): a return naming the head that reached develop lays
-  // `landed` on the stream's own tiddler, the field Talos's fold reads.
-  const head = ask.landed ?? null;
-  if (landed) await streamNotes(ctx, "hum", at.title, { breath: "hum", returned: stamp, ...(head === null ? {} : { landed: head }), ...(was?.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
-  if (!landed) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
-  // THE CROSSING'S TWIN BURNS AT THE HUM: the home island's pointer served while the body breathed.
-  await twinBurns(ctx, at);
-  const join = await joinSummoner(ctx, at, was!.fields);
-  return { edge: at.address, offerer: was!.fields["msg-from"] ?? was!.fields["offerer"] ?? "", decision: "put", join, landed: head, shrine: was!.fields["shrine"] || at.shrine };
+  if (!AH_LANDED.includes(decision)) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
+  const was = (await fieldsAt(ctx, "hum", at.title, at.recipe)).fields;
+  await streamNotes(ctx, "hum", at.title, { breath: "hum", returned: stamp, ...(head === null ? {} : { landed: head }), ...(was[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
+  return await closed(ctx, at, was, head);
 }
 
 /**

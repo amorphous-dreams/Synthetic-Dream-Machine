@@ -170,7 +170,7 @@ export const COMMANDS: readonly Command[] = [
   { name: "surface",       summary: "", handler: async (a) => (await import("../commands/surface.js")).cmdSurface(a), verbs: SURFACE_VERBS },
   { name: "meme", summary: "", handler: async (a) => (await import("../commands/meme.js")).cmdMeme(a), verbs: MEME_VERBS },
   { name: "bag",           summary: "", handler: async (a) => (await import("../commands/bag.js")).cmdBag(a), verbs: BAG_VERBS },
-  { name: "events",        summary: "", handler: async (a) => (await import("../commands/events.js")).cmdEvents(a), verbs: null },
+  { name: "events",        summary: "", handler: cardDoor, verbs: null },
   { name: "realm",         summary: "", handler: async (a) => (await import("../commands/realm.js")).cmdRealm(a), verbs: REALM_VERBS },
   { name: "wiki",          summary: "", handler: async (a) => (await import("../commands/wiki.js")).cmdWiki(a), verbs: WIKI_VERBS },
   { name: "law",           summary: "", handler: cardDoor, verbs: LAW_VERBS, passesThrough: () => true },

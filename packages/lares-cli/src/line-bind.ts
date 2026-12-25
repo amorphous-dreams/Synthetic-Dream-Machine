@@ -34,7 +34,7 @@ export const vesselBinder: LineBinder = async (words, params) => {
     const outcome = readVerbOutcome(result);
     if (outcome.ok) return null;
     const message = outcome.error ?? "";
-    const code = result.refusal?.reason ?? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? "";
+    const code = outcome.named ?? "";
     return STOPS.has(code) ? { code, message } : null;
   } catch {
     // A vessel that answers nothing binds nothing; the handler meets the house on its own road.
@@ -51,9 +51,13 @@ export function seatLineBinder(binder: LineBinder): LineBinder {
   return was;
 }
 
+/** A breath binds in its own one ask: its card refuses a word it never took (`spirit/ah.ts`). */
+const breathes = (words: readonly string[], params: Readonly<Record<string, unknown>>): boolean =>
+  words[0] === "spirit" && words[1] === "ah" && !["slot", "new", "distill"].some((name) => params[name] !== undefined);
+
 /** Bind one line through the seated binder; a line with no params binds nothing and asks nobody. */
 export async function bindLine(words: readonly string[], params: Readonly<Record<string, unknown>>): Promise<LineRefusal | null> {
-  if (Object.keys(params).length === 0) return null;
+  if (Object.keys(params).length === 0 || breathes(words, params)) return null;
   return await seated(words, params);
 }
 

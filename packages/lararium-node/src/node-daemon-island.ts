@@ -20,7 +20,7 @@ import { makeBagTierReader } from "./vessel-bag-tier.js";
 import { HULLS_FULL } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
 import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
-import { type JournalCursor, type JournalEntry, type JournalKind } from "@lararium/mesh/vessel-journal";
+import { journalAsk, type JournalEntry, type JournalKind } from "@lararium/mesh/vessel-journal";
 import { runReconcileCadence } from "./sensorium-lifecycle-verbs.js";
 import { islandRestDirOf, nodeSealedStoreShore } from "./sealed-store-island.js";
 import { fileJournal } from "./vessel-journal-file.js";
@@ -70,20 +70,6 @@ const vesselPort = parentPort
   : null;
 const pluginsOnVessel = vesselPort ? islandPluginsAsker(vesselPort, { idPrefix: `plugins-${process.pid}` }) : null;
 const liveOnVessel = vesselPort ? islandLiveDocDoor(vesselPort, { idPrefix: `docstore-live-${process.pid}` }) : null;
-
-const JOURNAL_KINDS: ReadonlySet<JournalKind> = new Set(["bag-projected"]);
-
-function asCursor(raw: unknown): JournalCursor | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
-  const item = raw as Record<string, unknown>;
-  const epoch = item["epoch"];
-  const writer = item["writer"];
-  const seq = item["seq"];
-  if (typeof epoch !== "string" || epoch.length === 0) return undefined;
-  if (typeof writer !== "string" || writer.length === 0) return undefined;
-  if (!Number.isInteger(seq) || (seq as number) < 1) return undefined;
-  return { epoch, writer, seq: seq as number };
-}
 
 function byKind(kind: JournalKind | undefined): (entry: JournalEntry) => boolean {
   if (!kind) return () => true;
@@ -137,12 +123,7 @@ runSovereignWorker((manifest) => {
       lit: litFaceProjector, litFaces: litFaceProjectorFaces,
     }, args, asker),
     events:         async (args, signal) => {
-      const kindRaw = args["kind"];
-      const wait = args["wait"] === true;
-      const kind = typeof kindRaw === "string" && JOURNAL_KINDS.has(kindRaw as JournalKind)
-        ? kindRaw as JournalKind
-        : undefined;
-      const cursor = asCursor(args["since"]);
+      const { kind, cursor, wait } = journalAsk(args);
       const match = byKind(kind);
       if (wait) {
         const waitOptions = {

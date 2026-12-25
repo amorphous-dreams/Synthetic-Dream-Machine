@@ -1,7 +1,7 @@
 /**
  * law-index — the law index derives from canon in the wiki's own engine, its pins first, and only canon prints.
  *
- * The daemon wiki seeds the pin set into its shadow layer (`daemon-law-tiddlers`: the boot seed, then the Mu family), and
+ * The house skin ships the pin set as a shadow (`config-law-pins.tid`: the boot seed, then the Mu family), and
  * `LAW_INDEX_FILTER` composes it with the law (every root meme under a bag's `api/` tree). The tiddler door answers it as
  * TiddlyWiki answers any filter. A pin a face writes lands in its working layer over the seeded shadow and the index reads
  * it at once; a record a face writes never reaches the index, since every surface reads the index into an agent's context.
@@ -15,15 +15,12 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { SYSTEM_CANON_SLUGS } from "@lararium/mesh/kahu-canon-reach";
-import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiFilterReactor, makeWikiRenderReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import {
-  seedDaemonLawTiddlers, DAEMON_LAW_TIDDLERS, LAW_INDEX_FILTER, LAW_PINS_FILTER, LAW_PINS_TITLE, LAW_BOOT_SEED, LAW_MU_ROOT, LAW_CANON_BAG_PATTERN, lawStandsFilter,
+  LAW_INDEX_FILTER, LAW_PINS_FILTER, LAW_PINS_TITLE, LAW_BOOT_SEED, LAW_MU_ROOT, LAW_CANON_BAG_PATTERN, lawStandsFilter,
 } from "../src/daemon-law-tiddlers.js";
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, functionPragmasOf, houseBlocksOf, houseNamesOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "../src/house-filters.js";
-import { seedDaemonProtocol } from "../src/daemon-protocol-seed.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -70,9 +67,8 @@ const canonCarrier = (suffix: string): string => {
 };
 const CARRIER_TEXT = canonCarrier("api/filters.mem");
 
-async function rig(seed = true, carrier: boolean | string = true) {
-  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...CANON_ENTRIES] });
-  if (seed) seedDaemonLawTiddlers(engine);
+async function rig(pinned = true, carrier: boolean | string = true) {
+  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...CANON_ENTRIES, ...(pinned ? [] : [{ title: LAW_PINS_TITLE, text: "" }])] });
   const composite = new CompositeStore();
   const floor = new MemoryTiddlerStore(FLOOR_BAG);
   if (carrier) await floor.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: typeof carrier === "string" ? carrier : CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
@@ -123,15 +119,11 @@ describe("the house's function text, with no wiki booted", () => {
   });
 });
 
-describe("the law seed and its canon set", () => {
-  test("the seed lays the pin set as a shadow, beside the rest of the protocol seed; the law itself stands as no wiki record", () => {
-    const shadows: { plugin: string; titles: string[] }[] = [];
-    const engine = { setTiddler: () => { throw new Error("an ordinary write"); }, setShadowTiddlers: (plugin: string, records: readonly Record<string, unknown>[]) => { shadows.push({ plugin, titles: records.map((r) => String(r["title"])) }); } };
-    seedDaemonProtocol(engine as unknown as TW5Engine, HULLS_TS_ONLY);
-    const lawPlugin = shadows.find((s) => s.titles.includes(LAW_PINS_TITLE));
-    expect(lawPlugin?.titles).toEqual([LAW_PINS_TITLE]);
-    expect(lawPlugin?.plugin.startsWith("$:/temp/")).toBe(true);
-    expect(DAEMON_LAW_TIDDLERS.map((r) => r["title"])).toEqual([LAW_PINS_TITLE]);
+describe.skipIf(wikiSkip)("the law's pin set and its canon set", () => {
+  test("every wiki that loads the house skin holds the pin set as a shadow, and no record of it", async () => {
+    const { wiki } = await bootTestWiki() as unknown as { wiki: { isShadowTiddler(t: string): boolean; tiddlerExists(t: string): boolean; getTiddlerText(t: string): string } };
+    expect([wiki.isShadowTiddler(LAW_PINS_TITLE), wiki.tiddlerExists(LAW_PINS_TITLE)]).toEqual([true, false]);
+    expect(wiki.getTiddlerText(LAW_PINS_TITLE)).toContain(`[[${LAW_BOOT_SEED}]] [[${LAW_MU_ROOT}]]`);
   });
 
   test("the canon layers read the floor and the system canon bags, no other", () => {

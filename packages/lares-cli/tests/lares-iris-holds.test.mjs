@@ -70,6 +70,9 @@ process.exit(0);
       ask("s-5", "ended", 1); dropLate(input("s-5"), env); open("ended"); await done("ended");
       ask("s-6", "folded", 1, ["compact"]); open("folded"); await done("folded");
       assert.deepEqual([...held("s-5"), ...held("s-6")], []);
+      // The host may end the hook between its words landing and its leaving: a hearing still hands none of them over.
+      writeFileSync(join(dir, "now-s-7-card.said"), "fold now");
+      assert.equal(lateAnswer(input("s-7"), env), null);
     });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

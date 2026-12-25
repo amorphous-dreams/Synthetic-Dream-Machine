@@ -14,13 +14,13 @@ uri-path  = "engine.law.indexes"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.law.indexes ~ the house's law, pinned law first, from the worn face's daemon wiki
+! engine.law.indexes ~ the house's law, pinned law first, from the herm
 
 The index derives from canon by filter and no list stands in code. The pin set (`$:/config/lares/law/pins`, a TiddlyWiki filter the wiki's own engine runs) heads it in its own order, the boot seed then the Mu family; then every root meme under a bag's `api/` tree the pins leave out follows, by title, each with its one line (the meme's description, else its role). Only canon prints: an entry stands where a canon layer answers its record, so nothing a face writes reads as law.
 
 Read it before you act, the way you read your working memory. A law entry comes from canon's settled ground; turn it through the five tools.
 
-The card draws its own page (#/page) in the wiki it reads: 32 entries unless `limit` names another count, and the line `read further` names the `after` that turns to the next. The terminal and the seat hold no code of this door's own, so a layer above re-draws the page by seating that slot. A mind that wants records takes the filter through the read door: `lares get filter='[lares.law[]]' fields=description,role`.
+The card draws its own page (#/page) in the herm, which holds the canon: 32 entries unless `limit` names another count, and the line `read further` names the `after` that turns to the next. The terminal and the seat hold no code of this door's own, so a layer above re-draws the page by seating that slot. A mind that wants records takes the filter through the read door: `lares get title=lar://herm/ filter='[lares.law[]]' fields=description,role`.
 
 Read one law whole through the read door: `lares get title=<title> aperture=arc` on a terminal, `get(title=<title>, aperture="arc")` on the seat. Order the pins with `engine.law.pins` and `engine.law.unpins`.
 
@@ -47,6 +47,7 @@ Read one law whole through the read door: `lares get title=<title> aperture=arc`
 <<has entity=`arg` name=`limit` params=`takes/count ~ entries on the page; 32 where none is named`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ how many entries stand before the page; the number the last page named`>>
 <<has entity=`arg` name=`all` params=`kind/switch ~ every entry on one page`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/herm rides/home ~ the herm, where the law rests and every face reads it; no caller speaks it`>>
 ```
 
 <<~/ahu>>
@@ -58,7 +59,7 @@ Read one law whole through the read door: `lares get title=<title> aperture=arc`
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the page renders over the caller's own view of the worn face's daemon wiki and writes nothing`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the page renders over the caller's own view of the herm and writes nothing`>>
 ```
 
 <<~/ahu>>
@@ -83,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 <$text text=`Lares law (pinned first): ${ [enlist<pins>count[]] }$ pinned · $(total)$ entries${ [<next>subtract<from>compare:number:lt<total>addprefix[ (]addsuffix[ shown)]] }$$(nl)$`/>
 <$list filter="[enlist<shown>]" variable="entry"><$text text=`${ [enlist<pins>match<entry>then[📌 ]] :else[[   ]] }$$(entry)$${ [<entry>get[description]!is[blank]] :else[<entry>get[role]!is[blank]] +[search-replace:g:regexp[\s+],[ ]addprefix[ — ]] }$$(nl)$`/></$list>
 <$list filter="[<next>compare:number:lt<total>]" variable="more"><$text text=`read further: lares law index after=$(next)$  (or all=true)$(nl)$`/></$list>
-<$text text="the filter: lares get filter='[lares.law[]]'"/><$text text=<<nl>>/>
+<$text text="the filter: lares get title=lar://herm/ filter='[lares.law[]]'"/><$text text=<<nl>>/>
 <$text text="pin or unpin: lares law pin <uri> · lares law unpin <uri> (the pin set: $:/config/lares/law/pins)"/>
 </$let>
 ```
@@ -125,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;biizYZEfmvcH3Yopu5ccKIdqeVzSR2IfvMeuUlOMDi0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cIat_qstDpPhmcU5_QJPfr0Z1z5mjGqHS0lt24UxUB8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

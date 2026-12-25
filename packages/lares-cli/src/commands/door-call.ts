@@ -9,7 +9,7 @@
 import { vesselDid } from "../env.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
-import { emit, exitFor } from "../render.js";
+import { emit, exitFor, refusalCode } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 export class DoorUsage extends Error {}
@@ -56,7 +56,7 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
   const output = outcome.output;
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
   const message = outcome.error ?? "the verb refused";
-  return { ok: false, requestId: result.requestId, message, named: /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? null,
+  return { ok: false, requestId: result.requestId, message, named: outcome.named ?? null,
     ...(outcome.code === "owed" ? { owed: { output } } : {}) };
 }
 
@@ -73,7 +73,7 @@ export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, o
   if (answer.ok) return answer;
   if (answer.owed !== undefined && opts.carryOwed === true) return { ok: true, requestId: answer.requestId, output: answer.owed.output };
   const { message, named } = answer;
-  const code = answer.owed !== undefined ? "owed" : named === "cap-denied" ? "cap-denied" : named === "face-not-open" ? "face-not-open" : "verb-error";
+  const code = answer.owed !== undefined ? "owed" : refusalCode(named ?? "");
   // A visit's refusals name themselves in the hint (`cross-face-private`, `cross-face-write-refused`, `target-unknown`, …).
   emit(args, {
     ok: false, requestId: answer.requestId,

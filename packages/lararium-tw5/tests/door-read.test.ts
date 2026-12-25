@@ -63,6 +63,10 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
     expect((await r.filter({ filter: "[tag[new-here]sort[title]]" }, only))["titles"]).toEqual(["Open"]);
   });
 
+  test("a layer the daemon wiki lacks refuses naming the layers it stacks", async () => {
+    await expect(r.get({ title: "Card", bag: "elsewhere" })).rejects.toMatchObject({ message: expect.stringContaining(`This wiki stacks: ${r.opts.composite.layerIds.join(" · ")}.`) });
+  });
+
   test("a miss says nothing stands and names the full title a short one meant, on every door", async () => {
     const full = "lar:///ha.ka.ba/memory/road/crest", short = "todo:road/crest";
     r.wiki.addTiddler({ title: full, text: "full" });
