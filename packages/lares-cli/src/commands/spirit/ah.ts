@@ -84,6 +84,11 @@ async function breathes(args: ParsedArgs, at: { readonly title: string; readonly
   return !wrote && weave === "" ? null : { title: page.title, decision: wrote ? "put" : "exists", weave };
 }
 
+/** What the pet's home wiki tells a stream that rests in another, asked beside the breath. A home that gives no answer never stops the breath. */
+const hearsHome = (args: ParsedArgs, stream: string, now: Date): Promise<string> =>
+  door(args, "ah", "call", { verb: BREATHES, surface: "cli", params: { title: `${stream}${AH_SEGMENT}hears`, words: "-", created: ahPutOf({ title: stream, recipe: RECIPE }, "-", { breath: "ah", now }).fields["created"], hear: "home" } })
+    .then((said) => String(said["human"] ?? ""), () => "sibling breaths unread, no answer came.");
+
 /**
  * `lares spirit ah <pet> <<'EOF' … EOF` ~ ONE AH, ITS OWN TIDDLER (ah.lands.everywhere): its words ride stdin (`breathWords`) and
  * land once at `<stream>/ah/<h8>`, in the stream the line or the summons names, else at the shrine root's own ah group. A bearing's
@@ -97,6 +102,7 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
   const words = redactedText(raw).replace(/\s+$/, ""), now = ctx.now(), root = ahHomeOf(pet, {});
   let at: { readonly title: string; readonly address: string }, landed: { title: string; decision: string; weave: string } | null;
+  let away: Promise<string> | null = null;
   if (args.options["home"]) {
     const home = await streamOf(args, ctx, pet) ?? root;
     const put = await landAh(door, args, home, words, { breath: "ah", now });
@@ -105,15 +111,17 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
     landed = { title: String(put["title"]), decision: String(put["decision"]), weave: heard?.lines.join("\n") ?? "Sibling ahs and inbox unread at home." };
   } else {
     at = streamSaid(args, pet) ?? root;
+    if (at.address !== at.title) away = hearsHome(args, at.title, now);
     landed = await breathes(args, at, words, now);
     const far = landed === null && at !== root ? await streamOf(args, ctx, pet) : null;
-    if (far !== null && far.address !== at.address) landed = await breathes(args, at = far, words, now);
+    if (far !== null && far.address !== at.address) { away = hearsHome(args, far.title, now); landed = await breathes(args, at = far, words, now); }
   }
   if (landed === null) {
     if (at === root) await foundedRecord(args, ctx, "ah", pet);
     throw new SpiritRefusal("spirit-stream-unopened", `spirit-stream-unopened: no stream stands at ${at.address}, so nothing landed; open it, then breathe again: \`lares spirit om ${pet} bearing=<heading.angle.dynamic>\``, 4);
   }
-  const { title, decision, weave } = landed;
+  const { title, decision } = landed;
+  const weave = away === null ? landed.weave : [landed.weave, `At the pet's home: ${await away}`].join("\n");
   const text = [`${decision}: ${title} (in ${at.address})`, `  ${landedEcho(words)}`, weave].join("\n");
   emit(args, { ok: true, data: { pet, stream: at.title, at: at.address, title, decision, ...wordsEcho(words), text }, human: () => console.log(text) });
   return 0;

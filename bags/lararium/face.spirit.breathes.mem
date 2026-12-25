@@ -22,16 +22,19 @@ The act lands the page once, only in a wiki where the stream itself rests: a bre
 
 The page draws the five newest sibling breaths under the shrine and the msgs no entry answered. Where no page stands it draws nothing, and the terminal looks for the stream in another wiki.
 
+Breaths flow to every stream of a pet (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct). So a stream that rests away from home sends a second ask beside its breath, `hear=home`, and hears its siblings there.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · words · created
+!! takes ~ title · words · created · hear
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/ref needs/required ~ the breath's page, <stream>/ah/<digest>, by its whole address`>>
 <<has entity=`arg` name=`words` params=`takes/words needs/required ~ the breath's words, already clear of secret shapes`>>
 <<has entity=`arg` name=`created` params=`takes/word needs/required ~ the breath's instant as TiddlyWiki writes one; a witness, never a decider`>>
+<<has entity=`arg` name=`hear` params=`takes/one-of/home ~ home: land nothing and draw this wiki's weave, for a stream that rests in another`>>
 ```
 
 <<~/ahu>>
@@ -76,7 +79,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```text/vnd.tiddlywiki template
 <$let tail="/ah/[^/]+$" stream={{{ [<title>splitregexp<tail>first[]] }}}>
-<$list filter="[<stream>has[breath]] ~[<stream>has[text]] :filter[<title>!is[tiddler]]" variable="rests">
+<$list filter="[<stream>has[breath]] ~[<stream>has[text]] :filter[<title>!is[tiddler]] :filter[<hear>!match[home]]" variable="rests">
 <$action-createtiddler $basetitle=<<title>> $timestamp="no" text=<<words>> bearing={{{ [<stream>split[/]last[]] }}} breath="ah" created=<<created>>/>
 </$list>
 </$let>
@@ -90,7 +93,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```text/vnd.tiddlywiki template
 \whitespace trim
-<$list filter="[<title>is[tiddler]]" variable="stands">
+<$list filter="[<hear>match[home]] ~[<title>is[tiddler]]" variable="stands">
 <$let nl={{{ [charcode[10]] }}} tail="/ah/[^/]+$" stream={{{ [<title>splitregexp<tail>first[]] }}} spirits="lar:///ha.ka.ba/shrine/spirit/" pet={{{ [<stream>removeprefix<spirits>split[/]first[]] }}} shrine=`$(spirits)$$(pet)$` under=`$(shrine)$/` own={{{ [<stream>!match<shrine>addsuffix[/ah/]] :else[<title>] }}} heard={{{ [prefix<under>search:title:literal[/ah/]has[breath]has[text]!prefix<own>sort[created]format:titlelist[]join[ ]] }}} count={{{ [enlist<heard>count[]] }}} inbox={{{ [all[tiddlers]lares.inbox<pet>format:titlelist[]join[ ]] }}} msgs={{{ [enlist<inbox>count[]] }}}>
 <$text text=`Weave $(pet)$: ${ [<count>match[0]then[no sibling ah stands.]] :else[<count>match[1]then[1 sibling ah]] :else[<count>addsuffix[ sibling ahs]] }$${ [<count>compare:number:gt[5]subtract[5]addprefix[ (the newest 5 below; ]addsuffix[ older stand under the shrine)]] }$${ [<count>!match[0]then[:]] }$$(nl)$`/>
 <$list filter="[enlist<heard>last[5]]" variable="ah"><$let line={{{ [<ah>get[text]splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text=`  ${ [<ah>removeprefix<shrine>removeprefix[/ah/]addprefix[the shrine/ah/]] :else[<ah>removeprefix<under>] }$ · `/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$$(nl)$`/></$let></$list>
@@ -127,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LgTg6Ef_HdeRRxPXDuyTfzFsWbT5aR1DDwqGf37fW-g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-umUAX3VlDW3ou445QXxDZifyE_3ZBA3jx_GSoAn2ak`>>
 
 <<^ code=`&#x0004;` to=`?`>>

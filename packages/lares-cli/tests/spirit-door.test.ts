@@ -2462,15 +2462,17 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     const base = h.answer;
     h.answer = (verb, args) => {
       if (verb !== "call") return verb === "tiddler-get" && args["recipe"] === "forge" ? { tiddler: { fields: { title: args["title"], breath: "om" }, hash: "sha256-far" } } : verb === "wiki-filter" && args["recipe"] === "herm" ? { entries: [{ title: "lar:///ha.ka.ba/shrine/place/forge", fields: { realm: "forge" } }] } : base(verb, args);
-      const at = (args["params"] as { title: string }).title;
+      const { title: at, hear } = args["params"] as { title: string; hear?: string };
+      if (hear === "home") return { wrote: [], human: "Weave lares-alpha: 1 sibling ah:" };
       return rests(at) ? { wrote: [at], human: "Weave lares-alpha: no sibling ah stands." } : { wrote: [], human: "" };
     };
   };
-  const breaths = (): string[] => h.calls.filter((c) => c.verb === "call").map((c) => String((c.args["params"] as Record<string, unknown>)["title"]));
+  const heardHome = (c: { args: Record<string, unknown> }): boolean => (c.args["params"] as Record<string, unknown> | undefined)?.["hear"] === "home";
+  const breaths = (): string[] => h.calls.filter((c) => c.verb === "call" && !heardHome(c)).map((c) => String((c.args["params"] as Record<string, unknown>)["title"]));
   const digest = (stream: string, words: string): string => createHash("sha256").update(JSON.stringify([stream, "ah", words])).digest("hex").slice(0, 8);
   const FORGE_OWN = `lar://forge/${OWN.slice("lar:///".length)}`;
 
-  test("a breath makes one ask, whole and clear of secrets, at the stream its line or its summons names", async () => {
+  test("a breath lands in one ask, whole and clear of secrets, at the stream its line or its summons names, and one that rests away hears its siblings at home beside it", async () => {
     const words = "landed abc\nsecond line";
     for (const [summoned, opts, stream, at] of [["", {}, URI, URI], ["", { bearing: "alpha.reads.cold" }, OWN, OWN], [`lares-alpha@${FORGE_OWN}`, {}, OWN, FORGE_OWN], ["", { stream: FORGE_OWN }, OWN, FORGE_OWN]] as const) {
       vi.stubEnv("LARES_SUMMONED", summoned);
@@ -2479,8 +2481,9 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
       const r = await run(argv(["ah", "lares-alpha"], { ...opts, petnam: "x" }), { stdin: async () => `${words}\n` });
       expect(r.exit, JSON.stringify(r.printed)).toBe(0);
       // A word this terminal never reads rides to the card, which refuses it by name.
-      expect(h.calls).toEqual([expect.objectContaining({ verb: "call", args: { verb: "lar:///face.spirit.breathes", surface: "cli", params: { petnam: "x", title: `${at}/ah/${digest(stream, words)}`, words, created: expect.stringMatching(/^\d{17}$/) } } })]);
-      expect(data(r)["text"]).toBe(`put: ${stream}/ah/${digest(stream, words)} (in ${at})\n  words landed: 22 chars, 2 lines · "landed abc"\nWeave lares-alpha: no sibling ah stands.`);
+      expect(h.calls.filter(heardHome).map((c) => (c.args["params"] as Record<string, unknown>)["title"])).toEqual(at === stream ? [] : [`${stream}/ah/hears`]);
+      expect(h.calls.filter((c) => !heardHome(c))).toEqual([expect.objectContaining({ verb: "call", args: { verb: "lar:///face.spirit.breathes", surface: "cli", params: { petnam: "x", title: `${at}/ah/${digest(stream, words)}`, words, created: expect.stringMatching(/^\d{17}$/) } } })]);
+      expect(data(r)["text"]).toBe(`put: ${stream}/ah/${digest(stream, words)} (in ${at})\n  words landed: 22 chars, 2 lines · "landed abc"\nWeave lares-alpha: no sibling ah stands.${at === stream ? "" : "\nAt the pet's home: Weave lares-alpha: 1 sibling ah:"}`);
     }
     await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => `key ${"ab".repeat(32)}` });
     expect(JSON.stringify(h.calls)).not.toContain("ab".repeat(32));

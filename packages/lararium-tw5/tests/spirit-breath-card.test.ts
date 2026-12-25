@@ -45,4 +45,13 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   test("a stream that rests elsewhere, or nowhere, takes no breath and draws nothing", async () => {
     for (const stream of [FAR, `${SHRINE}/owl.never.woke`, "lar:///ha.ka.ba/shrine/spirit/nobody"]) expect(await breathe(`${stream}/ah/12345678`)).toMatchObject({ wrote: [], human: "" });
   });
+
+  test("a stream that rests elsewhere hears its siblings at home, and lands nothing there", async () => {
+    for (const stream of [FAR, OWN]) {
+      const title = `${stream}/ah/hears`, heard = await c.on("cli", CARD, { title, words: "-", created: "20261224120000000", hear: "home" });
+      expect(heard["wrote"]).toEqual([]);
+      expect(heard["human"]).toContain("owl.hunts.mice/ah/00000006 · word");
+      expect(c.stands(title)).toBe(false);
+    }
+  });
 });
