@@ -63,6 +63,7 @@ export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string; reason?:
 /**
  * THE TITLE THAT NAMES A BAG NOT HERE YET (lar:///ha.ka.ba/course/canon-arrives-whole): one device-local tiddler a bag, titled by the
  * bag's address, its `list` naming the pages that lack. The island speaks it over the port and a page lands it, never sends it.
+ * LATER SINGLE SOURCE: `ARRIVING_PREFIX`, exported from `@lararium/mesh/floor-bag` once the missing-page stream lands; this constant then reads from it.
  */
 export const PORT_ARRIVING_PREFIX = "$:/temp/lares/arriving/";
 /** A record as the port carries it: every field at the port's width, whole. A record the wire cannot carry whole stays out, named. */
