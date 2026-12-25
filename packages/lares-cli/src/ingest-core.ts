@@ -24,7 +24,7 @@ import { OutcomeUnknown, queryReceipt, type ReceiptAnswer } from "./local-connec
 import { stageBodyToCas, carrierCasFlagged, declaredType } from "./cas-stage.js";
 
 export {
-  carriedBasesOf, skipLines, openSyncedTree, readCarrierText, listCarriers, fileToUriForSource, siteMirrorFile, scanFiles,
+  skipLines, openSyncedTree, readCarrierText, listCarriers, fileToUriForSource, siteMirrorFile, scanFiles,
   recordLandedCarriers, landBases, baseAsksOf, renameBaseAsksOf, treeBaseDoor, islandBaseDoor, readCarrierAnswer, INGEST_PAGE, ingestVerdict, renamesOf, renamedSources, absentSources,
   NO_STANDING_ASKS, standsClean, standingAfterFault, standingAfterWave, candidatesOf, applyConfirmedRenames, deletionsOf,
   type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanEntry, type ScanSkip, type ScanResult, type FileToUriFn,

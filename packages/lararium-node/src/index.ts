@@ -223,7 +223,7 @@ export { walledGit, poolPlaceOf, blobAt, poolHeads, facePoolHeads, basePoolText,
 // The disk→records gesture's pure machinery behind one submit port (tideline-surface #/seam point 1): the CLI fills it with the
 // verb socket, the vessel with its daemon island's INGEST, so the watch over the worn face's pool lands an edit by itself.
 export {
-  carriedBasesOf, skipLines, openSyncedTree, readCarrierText, listCarriers, listSourceFiles, fileToUriForSource, siteFaceFile, siteMirrorFile,
+  skipLines, openSyncedTree, readCarrierText, listCarriers, listSourceFiles, fileToUriForSource, siteFaceFile, siteMirrorFile,
   scanFiles, recordLandedCarriers, landBases, baseAsksOf, renameBaseAsksOf, basePathsNamed, treeBaseDoor, islandBaseDoor, BASE_PAGE, readCarrierAnswer, INGEST_PAGE, ingestVerdict, renamesOf, renamedSources, absentSources, NO_STANDING_ASKS,
   standsClean, standingAfterFault, standingAfterWave, settleIngest, candidatesOf, applyConfirmedRenames, deletionsOf, pairedDeletions,
   carrierCasFlagged, declaredType, inlineStage, ridesInline, ingestWaveArgs, ingestWaveVerb, islandIngestSubmit, poolIngestPorts, workspaceIngestPorts,

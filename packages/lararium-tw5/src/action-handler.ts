@@ -104,6 +104,8 @@ import {
   overrideBaseOf,
   OVERRIDE_BASE_META,
 } from "@lararium/mesh/override-base";
+import { FLOOR_BASE_META, floorBaseOf } from "@lararium/mesh/floor-overlay";
+import { floorCidsAt } from "@lararium/mesh/floor-manifest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
@@ -1356,9 +1358,8 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
 async function executeIngest(action: IngestAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const { tw5, resolveByCid } = opts;
   const o = origin(action);
-  // A carry's working entries name the override base each copy forked from: every record this wave lands under such a title
-  // carries it, so the composite keeps it rather than forking a fresh one off the canon standing now.
-  access = stampingOverrideBases(access, action);
+  // A folder read into a new house names the canon it was drawn over: each record this wave stands anew names its beginning there.
+  access = await beginningAt(access, action, resolveByCid);
   const deletions = action.deletions ?? [];
 
   // ── the working copies above this canon bag (override-bases.ts) ──
@@ -2019,7 +2020,7 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
   const canonBag = canonOfWorkingLayer(workingBag);
   const canon = canonBag ? await access.read(canonBag).catch(() => null) : null;
   return async (record) => {
-    if (!working || record.meta?.deleted === true || overrideBaseOf(record) !== null) return record;
+    if (!working || record.meta?.deleted === true || overrideBaseOf(record) !== null || floorBaseOf(record) !== undefined) return record;
     const title = String(record.tiddler.title);
     const held = await working.get(title);
     let marks: Record<string, string> | null = null;
@@ -2033,23 +2034,23 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
 }
 
 /**
- * THE OVERRIDE BASE A CARRY RESTORES. A wave into a wiki's working layer whose carriers name an `overrideBase` lands each
- * record of that title naming it on the meta envelope (a record that names its own base keeps it at the composite). A
- * carrier's family lands whole: each fragment record its carrier names a base for (`familyBases`) lands naming its own, so
- * a fragment whose canon moved under a root that held still reads fresher. Every other wave, and every title no carrier
- * names a base for, writes as it always has.
+ * EACH SLOT BEGINS WHERE ITS FOLDER SAYS. A wave into a working layer that names the canon its folder was drawn over (`canonFloor`)
+ * stands each new record naming the version that floor held under its title (`meta.floorBase`; null where it held none). Base, file and
+ * the canon standing now then meet as in a standing house (`canon-under-edit.ts`): a slot nobody touched says canon's old words and
+ * leaves. A title the layer already holds keeps the beginning it named. A floor nobody here can open stamps nothing, and says so.
  */
-function stampingOverrideBases(access: BagAccess, action: IngestAction): BagAccess {
-  if (!isWorkingLayerBag(action.toBag)) return access;
-  const bases = new Map<string, string>();
-  for (const c of action.carriers) {
-    if (typeof c.overrideBase === "string") bases.set(c.uri, c.overrideBase);
-    for (const [title, base] of Object.entries(c.familyBases ?? {})) bases.set(title, base);
+async function beginningAt(access: BagAccess, action: IngestAction, resolveByCid: ActionHandlerOptions["resolveByCid"]): Promise<BagAccess> {
+  if (action.canonFloor === undefined || !isWorkingLayerBag(action.toBag)) return access;
+  const cidOf = resolveByCid ? await floorCidsAt(action.canonFloor, resolveByCid) : null;
+  if (cidOf === null) {
+    console.warn(`[ingest] ${action.sourceUri} was drawn over canon ${action.canonFloor.slice(0, 12)}…, which rests in no store here: its files take today's canon as their beginning`);
+    return access;
   }
-  if (bases.size === 0) return access;
-  const stamp = (r: LarTiddlerRecord): LarTiddlerRecord => {
-    const base = bases.get(String(r.tiddler.title));
-    return base === undefined || r.meta?.deleted === true ? r : { ...r, meta: { ...(r.meta ?? {}), [OVERRIDE_BASE_META]: base } };
+  const working = await access.read(action.toBag).catch(() => null);
+  const stamp = async (r: LarTiddlerRecord): Promise<LarTiddlerRecord> => {
+    if (r.meta?.deleted === true || floorBaseOf(r) !== undefined) return r;
+    const held = await working?.get(String(r.tiddler.title));
+    return held && held.meta?.deleted !== true ? r : { ...r, meta: { ...(r.meta ?? {}), [FLOOR_BASE_META]: cidOf(String(r.tiddler.title)) } };
   };
   return {
     read: (bag) => access.read(bag),
@@ -2059,9 +2060,9 @@ function stampingOverrideBases(access: BagAccess, action: IngestAction): BagAcce
       if (!store || bag !== action.toBag) return store;
       return new Proxy(store, {
         get(target, prop, receiver) {
-          if (prop === "put") return (record: LarTiddlerRecord, ...rest: [ChangeOrigin, ...unknown[]]) => (target.put as (...a: unknown[]) => Promise<void>)(stamp(record), ...rest);
+          if (prop === "put") return async (record: LarTiddlerRecord, ...rest: [ChangeOrigin, ...unknown[]]) => (target.put as (...a: unknown[]) => Promise<void>)(await stamp(record), ...rest);
           if (prop === "writeFamily" && typeof target.writeFamily === "function") {
-            return (puts: readonly LarTiddlerRecord[], ...rest: unknown[]) => (target.writeFamily as (...a: unknown[]) => Promise<void>)(puts.map(stamp), ...rest);
+            return async (puts: readonly LarTiddlerRecord[], ...rest: unknown[]) => (target.writeFamily as (...a: unknown[]) => Promise<void>)(await Promise.all(puts.map(stamp)), ...rest);
           }
           const v = Reflect.get(target, prop, receiver) as unknown;
           return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(target) : v;

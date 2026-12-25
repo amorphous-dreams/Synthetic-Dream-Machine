@@ -91,25 +91,6 @@ export interface ScanEntry {
    *  re-links records change-id-preserving, `pairRenames`), the source rides
    *  the wave as a rename-deletion, and the CLI moves the observation post-confirm. */
   readonly renameFrom?: string;
-  /** THE OVERRIDE BASE A CARRY RESTORES: the carrier identity (`carrierHash`, `sha256:…`) of the canon record a working copy forked from, as an export
-   *  read it off the record's meta envelope. The island stamps it on the record a working-layer wave lands, so a bundle's
-   *  override keeps its base across a re-founding. Absent for every disk scan: a base never projects. */
-  readonly overrideBase?: string;
-  /** The family's other bases, by fragment title (`<uri>#…`): each fragment record of a working copy forked its own, so
-   *  canon may move a fragment while the root holds still. The island stamps each on the fragment it lands. */
-  readonly familyBases?: Readonly<Record<string, string>>;
-}
-
-/**
- * THE BASES ONE CARRIER CARRIES, out of a by-title map (an override-bases read, a face's bases sidecar): its root's
- * (`overrideBase`) and each fragment's of its family (`familyBases`, every title `<uri>#…`). A carrier none names carries none.
- */
-export function carriedBasesOf(uri: string, bases: Readonly<Record<string, string>>): { overrideBase?: string; familyBases?: Readonly<Record<string, string>> } {
-  const family = Object.entries(bases).filter(([title]) => title.startsWith(`${uri}#`));
-  return {
-    ...(bases[uri] !== undefined ? { overrideBase: bases[uri] } : {}),
-    ...(family.length > 0 ? { familyBases: Object.fromEntries(family) } : {}),
-  };
 }
 
 /** A file a scan read no carrier from, and why: every file a scan lists lands as an entry, a shadow, or one of these. */
@@ -1440,8 +1421,6 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
         ...(staged.staged ? { textCid: staged.cid } : { text: r.text }),
         ...(staged.skinny ? { skinny: true } : {}),
         ...(r.meta !== undefined ? { meta: r.meta } : {}),
-        ...(r.overrideBase !== undefined ? { overrideBase: r.overrideBase } : {}),
-        ...(r.familyBases !== undefined ? { familyBases: r.familyBases } : {}),
       };
     }),
     ...(deletions.length > 0 ? { deletions: deletions.map((d) => ({ uri: d.uri, syncedHash: d.syncedHash })) } : {}),
@@ -1526,10 +1505,6 @@ export interface MirrorWave {
   readonly wiki?: string;
   /** Top-level dirs under the folder that carry no layer of their own (`recovery`, `temp`). */
   readonly skipTop: readonly string[];
-  /** THE BASES A WORKING WAVE RESTORES (title -> the carrier identity of the canon record its copy forked from), read off each owning face's
-   *  bases sidecar: the island stamps each on the record it lands (a carrier's root and each fragment of its family,
-   *  `carriedBasesOf`), so a fork keeps its base across a re-founding. */
-  readonly bases?: Readonly<Record<string, string>>;
   /** THE FACE-NAMED WAVE (the lit set): the open face, other than the mount, whose own layer takes this wave. The island
    *  lands it only where that face owns the document, never on the daemon mount. Absent: the daemon mount's layer. */
   readonly face?: number;
@@ -1604,8 +1579,7 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
   const tree = openSyncedTree();
   const abs = mirrorFiles(wave.source, wave.skipTop).filter((r) => !r.endsWith(".meta")).map((r) => join(wave.source, ...r.split("/")));
   const scan = scanFiles(wave.source, abs, wave.toBag, tree, (_r, f) => { const s = siteWaveFile(wave, f, tree); return "why" in s ? s : s.title; });
-  const bases = wave.bases ?? {};
-  const candidates = candidatesOf(scan.entries).map((r) => ({ ...r, ...carriedBasesOf(r.uri, bases) }));
+  const candidates = candidatesOf(scan.entries);
   const kapae = scan.shadows ?? [];
   const refused = [
     ...scan.entries.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: "non-NFC bytes" })),
