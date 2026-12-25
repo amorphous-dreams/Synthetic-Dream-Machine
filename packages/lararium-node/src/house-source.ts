@@ -39,7 +39,7 @@ function filesUnder(dir: string): string[] {
 function packageSource(dir: string): string {
   const folders = readdirSync(dir).filter((name) => holdsSource(name) && statSync(join(dir, name)).isDirectory()).map((name) => join(dir, name));
   // A build compiles its modules into `tiddlers…/src`, so a built checkout holds files there that the image, digesting before its build, lacks.
-  const files = folders.flatMap((folder) => filesUnder(folder)).filter((file) => !/^tiddlers[^/]*\/src\//.test(relative(dir, file).split(sep).join("/")));
+  const files = folders.flatMap((folder) => filesUnder(folder)).filter((file) => !/^tiddlers(?:-\w+)*\/src\//.test(relative(dir, file).split(sep).join("/")));
   const lines = [join(dir, "package.json"), ...files].map((file) => `${relative(dir, file).split(sep).join("/")} ${createHash("sha256").update(readFileSync(file)).digest("hex")}`);
   return createHash("sha256").update(lines.sort().join("\n")).digest("hex");
 }

@@ -150,10 +150,14 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     // THE COVERED FACE HEARS ONE MSG naming the title and the heads, over the wire road.
     const heard = () => bound("engineer reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
     let inbox = await heard();
-    for (let tries = 0; tries < 40 && !said(inbox).includes(at!); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); inbox = await heard(); }
+    for (let tries = 0; tries < 40 && !said(inbox).includes(pageOf("d3")); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); inbox = await heard(); }
     say("h1 reads its inbox", inbox);
     expect(said(inbox), "the msg names the title").toContain(pageOf("d3"));
-    expect(said(inbox), "the msg names the heads").toContain(at!);
+    // The inbox shows each letter's opening and the line that reads it whole; the letter itself names the heads.
+    const whole = /Read it whole: lares get title=(\S+) aperture=arc/.exec(said(inbox))?.[1];
+    expect(whole, `the inbox names how to read the letter: ${said(inbox)}`).toBeDefined();
+    const letter = await bound("engineer reads the letter", lar.cli(["get", `title=${whole!}`, "aperture=arc", "json=false"]), 90_000);
+    expect(said(letter), "the msg names the heads").toContain(at!);
     // `get at=` over these heads reads the words back (tests/wiki-door-delete-moved.test.ts proves it over a real engine); the staged daemon's
     // baked genesis carries the `at` param only after the landing's bake.
     await wear(0);
