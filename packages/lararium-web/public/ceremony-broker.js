@@ -20,10 +20,18 @@
 // among them, so the cache vouches for nothing. The build writes each page and code file's sha256 and headers into `BUILT`, here in
 // this worker's own script, which no page can rewrite; a kept file whose bytes hash apart answers as if nothing were kept. The
 // seed, the closure and this file's own text cross as data, which the keeper and the vessel weigh for themselves.
+//
+// A KEPT ANSWER SAYS SO. Each answer from the kept visit carries `X-Lares-Kept-Visit`, so the page reads from its seed's own
+// answer that the house stayed silent, and tells the person once the wiki paints (`src/page/house-silent.ts`).
+//
+// A NEWER PAGE WINS. The house speaks first for every page document; a document it answers turns `alone` off, and every file
+// after comes from the house. The page keeps that newer visit under a new name and drops the older one once the newer stands
+// whole. The browser re-reads this script by its own update check, and `BUILT` moves with every build, so no old broker stays.
 const BUILT = /*built-lines*/{}/*built-lines*/;
 const DATA = { "/bundle-closure.json": "application/json", "/genesis/seed.json": "application/json", "/ceremony-broker.js": "application/javascript" };
 const VISIT_PREFIX = "lares-visit-";
 const VISIT_MARK = "/lares-visit-whole";
+const KEPT_HEADER = "X-Lares-Kept-Visit";
 const HOUSE_PATIENCE_MS = 4000;
 let alone = false;
 const CEREMONY_PATH = "/ceremony.html";
@@ -129,9 +137,9 @@ const keptFile = async (path) => {
   const held = await (await visitOf())?.match(path);
   if (!held) return null;
   const bytes = await held.arrayBuffer();
-  if (!line) return new Response(bytes, { headers: { "Content-Type": DATA[path] } });
+  if (!line) return new Response(bytes, { headers: { "Content-Type": DATA[path], [KEPT_HEADER]: "1" } });
   const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return digest === line.sha256 ? new Response(bytes, { headers: line.headers }) : null;
+  return digest === line.sha256 ? new Response(bytes, { headers: { ...line.headers, [KEPT_HEADER]: "1" } }) : null;
 };
 
 const answerPage = async (request, path) => {

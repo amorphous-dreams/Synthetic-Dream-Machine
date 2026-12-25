@@ -10,7 +10,9 @@
  * THE ROAD, in order:
  *   1. the arrival probe: an origin that answers as a lararium's Pronaos gets dialled at its own relay; any other boots local;
  *   2. the floor card and place AID this origin kept, read alone (the doors that set them wait on a tiddler surface);
- *   3. the served seed, then the anchor check against the hearth's arrival descriptor before any crossing;
+ *   3. the served seed, then the anchor check against the hearth's arrival descriptor before any crossing; where the house
+ *      serves no seed, the kept visit's seed or this browser's own founding record carries the boot, with no crossing
+ *      (`house-silent.ts`), and a `house` event says so;
  *   4. the tab's place: a ceremony broker and Web Locks let the origin's tabs share one vessel (one owner, the rest follow its
  *      port); without either, this tab leads alone;
  *   5. an owner's keeper reads the bundle's closure before the first vessel worker loads a byte of it;
@@ -41,7 +43,8 @@ import { readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import { standCeremonyBroker } from "../ceremony-page.js";
 import { standFloorTab } from "../floor-tab.js";
-import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase, readServedSeed } from "../genesis-anchor.js";
+import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase } from "../genesis-anchor.js";
+import { houseSilentWords, readHouseSeed, vesselStoodHere } from "./house-silent.js";
 import { keepVisit } from "../kept-visit.js";
 import { arrivalRelayUrl, keptFloorOf } from "../live-status.js";
 import { pageLifeOf } from "../page-life.js";
@@ -78,6 +81,8 @@ export type VesselBootEvent =
   /** The arrival probe went out; until `relay` follows, `bootLocal()` may end it. */
   | { readonly kind: "probing" }
   | { readonly kind: "relay"; readonly relayUrl: string | null }
+  /** Who answered for the seed this run: `silent` carries the alert's words where the house stayed silent, null where it answered. */
+  | { readonly kind: "house"; readonly silent: string | null }
   | { readonly kind: "note"; readonly note: BootNoteKind; readonly tone: "info" | "warn"; readonly text: string }
   | { readonly kind: "status"; readonly status: VesselStatus }
   | { readonly kind: "waits"; readonly waits: readonly StandingWait[] }
@@ -109,6 +114,8 @@ export interface VesselBootState {
   readonly waits: readonly StandingWait[];
   readonly notes: Readonly<Partial<Record<BootNoteKind, { readonly tone: "info" | "warn"; readonly text: string }>>>;
   readonly storage: StorageSaid | null;
+  /** The alert's words where the house stayed silent on the latest run; null where it answered, or before the seed read. */
+  readonly houseSilent: string | null;
   readonly asks: readonly VesselAsk[];
   readonly stood: StoodVessel | null;
   readonly ended: { readonly stage: EndStage; readonly why: string } | null;
@@ -144,6 +151,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   let waits: readonly StandingWait[] = [];
   const notes: Partial<Record<BootNoteKind, { tone: "info" | "warn"; text: string }>> = {};
   let storage: StorageSaid | null = null;
+  let houseSilent: string | null = null;
   let stoodAs: StoodVessel | null = null;
   let endedAs: { stage: EndStage; why: string } | null = null;
   let settle!: (stood: StoodVessel) => void;
@@ -213,7 +221,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   interface Boot { readonly relayUrl: string | undefined; readonly floor: ReturnType<typeof keptFloorOf>["floor"]; readonly floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
-    readonly genesisCasBaseUrl: string; readonly genesisSeed: GenesisSeed; readonly seedCid: string }
+    /** The seed and its CAS base, absent where the vessel opens on what this browser holds (`house-silent.ts`). */
+    readonly seed: { readonly genesisCasBaseUrl: string; readonly genesisSeed: GenesisSeed; readonly seedCid: string } | null }
 
   const lead = async (boot: Boot, port?: MessagePort): Promise<void> => {
     // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it.
@@ -243,7 +252,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       onEnded: (why, stage) => { ended({ why, stage }); if (openedYet) end(stage, why); },
     }, port);
     vessel.hello({
-      idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm", genesisSeed: boot.genesisSeed, genesisCasBaseUrl: boot.genesisCasBaseUrl,
+      idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm",
+      ...(boot.seed ? { genesisSeed: boot.seed.genesisSeed, genesisCasBaseUrl: boot.seed.genesisCasBaseUrl } : {}),
       daemonWorkerUrl: daemonWorkerUrl.href, workerScriptUrl: workerScriptUrl.href,
       ...(boot.relayUrl ? { relayUrl: boot.relayUrl } : {}),
       ...(boot.floor ? { floorCard: boot.floor.text } : {}),
@@ -257,7 +267,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null,
       relayUrl: boot.relayUrl ?? null, tab: port ? "follower" : "owner" };
     // THE VISIT RESTS: this boot's own files stay with the browser, so its next waking asks no house for them.
-    if (!port && servedImage) void keepVisit({ image: servedImage, seedCid: boot.seedCid }).then((visit) => {
+    vesselStoodHere(() => env.window.localStorage, true);
+    const seedCid = boot.seed?.seedCid;
+    if (!port && servedImage && seedCid) void keepVisit({ image: servedImage, seedCid }).then((visit) => {
       if ("why" in visit) note("kept-visit", "warn", `this browser kept no visit, so a reload still needs the house: ${visit.why}`);
       else note("kept-visit", "info", `this browser keeps the whole visit (${visit.kept} files): it stands again with the house away`);
     });
@@ -276,17 +288,23 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     phases.length = 0;
     const local = new Promise<void>((resolve) => { pressLocal = resolve; });
     emit({ kind: "probing" });
-    const relayUrl = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
-    relay = relayUrl ?? null;
+    const probed = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
+    relay = probed ?? null;
     emit({ kind: "relay", relayUrl: relay });
     const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(env.location.origin), anchor: keptFloorAnchor(env.location.origin) }, readHearthFloorCard);
     // The seed and its CAS blobs come off the hearth's own /genesis alone; no URL key chooses them.
     const genesisCasBaseUrl = genesisSeedBase(env.location.origin);
-    let served: Awaited<ReturnType<typeof readServedSeed>>;
-    try { served = await readServedSeed(genesisCasBaseUrl, (input) => env.fetch(input, { cache: "no-store" })); }
-    catch (error) { end("seed", error instanceof Error ? error.message : String(error)); return; }
+    const served = await readHouseSeed(genesisCasBaseUrl, (input) => env.fetch(input, { cache: "no-store" }), vesselStoodHere(() => env.window.localStorage));
+    // A SEED THE HOUSE DID NOT SERVE THIS VISIT DIALS NOTHING: no anchor reads against it, so the page stands local.
+    const relayUrl = served.kind === "served" ? probed : undefined;
+    if (probed && !relayUrl) { relay = null; emit({ kind: "relay", relayUrl: null }); }
+    if (served.kind === "unserved") { end("seed", served.why); return; }
+    houseSilent = served.kind === "served" ? null : houseSilentWords(served.kind);
+    if (served.kind === "held") console.warn(`[vessel] the house served no seed (${served.why}): this vessel opens on what this browser holds`);
+    else if (served.kind === "kept") console.warn("[vessel] the kept visit answered for the seed: the house stays silent, and this vessel boots on what this browser holds");
+    emit({ kind: "house", silent: houseSilent });
     // THE ANCHOR, before any crossing: a served seed whose CID differs from the one the hearth's descriptor names refuses by name.
-    if (relayUrl) {
+    if (relayUrl && served.kind === "served") {
       const verdict = genesisCrossingVerdict(served.cid, await arrivalSeedAnchor(relayUrl, (input) => env.fetch(input, { cache: "no-store" })), { pageOrigin: env.location.origin });
       if (verdict.kind === "refuse") { end("anchor", verdict.text); return; }
       if (verdict.kind === "uncompared") note("anchor", "warn", verdict.text);
@@ -294,7 +312,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       if (floor && floor.card === null) note("floor-card", "warn", "the floor card this browser kept does not read");
       else if (floor && !floorAnchor) note("floor-card", "warn", "the floor card carries no weight alone: it files only against the place AID");
     } else note("crossing", "info", "PURE LOCAL BOOT: no node vessel dialled");
-    const boot: Boot = { relayUrl, floor, floorAnchor, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid };
+    const boot: Boot = { relayUrl, floor, floorAnchor, seed: served.kind === "held" ? null : { genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid } };
     const broker = await ceremonyBroker;
     if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
     if (floorTab) {
@@ -325,7 +343,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     stood,
     /** Subscribe to every reading from here on; `state()` answers what came before. */
     on(listener: (event: VesselBootEvent) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, notes: { ...notes }, storage, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
+    state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, notes: { ...notes }, storage, houseSilent, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
     /** End a relay probe that has not answered: the boot goes on with no house dialled. */
     bootLocal(): void { pressLocal(); },
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */

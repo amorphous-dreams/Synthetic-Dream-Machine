@@ -85,8 +85,8 @@ IndexedDB (`packages/lararium-browser/src/browser-genesis.ts`). The engine and p
 reach the browser over HTTP into its OPFS store, so a first boot that lacks those bytes needs
 a CAS source. A visit leaves the browser the rest it needs: the page keeps its own documents, code and seed, each hashed, and the
 page's service worker answers from them where the house stays silent (`packages/lararium-web/src/kept-visit.ts`,
-`public/ceremony-broker.js`). `tests/e2e/offline-start.e2e.test.ts` witnesses it in Chromium: the house stops, and the browser
-reloads, reads its words and writes. A page served with no secure context stands no service worker and keeps no visit.
+`public/ceremony-broker.js`). A newer page the house offers wins: the house speaks first for each page document. Where no seed arrives and a vessel stood in this browser before, the vessel opens on its founding record, and one alert tells the person the page stands on what the device holds (`src/page/house-silent.ts`). `tests/kept-visit.test.ts` and `tests/house-silent.test.ts` witness the broker's answer and the page's reading with no browser; `tests/e2e/house-gone.e2e.test.ts` walks it in Chromium: the house stops, and the browser
+reloads, reads its words, shows the alert and writes. A page served with no secure context stands no service worker and keeps no visit.
 
 ''Law:'' The browser peer MUST support booting, reading, and writing from IndexedDB without
 any server present. The server functions as a sync accelerator, not a boot requirement.
@@ -311,6 +311,6 @@ transparent to the meme layer — so Beelay would slot in beneath it, where
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VTd7vPqoLQnPGToKZ6O_LXfpPC_Q-NjNbK_IUXYFMfE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n_SAsgDIVnga3hRVexsTg0yQp3ceJqeEcwW4SO7nWdQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

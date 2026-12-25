@@ -11,7 +11,8 @@
  * rests on `window.lares.boot` (`state()`, `on()`), for a tiddler surface to read later.
  *
  * WHAT THE PAGE SAYS ONCE THE WIKI STANDS rides the core's alert tiddlers (`page.alert`): a vessel that ended, a port that
- * stays shut. Before that, the splash's own line says it, with the splash's two buttons (try again, start without the house).
+ * stays shut, a house that stayed silent while the page stood on what this device holds (`house-silent.ts`). Before that, the
+ * splash's own line says it, with the splash's two buttons (try again, start without the house).
  *
  * THE PORT FOLLOWS THE VESSEL. One transport serves the page for its whole life and places through whichever vessel stands
  * now. When another vessel stands under the tab (this tab took the floor from one that closed, or the boot ran again), the
@@ -150,6 +151,9 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
+    // THE HOUSE STAYED SILENT and the page stands on what this device holds: one calm alert says so.
+    const silent = boot.state().houseSilent;
+    if (silent !== null) made.alert("house", silent);
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
@@ -170,6 +174,8 @@ boot.on((event) => {
   // the house answers it, so two events show and hide the button.
   else if (event.kind === "probing") { say("asking the house"); offer("local", true); }
   else if (event.kind === "relay") offer("local", false);
+  // A later run the house answers clears the word; one it stays silent on raises it.
+  else if (event.kind === "house") { if (event.silent === null) page?.settle("house"); else page?.alert("house", event.silent); }
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     say(event.why, "err");
