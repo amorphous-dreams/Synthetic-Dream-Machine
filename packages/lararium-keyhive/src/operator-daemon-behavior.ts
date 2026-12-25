@@ -98,7 +98,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  rest grant (`sealedStore.rest`), sealed under the key that face's atom seed derives inside the island (`@lararium/mesh/veil-rest`),
  *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
 /** A lit face as the island knows it: its ordinal and relation. */
-export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
+export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null; readonly keyId?: string }
 /** The wikis that answer in the daemon's island, each by its own road. */
 const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, CATALOG_SLUG]);
 
@@ -722,8 +722,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** A face lit: every door heeds again, so a put resting on a sender's plane for a face that stood locked crosses now that both stand lit. */
   const flushOwedLeaves = async (): Promise<void> => { await Promise.all([...leaveDoors.values()].map((door) => door.heed().catch(() => {}))); };
   const litFaces = (): FaceOrdinal[] => [
-    ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
-    ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
+    ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null, ...(daemonAuth.atom ? { keyId: hearthName(daemonAuth.atom.key) } : {}) }] : []),
+    ...[...litSiblings].flatMap(([key, f]) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null, keyId: hearthName(key) }] : []),
   ];
   /** The pet name of the lit face a persona group stands for (null where no lit face holds it). */
   const petOfGroup = (group: string): string | null => {
@@ -1937,8 +1937,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // The faces lit now are read at each call, since a face may light, shut or rename while this island stands.
       const faceRealmsNow = faceRealms === undefined ? null : (() => {
         const litNow = (): FaceOrdinal[] => [
-          ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
-          ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
+          ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null, ...(daemonAuth.atom ? { keyId: hearthName(daemonAuth.atom.key) } : {}) }] : []),
+          ...[...litSiblings].flatMap(([key, f]) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null, keyId: hearthName(key) }] : []),
         ];
         const read = (vctx: { readonly presenter?: string }) => {
           const caller = callerOf(vctx);
