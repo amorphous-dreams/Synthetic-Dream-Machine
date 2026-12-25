@@ -4,7 +4,7 @@ realm: herm
 host-boundary: host-herm-lanai
 custody-class: unknown
 caps: codex-cli claude-cli
-grants: reader surveyor
+work: read
 shell: no
 web: yes
 edit: no
