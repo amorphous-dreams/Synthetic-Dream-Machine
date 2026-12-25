@@ -54,6 +54,15 @@ describe("resolveDiskMirrors — authority ∩ designation + per-wiki slug expan
     expect(out.find((m) => m.bagId === CANON)?.mirrorRoot).toBe("/root/bags/lararium");
   });
 
+  test("a draft lands under the face that wrote it; the herm's lands under its own realm, whichever face wears and under none", () => {
+    for (const wears of ["mara", null]) {
+      const hand: DiskMirrorGrant = [{ bagId: "draft", mirrorRoot: "/root/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => wears, placeRoot: (slug) => slug === "herm" ? "/root/realms/herm" : null }];
+      const rootOf = (slug: string) => resolveDiskMirrors(hand, [wikiSlotUri(slug, "draft")], slug).map((m) => m.mirrorRoot);
+      expect(rootOf("herm")).toEqual(["/root/realms/herm/recovery/herm"]);
+      expect(rootOf("garden")).toEqual(wears === null ? [] : ["/root/faces/mara/recovery/garden"]);
+    }
+  });
+
   test("authority ∩ designation — a bag absent from mirrorBags never mirrors", () => {
     const out = resolveDiskMirrors(grant, [CANON], "myproject"); // working slot not designated
     expect(out.map((m) => m.bagId)).toEqual([CANON]);

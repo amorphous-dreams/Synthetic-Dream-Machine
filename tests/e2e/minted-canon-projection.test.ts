@@ -10,7 +10,7 @@
  *
  *   mint a user wiki → name it the face's home (`$:/config/lares/home/wiki` in the face's own daemon wiki; e7faf201a burned
  *   `wiki switch next-boot`) → REBOOT (the home preference reads at light) → LOAD a carrier into its working slot → MOVE it to
- *   canon → it lands under bags/{slug}.
+ *   canon → it lands under bags/{slug}, one whole file for the carrier, its words unchanged.
  *
  * THE FED CARRIER IS ONE THE FLOOR NEVER HELD: canon reaches every wiki through the floor, and floor-overlay clears a
  * write whose record equals its floor record (the floor answers beneath, nothing mirrors), so the checkout's own boot seed
@@ -23,11 +23,12 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
-import { existsSync, readdirSync, statSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, unlockStaged, stopChild, wikiCanonBagDir, type LarInstance } from "../harness/instance.js";
 import { freshCarrierOf, promoteLoadedTitles } from "../harness/promote.js";
 import { expectEntry } from "../harness/journal-expect.js";
+import { expandMemeRefs, memeticWikitextDeserializer } from "../../packages/lararium-tw5/src/deserializer.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
@@ -35,6 +36,7 @@ const NODE_CWD  = join(REPO_ROOT, "packages/lararium-node");
 /** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
 const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const SLUG      = "my-world";
+const PROBE     = "minted-canon-probe";
 const WORKING   = `lar:///ha.ka.ba/wikis/${SLUG}/working`;
 const CANON_BAG = `lar:///ha.ka.ba/bags/${SLUG}`;
 
@@ -117,7 +119,8 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     expect(secondLog, "reboot did not activate the minted wiki").toContain(`→ ${SLUG}`);
 
     // 4) LOAD into the minted wiki's working slot, then promote its landed family.
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "minted-canon-probe")}`, `to=${WORKING}`, "yes=true", "json=true"]);
+    const fed = freshCarrierOf(BOOT_MEME, "noosphere-boot", PROBE);
+    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fed}`, `to=${WORKING}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"], `LOAD --to ${WORKING} failed: ${JSON.stringify(r.json)}`).toBe(true);
     await promoteLoadedTitles(lar, r.json, SLUG);
 
@@ -125,7 +128,17 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     // `bag-projected` once the first file of the bag stands (it writes the file, then appends the entry), so the
     // entry is the far-side event; the carrier reads present the moment it comes.
     await expectEntry(lar, { kind: "bag-projected", match: (e) => (e.data as Record<string, unknown>)["bagId"] === CANON_BAG }, { budgetMs: 90_000 });
-    const projected = walk(wikiCanonBagDir(lar.root, SLUG)).some((f) => f.endsWith("minted-canon-probe.mem"));
-    expect(projected, `minted canon never projected to bags/${SLUG}`).toBe(true);
+    const files = walk(wikiCanonBagDir(lar.root, SLUG));
+    // 6) THE CARRIER RESTS WHOLE: one carrier in, one file out (its sections never become files), its words byte-exact against
+    // the canonical render of what went in; only the meta block's framing normalizes.
+    expect(files.map((f) => f.slice(f.lastIndexOf("/") + 1)), `what bags/${SLUG} holds`).toEqual([`${PROBE}.mem`]);
+    const unframed = (text: string): string => text.replace(/```toml meta\n[\s\S]*?```\n/g, "");
+    const uri = BOOT_MEME.replace("noosphere-boot", PROBE), records = memeticWikitextDeserializer(readFileSync(fed, "utf8"), { title: uri });
+    const byTitle = new Map(records.map((x) => [String(x.title), x] as const));
+    expect(records.length, "the carrier held sections to fold").toBeGreaterThan(5);
+    const rested = readFileSync(files[0]!, "utf8");
+    expect(unframed(rested)).toBe(unframed(expandMemeRefs((t) => byTitle.get(t), uri) ?? ""));
+    expect(rested, "the framing keeps the carrier's identity").toMatch(new RegExp(`^uri-path\\s+= "ha\\.ka\\.ba/lares/api/${PROBE}"$`, "m"));
+    expect(rested).toMatch(/^type\s+= "text\/memetic-wikitext\+tiddlywiki"$/m);
   });
 });

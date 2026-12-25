@@ -22,6 +22,7 @@
  *   H8 — THE CROSSROADS STAND BESIDE IT (operator ruling 2026-12-24): the working layer reads the Nexus document the catalog names,
  *        one for every face, for none, and under a shut or absent floor key; the floor registry names none (a floor entry would
  *        cut the pages off from the Nexus), and a vessel whose catalog names no Nexus stands none
+ *   H9 — the herm's draft and personal layers rest beside it at the place, at addresses the place's key derives
  *   H7 — a face that brings its own daemon document mounts the place's layer and mints none of its own
  */
 import { describe, test, expect } from "vitest";
@@ -33,6 +34,7 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { hermLayerUrl } from "@lararium/mesh/herm-layers";
 import { ledgerWorkingLayers } from "@lararium/mesh/working-layer";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -123,6 +125,18 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor entry stays").toBe(at.workingUrl);
     expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
     expect(ledgerWorkingLayers(h.ledger.doc())).toEqual([]);
+    await h.done();
+  });
+
+  test("H9 — the draft and the personal layer stand at the place too: one of each under every face, at the address the vessel derives, and no lift carries them", async () => {
+    const h = await house();
+    const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
+    expect(at).toEqual({ workingUrl: hermLayerUrl("working", VERIFYING_KEY), draftUrl: hermLayerUrl("draft", VERIFYING_KEY), personalUrl: hermLayerUrl("personal", VERIFYING_KEY) });
+    expect((await h.faced.liftFloor()).moved).toEqual([]);
+    expect(await h.faced.bindings(h.fingerprint, h.trace, HERM)).toEqual(at);
+    expect((await h.faced.draft(HERM)).url).toBe(at.draftUrl);
+    // CONTROL: any other wiki's draft belongs to the face.
+    expect((await h.faced.bindings(h.fingerprint, h.trace, "garden").catch(() => null))?.draftUrl).not.toBe(at.draftUrl);
     await h.done();
   });
 
