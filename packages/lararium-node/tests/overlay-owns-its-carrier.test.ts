@@ -37,7 +37,7 @@ describe.skipIf(coreBlobSkip !== false)("the overlay owns its carrier", () => {
     composite.addLayer({ bagId: FLOOR_BAG, store: floor, writable: false, defaultWritable: false });
     composite.addLayer({ bagId: layer, store: over, writable: true, defaultWritable: true });
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: WORKING, mirrorRoot: root, scope: "herm" }], carrierFileFn: async () => { throw new Error("the wiki's view got asked"); },
+      mirrors: [{ bagId: WORKING, mirrorRoot: root }], carrierFileFn: async () => { throw new Error("the wiki's view got asked"); },
       composition: { resolve: (t) => composite.resolveLayered(t), draw: (t) => composedCarrierFile(engine, t, (title) => composite.resolveLayered(title)) },
     });
     const stop = projector.start(engine);
