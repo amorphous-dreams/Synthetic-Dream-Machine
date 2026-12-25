@@ -138,7 +138,7 @@ import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, typ
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
+import { CALL_MESSAGE, wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
@@ -2759,8 +2759,6 @@ export const CARRIER_ACT_VERB = "carrier-act";
 
 /** The `tm-*` messages that write: each runs through the door's own reactor, so it leaves a receipt as any door write does. */
 export const WRITING_MESSAGES: ReadonlySet<string> = new Set(["tm-rename-tiddler", "tm-relink-tiddler"]);
-/** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
-export const CALL_MESSAGE = "tm-lares-call";
 
 interface ActEvent { readonly type: string; readonly param?: unknown; readonly paramObject?: Record<string, unknown>; readonly tiddlerTitle?: string }
 interface ActWidget {
@@ -2770,7 +2768,7 @@ interface ActWidget {
 }
 
 /** One message an act sent, as its answer names it: a writing message with the door's decision, any other passed on. */
-interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string }
+interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string; /** What a call asks, for the door that makes it. */ readonly params?: Readonly<Record<string, unknown>> }
 
 /**
  * The messages that reach a door of their own past the wiki: a hand's prompt (`tm-clear-password` seeds a custody clear a person
@@ -2783,7 +2781,7 @@ export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-fil
 const ACT_REFUSES = "tm-lares-refuse";
 
 /**
- * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, address?, params?, dry?}`. The `acts/` tiddler's
+ * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, text?, address?, params?, dry?}`. The `acts/` tiddler's
  * action string runs LIVE on the wiki's engine under the caller's face, as a person's click would, the bound params as its
  * variables: no sandbox stands around a trusted act, and THE DOOR KEEPS ITS GUARDS, as every write door does:
  *
@@ -2806,9 +2804,8 @@ const ACT_REFUSES = "tm-lares-refuse";
  * A verb tiddler an act would mint stays home at the title guard. Every other message passes untouched.
  *
  * A CALL AN ACT SENDS RIDES THE CALL DOOR (`<$action-call>`, `CALL_MESSAGE`): once the action string returns and its writes stand,
- * each call runs in the order sent through the door that took the outer call (`ctx.call`), under the same asker and face, and its
- * outcome rides `messages` (the decision and the title it answered, or the refusal's code). A call refused stops nothing already
- * landed; a door that seats no call (a call an act sent, a rig) answers each `call-unseated`.
+ * each call rides back in `messages` with its `params`, and the door that took the outer call makes it (`runCarrierAct`), under the
+ * same asker and face. This wiki runs none: it may stand on an island that door never reaches into.
  *
  * A PREVIEW LANDS NOTHING (`dry`, the call's `_` carry): the capture run's answer, what the act would write and every message
  * it would send (listed, never run), read through the reader view.
@@ -2824,7 +2821,8 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   type Reading = EngineWiki & { getTiddlerText(title: string, fallback?: string): string | undefined; renderTiddler(outputType: string, title: string, options?: { variables?: Record<string, unknown> }): string };
   const { view, pragmas } = await viewFor(opts, anchor, ctx.cap);
   const reading = view as Reading;
-  const held = reading.getTiddlerText(act);
+  // The words travel with the call, off the wiki that holds the card; an act the caller names alone reads here.
+  const held = optionalStringArg(args, "text") ?? reading.getTiddlerText(act);
   if (held === undefined) {
     throw new CallRefusal("act-missing", `${address} names its act ${act}, and no such tiddler stands in ${anchor.recipe} for this face`, cureCall("get", { title: `${address}#/skins` }));
   }
@@ -2948,16 +2946,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   catch (fault: unknown) { void collector.done().catch(() => {}); throw fault; }
   for (const event of owed) {
     const message = messageOf(event);
-    if (event.type === CALL_MESSAGE) {
-      if (ctx.call === undefined) { messages.push({ ...message, refused: "call-unseated" }); continue; }
-      try {
-        const said = await ctx.call(message.word ?? "", event.paramObject ?? {});
-        messages.push({ ...message, decision: String(said["decision"] ?? said["band"] ?? "answered"), ...(typeof said["title"] === "string" ? { title: said["title"] } : {}) });
-      } catch (fault: unknown) {
-        messages.push({ ...message, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
-      }
-      continue;
-    }
+    if (event.type === CALL_MESSAGE) { messages.push({ ...message, params: { ...event.paramObject } }); continue; }
     if (message.from === undefined || message.to === undefined) { messages.push({ ...message, refused: "message-malformed" }); continue; }
     try {
       const answer = await rename({ recipe: anchor.recipe, title: message.from, to: message.to }, actCtx);

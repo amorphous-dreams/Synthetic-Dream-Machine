@@ -301,6 +301,9 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) })) };
 }
 
+/** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
+export const CALL_MESSAGE = "tm-lares-call";
+
 /**
  * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin line names `acts/<title>`, runs that
  * action tiddler through the registry's `carrier-act` reactor, live on the named recipe's engine under the caller's face; the
@@ -312,7 +315,24 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
-  return reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act, address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
+  const acted = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
+  const sent = acted["messages"];
+  if (dry !== null || !Array.isArray(sent)) return acted;
+  // THE DOOR MAKES THE CALLS AN ACT SENT, in the order sent, once its writes stand: the wiki the act ran in may stand on another
+  // island, where no door of this caller reaches. A call refused stops nothing already landed.
+  const messages: Record<string, unknown>[] = [];
+  for (const message of sent as Record<string, unknown>[]) {
+    if (message["type"] !== CALL_MESSAGE) { messages.push(message); continue; }
+    const { params: asked, ...said } = message;
+    if (ctx.call === undefined) { messages.push({ ...said, refused: "call-unseated" }); continue; }
+    try {
+      const answer = await ctx.call(String(said["word"] ?? ""), (asked ?? {}) as Record<string, unknown>);
+      messages.push({ ...said, decision: String(answer["decision"] ?? answer["band"] ?? "answered"), ...(typeof answer["title"] === "string" ? { title: answer["title"] } : {}) });
+    } catch (fault: unknown) {
+      messages.push({ ...said, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
+    }
+  }
+  return { ...acted, messages };
 }
 
 /**
