@@ -29,9 +29,9 @@ export function witnessStaticTiddlers(tiddlersDir: string = TIDDLERS_DIR): Stati
   const tiddlersAbs = packagePath(tiddlersDir);
   const staticTiddlers: StaticTiddlerSource[] = [];
 
-  for (const entry of readdirSync(tiddlersAbs, { withFileTypes: true })) {
+  for (const entry of readdirSync(tiddlersAbs, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".tid")) continue;
-    const abs = path.join(tiddlersAbs, entry.name);
+    const abs = path.join(entry.parentPath, entry.name);
     const rel = packageRelative(abs);
     const text = readFileSync(abs, "utf8");
     const { fields, body } = parseTidFile(text, rel);

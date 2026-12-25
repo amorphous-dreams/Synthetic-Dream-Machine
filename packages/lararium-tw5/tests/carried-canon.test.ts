@@ -1,6 +1,6 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
 import { describe, expect, test } from "vitest";
-import { UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
+import { UNFOLD_RANKS, WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
 import { GLOBAL_IMPORT, bootTestWiki, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
   });
 
   test("a layer's own card answers above the carried one", async () => {
-    const e = await bootTestWiki({ tiddlers: [{ title: CARRIED_CANON[0]!, text: "my own card", type: "text/vnd.tiddlywiki" }] });
+    const e = await bootTestWiki({ tiddlers: [{ title: WAKING_CARD_URI, text: "my own card", type: "text/vnd.tiddlywiki" }] });
     expect(e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", wakingCardCall("tern", "beat")!)).toBe("my own card");
   });
 });

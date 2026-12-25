@@ -51,7 +51,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
-import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
+import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
@@ -1618,7 +1618,6 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
 
   test("the real waking-card template carries home on both breath instructions", async () => {
     const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: bagUri("daemon") }] });
-    for (const record of houseCanon(WAKING_CARD_URI)) engine.setTiddler(record as never);
     const composite = new CompositeStore();
     const bag = bagUri("daemon");
     composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true });
