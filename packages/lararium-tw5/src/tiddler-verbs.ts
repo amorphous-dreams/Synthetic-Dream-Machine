@@ -142,7 +142,7 @@ import { CALL_MESSAGE, wornOrigin, callHostNow, watchWithdrawn } from "./verb-di
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
-import { mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
+import { hermTitle, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -1612,17 +1612,18 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
  * A CANON PAGE A WIKI LACKS ANSWERS FROM THE HERM (lar:///ha.ka.ba/memory/rulings/the-herm-answers-for-canon), named as the herm's own
  * (`herm:lar:///…`). It rides around the one door every wiki's read passes, so a wiki in its own island hears it as the daemon wiki does.
  *   · The wiki answers first: a page of its own at a canon address stands.
- *   · Canon alone answers for a miss. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's, and the miss names the herm's address for it.
+ *   · Canon alone answers for a miss, at a `lar:///` title alone. A plain title (`Filters`) hears the herm's address for it, never the page. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's, and the miss names the herm's address for it.
  *   · A read of one bag, of a past state or of another face asks for that place and hears that place alone.
- *   · A silent herm leaves the miss standing and says so.
+ *   · A silent herm leaves the miss standing, and at a `lar:///` title says so.
  */
 export function canonFromTheHerm(get: VerbReactor): VerbReactor {
   const canon = new Set<unknown>(canonFloorOf(HERM_WIKI_SLUG));
   return async (args, ctx) => {
     const answer = await get(args, ctx) as Record<string, unknown>;
     const missed = answer["title"], asked = args["title"];
-    if (answer["miss"] === undefined || typeof missed !== "string" || !missed.startsWith("lar:///") || typeof asked !== "string") return answer;
-    if (answer["recipe"] === HERM_WIKI_SLUG || answer["visit"] === true || ["bag", "at", "target"].some((word) => args[word] !== undefined)) return answer;
+    if (answer["miss"] === undefined || typeof missed !== "string" || typeof asked !== "string") return answer;
+    if (answer["recipe"] === HERM_WIKI_SLUG || answer["visit"] === true || namesOnePlace(args)) return answer;
+    const rooted = missed.startsWith("lar:///");
     const { slot, ...rest } = args;
     const pin = pinOf(asked);
     const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
@@ -1630,16 +1631,64 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
       const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
       if (held["miss"] !== undefined) {
         const { arriving } = held["miss"] as Miss;
-        return arriving === undefined ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+        return arriving === undefined || !rooted ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
       }
-      if (canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
-      return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: `herm:${missed}` } };
+      if (rooted && canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
+      return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: hermTitle(missed) } };
     } catch (e) {
       // A pin the herm's page breaks names a real difference, so its reader hears it.
       if (e instanceof VerbRefusal && e.reason === "pin-mismatch") throw e;
-      return { ...answer, miss: { ...(answer["miss"] as Miss), hermSilent: true } };
+      return rooted ? { ...answer, miss: { ...(answer["miss"] as Miss), hermSilent: true } } : answer;
     }
   };
+}
+
+/** Whether a call names one bag, a past state or another face: it asks that place alone, and never the herm. */
+const namesOnePlace = (args: Readonly<Record<string, unknown>>): boolean => ["bag", "at", "target"].some((word) => args[word] !== undefined);
+
+type Around = NonNullable<CallSeat["around"]>;
+
+/** The pages the herm answers this face about `title`, asked by the end of a filter that starts from it. A herm that gives no answer says none. */
+async function hermPages(doors: Parameters<Around>[1], title: string, question: string, ctx: VerbContext): Promise<string[]> {
+  const ask = doors("wiki-filter"), named = !title.includes("]") ? `[[${title}]]` : !title.includes('"') ? `"${title}"` : `'${title}'`;
+  const pages: string[] = [];
+  try {
+    for (let after: unknown = null; ask !== undefined;) {
+      const page = await ask({ recipe: HERM_WIKI_SLUG, filter: `${named} ${question}`, ...(after === null ? {} : { after }) }, ctx);
+      pages.push(...page["titles"] as string[]);
+      if ((after = page["next"] ?? null) === null) break;
+    }
+    return pages;
+  } catch { return []; }
+}
+
+/** THE ADDRESS PICKS THE WIKI: a put that makes a page lands here whatever the herm holds, and its answer names the herm's page of that name. */
+const putNamesTheHerm: Around = (run, doors) => async (args, ctx) => {
+  const answer = await run(args, ctx), title = answer["title"];
+  if (answer["decision"] !== "put" || answer["created"] !== true || typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return answer;
+  if ((await hermPages(doors, title, "+[is[tiddler]]", ctx)).length === 0) return answer;
+  return { ...answer, note: [answer["note"], `the herm holds a page by this name; to edit that one, put to ${hermTitle(title)}`].filter(Boolean).join("; ") };
+};
+
+/** The pages that name the title a filter starts from. */
+const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
+/** The canon pages a rename of that title would have to rewrite, by the relinker's own reading. */
+const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${canonFloorOf(HERM_WIKI_SLUG).join(" ")}]match{!!$origin-bag}]`;
+
+/** WHAT THE HERM SAYS OF A TITLE THAT LEAVES crosses with the verb: the pages there that name it, and for a rename the canon that links it. */
+const leavesPastTheHerm = (rename: boolean): Around => (run, doors) => async (args, ctx) => {
+  const title = args["title"];
+  if (typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return run(args, ctx);
+  const hermNames = await hermPages(doors, title, NAMED_BY, ctx);
+  return run({ ...args, hermNames, ...(rename ? { hermLinks: await hermPages(doors, title, CANON_LINKS, ctx) } : {}) }, ctx);
+};
+
+/** Those pages, less each one this wiki still stacks from another place: its own reading already counts that copy. */
+function hermOnly(anchor: Anchor, said: unknown): string[] {
+  return !Array.isArray(said) ? [] : said.map(String).filter((title) => {
+    const held = anchor.engine.wiki.getTiddler(title), bag = held ? readRecord(held).bag : null;
+    return held === undefined || (bag !== null && wikiSlotKindOf(anchor.slug, bag) !== null);
+  });
 }
 
 // ── wiki-render ───────────────────────────────────────────────────────────────────────────────────────
@@ -3252,12 +3301,13 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
         let skipped = 0;
         for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
+        const links = hermOnly(anchor, args["hermLinks"]);
         const unreachable = [...captured.keys()].filter((name) => {
           const held = wiki.getTiddler(name);
           return !held || readRecord(held).bag !== anchor.bag;
-        }).length;
+        }).length + links.length;
         if (unreachable > 0) {
-          return refused("rename-referrers-unreachable", `${unreachable} record${unreachable === 1 ? "" : "s"} naming "${title}" rest outside the working layer ${anchor.bag} (or carry no layer's stamp), which this face may not rewrite, so the rename would leave stale references. A hand that writes those layers renames it, or those records move to the working layer first (${reaches}). Nothing moved.`, { unreachable });
+          return refused("rename-referrers-unreachable", `${unreachable} record${unreachable === 1 ? "" : "s"} naming "${title}" rest outside the working layer ${anchor.bag} (or carry no layer's stamp), which this face may not rewrite, so the rename would leave stale references. A hand that writes those layers renames it, or those records move to the working layer first (${reaches}).${links.length > 0 ? ` In the herm: ${saidAtHerm(links).join(" · ")}${links.length > MENTIONS_SAID ? " · …" : ""}.` : ""} Nothing moved.`, { unreachable });
         }
         // RELINK'S IMPOSSIBLES: a reference the relinkers cannot rewrite (a new title that fits no delimiter the link stands in, a `lar:///`
         // title renamed to a non-URI) is marked impossible and left stale, silently. The door asks Relink's report and refuses by name.
@@ -3304,7 +3354,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       const moves = Object.fromEntries(members.map((member) => [member, target(member)]));
       const renamed = {
         recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...planned.relinkedMembers.map(target), ...relinks],
-        hash: hashOf(fieldsAt.get(to)!), ...(planned.skipped > 0 ? { skipped: planned.skipped } : {}),
+        hash: hashOf(fieldsAt.get(to)!), ...(planned.skipped > 0 ? { skipped: planned.skipped } : {}), ...mentionsWith([], hermOnly(anchor, args["hermNames"])),
       };
       // A DRY RENAME (landing 7) stops here, every fence passed: it answers the plan, landing none of it.
       const dry = dryOf(args);
@@ -3411,14 +3461,20 @@ function pastAmong(view: EngineWiki, named: readonly string[]): ReadonlySet<stri
 }
 
 /** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`), the records that still live first; it holds no delete back. */
-function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | null {
+function stillNamed(view: EngineWiki, title: string, herm: readonly string[]): { mentions: Mentions } | null {
   // `:map` answers one blank title where its run finds nothing.
-  const named = view.filterTiddlers("[all[]] :map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]", undefined, view.makeTiddlerIterator([title]));
-  if (named.length === 0) return null;
+  const named = view.filterTiddlers(`[all[]] ${NAMED_BY}`, undefined, view.makeTiddlerIterator([title]));
   const past = named.length > 1 ? pastAmong(view, named) : new Set<string>();
   const said = [...named.filter((name) => !past.has(name)), ...named.filter((name) => past.has(name))];
-  return { mentions: mentionsOf(named.length, said.slice(0, MENTIONS_SAID)) };
+  return mentionsWith(said, herm);
 }
+
+/** The first of the herm's pages an answer spells, each at its herm address. */
+const saidAtHerm = (herm: readonly string[]): string[] => herm.slice(0, MENTIONS_SAID).map(hermTitle);
+
+/** Who still names a title: this wiki's pages, then the herm's; null where nobody does. */
+const mentionsWith = (named: readonly string[], herm: readonly string[]): { mentions: Mentions } | null =>
+  named.length + herm.length === 0 ? null : { mentions: mentionsOf(named.length + herm.length, named.slice(0, MENTIONS_SAID), saidAtHerm(herm)) };
 
 /**
  * WHAT A KĀPAE COVERED: the meme/tiddler whose newer edit a delete read past, whose edit it held, and `at`, the heads where those words
@@ -3551,7 +3607,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
       const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
-      return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title) } : cut;
+      return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
     if (read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
@@ -3602,7 +3658,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName,
       tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
-      hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title) };
+      hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {
@@ -3791,6 +3847,7 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
   "lar:///engine.record.puts": {
     verb: "tiddler-put",
     dry: true,
+    around: putNamesTheHerm,
     args: { "tag-add": "tagsAdd", "tag-remove": "tagsRemove", "cut-slot": "cut" },
     fold: (raw) => {
       const { slot, ...args } = dryArgs(raw, "put");
@@ -3799,8 +3856,8 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
   },
   // A delete's choice rides its own key, `way=kapae|reveal` (the set panel's `mode` stays the shared key, the keyword head); the
   // reactor reads it as `mode`.
-  "lar:///engine.record.removes": { verb: "tiddler-delete", dry: true, args: { way: "mode" }, fold: (args) => dryArgs(args, "delete") },
-  "lar:///engine.record.renames": { verb: "tiddler-rename", dry: true, fold: (args) => dryArgs(args, "rename") },
+  "lar:///engine.record.removes": { verb: "tiddler-delete", dry: true, args: { way: "mode" }, fold: (args) => dryArgs(args, "delete"), around: leavesPastTheHerm(false) },
+  "lar:///engine.record.renames": { verb: "tiddler-rename", dry: true, fold: (args) => dryArgs(args, "rename"), around: leavesPastTheHerm(true) },
   // THE SIDEBAR ACT (landing 9): `wiki(verb="act")`'s one admitted action seats as a carrier and rides `call` by its address; the
   // reactor's own table names the action (`sidebar-layout`), so the call carries values alone, never action text.
   "lar:///render.sidebar.lays": { verb: "wiki-action", fold: ({ face: _face, ...args }) => ({ ...args, name: "sidebar-layout" }) },

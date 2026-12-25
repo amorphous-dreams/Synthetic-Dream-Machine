@@ -186,6 +186,9 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     const moved = (await prose(said("rename", `title=${AT}`, "to=Room 4"))).out;
     expect(moved).toContain(`renamed: ${AT} -> lar://herm/#Room%204\n`);
     expect(moved).toContain("relinked lar://herm/#A");
+    expect(moved).not.toContain("still named");
+    h.reply = { ...h.reply as object, mentions: { count: 1, named: [], herm: ["herm:lar:///x.y.z"], words: "still named by 1 meme/tiddler: herm:lar:///x.y.z" } };
+    expect((await prose(said("rename", `title=${AT}`, "to=Room 4"))).out).toContain("  still named by 1 meme/tiddler: herm:lar:///x.y.z\n");
     h.reply = { recipe: "herm", title: TITLE, address: AT, tiddler: null, ...carrier("engine.record.reads") };
     expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no meme/tiddler at ${AT}`);
   });

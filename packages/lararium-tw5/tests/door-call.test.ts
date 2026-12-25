@@ -308,6 +308,69 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
   test("a silent herm leaves the miss and says so", async () => {
     r = await callRig({ wikis: { shelf } });
     expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");
+    await r.seat(DAEMON, { title: "Leaves", text: "x" }, { title: "Moves", text: "x" });
+    const said = [await r.call("get", { title: "Filters" }), await r.call("put", { title: LAW, "tag-add": "mine" }), await r.call("delete", { title: "Leaves" }), await r.call("rename", { title: "Moves", to: "Moved" })];
+    expect(said.map((answer) => answer["decision"] ?? answer["tiddler"])).toEqual([null, "put", "removed", "renamed"]);
+    expect(JSON.stringify(said)).not.toMatch(/herm/);
+  });
+
+  test("a plain title this wiki lacks hears the herm's address for it, never the page, and that address reads", async () => {
+    lay(herm, "Filters", "the manual's page", CANON); lay(herm, "Filter Operators", "another", CANON);
+    for (const [title, at] of [["Filters", "herm:lar:///#Filters"], ["Filter Operators", "herm:lar:///#Filter%20Operators"], ["lar://shelf/#Filters", "herm:lar:///#Filters"]] as const) {
+      const answer = await r.call("get", { title });
+      expect(answer, title).toMatchObject({ tiddler: null, miss: { hermHolds: at, words: expect.stringContaining(`the herm holds one: ${at}`) } });
+      expect((await r.call("get", { title: at }))["tiddler"].fields.title, at).toBe(title.includes("Operators") ? "Filter Operators" : "Filters");
+    }
+    expect((await r.call("get", { title: "Filterz" }))["miss"].words).not.toContain("herm");
+    lay(r, "Filters", "my own", DAEMON);
+    expect(await r.call("get", { title: "Filters" })).toMatchObject({ recipe: "default", tiddler: { fields: { text: "my own" } } });
+  });
+
+  test("a put on a title the herm alone holds lands here, dry or live, and names the herm's page; a page that stands here hears nothing", async () => {
+    for (const [title, at] of [[LAW, HERMS], ["lar://shelf/ha.ka.ba/lares/api/law", HERMS]] as const) {
+      for (const mu of [{ mu: "pentacle" }, {}]) {
+        const answer = await r.call("put", { title, "tag-add": "mine", ...mu });
+        expect(answer, title).toMatchObject({ decision: "put", created: true, note: expect.stringContaining(`put to ${at}`) });
+      }
+    }
+    expect([r.fields(LAW)!["tags"], shelf.fields(LAW)!["tags"], herm.fields(LAW)!["tags"]]).toEqual(["mine", "mine", undefined]);
+    expect(await r.call("put", { title: LAW, "tag-add": "again" })).not.toHaveProperty("note");
+    expect(await r.call("put", { title: "Nobody holds this", text: "x" })).not.toHaveProperty("note");
+  });
+
+  test("a delete counts the herm's pages that name the title beside this wiki's own, each at its address; a copy stacked here counts once", async () => {
+    const GONE = "lar:///ha.ka.ba/notes/gone", OTHER = "lar:///ha.ka.ba/lares/api/other";
+    const says = `see [[${GONE}]]`;
+    lay(herm, LAW, says, CANON); lay(herm, OTHER, says, CANON); lay(herm, "Manual [page]", says, CANON);
+    lay(r, OTHER, says, CANON);
+    await r.seat(DAEMON, { title: GONE, text: "x" }, { title: "Mine", text: says });
+    const mentions = { count: 4, named: [OTHER, "Mine"].sort(), herm: ["herm:lar:///#Manual%20%5Bpage%5D", HERMS].sort((a, b) => Number(a.includes("#")) - Number(b.includes("#"))) };
+    for (const mu of [{ mu: "pentacle" }, {}]) {
+      const answer = await r.call("delete", { title: GONE, ...mu });
+      expect({ ...answer["mentions"], named: [...answer["mentions"].named].sort() }).toMatchObject({ ...mentions, herm: expect.arrayContaining(mentions.herm), words: expect.stringContaining(HERMS) });
+    }
+    await shelf.seat(DAEMON, { title: GONE, text: "x" });
+    expect((await r.call("delete", { title: "lar://shelf/ha.ka.ba/notes/gone" }))["mentions"]).toMatchObject({ count: 3, named: [], herm: expect.arrayContaining([HERMS]) });
+  });
+
+  test("a rename refuses while canon links the old title, in the herm alone or stacked here; a page that only speaks of it rides the answer", async () => {
+    herm = await rig({ as: "herm linked", relink: true });
+    r = await callRig({ relink: true, wikis: { shelf, herm } });
+    const OLD = "lar:///ha.ka.ba/notes/old", TO = "lar:///ha.ka.ba/notes/new", refused = { decision: "refused", refusal: "rename-referrers-unreachable", unreachable: 1 };
+    const link = { title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]`, "$origin-bag": CANON };
+    herm.wiki.addTiddler(link);
+    await r.seat(DAEMON, { title: OLD, text: "x" });
+    for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: OLD, to: TO, ...mu })).toMatchObject({ ...refused, why: expect.stringContaining(`In the herm: ${HERMS}.`) });
+    r.wiki.addTiddler(link);
+    const stacked = await r.call("rename", { title: OLD, to: TO });
+    expect(stacked).toMatchObject(refused);
+    expect(stacked["why"]).not.toContain("In the herm");
+    expect([r.stands(OLD), r.stands(TO)]).toEqual([true, false]);
+    // The herm's own notes are no canon: a rename passes them, and says who still names the title it left.
+    const SPOKEN = "lar:///ha.ka.ba/notes/spoken", shared = "lar:///ha.ka.ba/notes/shared";
+    lay(herm, shared, `see [[${SPOKEN}]]`, DAEMON);
+    await r.seat(DAEMON, { title: SPOKEN, text: "x" });
+    for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: SPOKEN, to: TO, ...mu })).toMatchObject({ decision: "renamed", mentions: { count: 1, named: [], herm: [`herm:${shared}`] } });
   });
 });
 

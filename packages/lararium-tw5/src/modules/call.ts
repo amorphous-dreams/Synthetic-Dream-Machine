@@ -1049,7 +1049,10 @@ export interface CallSeat {
   readonly verbOf?: (args: Readonly<Record<string, unknown>>) => string;
   /** True where the seat walks a dry path (landing 7): its fold turns a `_` carry into its reactor's `dry` arg. */
   readonly dry?: boolean;
+  /** What the door asks other wikis around this verb: it runs here, where every wiki answers, never inside the island the verb crosses to. */
+  readonly around?: (run: SeatedVerb, doors: (verb: string) => SeatedVerb | undefined) => SeatedVerb;
 }
+type SeatedVerb = import("../verb-dispatcher.js").VerbReactor;
 
 /** True where a plan's carry holds the dry tool. */
 export const isDryPlan = (plan: CallPlan): boolean => plan.mu !== undefined && isDryCarry(plan.mu.carry);
