@@ -42,7 +42,6 @@ const HEARTH_TRUE_NAME = "bafyTestHearthTrueName";
 
 describe("the True Name Model — vessel, persona root, and the edge that binds them", () => {
   let root: string;
-  const dataDir = () => root;   // the identity store resolves under the house root; dataDir rides the contract
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "lares-truename-"));

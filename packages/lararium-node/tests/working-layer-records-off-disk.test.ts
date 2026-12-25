@@ -39,7 +39,7 @@ describe("verdict entries never reach the working layer's disk mirror", () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
     const control = answerStore();
-    const origin = { kind: "test" } as const;
+    const origin = { kind: "operator-import", sessionId: "records-off-disk" } as const;
     await control.put(verdictEntryOf(concludeVerb({ requestId: "r1", verb: "load", status: "done", cause: "c", batchMode: "best-effort" })), origin);
     await fileWardRefusal(composite, () => {}, { bagId: "mirror", uri: "lar:///ward/x", reason: "refused" });
     await composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/daemon/ordinary", text: "an ordinary note" } }, origin);

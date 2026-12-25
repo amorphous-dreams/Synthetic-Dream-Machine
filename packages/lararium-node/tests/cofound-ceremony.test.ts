@@ -42,7 +42,7 @@ import { handleRecordPathIn } from "./face-paths.js";
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
-const ctx: SealedActContext = { kelHead: null, personaSelves: null, walk: null, hosting: null, backup: null };
+const ctx: SealedActContext = { kelHead: null, island: null, personaSelves: null, walk: null, hosting: null, backup: null };
 const drops: SeatedScratchCustody[] = [];
 afterEach(async () => { for (const c of drops.splice(0).reverse()) await c.drop(); });
 

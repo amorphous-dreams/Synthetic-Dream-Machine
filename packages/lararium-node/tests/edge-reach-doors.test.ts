@@ -175,7 +175,7 @@ describe("a seal roll carries the shadow, and a lift at the new head cites the r
 
     const closing = foundingRoster(readNexusDoc(larSealHome()));
     const landed = await direct(runEdgeRollAnchors)({ face: 0, closing, opened, openedEpoch });
-    expect(landed.map((a) => [a.realm, a.parents])).toEqual([[REALM, [up.actCid]]]);
+    expect(landed.map((a) => [a.realm, "parents" in a ? a.parents : "unanchored"])).toEqual([[REALM, [up.actCid]]]);
     roll();
     const board = await edgeBoard();
     const lineage = charterHandLineage(readNexusDoc(larSealHome())!.sealLineage!)!.lineage;
@@ -211,7 +211,7 @@ describe("a seal roll carries the shadow, and a lift at the new head cites the r
     await direct(runEdgeKapae)({ face: 0, edgeId: vouch.edgeId, realm: REALM, raised: true });
     expect((await ringRealm()).holders?.get(vouch.voucherDid)).toMatchObject({ status: "known" });
     const landed = await direct(runEdgeRollAnchors)({ face: 0, closing, opened, openedEpoch });
-    expect(landed.map((a) => [a.realm, a.parents])).toEqual([[REALM, []]]);   // a holder's act strands nothing: no parents
+    expect(landed.map((a) => [a.realm, "parents" in a ? a.parents : "unanchored"])).toEqual([[REALM, []]]);   // a holder's act strands nothing: no parents
     roll();
     expect((await ringRealm()).frontier).toMatchObject({ status: "known" });   // the head stands under the new epoch with no further act
   });

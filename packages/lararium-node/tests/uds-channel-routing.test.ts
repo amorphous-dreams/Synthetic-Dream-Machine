@@ -18,23 +18,12 @@ import { createConnection } from "node:net";
 import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { CompositeStore } from "@lararium/mesh/composite-store";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore, StoreHeld } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
-function daemonComposite(repo: Repo, daemonHandle: ReturnType<Repo["create"]>): CompositeStore {
-  const composite = new CompositeStore();
-  const working = repo.create<LarDoc>(emptyLarDoc());
-  composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(working, wikiSlotUri("daemon", "working")), writable: true });
-  return composite;
-}
 
 function sendInvocation(socketPath: string, inv: unknown): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {

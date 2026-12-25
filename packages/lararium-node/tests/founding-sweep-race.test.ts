@@ -41,7 +41,7 @@ describe("the founding sweep and a live handoff", () => {
       const reachedRemoval = deferred(), releaseRemoval = deferred();
       const original = FsCustodyIo.prototype.remove;
       let heldOnce = false;
-      const spy = vi.spyOn(FsCustodyIo.prototype, "remove").mockImplementation(async function (path) {
+      const spy = vi.spyOn(FsCustodyIo.prototype, "remove").mockImplementation(async function (this: FsCustodyIo, path) {
         if (!heldOnce && path.endsWith(pendingFoundingFile(ask))) {
           heldOnce = true; reachedRemoval.resolve(); await releaseRemoval.promise;
         }

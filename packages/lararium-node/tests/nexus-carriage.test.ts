@@ -53,7 +53,7 @@ async function act(action: "admit" | "revoke", parents: readonly string[], epoch
   return signCarriageQuorum({ nym, action, parents, sealEpochCid: epoch }, await kahu(), seal);
 }
 function reading(aid: string, roster: KahuQuorumSeats, denyBoard: CarriageEntry[] = [], antigen: KapaeAntigenEntry[] = []): CarriedNexusReading {
-  return { nexus: aid, aid, revision: "fixture", via: "consent", island: `island-${aid}`, roster, sealLineage: [], denyBoard, antigen, antigenRoster: roster, antigenVerifier: makeMultiSigQuorumVerifier() };
+  return { nexus: aid, aid, revision: "fixture", via: "consent", island: `island-${aid}`, roster, sealLineage: [], posture: "private", handOvers: [], denyBoard, antigen, antigenRoster: roster, antigenVerifier: makeMultiSigQuorumVerifier() };
 }
 /** The binding a gate's session hands the consult: the presented admit, and the face key the gate's chain PROVED
  *  (the admitted leaf's key unless `face` names another seed). */

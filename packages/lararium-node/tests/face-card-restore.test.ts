@@ -317,7 +317,7 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     expect(again.memory.section).not.toBe(body.memory.section);
 
     // A CUSTODIAN-CARD SPLIT of the same root (mine, custodian-A, custodian-B) rebuilds it from any two cards.
-    const rng: RandomProvider = { getRandomValues: (b) => globalThis.crypto.getRandomValues(b) };
+    const rng: RandomProvider = { getRandomValues: (b) => globalThis.crypto.getRandomValues(b), randomUUID: () => globalThis.crypto.randomUUID() };
     const seed = Uint8Array.from(Buffer.from(body.root.signingKey, "hex"));
     const split = splitToCustodianCards(seed, "Ana", "Bo", 1, rng);
     const custodians = split.cards.filter((c) => c.slot !== "mine").map((c): PresentedCard => ({ code: c.shareCode, custodian: CUSTODIAN_SLOT_TAG[c.slot] }));

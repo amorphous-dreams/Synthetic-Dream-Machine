@@ -4,7 +4,6 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TreeKeyRefusal } from "@lararium/mesh/sealed-writer";
-import { type Credential } from "@lararium/mesh/keyslot-door";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody } from "../src/custody-session.js";
 import { makeCustodyHolder, seatFaceAutoFounder, CustodyLocked, CustodyRecordUnknown, UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
@@ -14,7 +13,7 @@ import { handleRecordPathIn } from "./face-paths.js";
 // Every unlock runs the slot's own key derivation, priced to cost a guesser; the suite waits it out.
 vi.setConfig({ testTimeout: 180_000 });
 
-const pass = (passphrase: string): Credential => ({ kind: "passphrase", passphrase });
+const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "holder-test-passphrase-A";
 let root: string;
 let homes: CustodyHomes;

@@ -74,7 +74,7 @@ async function door(over: Partial<RaiseDoorOptions> = {}) {
   const admit = await act("admit");
   const r = await roster();
   let denyBoard: CarriageEntry[] = [admit];
-  const readings = (): RaiseNexusReading[] => [{ nexus: NEXUS, aid: NEXUS, revision: "fixture", roster: r, sealLineage: [], denyBoard, antigen: [], antigenRoster: r, antigenVerifier: makeMultiSigQuorumVerifier() }];
+  const readings = (): RaiseNexusReading[] => [{ nexus: NEXUS, revision: "fixture", roster: r, sealLineage: [], handOvers: [], denyBoard, antigen: [], antigenRoster: r, antigenVerifier: makeMultiSigQuorumVerifier() }];
   const d = standRaiseDoor({
     vesselId:   VESSEL,
     nexus:      NEXUS,
@@ -98,7 +98,7 @@ const answerWith = async (c: RaiseChallenge, admit: CarriageEntry, signer = LEAF
 
 describe("the honest path", () => {
   test("a vessel stands at its FLOOR until somebody raises it", async () => {
-    const { d, admit } = await door();
+    const { d } = await door();
     expect(await d.standing()).toBe("herm");
     expect(await d.raised()).toBeNull();
   });
@@ -288,7 +288,7 @@ describe("★ a PLACE carries a Nexus by its own counted carrier seal ★", () =
 describe("unionReadings", () => {
   test("a Nexus carried both ways reads once, first set first", async () => {
     const r = await roster();
-    const a: CarriedNexusReading = { nexus: "n", aid: "n", revision: "fixture", via: "consent", island: "i-1", roster: r, sealLineage: [], denyBoard: [], antigen: [], antigenRoster: r, antigenVerifier: makeMultiSigQuorumVerifier() };
+    const a: CarriedNexusReading = { nexus: "n", aid: "n", revision: "fixture", via: "consent", island: "i-1", roster: r, sealLineage: [], posture: "private", handOvers: [], denyBoard: [], antigen: [], antigenRoster: r, antigenVerifier: makeMultiSigQuorumVerifier() };
     const b: CarriedNexusReading = { ...a, via: "carrier-seal", island: "i-2" };
     const c: CarriedNexusReading = { ...a, via: "carrier-seal", aid: "q", nexus: "q" };
     expect(unionReadings([a], [b, c]).map((x) => [x.aid, x.island, x.via])).toEqual([["n", "i-1", "consent"], ["q", "i-1", "carrier-seal"]]);

@@ -147,6 +147,7 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
     expect(selection.ok).toBe(true);
     if (!selection.ok) return;
 
+    if (!selection.ok) throw new Error("setup: the selection refused");
     const { port2: syncPort } = new MessageChannel();
     const msg = mkManifest(
       "lar:///demo", syncPort as unknown as globalThis.MessagePort, recipe,
@@ -162,6 +163,7 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
     const selection = await selectPluginBlobs(recipe.pluginOfferings ?? [], () => undefined);
     expect(selection).toEqual({ ok: true, blobs: [] });
 
+    if (!selection.ok) throw new Error("setup: the selection refused");
     const { port2: syncPort } = new MessageChannel();
     const msg = mkManifest(
       "lar:///demo", syncPort as unknown as globalThis.MessagePort, recipe,
@@ -182,7 +184,7 @@ describe("IslandRestGrant — the island's rest, apart from every document", () 
       "lar:///test-rest",
       syncPort as unknown as globalThis.MessagePort,
       { wikiSlug: "test-rest" },
-      {},
+      { islandUrl: "automerge:engine" },
       null,
       { rest },
     );
@@ -249,7 +251,7 @@ describe("GP-1 — a frame names its type and carries no counter", () => {
 
   test("all three MainToisland types pass isVesselToIslandMsg", () => {
     const { port2: _p } = new MessageChannel();
-    expect(isVesselToIslandMsg(mkManifest("lar:///test", _p as unknown as globalThis.MessagePort, { wikiSlug: "test" }, {}))).toBe(true);
+    expect(isVesselToIslandMsg(mkManifest("lar:///test", _p as unknown as globalThis.MessagePort, { wikiSlug: "test" }, { islandUrl: "automerge:engine" }))).toBe(true);
     _p.close();
     expect(isVesselToIslandMsg({ type: "hooanu", wikiUri: "lar:///test" })).toBe(true);
     expect(isVesselToIslandMsg(mkTeardown())).toBe(true);
@@ -365,7 +367,7 @@ describe("GP-5 — teardown handshake (integration)", () => {
 
     const { port2: syncPort } = new MessageChannel();
     worker.postMessage(
-      mkManifest(wikiUri, syncPort as unknown as globalThis.MessagePort, { wikiSlug: "test" }, {}),
+      mkManifest(wikiUri, syncPort as unknown as globalThis.MessagePort, { wikiSlug: "test" }, { islandUrl: "automerge:engine" }),
       [syncPort],
     );
     const msgs = await msgsPromise;

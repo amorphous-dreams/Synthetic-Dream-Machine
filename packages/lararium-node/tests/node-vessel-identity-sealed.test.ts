@@ -250,7 +250,7 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V7 the custody floor closes every identity door", async () => {
-    const doors = [() => listPersonaRoots(), () => listPersonaRosterLines(), () => personaRootExists(0), () => loadPersonaGroupRootVerifyingKey(0), () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0), () => resolveFace(), async () => (await makeNodePersonaPetnameStore()).entries(), async () => (await makeNodePersonaDeclarationStore()).entries(), async () => (await makeNodePublicHandleStore()).list()];
+    const doors: Array<() => Promise<unknown>> = [() => listPersonaRoots(), () => listPersonaRosterLines(), () => personaRootExists(0), () => loadPersonaGroupRootVerifyingKey(0), () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0), () => resolveFace(), async () => (await makeNodePersonaPetnameStore()).entries(), async () => (await makeNodePersonaDeclarationStore()).entries(), async () => (await makeNodePublicHandleStore()).list()];
     await c.holder.lock();
     for (const door of doors) await expect(Promise.resolve().then(door)).rejects.toThrow(CustodyLocked);
     await expect(mintVessel()).rejects.toThrow(VesselKeyMintRefused);

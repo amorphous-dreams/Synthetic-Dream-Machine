@@ -21,13 +21,13 @@ function rig() {
   const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
   const workingHandle = repo.create<LarDoc>(emptyLarDoc());
   const listeners: Array<(message: unknown) => void> = [];
-  const errorListeners: Array<(error: unknown) => void> = [];
+  const errorListeners: Array<(error: Error) => void> = [];
   const exitListeners: Array<(why: string) => void> = [];
   const posted: Array<{ type?: string; requestId?: string }> = [];
   const worker = {
     post: (message: unknown) => { posted.push(message as never); },
     listen: (listener: (message: unknown) => void) => { listeners.push(listener); return () => {}; },
-    onError: (listener: (error: unknown) => void) => { errorListeners.push(listener); return () => {}; },
+    onError: (listener: (error: Error) => void) => { errorListeners.push(listener); return () => {}; },
     onExit: (listener: (why: string) => void) => { exitListeners.push(listener); return () => {}; },
     terminate: () => {},
   };

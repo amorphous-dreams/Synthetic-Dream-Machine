@@ -17,6 +17,8 @@ import { makeUdsSeat, serveUdsFront, type SessionAnchor, type UdsSessionDoor } f
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
+import type { UdsSessionSigner } from "../src/uds-channel/shapes.js";
+
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 
 const face = (name: string): SessionFace => ({
@@ -60,7 +62,7 @@ class Peer {
 }
 
 /** A signer the seat holds, named by the face and the mint that drew it, so a test reads which one dropped. */
-interface Drawn { readonly face: string; readonly n: number; dropped: boolean; drop(): void }
+interface Drawn extends UdsSessionSigner { readonly face: string; readonly n: number; dropped: boolean }
 
 async function stand(label: string, opts: {
   refuse?: (faceRef: string) => string | null; refuseMint?: (n: number) => boolean;
@@ -88,7 +90,7 @@ async function stand(label: string, opts: {
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
   const dir = mkdtempSync(join(tmpdir(), `uds-switch-${label}-`));
   const claim = await claimStore(dir, { holder: "vessel" });
-  const placed: Array<{ requestedBy: string; face?: string; requestId: string }> = [];
+  const placed: Array<{ verb: string; requestedBy: string; face?: string; requestId: string }> = [];
   const drawn: Drawn[] = [];
   const door: UdsSessionDoor = { anchorNow: async () => standing(), open: async ({ faceRef }) => {
     if (opts.hold && faceRef === opts.hold.hint) await opts.hold.until;
@@ -100,7 +102,7 @@ async function stand(label: string, opts: {
       anchor: opts.nexusOf ? { kind: "nexus", aid: opts.nexusOf(faceRef) } : standing(), mint: async ({ session }) => {
       const n = drawn.length;
       if (opts.refuseMint?.(n)) return { ok: false, refusal: "dial-refused" };
-      const signer: Drawn = { face: session.face.proofSubject, n, dropped: false, drop() { signer.dropped = true; } };
+      const signer: Drawn = { face: session.face.proofSubject, n, dropped: false, drop() { signer.dropped = true; }, certificate: null, sign: async () => ({ refusal: "test-signs-nothing" }) };
       drawn.push(signer);
       return { ok: true, signer };
     } } };
@@ -360,7 +362,7 @@ describe("UDS session switch", () => {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));
       expect(await a.ask({ op: "session:act", ...envA, requestId: "on-session", act: "face-record", args: {} })).toMatchObject({ kind: "session:act-result" });
-      expect(v.placed.map((p) => (p as { verb: string }).verb)).toEqual(["load"]);      // the face record placed nothing
+      expect(v.placed.map((p) => p.verb)).toEqual(["load"]);      // the face record placed nothing
       expect(v.ran.map((r) => r.act)).toEqual(["face-record"]);
     } finally { await v.done(); }
   });

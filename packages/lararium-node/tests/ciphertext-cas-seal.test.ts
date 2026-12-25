@@ -63,7 +63,6 @@ describe("the seal-producer registers a sealed body AS A SIDE-EFFECT and lights 
   test("a PLAINTEXT body NEVER registers — its docId reads unsealed (a doc can never self-label sealed)", async () => {
     const registry = makeSealedPlaneRegistry();
     // A cleartext body that was NEVER put through the encrypt path — model its would-be docId directly.
-    const plaintext = new TextEncoder().encode("a cleartext plane the sync wire carries today");
     // There is no register door but installSealedBody; a plaintext docId derived by any means stays absent.
     const fakeDocId = docIdForCiphertextCid("blake3:" + "aa".repeat(32));
     expect(registry.seal.isSealedPlane(fakeDocId)).toBe(false);

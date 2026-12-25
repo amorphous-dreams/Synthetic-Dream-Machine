@@ -59,7 +59,7 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
   const routed: string[] = [];
   // Both asks arrive over the vessel's own channel: the fence reads the presenter, not the channel, for a sibling's DID.
   const dispatcher = new VerbDispatcher({ daemon: composite, registry, localOf: () => true, verifier: { verify: async () => ({ ok: true }) },
-    routeFn: async (invocation) => { routed.push(invocation.requestedBy); return {}; } } as never);
+    routeFn: async (invocation: { requestedBy: string }) => { routed.push(invocation.requestedBy); return {}; } } as never);
   const invocation = (requestedBy: string) => ({ requestId: requestedBy, title: "t", action: "wiki-act", requestedBy,
     args: { wiki: "home", verb: "CLEAR", args: { bag: "lar:///ha.ka.ba/wikis/home/working" } } });
   // CONTROL: a mounted presenter reaches main.
@@ -75,7 +75,7 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
   expect(routed).toEqual([mounted, sibling]);
   // A synced ask (not local) routes nothing, even one that claims the mounted face's own atom (Sol's read, slice 4).
   const synced = new VerbDispatcher({ daemon: composite, registry, localOf: () => false, verifier: { verify: async () => ({ ok: true }) },
-    routeFn: async (invocation) => { routed.push(invocation.requestedBy); return {}; } } as never);
+    routeFn: async (invocation: { requestedBy: string }) => { routed.push(invocation.requestedBy); return {}; } } as never);
   await expect((synced as any).runHandler({ ...faceTiddler, requestId: "face-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
   expect(routed).toEqual([mounted, sibling]);
 });

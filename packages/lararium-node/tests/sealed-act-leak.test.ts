@@ -198,7 +198,7 @@ describe("an act frame and the daemon's document", () => {
     const door = custodyFrameHandler({
       holder: c.holder, testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }),
       onLog: (line) => logs.push(line),
-      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, personaSelves: null, walk: null }),
+      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: null, walk: null }),
     });
     const v = await stand(door, "clear");
     drops.push(() => v.down());
@@ -233,7 +233,7 @@ describe("an act frame and the daemon's document", () => {
     const door = custodyFrameHandler({
       holder: c.holder, testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }),
       onLog: (line) => logs.push(line),
-      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, personaSelves: v.plane, walk: null }),
+      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: v.plane, walk: null }),
     });
     v = await stand(door, "sealed");
     drops.push(() => v.down());
@@ -287,7 +287,7 @@ describe("an act frame and the daemon's document", () => {
     let lend = true;
     const door = custodyFrameHandler({
       holder: c.holder, testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
-      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, personaSelves: lend ? v.plane : null, walk: null }),
+      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: lend ? v.plane : null, walk: null }),
     });
     v = await stand(door, "sealed");
     drops.push(() => v.down());
@@ -321,7 +321,7 @@ describe("an act frame and the daemon's document", () => {
     await act("petname.set", { handleIndex: 0, petname: "the-name-that-stays" });
     lend = false;
     expect(reason(await act("selves.carry", { handleIndex: 0, name: "petname" }))).toMatch(/^act-refused: no persona plane stands here/);
-    expect((await act("selves.read", {}))["status"]).toBe("error");
+    expect(await act("selves.read", {})).toMatchObject({ status: "error" });
     expect(await v.plane.read()).toEqual([]);
     expect(await (await makeNodePersonaPetnameStore()).get(0)).toBe("the-name-that-stays");
   });
@@ -334,7 +334,7 @@ describe("an act frame and the daemon's document", () => {
     let v!: Awaited<ReturnType<typeof stand>>;
     const door = custodyFrameHandler({
       holder: c.holder, testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
-      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, personaSelves: v.plane, walk: null }),
+      runAct: (act, a) => runSealedAct(act, a, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: v.plane, walk: null }),
     });
     v = await stand(door, "clear");
     drops.push(() => v.down());

@@ -110,7 +110,7 @@ const manifestFile = async (name: string, tag: string) => {
   writeCasEntriesFs([...f.bags.flat(), f.offering, ...f.blobs], casOf());
   return f;
 };
-const approve = (file: string, surface = FLOOR_RELEASE_SURFACE) =>
+const approve = (file: string, surface: string = FLOOR_RELEASE_SURFACE) =>
   runPromoteOpen({ file, purpose: "floor-release", surface, actClass: "high-impact", sealHome: larSealHome() }).then((r) => r.approval);
 const release = (index: number, file: string, approval: unknown) =>
   withRoot(index, (repo) => runFloorRelease({ repo, sealHome: larSealHome(), manifestFile: file, approval, casDir: casOf() }));

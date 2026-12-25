@@ -42,7 +42,7 @@ describe("selectHeldQuorumSigners — one selector, each door's own refusal", ()
 
   it("a sub-quorum throws the DOOR's refusal, handed the held count and the threshold", async () => {
     await generateOrLoadPersonaGroupRoot(0);
-    const { keys: [a] = [] } = await seatChairs([0]);
+    const a = (await seatChairs([0])).keys[0]!;
     await expect(selectHeldQuorumSigners(rosterOf([a, "e".repeat(64)], 2), refuse))
       .rejects.toThrow(new DoorRefusal("door: 1 of 2"));
   });

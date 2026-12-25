@@ -246,7 +246,7 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const forward = await dialPresentation({ sealHome: w.sealHome, ownVesselKey: vessel, gatePubKey: w.gateP,
       open: async () => boardOf([w.admitP, revoke, readmit]), leaves: w.leaves });
     expect(carriageEntryActCid(forward!.admit)).toBe(carriageEntryActCid(readmit));
-    expect(forward!.lineage.map(carriageEntryActCid).sort()).toEqual([carriageEntryActCid(w.admitP), carriageEntryActCid(revoke)].sort());
+    expect(forward!.lineage.map((a) => carriageEntryActCid(a as CarriageEntry)).sort()).toEqual([carriageEntryActCid(w.admitP), carriageEntryActCid(revoke)].sort());
     // An admit on the board that does NOT descend from the kept one (it cites a revoke concurrent with the kept
     // admit, never the kept admit itself) never displaces it.
     const sideRevoke = await act(w.P, P_KAHU, LEAF_P, "revoke");
@@ -266,7 +266,7 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const vessel = await pubOf(VESSEL);
     // THE HEARTH's side: P carried (its own charter), its deny board empty. No board ever crosses to the joinee.
     const hearthReading: CarriedNexusReading = {
-      nexus: w.aidP, aid: w.aidP, revision: "fixture", via: "seat", island: w.aidP, roster: foundingRoster(w.P), sealLineage: [], denyBoard: [], antigen: [],
+      nexus: w.aidP, aid: w.aidP, revision: "fixture", via: "seat", island: w.aidP, roster: foundingRoster(w.P), sealLineage: [], posture: "private", handOvers: [], denyBoard: [], antigen: [],
       antigenRoster: foundingRoster(w.P), antigenVerifier: makeMultiSigQuorumVerifier(),
     };
     const hearth = makeNexusMembership({ readCarried: async () => [hearthReading] });

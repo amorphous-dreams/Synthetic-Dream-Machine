@@ -10,6 +10,8 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { rollQuorumLeaseOnBoard } from "../src/lease-rekey.js";
 
+type PlainDoc = LarDoc & Record<string, unknown>;
+
 const RESOURCE = "nexus-" + "a".repeat(64);
 const REALM = "b".repeat(64);
 const WRITER = "c".repeat(64);
@@ -46,7 +48,7 @@ describe("quorum lease rekey", () => {
 
   test("a bare integer and old stored writer record on a realm raise nothing; a threshold roll does", async () => {
     const { lineage, signers } = await setup();
-    const board = rawHandle(amFrom(emptyLarDoc() as LarDoc));
+    const board = rawHandle(amFrom(emptyLarDoc() as PlainDoc));
     const slot = leaseEpochSlotUri(REALM, WRITER);
     board.change((d) => { d.tiddlers[slot] = storedLarRecord(slot, { text: "9" }, "old-roll"); });
     expect(quorumLeaseEpochOnBoard(board.doc(), REALM, lineage)).toBe(0);
@@ -57,7 +59,7 @@ describe("quorum lease rekey", () => {
 
   test("concurrent signed rolls survive merge, and a later roll climbs", async () => {
     const { lineage, signers } = await setup();
-    const base = amFrom(emptyLarDoc() as LarDoc);
+    const base = amFrom(emptyLarDoc() as PlainDoc);
     const a = rawHandle(amClone(base)), b = rawHandle(amClone(base));
     await rollQuorumLeaseOnBoard(a as never, RESOURCE, { lineage, signers });
     await rollQuorumLeaseOnBoard(b as never, RESOURCE, { lineage, signers });
