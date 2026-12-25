@@ -22,6 +22,8 @@ import { paintCeremonyAsk, settleCeremonyAsk } from "../ceremony-page.js";
 import { makePortTransport } from "../port-transport.js";
 import { bootVessel, type StoodVessel } from "./vessel-boot.js";
 import { standPage } from "./stand-page.js";
+import { makeWikiPorts } from "./wikis-beside-ports.js";
+import { standWikisBeside } from "@lararium/tw5/page";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 
@@ -111,6 +113,15 @@ const waitingWords = (): string => {
  * ends that handoff, and the stand begins again on the next vessel; once the engine boots it runs to its end, and the port
  * rebinds after.
  */
+/** The ports of the wikis beside the face: each asks the vessel that stands now. */
+const ports = makeWikiPorts({
+  vessel: () => {
+    const now = vessel?.vessel;
+    return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
+  },
+  actor: () => vessel?.did ?? "",
+});
+
 const stand = async (stood: StoodVessel): Promise<void> => {
   const run = ++standRun;
   standing?.ends.abort();
@@ -138,6 +149,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     });
     page = made;
     house["page"] = made;
+    // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
+    standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
     bootKey("clear");
     if (reboundWaits !== null) { const reason = reboundWaits; reboundWaits = null; transport.deliver({ type: "transport:rebound", reason }); }
@@ -181,6 +194,7 @@ boot.on((event) => {
     // ANOTHER VESSEL STANDS UNDER THE TAB: the engine's port opens again on it; one still in its handoff rebinds once it stands.
     else if (changed) {
       const reason = event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again";
+      ports.rebound(reason);
       if (page) transport.deliver({ type: "transport:rebound", reason });
       // A handoff that still waits rides the vessel that left: it ends, and the stand begins again here.
       else if (standing && !standing.booting) void stand(event.stood);
@@ -196,6 +210,7 @@ boot.on((event) => {
     const chunk = event.msg as { i?: unknown; n?: unknown };
     if (type === "port:snapshot" && page === null && typeof chunk.i === "number" && typeof chunk.n === "number") say(`reading the wiki: ${chunk.i} of ${chunk.n}`);
     if (event.binding === transport.binding) transport.deliver(event.msg);
+    else ports.deliver(event.binding, event.msg);
   }
 });
 // A boot that stood before this listener seated (none does today; the boot runs async) still gets its stand.
