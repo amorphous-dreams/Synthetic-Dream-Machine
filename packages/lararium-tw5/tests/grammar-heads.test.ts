@@ -33,7 +33,7 @@ describe.skipIf(wikiSkip)(`grammar-heads — one door, two ways in${skipNote}`, 
     withGrammar = await bootTestWiki();
     bare = new TW5Engine();
     await bare.boot(vendoredCore());
-  }, 60_000);
+  });
 
   test("CONTROL — a wiki holding the grammar finds heads", () => {
     expect(grammarHeads(withGrammar.wiki).size).toBeGreaterThan(40);

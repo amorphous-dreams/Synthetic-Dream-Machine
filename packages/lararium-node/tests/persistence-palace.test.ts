@@ -21,8 +21,6 @@ import { hex } from "@lararium/mesh/crypto";
 import { palaceSuite } from "./helpers/palace-holder.js";
 import { makePersistencePalace, _livePersistenceHolderCount, type PersistencePalace } from "../src/sensorium.js";
 
-const TEST_TIMEOUT = 60_000;
-
 // Two test keypairs — vessel A (the recorder, also the self-signer) and vessel B (a distinct corroborator).
 // The palace `witness` gate verifies deny-by-default against `edge.signer`, so a witnessing signer MUST carry
 // its raw ed25519 verifying-key hex; a signed edge minted by signWitness passes the gate, an unsigned one denies.
@@ -59,7 +57,7 @@ palaceSuite("makePersistencePalace (keel ⊕ store, driven live)", () => {
     expect(t!.witnesses).toEqual([]);
     const re = await pal.reentry(claimCid);
     expect(re!.voice).toBe("silent");                      // no witnesses → the floor
-  }, TEST_TIMEOUT);
+  });
 
   test("a DISTINCT-signer witness speaks it — standing derived THROUGH the keel from the persisted log", async () => {
     const pal = openPalace(await palaceDir());
@@ -76,7 +74,7 @@ palaceSuite("makePersistencePalace (keel ⊕ store, driven live)", () => {
     const reloaded = (await pal.get(claimCid))!.witnesses.at(-1)!;
     expect(reloaded.signature).toBe(edge.signature);
     expect(await verifyWitnessSig(claimCid, reloaded)).toBe(true);
-  }, TEST_TIMEOUT);
+  });
 
   test("frequency-capture defense survives the round-trip: SAME signer 5× stays silent", async () => {
     const pal = openPalace(await palaceDir());
@@ -88,7 +86,7 @@ palaceSuite("makePersistencePalace (keel ⊕ store, driven live)", () => {
       expect((await pal.witness(claimCid, edge)).ok).toBe(true);
     }
     expect((await pal.reentry(claimCid))!.voice).toBe("silent"); // self-signer weighs zero
-  }, TEST_TIMEOUT);
+  });
 
   test("the verify-gate DENIES an unsigned/invalid edge and ACCEPTS a valid one — deny-by-default, log unchanged", async () => {
     const pal = openPalace(await palaceDir());
@@ -110,14 +108,14 @@ palaceSuite("makePersistencePalace (keel ⊕ store, driven live)", () => {
     const valid = await signWitness({ claimCid, signer: pubB, frontier: "f1", polarity: 1, sign: signB });
     expect((await pal.witness(claimCid, valid)).ok).toBe(true);
     expect((await pal.reentry(claimCid))!.voice).toBe("spoken");
-  }, TEST_TIMEOUT);
+  });
 
   test("the admit gate: an outlier admits, a near-duplicate is refused", async () => {
     const pal = openPalace(await palaceDir());
     for (let i = 0; i < 6; i++) await pal.record("innovation", [10 + i * 0.05, -3], { signer: "vessel-A", frontier: `f${i}` });
     expect((await pal.admit([40, 12])).admit).toBe(true);   // outlier
     expect((await pal.admit([10.1, -3])).admit).toBe(false); // sits in the cloud
-  }, TEST_TIMEOUT);
+  });
 
   test("one holder per palace, never a pile", async () => {
     const dir = await palaceDir();
@@ -130,7 +128,7 @@ palaceSuite("makePersistencePalace (keel ⊕ store, driven live)", () => {
     openPalace(dir); openPalace(dir);                       // two opens, same dir
     await pal_noop();
     expect(_livePersistenceHolderCount()).toBe(before + 1);
-  }, TEST_TIMEOUT);
+  });
 });
 
 async function pal_noop(): Promise<void> { /* let the acquires settle */ }

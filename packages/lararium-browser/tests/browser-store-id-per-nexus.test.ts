@@ -37,7 +37,6 @@ vi.mock("../../lararium-mesh/src/lar-ws-client-adapter.ts", async (orig) => {
   return { ...(await orig<object>()), LarWSClientAdapter: rig.FakeRelayAdapter };
 });
 
-const SLOW = 300_000;
 const hearth = "cd".repeat(32);
 const named = { [LARARIUM_DOC_URI]: generateAutomergeUrl() };
 const FACE_A = "a1".repeat(32);
@@ -88,5 +87,5 @@ describe("the veil at the wire: one browser face presents no identifier at two N
     expect(one.hearthStoreAtPage, "the page holds the hearth's store id bare").not.toBe(HEARTH_STORE);
     expect(one.hearthStoreAtPage).toContain(HEARTH_STORE);
     expect(two.hearthStoreAtPage, "two Nexus sessions key one remote store's sync state alike").not.toBe(one.hearthStoreAtPage);
-  }, SLOW);
+  });
 });

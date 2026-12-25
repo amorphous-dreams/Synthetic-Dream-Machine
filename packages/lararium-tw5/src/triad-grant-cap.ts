@@ -10,8 +10,8 @@
  * It lends beside the grant the island's own SPACE WORD (`$tw.lares.space`): the word the island book reads for this wiki (its
  * recipe name; `default` for the worn face's daemon wiki), which a crossing carries so the far space's arrival can answer home.
  *
- * On lending it asks kilo's seat (`$tw.lares.kiloWire`) to deliver every wire standing in the graph, so a source whose change
- * landed before the grant stood still delivers; delivery writes only what lacks. At teardown it withdraws both.
+ * On lending it asks kilo's seat (`$tw.lares.kiloWire`) to run the pass over every standing record (each wire's source, each msg
+ * entry, each arrival and receipt), so what stood before the grant still delivers; delivery writes only what lacks. At teardown it withdraws both.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/triad-grant-cap
  */

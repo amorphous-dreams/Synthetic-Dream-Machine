@@ -41,5 +41,5 @@ describe("W1 — a pet-name lands in the selves record alone", () => {
     expect(spells(await everyByte(A.resting), NAME), "a byte the vessel rests spells the name").toBe(false);
     // CONTROL: the plane rests clear, and its public entry reads in the same measure.
     expect(spells(await everyByte(A.resting, plane.documentId), PUBLIC_SIGNER), "the control entry reads nowhere").toBe(true);
-  }, 120_000);
+  });
 });

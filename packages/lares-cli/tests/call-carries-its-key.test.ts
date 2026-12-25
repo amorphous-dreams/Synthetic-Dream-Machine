@@ -93,7 +93,7 @@ describe("a call carries its key, sent once", () => {
       const err = await runVerbAsFace("tiddler-put", { title: "x" }, 1, { dataDir: house }).catch((e: unknown) => e);
       const failure = verbFailure(err);
       expect(failure).toMatchObject({ code: "outcome-unknown", requestId: calls[0]!["requestId"] });
-      expect(failure.hint).toContain("session of face h1");
+      expect(failure.hint).toContain("session of h1");
       expect(failure.hint).not.toContain("lares vessel request");
     } finally { server.close(); }
   });

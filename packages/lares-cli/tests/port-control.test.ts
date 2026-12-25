@@ -166,7 +166,7 @@ describe("stopIncumbent — H5′ LIVE: a real hung-teardown child, the operator
     } finally {
       if (child.exitCode === null && !child.killed) child.kill("SIGKILL");
     }
-  }, 10_000);
+  });
 });
 
 describe("waitForResource — the resource's own answer ends the wait", () => {

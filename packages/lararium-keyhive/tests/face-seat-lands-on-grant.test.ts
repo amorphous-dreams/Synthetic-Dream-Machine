@@ -456,7 +456,7 @@ describe("the lift stands off the ea path (Sol/P5: the seated verdict gates the 
     expect(await seat.run(), "the seated verdict returns").toBe(true);
     await seat.settled();
     expect(lifts(), "the lift began").toBe(1);
-  }, 5_000);
+  });
   test("RED: a lift that faults after the verdict is named and retried by the next pass; CONTROL: a lift that succeeds is not asked twice", async () => {
     let fail = true;
     const { seat, logs, lifts } = seatWith(async () => { if (fail) throw new Error("lift"); });

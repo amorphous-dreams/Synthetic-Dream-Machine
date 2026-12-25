@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`the projected input leg${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("field", { kind: "lar:sense", action: "lar:sense", wholeValue: "a tiddler being typed", localRev: 1 }))).toBeNull();
     await s.flush();
     expect(text(s, T("field")), "the input handler read the value off the node it holds").toBe("a tiddler being typed");
-  }, 120_000);
+  });
 
   test("only the handlers bound to THAT leg fire: a sense runs input, a commit runs change", async () => {
     s = await mountSurface(CHOICE, [{ title: T("choice"), text: "a" }]);
@@ -47,7 +47,7 @@ describe.skipIf(wikiSkip)(`the projected input leg${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("choice", { kind: "lar:act", action: "lar:commit", wholeValue: "b" }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(text(s, T("choice"))).toBe("b");
-  }, 120_000);
+  });
 
   test("an unknown render-id answers stale-target and names itself on the console", async () => {
     s = await mountSurface(FIELD, [{ title: T("field"), text: "" }]);
@@ -56,21 +56,21 @@ describe.skipIf(wikiSkip)(`the projected input leg${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("field", { kind: "lar:act", action: "lar:click", renderId: "no-such-rid" }))).toMatchObject({ status: "stale-target" });
     expect(warning).toHaveBeenCalledWith("[wiki-worker] stale-target: no-such-rid");
     warning.mockRestore();
-  }, 120_000);
+  });
 
   test("the CLICK leg carries the act's modifiers onto the event, untouched", async () => {
     s = await mountSurface(`<$button class="mod" actions="""<$action-setfield $tiddler="${T("mod")}" text=<<modifier>>/>""">mod</$button>`);
     dispatchLarControlEvent(s.event("mod", { kind: "lar:act", action: "lar:click", modifiers: { ctrl: false, meta: true, alt: false, shift: false, button: 0 } }));
     await s.flush();
     expect(text(s, T("mod"))).toBe("meta");
-  }, 120_000);
+  });
 
   test("popup triggers read the click-time geometry carried onto the fake node", async () => {
     s = await mountSurface(`<$button class="opener" popup="${T("popup")}">open</$button>`);
     dispatchLarControlEvent(s.event("opener", { kind: "lar:act", action: "lar:click", geometry: { top: 34, left: 12, right: 112, bottom: 54, width: 100, height: 20 } }));
     await s.flush();
     expect(String(text(s, T("popup")))).toContain("12,34,100,20");
-  }, 120_000);
+  });
 });
 
 describe("the patched fake element", () => {
@@ -99,7 +99,7 @@ describe.skipIf(wikiSkip)(`the projection cap's door${skipNote}`, () => {
     expect(cap.onSignal!("daemon:place-verb", {}, s.ctx)).toBe(false);
     await s.flush();
     expect(text(s, T("field")), "the lar:control-event landed").toBe("hi");
-  }, 120_000);
+  });
 
   test("RED: a malformed or over-bound control event reaching the cap DROPS — claimed, never dispatched; CONTROL: the well-formed twin lands", async () => {
     s = await mountSurface(FIELD, [{ title: T("field"), text: "kept" }]);
@@ -116,7 +116,7 @@ describe.skipIf(wikiSkip)(`the projection cap's door${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("field"))).toBe("landed");
     expect(s.results.map((r) => r.status)).toEqual(["applied"]);
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`projected handler refusals${skipNote}`, () => {
@@ -135,7 +135,7 @@ describe.skipIf(wikiSkip)(`projected handler refusals${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("plain", { kind: "lar:act", action: "lar:click" }))).toMatchObject({ status: "applied" });
     expect(warning).not.toHaveBeenCalled();
     warning.mockRestore();
-  }, 120_000);
+  });
 });
 
 describe("never-persisted core temporary titles", () => {

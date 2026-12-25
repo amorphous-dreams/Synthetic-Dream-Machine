@@ -43,7 +43,7 @@ function substrateStub(composite: CompositeStore): CapModule {
 describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   // Binding-the-vessels ⊥ announcing-the-identity: composing the cap must never publish a face. A vessel
   // resolves the board to RECOGNISE peers; disclosure rides a deliberate holder act, never a boot side-effect.
-  test("composing publishes NOTHING — announce() is the only way a face lands", { timeout: 15_000 }, async () => {
+  test("composing publishes NOTHING — announce() is the only way a face lands", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
@@ -73,7 +73,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     await v.dispose();
   });
 
-  test("composing it resolves the board and layers it writable; an announced card then reads back", { timeout: 15_000 }, async () => {
+  test("composing it resolves the board and layers it writable; an announced card then reads back", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
@@ -98,7 +98,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     await v.dispose();
   });
 
-  test("a second vessel on the SAME nexus resolves the SAME board — one shared island board", { timeout: 15_000 }, async () => {
+  test("a second vessel on the SAME nexus resolves the SAME board — one shared island board", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     // vessel A composes, then vessel B composes over the SAME crossroads
@@ -117,7 +117,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   });
 
   // The board's address DERIVES from the Nexus key; a peer-writable crossroads doc cannot redirect it.
-  test("a foreign pointer planted on crossroads never redirects the board", { timeout: 15_000 }, async () => {
+  test("a foreign pointer planted on crossroads never redirects the board", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     const foreign = repo.create<LarDoc>(emptyLarDoc());
@@ -131,7 +131,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   });
 
   // CONTROL: two Nexus scopes yield two boards.
-  test("two Nexus scopes yield two boards", { timeout: 15_000 }, async () => {
+  test("two Nexus scopes yield two boards", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     const a = await composeVessel([substrateStub(new CompositeStore()), whoFaceCap({ repo, crossroadsHandle: crossroads, nexusPubkey: "aa11" })]);

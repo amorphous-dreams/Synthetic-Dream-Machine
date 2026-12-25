@@ -49,7 +49,7 @@ beforeAll(async () => {
     joinDocUrl: () => boardUrl,
   });
   B = fleet.B ?? (() => { throw new Error(`B never stood: ${fleet.joinGate}`); })();
-}, 400_000);
+});
 
 afterAll(async () => { await fleet?.stop(); });
 
@@ -85,5 +85,5 @@ describe("a joinee's door serves `nexus offering inspect`", () => {
       expect(after.ms).toBeLessThan(PROMPT_MS);
     }
     expect(B.bootLog()).not.toMatch(/fatal:/);
-  }, 300_000);
+  });
 });

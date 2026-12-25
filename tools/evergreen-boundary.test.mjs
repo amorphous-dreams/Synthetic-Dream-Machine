@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanRetiredNames, scanConfigText, isConfigFile, blindClasses, classify, RULES, COUNTED_ONLY, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
+import { scanText, scanAll, scanTestLimits, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanRetiredNames, scanConfigText, isConfigFile, blindClasses, classify, RULES, COUNTED_ONLY, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "tools/evergreen-boundary.mjs");
@@ -227,6 +227,13 @@ test("E11 retired-test: a retired-name title, a mutation comment and a retired-n
   assert.deepEqual(scanTestText("a.test.ts", lawful), []);
   const c = tests(lawful); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /retired-test 0\/0/); assert.match(c.stdout, /[1-9]\d* file\(s\) read/);
 });
+test("E20 test-limit: a limit after the function, in the options or in the runner's config reads; a poll, a timer, a 0 and a string do not", () => {
+  const reds = ['test("a", async () => {}, 60_000);', 'it.each([1])("a", () => {\n}, SLOW);', 'beforeAll(async () => {}, 2 * MINUTE);', 'test("a", { timeout: 5_000 }, () => {});', "vi.setConfig({ testTimeout: 1, hookTimeout: 0 });"];
+  for (const body of reds) assert.equal(scanTestLimits("a.test.ts", body).length, 1, body);
+  const r = tests(reds[0]); assert.equal(r.status, 1); assert.match(r.stdout, /test-limit +packages\/example\/tests\/a\.test\.ts:1/);
+  const lawful = 'test("a", async () => { await vi.waitFor(() => {}, 5_000); setTimeout(() => {}, 100); });\ntest("b", () => {}, 0);\nconst planted = "test(1, () => {}, 60_000)";';
+  assert.deepEqual(scanTestLimits("a.test.ts", lawful), []);
+});
 test("E12 upgrade-delete: an upgrade handler that deletes a store or a record reads; one that creates stores does not", () => {
   const red = 'req.onupgradeneeded = (e) => {\n  const db = e.target.result;\n  if (db.objectStoreNames.contains("old")) db.deleteObjectStore("old");\n};';
   assert.equal(scanUpgradeText("a.ts", red).length, 1);
@@ -261,8 +268,8 @@ test("E13b canon-narration: a line in the api canon that tells how the house cam
   assert.equal(outside.status, 0, outside.stdout + outside.stderr);
 });
 test("E14 a class whose corpus holds no file reads blind", () => {
-  assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-home", "retired-test", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
-  assert.deepEqual(blindClasses([]), ["retired-name", "retired-home", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
+  assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-home", "retired-test", "test-limit", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
+  assert.deepEqual(blindClasses([]), ["retired-name", "retired-home", "old-shape", "retired-test", "test-limit", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
   assert.deepEqual(blindClasses(["packages/x/tests/a.test.ts", "packages/x/src/a.ts", "bags/lararium/ha.ka.ba/lares/api/a.mem"]), []);
 });
 test("E15 a comment that names its lane, wave or slice is narration; the lowercase domain words are not", () => {

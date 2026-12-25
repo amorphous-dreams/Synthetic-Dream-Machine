@@ -19,7 +19,7 @@ const call = (head: string, filter: string) => `${SHOWN}<<~ ${head} filter=\`${f
 
 describe.skipIf(wikiSkip)(`the control sigils run their filter${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [{ title: "x", text: "here" }] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [{ title: "x", text: "here" }] }); });
 
   test.each(HEADS)("RED: %s renders nothing when its filter yields nothing", (head) => {
     expect(renderWikitext(e, call(head, "[[x]is[missing]]"))).not.toContain("BRANCH-SHOWN");

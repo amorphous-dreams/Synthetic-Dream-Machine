@@ -33,7 +33,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { NEXUS_DOC_DOMAIN, RESERVE_TRANSITION_DOMAIN } from "@lararium/mesh/domains";
 import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
 import {
@@ -62,8 +62,6 @@ import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fi
 import { seatChairs, type SeatHand } from "./seat-fixture.js";
 import { bookedGenesis } from "../../lararium-mesh/tests/charter-fixture.js";
 import { fixtureKey } from "./fixture-keys.js";
-
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
 const ctx: SealedActContext = { kelHead: null, island: null, personaSelves: null, walk: null, hosting: null, backup: null };
 const drops: Array<() => Promise<void>> = [];

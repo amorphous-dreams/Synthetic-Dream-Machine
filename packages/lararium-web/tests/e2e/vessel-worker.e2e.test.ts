@@ -31,10 +31,10 @@ beforeAll(async () => {
   const stood = await standPreview();
   preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
-}, 60_000);
+});
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-test.skip("V1/V2 — the page builds the vessel worker, the vessel founds through it, the mirror paints its first frame, and the page's own thread loads no vessel module", { timeout: 180_000 }, async () => {
+test.skip("V1/V2 — the page builds the vessel worker, the vessel founds through it, the mirror paints its first frame, and the page's own thread loads no vessel module", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "vessel-worker");
   const page = await context.newPage();

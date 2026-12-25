@@ -1,8 +1,9 @@
 /**
  * floor-bag — ONE BAG OF THE FLOOR, HELD WHOLE. A mount opens every envelope the bag's index names, verifies each against its CID
  * and its index entry (`resolveFloor`), and the bag answers every record whole from then on, synchronously: no record stands in a
- * wiki without its text. A bag arrives whole or its mount refuses by name. The index keeps each title's envelope CID, so a swap,
- * a merge and an overlay's base name a record by CID with nothing reopened.
+ * wiki without its text. A bag arrives whole, or its mount refuses by name, or (an island's mount alone) the bag stands with what
+ * arrived and names what it still lacks (`FloorBag.arriving`). The index keeps each title's envelope CID, so a swap, a merge and an
+ * overlay's base name a record by CID with nothing reopened.
  */
 import { canonText, floorPlainForm, openFloorEnvelope, FloorEnvelopeRefusal } from "./floor-envelope.js";
 import { sha256HexBytesSync } from "./crypto.js";
@@ -20,10 +21,21 @@ export function floorIndexEntryOf(tiddler: LarTiddlerRecord): FloorIndexEntry & 
   return { cid: sha256HexBytesSync(envelope), fields, envelope };
 }
 
+/** Where an island names a bag still travelling to it: this prefix, then the bag's address. */
+export const ARRIVING_PREFIX = "$:/temp/lares/arriving/" as const;
+
+/** What a bag still waits for: its index's CID, and the titles that stay out until their bytes come (none named: the whole bag travels). */
+export interface FloorArriving {
+  readonly version: string;
+  readonly titles: readonly string[];
+}
+
 /** One bag of the floor: every record whole, beside the index that names each by CID. */
 export interface FloorBag {
   readonly slug: string;
   readonly index: FloorIndex;
+  /** Present while records of this bag still travel. `has` and `titles` name the records that stand; `cidOf` reads the index, so it names a travelling one too. */
+  readonly arriving?: FloorArriving;
   has(title: string): boolean;
   /** The envelope CID the index names for `title`, or null where the bag carries no such title. */
   cidOf(title: string): string | null;
@@ -51,12 +63,13 @@ export function openIndexedEnvelope(bytes: Uint8Array, title: string, entry: Flo
 }
 
 /** A bag over its verified index and the records a mount opened whole; `fetch` reads an older floor's envelope for `openCid`. */
-export function floorBag(slug: string, index: FloorIndex, records: Readonly<Record<string, LarTiddlerRecord>>, fetch: (cid: string) => Promise<Uint8Array | null>): FloorBag {
-  const titles = Object.freeze(Object.keys(index));
+export function floorBag(slug: string, index: FloorIndex, records: Readonly<Record<string, LarTiddlerRecord>>, fetch: (cid: string) => Promise<Uint8Array | null>, arriving?: FloorArriving): FloorBag {
+  const titles = Object.freeze(Object.keys(records));
   const read = (title: string): LarTiddlerRecord | null => (hasOwnEntry(records, title) ? ownEntry(records, title) ?? null : null);
   return {
     slug,
     index,
+    ...(arriving ? { arriving } : {}),
     has: (title) => read(title) !== null,
     cidOf: (title) => (hasOwnEntry(index, title) ? ownEntry(index, title)?.cid ?? null : null),
     titles: () => titles,
@@ -210,6 +223,12 @@ export interface FloorHold {
   generation(): number;
   swap(next: readonly FloorBag[]): FloorSwapped;
   subscribe(fn: (moved: readonly string[]) => void): () => void;
+  /** The bags still travelling to this island: those of the floor it holds, or of the next one it waits for (`awaits`). */
+  arriving(): readonly FloorBag[];
+  /** Name the floor this island waits for while the one it holds keeps answering; an empty list waits for none. */
+  awaits(next: readonly FloorBag[]): void;
+  /** Hear each move of `arriving`. */
+  onArriving(fn: () => void): () => void;
 }
 
 /** Hold `initial` as the island's floor; a swap names its moved and withdrawn titles. */
@@ -217,6 +236,15 @@ export function floorHold(initial: readonly FloorBag[]): FloorHold {
   let current = initial;
   let generation = 0;
   const listeners = new Set<(moved: readonly string[]) => void>();
+  const waiting = new Set<() => void>();
+  const travelling = (bags: readonly FloorBag[]): readonly FloorBag[] => bags.filter((bag) => bag.arriving !== undefined);
+  let arriving = travelling(initial);
+  const awaits = (next: readonly FloorBag[]): void => {
+    const now = travelling(next);
+    if (now.length === 0 && arriving.length === 0) return;
+    arriving = now;
+    for (const fn of [...waiting]) fn();
+  };
   const cidIn = (bags: readonly FloorBag[], title: string): string | null => {
     for (const bag of bags) if (bag.has(title)) return bag.cidOf(title);
     return null;
@@ -232,8 +260,12 @@ export function floorHold(initial: readonly FloorBag[]): FloorHold {
       current = next;
       if (moved.length > 0) generation++;
       if (moved.length > 0) for (const fn of [...listeners]) fn(moved);
+      awaits(next);
       return { moved, withdrawn };
     },
     subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    arriving: () => arriving,
+    awaits,
+    onArriving(fn) { waiting.add(fn); return () => { waiting.delete(fn); }; },
   };
 }

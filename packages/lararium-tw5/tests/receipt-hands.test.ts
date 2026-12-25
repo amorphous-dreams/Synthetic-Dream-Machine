@@ -92,7 +92,7 @@ describe.skipIf(wikiSkip)(`the receipt capability covers the hands a confirm lea
       }
       await r.stop();
     }
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`, () => {
@@ -125,7 +125,7 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
       r.unbridge();
       await r.repo.shutdown();
     }
-  }, 120_000);
+  });
 
   test("a title whose receipt closes during teardown remains named as unsaved", async () => {
     const r = await shoreRig({ boundary: new ManualBoundary() });
@@ -153,5 +153,5 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
       r.unbridge();
       await r.repo.shutdown();
     }
-  }, 120_000);
+  });
 });

@@ -100,7 +100,7 @@ describe.skipIf(wikiSkip)(`daemon behavior boot order${skipNote}`, () => {
     expect(held(r.working).length, "no seed tiddler reached the working document").toBeGreaterThan(0);
     expect(held(r.canon), "a seed tiddler fell into the daemon bag").toEqual([]);
     r.stop();
-  }, 60_000);
+  });
 
   test("CONTROL: with no attach the pointer stays empty and the seed saves refuse as unrouted", async () => {
     const r = await rig(Promise.resolve(), false);
@@ -112,5 +112,5 @@ describe.skipIf(wikiSkip)(`daemon behavior boot order${skipNote}`, () => {
     const wiki = r.engine.$tw.wiki as never as { filterTiddlers(f: string): string[] };
     expect(wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]field:alert-kind[unrouted-save]]").length).toBeGreaterThan(0);
     r.stop();
-  }, 60_000);
+  });
 });

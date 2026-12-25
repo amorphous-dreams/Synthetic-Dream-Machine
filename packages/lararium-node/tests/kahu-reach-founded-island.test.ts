@@ -70,7 +70,7 @@ describe("a one-seat founded island reads system canon through kahuCabalCanonAcc
       sentinelProvider: () => veil,
     });
     expect(await kahuReachAccess(source)).toMatchObject({ held: true, standing: "admitted", reason: "admitted-and-joined" });
-  }, 60_000);
+  });
 
   test("CONTROLS: a board with no admission, a provider that never saw the group, and no shore at all each refuse", async () => {
     const st = await standFoundedIsland(teardown);
@@ -90,7 +90,7 @@ describe("a one-seat founded island reads system canon through kahuCabalCanonAcc
     expect((await kahuReachAccess(undefined)).held).toBe(false);
     // a board that finds no charter
     expect((await kahuReachAccess(kahuReachSourceOf({ ...base, board: () => null, sentinelProvider: () => veil }))).held).toBe(false);
-  }, 60_000);
+  });
 });
 
 describe("the shore's reader of a REAL one-seat founding", () => {
@@ -147,5 +147,5 @@ describe("the shore's reader of a REAL one-seat founding", () => {
         expect(await ownedStore(larDataDir(), (repo) => kahuCabalBoardReader(repo, larSealHome(), "ab".repeat(32))())).toBeNull();
       });
     } finally { rmSync(root, { recursive: true, force: true }); rmSync(bare, { recursive: true, force: true }); }
-  }, 120_000);
+  });
 });

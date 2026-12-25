@@ -1,7 +1,6 @@
 /**
- * `lares spirit <om | ah | hum | otakiage> <pet-name>` — A SPIRIT'S RECORD, BY ITS PET NAME; and
- * `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>` — a wake crosses as msg, and the house starts its own arms
- * (`cmdMsgWake`, `./spirit-summon.ts`). The carry's
+ * `lares spirit <om | ah | hum | otakiage> <pet-name>` — A SPIRIT'S RECORD, BY ITS PET NAME;
+ * the wake crosses as msg (`lares msg to=<pet>/<ha.ka.ba> work=…`, the card lar:///engine.msg.wakes). The carry's
  * record word and name stand in one table (`spirit-words.ts`: `hooili` to type, hoʻoili to read); hum lands it.
  *
  * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/shrine/spirit/<pet>` (recipe default), a nameless entity the
@@ -91,14 +90,14 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, returnStreamOf, streamSaid, summonInstance, summonedStream, type Launch, type SummonCtx } from "./spirit-summon.js";
+import { closeEdge, returnStreamOf, streamSaid, summonedStream, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { readFileSync } from "node:fs";
 import { composeProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { BURNED_WORD_PARAMS, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
+import { BURNED_WORD_PARAMS, cleanCarry, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { secretCount } from "@lararium/mesh/spirit-shrine";
 import { humEndOf, humReturns } from "../hum-end.js";
 import { helpLines } from "../command-help.js";
@@ -201,13 +200,13 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
 const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
-/** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string>; /** The wait a summoned body's om takes for a dark door; a suite names its own. */ readonly doorWait?: () => Promise<DoorWaitResult> }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
-/** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
+/** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock and the edge door. */
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string>; /** The wait a summoned body's om takes for a dark door; a suite names its own. */ readonly doorWait?: () => Promise<DoorWaitResult> }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly edge: EdgeClose; readonly summoned: () => string | null }
+/** What the summons door borrows from this one: its door call (the answering face kept), the hand read and the clock. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   home: args.options["home"] ?? null,
-  door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
+  door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now,
   soft: async (verb, verbArgs) => {
     const result = await tryDoor(args, { verb, args: homeArgs(args, verb, verbArgs) });
     return result.ok ? { ...result, output: homeReceipt(result.output) } : result;
@@ -252,35 +251,10 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
   const ctx: Ctx = {
     hand: seams.hand ?? (() => readOwnHand({ proveRoute: false })),
     now: seams.now ?? (() => new Date()),
-    // THE SHORE IS THE DOOR: a launch lands as the breath asked on its stream in the forge wiki, through this call's own door.
-    launch: seams.launch ?? ((ask) => askLaunch((label, verb, verbArgs) => door(args, label, verb, verbArgs))(ask)),
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
   };
   return ctx;
-}
-
-/**
- * `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> [launch keys]` — A WAKE CROSSES AS MSG. One stream wakes another by a
- * msg to that pet carrying the pin of its shrine's head: the summons machinery (`./spirit-summon.ts`) holds the pin, lands the
- * edge and the `summoned` entry on the pet's stream, and asks the forge for a body there. om reads its own pet's record alone and
- * never launches. The call door hands a msg naming `shrine=` here; every other msg rides the engine.
- */
-export async function cmdMsgWake(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
-  const ctx = ctxOf(args, seams);
-  forgetFace();
-  return guardDoor(args, "msg", async () => {
-    try {
-      return await summonInstance(args, summonCtx(args, ctx));
-    } catch (e) {
-      if (e instanceof Printed) return e.exit;
-      if (e instanceof SpiritRefusal) {
-        emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares msg: ${e.message}`) });
-        return e.exit;
-      }
-      throw e;
-    }
-  });
 }
 
 export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
@@ -375,6 +349,7 @@ export async function restDarkBreath(argv: readonly string[], composeFile: strin
   const withdrawn = (await import("./call.js")).withdrawHeld(args, args.options["act"], args.options["mu"], `spirit ${verb}`);
   if (withdrawn !== null) return withdrawn;
   if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  if (!process.stdin.isTTY && humEndOf(args) === "compaction") await cleanCarry();
   const words = process.stdin.isTTY ? "" : await stdinWords();
   // A bare hum reads no words and rests whole; an ah and a closing hum carry words or nothing.
   if (secretCount(words) > 0 || (words.trim() === "" && (verb === "ah" || closesStream(args, summonedStream(process.env))))) return null;
@@ -413,6 +388,7 @@ async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (()
   const { POURING_ENV, RESTING, rest } = await import("../outbox.js");
   if (process.env[POURING_ENV] === "1" || (seamStdin === undefined && process.stdin.isTTY)) return null;
   if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  if (humEndOf(args) === "compaction") await cleanCarry();
   const words = await stdinWords();
   if (words.trim() === "" || secretCount(words) > 0) return null;
   try {

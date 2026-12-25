@@ -14,6 +14,7 @@ import { stdout } from "node:process";
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { confirmHeldPaper, confirmPaperPin, draftPaperPin, type Credential, type SlotSpec, type PinSpec } from "@lararium/mesh/keyslot-door";
 import { canPromptSecret, promptLine, promptSecret, promptSecretConfirmed } from "./prompt-secret.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** The refusal of a verb that needs a credential and has no TTY to read one from. */
 export class CredentialTtyRefusal extends Error {
@@ -87,14 +88,14 @@ async function readCredential(route: Route, owner: string): Promise<Credential> 
 }
 
 /**
- * WHOSE ROUTE A PROMPT ASKS: the vessel's (the node key), a face's (its own tree, by handle index), or a backup bundle's. The
+ * WHOSE ROUTE A PROMPT ASKS: the vessel's (the node key), a face's (its own tree; its pet name speaks for it), or a backup bundle's. The
  * question a person reads names it, so a route typed under it never lands on a key it was not meant for.
  */
 export type RouteOwner = { readonly kind: "vessel" } | { readonly kind: "face"; readonly ordinal: number } | { readonly kind: "bundle" };
 
-/** The owner as a possessive the prompt reads: "the vessel's", "face h1's", "the backup bundle's". */
+/** The owner as a possessive the prompt reads: "the vessel's", "engineer@daemon's", "the backup bundle's". */
 export function routeOwnerName(owner: RouteOwner): string {
-  return owner.kind === "vessel" ? "the vessel's" : owner.kind === "face" ? `face h${owner.ordinal}'s` : "the backup bundle's";
+  return owner.kind === "vessel" ? "the vessel's" : owner.kind === "face" ? `${faceWho(owner.ordinal)}'s` : "the backup bundle's";
 }
 
 /**

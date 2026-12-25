@@ -51,13 +51,13 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
       still = [...pages].every((p) => p.adaptor.quiescent() || p.road.shut || p.road.lose || p.road.mute || p.road.holdsPosts) ? still + 1 : 0;
     }
   }
-  /** One stock page. `person` signs its edits; `width` as the port knows it. */
-  async function page(id: string, more: { person?: string; width?: "full" | "skinny" } = {}) {
+  /** One stock page. `person` signs its edits. */
+  async function page(id: string, more: { person?: string } = {}) {
     const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
     let listener: (msg: any) => void = () => {}, clock = 0;
     const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
     const waiting: any[] = [], writes: any[] = [], count = { opens: -1, posts: 0 };   // the page's own first open stands uncounted
-    const adaptor = makeGlassPortAdaptor({ wiki, Tiddler, portId: id, wikiUri: "wiki", actor: id, width: more.width ?? "full",
+    const adaptor = makeGlassPortAdaptor({ wiki, Tiddler, portId: id, wikiUri: "wiki", actor: id, width: "full",
       transport: {
         send(msg: any) {
           if (msg.type === "port:open") count.opens++;

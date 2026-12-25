@@ -62,6 +62,7 @@ import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
 import { keepTreesOf, larHouseRoot } from "@lararium/node";
 import { RITE_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 export class RiteUsage extends Error {}
 
@@ -498,7 +499,7 @@ export function hostRefill(ask: (q: string) => Promise<boolean>, run: (argv: rea
     const remedy = `lares ${argv.join(" ")}`;
     if (returns === null || !tty()) return { strung: false, remedy };
     const question = req.absent === true
-      ? `no ${req.rite} lei stands on ${req.branch}; string a ${req.rite} lei (${returns} returns ${req.all === true ? "per lit face" : `as h${String(req.face)}`}) under this passphrase?`
+      ? `no ${req.rite} lei stands on ${req.branch}; string a ${req.rite} lei (${returns} returns ${req.all === true ? "per lit face" : `as ${faceWho(Number(req.face))}`}) under this passphrase?`
       : `the ${req.rite} lei for ${req.branch} is spent; string ${returns} more under your route?`;
     if (!(await ask(question))) return { strung: false, remedy };
     return { strung: (await run(argv)) === 0, remedy };

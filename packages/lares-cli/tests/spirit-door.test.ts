@@ -250,7 +250,7 @@ describe("a breath returns to its named home face", () => {
     h.answer = async (verb, args) => ({ ...(await base(verb, args)), face: 7 });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(error(r).code).toBe("spirit-home-unresolved");
-    expect(error(r).message).toContain("h7");
+    expect(error(r).message).toContain("face=7");
   });
   test("a home matching the worn face keeps the ordinary ah path", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
@@ -789,11 +789,12 @@ describe("the compaction verb and residue land after the strict secret-shape gua
     for (const burned of ["filed", "instancesLine", "unfiled"]) expect(data(r)).not.toHaveProperty(burned);
   });
 
-  test("a secret-shaped summary lands nothing", async () => {
+  test("a summary lands with each secret shape taken out: a token goes, a bare content hash goes, the words around them stand", async () => {
     stage();
-    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction" }), { stdin: async () => "token ghp_" + "A".repeat(36) });
-    expect(error(r).code).toBe("spirit-secret-shaped");
-    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction" }), { stdin: async () => `token ghp_${"A".repeat(36)} spent\nthe floor ${"ab".repeat(32)} landed` });
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)["redacted"]).toBe(2);
+    expect(puts(String(data(r)["title"]))[0]!.args["text"]).toBe("token [redacted: secret-shaped] spent\nthe floor [redacted: secret-shaped] landed");
   });
 
 

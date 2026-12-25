@@ -16,7 +16,7 @@
  *   L2   RED: a carried home's kept registration classes its document; an ordinary member draws withhold.
  *   L3   RED: a kept registration written after the snapshot is withheld at once (the holder recounts on the write).
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,7 +36,6 @@ import * as kahuRealm from "../src/kahu-realm.js";
 import { kahuProtectedDocIds } from "../src/kahu-realm.js";
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
 
-vi.setConfig({ testTimeout: 60_000 });
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 const islandPeersOf = (islandRepo as unknown as { islandPeersOf?: (repo: Repo) => ReadonlySet<string> }).islandPeersOf;

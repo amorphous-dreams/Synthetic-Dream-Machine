@@ -151,7 +151,7 @@ describe("a forced re-seed mints a fresh atom", () => {
       const reopened = await holder.unlockFace({ ordinal: 1 }, [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       expect(reopened.reading, JSON.stringify(reopened)).not.toBe("opens");
     });
-  }, 180_000);
+  });
 
   test("control: re-entering a founding stopped after the group entry keeps its seed", async () => {
     const { root, genesisDir } = await rig();
@@ -168,7 +168,7 @@ describe("a forced re-seed mints a fresh atom", () => {
       const entries = await groupEntries();
       expect(entries.filter(({ seed }) => hex(seed) === hex(stoppedSeed)), "exactly one entry holds the stopped seed").toHaveLength(1);
     });
-  }, 180_000);
+  });
 
   test("control: a persona new stopped after its anchors land resumes on retry: the same group, and the face stands", async () => {
     const { root, genesisDir } = await rig();
@@ -185,5 +185,5 @@ describe("a forced re-seed mints a fresh atom", () => {
       // and a third run reads it stood
       expect((await foundFace({ genesisDir, handleIndex: 1 })).alreadyStood).toBe(true);
     });
-  }, 180_000);
+  });
 });

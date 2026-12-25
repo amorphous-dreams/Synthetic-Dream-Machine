@@ -73,5 +73,5 @@ describe("daemon VM host composite working binding", () => {
     expect(st.daemonHandle.doc()?.tiddlers[title]).toBeUndefined();
     expect(personaHandle?.doc()?.tiddlers[title]).toBeUndefined();
     expect((await core.answers.get(title))?.tiddler, "the verdict entry waits in the answer store").toMatchObject({ "request-id": requestId });
-  }, 60_000);
+  });
 });

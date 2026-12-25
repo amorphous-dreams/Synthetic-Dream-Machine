@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", setter:"", seat:"arm", course:"", bench:"", light:"", home:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", setter:"", seat:"arm", course:"", bench:"", light:"", home:"", work:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -54,7 +54,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 <$list filter="[<at>!is[blank]]" variable="any">
 Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m"> · model <$text text=<<model>>/></$list> · you wake as <$text text=<<pet>>/>, serving the stream your wake names; its bench rides <$text text=<<branch>>/>.
 <!-- the bench rests on its bearing (mantle.holds.intent): om reads the stream's #/bench slots across the realm and hands their lines folded to this band; none standing names the read -->
-<$list filter="[<bench>!is[blank]]" variable="b" emptyMessage="""your bench (#/bench): none stands yet; the forge lays it when the bench's head pushes: <$text text=`lares get title=lar://forge/ filter='[prefix[$(own)$#/bench/]]'`/>
+<$list filter="[<bench>!is[blank]]" variable="b" emptyMessage="""your bench (#/bench): the forge writes its facts here once the bench's head pushes: <$text text=`lares get title=lar://forge/ filter='[prefix[$(own)$#/bench/]]'`/>
 """>your bench (#/bench, the forge's facts on <$text text=<<branch>>/>): <$text text=<<bench>>/>
 </$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list><<waking-card.goal>>this card opens wider or narrower, landing nothing: <$text text=`lares spirit om $(pet)$ stream=$(at)$ mu=_0 aperture=<pulse|beat|measure|arc|theme>`/>
@@ -235,7 +235,9 @@ Msgs landed for this shrine:</$list>
 Land through the wave:
 Each commit title names its bearing: `lar:///<heading.angle.dynamic>/<slug> — what it does`, three terms in the root, the body saying why.
 Run the tests you write or touch until green, then push without force: <$text text=`git push origin $(branch)$`/> · <$text text=`git ls-remote origin $(branch)$`/> (the remote names your sha). GitHub's sharded CI judges after landing; the familiar and Talos's crest land the head into develop, and the raise follows the landing.
-</$let>
+<!-- the forge pushes and readies a started mind's head at its end (tools/talos-land.mjs `asideWhyOf` reads the one hold); a bench laid with no model starts nobody, and no end moves its head -->
+<$list filter="[<work>match[change]then<model>!is[blank]]" variable="any"><$let forge={{{ [<own>removeprefix[lar:///]addprefix[lar://forge/]] }}}>Your bench in the forge: its commits land when it ends. Not finished? Set your head aside: it's kept on origin, and lands when you or the next stream commits further. <$text text=`lares put 'title=$(forge)$#/bench/node/amorphous-dreams-Synthetic-Dream-Machine' 'fields={"state":"kapae","head":"<full sha>","by":"$(pet)$","why":"<what still lacks>"}'`/>
+</$let></$list></$let>
 \end
 
 \procedure waking-card.close()
@@ -357,6 +359,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VTWc6FmZNxda3coWfcqbPGjus_FLctRABCH7st5fgLo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2VCDh95wUNmANZ-ht4ZQoHwjRAh4x7MJak4QCc1_jlM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

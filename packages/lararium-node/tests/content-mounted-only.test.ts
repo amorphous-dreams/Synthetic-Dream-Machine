@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +16,6 @@ import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 const BAG = "lar:///ha.ka.ba/@test/bags/fence";

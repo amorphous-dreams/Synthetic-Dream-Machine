@@ -177,7 +177,7 @@ describe.skipIf(wikiSkip)(`a control result waits on the receipt${skipNote}`, ()
     receipt.answer({ type: "receipt:issued", requestId: "r1", issued: true });
     await s.flush();
     expect(s.results.map((r) => r.status), "the vessel answered: the result leaves").toEqual(["applied", "applied"]);
-  }, 120_000);
+  });
 
   test("F2: an act whose receipt the vessel refuses answers refused by name, never applied — CONTROL: the issued act above answers applied", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -193,7 +193,7 @@ describe.skipIf(wikiSkip)(`a control result waits on the receipt${skipNote}`, ()
     await s.flush();
     expect(s.results.map((r) => [r.status, r.reason])).toEqual([["refused", "receipt-refused"]]);
     warn.mockRestore();
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`the coherence fold waits for the receipt capability to go idle${skipNote}`, () => {
@@ -229,5 +229,5 @@ describe.skipIf(wikiSkip)(`the coherence fold waits for the receipt capability t
       expect(frames.length, "the save issued: the fold ran").toBeGreaterThan(before);
       stop();
     } finally { vi.useRealTimers(); engine.dispose(); }
-  }, 120_000);
+  });
 });

@@ -79,7 +79,7 @@ describe.skipIf(gaps.length > 0)("★ the arrival surfaces — the house's own o
     const daemonEnv = preparedWeb();
     hearth = await openStaged({ tag: "arrival-hearth", daemonEnv });
     floor  = await openStaged({ tag: "arrival-floor", daemonEnv, found: foundPlaceOnly });
-  }, 360_000);
+  });
 
   afterAll(async () => {
     await hearth?.stop();
@@ -138,5 +138,5 @@ describe.skipIf(gaps.length > 0)("★ the arrival surfaces — the house's own o
       await custody.drop();
       if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior;
     }
-  }, 60_000);
+  });
 });

@@ -59,7 +59,7 @@ import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/fie
 import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords, streamRefOf } from "@lararium/mesh/spirit-summons";
 import { PET_NAME_LAW } from "@lararium/mesh/spirit-shrine";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
-import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
+import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type CoveredWords, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
@@ -71,8 +71,18 @@ import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } fr
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
 
-/** THE MSG A COVERING SENDS (a-covered-edit-tells-its-face): the vower's stream tells the face whose newer words a delete set aside, naming the title and the read (`lares get … at=heads:…`) that brings them back. */
-export const coveredMsgOf = (by: string, face: string, title: string, words: string): Record<string, unknown> => ({ recipe: "default", stream: by, to: face, note: `${title}: ${words}` });
+/**
+ * THE MSG A COVERING SENDS (a-covered-edit-tells-its-face): the vower's stream tells the face whose newer words a delete set aside, or a
+ * late save turned into a draft, naming the title and the read that brings them back. Null where nobody lost a word from view: the page's
+ * words still read live, or the words that stepped down came from the saver.
+ */
+export function coveredMsgOf(by: string, face: string, title: string, covered: CoveredWords): Record<string, unknown> | null {
+  const { stepped, draft, at, named, words } = covered, record = named[0]?.title ?? title;
+  if (stepped === false || (stepped === true && named[0]?.by === by)) return null;
+  const note = stepped === undefined ? `${title}: ${words}`
+    : `${record}: saved over by ${by}, from an older read. The newer words on your page rest ${draft === undefined ? "in its history" : `whole as a draft: lares get ${draft}`}${at === undefined ? "" : `; the page as it stood: lares get title="${record}" at=${at}`}`;
+  return { recipe: "default", stream: by, to: face, note };
+}
 
 /** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the wire reads the writer's shrine). */
 function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {

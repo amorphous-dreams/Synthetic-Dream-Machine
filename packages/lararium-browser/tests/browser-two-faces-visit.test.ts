@@ -29,7 +29,6 @@ import { readBrowserFaceLabels } from "../src/browser-face-labels.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 
-const WALK = 540_000;
 const PATH = "lar:///two.faces.visit/b-alone";
 const ADDRESS = "lar://birch@/two.faces.visit/b-alone";
 const NAMED = "lar://lararium/two.faces.visit/b-named";
@@ -128,7 +127,7 @@ beforeAll(async () => {
   for (const [what, r] of Object.entries(walk)) console.log(`[two-faces] ${what} → ${said(r)}`);
   console.log(`[two-faces] heads → ${JSON.stringify(heads)}`);
   console.log(`[two-faces] labels → ${JSON.stringify(await readBrowserFaceLabels())}`);
-}, WALK);
+});
 
 describe("two lit faces in one Chromium vessel: a visit by address", () => {
   test("the walk stands: B writes its own meme/tiddler, and both faces light in A's vessel", () => {

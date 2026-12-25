@@ -18,15 +18,25 @@ describe("ingestTolerant", () => {
     expect(ingest.mock.calls[0]![0]).toHaveLength(3);
   });
 
-  test("a torn record → batch throws → per-record fallback skips ONLY the torn one", async () => {
-    // Batch throws (a torn record aborts keyhive's decode pre-pass); per-record, record #2 is torn.
+  test("a torn record → the slice that holds it throws → a walk by halves skips ONLY the torn one", async () => {
+    // A torn record aborts keyhive's decode pre-pass for every batch that holds it; record #2 is torn.
+    const sizes: number[] = [];
     const ingest = vi.fn(async (batch: readonly Uint8Array[]) => {
-      if (batch.length > 1) throw new Error("torn record in batch");
-      if (batch[0]![0] === 2) throw new Error("corrupt deflate stream");
+      sizes.push(batch.length);
+      if (batch.some((bytes) => bytes[0] === 2)) throw new Error("corrupt deflate stream");
     });
     const r = await ingestTolerant([b(1), b(2), b(3)], ingest);
     expect(r).toEqual({ ingested: 2, skipped: 1 });     // #1 and #3 in, #2 skipped — boot survives
-    expect(ingest).toHaveBeenCalledTimes(1 + 3);        // one failed batch, then three per-record
+    expect(sizes).toEqual([3, 1, 2, 1, 1, 1]);          // the whole, #1, {#2 #3}, #2, #3, then #2 asked once more alone
+  });
+
+  test("an event that refuses until a later one stands lands at the last ask", async () => {
+    let later = false;
+    const ingest = vi.fn(async (batch: readonly Uint8Array[]) => {
+      if (batch.some((bytes) => bytes[0] === 1) && !later) throw new Error("waits on #4");
+      if (batch.some((bytes) => bytes[0] === 4)) later = true;
+    });
+    expect(await ingestTolerant([b(1), b(2), b(3), b(4)], ingest)).toEqual({ ingested: 4, skipped: 0 });
   });
 
   test("empty store → no ingest call", async () => {

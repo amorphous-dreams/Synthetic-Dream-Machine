@@ -137,7 +137,7 @@ Evidence: `docs/pono/two-way-interaction-scout` §7; `docs/pono/host-attractors-
 
 ''The field proves the split.'' TW5 itself holds skinny tiddlers under `lazy-all` and loads text on touch. Zero replicates subsets of records per query; LiveStore materialises a log into per-tab SQLite; Datomic peers embed the index and subscribe to the transactor's log; Observable computes a variable only while something observes it. TidGi-Desktop and TidGi-Mobile run the two-engine hosting on Electron and on a phone, where TW5's startup indexers, not the port, set the phone's boot number.
 
-''The glass wears what the wiki wears.'' Full means fed every record and every field, and a plugin tiddler counts as a record: the island hands the DreamDOM Engine its boot set (the engine blob, the house plugin, the vendored TW5 core's vanilla and snowwhite themes, the boot shadows) and then the wiki's records over the port, the engine boots from that store alone, and it opens the wiki's own default story once the handoff has landed, never inside a boot that lacks the wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/boot). A theme a person installed reaches the glass as the wiki's own record.
+''The glass wears what the wiki wears.'' Full means fed every record and every field, and a plugin tiddler counts as a record: the island hands the DreamDOM Engine its boot set (the engine blob, the house plugin, the vendored TW5 core's vanilla and snowwhite themes, the boot shadows) and then the wiki's records over the port, the engine boots from that store alone, and it opens the wiki's own default story once the handoff has landed, never inside a boot that lacks the wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/boot). A theme a person installed reaches the glass as the wiki's own record. The page holds each bag whole; a bag that has not arrived stands named, and no tiddler stands without its words.
 
 ''Two TW5 instances on one box read as a setting, never a smell.'' The daemon's actor and a pinned wiki's actor already stand as two engines in the Node vessel; the browser adds a camera to each, and a replica engine beside the camera only where the dial says it pays. The first surface opens full: the three-boot spike measured full inside its memory gate on the shipped setup (#/conformance).
 
@@ -654,6 +654,6 @@ The lateral web: writes travel as writes, and a branch-to-branch act travels as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ziG52crDsyIcZ0k9i-1R3p8v6fGhe-Sp4t5cFXJCHCY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8IUUwRfQP-mT9XRHZos3BtTB1Nthf9Th2uqBJGFG4PE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

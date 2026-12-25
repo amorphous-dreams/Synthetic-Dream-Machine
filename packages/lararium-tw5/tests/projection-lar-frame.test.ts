@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`the keyed lar:frame${skipNote}`, () => {
     expect(f.sensedRevision).toEqual({});
     // CONTROL: the envelope the island used to post reads as no frame at all.
     expect(readLarFrame({ type: "event", wikiUri: "lar:///x", listenable: "projection:frame", payload: { html: "", css: "", rev: 1 } })).toBeNull();
-  }, 120_000);
+  });
 
   test("RED: lar:style rides only when the stylesheet's text moved — CONTROL: lar:surface rides every frame under a rising revision", async () => {
     s = await mountSurface(ROOT, [{ title: BODY, text: "first" }, { title: COUNTER, text: "0" }]);
@@ -77,7 +77,7 @@ describe.skipIf(wikiSkip)(`the keyed lar:frame${skipNote}`, () => {
     expect(style!.css!.length).toBeGreaterThan(keyOf(first, LAR_KEY_STYLE)!.css!.length);
     expect(style!.rev).toBeGreaterThan(keyOf(first, LAR_KEY_STYLE)!.rev);
     expect(keyOf(styled, LAR_KEY_SURFACE)!.rev).toBeGreaterThan(keyOf(plain, LAR_KEY_SURFACE)!.rev);
-  }, 120_000);
+  });
 
   test("RED: lar:resend re-mints the epoch and re-emits every key whole — CONTROL: frames within one mount share one epoch", async () => {
     s = await mountSurface(ROOT, [{ title: BODY, text: "first" }, { title: COUNTER, text: "0" }]);
@@ -98,7 +98,7 @@ describe.skipIf(wikiSkip)(`the keyed lar:frame${skipNote}`, () => {
     expect(cap.onSignal!(LAR_RESEND, mkLarResend("lar:other-camera"), s.ctx)).toBe(true);
     await s.flush();
     expect(s.frames.length).toBe(before);
-  }, 120_000);
+  });
 
   test("RED: a frame names the sense it took in before it rendered — CONTROL: the frame before the sense names none", async () => {
     s = await mountSurface(ROOT, [{ title: BODY, text: "first" }, { title: COUNTER, text: "0" }]);
@@ -110,7 +110,7 @@ describe.skipIf(wikiSkip)(`the keyed lar:frame${skipNote}`, () => {
     expect(after).not.toBe(before);
     expect(before.sensedRevision[sense.renderId!]).toBeUndefined();
     expect(after.sensedRevision).toEqual({ [sense.renderId!]: 3 });
-  }, 120_000);
+  });
 
   test("RED: frames never answer events — a stale act answers on lar:control-result and no frame paints it; CONTROL: the result names the act", async () => {
     s = await mountSurface(ROOT, [{ title: BODY, text: "first" }, { title: COUNTER, text: "0" }]);
@@ -121,5 +121,5 @@ describe.skipIf(wikiSkip)(`the keyed lar:frame${skipNote}`, () => {
     expect(s.results.map((r) => [r.eventId, r.status])).toEqual([[stale.eventId, "stale-target"]]);
     expect(htmlOf(s.last())).not.toContain("data-lar-interaction-result");
     expect(htmlOf(s.last())).toContain("bump 2");
-  }, 120_000);
+  });
 });

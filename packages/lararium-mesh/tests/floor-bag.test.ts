@@ -67,4 +67,24 @@ describe("the floor mounts whole", () => {
     const bad = shoreOf({ corrupt: [floorEnvelopeCid(tiddlerB)] });
     expect(await resolveFloor(bad.cut.manifestCid, bad.resolveByCid)).toMatchObject({ refusal: "floor-envelope-cid-mismatch", reason: expect.stringContaining(B) });
   });
+
+  it("an island's own mount stands on what arrived: a meme lacking one record stays out whole, a bag with no index travels whole, and lies still refuse", async () => {
+    const root = "lar:///t.u.v/meme", slot = `${root}#/part`;
+    const meme = { [root]: { tiddler: { title: root, text: "root" } }, [slot]: { tiddler: { title: slot, text: "part" } }, [A]: tiddlerA } as unknown as Record<string, LarTiddlerRecord>;
+    const cut = cutFloor({ bags: { lararium: meme, ledger: bags.ledger }, engine: "engine", plugins: "f".repeat(64) });
+    const { mount, envelopes } = floorCutMembers(cut);
+    const held = new Map([...mount, ...envelopes].map((m) => [m.cid, m.bytes] as const));
+    held.delete(floorEnvelopeCid(meme[slot]!));
+    held.delete(cut.manifest.records["ledger"]!);
+    const read = async (cid: string) => held.get(cid) ?? null;
+    const floor = await resolveFloor(cut.manifestCid, read, { partial: true });
+    if ("refusal" in floor) throw new Error(floor.reason);
+    const bag = floor.bags["lararium"]!;
+    expect(bag.titles()).toEqual([A]);
+    expect([bag.has(root), bag.cidOf(root)]).toEqual([false, floorEnvelopeCid(meme[root]!)]);
+    expect(bag.arriving).toEqual({ version: cut.manifest.records["lararium"], titles: [root, slot] });
+    expect(floor.bags["ledger"]!.arriving).toEqual({ version: cut.manifest.records["ledger"], titles: [] });
+    held.set(floorEnvelopeCid(meme[slot]!), new TextEncoder().encode("{}"));
+    expect(await resolveFloor(cut.manifestCid, read, { partial: true })).toMatchObject({ refusal: "floor-envelope-cid-mismatch" });
+  });
 });

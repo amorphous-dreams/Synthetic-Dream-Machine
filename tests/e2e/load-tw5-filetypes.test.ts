@@ -51,7 +51,7 @@ beforeAll(async () => {
   const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${src}`, `to=${LARES_URI}`, "yes=true", "json=true"]);
   loadOk = r.json?.["ok"] === true;
   titles = ((r.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []).map(String);
-}, 180_000);
+});
 
 afterAll(async () => {
   if (src) rmSync(src, { recursive: true, force: true });

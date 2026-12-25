@@ -21,7 +21,7 @@ const record = (at: { forge: string; repo: string }, head: string): Record<strin
 
 describe.skipIf(wikiSkip)(`RED the glass bench board sets a head aside and lifts it, in place${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ extraPlugins: [FORGE], tiddlers: [record(HOUSE, "abcdef0123456789"), record(TW5, "0123456789abcdef")] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ extraPlugins: [FORGE], tiddlers: [record(HOUSE, "abcdef0123456789"), record(TW5, "0123456789abcdef")] }); });
 
   /** Render the board into the fake document and hand back each button's click, keyed by `<attribute> <record title>`. */
   const clicks = (): Map<string, () => void> => {

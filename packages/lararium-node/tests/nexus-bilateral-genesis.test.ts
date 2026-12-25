@@ -33,7 +33,7 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -186,9 +186,6 @@ async function countsQuorumOnly(entry: CarriageEntry, roster: KahuQuorumSeats): 
   return counted.size >= roster.threshold;   // NO verifyContractIn — the conscripting count
 }
 
-// Each hearth founds its own custody at its first sealed record (a key derivation apiece), so a vector that stands two
-// hearths and walks both founding rites takes more room than the default.
-vi.setConfig({ testTimeout: 60_000 });
 
 describe("LIVE-WIRE B4 — two hearths write each other into membership (the bilateral genesis contract)", () => {
   it("BOTH sides fold the OTHER operator in: A names B a MEMBER, B names A a MEMBER", async () => {

@@ -32,7 +32,7 @@ describe("deterministic per-Nexus addresses", () => {
 });
 
 describe("materializeSharedLarDoc — first vessel mints under the id, later ones find it", () => {
-  test("the board lands under exactly the deterministic id, and a second call finds the same handle", { timeout: 10_000 }, async () => {
+  test("the board lands under exactly the deterministic id, and a second call finds the same handle", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const url  = whoBoardDocUrl(NX);
     const first  = await materializeSharedLarDoc(repo, url, "board:who-face");

@@ -16,9 +16,6 @@ import { setMountedFace } from "@lararium/node";
 beforeEach(() => { setMountedFace(0); });
 afterEach(() => { setMountedFace(undefined); });
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const saved: Record<string, string | undefined> = {};
 const env = (key: string, value: string | undefined): void => {
@@ -36,7 +33,6 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
   // One rite per charter: the helper alone spells how a seat or a rotate arms the head it writes.
   let card = "";
   beforeEach(async () => {
-    vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
     root = mkdtempSync(join(tmpdir(), "lares-seat-no-handle-"));
     env("LAR_ROOT", root);
     vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {});

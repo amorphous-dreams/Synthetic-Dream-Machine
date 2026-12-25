@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`the projected key leg${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("field", { kind: "lar:act", action: "lar:click" }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(s.wiki.getTiddler(T("clicked"))?.fields["text"], "the click climbed to the wrapping button, as the page's DOM would carry it").toBe("yes");
-  }, 120_000);
+  });
 
   test("RED: a wrapper that handles the key halts the climb — CONTROL: an inner wrapper that lets it pass, the outer fires", async () => {
     const nested = (innerKey: string): string => [
@@ -49,5 +49,5 @@ describe.skipIf(wikiSkip)(`the projected key leg${skipNote}`, () => {
     await s.flush();
     expect(s.wiki.getTiddler(T("inner"))).toBeUndefined();
     expect(s.wiki.getTiddler(T("outer"))?.fields["text"]).toBe("Enter");
-  }, 120_000);
+  });
 });

@@ -87,7 +87,7 @@ afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-describe("a gate bundle over a staged custody", { timeout: 180_000 }, () => {
+describe("a gate bundle over a staged custody", () => {
   const sovereign = () => sovereignGateRoot(custodyGateDoor());
   const floor = async () => floorGateRoot(await vesselFloorKeyDoor());
 

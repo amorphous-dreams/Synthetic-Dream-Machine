@@ -31,7 +31,7 @@ const memoryLedger = (): BagDocLedger => {
 };
 
 describe("a share grant adopts the bag on the grantee", () => {
-  test("SG1 RED — the grantee names the owner's Document and its own read clears; CONTROL: the owner's read cleared", { timeout: 90_000 }, async () => {
+  test("SG1 RED — the grantee names the owner's Document and its own read clears; CONTROL: the owner's read cleared", async () => {
     const owner = await stand(0xd1), grantee = await stand(0xd2);
     const granteeId = strip(await grantee.vesselIdentifierHex());
     const out = await grantShare({ owner, grantee, bag: NOTES, access: "read" });
@@ -43,7 +43,7 @@ describe("a share grant adopts the bag on the grantee", () => {
     await owner.dispose(); await grantee.dispose();
   });
 
-  test("SG2 RED — the minted Document rides the owner's ledger, so the owner standing again adopts the one the grantee holds", { timeout: 90_000 }, async () => {
+  test("SG2 RED — the minted Document rides the owner's ledger, so the owner standing again adopts the one the grantee holds", async () => {
     const ownerEvents = new InMemoryEventStore(), ledger = memoryLedger();
     const owner = await stand(0xd3, ownerEvents), grantee = await stand(0xd4);
     await grantShare({ owner, grantee, bag: NOTES, access: "edit", ownerLedger: ledger });

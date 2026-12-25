@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 
 /**
  * The floor crossing: a real Chromium on the page a staged hearth serves, crossing that hearth's gates
@@ -7,6 +8,7 @@ import { defineConfig } from "vitest/config";
  * `LAR_CHROMIUM` names a Chromium binary where Playwright's own install stands absent.
  */
 export default defineConfig({
+  plugins: [stillRunning()],
   test: {
     // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
     maxWorkers: 4,
@@ -17,8 +19,6 @@ export default defineConfig({
     browser: { enabled: false },
     isolate: true,
     fileParallelism: false,
-    testTimeout: 300_000,
-    hookTimeout: 600_000,
     // Every staged vessel declares its origins: the hearth serves its page, its relay and its oracle on one origin.
     env: { LAR_SAME_ORIGIN: "true" },
   },

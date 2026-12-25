@@ -57,6 +57,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { cmdRaiseSign } from "./raise.js";
 import { tableCovers } from "../verb-table.js";
 import { PERSONA_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 class UsageError extends Error {}
 
@@ -162,7 +163,7 @@ async function personaReissue(args: ParsedArgs): Promise<number> {
     ok: true,
     data: r,
     human: () => {
-      console.log(`the face at h${String(r["handleIndex"])} handed its key in ${String(r["nexusAid"])} on to a fresh key`);
+      console.log(`${faceWho(Number(r["handleIndex"]))} handed its key in ${String(r["nexusAid"])} on to a fresh key`);
       console.log(`  from:      ${String(r["from"])}`);
       console.log(`  to:        ${String(r["to"])}`);
       console.log(`  admitted:  ${String(r["admitted"])}  (the admit keeps naming this key; gates read the line to the new one)`);
@@ -181,7 +182,7 @@ async function personaLease(args: ParsedArgs): Promise<number> {
   const r = (await storeVerb("persona-lease", { handleIndex: index })).output as Record<string, unknown>;
   emit(args, {
     ok: true, data: r,
-    human: () => console.log(`the face at h${index} advanced its lease from ${String(r["effective"])} to ${String(r["rolled"])} (signed); the sealed frontier reads ${String(r["frontier"])}`),
+    human: () => console.log(`${faceWho(index)} advanced its lease from ${String(r["effective"])} to ${String(r["rolled"])} (signed); the sealed frontier reads ${String(r["frontier"])}`),
   });
   return 0;
 }
@@ -196,9 +197,9 @@ async function personaProvisional(args: ParsedArgs): Promise<number> {
   emit(args, {
     ok: true, data: r,
     human: () => {
-      if (r["provisional"] !== true) { console.log(`the face at h${index} stands confirmed: no provisional mark rests on it`); return; }
+      if (r["provisional"] !== true) { console.log(`${faceWho(index)} stands confirmed: no provisional mark rests on it`); return; }
       const head = r["head"] as { seq: number; eventCid: string };
-      console.log(`the face at h${index} stands PROVISIONAL: its restore read head ${head.seq} (${head.eventCid.slice(0, 24)}…) off ${r["from"] === "board" ? "this vessel's board" : "its bundle's log"}.`);
+      console.log(`${faceWho(index)} stands PROVISIONAL: its restore read head ${head.seq} (${head.eventCid.slice(0, 24)}…) off ${r["from"] === "board" ? "this vessel's board" : "its bundle's log"}.`);
       console.log("  it reads, recovers and serves its own content, and signs no act that changes who holds authority.");
       console.log("  who could confirm, each with its own view (`lares persona confirm <index> <lar-log-view:…>`):");
       for (const line of (r["couldConfirm"] ?? []) as string[]) console.log(`    ${line}`);
@@ -220,7 +221,7 @@ async function personaConfirm(args: ParsedArgs): Promise<number> {
     ok: true, data: r,
     human: () => {
       const head = r["head"] as { seq: number };
-      console.log(`the face at h${index} stands CONFIRMED: a ${String(r["party"])} (${String(r["key"]).slice(0, 16)}…) holds the same head (${head.seq}).`);
+      console.log(`${faceWho(index)} stands CONFIRMED: a ${String(r["party"])} (${String(r["key"]).slice(0, 16)}…) holds the same head (${head.seq}).`);
       console.log("  one agreeing party may itself sit stale: its view counts as evidence that no fork shows to it.");
     },
   });
@@ -299,7 +300,7 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
       ok: true,
       data: r,
       human: () => {
-        console.log(`the face at h${index}: ${String(r["prefix"])}`);
+        console.log(`${faceWho(index)}: ${String(r["prefix"])}`);
         if (r["recoveryContactSetHash"] === null && r["headSet"] === null) {
           console.log("  one-of-one: no recovery contacts enrolled; a recovery contact cuts its offer with `lares persona recovery-contact offer prefix=<the prefix above>`");
         } else if (r["committed"] === true) {
@@ -325,7 +326,7 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
       ok: true,
       data: r,
       human: () => {
-        console.log(`the face at h${String(r["handleIndex"])} enrolled ${String(r["recoveryContacts"])} recovery contacts at threshold ${String(r["threshold"])}`);
+        console.log(`${faceWho(Number(r["handleIndex"]))} enrolled ${String(r["recoveryContacts"])} recovery contacts at threshold ${String(r["threshold"])}`);
         console.log(`  set:   ${String(r["recoveryContactSetHash"])}  (on its key history, sequence ${String(r["seq"])})`);
         for (const line of recoveryContactEnrolmentSpeech()) console.log(`  ${line}`);
       },
@@ -381,15 +382,15 @@ export async function routeForPersonaNew(index: number, standing: VesselStanding
   // Stable founding act lifts it (lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a face on a place with no seed charter
   // refuses by name and names the act").
   if (index === 0 && !listFaceOrdinals().includes(0)) {
-    throw new UsageError("no seed charter stands here, so face h0 has no hearth to bind to; it founds with the hearth: stop the vessel, then `lares found hearth=true name='<label>'` lifts this place; nothing took root");
+    throw new UsageError("no seed charter stands here, so face=0 has no hearth to bind to; it founds with the hearth: stop the vessel, then `lares found hearth=true name='<label>'` lifts this place; nothing took root");
   }
   if (!listFaceOrdinals().includes(index)) {
-    throw new UsageError(`face h${index} founds at the pūlama, never through the vessel: \`tools/lares-container.sh persona new ${index} name=<pet>\` founds it there on your terminal (your route once), lights and admits it, then names and pours it here; nothing took root`);
+    throw new UsageError(`a new face (face=${index}) founds at the pūlama, never through the vessel: \`tools/lares-container.sh persona new ${index} name=<pet>\` founds it there on your terminal (your route once), lights and admits it, then names and pours it here; nothing took root`);
   }
   if (index !== 0) {
     const faces = await houseFaces();
     if (faces.shut.includes(index)) {
-      throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares pulama light ${index}\`), then run this again — this verb asked for no route`);
+      throw new UsageError(`${faceWho(index)} stands here and rests shut: open it (\`lares pulama light ${index}\`), then run this again — this verb asked for no route`);
     }
     // A ROSTER THAT CANNOT BE READ SETTLES NOTHING: the face's group reads unknown, so the existing route gets asked once (a ward
     // act under the route the face already binds), never a new one bound on an uncertain read.
@@ -452,7 +453,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // The founding act above is the ONE door that mints a persona root; this reads the root it stood (or the one
   // already standing), never mints one. Then set the PRIVATE pet-name; renameOwnPersona keeps its own guard.
   const verifyingKey = await personaRootKey(index);
-  if (!verifyingKey) throw new UsageError(`the face h${index} stands here with no persona root held — re-found it`);
+  if (!verifyingKey) throw new UsageError(`${faceWho(index, name)} stands here with no persona root held — re-found it`);
   const root = { verifyingKey, created: !founded.alreadyStood };
   // The pet-name the face wore before this naming finds the label it wrote at its creation, where its stage answers no relation.
   const formerPetname = founded.alreadyStood ? await ownPersonaPetname(petnames, index).catch(() => undefined) ?? null : null;
@@ -477,7 +478,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // A POUR THAT DID NOT STAND WHOLE ANSWERS NON-ZERO, by its reasons: the face stands founded either way, and its records wait.
   const torn = poured !== null && !poured.poured ? poured : null;
   emit(args, {
-    ...(torn !== null ? { ok: false as const, error: { code: "pour-torn", message: `the face h${index} stands founded, and its pour did not land whole: ${torn.why}` } } : { ok: true as const }),
+    ...(torn !== null ? { ok: false as const, error: { code: "pour-torn", message: `${faceWho(index, name)} stands founded, and its pour did not land whole: ${torn.why}` } } : { ok: true as const }),
     data: {
       handleIndex: index, petname: name, verifyingKey: root.verifyingKey, created: root.created,
       handle: declaration?.handle ?? null, seat: declaration?.seat === true,
@@ -487,11 +488,11 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       ...(poured !== null ? { poured } : {}),
     },
     human: () => {
-      console.log(`persona h${index} ${root.created ? "minted" : "loaded"} — "${name}"`);
+      console.log(`${faceWho(index, name)} ${root.created ? "minted" : "loaded"} (face=${index})`);
       // A face born on a standing vessel lights at its birth; one that would not stays dark in this composition until it composes again.
       if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares wear\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
-      if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces` : ""}${poured.wornAgain !== undefined ? `; h${poured.wornAgain} wears again` : ""}`);
+      if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces` : ""}${poured.wornAgain !== undefined ? `; ${faceWho(poured.wornAgain)} wears again` : ""}`);
       if (poured !== null && !poured.poured) {
         console.error(`  its pour did not land whole (\`lares wear ${index} pour=true\` pours again and reads it):`);
         for (const why of poured.reasons ?? [poured.why]) console.error(`    ${why}`);
@@ -549,10 +550,10 @@ async function personaList(args: ParsedArgs): Promise<number> {
     data: { personas: entries, orphans, locked: lockedFaces },
     human: () => {
       for (const index of orphans) {
-        console.log(`persona root h${index} stands with no roster line (a founding stopped between its two writes) — nothing reads it as held.`);
+        console.log(`the persona root at face=${index} stands with no roster line (a founding stopped between its two writes) — nothing reads it as held.`);
         console.log(`  adopt it:  lares persona new ${index} name='<label>'   (the root loads; nothing mints over it)`);
       }
-      for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares pulama light ${index}\`)`);
+      for (const index of lockedFaces) console.log(`  ${faceWho(index)}  (face=${index}; locked — open it with \`lares pulama light ${index}\`)`);
       if (entries.length === 0 && lockedFaces.length > 0) return;
       if (entries.length === 0) {
         console.log("no personas held — stand the founder with `lares vessel stand init=true`, then name each persona and add a seat claim with `seat=true` (no handle= needed).");
@@ -561,12 +562,15 @@ async function personaList(args: ParsedArgs): Promise<number> {
       console.log("personas (the private multitude — private label -> declared Handle):");
       for (const r of entries) {
         const declares = `${r.handle ? `  ->  "${r.handle}"` : ""}${r.seat ? ` [stands for a Kahu seat as "${r.chair}"]` : ""}`;
-        console.log(`  h${r.handleIndex}  ${r.petname ?? "(unnamed)"}${declares}${r.group ? `  group ${r.group}` : ""}`);
+        console.log(`  ${listed(r)}${declares}${r.group ? `  group ${r.group}` : ""}`);
       }
     },
   });
   return 0;
 }
+
+/** A listed face: its pet name for the eye, and the number a command takes back (`face=N`). */
+const listed = (f: { readonly handleIndex: number; readonly petname: string | null }): string => `${f.petname === null ? "(unnamed)" : faceWho(f.handleIndex, f.petname)}  (face=${f.handleIndex})`;
 
 /**
  * personaSync — carry this node's own-persona names UP to the persona plane, so the fleet reads what this device knows.
@@ -600,7 +604,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
     // newer one a fleet-mate set.
     const moves = { petname: petname ? await carryOwnName(handleIndex, "petname", { fill: true }) : null, handle: handle ? await carryOwnName(handleIndex, "handle", { fill: true }) : null };
     for (const move of Object.values(moves)) {
-      if (move && !move.landed && !move.kept) throw new Error(`the persona plane refused the names of h${handleIndex}: ${move.why}`);
+      if (move && !move.landed && !move.kept) throw new Error(`the persona plane refused the names of ${faceWho(handleIndex, petname)}: ${move.why}`);
     }
     carried.push({
       handleIndex, petname: petname ?? null, handle: handle ?? null,
@@ -616,7 +620,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
       console.log(`read ${carried.length} persona${carried.length === 1 ? "" : "s"} against the fleet (each face's own persona plane):`);
       const said = (held: string | null, landed: boolean): string => (held === null ? "" : landed ? " (carried up)" : " (the fleet already holds a name here; it stands)");
       for (const c of carried) {
-        console.log(`  h${c.handleIndex}  ${c.petname ?? "(unnamed)"}${said(c.petname, c.petnameLanded)}${c.handle ? `  ->  "${c.handle}"${said(c.handle, c.handleLanded)}` : ""}`);
+        console.log(`  ${listed(c)}${said(c.petname, c.petnameLanded)}${c.handle ? `  ->  "${c.handle}"${said(c.handle, c.handleLanded)}` : ""}`);
       }
       console.log("  to replace a name the fleet holds, rename the persona on this device.");
       console.log("  the seat claim stays on this node — a Kahu chair belongs to the node that holds it.");

@@ -42,5 +42,5 @@ describe("the highlight offering pack is reproducible", () => {
     } finally {
       rmSync(scratchOut, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 });

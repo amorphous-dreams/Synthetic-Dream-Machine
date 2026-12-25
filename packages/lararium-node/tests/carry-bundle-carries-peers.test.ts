@@ -135,7 +135,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
       return rollAnchorsFromBoard(board.doc());
     });
     expect(anchors).toEqual([counted]);
-  }, 60_000);
+  });
 
   it("RED: opened seats cannot land an anchor that names different closing seats or its carried act", async () => {
     const { reader, readerBundle } = await carryBoth(true);
@@ -177,7 +177,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
     });
     expect(rollAnchorsFromBoard(board)).not.toContainEqual(forged);
     expect(carriageEntriesFromBoard(board)).not.toContainEqual(carried);
-  }, 60_000);
+  });
 
   it("A refreshes pins after its founding roll and the witness joins", async () => {
     const { herm, reader, lastHop } = await carryBoth(true);
@@ -250,7 +250,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
     });
     console.log("host-reader pull", readerPull);
     if (!readerPull.ok) expect(readerPull.reason).not.toContain("pin-absent");
-  }, 60_000);
+  });
   it("a reader carried after a herm files the herm's floor pin off its own bundle", async () => {
     const { herm, reader, readerBundle } = await carryBoth();
     expect(readerBundle.floorPins).toHaveLength(2);
@@ -258,7 +258,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
     const taken = await direct(takeCarryBundle)({ raw: JSON.stringify(readerBundle), ownVesselKey: reader });
     expect([...taken.floorPins].sort()).toEqual((readerBundle.floorPins as Array<{ aid: string }>).map((s) => s.aid).sort());
     expect([...(await filedHere())].sort()).toEqual([herm, reader].sort());
-  }, 60_000);
+  });
 
   it("RED by law: a herm's pin whose counted carry the bundle does not hand over lands nowhere", async () => {
     const { herm, reader, readerBundle } = await carryBoth();
@@ -267,5 +267,5 @@ describe("a carry bundle carries the counted carries of the places whose floor p
     const taken = await direct(takeCarryBundle)({ raw: JSON.stringify(stripped), ownVesselKey: reader });
     expect(taken.floorPins).toEqual([await loadPlaceAid()]);
     expect(await filedHere()).not.toContain(herm);
-  }, 60_000);
+  });
 });

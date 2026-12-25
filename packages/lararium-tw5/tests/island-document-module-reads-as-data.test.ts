@@ -54,7 +54,7 @@ describe.skipIf(wikiSkip)(`the island boots a document's code from the seed${ski
     expect($tw.wiki.getTiddler(PLUGIN), "the plugin record landed").toBeDefined();
     expect($tw.wiki.isShadowTiddler("lar:///t/doc/plugin/shadow"), "the seeded plugin unpacked its shadows").toBe(true);
     expect($tw.wiki.getTiddler(RAN), "the invoked filter ran").toBeDefined();
-  }, 120_000);
+  });
 
   // THE WARD READS THE HERM ALONE (operator, 2026-12-11): the herm holds a module, a plugin and a StartupAction back as data; the
   // daemon wiki keeps raw native caps, so the same records define and run there.
@@ -92,7 +92,7 @@ describe.skipIf(wikiSkip)(`the island boots a document's code from the seed${ski
         expect($tw.wiki.getTiddler(RAN), "the startup module ran").toBeDefined();
         expect($tw.wiki.getTiddler(ACTED)?.fields["text"], "the StartupAction ran once").toBe("1");
       }
-    }, 120_000);
+    });
   }
 
   for (const slug of ["startup-user", "daemon"]) {
@@ -109,6 +109,6 @@ describe.skipIf(wikiSkip)(`the island boots a document's code from the seed${ski
       expect(wiki.getTiddler(FLOOR)?.fields["text"], "CONTROL: the floor plugin's StartupAction ran once, at boot").toBe("1");
       expect(wiki.getTiddler("lar:///t/doc/startup"), "the document's StartupAction landed").toBeDefined();
       expect(wiki.getTiddler(DOC)?.fields["text"], "and ran on the island, once").toBe("1");
-    }, 120_000);
+    });
   }
 });

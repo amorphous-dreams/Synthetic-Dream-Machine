@@ -139,7 +139,7 @@ beforeAll(async () => {
   requestJson = JSON.parse(JSON.stringify(await as(B, () => runFleetJoinRequest({ offer: offerJson }))));
   catalogA = await as(A, () => standFacePlane(A.storage));
   answer = JSON.parse(JSON.stringify(await as(A, () => direct(runFleetJoinAnswer)({ storageDir: A.storage, catalogUrl: catalogA, request: requestJson, syncUrl }))));
-}, 240_000);
+});
 
 describe("an own-fleet joinee dials on what the answer carried", () => {
   test("F2 RED: a moved admit, or one the root re-signed past its quorum, refuses at land and writes nothing", async () => {
@@ -166,7 +166,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       expect([...readCarriedCharters(larSealHome()).keys()]).toEqual([aidA]);
       expect(readKeptAdmitBundles(larSealHome()).map((b) => b.aid)).toEqual([aidA]);
     });
-  }, 120_000);
+  });
 
   test("F4: the joinee keeps the hearth's floor pins at its Nexus, at floor tier on the flow route", async () => {
     const kept = await as(B, async () => readKeptHearthFloorPins(larSealHome(), aidA));
@@ -278,14 +278,14 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
         await repo.shutdown().catch(() => undefined);
       }
     });
-  }, 120_000);
+  });
 
   test("F3: a second answer reuses the face's admit the first one minted", async () => {
     const again = await as(A, () => direct(runFleetJoinAnswer)({ storageDir: A.storage, catalogUrl: catalogA, request: requestJson, syncUrl })) as FleetJoinAnswer;
     expect(again.admit).toEqual(answer.admit);
     const kept = await withLarRoot(A.root, async () => readdirSync(join(larSealHome(), "nexus", "face-admit", aidA)));
     expect(kept).toHaveLength(1);
-  }, 120_000);
+  });
 
   test("F5 RED: a rotated sovereign pin mints the household admit again and replaces the kept one", async () => {
     const rotated = custodyRootDoor({ derive: () => new Uint8Array(32).fill(0x5e) });
@@ -302,7 +302,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
     expect(await withLarRoot(A.root, async () => readdirSync(join(larSealHome(), "nexus", "face-admit", aidA)))).toHaveLength(1);
     // CONTROL: the same door again reuses the admit it just minted.
     expect(await mint()).toEqual(JSON.parse(JSON.stringify(minted)));
-  }, 120_000);
+  });
 });
 
 function findWhenReady<T>(repo: Repo, url: AutomergeUrl, ms: number): Promise<DocHandle<T>> {

@@ -163,7 +163,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   /** A carrier whose head names a session-form address; LOAD with no carrier title reads the head. */
   const HEADED = framed(BAD_URI, "prose").replace('uri-path = "t.title.context/capture"', 'role = "a carrier under a session-form head"');
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   function rig(storeOf: (bag: string) => LarTiddlerStore) {
     const composite = new CompositeStore();

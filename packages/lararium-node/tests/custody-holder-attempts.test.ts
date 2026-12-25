@@ -6,7 +6,7 @@
  * which make up ONE route, spend one together. Passphrases past the attempts left never reach a derivation: the
  * call reads `attempts-spent`. A route that opens spends nothing, as before.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,8 +17,6 @@ import { makeCustodyHolder, seatFaceAutoFounder, UNLOCK_ATTEMPTS_PER_BOOT as BOU
 import type { CustodyHomes } from "../src/vault-carriers.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "attempts-test-passphrase";

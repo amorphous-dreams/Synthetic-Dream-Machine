@@ -54,7 +54,6 @@ import { rotateCustody } from "../src/custody-session.js";
 import { handleRecordPathIn } from "./face-paths.js";
 import { seatScratchCustody, FIXTURE_PASSPHRASE, fixtureWard, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
-vi.setConfig({ testTimeout: 120_000 });
 const enc = (v: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(v));
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s);
 const HEX = /^[0-9a-f]{64}$/;

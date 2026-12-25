@@ -40,6 +40,7 @@ import { gatherWardRoute } from "../ward-door.js";
 import { keepFaceOf, lineHeld, type HouseFaces } from "../rite-keep.js";
 import type { RiteVerbAnswer } from "../rite-kukulu.js";
 import type { LEI_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 export class LeiUsage extends Error {}
 /** A terms line the vessel's own reading refuses, by name: no lei to restring, a forked line, a keep lei standing unseen. */
@@ -59,7 +60,7 @@ function landEntry(r: Record<string, unknown>, named: number | undefined): LeiPl
   const verb: LeiVerb | null = act === "lei" ? "lei-kui" : act === "lei-unstrung" ? "lei-unstring" : null;
   if (verb === null) throw new LeiUsage("land's record names no lei and no unstring");
   const carried = answer && typeof r["face"] === "number" ? r["face"] as number : undefined;
-  if (named !== undefined && carried !== undefined && named !== carried) throw new LeiUsage(`the pūlama signed for h${carried}, and the line names h${named}`);
+  if (named !== undefined && carried !== undefined && named !== carried) throw new LeiUsage(`the pūlama signed for ${faceWho(carried)}, and the line names ${faceWho(named)}`);
   const face = carried ?? named;
   return { verb, args: { signed: record, ...(face !== undefined ? { face } : {}) } };
 }
@@ -189,9 +190,9 @@ async function everyFaceTerms(a: Readonly<Record<string, unknown>>, ports: LeiTe
   const out: Record<string, unknown>[] = [];
   for (const face of open) {
     const line = await ports.show(rite, branch, face);
-    if (!line.ok) throw new LeiTermsRefused(line.code, `h${face}: ${line.message}`);
+    if (!line.ok) throw new LeiTermsRefused(line.code, `${faceWho(face)}: ${line.message}`);
     const lei = (line.output["lei"] ?? {}) as { after?: unknown; forks?: unknown };
-    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${lei.forks.join(", ")}); name one tip with a kui after= face=${face}`);
+    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for ${faceWho(face)} (${lei.forks.join(", ")}); name one tip with a kui after= face=${face}`);
     out.push(termsAt("kui", a, face, typeof lei.after === "string" && lei.after !== "" ? lei.after : null));
   }
   return out;
@@ -209,11 +210,11 @@ export function kuiAfter(line: RiteVerbAnswer, rite: string, branch: string, fac
   const tip = typeof lei.after === "string" && lei.after !== "" ? lei.after : null;
   if (forks.length > 0) {
     if (named !== undefined && forks.includes(named)) return named;
-    throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${forks.join(", ")}); name one tip with after=`);
+    throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for ${faceWho(face)} (${forks.join(", ")}); name one tip with after=`);
   }
   if (named === undefined) return tip;
   if (named === tip) return tip;
-  if (tip === null) throw new LeiTermsRefused("lei-after-moved", `no lei stands on the ${rite} line at "${branch}" for h${face}; a kui strings its first with no after=`);
+  if (tip === null) throw new LeiTermsRefused("lei-after-moved", `no lei stands on the ${rite} line at "${branch}" for ${faceWho(face)}; a kui strings its first with no after=`);
   throw new LeiTermsRefused("lei-forked", `a lei at "${branch}" already follows ${named}; name the chain's tip ${tip}`);
 }
 
@@ -243,8 +244,8 @@ export async function leiTerms(args: ParsedArgs, ports: LeiTermsPorts): Promise<
     line = keep.line;
     const unread = keep.unread.filter((f) => f !== keep.face);
     if (!lineHeld(keep.line) && (house.shut.length > 0 || unread.length > 0)) {
-      const where = [...(house.shut.length > 0 ? [`a face not open (${house.shut.map((f) => `h${f}`).join(", ")})`] : []),
-        ...(unread.length > 0 ? [`a face not read (${unread.map((f) => `h${f}`).join(", ")})`] : [])].join(" or ");
+      const where = [...(house.shut.length > 0 ? [`a face not open (${house.shut.map((f) => faceWho(f)).join(", ")})`] : []),
+        ...(unread.length > 0 ? [`a face not read (${unread.map((f) => faceWho(f)).join(", ")})`] : [])].join(" or ");
       throw new LeiTermsRefused("keep-lei-unseen", `no keep lei read standing at "${String(a["branch"])}", and one may stand on ${where}: open that face, or name it with face=N`);
     }
   } else face = await ports.mountFace();
@@ -261,7 +262,7 @@ export async function leiTerms(args: ParsedArgs, ports: LeiTermsPorts): Promise<
     if (!line.ok) throw new LeiTermsRefused(line.code, line.message);
     const lei = (line.output["lei"] ?? {}) as { after?: unknown; forks?: unknown };
     if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("lei-forked", `the ${String(a["rite"])} line at "${String(a["branch"])}" forks (${lei.forks.join(", ")}); name one tip with a kui after=`);
-    if (typeof lei.after !== "string" || lei.after === "") throw new LeiTermsRefused("lei-nothing-to-restring", `no lei stands on the ${String(a["rite"])} line at "${String(a["branch"])}" for h${face}; a kui strings its first`);
+    if (typeof lei.after !== "string" || lei.after === "") throw new LeiTermsRefused("lei-nothing-to-restring", `no lei stands on the ${String(a["rite"])} line at "${String(a["branch"])}" for ${faceWho(face)}; a kui strings its first`);
     after = lei.after;
   }
   return termsAt(act, a, face, after);
@@ -304,14 +305,14 @@ async function perFace(args: ParsedArgs, head: Record<string, unknown>, entries:
     try { faces.push({ ...(entry.face !== undefined ? { face: entry.face } : {}), ...await entry.run() }); }
     catch (err) {
       const failure = storeFailure(err);
-      const at = entry.face !== undefined ? `h${entry.face}: ` : "";
+      const at = entry.face !== undefined ? `${faceWho(entry.face)}: ` : "";
       emitAnswer(args, { ok: false, data: { ...head, faces }, error: { code: failure.code, message: `${at}${failure.message}` }, human: () => { console.log(JSON.stringify({ ...head, faces })); console.error(`lares lei: ${at}${failure.message}`); } }, `lares lei: ${at}${failure.message}`);
       return exitFor(failure.code);
     }
   }
   const data = { ...head, faces, ...(stopped ? { stopped } : {}) };
   if (stopped) {
-    const message = `the pūlama stopped at ${stopped.face !== undefined ? `h${stopped.face}` : "a face"} (${stopped.reading}); the faces it signed before landed`;
+    const message = `the pūlama stopped at ${stopped.face !== undefined ? faceWho(stopped.face) : "a face"} (${stopped.reading}); the faces it signed before landed`;
     emitAnswer(args, { ok: false, data, error: { code: stopped.reading, message }, human: () => { console.log(JSON.stringify(data)); console.error(`lares lei: ${message}`); } }, `lares lei: ${message}`);
     return exitFor(stopped.reading);
   }
@@ -343,7 +344,7 @@ export async function cmdLei(args: ParsedArgs): Promise<number> {
     // ONE STRINGING FOR EVERY FACE (no pūlama): ONE route for every open face, each face's kui by its own hand at its own line's tip.
     if (all === true) {
       const every = await everyFaceTerms(entryArgs, TERMS_PORTS);
-      const route = await gatherWardRoute(`lares lei kui all=true (${every.map((t) => `h${String(t["face"])}`).join(", ")})`);
+      const route = await gatherWardRoute(`lares lei kui all=true (${every.map((t) => faceWho(Number(t["face"]))).join(", ")})`);
       return await perFace(args, line, every.map((t) => ({ face: t["face"] as number, run: run({ verb: "lei-kui", args: t }, route) })));
     }
     // ONE LINE NAMING NO FACE with several faces open reads every open face's line.

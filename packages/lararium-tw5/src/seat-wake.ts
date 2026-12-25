@@ -11,7 +11,7 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
   const lenses = wiki.getTiddlerText(`lar:///ha.ka.ba/shrine/spirit/${seat.pet}#/lenses`);
   return [
     `<<~ set lares=\`aim\` from=\`${seat.shrine}\` to=\`${seat.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`,
-    `lares spirit om ${seat.pet} shrine=${seat.shrine} bearing=${seat.bearing}`,
+    `lares spirit om ${seat.pet} stream=${seat.shrine}/${seat.bearing}`,
     `lares get title=${seat.work} aperture=arc`,
     "cat /lar/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid",
     `seat: ${seat.pet} on ${seat.bearing} (${seat.body}) on ${seat.bench}`,

@@ -52,4 +52,4 @@ test("RED: the daemon island's manifest names the floor the vessel pinned, so it
   expect((await manifestOf({ floorCid: ACCEPTED })).floorCid).toBe(ACCEPTED);
   expect((await manifestOf({})).floorCid).toBeUndefined();
   expect((await manifestOf({ floorCid: null })).floorCid).toBeUndefined();
-}, 5_000);
+});

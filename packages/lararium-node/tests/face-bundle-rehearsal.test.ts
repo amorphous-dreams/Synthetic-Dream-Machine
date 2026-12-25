@@ -22,7 +22,7 @@ seatSuiteWard();
 import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { InMemoryEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { MEMORY_CUT_SHADOW_READ, openMemorySection } from "@lararium/mesh/memory-section";
 import { bundleMemoryKeypair, mintBundleKey, openFaceBundleBody, readFaceBundleBody } from "@lararium/mesh/face-bundle";
@@ -43,8 +43,6 @@ import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { standRootIsland, suiteSessionProof, type RootIsland } from "./stand-root-island.js";
-
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const BAG = "lar:///ha.ka.ba/@test/bags/SEARCH-ME-garden-notes";

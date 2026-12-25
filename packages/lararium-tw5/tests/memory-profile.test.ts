@@ -115,7 +115,7 @@ describe("the house skin classes the operator", () => {
 
 describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("RED 8: the skin ships the schema and both profiles; an unbound wiki faults; a binding reads the face faultless", () => {
     expect(e.wiki.getTiddler(MEMORY_SCHEMA)).toBeDefined();
@@ -183,7 +183,7 @@ describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () 
     const faulted = render();
     expect(faulted).toContain("profile-tiddler-invalid");
     expect(faulted).not.toContain("Pins:");
-  }, 60_000);
+  });
 });
 
 

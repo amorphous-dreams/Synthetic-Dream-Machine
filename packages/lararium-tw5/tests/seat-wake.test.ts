@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { renderSeatWake, SEAT_WARDS } from "../src/seat-wake.js";
 
-const seat = { pet: "ferry-read", bearing: "ferry.reads.cold", shrine: `lar:///ha.ka.ba/shrine/spirit/ferry-read@${"0".repeat(64)}`, work: "lar:///work.test.opens", bench: "/bench", body: "codex" };
+const seat = { pet: "ferry-read", bearing: "ferry.reads.cold", shrine: "lar:///ha.ka.ba/shrine/spirit/ferry-read", work: "lar:///work.test.opens", bench: "/bench", body: "codex" };
 describe("seat wake render", () => {
   test("reads the current wards and the spirit's own lenses beside the work pointer", () => {
     const slots: Record<string, string> = { [SEAT_WARDS]: "!! Wards\n* Keep this ward.", "lar:///ha.ka.ba/shrine/spirit/ferry-read#/lenses": "!! Lenses\n* Look twice." };
     const wiki = { getTiddlerText: (title: string) => slots[title] };
     const first = renderSeatWake(wiki, seat);
     expect(first).toContain("lares get title=lar:///work.test.opens aperture=arc");
-    expect(first).toContain(`lares spirit om ferry-read shrine=lar:///ha.ka.ba/shrine/spirit/ferry-read@${"0".repeat(64)} bearing=ferry.reads.cold`);
+    expect(first).toContain("lares spirit om ferry-read stream=lar:///ha.ka.ba/shrine/spirit/ferry-read/ferry.reads.cold");
     expect(first).toContain("lares spirit hum ferry-read bearing=ferry.reads.cold <<'EOF' … EOF");
     expect(first).not.toMatch(/ferry-read#\d|instance=/);
     expect(first).toContain("* Keep this ward.");

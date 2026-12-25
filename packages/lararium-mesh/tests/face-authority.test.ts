@@ -207,7 +207,7 @@ describe("withdrawing a key", () => {
     // CONTROL: one short of the bound, the issuer still signs.
     const oneShort = memoryOf(c.scope, full.slice(0, -1));
     expect("event" in await withdrawKey({ history: oneShort, vesselFaceKey: c.vessel.key, custody: faceCustody(c.face) })).toBe(true);
-  }, 120_000);
+  });
 });
 
 describe("folding what a reader learned", () => {

@@ -81,6 +81,8 @@ export interface MemeSink {
   holdsHeads?(heads: readonly string[]): boolean;
   /** Whose edit a meme or tiddler took since `base` (null where it held still): a delete that read older heads raises the kāpae over it. */
   editedSince?(title: string, base: readonly string[]): string | null;
+  /** The drafts that hold what a meme or tiddler does not read live, where two hands crossed on it. */
+  crossed?(title: string): readonly Record<string, unknown>[];
   readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
   /** Remove one title. */
   tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;

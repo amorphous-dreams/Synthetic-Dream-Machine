@@ -141,7 +141,7 @@ describe.skipIf(wikiSkip)(
     }
     expect(carriers.length).toBeGreaterThan(500);
     expect(drift).toEqual([]);
-  }, 60_000);
+  });
 
   /**
    * TWO FAULTS THAT VANISH RATHER THAN FAIL, and neither is body drift.
@@ -174,7 +174,7 @@ describe.skipIf(wikiSkip)(
     expect(carriers.length).toBeGreaterThan(500);
     expect(stranded).toEqual([]);
     expect(stamped).toEqual([]);
-  }, 60_000);
+  });
 
   test("CONTROL: the walk's probe reads a planted carrier with content past ETX as stranded", () => {
     const f = carrierFiles(REPO).find((c) => {
@@ -324,7 +324,7 @@ describe.skipIf(wikiSkip)(
   // A corpus-wide walk over 600+ carriers — its cost scales with the corpus and with machine load
   // (a parallel build once pushed it past the 5s default and flaked a green law red). The budget says
   // what the test is: thorough, never fast.
-  test("a carrier's meta block already reads as the emitter would write it", { timeout: 30_000 }, () => {
+  test("a carrier's meta block already reads as the emitter would write it", () => {
     const carriers = carrierFiles(REPO);
     const metaOf = (t: string) => /```toml meta\n([\s\S]*?)\n```/.exec(t)?.[1] ?? null;
 

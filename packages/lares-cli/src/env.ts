@@ -210,7 +210,7 @@ export async function personaRootDid(handleIndex = 0): Promise<string> {
   const treeKey = await personaRootKey(handleIndex);
   if (!treeKey) {
     throw new Error(
-      `no persona root h${handleIndex} under ${larDataDir()} — this vessel custodies no operator root ` +
+      `no persona root stands at face=${handleIndex} under ${larDataDir()} — this vessel custodies no operator root ` +
       `(found with \`lares found\`, or read the pinned signer DID an admit payload carried)`,
     );
   }

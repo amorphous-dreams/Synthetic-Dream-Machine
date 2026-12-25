@@ -30,7 +30,6 @@ import { readFaceRecord, writeFaceRecord } from "../src/browser-face-custody.js"
 import { standVesselHouse, type LitVessel } from "../src/vessel-sessions.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 
-const SLOW = 300_000;
 const ROUTE = { kind: "passphrase", passphrase: "the founder face keeps its own fire" } as const;
 const OTHER = { kind: "passphrase", passphrase: "a second face keeps another fire" } as const;
 
@@ -82,7 +81,7 @@ describe("a production founding keeps its face's records under the face's own tr
     // The face's root rests under its own ward, never under a custody tree; the ward's public roster rests beside the place seed.
     expect(keys, "the face's root rests under its ward").toContain(`ward/root/${custodyId}/persona-root`);
     expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the floor's rest seed, the ward's public roster and the vessel's secret home's address alone; the vessel key rests outside custody").toEqual(["sealed/floor-rest", "sealed/persona-root-roster", "sealed/secret-home"]);
-  }, SLOW);
+  });
 
   test("FR2 RED a face whose last session left reads nothing, and a second face opens only under its own unlock — CONTROL: the face's own unlock reads again", async () => {
     const { idbName, group } = await foundHalted("second");
@@ -97,7 +96,7 @@ describe("a production founding keeps its face's records under the face's own tr
     expect((await unlockFaceCustody(idbName, group, [OTHER])).reading, "the second face's route opens no tree of the first").toBe("no-slot-opens");
     expect((await unlockFaceCustody(idbName, group, [ROUTE])).reading, "CONTROL: the face's own route opens it").toBe("opens");
     expect(await readBrowserFaceAtom(idbName, group)).toBeDefined();
-  }, SLOW);
+  });
 });
 
 describe("a face record never rests under the place tree", () => {
@@ -112,7 +111,7 @@ describe("a face record never rests under the place tree", () => {
     expect((refused as { reading?: unknown }).reading).toBe("face-record-shared");
     await expect(readKeystoreRecord(idbName, "nexus-key/h0/aid")).rejects.toMatchObject({ reading: "face-names-a-handle" });
     await expect(readKeystoreRecord(idbName, "persona-root-h0")).rejects.toMatchObject({ reading: "ward-needs-fresh-unlock" });
-  }, SLOW);
+  });
 });
 
 describe("the face switch rests its records under the face it moves to", () => {
@@ -137,5 +136,5 @@ describe("the face switch rests its records under the face it moves to", () => {
       expect(rested, "the outcome rests under the target face").not.toBeNull();
       expect(JSON.parse(new TextDecoder().decode(rested!))).toEqual({ phase: "outcome", sessionId: s.sessionId, from: await digest(a), to: await digest(b), generation: 1 });
     } finally { await house.release(); }
-  }, SLOW);
+  });
 });

@@ -70,7 +70,7 @@ describe("a browser founding ends with the promote board's plane act", () => {
     expect(r.founded).toBe(true);
     expect(r.fork).toBeNull();
     expect(r.first).toBe((seen.foundings[0]!.result["founderEdge"] as { deviceVerifyingKey: string }).deviceVerifyingKey);
-  }, 120_000);
+  });
 });
 
 describe("a one-device browser fleet lowers a kāpae under the fresh unlock alone (line 7, S2)", () => {

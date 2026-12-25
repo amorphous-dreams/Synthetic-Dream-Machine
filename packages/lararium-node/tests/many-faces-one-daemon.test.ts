@@ -1,10 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
+import { DaemonEventStore } from "@lararium/keyhive/daemon-event-store";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
 
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 const B_BAG = "lar:///ha.ka.ba/@test/bags/face-b";
@@ -100,7 +100,7 @@ test("RED: a joined face whose light refused answers that refusal by name, and t
   } finally { await rig.done(); }
 });
 
-test("RED: a sibling grants, hands over, cards again, revokes, and the house stops; the worn hive reads none before that sibling lights, and the next start crosses nothing", async () => {
+test("RED: a sibling grants, hands over, cards again, revokes, and the house stops; the worn hive answers none before the crossing ends, the island answers before it, a refused crossing waits on the light, and the next start crosses nothing", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
@@ -148,9 +148,12 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
     lines.length = 0;
     const verifier = await within(stand().verifierFactory!(a.ctx), 120_000);
     expect(verifier, "the daemon's ea waited on a joined face's light").not.toBe("still-waiting");
+    if (verifier === "still-waiting") return;
     const again = (await live()).find((p) => p.docIdOfBag(DAEMON_BAG_ID) && !p.docIdOfBag(B_BAG))!;
     expect(await again.vesselIdentifierHex()).toBe(wornHex);
-    // The sibling's hive still waits at its boot: its rested revocation already stands in the worn hive.
+    // The sibling's hive still waits at its boot. The worn face's first answer follows the crossing, so the sibling's rested
+    // revocation stands in the worn hive by then.
+    await within(verifier.verify({ presenter: daemonAuth.atom.key, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" }), 120_000);
     expect(await again.accessInDoc(wornHex, docId), "a revoked seat read as held while its granter still lit").toBeNull();
     expect(crossed()).toHaveLength(1);
     expect(crossed()[0]).not.toMatch(/: 0 of /);
@@ -159,8 +162,43 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
     // The store names what crossed: a start with nothing new at rest opens no body.
     hold();
     lines.length = 0;
-    await within(stand().verifierFactory!(a.ctx), 120_000);
+    const later = await within(stand().verifierFactory!(a.ctx), 120_000);
+    if (later === "still-waiting") throw new Error("the daemon's ea waited on a joined face's light");
+    await within(later.verify({ presenter: daemonAuth.atom.key, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" }), 120_000);
     expect(crossed()).toHaveLength(1);
     expect(crossed()[0]).toMatch(/: 0 of [1-9]/);
+    await stop();
+
+    // THE ISLAND ANSWERS BEFORE THE CROSSING ENDS: the store's reading stays held, the verifier stands, and the worn face's
+    // ask waits on the crossing alone.
+    const beyond = DaemonEventStore.prototype.beyond;
+    let reading: () => void = () => {};
+    const slow = vi.spyOn(DaemonEventStore.prototype, "beyond").mockImplementation(async function (this: DaemonEventStore, reader) {
+      await new Promise<void>((resolve) => { reading = resolve; });
+      return beyond.call(this, reader);
+    });
+    const wornAsk = { presenter: daemonAuth.atom.key, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" } as const;
+    try {
+      const early = await within(stand().verifierFactory!(a.ctx), 120_000);
+      if (early === "still-waiting") throw new Error("the daemon's ea waited on the crossing");
+      const ask = early.verify(wornAsk);
+      expect(await within(ask, 300), "a worn answer left before the crossing ended").toBe("still-waiting");
+      reading();
+      expect(await within(ask, 120_000)).not.toBe("still-waiting");
+    } finally { slow.mockRestore(); }
+    await stop();
+
+    // A CROSSING THE STORE REFUSES LEAVES THAT SIBLING UNHEARD: the worn face's answers wait on its light.
+    hold();
+    const refuses = vi.spyOn(DaemonEventStore.prototype, "beyond").mockRejectedValue(new Error("the store refused the read"));
+    const warns = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const unheard = await within(stand().verifierFactory!(a.ctx), 120_000);
+      if (unheard === "still-waiting") throw new Error("the daemon's ea waited on a refused crossing");
+      const ask = unheard.verify(wornAsk);
+      expect(await within(ask, 300), "a worn answer left while an unheard sibling still lit").toBe("still-waiting");
+      for (const open of opens.splice(0)) open();
+      expect(await within(ask, 120_000)).not.toBe("still-waiting");
+    } finally { refuses.mockRestore(); warns.mockRestore(); }
   } finally { logs.mockRestore(); spy.mockRestore(); for (const open of opens) open(); await new Promise((r) => setTimeout(r, 50)); await stop(); }
 });

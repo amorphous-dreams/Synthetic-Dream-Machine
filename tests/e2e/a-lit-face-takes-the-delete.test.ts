@@ -79,7 +79,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -106,7 +106,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     say("h1 reads the page", back);
     expect(said(back), "the page left").not.toContain(words);
     await wear(0);
-  }, 900_000);
+  });
 
   test("D2: the engineer locked: the delete rests owed and removes nothing while it sleeps; the engineer lights and the delete acts", async () => {
     await wear(0); await wear(1);
@@ -125,7 +125,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     say("h1 reads the page", back);
     expect(said(back), "the owed delete acted at the light").not.toContain(words);
     await wear(0);
-  }, 900_000);
+  });
 
   test("D3: the tiddler moved since the version the delete read: the delete lands over the newer words, refuses nothing, and the engineer reads the tiddler gone", async () => {
     await wear(0); await wear(1);
@@ -157,7 +157,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     // `get at=` over these heads reads the words back (tests/wiki-door-delete-moved.test.ts proves it over a real engine); the staged daemon's
     // baked genesis carries the `at` param only after the landing's bake.
     await wear(0);
-  }, 900_000);
+  });
 
   test("D4: a wiki the engineer holds no seat in refuses by its name", async () => {
     await wear(0);
@@ -165,5 +165,5 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     say("h0 deletes in a wiki the engineer holds no seat in", ghost);
     expect(ghost.code).not.toBe(0);
     expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)|votum-bag-unheld|leave-seat-reads-only: .*no writer's seat in the wiki ghost/);
-  }, 300_000);
+  });
 });

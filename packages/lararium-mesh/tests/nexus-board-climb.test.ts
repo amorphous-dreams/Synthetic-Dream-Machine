@@ -99,7 +99,7 @@ describe("① the antigen carries — the immune memory a climb would drop", () 
     const carried = antigenEntriesFromBoard((await board(r, kapaeAntigenDocUrl(island))).doc());
     expect(carried).toHaveLength(1);
     expect(carried[0]!.nym).toBe(victim);
-  }, 30_000);
+  });
 
   test("RED — the carried ban still BANS at the new island: the verdict travels with the bytes", async () => {
     const r = repo();
@@ -116,7 +116,7 @@ describe("① the antigen carries — the immune memory a climb would drop", () 
       await roster(CHARTER), makeMultiSigQuorumVerifier(),
     );
     expect(set.has(victim), "the carry moved bytes; the destination's own fold judged them").toBe(true);
-  }, 30_000);
+  });
 
   test("CONTROL — the EPOCH LAW makes the carry self-limiting: an entry rooted elsewhere grants nothing", async () => {
     const r = repo();
@@ -136,7 +136,7 @@ describe("① the antigen carries — the immune memory a climb would drop", () 
       await roster(CHARTER), makeMultiSigQuorumVerifier(),
     );
     expect(set.has(victim), "and the FOLD refuses it — roots on an unknown epoch → deny").toBe(false);
-  }, 30_000);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -171,7 +171,7 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
 
     const books = publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc());
     expect(books).toEqual([{ bagUri: bag, docUrl: BOOK_DOC }]);
-  }, 30_000);
+  });
 
   test("FAULT-PIN — the re-announce RE-DERIVES: a stale entry on the board below never travels", async () => {
     const r = repo();
@@ -193,14 +193,14 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
       .toEqual([]);
     // And the island below keeps its own entry — a migration never edits what it read.
     expect(await keysOn(r, realmAnnounceDocUrl(CHARTER))).toContain(key);
-  }, 30_000);
+  });
 
   test("CONTROL — a vessel in NO realm announces nothing (it registers nothing either)", async () => {
     const r = repo();
     const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: OWN, realmId: null });
     expect(act).toEqual({ board: "realm-announce", act: "re-announce", landed: 0, from: [] });
     expect(await keysOn(r, realmAnnounceDocUrl(OWN))).toEqual([]);
-  }, 30_000);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -228,7 +228,7 @@ describe("④ WHO and carriage stay where they are", () => {
       "an allow wants a fresh consent — the operator re-contracts by an act").toEqual([]);
     // And every island below keeps what it held — a refusal is not a deletion.
     for (const [url, key] of seeded) expect(await keysOn(r, url)).toEqual([key]);
-  }, 30_000);
+  });
 
   test("FAULT-PIN — the climb module names no refused board address, and no realm or fleet board", () => {
     const src = readFileSync(join(import.meta.dirname, "..", "src", "nexus-board-climb.ts"), "utf8");
@@ -259,7 +259,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     for (const url of [kapaeAntigenDocUrl(OWN), realmAnnounceDocUrl(OWN)]) {
       expect(await keysOn(r, url)).toEqual([]);
     }
-  }, 30_000);
+  });
 
   test("CONTROL — an UNREADABLE charter re-keys NOTHING: the boot refuses before a board is addressed", async () => {
     const r = repo();
@@ -272,7 +272,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     // Even called directly (a caller that swallowed the refusal), the climb moves nothing.
     const climb = await climbNexusBoards({ repo: r, nexusPubkey: OWN, priorIslands: nexusIslandsBelow(at) });
     expect(climb.landed).toBe(0);
-  }, 30_000);
+  });
 
   test("CONTROL — the climb runs THREE times with ONE effect", async () => {
     const r = repo();
@@ -298,7 +298,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     }
     expect(await keysOn(r, kapaeAntigenDocUrl(EXPLICIT))).toEqual(after.antigen);
     expect(await keysOn(r, realmAnnounceDocUrl(EXPLICIT))).toEqual(after.cross);
-  }, 45_000);
+  });
 
   test("CONTROL — the ISLAND BELOW keeps its content: a carry copies, it never empties", async () => {
     const r = repo();
@@ -311,7 +311,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     });
 
     expect(await keysOn(r, kapaeAntigenDocUrl(CHARTER))).toEqual(beforeAntigen);
-  }, 30_000);
+  });
 
   test("CONTROL — a key already standing at the destination is never OVERWRITTEN", async () => {
     const r = repo();
@@ -329,5 +329,5 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     expect(moved.landed, "the destination's own bytes stand — a migration never adjudicates").toBe(0);
     const doc = (await board(r, kapaeAntigenDocUrl(CHARTER))).doc();
     expect(plainField(doc!.tiddlers[key], "text")).toBe("{torn}");
-  }, 30_000);
+  });
 });

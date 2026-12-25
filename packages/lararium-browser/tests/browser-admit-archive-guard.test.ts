@@ -43,7 +43,7 @@ async function archiveOf(seed: Uint8Array): Promise<Uint8Array> {
 }
 
 describe("an admit and the archive record by PersonaGroup", () => {
-  test("G1 — founded solo as A, then admitted into B: the ceremony meets B's own atom and no byte of A's Archive", { timeout: 120_000 }, async () => {
+  test("G1 — founded solo as A, then admitted into B: the ceremony meets B's own atom and no byte of A's Archive", async () => {
     const idbName = `admit-guard-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     await expect(openBrowserVessel(halted({ idbName, foundFace: true, faceName: "gecko" }))).rejects.toBeInstanceOf(BootHalted);   // the solo founding: face A
@@ -62,14 +62,14 @@ describe("an admit and the archive record by PersonaGroup", () => {
     expect(seen[0]!.archiveBytes, "no byte of A's Archive seeds B").toBeUndefined();
   });
 
-  test("G2 — a seed's own Archive reads as its own, another's as another's", { timeout: 60_000 }, async () => {
+  test("G2 — a seed's own Archive reads as its own, another's as another's", async () => {
     const a = new Uint8Array(32).fill(0x11), b = new Uint8Array(32).fill(0x22);
     const archiveA = await archiveOf(a);
     expect(await archiveIsOf(a, archiveA)).toBe(true);
     expect(await archiveIsOf(b, archiveA)).toBe(false);
   });
 
-  test("G3 — CONTROL: an admit over B's own kept Archive restores from it", { timeout: 120_000 }, async () => {
+  test("G3 — CONTROL: an admit over B's own kept Archive restores from it", async () => {
     const idbName = `admit-guard-own-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     const admit = admitNaming("cd".repeat(32), {});

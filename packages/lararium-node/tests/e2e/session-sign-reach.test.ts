@@ -76,7 +76,7 @@ describe("a node seats session:sign on a sovereign composition alone", () => {
     expect(vessel.islandCaps.sessionSign, "the floor's record carries no session sign door").toBeUndefined();
     expect(await answerSessionSign(vessel.islandCaps, signAsk("req-floor"))).toMatchObject({ refusal: "signer-unavailable" });
     expect(s.signed).toEqual([]);
-  }, 300_000);
+  });
 
   test("S2 PIN: a founded node at the floor, a dial session standing in its book, answers `signer-unavailable`", async () => {
     const vessel = await compose(await stage(true), true);
@@ -88,7 +88,7 @@ describe("a node seats session:sign on a sovereign composition alone", () => {
     expect(vessel.islandCaps.sessionSign, "the floor's record carries no session sign door").toBeUndefined();
     expect(await answerSessionSign(vessel.islandCaps, signAsk("req-dial"))).toMatchObject({ refusal: "signer-unavailable" });
     expect(s.signed).toEqual([]);
-  }, 600_000);
+  });
 
   test("S0 CONTROL: a sovereign node signs a booked place session's call through its record's door", async () => {
     const vessel = await compose(await stage(true), false);
@@ -97,5 +97,5 @@ describe("a node seats session:sign on a sovereign composition alone", () => {
     expect(vessel.islandCaps.sessionSign, "the sovereign lift seats the door").toBeDefined();
     expect(await answerSessionSign(vessel.islandCaps, signAsk("req-sov"))).toMatchObject({ signature: "sig-standing" });
     expect(s.signed).toEqual([payload]);
-  }, 600_000);
+  });
 });

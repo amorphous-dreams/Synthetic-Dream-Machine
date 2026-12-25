@@ -3,8 +3,8 @@
  * pure over an injected `ingest` fn, so it unit-tests without WASM and any vessel (node daemon,
  * browser worker) reuses the one shape.
  *
- * Fast path: ONE batch ingest (the clean-store case, unchanged). On throw, fall back to per-record
- * ingest, skipping the torn one — a corrupt cap-event degrades to a SKIPPED membership slice instead
+ * Fast path: ONE batch ingest (the clean-store case). On throw, split the refused slice by halves down
+ * to the one record, skipping the torn one — a corrupt cap-event degrades to a SKIPPED membership slice instead
  * of downing the whole boot (the "corrupt deflate stream" fault). Keyhive's own verified semantics
  * keep this safe: a torn record throws in the decode PRE-PASS before ANY event applies (the failed
  * batch leaves state untouched, so a re-drive starts clean); keyhive content-addresses events (a
@@ -17,20 +17,29 @@ export async function ingestTolerant(
   ingest: (batch: readonly Uint8Array[]) => Promise<unknown>,
 ): Promise<{ ingested: number; skipped: number }> {
   if (events.length === 0) return { ingested: 0, skipped: 0 };
-  try {
-    await ingest(events);
-    return { ingested: events.length, skipped: 0 };
-  } catch {
-    let ingested = 0;
-    let skipped = 0;
-    for (const bytes of events) {
-      try { await ingest([bytes]); ingested++; }
-      catch (e) {
-        skipped++;
-        console.warn(`[keyhive] hydrate skipped a torn cap-event (degraded slice, boot survives): ${(e as Error)?.message ?? e}`);
-      }
+  // A REFUSED SLICE SPLITS BY HALVES: the half that holds no torn record lands in one call, so one torn record among n
+  // costs about 2 log2(n) calls and never one call per event.
+  const refused: Uint8Array[] = [];
+  const offer = async (slice: readonly Uint8Array[]): Promise<void> => {
+    try { await ingest(slice); }
+    catch {
+      if (slice.length === 1) { refused.push(slice[0]!); return; }
+      const mid = slice.length >> 1;
+      await offer(slice.slice(0, mid));
+      await offer(slice.slice(mid));
     }
-    if (skipped > 0) console.warn(`[keyhive] hydrate tolerated ${skipped} torn cap-event(s); ${ingested} ingested`);
-    return { ingested, skipped };
+  };
+  await offer(events);
+  // WHAT REFUSED ALONE GETS ONE MORE ASK, once everything else stands: an event that refused for want of something a later
+  // half carried lands now.
+  let skipped = 0;
+  for (const bytes of refused) {
+    try { await ingest([bytes]); }
+    catch (e) {
+      skipped++;
+      console.warn(`[keyhive] hydrate skipped a torn cap-event (degraded slice, boot survives): ${(e as Error)?.message ?? e}`);
+    }
   }
+  if (skipped > 0) console.warn(`[keyhive] hydrate tolerated ${skipped} torn cap-event(s); ${events.length - skipped} ingested`);
+  return { ingested: events.length - skipped, skipped };
 }

@@ -7,7 +7,8 @@ module-type: startup
  * kilo: TW5 startup module, the watcher every wiki carries (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). Every wiki loads
  * it; its sprite passes wake where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) names
  * them, its `wire` pass wherever the triad grant stands, and it hears the wiki's change event over the changed titles alone: no
- * background filter, no clock.
+ * background filter, no clock. A load raises no change, so the engine's host calls `readStanding` once the boot stands and each pass reads
+ * the titles standing there; the grants lend later and read their own (`deliverAll` the wires, the floor judge its asks).
  *
  * Each sprite duty runs as a pure pass behind ports, only where the pointer's `passes` names it (placement and proposals where it
  * names none); the `wire` pass alone runs by the vessel's triad grant:
@@ -79,6 +80,7 @@ import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pas
 import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
 import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
 import { VERSE_EVENT } from "../papalohe-cross.js";
+import { standReader } from "../standing-readers.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -147,8 +149,11 @@ export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterT
   return islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
 }
 
-/** The answer `standKilo` gives: the change hearer, and `deliverAll`, which runs the `wire` pass over every standing wire. */
-export interface KiloStanding { (changes: Record<string, unknown>): void; deliverAll(): void }
+/**
+ * The answer `standKilo` gives: the change hearer; `readStanding`, which gives the passes every title the wiki holds; and
+ * `deliverAll`, which runs the `wire` pass over every standing record.
+ */
+export interface KiloStanding { (changes: Record<string, unknown>): void; readStanding(): void; deliverAll(): void }
 
 /** Stand kilo on one wiki: it hears every change and wakes only while the wiki's own pointer stands. Answers the hearer. */
 export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStanding {
@@ -234,12 +239,12 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
   };
   wiki.addEventListener("change", hear);
   const deliverAll = (): void => {
-    const graph = grants.triad?.() === true ? grants.wires?.() : undefined;
-    if (!graph || busy) return;
+    if (grants.triad?.() !== true || busy) return;
     busy = true;
-    try { wirePass(raw, graph, [...new Set(graph.bindings.map((b) => b.fromUri))], grants.cross); } finally { busy = false; }
+    try { wirePass(raw, withMsgWires(grants.wires?.(), raw.fields), wiki.filterTiddlers("[prefix[lar:]]"), grants.cross); } finally { busy = false; }
   };
-  return Object.assign(hear, { deliverAll });
+  const readStanding = (): void => { hear(Object.fromEntries(wiki.filterTiddlers("[all[tiddlers]]").map((t) => [t, {}]))); };
+  return Object.assign(hear, { readStanding, deliverAll });
 }
 
 export const name = "lararium-kilo";
@@ -261,5 +266,7 @@ export function startup(): void {
       fire: (type, event) => wiki.dispatchEvent!(type, event),
     } satisfies WireCross, fold: (ask: OfferingAsk) => wiki.dispatchEvent!(VERSE_EVENT, ask) } : {}),
   });
-  ($tw!.lares ??= {})[KILO_WIRE_SEAT] = standing.deliverAll;
+  const lares = ($tw!.lares ??= {}) as Record<string, unknown>;
+  lares[KILO_WIRE_SEAT] = standing.deliverAll;
+  standReader(lares, standing.readStanding);
 }

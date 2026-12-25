@@ -116,8 +116,8 @@ derives one from measured milliseconds: each would read a clock to decide a boun
 * ''`mesh/nalu/servo.ts`'' — `GateMeter` + `breathingGate` over caller-counted units, and `bandHolds`
   (the deadband a threshold rides, read by the floor's load band).
 * ''`mesh/capture/capture-engine.ts`'' — the capture cell drains each arrival and holds a refused
-  wave in its WAL; ''`keyhive-provider.ts`'' replays in chunks of `REPLAY_CHUNK` events with a host yield
-  between; the INGEST settle crests by count, bytes and estimated objects.
+  wave in its WAL; ''`keyhive-provider.ts`'' replays its whole store in one ingest, each event alone
+  only where that one refuses; the INGEST settle crests by count, bytes and estimated objects.
 
 The network ring would lift the credit cure to the wire (`projection-nalu#network-ring`); unbuilt.
 
@@ -144,6 +144,6 @@ The network ring would lift the credit cure to the wire (`projection-nalu#networ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aB5NNOLCqTVGPoiqtS5t31H3Jr6bZf5PkWh5r9eqVAk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b2qy-i0WeRmnMW5TorrfjRacAOJWyNtwW3pJt3KYjg8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

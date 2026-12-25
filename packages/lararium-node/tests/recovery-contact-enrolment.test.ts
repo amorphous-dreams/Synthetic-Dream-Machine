@@ -20,7 +20,7 @@ seatSuiteWard();
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { RECOVERY_CONTACT_ENROLMENT_KIND, foldPersonaContests, recoverySetCommitment } from "@lararium/mesh/persona-kel";
 import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
@@ -37,8 +37,6 @@ import { readLocalPersonaKelEvents } from "../src/local-persona-kel.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
-
-vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);

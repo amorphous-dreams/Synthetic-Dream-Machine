@@ -276,10 +276,10 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
     const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
-    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none. It reads what the
-    // act moved and sent as `answer` (JSON: `wrote`, `removed`, `messages`), as a seated verb's page reads its answer.
-    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [] }) };
-    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
+    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now. It reads what the act moved and sent as `answer` (JSON:
+    // `wrote`, `removed`, `messages`, and `dry` where the act ran dry and moved nothing), as a seated verb's page reads its answer.
+    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [], ...(isDryPlan(plan) ? { dry: true } : {}) }) };
+    return plan.page === undefined ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
   }
   if (seat === undefined) throw unhandled(plan);
   // A DRY CARRY REACHES ONLY A SEAT THAT WALKS A DRY PATH (landing 7): any other refuses and names the plain call, so a layer
@@ -549,12 +549,18 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   }
 }
 
+/** A `covered` as the asker reads it: the receiving wiki calls the title its own, and the face that opens a draft there gets its name. */
+function coveredAbroad(covered: unknown, { args, address, face }: { readonly args: Readonly<Record<string, unknown>>; readonly address: string; readonly face: string }): unknown {
+  const words = (covered as { words?: unknown } | null)?.words, title = args["title"];
+  return typeof words !== "string" || typeof title !== "string" || title === "" ? covered : { ...(covered as object), words: ['title=', 'title="'].reduce((said, lead) => said.replaceAll(`${lead}${title.split("#")[0]}`, `${lead}${address.split("#")[0]}`), words).replace("its own face alone opens", `${face} alone opens`) };
+}
+
 /** The answer of a leave: where the record rests, and whether it landed or waits for its face. */
 function leftAnswer({ input, toAddress }: Extract<CallMeaning, { means: "leave" }>, answered: LeaveAnswer): Record<string, unknown> {
   if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
   const to = typeof input.args["to"] === "string" ? input.args["to"] : null;
   return { verb: input.verb, title: input.address, address: input.address, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: input.face, status: answered.status, id: answered.id,
-    ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: answered.covered }),
+    ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: coveredAbroad(answered.covered, input) }),
     ...(answered.status === "landed" ? { landed: true } : { owed: true, ...(answered.waits ? { waits: answered.waits } : {}) }) };
 }
 

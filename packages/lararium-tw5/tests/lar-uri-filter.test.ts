@@ -8,7 +8,7 @@ import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
 describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filter parser${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
   const bare = (title: string): string[] => engine.$tw.wiki.filterTiddlers(`[[${title}]] +[lar-uri:bare[]]`) as string[];
 
   test("bare drops the fragment, whatever place the address names; a title without one, or outside the grammar, answers as written", () => {

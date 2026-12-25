@@ -39,6 +39,9 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     const visited = fold({ title: `ahi-nalu:${TITLE}` });
     expect(visited.params).toMatchObject({ title: TITLE, target: "h1" });
     expect(await reactorFor("tiddler-get")(visited.params!, ctx)).toEqual({ face: 1, text: "FACE-B-WORDS", worn: 0, visit: true });
+    // A list from another face's wiki names the layers it never opened, so "none" never reads as the whole answer; a list at home names none.
+    expect(await reactorFor("wiki-filter")(visited.params!, ctx)).toMatchObject({ visit: true, unsearched: ["personal", "draft", "temp"] });
+    expect(await reactorFor("wiki-filter")(own.params!, ctx)).not.toHaveProperty("unsearched");
   });
 
   it("RED: a door verb run straight carries the address itself: a whole wiki and a record of another lit face each visit, a rename there refuses, and no `target` gets named", async () => {

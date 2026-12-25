@@ -74,7 +74,7 @@ describe("a broad sync port drops what does not read as a sync message", () => {
       port1.close(); port2.close();
       await Promise.all([owner.shutdown(), island.shutdown()]);
     }
-  }, 30_000);
+  });
 
   test("P2 the reader accepts the adapter's own shapes and refuses every other", () => {
     expect(readsAsSyncMessage({ type: "arrive", senderId: "a", peerMetadata: {} })).toBe(true);          // control

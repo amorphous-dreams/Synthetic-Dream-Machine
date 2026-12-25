@@ -85,14 +85,14 @@ test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name
   exit("the island exited (code 1)");
   await expect(gating).rejects.toThrow(/the island exited \(code 1\)/);
   expect(ran).toEqual([]);
-}, 3_000);
+});
 
 test("a gate asked before the island woke ends on the island's refusal, by name", async () => {
   const { core, wake } = open(() => "capability denied for routed verb \"face-record\"", { awake: false });
   const gating = core.runAsFace({ verb: "face-record", args: {}, worn: WORN });
   wake();
   await expect(gating).rejects.toThrow(/capability denied/);
-}, 3_000);
+});
 
 test("RED (clock-sweep): a teardown the island answers with a fault ends the shutdown at once, unacked, never at its budget", async () => {
   const { core, say } = open(() => "silent");
@@ -100,4 +100,4 @@ test("RED (clock-sweep): a teardown the island answers with a fault ends the shu
   await new Promise((resolve) => setTimeout(resolve, 10));
   say(mkFault("lar:///ha.ka.ba/wikis/daemon", "teardown-fault: the adaptor would not stop"));
   expect(await down).toEqual({ acked: false });
-}, 3_000);
+});

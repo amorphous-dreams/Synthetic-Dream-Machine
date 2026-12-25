@@ -6,9 +6,8 @@
  * slot never derives again for another pin of that slot (ONE ROUTE, ONE PIN: it cannot open a second). A wrong list
  * still costs what it costs today, and every reading stays as it was.
  */
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 
-vi.setConfig({ testTimeout: 120_000 });
 import { bindSlot, openTreeKey, mintKdfPort, draftPaperPin, confirmPaperPin, type KdfPort } from "../src/keyslot.js";
 import { nativeKdf } from "../src/node.js";
 import { mintTreeKey, treeKeyEquals } from "../src/tree-key.js";

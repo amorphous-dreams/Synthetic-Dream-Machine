@@ -85,5 +85,5 @@ describe("the intent-admission service's cold S record", () => {
       finally { await seat.drop(); }
     }
     expect(keys.size).toBe(8);
-  }, 180_000);
+  });
 });

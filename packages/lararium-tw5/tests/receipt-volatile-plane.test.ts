@@ -44,5 +44,5 @@ describe.skipIf(wikiSkip)(`an act's receipt hold beside the volatile plane${skip
     expect(await Promise.all(verdicts), "the act's verdict reads kept").toEqual(verdicts.map(() => true));
     receipt.close();
     await r.stop();
-  }, 60_000);
+  });
 });

@@ -291,7 +291,7 @@ test("the verdict line reads plain", () => {
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
 import * as landModule from "./talos-land.mjs";
-import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText, trunkFolds, mirrorsHear, containsOver } from "./talos-land.mjs";
+import { carryArgs, fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText, trunkFolds, mirrorsHear, containsOver } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -315,7 +315,7 @@ test("a fold reads the hum's lessons: gem and hum lines, once each, in order", (
   assert.deepEqual(lessonsOf(FOLD_TEXT), ["a kairos fires in the door that answers the moment", "ferry.crosses.river: the river crossed, tested"]);
   assert.deepEqual(lessonsOf("* gem: one\ngem: one\nhumming along\n"), ["one"]);
   assert.deepEqual(lessonsOf("!! hum · vulcan · 2026-12-16 · head e87229c4a\n"), ["vulcan · 2026-12-16 · head e87229c4a"]);
-  assert.match(foldLine({ stream: FOLD_STREAM, sha: "abc1234", day: "2026-12-16", lessons: [] }), /^''Folded \(2026-12-16, stream ferry\.crosses\.river, landed abc1234\)\.'' its hum named no lesson/);
+  assert.match(foldLine({ stream: FOLD_STREAM, sha: "abc1234", day: "2026-12-16", lessons: [] }), /^''Folded \(2026-12-16, stream ferry\.crosses\.river, landed abc1234\)\.'' it named no lesson/);
 });
 
 test("a landed stream that rests folds: its own lessons and its steps' reach #/kulana, then its spent steps, the stream and its home twin burn", async () => {
@@ -327,6 +327,20 @@ test("a landed stream that rests folds: its own lessons and its steps' reach #/k
   assert.match(said.kulana[0][1], /landed abc1234\)\.'' a rope outlasts its knot · a kairos fires .* · ferry\.crosses\.river: the river crossed, tested$/);
   assert.deepEqual(said.burned, [[`${FOLD_STREAM}/ah/one`, "h-one"], [FOLD_STREAM, "sha256-live"]], "the step still open stays");
   assert.deepEqual(said.twins, [FOLD_STREAM]);
+});
+
+test("RED a stream that named no lesson sends its last step's words to its summoner before anything burns, and a refused carry burns nothing", async () => {
+  const fields = { title: FOLD_STREAM, text: "orders", breath: "hum", "msg-from": "lar:///ha.ka.ba/shrine/spirit/kai" };
+  const steps = ["first look", "the bridge holds; nobody reads the toll file"].map((text, i) => ({ title: `${FOLD_STREAM}/ah/${i}`, fields: { text }, hash: `h-${i}` }));
+  const { hands, said } = foldHandsOver(fields, steps);
+  const carried = [];
+  assert.deepEqual(await fold(FOLD_STREAM, "abc1234", { ...hands, carry: async (...a) => { carried.push(carryArgs(...a)); assert.equal(said.burned.length, 0); } }), { folded: true });
+  assert.equal(carried.length, 1);
+  assert.deepEqual(carried[0].slice(0, 3), ["msg", "stream=ferry", "to=kai"]);
+  assert.match(carried[0].at(-1), /the bridge holds; nobody reads the toll file$/);
+  const shut = foldHandsOver(fields, steps);
+  await assert.rejects(fold(FOLD_STREAM, "abc1234", { ...shut.hands, carry: async () => { throw new Error("door down"); } }), /door down/);
+  assert.deepEqual([shut.said.burned, shut.said.kulana], [[], []]);
 });
 
 test("a fold burns against the document base when it differs from the record hash", async () => {

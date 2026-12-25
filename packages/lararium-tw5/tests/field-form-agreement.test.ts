@@ -32,7 +32,7 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: [] });
     $tw = engine.$tw as unknown as BootedTw;
-  }, 120_000);
+  });
 
   test("RED: the port's form table equals the forms the live registry declares", () => {
     expect(formsOfModules($tw.Tiddler.fieldModules)).toEqual({ ...BOOT_FIELD_FORMS });

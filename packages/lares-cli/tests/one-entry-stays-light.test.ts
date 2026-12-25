@@ -33,7 +33,7 @@ describe("the one client entry", () => {
     const loaded = JSON.parse(execFileSync(process.execPath, ["-e", script], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" })) as string[];
     expect(loaded).toContain(entry);
     expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
-  }, 30_000);
+  });
 });
 
 /** A preload that appends every module URL the process loads to `seen`, one per line, as it loads (a killed child keeps its list). */
@@ -107,7 +107,7 @@ describe("a record call, from every seat", () => {
         expect(loaded).not.toContain(DISPATCHER);
         expect(loaded.filter((url) => /lararium-node\/dist\/src\/index\.js$/.test(url))).toEqual([]);
       } finally { h.close(); }
-    }, 60_000);
+    });
   }
 });
 
@@ -144,7 +144,7 @@ describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
       expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
       expect(heard).toEqual(["call", "wiki-render"]);
     } finally { h.close(); }
-  }, 60_000);
+  });
 
   it("lands the vessel's text on stdout", async () => {
     const h = await scratchHouse("container", vessel([]));
@@ -152,7 +152,7 @@ describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
       const out = await stdoutAt(h.house, ["wiki", "render", "T", "recipe=default", "form=text", "json=true"]);
       expect(JSON.parse(out)).toMatchObject({ ok: true, data: { text: "the rendered text" } });
     } finally { h.close(); }
-  }, 60_000);
+  });
 
   it("a render that lands files (output=workspace) still takes the seam", async () => {
     const h = await scratchHouse("container", () => null);
@@ -160,7 +160,7 @@ describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
       const loaded = await loadedAt("container", h.house, ["wiki", "render", "[tag[x]]", "recipe=default", "output=workspace"]);
       expect(loaded).toContain(DISPATCHER);
     } finally { h.close(); }
-  }, 60_000);
+  });
 });
 
 describe("spirit lines", () => {
@@ -173,7 +173,7 @@ describe("spirit lines", () => {
         expect(loaded).toContain(new URL("../dist/src/commands/spirit.js", import.meta.url).href);
         expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
       } finally { h.close(); }
-    }, 60_000);
+    });
   }
 });
 
@@ -191,7 +191,7 @@ describe("the hook's own line", () => {
       expect(h.reached()).toBe(0);
       expect(await stdoutAt(h.house, ["surface", "check"], pool)).toContain('holds the realm "heron" alone');
     } finally { h.close(); }
-  }, 60_000);
+  });
 });
 
 describe("the one seam", () => {
@@ -205,7 +205,7 @@ describe("the one seam", () => {
       expect(loaded).toContain(ENTRY);
       expect(loaded).toContain(DISPATCHER);
     } finally { h.close(); }
-  }, 60_000);
+  });
 
   it("a door line (no call heads it) takes the seam", async () => {
     const h = await scratchHouse("host-root", () => null);
@@ -213,5 +213,5 @@ describe("the one seam", () => {
       const loaded = await loadedAt("host-root", h.house, ["ddate"]);
       expect(loaded).toContain(DISPATCHER);
     } finally { h.close(); }
-  }, 60_000);
+  });
 });

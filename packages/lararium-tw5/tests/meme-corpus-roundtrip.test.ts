@@ -78,10 +78,6 @@ function carriers(): Array<{ rel: string; src: string; uri: string }> {
   return out;
 }
 
-/** A walk that deserializes every corpus carrier twice scales with the corpus; measured ~4.3 s alone,
- *  past the 5 s default under the full suite's parallel load. */
-const CORPUS_WALK_MS = 30_000;
-
 describe("liveClosers — a closer reads by its whole mark, never by its ticked code", () => {
   test("RED→GREEN — a ticked ``<<^ code=`&#x0003;`>>`` closer counts as ONE live closer", () => {
     // The kupono cut ticks every named value, so the code rides inside a backtick pair the mask
@@ -129,5 +125,5 @@ describe("corpus round-trip — the lens laws over every bag carrier", () => {
       if (out2 !== out) { failures.push(`${rel}: not idempotent`); continue; }
     }
     expect(failures, failures.join("\n")).toEqual([]);
-  }, CORPUS_WALK_MS);
+  });
 });

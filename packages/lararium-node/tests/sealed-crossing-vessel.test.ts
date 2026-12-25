@@ -81,7 +81,7 @@ describe("a sealed wiki bag crosses between two vessels of one face", () => {
     expect(await noteOf(again.repo, doc.url)).toBe(MARKER);
     expect(again.opens.length, "the restart opened through B's own seat").toBeGreaterThan(0);
     expect(again.opens.every((o) => o.ok), JSON.stringify(again.opens)).toBe(true);
-  }, 120_000);
+  });
 
   test("X2 — CONTROL: handed every byte B rests and the parcels B answers, a third vessel in the key group reads the marker; one outside it, or of another face, opens nothing; the measure goes red on a clear rest", async () => {
     const { b, c, face, mapped, B, doc } = await crossing(0xd0);
@@ -123,5 +123,5 @@ describe("a sealed wiki bag crosses between two vessels of one face", () => {
     expect(await noteOf(clear.B.repo, clear.doc.url)).toBe(MARKER);
     await clear.B.settle();
     expect(spellsClear(await everyByte(clear.B.resting, clear.doc.documentId)), "a clear rest spells the marker").toBe(true);
-  }, 120_000);
+  });
 });

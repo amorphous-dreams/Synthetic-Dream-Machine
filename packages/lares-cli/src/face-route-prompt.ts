@@ -10,6 +10,7 @@ import type { SlotSpec } from "@lararium/mesh/keyslot-door";
 import { faceRouteBindDigest, faceRouteSeated, gatherFaceRoute, seatFaceRoute } from "@lararium/node";
 import { sendCustodyFrame } from "./custody-door.js";
 import { gatherFoundingRoute, requireTty } from "./custody-prompt.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /**
  * THE ONE ROUTE OF THIS FOUNDING (operator ruling 2026-12-09): the route a founding gathered seals the vessel's tree and every
@@ -33,8 +34,10 @@ export function noteFoundingRoute(slots: readonly SlotSpec[] | null): void { rou
  */
 export async function gatherNewFaceRoute(face: { readonly label: string }): Promise<readonly SlotSpec[]> {
   if (routeOfThisFounding !== null) return routeOfThisFounding;
-  requireTty(`a new face (${face.label})`);
-  process.stdout.write(`Face ${face.label} takes a route of its own, apart from this vessel's. Lose it and this face's sealed state opens for no one.\n`);
+  // A face takes its route before it takes a name, so the line speaks the number that seats its key.
+  const who = `a new face (${face.label.replace(/^h(\d+)$/, "face=$1")})`;
+  requireTty(who);
+  process.stdout.write(`${who.replace(/^a/, "A")} takes a route of its own, apart from this vessel's. Lose it and this face's sealed state opens for no one.\n`);
   return gatherFoundingRoute(gatheringForStandingVessel ? { passphraseOnly: STANDING_VESSEL_PASSPHRASE_ONLY } : {});
 }
 
@@ -71,10 +74,10 @@ export async function handExistingFaceRouteToVessel(face: number, purpose: "pers
   // LOADED WHEN ASKED: the ward door reaches the store door and its session connector, and this module rides every founding's import
   // graph (a suite's setup loads it), so a static import would load the connector before a suite can mock it.
   const { gatherWardRoute } = await import("./ward-door.js");
-  const route = await gatherWardRoute(`lares persona new ${face} (completing h${face}'s founding)`, face);
+  const route = await gatherWardRoute(`lares persona new ${face} (completing the founding of ${faceWho(face)})`, face);
   const slots: SlotSpec[] = route.flatMap((c) => (c.kind === "passphrase" ? [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: c.passphrase }] }] : []));
   if (slots.length === 0) throw new Error(STANDING_VESSEL_PASSPHRASE_ONLY);
   const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args) });
-  if (answer === null || typeof answer["ref"] !== "string") throw new Error(`the standing vessel did not take h${face}'s route; nothing was founded`);
+  if (answer === null || typeof answer["ref"] !== "string") throw new Error(`the standing vessel did not take the route of ${faceWho(face)}; nothing was founded`);
   return answer["ref"] as string;
 }

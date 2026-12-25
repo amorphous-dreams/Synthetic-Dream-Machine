@@ -74,15 +74,6 @@ function run(args: readonly string[]): { code: number; said: string; json: Recor
 const STOP_DEADLINE_MS  = 30_000;
 const STAND_DEADLINE_MS = 150_000;
 
-/**
- * THE VERB VECTORS' BUDGETS. A verb's OUTCOME carries the readiness predicate: the daemon resolves a call when its
- * outcome lands in the daemon doc, so a caller holds on that answer and on nothing else. Each budget bounds only the
- * test itself; no ceiling ends the call.
- */
-const R3_BUDGET_MS = 60_000;
-const R4_BUDGET_MS = 90_000;
-const R5_BUDGET_MS = 240_000;
-
 /** The tail of the vessel's own log, for a failure to carry what the daemon was doing when it failed. */
 function standLogTail(r: string): string {
   const p = join(substrateDir(r), "stand.log");
@@ -135,7 +126,6 @@ async function stopVessel(): Promise<void> {
     if (!portPid()) return;
   }
 }
-
 
 /**
  * Stand the floor and report what it reached. Resolves the boot log either way — a fault is a result.
@@ -285,7 +275,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     });
     expect(asked.status, `a locked floor answered a sealed read:\n${asked.stdout.slice(0, 400)}`).not.toBe(0);
     expect(`${asked.stdout}\n${asked.stderr}`).toMatch(/lares wear/);
-  }, 200_000);
+  });
 
   test("R2 — a herm's floor gate stands at its explicit Nexus and only there, and there it answers the knock", async () => {
     const { pullAndVerifyFlow } = await import("../../packages/lararium-mesh/src/flow-read-client.js");
@@ -342,7 +332,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     expect(joined.ok, `the carried herm answered no knock: ${joined.reason ?? "(no reason)"}\n${standLogTail(root)}`).toBe(true);
     expect(joined.pointer?.pub).toBe(before.verifyingKey);
     rmSync(courier, { recursive: true, force: true });
-  }, 300_000);
+  });
 
   test("R3 — a herm carries: its verb channel answers a caller", async () => {
     const dir = sockStands(root) ? substrateDir(root) : null;
@@ -352,7 +342,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // that does not carry.
     const r = await askVerb("where", { tiddler: "$:/lares/flow" });
     expect(r, `the verb channel never answered a well-formed \`where\`:\n${r.slice(0, 400)}\n${standLogTail(root)}`).toMatch(/"status":"done"/);
-  }, R3_BUDGET_MS);
+  });
 
   test("R4 — a herm refuses a hearth-scoped act LEGIBLY, never by stack trace", async () => {
     // Either an unknown verb or a named refusal — both say "light a face". Neither may be a raw throw, and
@@ -371,7 +361,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // The floor R5 measures stands locked again: the lock drops the key, as every restart does.
     const relocked = unlockTestCustody(root, "lock");
     expect(relocked.code, `the herm's key never dropped again: ${JSON.stringify(relocked.answer)} ${relocked.stderr.slice(-400)}`).toBe(0);
-  }, R4_BUDGET_MS);
+  });
 
   test.skipIf(seatLaunched)("R5 — a herm LIFTS into a lararium: the Stable founding act over the place, re-wake, the hearth verbs stand", async () => {
     // THE CHARTER R2 CARRIED IN BELONGS TO THE HEARTH THAT FOUNDED IT, never to this place: a face binds its own hearth's seed
@@ -405,5 +395,5 @@ describe("the herm — the floor of the lararium cap stack", () => {
     expect(dir, "the lifted hearth bound no UDS door — nothing to ask, and no fallback that would be this hearth").not.toBeNull();
     const r = await askVerb("circle-list", { circle: "following" });
     expect(r, `the lifted hearth still refuses its own face-scoped \`circle-list\`:\n${r.slice(0, 400)}\n${standLogTail(root)}`).toMatch(/"status":"done"/);
-  }, R5_BUDGET_MS);
+  });
 });

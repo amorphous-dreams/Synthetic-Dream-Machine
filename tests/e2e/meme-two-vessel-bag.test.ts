@@ -102,7 +102,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     } });
     A = pair.A; B = pair.B; rootB = pair.rootB; admitted = pair.admitted; joinGate = pair.joinGate ?? "";
     if (!B) console.error(`meme-two-vessel-bag: B never stood — the sync vectors SKIP. The daemon said:\n  ${joinGate}`);
-  }, 400_000);
+  });
 
   afterAll(async () => { await pair?.stop(); });
 
@@ -300,5 +300,5 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(taken, `B's kit never took the seat from the record:\n  ${tail}`).toBe(true);
     // The pinned posture stops naming itself once the seat stands: the LAST pinned line precedes the take.
     expect(log.lastIndexOf("pinned, not yet seated")).toBeLessThan(log.lastIndexOf("grant record taken"));
-  }, 240_000);
+  });
 });

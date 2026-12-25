@@ -26,7 +26,7 @@
  */
 import { createPrivateKey, createPublicKey, verify } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import {
   SEAT_KEY_FILE, heldSeatKey, listSeatKeys, mintSeatKey, retireSeatKey, seatKeyFile, seatKeyName, signAsSeat, storeSeatKey,
@@ -37,8 +37,6 @@ import { rotateCustody } from "../src/custody-session.js";
 import { bundleCarriers, carrierCensus, carrierTable } from "../src/vault-carriers.js";
 import { faceRecordNames, handleRecordPathIn } from "./face-paths.js";
 import { seatScratchCustody, FIXTURE_PASSPHRASE, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const publicOf = (secret: Uint8Array): string => {
   const pkcs8 = Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]);

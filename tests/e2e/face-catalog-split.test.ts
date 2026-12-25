@@ -54,7 +54,7 @@ beforeAll(async () => {
   if (!stagedTarget) return;
   A = await openStaged({ tag: "face-catalog-split" });
   root = A.root; port = A.port;
-}, 400_000);
+});
 afterAll(async () => { await A?.stop(); });
 
 describe.skipIf(!stagedTarget)("the catalog splits by face on a running node vessel", () => {
@@ -79,14 +79,14 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
     const face = await titlesAtRest(store, faceUrl!);
     expect(face, `the face catalog's rest at ${faceUrl}`).not.toBeNull();
     expect(face, "the face catalog names the bag the face minted").toContain(BAG);
-  }, 240_000);
+  });
 
   test("S2 — CONTROL: the same root restarts locked, reaches live, opens no face catalog and binds its rendezvous", async () => {
     A = await openStaged({ tag: "face-catalog-split-locked", root, port, locked: true, found: async () => {} });
     expect(faceCatalogOf(A), "a locked floor opens no face's catalog").toBeNull();
     // It serves: its rendezvous binds and answers.
     expect(await awaitRendezvous(A), A.bootLog().slice(-2000)).toBe(true);
-  }, 240_000);
+  });
 
   test("S3 — the locked floor's catalog, at rest after its boot, still names no face-class entry", async () => {
     const floorUrl = bootDocUrl(A!, "catalog");
@@ -94,5 +94,5 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
     const floor = await titlesAtRest(vesselStorageDir(A!), floorUrl!);
     expect(floor?.length ?? 0).toBeGreaterThan(0);
     expect(floor!.filter((t) => catalogEntryHalf(t) === "face")).toEqual([]);
-  }, 120_000);
+  });
 });

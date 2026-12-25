@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`the structural witness in a booted house wiki${skipNo
       { title: `${M}stream/skein-aaaaaaaa-one`, stream: "skein", note: "one" },
       { title: `${M}stream/skein-bbbbbbbb-two`, stream: "skein", note: "two", prev: `${M}stream/skein-aaaaaaaa-one` },
     ] });
-  }, 60_000);
+  });
 
   test("RED 1: a whole structure answers nothing", () => {
     expect(e.wiki.getTiddler(MEMORY_SCHEMA)).toBeDefined();

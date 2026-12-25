@@ -8,8 +8,6 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import { makeEmbedCap, _liveEmbedHolderCount, type EmbedCap } from "../src/embed-cap.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 120_000;
-
 beforeAll(() => {
   // the spawned embed_io inherits process.env — pin the local, deterministic model (no HF download).
   process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm";
@@ -30,11 +28,11 @@ palaceSuite("makeEmbedCap (text→vector, driven live)", () => {
     expect(r.vectors).toHaveLength(2);
     expect(r.vectors[0]).toHaveLength(384);
     expect(r.model).toBeTruthy();
-  }, TEST_TIMEOUT);
+  });
 
   test("an empty batch → no vectors (never crashes the holder)", async () => {
     expect((await open().embed([])).vectors).toEqual([]);
-  }, TEST_TIMEOUT);
+  });
 
   test("one holder per process, never a pile", async () => {
     // ABSOLUTE, and deliberately so — unlike the dir-keyed palaces this counter belongs to a
@@ -46,5 +44,5 @@ palaceSuite("makeEmbedCap (text→vector, driven live)", () => {
     // must not.
     open(); open();
     expect(_liveEmbedHolderCount()).toBe(1);
-  }, TEST_TIMEOUT);
+  });
 });

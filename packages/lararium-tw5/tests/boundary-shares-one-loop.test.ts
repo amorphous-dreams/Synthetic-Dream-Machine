@@ -35,5 +35,5 @@ describe.skipIf(wikiSkip)(`boundaries under a hung receipt share one resting loo
     await Promise.all(callers);   // control: the one loop settles every caller
     await save;
     await r.stop();
-  }, 120_000);
+  });
 });

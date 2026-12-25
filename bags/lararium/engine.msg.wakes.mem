@@ -1,0 +1,184 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.msg.wakes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "wake a mind on a bearing with one msg"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.msg.wakes"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.msg.wakes"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.msg.wakes ~ one line wakes a mind on a bearing
+
+`lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>` says who wakes, what it will do, which mind, and its orders. `act(address="msg", args={to, work, model, note})` says the same. `work` wakes; a msg without it speaks (lar:///engine.msg.lands).
+
+* `work=read` reads the wikis, the code and the web, and writes to the wiki alone. It sits on the lanai.
+* `work=change` edits, builds, tests and pushes. It sits in the forge, on a bench of its own, and its commits land when it ends.
+
+`model` takes a short name, each one a tiddler under `lar:///ha.ka.ba/lararium/mind/` naming the full model and what drives it. A full `claude-` or `gpt-` name passes by its family. `model=mine` lays the bench and starts nobody: the page's `bench` field names it once it stands, and the caller's own session seats a helper there.
+
+The orders rest on the stream's own page in the forge wiki, `lar://forge/ha.ka.ba/shrine/spirit/<pet>/<ha.ka.ba>`. Words in `note` join that page beneath whatever it holds, so one line writes the orders and wakes the mind; with no `note`, the page wakes as it stands. At the terminal `file=<path|->` brings the same words.
+
+The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` its name drives, and `msg-from`, the caller's own stream. Every mark a last breath left on it lifts in the same run. Kilo reads `work` and writes the `place`. One sentence says the wake back, and `mu=_0` says the same sentence and lands nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ a-reader · a-maker · a-bench
+
+```memetic-wikitext
+<<has entity=`example` name=`a-reader` params=`to/ferry/bank.reads.far work/read model/sonnet ~ reads and thinks; the page holds the orders already`>>
+<<has entity=`example` name=`a-maker` params=`to/ferry/hull.takes.tar work/change model/terra note/[[whole orders]] ~ one line writes the orders and wakes, on a bench of its own`>>
+<<has entity=`example` name=`a-bench` params=`to/ferry/hull.takes.tar work/change model/mine ~ a bench for a helper of the caller's own session`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ to · work · model · note · repo · mu
+
+```memetic-wikitext
+<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: _ shows what would land; none wakes`>>
+<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry wake: says who would wake and where, landing nothing`>>
+<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the pet and the bearing its stream takes, <pet>/<ha.ka.ba>; a pet alone lists its bearings`>>
+<<has entity=`arg` name=`work` params=`takes/word ~ read (the lanai, the wiki alone) or change (the forge, on its own bench)`>>
+<<has entity=`arg` name=`model` params=`takes/model ~ the mind: a short name, a full claude- or gpt- name, or mine for a helper of the caller's own`>>
+<<has entity=`arg` name=`note` params=`takes/words ~ orders, whole and multi-line, joining the page beneath the words it holds`>>
+<<has entity=`arg` name=`repo` params=`takes/word ~ rare: another repository the bench grows from`>>
+<<has entity=`arg` name=`stream` params=`takes/word ~ the caller's own pet, signing the wake where no summons names a stream`>>
+<<has entity=`arg` name=`summoned` params=`takes/word ~ the caller's own stream, <pet>@<stream address>; the door fills it`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/forge rides/home ~ the forge's own wiki, where every stream's orders rest; no caller speaks it`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ write
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ one page moves, the stream's own; the forge starts the process`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ to-malformed · work-needed · work-unknown · model-needed · model-unknown · mine-reads-already · stream-breathes · orders-needed
+
+Each lands nothing, and each names the harm it stops.
+
+```memetic-wikitext
+<<has entity=`refusal` name=`to-malformed` params=`~ to names no <pet>/<ha.ka.ba>, and the words would rest where no stream reads them`>>
+<<has entity=`refusal` name=`work-needed` params=`~ the line names a mind and no work, and the words would speak while the caller waits on a wake`>>
+<<has entity=`refusal` name=`work-unknown` params=`~ no place does that work, and the page would wait unheard`>>
+<<has entity=`refusal` name=`model-needed` params=`~ an unnamed mind would spend whichever model the harness defaults to`>>
+<<has entity=`refusal` name=`model-unknown` params=`~ nothing here drives that name, and the page would wait unheard`>>
+<<has entity=`refusal` name=`mine-reads-already` params=`~ the caller's own session reads without a bench, and one laid for it would stand unused`>>
+<<has entity=`refusal` name=`stream-breathes` params=`~ a body breathes there or a wake already waits, and a second would work the same bench`>>
+<<has entity=`refusal` name=`orders-needed` params=`~ the page holds no words and the line brings none, so the mind would wake to no task`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ owed · dry
+
+```memetic-wikitext
+<<has entity=`band` name=`owed` params=`exit/0 fields/[[page human wrote]] ~ the page breathes owed; human says the wake back and names the page`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry writes human]] ~ the same words, and the page as it would read; nothing landed`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/act`>>
+
+!! act ~ the first harm that holds refuses; else the page breathes owed
+
+```text/vnd.tiddlywiki template
+<$let nl={{{ [charcode[10]] }}} gap=`$(nl)$$(nl)$` spirits="lar:///ha.ka.ba/shrine/spirit/" page={{{ [<spirits>addsuffix<to>] }}} shape="^[a-z0-9][a-z0-9-]{0,62}/[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$" root="^[a-z0-9-]+(\.[a-z0-9-]+){2}$" pet={{{ [<page>addsuffix[/]] }}} bearings={{{ [all[tiddlers]prefix<pet>removeprefix<pet>regexp<root>sort[]join[ · ]] }}} was={{{ [<page>get[breath]] }}} breathes="^(ask|owed|om)$" family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} cap={{{ [<model>match[mine]then[seat]] ~[<entry>get[cap]] ~[<model>prefix[claude-]then[claude-cli]] ~[<model>prefix[gpt-]then[codex-cli]] }}} minds={{{ [all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lararium/mind/]removeprefix[lar:///ha.ka.ba/lararium/mind/]sort[]join[, ]] }}} orders={{{ [<page>get[text]] =[<note>] +[!is[blank]join<gap>] }}} harm={{{ [<to>!regexp<shape>then[to-malformed]] ~[<work>is[blank]then[work-needed]] ~[<work>!match[read]!match[change]then[work-unknown]] ~[<model>is[blank]then[model-needed]] ~[<model>match[mine]then<work>match[read]then[mine-reads-already]] ~[<model>!match[mine]then<full>is[blank]then[model-unknown]] ~[<was>regexp<breathes>then[stream-breathes]] ~[<orders>is[blank]then[orders-needed]] }}}>
+<$list filter="[<harm>!is[blank]]" variable="refused"><$let known=`$(minds)$, mine, or a full claude- or gpt- name` why={{{ [<harm>match[to-malformed]then<bearings>!is[blank]addprefix[ names a pet alone; its bearings: ]addprefix<to>] ~[<harm>match[to-malformed]then<to>addsuffix[ names no stream; a wake names <pet>/<ha.ka.ba>]] ~[<harm>match[work-needed]then[model= names a mind and nothing wakes it: say work=read or work=change]] ~[<harm>match[work-unknown]then<work>addsuffix[ names no work; work names read or change]] ~[<harm>match[model-needed]then[a wake names its mind: ]addsuffix<known>] ~[<harm>match[model-unknown]then<model>addsuffix[ names no mind this house drives; model names ]addsuffix<known>] ~[<harm>match[mine-reads-already]then[nothing to lay: your own session reads without a bench]] ~[<harm>match[stream-breathes]then<to>addsuffix[ already breathes ]addsuffix<was>] ~[<to>addsuffix[ holds no orders yet; note= brings them]] }}}><$action-sendmessage $message="tm-lares-refuse" $param=<<harm>> why=<<why>>/></$let></$list>
+<$list filter="[<harm>is[blank]]" variable="clear">
+<$action-deletefield $tiddler=<<page>> $timestamp="no" returned exit refused why wires pid log bench place subscribable listenable caused-by msg-to doors-only model repo/>
+<$action-setfield $tiddler=<<page>> $timestamp="no" text=<<orders>> breath="owed" work=<<work>> cap=<<cap>> msg-from={{{ [<summoned>split[@]butfirst[]join[@]!is[blank]] ~[<summoned>!is[blank]addprefix<spirits>] ~[<stream>!is[blank]addprefix<spirits>] ~[[hand]] }}}/>
+<$list filter="[<full>!is[blank]]" variable="mind"><$action-setfield $tiddler=<<page>> $timestamp="no" model=<<mind>>/></$list>
+<$list filter="[<repo>!is[blank]]" variable="other"><$action-setfield $tiddler=<<page>> $timestamp="no" repo=<<other>>/></$list>
+</$list>
+</$let>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ one sentence: who, which work, where, which mind, and the first line of the orders
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$let nl={{{ [charcode[10]] }}} line="\n" page={{{ [<to>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} branch={{{ [<page>get[branch]!is[blank]] ~[<to>addprefix[bench/]] }}} family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} does={{{ [<work>match[read]then[ wakes to read, on the lanai]] ~[<model>match[mine]then[ gets a bench for your own session, in the forge, on ]addsuffix<branch>] ~[[ wakes to change files, in the forge, on ]addsuffix<branch>] }}} ends={{{ [<work>match[change]then[; its commits land when it ends]] ~[[]] }}} mind={{{ [<full>!is[blank]addprefix[, as ]addsuffix<ends>] ~[[]] }}} words={{{ [<note>!is[blank]] ~[<page>get[text]] }}} first={{{ [<words>splitregexp<line>trim[]!is[blank]first[]] }}} stands={{{ [<answer>jsonget[dry]then[a preview; nothing landed]] ~[<page>removeprefix[lar:///]addprefix[owed: lar://forge/]] }}}>
+<$text text=`$(to)$$(does)$$(mind)$: '$(first)$'$(nl)$  $(stands)$`/>
+</$let>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp · console
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares msg
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/[[lares msg]] by/work,model grammar/call ~ the terminal; a msg naming work wakes`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.msg.wakes
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/[[act lar:///engine.msg.wakes]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! msg
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/msg by/work,model ~ the one call, over MCP and in the wiki; a msg naming work wakes`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · the msg · the forge
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///engine.msg.lands`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z75Bu7rRlirSwDfLJbbT2oh5Ck6D3lB4VwUEdwpUbsI`>>
+
+<<^ code=`&#x0004;` to=`?`>>

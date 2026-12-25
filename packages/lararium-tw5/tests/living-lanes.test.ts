@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`[lares.living-lanes[]] in a booted house wiki${skipNo
       seat("unlanded", 1, "revoked"), entry("unlanded", "first"),
       entry("lares-alpha", "first"),
     ] });
-  }, 60_000);
+  });
   test("RED 7: the operator keeps the streams of living lanes and drops a landed, closed lane's", () => {
     const got = e.wiki.filterTiddlers(`[prefix[${M}stream/]lares.living-lanes[]]`);
     expect(got.sort()).toEqual([
@@ -96,5 +96,5 @@ describe.skipIf(wikiSkip)(`the face profile's stream ROOT reads it${skipNote}`, 
     expect(after).not.toContain(`${M}stream/lane-aaaaaaaa-first`);
     expect(after).not.toContain(`${M}stream/lane`);
     expect(after).toContain(`${M}stream/other-aaaaaaaa-first`);
-  }, 60_000);
+  });
 });

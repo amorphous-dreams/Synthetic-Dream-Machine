@@ -147,7 +147,7 @@ describe.skipIf(wikiSkip)(`mountIslandShore — the slot pointers reach the wiki
     // The one walk every save takes answers a slot for a meme title, a draft and a volatile title.
     expect(routeBag(wiki, "lar:///t/recipe/lady-aki")).toMatchObject({ kind: "slot", uri: workingSlot });
     expect(routeBag(wiki, "$:/temp/recipe/scratch")).toMatchObject({ kind: "slot", uri: wikiSlotUri(slug, "temp") });
-  }, 120_000);
+  });
 
   /**
    * THE SEED WAVE LEAVES NOTHING. With the pointers standing, every title the cascade reads routes — so a
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`mountIslandShore — the slot pointers reach the wiki
     await adaptor.handsRested();
     expect(held(working)).toEqual(["lar:///t/recipe/hand-edit"]);
     stop();
-  }, 120_000);
+  });
 });
 
 /**
@@ -216,7 +216,7 @@ describe.skipIf(wikiSkip)(`a boot write stands synced when the shore starts${ski
     await adaptor.handsRested();
     expect(Object.keys(held(personal))).toEqual(["$:/lares/story/face"]);
     stop();
-  }, 120_000);
+  });
 });
 
 /**
@@ -246,7 +246,7 @@ describe.skipIf(wikiSkip)(`seedDrained — the checkpoint the kernel awaits befo
     await seedDrained(engine);
     expect(wiki.getTiddlerText!(SEEDED, ""), "the checkpoint resolved over a wiki the seed had not reached").toBe("resident");
     expect(wiki.getTiddlerText!(CURRENT_WIKI_BAG, "")).toBe(wikiSlotUri(slug, "working"));
-  }, 120_000);
+  });
 
   test("★ the kernel lays the composition, mounts the shore, awaits `seedDrained(tw5, …)`, then `behavior.onEa`, handing it the breath's own tick ★", () => {
     const src = readFileSync(new URL("../src/sovereign-kernel.ts", import.meta.url), "utf8")

@@ -266,8 +266,8 @@ export async function openSecretHome(repo: Repo, address: SecretHomeAddress): Pr
   return { url: handle.url, handle, rest: restAnswer(rest, address.documentId) };
 }
 
-/** What a Keyhive event store reads and writes of the secret home: three verbs of a tiddler store, nothing composed. */
-export type SecretHomeStore = Pick<LarTiddlerStore, "get" | "put" | "listVisible">;
+/** What a Keyhive event store reads and writes of the secret home: two reads and the one-change family write of a tiddler store, nothing composed. */
+export type SecretHomeStore = Pick<LarTiddlerStore, "get" | "listVisible"> & { readonly writeFamily: NonNullable<LarTiddlerStore["writeFamily"]> };
 
 /**
  * THE DAEMON ISLAND'S DOOR TO THE SECRET HOME. The island holds its own Repo, which reaches the home by sync from the
@@ -285,7 +285,7 @@ export function islandSecretHome(repo: Repo, secretUrl: string, restsAtVessel: (
   return {
     store: {
       get: async (title) => (await home()).get(title),
-      put: async (record, origin, options) => (await home()).put(record, origin, options),
+      writeFamily: async (puts, tombstones, origin, options) => (await home()).writeFamily(puts, tombstones, origin, options),
       listVisible: async () => (await home()).listVisible(),
     },
     rest: { assertSealed: () => restsAtVessel(documentId) },

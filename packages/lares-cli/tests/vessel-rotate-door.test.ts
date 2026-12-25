@@ -24,7 +24,6 @@ import { parseArgs } from "../src/parse-args.js";
 import { larIdentityDir } from "../src/env.js";
 import { udsSocketPath } from "../src/local-connector.js";
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
 let root: string;
 let prior: string | undefined;
 let said: string[];

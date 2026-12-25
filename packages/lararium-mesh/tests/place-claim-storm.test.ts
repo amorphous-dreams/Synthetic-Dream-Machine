@@ -94,7 +94,7 @@ describe("the storm witness: rotation plus carry under reorder, restart and offl
       outcomes.add(`${String(final.head)}|${JSON.stringify(final.served)}`);
     }
     expect([...outcomes]).toHaveLength(1);                             // no arrival winner across all twelve orders
-  }, 240_000);
+  });
 
   test("SILENT-ZERO: an empty board serves nothing and shows no fork, and the same instrument reads the known-positive rotation and carry", async () => {
     const charter = await seatedCharter({ seats: 2, threshold: 2, seed: 41 });
@@ -143,5 +143,5 @@ describe("the storm witness: rotation plus carry under reorder, restart and offl
       seen.add(JSON.stringify({ forks: index.forks(), at: index.standingOf(KEY(charter, stages[0]!.signerKey))?.head ?? null }));
     }
     expect(seen.size).toBe(1);
-  }, 240_000);
+  });
 });

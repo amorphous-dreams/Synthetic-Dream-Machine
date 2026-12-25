@@ -11,8 +11,6 @@ import { cmdPersona } from "../src/commands/persona.js";
 import { cmdFound } from "../src/commands/found.js";
 import { seatedCustody } from "@lararium/node";
 
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
-
 describe("a locked persona list", () => {
   let house: Scratch;
   let root: string;
