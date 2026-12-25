@@ -97,11 +97,14 @@ export const owes = (fields: Fields | undefined): boolean => (fields?.["breath"]
 /** The key the msg's cause and the unmatched stream take: the owed stream's title, hashed. */
 export const owedKeyOf = (title: string): string => sha256HexSync(title).slice(0, 16);
 
-/** The needs an owed stream carries: its `need-*` fields, and its `cap` as a cap need (a place must run the harness it names). */
+/** The needs an owed stream carries: its `need-*` fields, and its `cap` as a cap need (a place must run the harness it names). A cap named with no place asks a working one; the lanai takes a stream that names it, that names `need-doors-only`, or that names no cap. */
 export function needsOf(owed: Fields): Map<string, string> {
   const needs = new Map<string, string>();
   for (const [k, v] of Object.entries(owed)) if (k.startsWith(NEED) && v.trim() !== "") needs.set(k.slice(NEED.length), v.trim());
-  if (owed["cap"] && !needs.has("cap")) needs.set("cap", owed["cap"]);
+  if (owed["cap"] && !needs.has("cap")) {
+    needs.set("cap", owed["cap"]);
+    if (!needs.has("doors-only") && (owed["place"] ?? "").trim() === "") needs.set("doors-only", "no");
+  }
   return needs;
 }
 

@@ -53,8 +53,10 @@ describe("sourceOf: a stream tiddler under a shrine; never its root, a slot or a
 });
 
 describe("placeOwed: a hard filter on declared needs, then the soft preference", () => {
-  test("an intent naming no place and no need breathes on the herm lanai, the default summon place", () => {
-    expect(placeOwed({ cap: "claude-cli" }, PLACES)).toMatchObject({ placed: "herm-lanai" });
+  test("an intent naming nothing breathes on the herm lanai; one naming its cap alone works in the forge, a seat's bench too", () => {
+    expect(placeOwed({}, PLACES)).toMatchObject({ placed: "herm-lanai" });
+    for (const cap of ["claude-cli", "codex-cli", "seat"]) expect(placeOwed({ cap }, PLACES)).toMatchObject({ placed: "forge-node" });
+    for (const asks of [{ place: "herm-lanai" }, { "need-doors-only": "yes" }]) expect(placeOwed({ cap: "claude-cli", ...asks }, PLACES)).toMatchObject({ placed: "herm-lanai" });
   });
   test("a shell need filters the lanai out and places on forge-node", () => {
     expect(placeOwed({ "need-shell": "yes", "need-toolchain": "git" }, PLACES)).toMatchObject({ placed: "forge-node" });
@@ -85,7 +87,7 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
 
 describe("placePass: lays only what lacks on the owed stream, acts nowhere", () => {
   test("an owed stream takes the msg on its own tiddler, which the porch keeper reads: the one msg shape and the place; its breath stays owed; no prompt, no wake record", () => {
-    const h = house([owed({ cap: "claude-cli" })]);
+    const h = house([owed({ cap: "claude-cli", "need-doors-only": "yes" })]);
     expect(placePass(h.wiki).woke).toEqual([STREAM]);
     expect(h.store.get(STREAM)).toMatchObject({
       title: STREAM, "msg-to": STREAM, "msg-from": PLACEMENT, "caused-by": `${STREAM}@${KEY}`, listenable: "owed", subscribable: "om",

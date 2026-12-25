@@ -3,7 +3,7 @@ type: text/vnd.tiddlywiki
 realm: forge
 host-boundary: forge-container-worktree
 custody-class: forge-realm-projection
-caps: codex-cli claude-cli copilot-cli
+caps: codex-cli claude-cli copilot-cli seat
 grants: writer reader surveyor
 shell: yes
 web: yes
