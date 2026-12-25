@@ -40,7 +40,7 @@ export type SessionSignDoor = (ask: Pick<IslandMsg_SessionSign, "op" | "ask" | "
   | { readonly signature: string } | { readonly refusal: string }>;
 
 /** The plugin CIDs one recipe loads, or the resolver's refusal. */
-export type RecipePluginsVerdict = { readonly ok: true; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[] } | { readonly ok: false; readonly error: string };
+export type RecipePluginsVerdict = { readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string };
 /** The vessel's one plugin resolver for a recipe: its mounts and its daemon island's engines read the same answer. */
 export type RecipePlugins = (recipe: WikiRecipe) => Promise<RecipePluginsVerdict>;
 

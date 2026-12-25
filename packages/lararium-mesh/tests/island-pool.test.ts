@@ -281,11 +281,6 @@ describe("an island mounts what its spec grants", () => {
     for (const slug of ["one", "two"]) await v.pool.mountWiki(slug, { ...mountSpec({}, slug), coreHash: "core" });
     expect(v.islands.map((i) => { const { pluginCids, floorCid, storage } = i.posted[0]!; return [pluginCids, floorCid, storage]; })).toEqual([[["plugin-one"], "floor-one", undefined], [["plugin-two"], "floor-two", undefined]]);
     expect(await v.pool.mountInputsOf("two")).toEqual({ coreCid: "core", pluginCids: ["plugin-two"] });
-    // PAGE PLUGINS RIDE BESIDE: the island's manifest lists them apart from the plugins it boots, and the page's inputs keep both.
-    const p = stand({}, { resolvePluginCids: async ({ wikiSlug }) => ({ ok: true, pluginCids: [`plugin-${wikiSlug}`], pagePluginCids: [`page-${wikiSlug}`] }) });
-    await p.pool.mountWiki("one", { ...mountSpec({}, "one"), coreHash: "core" });
-    expect([p.islands[0]!.posted[0]!.pluginCids, p.islands[0]!.posted[0]!.pagePluginCids]).toEqual([["plugin-one"], ["page-one"]]);
-    expect(await p.pool.mountInputsOf("one")).toEqual({ coreCid: "core", pluginCids: ["plugin-one"], pagePluginCids: ["page-one"] });
     expect(await words(v.pool.mountWiki("bad", mountSpec({}, "bad")))).toContain("corrupt-bytes");
     expect([v.islands.length, v.pool.has("bad"), await v.pool.mountInputsOf("bad")]).toEqual([2, false, null]);
     expect(() => stand({}, { resolvePluginCids: undefined } as never)).toThrow(/resolvePluginCids/);

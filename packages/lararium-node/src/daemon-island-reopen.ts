@@ -11,16 +11,16 @@ const isEmergency = (reason: string): boolean => reason === KAPAE_EMERGENCY_REAS
  * the kapae emergency fails closed. The manifest carries the lit faces, so the holder replays none.
  */
 export async function standDaemonIsland(o: {
-  resolvePlugins: () => Promise<{ ok: true; pluginCids: readonly string[]; pagePluginCids?: readonly string[] } | { ok: false; error: string }>;
+  resolvePlugins: () => Promise<{ ok: true; pluginCids: readonly string[] } | { ok: false; error: string }>;
   readJoinedFaces: () => Promise<readonly JoinedFaceAuth[]>;
-  open: (inputs: { pluginCids: readonly string[]; pagePluginCids: readonly string[]; joinedFaces: readonly JoinedFaceAuth[] }) => Promise<DaemonVmCore>;
+  open: (inputs: { pluginCids: readonly string[]; joinedFaces: readonly JoinedFaceAuth[] }) => Promise<DaemonVmCore>;
 }): Promise<DaemonVmHolder> {
   const resolve = async () => {
     const result = await o.resolvePlugins();
     if (!result.ok) throw new Error(`[openNodeVessel] the daemon island's plugin resolution refused: ${result.error}`);
-    return { pluginCids: result.pluginCids, pagePluginCids: result.pagePluginCids ?? [] };
+    return { pluginCids: result.pluginCids };
   };
-  const openNow = async (prepared: { pluginCids: readonly string[]; pagePluginCids: readonly string[] }) => o.open({ ...prepared, joinedFaces: await o.readJoinedFaces() });
+  const openNow = async (prepared: { pluginCids: readonly string[] }) => o.open({ ...prepared, joinedFaces: await o.readJoinedFaces() });
   const vm = await openNow(await resolve());
   return holdDaemonVm({ vm, prepare: resolve, reopen: (_reason, prepared) => openNow(prepared), emergency: isEmergency, follows: (reason) => reason === PROMOTE_RESTART_REASON, faces: "manifest" });
 }

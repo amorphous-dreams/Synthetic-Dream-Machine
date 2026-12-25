@@ -192,7 +192,7 @@ interface ActivationPlan {
   readonly recipe:      WikiRecipe;
   readonly grants:      IslandGrants;
   /** The plugin CIDs, or the refusal that fails the activation. */
-  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[] } | { readonly ok: false; readonly error: string }>;
+  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string }>;
   /** The session surface this activation mounts, or null for an island outside any session. */
   readonly surface:     { readonly parts: IslandKeyParts; readonly mount: SurfaceMount } | null;
 }
@@ -364,7 +364,7 @@ export interface VesselIslandPoolCoreOptions {
    */
   floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   resolvePluginCids: (recipe: WikiRecipe) => Promise<
-    | { readonly ok: true; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[] }
+    | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
   /**
@@ -484,7 +484,7 @@ export class VesselIslandPoolCore {
   private readonly _portsLeft = new Map<string, Array<{ binding: string; portId: string }>>();
   private readonly _specListeners = new Set<(wikiId: string) => void>();
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
-  private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[]; pagePluginCids?: readonly string[] }>();
+  private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
   private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null }>();
   private readonly _mainRepo:       Repo | null;
@@ -1071,14 +1071,12 @@ export class VesselIslandPoolCore {
       throw new Error(`[vessel-pool] ${wikiId} plugin resolution refused: ${resolved.error}`);
     }
     const pluginCids = resolved.pluginCids;
-    // The page's own plugins: the island boots none of them, its manifest carries them beside the list it boots.
-    const pagePluginCids = resolved.pagePluginCids ?? [];
     // THE FLOOR THIS MOUNT STANDS ON: a session's recipe names the floor its view admits (its first floor CID, the manifest's
     // own); every other island reads its own recipe's accept afresh, so the mount after an accept stands on that floor.
     const floorCid = plan.surface ? (plan.surface.mount.recipe.floorCids[0] ?? null)
       : ((await Promise.resolve(this._floorCid?.(plan.recipe)).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
     // The mirror of a wiki island reads the plugin list the island booted with, never a second resolution that an offering change could move.
-    if (!plan.surface && plan.coreHash) this._bootInputs.set(wikiId, { coreCid: plan.coreHash, pluginCids, ...(pagePluginCids.length ? { pagePluginCids } : {}) });
+    if (!plan.surface && plan.coreHash) this._bootInputs.set(wikiId, { coreCid: plan.coreHash, pluginCids });
     // THE FLOOR SHADOW READ (backlog-awakens 3a): the floor this wiki stands on, beside the founding record it serves. It
     // only reads and records; the manifest below still carries the same floor and the island serves as before. NEVER ON THE
     // BOOT PATH: serving never waits on its answer, so a content reader or tally store that hangs stalls no mount.
@@ -1146,7 +1144,6 @@ export class VesselIslandPoolCore {
       {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
-        ...(pagePluginCids.length ? { pagePluginCids } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: this._hearth(),
         ...(plan.surface && view ? { view: { peerId: view.peerId }, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
@@ -1516,7 +1513,7 @@ export class VesselIslandPoolCore {
    * The engine inputs a mounted wiki's mirror reads: the core hash and plugin CIDs its island last booted with, the same two its manifest carried. Null when the wiki has no retained mount, no core
    * hash (pre-CAS), or a recipe whose plugins refuse: the mirror never guesses an input.
    */
-  async mountInputsOf(wikiId: string): Promise<{ readonly coreCid: string; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[] } | null> {
+  async mountInputsOf(wikiId: string): Promise<{ readonly coreCid: string; readonly pluginCids: readonly string[] } | null> {
     return this._bootInputs.get(wikiId) ?? null;
   }
 

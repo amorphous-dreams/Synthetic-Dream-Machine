@@ -286,8 +286,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const postBoot = async (msg: PortMsg_Open, ctx: IslandContext, port: OpenPort): Promise<boolean> => {
     const set = ctx.bootSet;
     if (!set || !ctx.resolveByCid) return true;
-    // PAGE PLUGINS: the page's own plugins follow the island's set; this island booted none of them.
-    const cids = [set.engineCid, ...set.pluginCids, ...(set.pagePluginCids ?? [])];
+    const cids = [set.engineCid, ...set.pluginCids];
     for (let member = 1; member <= cids.length; member++) {
       const cid = cids[member - 1]!.toLowerCase();
       const bytes = await ctx.resolveByCid(cid);

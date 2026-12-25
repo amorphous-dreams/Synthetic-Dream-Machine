@@ -81,11 +81,6 @@ export interface IslandMsg_Manifest {
    */
   pluginCids?: readonly string[];
   /**
-   * The CIDs of the plugins the recipe names for the page alone (`WikiRecipe.pagePlugins`). The island boots none of them: it
-   * keeps the list beside its boot set and hands their bytes to a page that opens on it.
-   */
-  pagePluginCids?: readonly string[];
-  /**
    * The floor manifest CID the island mounts as its `@floor` read-face: the recipe's ACCEPTED floor
    * (`floor-pin` `floorCidToMount`, the place's accept for the recipe's Nexus). Absent, the island mounts the floor its genesis seed names
    * (`GENESIS_FLOOR_TIDDLER`). The island resolves it from the local CAS exactly as it resolves the genesis floor.
