@@ -168,7 +168,7 @@ Owner column: **E** = engine/worker, **G** = glass/page, **E+G** = both shores.
 | 17 | LOW-MED | **Boot order.** TW5 startups run before the bag corpus lands, so bag-carried `$:/tags/StartupAction` and `$:/DefaultTiddlers` never fire *(inferred)*; `carrier-filetype` never registers `.mem`. ''The default story CLOSED (2026-11-11)'': no engine opens a story inside boot, and `openDefaultStory` opens the wiki's own landing at its first whole snapshot (`default-story.ts`; dreamdom #/the-actor). The `$:/tags/StartupAction` re-run and the `.mem` registration stay owed. | E | `modules/carrier-filetype.ts:47` |
 | 18 | LOW-MED | **Single-tab law.** A second tab refuses without `?holder`; with it, every tab shares the daemon's single fake DOM and rid space. | G | `vessel-lock.ts`, `shared-holder-core.ts:5-6` |
 | 19 | LOW | **`$eventcatcher` delegation.** Worker `target` is the nearest rid node, not the clicked child, and fake nodes lack `closest`/`matches` *(inferred)*. | E | `tw5-projection.ts:238-252` |
-| 20 | LOW | **Dead or duplicate surfaces.** Orphaned `meme-worker-script.ts` (second VM protocol, bypasses nalu, uses `self` on node); main-thread `mountPanel`/`setPalette`/`setBootSplash` contradict §9; `fake-dom.ts` VDom converter unused; coherence sink unmounted (`main.ts` passes no `onCoherence`). | E+G | `tw5-browser-surface.ts`, `index.ts:102`, `main.ts:285-299` |
+| 20 | LOW | **Dead or duplicate surfaces.** Orphaned `meme-worker-script.ts` (second VM protocol, bypasses nalu, uses `self` on node); main-thread `mountPanel`/`setPalette`/`setBootSplash` contradict §9 (all three left with `tw5-browser-surface.ts` in commit c0ee64051f); `fake-dom.ts` VDom converter unused; coherence sink unmounted (`main.ts` passes no `onCoherence`). | E+G | `tw5-browser-surface.ts`, `index.ts:102`, `main.ts:285-299` |
 | 21 | LOW | **Docs drift.** `island-kernel.ts:219-221` says Automerge WASM never loads in the worker (it does); `island-protocol.ts:960-964` misdescribes `wiki:place-verb`; `packages/AGENTS.md` still describes the boot-shadow sync as live; `daemon-ui-tiddlers.ts:155-171` calls river navigation fatal, which reads stale. | E | as cited |
 | 22 | — | **Untested:** checkbox, radio, select, file input, external links, DnD, global shortcuts, root tm-*, boot-shadows landing, rid growth, wiki-switch repaint, two-tab holder. E2E covers new/save, stale rid, search dropdown, confirm. | E+G | `shore-writes.e2e.test.ts` |
 
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YtziXJGFlMOtmMxOp_axcVASXOayqbc_NcqSkCNrudM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;csztF5YWgOhxeunNip-7RESO3o1wf7CXPa2omEjqD1M`>>
 
 <<^ code=`&#x0004;` to=`?`>>
