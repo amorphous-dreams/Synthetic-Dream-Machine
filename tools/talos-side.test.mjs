@@ -98,14 +98,14 @@ test("the hand looks until GitHub ends the run at its own commit, lays what brok
     return [{ title: "x", message: `${TOOL} > node --test read it red`, annotation_level: "failure" }];
   });
   await k.fresh().wake();
-  const row = (id, sha, status, conclusion) => ({ id, head_sha: sha, status, conclusion, html_url: `u${id}`, event: "push" });
-  runs = [row(8, "0".repeat(40), "completed", "success")];
+  const ran = (id, sha, status, conclusion) => ({ id, head_sha: sha, status, conclusion, html_url: `u${id}`, event: "push" });
+  runs = [ran(8, "0".repeat(40), "completed", "success")];
   await k.next();
   assert.equal(k.record.answer, undefined, "another commit's run answers nothing");
-  runs = [row(9, p.side(), "in_progress", null)];
+  runs = [ran(9, p.side(), "in_progress", null)];
   await k.next();
   assert.equal(k.record.answer, undefined);
-  runs = [row(9, p.side(), "completed", "failure")]; room = 2;
+  runs = [ran(9, p.side(), "completed", "failure")]; room = 2;
   await k.next();
   assert.equal(k.record.answer, undefined, "an hour cut short lays nothing in part");
   assert.equal(k.waits[0].ms, 3000_000);
