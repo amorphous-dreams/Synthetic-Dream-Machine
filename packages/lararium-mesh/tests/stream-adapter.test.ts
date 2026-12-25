@@ -48,7 +48,7 @@ describe("textStreamAdapter — the corpus content intake as a stream", () => {
   });
 
   test("an injected parse fills structure per chunk (structure_router door)", () => {
-    const parse = (chunk: string): NestedTree => ({ type: "doc", children: [{ type: "text", children: [] }] });
+    const parse = (_chunk: string): NestedTree => ({ type: "doc", children: [{ type: "text", children: [] }] });
     const frames = textStreamAdapter({ parse }).ingest({ text: FIXTURE });
     expect(frames.every((f) => f.structure?.type === "doc")).toBe(true);
   });
@@ -124,7 +124,7 @@ describe("composePalace — the DIRECT numeric door (the next adapter's shape)",
   });
 
   test("refuses a duplicate, reversal, or mixed local sequence before plane routing", () => {
-    const malformed = (seq: readonly (number | string)[]): StreamAdapter<readonly (number | string)[]> => ({
+    const malformed = (_seq: readonly (number | string)[]): StreamAdapter<readonly (number | string)[]> => ({
       modality: "telemetry",
       mode: "live",
       ingest: (input) => input.map((value) => ({ seq: value, signal: [1] })),

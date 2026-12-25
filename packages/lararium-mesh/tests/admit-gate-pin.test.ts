@@ -154,7 +154,7 @@ describe("the Nexus is required where an admit is read", () => {
     const refusal = (nexus: unknown) => { const r = readAdmitGatePinAt({ ...PIN_A }, nexus as string); return "refusal" in r ? r.refusal : null; };
     expect(refusal("nexus-b.synthetic")).toBe("pin-other-nexus");
     for (const missing of [undefined, null, "", 7]) expect(refusal(missing), String(missing)).toBe("pin-other-nexus");
-    expect(refusalOf({ ...PIN_A }, { nexus: undefined })).toBeNull();
+    expect(refusalOf({ ...PIN_A }, {})).toBeNull();
   });
   test("the other refusals still stand, in the same order", () => {
     const r = readAdmitGatePinAt({ ...floPin("nexus-a.synthetic", "/ws") }, "nexus-a.synthetic");

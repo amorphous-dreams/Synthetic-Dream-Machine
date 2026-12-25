@@ -466,6 +466,9 @@ interface PendingWikiVerb {
   moves?:  () => void;
 }
 
+/** The name an island's thread wears: its wiki's word (`herm`, `daemon@h2`), the last segment of its id. */
+const threadNameOf = (wikiId: string): string => wikiId.slice(wikiId.lastIndexOf("/") + 1);
+
 export class VesselIslandPoolCore {
   private readonly _slots = new Map<string, Slot>();
   /** The one teardown handshake in flight per island; a call that arrives while it waits reads it. */
@@ -597,7 +600,7 @@ export class VesselIslandPoolCore {
   prewarmWiki(wikiId: string): void {
     if (typeof wikiId !== "string" || wikiId.startsWith(SURFACE_KEY_PREFIX)) return;
     if (this._disposing || this._warm.has(wikiId) || this._activating.has(wikiId) || this._slots.get(wikiId)?.temperature === "wela") return;
-    const worker = this._host.spawnWorker(undefined);
+    const worker = this._host.spawnWorker({ name: threadNameOf(wikiId) });
     this._wireWorkerListeners(wikiId, worker, null, { settled: false, settling: false, epoch: 0 }, null);
     // The browser body says `ready` once its engine loads; the listener stands from the spawn, so no word goes unheard.
     const ready = this._host.awaitReady
@@ -1137,7 +1140,7 @@ export class VesselIslandPoolCore {
 
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
     // stands wired as a wiki island (no view, no session).
-    const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true } : undefined);
+    const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true, name: "session" } : { name: threadNameOf(wikiId) });
     this._slotGrants.set(worker, { grants: plan.grants, view });
     if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 

@@ -40,7 +40,7 @@ async function card(over: Partial<HandleCard> = {}): Promise<HandleCard> {
     nym: chain[0]!.prefix, chain, glamour: "FastJack", parents: [], standing: null, fleetProof: null,
     ...over,
   };
-  return signHandleCard(base as Omit<HandleCard, "kind" | "sig">, signer(FACE_SEED));
+  return signHandleCard(base as Omit<HandleCard, "actCid" | "kind" | "sig">, signer(FACE_SEED));
 }
 
 describe("the edge turns a convention into a proof", () => {
@@ -70,7 +70,7 @@ describe("the edge turns a convention into a proof", () => {
     const otherChain = chainOf(await pubOf(otherFace));
     const stolen = await signHandleCard({
       nym: otherChain[0]!.prefix, chain: otherChain, glamour: "FastJack", parents: [], standing: null, fleetProof: honest,
-    } as Omit<HandleCard, "kind" | "sig">, signer(otherFace));
+    } as Omit<HandleCard, "actCid" | "kind" | "sig">, signer(otherFace));
 
     expect(await verifyFleetProof(stolen)).toBe(false);
   });

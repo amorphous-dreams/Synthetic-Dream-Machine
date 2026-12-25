@@ -88,7 +88,7 @@ describe("genesis-intake — the one intake core", () => {
     const repo = newRepo();
     const first = await materializeGenesisIsland(repo, RESTART_SEED, "first-breath");
     const other = { ...RESTART_SEED, blobs: { ...RESTART_SEED.blobs,
-      [LARES_MEMETIC_WIKITEXT_PLUGIN_URI]: { ...RESTART_SEED.blobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI], sha256: "3".repeat(64) } } };
+      [LARES_MEMETIC_WIKITEXT_PLUGIN_URI]: { ...RESTART_SEED.blobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI]!, sha256: "3".repeat(64) } } };
     const again = await materializeGenesisIsland(repo, other, "restart");
     expect(again.url).toBe(first.url);
     expect(genesisCasCidsFromFloor(again.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);

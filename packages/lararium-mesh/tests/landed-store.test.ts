@@ -6,6 +6,10 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { fieldStringsOf } from "../src/carrier-form.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
+/** The document's own tiddler map at `title`, for a probe that writes or reads conflicts in place. */
+const rawTiddler = (doc: { tiddlers: object }, title: string): Record<string, unknown> =>
+  (doc.tiddlers as Record<string, { tiddler: Record<string, unknown> }>)[title]!.tiddler;
+
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "landed" };
 const TITLE = "lar:///landed/X";
 const record = (tiddler: LarTiddlerRecord["tiddler"], meta?: LarTiddlerRecord["meta"]): LarTiddlerRecord => ({ tiddler, ...(meta ? { meta } : {}) });
@@ -53,7 +57,7 @@ describe("landed store laws", () => {
   test("direct, tombstone, and remove envelopes carry the matching bag heads and record", async () => {
     const { store } = newStore("bag-envelopes");
     const seen: any[] = [];
-    store.subscribe((change) => seen.push(change));
+    store.subscribe((change) => { seen.push(change); });
     await store.put(record({ title: TITLE, text: "one" }), origin);
     await store.tombstone(TITLE, origin);
     await store.remove(TITLE, origin);
@@ -136,7 +140,7 @@ describe("landed store laws", () => {
     ha.merge(hb);
     const remoteHeads = await a.getHeads();
     const seen: any[] = [];
-    a.onParallelDrafts((change) => seen.push(...change.drafts));
+    a.onParallelDrafts((change) => { seen.push(...change.drafts); });
     await a.put(record({ title: TITLE, text: "local", caption: "base" }), origin, { base } as any);
     expect(a.parallelDrafts(TITLE).map((draft) => draft.tiddler.text).sort()).toEqual(["local", "remote"]);
     expect(seen.map((draft) => draft.tiddler.text).sort()).toEqual(["local", "remote"]);
@@ -150,7 +154,7 @@ describe("landed store laws", () => {
     cleanHb.merge(cleanHa);
     const cleanBaseHeads = (await cleanA.getHeads())!;
     const cleanSeen: any[] = [];
-    cleanA.onParallelDrafts((change) => cleanSeen.push(...change.drafts));
+    cleanA.onParallelDrafts((change) => { cleanSeen.push(...change.drafts); });
     await cleanB.put(record({ title: TITLE, text: "remote", caption: "base" }), origin);
     cleanHa.merge(cleanHb);
     await cleanA.put(record({ title: TITLE, text: "base", caption: "local-caption" }), origin, { base: cleanBaseHeads } as any);
@@ -229,7 +233,7 @@ describe("landed store laws", () => {
       const goneStore = new AutomergeDocStore(goneHandle, "bag-f1");
       const base = (await liveStore.getHeads())!;
       const surfaced: LarTiddlerRecord[] = [];
-      liveStore.onParallelDrafts((change) => surfaced.push(...change.drafts));
+      liveStore.onParallelDrafts((change) => { surfaced.push(...change.drafts); });
       if (tombstoneFirst) {
         await goneStore.tombstone(TITLE, origin, { base });
         liveHandle.merge(goneHandle);
@@ -278,10 +282,10 @@ describe("landed store laws", () => {
     const beforeProbe = await store.getHeads();
     let probeError: unknown;
     try {
-      handle.changeAt(encodeHeads(h0 as string[]), (doc) => { doc.tiddlers[TITLE]!.tiddler.text = "probe-at-h0"; });
+      handle.changeAt(encodeHeads(h0 as string[]), (doc) => { rawTiddler(doc, TITLE).text = "probe-at-h0"; });
     } catch (error) { probeError = error; }
     const afterProbe = await store.getHeads();
-    const conflicts = getConflicts(handle.doc()!.tiddlers[TITLE]!.tiddler as never, "text" as never);
+    const conflicts = getConflicts(rawTiddler(handle.doc()!, TITLE) as never, "text" as never);
     const drafts = store.parallelDrafts(TITLE);
     expect(probeError).toBeUndefined();
     expect(afterProbe).not.toEqual(beforeProbe);

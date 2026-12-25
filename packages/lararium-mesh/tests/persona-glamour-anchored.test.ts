@@ -45,7 +45,7 @@ describe("the personal face is persona-anchored", () => {
   test("★ the glamour's handle-KEL owner member is the PERSONA prefix, never the handle key ★", async () => {
     const store = makeInMemoryPublicStore();
     const { card } = await mintPersonaGlamour({
-      seed: SEED, handleIndex: 3, glamour: "Tide-Caller", now: 100, store,
+      seed: SEED, handleIndex: 3, glamour: "Tide-Caller", store,
       ownerPersonaKelPrefix: PERSONA_PREFIX,
     });
     const chain = card.chain as HandleKelEvent[];
@@ -59,7 +59,7 @@ describe("the personal face is persona-anchored", () => {
   test("★ recovery flows through the persona — a rotation authorizes against the persona head ★", async () => {
     const store = makeInMemoryPublicStore();
     const { card } = await mintPersonaGlamour({
-      seed: SEED, handleIndex: 3, glamour: "Tide-Caller", now: 100, store,
+      seed: SEED, handleIndex: 3, glamour: "Tide-Caller", store,
       ownerPersonaKelPrefix: PERSONA_PREFIX,
     });
     const chain = card.chain as HandleKelEvent[];

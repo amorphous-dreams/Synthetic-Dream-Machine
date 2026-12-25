@@ -11,6 +11,8 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { NoWorkingLayerRefusal } from "../src/composite-store.js";
 import { DAEMON_BAG_ID } from "../src/index.js";
 
+import type { ChangeOrigin } from "../src/tiddler-store.js";
+
 describe("the vessel assembly composite", () => {
   test("mounts the daemon bag writable, offers no default writable, and refuses a bagless write by name", async () => {
     const repo = new Repo();
@@ -30,10 +32,10 @@ describe("the vessel assembly composite", () => {
     const { composite } = await assembleVessel(keel);
     expect(composite.hasWritableBag(DAEMON_BAG_ID)).toBe(true);
     expect(composite.defaultWritableBagId()).toBeNull();
-    await expect(composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/bagless", text: "x" } }, { kind: "test" })).rejects.toBeInstanceOf(NoWorkingLayerRefusal);
+    await expect(composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/bagless", text: "x" } }, { kind: "operator-import" } as ChangeOrigin)).rejects.toBeInstanceOf(NoWorkingLayerRefusal);
     expect(Object.keys(daemonHandle.doc()!.tiddlers)).not.toContain("lar:///ha.ka.ba/t/bagless");
     // CONTROL — an explicit-bag write still lands.
-    await composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/explicit", text: "x" } }, { kind: "test" }, { bag: DAEMON_BAG_ID });
+    await composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/explicit", text: "x" } }, { kind: "operator-import" } as ChangeOrigin, { bag: DAEMON_BAG_ID });
     expect(Object.keys(daemonHandle.doc()!.tiddlers)).toContain("lar:///ha.ka.ba/t/explicit");
   });
 });

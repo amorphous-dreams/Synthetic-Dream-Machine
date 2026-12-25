@@ -70,9 +70,9 @@ describe("quorum edge partials", () => {
     expect(judgeEdgeActPartial(p, { charter: rolledCharter, counted: await w.read([]) }).verdict).toBe("stale");
     const moved = await w.act(false, [], seeds.slice(0, 2));
     const board = (await w.read([moved])).acts;
-    expect(judgeEdgeActPartial(p, { charter: w.charter, counted: { acts: board } }).verdict).toBe("stale");
+    expect(judgeEdgeActPartial(p, { charter: w.charter, counted: { acts: board, anchors: [] } }).verdict).toBe("stale");
     const frontierAct = await w.act(true, [moved.actCid], seeds.slice(0, 1)); const frontier = edgeActPartial(frontierAct, SCOPE, { kind: "member", member: MEMBER });
-    expect(judgeEdgeActPartial(frontier, { charter: w.charter, counted: { acts: board } }).verdict).toBe("ready");
+    expect(judgeEdgeActPartial(frontier, { charter: w.charter, counted: { acts: board, anchors: [] } }).verdict).toBe("ready");
     const missing = edgeActPartial(await w.act(true, ["d4".repeat(32)]), SCOPE, { kind: "member", member: MEMBER });
     expect(judgeEdgeActPartial(missing, { charter: w.charter, counted: await w.read([]) }).verdict).toBe("unavailable");
     // CONTROL: the partial at the reader's empty frontier is ready.

@@ -296,11 +296,11 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     expect(await r.call("get", { title: LAW }), "and canon shows again under the herm's name").toMatchObject({ address: HERMS });
   });
 
-  test("a mistyped address, a page saved in the shared herm and one bag's read keep their own miss", async () => {
+  test("a mistyped address, a page saved in the shared herm and one bag's read keep their own miss, and the miss names the herm's page", async () => {
     for (const params of [{ title: "lar:///ha.ka.ba/lares/api/lwa" }, { title: "lar:///ha.ka.ba/notes/shared" }]) {
       const answer = await r.call("get", params);
       expect(answer, params.title).toMatchObject({ recipe: "default", tiddler: null });
-      expect(answer["miss"].words).not.toContain("the herm");
+      expect(answer["miss"].words.split("; the herm holds one: ")[1], params.title).toBe(params.title.endsWith("shared") ? "herm:lar:///ha.ka.ba/notes/shared" : undefined);
     }
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
   });

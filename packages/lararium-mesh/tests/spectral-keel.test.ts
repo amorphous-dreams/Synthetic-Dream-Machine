@@ -15,7 +15,7 @@ const S0: MeshCoupling = {
   children: ["a", "b", "c", "d"],
   te: [[0, 0.7, 0.05, 0.05], [0.7, 0, 0.05, 0.05], [0.05, 0.05, 0, 0.7], [0.05, 0.05, 0.7, 0]],
   strongestEdge: { from: "a", to: "b", coupling: 0.7 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 
 describe("spectral-keel — the frozen anchor + project verb (M4 collapse keystone)", () => {

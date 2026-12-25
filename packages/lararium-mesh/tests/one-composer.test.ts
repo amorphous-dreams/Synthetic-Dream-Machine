@@ -63,7 +63,7 @@ const receipt: ReceiptIssuer = async (ids) => { if (ids.includes("doc-unrested")
 const nodeFloor = { receipt, cas, dyad: (() => "clear") as DyadReader };
 const browserFloor = { receipt, cas };
 
-const CHAIN: SessionOwnChain = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) };
+const CHAIN = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) } satisfies SessionOwnChain;
 function signer(): BookedSessionSigner & { drops: number; drop(): void } {
   const s = {
     dropped: false, drops: 0,

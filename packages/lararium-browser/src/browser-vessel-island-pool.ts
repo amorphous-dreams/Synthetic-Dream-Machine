@@ -88,7 +88,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
             );
           }
           // A wiki island reaches no dyad capability: its ask draws `aside` and one named warning.
-          const handle = browserSpawnWorker(workerUrl);
+          const handle = browserSpawnWorker(workerUrl, spawn?.name);
           refuseBrowserDyadAsks(handle);
           const detach = answerWikiIslandAsks(handle, spawn?.session ? null : opts.mainRepo ?? null);
           // The browser vessel's lift stands its main Repo beside the pool, and that Repo is the browser's receipt

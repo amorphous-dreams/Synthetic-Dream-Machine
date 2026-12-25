@@ -138,6 +138,6 @@ describe("field grain holds over immutable values", () => {
     // CONTROL: a moved field does make a change.
     await a.put({ ...record, tiddler: { ...record.tiddler, text: "moved" } }, origin);
     expect(a.headsNow()).not.toEqual(heads);
-    expect(A.getAllChanges(ha.doc()).length).toBeGreaterThan(0);
+    expect(A.getAllChanges(ha.doc()!).length).toBeGreaterThan(0);
   });
 });

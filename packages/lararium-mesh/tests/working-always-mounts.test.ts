@@ -7,6 +7,8 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { recipeHostFacets, wikiBagUri } from "../src/wiki-recipe.js";
 import { floorCanonAddress } from "../src/house-canon-doc.js";
 
+import type { ChangeOrigin } from "../src/tiddler-store.js";
+
 describe("working layer residency", () => {
   test("the host mount routes bagless writes into the working Repo document", async () => {
     const repo = new Repo();
@@ -30,7 +32,7 @@ describe("working layer residency", () => {
       wikiHandle,
     );
     const working = recipeHostFacets("host").workingBagId;
-    await composite.put({ tiddler: { title: "lar:///host/hand", text: "landed" } }, { kind: "test" });
+    await composite.put({ tiddler: { title: "lar:///host/hand", text: "landed" } }, { kind: "operator-import" } as ChangeOrigin);
 
     expect(composite.defaultWritableBagId()).toBe(working);
     expect(Object.keys(workingHandle.doc()!.tiddlers)).toContain("lar:///host/hand");

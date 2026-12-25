@@ -49,7 +49,7 @@ describe("arl-dial (T2) — the dial GOVERNS the Qα gate through the live flow 
       [0.1, 0.1, 0.5, 0],
     ],
     strongestEdge: { from: "a", to: "b", coupling: 0.6 },
-    sovereign: false,
+    sovereign: false, phantomGuarded: false,
   };
   // Noisy frames off the k=1 boundary → the residuals carry SPREAD, so the (1−α) quantile varies with α.
   const frames = Array.from({ length: 60 }, (_, t) => [jitter(t + 1), jitter(t + 200), jitter(t + 400), jitter(t + 600)]);
@@ -83,7 +83,7 @@ describe("arl-dial (T3) — the dial's α IS the held-out exceedance rate (confo
       [0.1, 0.1, 0.5, 0],
     ],
     strongestEdge: { from: "a", to: "b", coupling: 0.6 },
-    sovereign: false,
+    sovereign: false, phantomGuarded: false,
   };
   const boundary = couplingBoundary(coupling, { k: 1 });
   // A null stream: iid noise off the k=1 boundary, NO embedded sink. Disjoint seed offsets → ref and test

@@ -119,7 +119,7 @@ describe("the hand issues a lei", () => {
     const doc = { tiddlers: {} } as LarDoc;
     s.deps = { ...s.deps, cosign: () => intentPlaneCosignPort({ group: GROUP, requester: s.root, verbs: faceIntentVerbs(), plane: { doc: () => doc, change: (fn) => fn(doc) },
       face: () => ({ devices: [s.root.key, other.key], rosterCids: ["admit"], admittedAt: new Map([[s.root.key, "admit"], [other.key, "admit"]]), lineage }),
-      standing: () => "stands", frontier: () => "0".repeat(64), stoodAt: () => true }) };
+      standing: () => "stands", frontier: () => "0".repeat(64), stoodAt: () => true, wardKey: () => null }) };
     await rest(s, HEAD, null);
     expect(await handStoreCommand({ action: "show", rite: "push", branch: "feature/x", head: HEAD }, s.deps)).toMatchObject({ lei: { standing: false, after: null } });
     const c = await stand();

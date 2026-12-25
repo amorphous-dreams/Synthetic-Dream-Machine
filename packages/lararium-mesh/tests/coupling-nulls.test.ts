@@ -91,14 +91,14 @@ describe("S0 · the swap-error: the WRONG null over-rejects the conditional ques
     let rejLocal = 0, rejCircular = 0;
     for (let s = 0; s < SEEDS; s++) {
       const { x, y, z } = commonDriver(160, 100 + s);
-      const observed = gaussianConditionalTE(x, y, z);      // truthfully ≈ 0 (no direct X→Y)
+      const observed = gaussianConditionalTE(x, y, [z]);      // truthfully ≈ 0 (no direct X→Y)
       const rng = makeRng(9000 + s);
       const nullLocal: number[] = [], nullCirc: number[] = [];
       for (let t = 0; t < TRIALS; t++) {
         const xL = localPermutationNull(x.map((r) => r[0]!), z, rng, { kPerm: 5 }).map((v) => [v]);
-        nullLocal.push(gaussianConditionalTE(xL, y, z));
+        nullLocal.push(gaussianConditionalTE(xL, y, [z]));
         const xC = circularShiftSource(x.map((r) => r[0]!), rng, { minShift: 20 }).map((v) => [v]);
-        nullCirc.push(gaussianConditionalTE(xC, y, z));
+        nullCirc.push(gaussianConditionalTE(xC, y, [z]));
       }
       const pL = (nullLocal.filter((v) => v >= observed).length + 1) / (TRIALS + 1);
       const pC = (nullCirc.filter((v) => v >= observed).length + 1) / (TRIALS + 1);

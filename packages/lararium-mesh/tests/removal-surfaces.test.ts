@@ -23,7 +23,7 @@ function stage(): { store: AutomergeDocStore; seen: ParallelDraftsChange[] } {
   const repo = new Repo({ network: [] });
   const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
   const seen: ParallelDraftsChange[] = [];
-  store.onParallelDrafts((change) => seen.push(change));
+  store.onParallelDrafts((change) => { seen.push(change); });
   return { store, seen };
 }
 

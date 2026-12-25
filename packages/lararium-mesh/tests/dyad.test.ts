@@ -33,14 +33,14 @@ let GROUP_ME = "", GROUP_MASKED = "";
 const bsigner = (seed: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, seed).then(hex);
 
 /** A dyad carrying a REAL edge signed by the named root. */
-async function bound(vessel: string, veil: string, rootSeed: Uint8Array, epochCid = "nexus-aaa") {
+async function bound(veil: string, rootSeed: Uint8Array, epochCid = "nexus-aaa") {
   const root = await ed.getPublicKeyAsync(rootSeed).then(hex);
   const ref  = { deviceDid: veil };
-  return rec(vessel, veil, await signDyadBinding(ref, root, epochCid, bsigner(rootSeed)));
+  return rec(veil, await signDyadBinding(ref, root, epochCid, bsigner(rootSeed)));
 }
 
 /** The ruled record shape: an EXPLICIT ref (place × derived face), the edge as carriage. */
-function rec(vessel: string, veil: string, binding: DelegationEdge | null = null): DyadRecord {
+function rec(veil: string, binding: DelegationEdge | null = null): DyadRecord {
   const ref = { deviceDid: veil };
   return { kind: DYAD_ID_DOMAIN, dyadId: dyadId(ref), ref, edge: edge(veil, veil), binding };
 }
@@ -93,17 +93,17 @@ describe("the dyad names a relationship, derived from the edge that makes it", (
   test("★ the slot's REF is the authority for the veil — a ref riding another device drops ★", () => {
     // The ruled shape (2026-09-06 collapse): the ref carries the derived face the edge never holds,
     // fenced to the edge's own device. A slot whose ref names another vessel reads torn and drops.
-    const good = rec(VESSEL_A, VEIL_WORK);
+    const good = rec(VEIL_WORK);
     expect(dyadsFromDoc(docOf([good]))).toHaveLength(1);
-    const forged: DyadRecord = { ...rec(VESSEL_B, VEIL_WORK), edge: edge(VESSEL_A, VEIL_WORK) };
+    const forged: DyadRecord = { ...rec(VEIL_WORK), edge: edge(VESSEL_A, VEIL_WORK) };
     expect(dyadsFromDoc(docOf([forged]))).toEqual([]);
   });
 });
 
 describe("N dyads live on ONE vessel", () => {
   test("★ three faces on one vessel occupy three slots — none overwrites another ★", () => {
-    const work = rec(VESSEL_A, VEIL_WORK);
-    const play = rec(VESSEL_A, VEIL_PLAY);
+    const work = rec(VEIL_WORK);
+    const play = rec(VEIL_PLAY);
     const doc  = docOf([work, play]);
 
     expect(Object.keys(doc.tiddlers)).toHaveLength(2);
@@ -114,7 +114,7 @@ describe("N dyads live on ONE vessel", () => {
   });
 
   test("re-writing the SAME relationship stays one slot — a dyad never duplicates itself", () => {
-    const d = rec(VESSEL_A, VEIL_WORK);
+    const d = rec(VEIL_WORK);
     expect(dyadsFromDoc(docOf([d, d]))).toHaveLength(1);
   });
 
@@ -123,9 +123,9 @@ describe("N dyads live on ONE vessel", () => {
   // Gathering across places belongs one layer up, to the PersonaGroup binding.
   test("a vessel's faces read off the infra layer; a face's other places do NOT", () => {
     const all = [
-      rec(VESSEL_A, VEIL_WORK),
-      rec(VESSEL_A, VEIL_PLAY),
-      rec(VESSEL_B, VEIL_AWAY),
+      rec(VEIL_WORK),
+      rec(VEIL_PLAY),
+      rec(VEIL_AWAY),
     ];
     expect(dyadsFromDoc(docOf(all))).toHaveLength(3);
   });
@@ -133,7 +133,7 @@ describe("N dyads live on ONE vessel", () => {
 
 describe("the signature outranks the label", () => {
   test("★ a slot claiming an id its own edge does not produce DROPS ★", () => {
-    const good = rec(VESSEL_A, VEIL_WORK);
+    const good = rec(VEIL_WORK);
     const doc  = docOf([good]);
     // forge a slot whose stored id disagrees with the edge inside it
     const key = dyadSlotKey("f".repeat(64));
@@ -147,7 +147,7 @@ describe("the signature outranks the label", () => {
   });
 
   test("a torn, foreign, or edgeless tiddler drops in silence", () => {
-    const doc = docOf([rec(VESSEL_A, VEIL_WORK)]);
+    const doc = docOf([rec(VEIL_WORK)]);
     doc.tiddlers["lar:///unrelated"] = { id: "lar:///unrelated", tiddler: { text: "not json" } } as never;
     doc.tiddlers["lar:///no-edge"]   = {
       id: "lar:///no-edge", tiddler: { text: JSON.stringify({ kind: DYAD_ID_DOMAIN }) },
@@ -159,18 +159,18 @@ describe("the signature outranks the label", () => {
 
 describe("the fleet closes over a PRESENTED EDGE, never over a pointer", () => {
   test("★ the group gathers locally-unique dyads across vessels — the bridge the infra layer refuses ★", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
     const stood = await verifiedFleetOfGroup([work, away], GROUP_ME);
     expect(stood).toHaveLength(2);
     expect(new Set(stood.map((d) => d.ref.deviceDid))).toEqual(new Set([VEIL_WORK, VEIL_AWAY]));
   });
 
   test("★ a CLAIMED binding the root never signed dies at the verify ★", async () => {
-    const honest = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
+    const honest = await bound(VEIL_WORK, ROOT_ME_SEED);
     // a forger names the real root and signs with its OWN key — the textbook confused-deputy attempt
     const ref = { deviceDid: VEIL_PLAY };
-    const forged = rec(VESSEL_B, VEIL_PLAY,
+    const forged = rec(VEIL_PLAY,
       await signDyadBinding(ref, GROUP_ME, "nexus-aaa", bsigner(ROOT_MASKED_SEED)));
 
     expect(fleetOfGroup([honest, forged], GROUP_ME)).toHaveLength(2);                       // the CLAIM passes …
@@ -178,32 +178,32 @@ describe("the fleet closes over a PRESENTED EDGE, never over a pointer", () => {
   });
 
   test("an edge cannot be LIFTED onto another relationship — it covers BOTH ends", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const lifted = rec(VESSEL_B, VEIL_AWAY, work.binding);   // same edge, different dyad
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const lifted = rec(VEIL_AWAY, work.binding);   // same edge, different dyad
     expect(await verifiedFleetOfGroup([lifted], GROUP_ME)).toEqual([]);
   });
 
   test("a stale EPOCH still verifies as a signature — scoping stays the caller's, and stays positive", async () => {
-    const old = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED, "nexus-aaa");
+    const old = await bound(VEIL_WORK, ROOT_ME_SEED, "nexus-aaa");
     expect(await verifiedFleetOfGroup([old], GROUP_ME)).toHaveLength(1);
     expect(old.binding!.epochCid).toBe("nexus-aaa");   // the caller compares against its own head
   });
 
   test("a second root on the SAME vessel stays a separate fleet", async () => {
-    const work   = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const masked = await bound(VESSEL_A, VEIL_PLAY, ROOT_MASKED_SEED);
+    const work   = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const masked = await bound(VEIL_PLAY, ROOT_MASKED_SEED);
     expect(await verifiedFleetOfGroup([work, masked], GROUP_MASKED)).toHaveLength(1);
   });
 
   test("an UNBOUND dyad joins no fleet — absence never reads as default membership", async () => {
-    const loose = rec(VESSEL_B, VEIL_PLAY);
+    const loose = rec(VEIL_PLAY);
     expect(loose.binding).toBeNull();
     expect(await verifiedFleetOfGroup([loose], GROUP_ME)).toEqual([]);
     expect(await verifiedFleetOfGroup([loose], GROUP_ME)).toEqual([]);
   });
 
   test("a torn edge reads as refusal — nothing unreadable ever WIDENS a fleet", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
     // The door never throws: a signature that names no bytes, and a signer that names no key, each read false.
     const tornSig    = { ...work, binding: { ...work.binding!, sig: "not-hex" } };
     const tornSigner = { ...work, binding: { ...work.binding!, signer: "zz".repeat(32) } };
@@ -213,8 +213,8 @@ describe("the fleet closes over a PRESENTED EDGE, never over a pointer", () => {
   });
 
   test("fleetSpan counts DISTINCT vessels — the reach that makes leaving cheap", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
     expect(fleetSpan(await verifiedFleetOfGroup([work, away], GROUP_ME))).toBe(2);
   });
 
@@ -246,8 +246,8 @@ describe("the fleet NAME store — usable, and never a membership", () => {
   }
 
   test("a fleet reads back under the human's own name", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
     const store = memStore();
     await nameFleet(store, GROUP_ME, "  my crew  ");                // trimmed on the way in
     const resolve = await fleetPetnameResolver(store);
@@ -256,8 +256,8 @@ describe("the fleet NAME store — usable, and never a membership", () => {
   });
 
   test("★ RENAMING moves a label and never a membership ★", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
     const store = memStore();
     await nameFleet(store, GROUP_ME, "my crew");
     await nameFleet(store, GROUP_ME, "the other one");
@@ -272,8 +272,8 @@ describe("the fleet NAME store — usable, and never a membership", () => {
   });
 
   test("UNNAMING drops the label and the fleet SURVIVES — the binding decides, not the name", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
     const store = memStore();
     await nameFleet(store, GROUP_ME, "my crew");
     await unnameFleet(store, GROUP_ME);
@@ -286,16 +286,16 @@ describe("the fleet NAME store — usable, and never a membership", () => {
 
 describe("membership binds at the DYAD grain", () => {
   test("the agent identifier reads the VEIL, so each relationship binds on its own", () => {
-    const work = rec(VESSEL_A, VEIL_WORK);
-    const play = rec(VESSEL_A, VEIL_PLAY);
+    const work = rec(VEIL_WORK);
+    const play = rec(VEIL_PLAY);
     expect(work.ref.deviceDid).toBe(VEIL_WORK);
     // two faces on ONE device carry DIFFERENT identifiers — which is what makes them separable
     expect(work.ref.deviceDid).not.toBe(play.ref.deviceDid);
   });
 
   test("★ two faces on one vessel gather INDEPENDENTLY — one may come, the other stay behind ★", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);          // the root signed this one
-    const play = rec(VESSEL_A, VEIL_PLAY);                 // and never signed this one
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);          // the root signed this one
+    const play = rec(VEIL_PLAY);                 // and never signed this one
     const stood = await verifiedFleetOfGroup([work, play], GROUP_ME);
     expect(stood.map((d) => d.ref.deviceDid)).toEqual([VEIL_WORK]);
   });
@@ -303,8 +303,8 @@ describe("membership binds at the DYAD grain", () => {
 
 describe("a kāpae over the relationship stands aside a VALID edge", () => {
   test("★ a shadowed dyad drops though its binding verifies perfectly ★", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const away = await bound(VESSEL_B, VEIL_AWAY, ROOT_ME_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const away = await bound(VEIL_AWAY, ROOT_ME_SEED);
 
     // no shadow → both stand
     expect(await verifiedFleetOfGroup([work, away], GROUP_ME)).toHaveLength(2);
@@ -318,15 +318,15 @@ describe("a kāpae over the relationship stands aside a VALID edge", () => {
   // The difference from an expiry, stated: an expired edge simply no longer stands and a fresh one replaces
   // it; a SET-ASIDE edge stays aside, so re-presenting the same relationship cannot resurrect it.
   test("re-presenting the SAME relationship cannot walk back under the shadow", async () => {
-    const work  = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const again = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED, "epoch1-bbb");   // fresh edge, later epochCid
+    const work  = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const again = await bound(VEIL_WORK, ROOT_ME_SEED, "epoch1-bbb");   // fresh edge, later epochCid
     expect(again.dyadId).toBe(work.dyadId);                                        // same relationship
     expect(await verifiedFleetOfGroup([again], GROUP_ME, new Set([deviceEdgeId(GROUP_ME, work.ref.deviceDid)]))).toEqual([]);
   });
 
   test("the shadow scopes to ONE fleet — the same device under another fleet's root stands untouched", async () => {
-    const work = await bound(VESSEL_A, VEIL_WORK, ROOT_ME_SEED);
-    const play = await bound(VESSEL_A, VEIL_PLAY, ROOT_MASKED_SEED);
+    const work = await bound(VEIL_WORK, ROOT_ME_SEED);
+    const play = await bound(VEIL_PLAY, ROOT_MASKED_SEED);
     const shadowed = new Set([deviceEdgeId(GROUP_ME, VEIL_WORK)]);
     expect(await verifiedFleetOfGroup([work, play], GROUP_ME, shadowed)).toEqual([]);
     const stood = await verifiedFleetOfGroup([work, play], GROUP_MASKED, shadowed);
