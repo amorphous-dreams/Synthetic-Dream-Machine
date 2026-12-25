@@ -76,14 +76,22 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     });
   }
 
-  test("the palette pointer names the carrier's dictionary slot, and the sheet reads #282828 once the carrier lands; CONTROL: before it lands, no gruvbox colour", async () => {
+  test("the palette pointer names the carrier's dictionary slot, and the sheet reads #282828 from boot: the house skin carries the palette; CONTROL: a wiki's own palette record answers above the carried one", async () => {
     const engine = await boot("node"); engines.push(engine);
     const wiki = wikiOf(engine);
     expect(engine.$tw.wiki.getTiddlerText("$:/palette")).toBe(`${PALETTE}#/palette`);
-    expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).not.toContain("#282828");
-    for (const record of canonRecords("lararium/ha.ka.ba/lararium/tw5/palette/gruvbox-dark.mem", PALETTE)) engine.setTiddler(record);
+    // No canon record landed: the dictionary stands as the plugin's shadow, and the sheet already reads it.
+    expect(wiki.isShadowTiddler(`${PALETTE}#/palette`)).toBe(true);
+    expect(engine.$tw.wiki.tiddlerExists(`${PALETTE}#/palette`)).toBe(false);
     expect(engine.$tw.wiki.getTiddler(`${PALETTE}#/palette`)?.fields["type"]).toBe("application/x-tiddler-dictionary");
     expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).toContain("#282828");
+    // CONTROL: the same slot landed as a record with another background answers above the shadow.
+    for (const record of canonRecords("lararium/ha.ka.ba/lararium/tw5/palette/gruvbox-dark.mem", PALETTE)) {
+      engine.setTiddler(record["title"] === `${PALETTE}#/palette` ? { ...record, text: String(record["text"]).replaceAll("#282828", "#123456") } : record);
+    }
+    expect(engine.$tw.wiki.tiddlerExists(`${PALETTE}#/palette`)).toBe(true);
+    const sheet = wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET);
+    expect(sheet).toContain("#123456"); expect(sheet).not.toContain("#282828");
   });
 
   test("the island boots with no story; the story opens on the plugin's welcome page, and on the wiki's own landing where one stands", async () => {
