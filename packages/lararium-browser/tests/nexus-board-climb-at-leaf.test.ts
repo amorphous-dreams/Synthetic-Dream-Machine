@@ -55,7 +55,6 @@ import { hex } from "@lararium/mesh/crypto";
 // The boot's own source — the fault-pin's only reachable witness. `?raw` because this suite runs in a
 // real chromium and holds no fs; the text is the same text `tsc` compiles.
 import bootSrc from "../src/open-browser-vessel.ts?raw";
-import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const signer = (s: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, s).then(hex);
@@ -192,7 +191,7 @@ describe("★ RED — the LEAF BRICKS: the Binding Gate's own read goes blank wh
     const victim = "ff".repeat(32);
 
     const entry = await signAntigenEntry(
-      { nym: victim, action: "kapae", version: 1, sealEpochCid: PRE_EPOCH },
+      { nym: victim, action: "kapae", parents: [], sealEpochCid: PRE_EPOCH },
       [{ signer: await pubOf(seedOf(1)), sign: signer(seedOf(1)) }]);
     (await board(r, kapaeAntigenDocUrl(own))).change((d) => writeAntigenEntry(d, entry));
 
@@ -275,7 +274,7 @@ describe("the gradient law holds AT THE LEAF", () => {
     const anchor = await pubOf(seedOf(223));
 
     const entry = await signAntigenEntry(
-      { nym: "ea".repeat(32), action: "kapae", version: 1, sealEpochCid: PRE_EPOCH },
+      { nym: "ea".repeat(32), action: "kapae", parents: [], sealEpochCid: PRE_EPOCH },
       [{ signer: await pubOf(seedOf(1)), sign: signer(seedOf(1)) }]);
     const inception = mintPersonaInception(await pubOf(seedOf(54)), "12".repeat(32));
     (await board(r, kapaeAntigenDocUrl(own))).change((d) => writeAntigenEntry(d, entry));

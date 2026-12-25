@@ -13,10 +13,10 @@ import { seedDaemonProtocol } from "../src/daemon-protocol-seed.js";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const pane: IntentPaneModel = { entries: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null,
+const pane: IntentPaneModel = { delegations: [], entries: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null, admissions: [], admissionCount: 0, agent: null, delegationStatus: null,
   winners: [], duplicates: ["duplicate1", "duplicate2"], unknownOutcomes: [], voidAfterAct: ["voidreceipt"], unknown: true,
   unknownReason: "outcome signer standing missing", outcomeCount: "unknown" }],
-  refusedCount: 1, strayAnswerCount: 1, refused: ["signature"], strayAnswers: ["strayanswer"] };
+  refusals: [], refusedCount: 1, strayAnswerCount: 1, refused: ["signature"], strayAnswers: ["strayanswer"] };
 
 const fakeWiki = () => {
   const fields = new Map<string, Record<string, string>>();

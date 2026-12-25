@@ -43,19 +43,6 @@ const OWNER = "persona-" + "ab".repeat(32);
 const ROOT  = new Uint8Array(32).fill(9);
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Publish a face onto the board + into the origin's store, returning the board + idb the twins read. */
-async function publishFace(): Promise<{ name: string; board: ReturnType<typeof makeFakeBoard>; actCid: string }> {
-  const name = idb();
-  await bindSyntheticBrowserCustodySlot(name);
-  const face = await sealOwnerFace(name, 0);
-  const board = makeFakeBoard();
-  const card = await publishHandleBrowser({
-    board: board as never, kelBoard: face.kelBoard as never,
-    handleIndex: 0, glamour: "Guru-Josh", idbName: name, ward: FIXTURE_WARD,
-  });
-  return { name, board, actCid: card.actCid };
-}
-
 describe("the browser burn twin — a phone vessel closes its own name", () => {
   test("★ SELF-burn: the seated handle key buries the name; the chain reads terminal ★", async () => {
     const name = idb();

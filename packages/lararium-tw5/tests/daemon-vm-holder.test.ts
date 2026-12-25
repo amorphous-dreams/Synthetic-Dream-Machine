@@ -424,7 +424,7 @@ describe("restart against a direct shutdown, and against a replay that throws (L
     live = 0;
     const first = fakeVm();
     const broken = fakeVm();
-    (broken as { onFrame: () => void }).onFrame = () => { throw new Error("replay refused"); };
+    broken.onFrame = () => { throw new Error("replay refused"); };
     const third = fakeVm();
     let opens = 0;
     const held = holdDaemonVm({ vm: first, reopen: async () => (++opens === 1 ? broken : third) });

@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(
    * grammar's own.
    */
   const deserializeFromSource = (text: string, title: string) =>
-    memeticWikitextDeserializer.call({ wiki: engine.$tw.wiki } as never, text, { title }, CARRIER_TYPE) as Array<Record<string, unknown>>;
+    memeticWikitextDeserializer(text, { title }) as Array<Record<string, unknown>>;
 
   test("the wiki dispatches a carrier by its type, under the name the corpus writes", () => {
     const src = readFileSync(path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/boot-loader.mem"), "utf8");
@@ -154,9 +154,7 @@ describe.skipIf(wikiSkip)(
    *   then carries its old home.
    */
   const strandsPastEtx = (uri: string, disk: string): boolean => {
-    const { diagnostics } = memeticIngestOps.deserialize(`lar:///${uri}`, disk, verdict(disk)) as {
-      diagnostics: Array<{ code?: string }>;
-    };
+    const { diagnostics } = memeticIngestOps.deserialize(`lar:///${uri}`, disk, verdict(disk));
     return diagnostics.some((d) => d.code === "postamble-content");
   };
 

@@ -140,7 +140,7 @@ describe("circle-verbs — the per-nym observed-remove follow-graph over the cir
     const store = seededCircles();
     const fields = stampFieldsOf(store, "following");
     const seeded = { ...fields, [`${MEMBER_ADD_PREFIX}${NYM_A}`]: new Date().toISOString() };
-    store._seed(mutableLarRecord(circleTiddlerUri("following"), seeded, "foreign-writer"));
+    store._seed(mutableLarRecord(circleTiddlerUri("following"), seeded as Record<string, string>, "foreign-writer"));
     expect(membersOf(store, "following")).toEqual([]);   // an undotted field grants nothing
 
     // A `circle-remove` against it is therefore a no-op by the reactor's own count (the nym already reads
@@ -173,7 +173,7 @@ describe("circle-verbs — the per-nym observed-remove follow-graph over the cir
       [`${MEMBER_ADD_PREFIX}${NYM_A}`]: "00000000000000000001",
       [`mbr-:${NYM_A}`]:                "00000000000000000002",
     };
-    store._seed(mutableLarRecord(circleTiddlerUri("following"), seeded, "foreign-writer"));
+    store._seed(mutableLarRecord(circleTiddlerUri("following"), seeded as Record<string, string>, "foreign-writer"));
     expect(membersOf(store, "following")).toEqual([]);   // no dotted add exists — absent either way
 
     const { add } = reactorsOver(store, { replica: "dev-fresh" });

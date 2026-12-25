@@ -34,7 +34,7 @@ const carrier = (uri: string, slots: readonly string[]): string =>
 
 function recordsOf(uri: string, text: string): Map<string, TiddlerFields> {
   const out = new Map<string, TiddlerFields>();
-  for (const f of memeticWikitextDeserializer(text, { title: uri }, { wiki: null })) {
+  for (const f of memeticWikitextDeserializer(text, { title: uri })) {
     out.set(String(f["title"]), f as TiddlerFields);
   }
   return out;

@@ -8,9 +8,9 @@ describe("admitted browser face binding", () => {
   });
 
   test("a missing resolved island refuses before the browser derives a private island", () => {
-    expect(() => requireAdmittedFaceIsland({ hearthIslandKind: undefined, hearthIslandScope: undefined }))
+    expect(() => requireAdmittedFaceIsland({}))
       .toThrow("[face-join] admission lacks the hearth's resolved island kind and scope");
-    expect(() => requireAdmittedFaceIsland({ hearthIslandKind: "anchor", hearthIslandScope: undefined }))
+    expect(() => requireAdmittedFaceIsland({ hearthIslandKind: "anchor" }))
       .toThrow("[face-join] admission lacks the hearth's resolved island kind and scope");
   });
 });

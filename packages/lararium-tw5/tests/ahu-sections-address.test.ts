@@ -78,7 +78,7 @@ function addressed(_file: string, disk: string): Set<string> | null {
   if (!uri) return null;
   let records: Array<Record<string, unknown>>;
   try {
-    records = memeticWikitextDeserializer(disk, { title: `lar:///${uri}` }, {} as never) as Array<Record<string, unknown>>;
+    records = memeticWikitextDeserializer(disk, { title: `lar:///${uri}` }) as Array<Record<string, unknown>>;
   } catch {
     return null;
   }

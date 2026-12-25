@@ -18,6 +18,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import type { DocHandle } from "@lararium/mesh/automerge";
 
 const seed = new Uint8Array(32).fill(37);
 const digestOf = (edge: Record<string, unknown>) => deviceEdgeDigest(edge as unknown as DeviceDelegationTiddler);
@@ -29,7 +30,7 @@ let verifyingKey: string;
 let signedEpoch: (n: number) => string;   // the root-signed lease slots the fixture writes
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
 let daemonHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
-let secretHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
@@ -40,7 +41,7 @@ beforeAll(async () => {
   await probe.dispose();
   secretHandle = repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
-    repo, secretHandle, secretRest, vesselSeed: seed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
+    repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");

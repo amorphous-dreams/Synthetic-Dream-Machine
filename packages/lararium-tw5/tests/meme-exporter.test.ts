@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`Export → memetic-wikitext${skipNote}`, () => {
   test("one root exports the recomposed carrier — the bytes project(uri, 'mem') returns", () => {
     const out = exportOf(`[[${uriOf("one")}]]`);
     expect(out).toBe(face.project(uriOf("one"), "mem").text);
-    const records = memeticWikitextDeserializer.call({ wiki: engine.wiki } as never, out, { title: uriOf("one") }, CARRIER_TYPE) as Array<{ title: string }>;
+    const records = memeticWikitextDeserializer(out, { title: uriOf("one") }) as Array<{ title: string }>;
     expect(records.map((r) => r.title).filter((t) => !t.includes("#/$")).sort()).toEqual([uriOf("one"), `${uriOf("one")}#/a`, `${uriOf("one")}#/b`]);
   });
 

@@ -66,7 +66,7 @@ beforeAll(async () => {
   await working.put({ tiddler: { title: DRAFT, "draft.of": "seed/plain/7", "draft.title": "seed/plain/7", text: "drafting", [DRAFT_BASE_BAG]: WORKING, [DRAFT_BASE_HEADS]: "absent h0" } }, origin);
   await working.put({ tiddler: { title: MODULE, type: "application/javascript", "module-type": "library", text: "exports.seeded = 11;" } }, origin);
   await working.put({ tiddler: { title: STARTUP, tags: ["$:/tags/StartupAction"], text: `<$action-setfield $tiddler="${PROBE}" text="ran"/>` } }, origin);
-  saved = { canon: automerge.save(canonHandle.doc()), working: automerge.save(workingHandle.doc()) };
+  saved = { canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!) };
   await repo.shutdown();
 }, 120_000);
 

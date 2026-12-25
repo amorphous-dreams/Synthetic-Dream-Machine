@@ -79,7 +79,7 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
   /** Write a working copy of every canon title of the carrier, through the composite (the fork names its base). */
   const copyAll = async (r: Awaited<ReturnType<typeof rig>>, text: (t: string) => string | undefined) => {
     const titles = await r.canonTitles();
-    for (const t of titles) { const c = (await r.canon.get(t))!.tiddler; await r.composite.put({ tiddler: { ...c, text: text(t) ?? c["text"] } }, hand); }
+    for (const t of titles) { const c = (await r.canon.get(t))!.tiddler; await r.composite.put({ tiddler: { ...c, text: text(t) ?? String(c["text"] ?? "") } }, hand); }
     return titles;
   };
   const snapshot = async (r: Awaited<ReturnType<typeof rig>>, titles: readonly string[]) =>

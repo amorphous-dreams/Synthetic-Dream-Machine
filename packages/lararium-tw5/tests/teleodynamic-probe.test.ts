@@ -21,24 +21,21 @@ import {
 // --- synthetic self-read builders -----------------------------------------
 
 /** An active read: loop closed to aftermath AND the house re-encoded itself. */
-const active = (label?: string): SelfRead => ({
+const active = (): SelfRead => ({
   aftermathClosed: true,
   structuralChange: true,
-  label,
 });
 
 /** A noop read: loop closed but the house made no self-change. */
-const noop = (label?: string): SelfRead => ({
+const noop = (): SelfRead => ({
   aftermathClosed: true,
   structuralChange: false,
-  label,
 });
 
 /** A suspended read: loop suspended at a phase (φ), no self-change. */
-const suspended = (label?: string): SelfRead => ({
+const suspended = (): SelfRead => ({
   aftermathClosed: false,
   structuralChange: false,
-  label,
 });
 
 describe("teleodynamicProbe — the triple computes", () => {

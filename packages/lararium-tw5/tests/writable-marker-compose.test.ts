@@ -33,11 +33,6 @@ class RecordingStore extends MemoryTiddlerStore {
 }
 
 
-const URI  = "lar:///t/bridge/anchor";
-const meme = (slots: readonly string[]): string =>
-  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/bridge/anchor"\n\`\`\`\n\n` +
-  slots.map((s) => `<<~ ahu slot=\`#${s}\`>>\n\n! ${s}\n\n<<~/ahu>>\n`).join("\n") +
-  `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
 const MODULE_TEXT = (extra: string): string => `exports.name="probe-after-writable";exports.after=["lararium-writable"];exports.synchronous=true;exports.startup=function(){${extra}};`;
 const moduleTiddler = (title: string, text: string): Record<string, unknown> => ({ title, type: "application/javascript", "module-type": "startup", text });
