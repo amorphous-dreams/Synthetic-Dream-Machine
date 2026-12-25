@@ -35,9 +35,9 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
 <$let winner={{{ [<answer>jsontype[winningBag]match[string]then<answer>jsonget[winningBag]] }}} hider={{{ [<answer>jsontype[hiddenBy]match[string]then<answer>jsonget[hiddenBy]] }}}>
 
 <% if [<hider>!is[blank]] %>
-<div class="lar-glass-layer lar-glass-layer-answers">A kāpae in <code><$text text=<<hider>>/></code> answers: the title reads gone here. <$button actions=<<lower-kapae>>>lower it</$button></div>
+<div class="lar-glass-layer lar-glass-layer-answers">A kāpae in&#32;<code><$text text=<<hider>>/></code>&#32;answers: the title reads gone here.&#32;<$button actions=<<lower-kapae>>>lower it</$button></div>
 <% elseif [<winner>!is[blank]] %>
-<div class="lar-glass-layer lar-glass-layer-answers"><code><$text text=<<winner>>/></code> answers</div>
+<div class="lar-glass-layer lar-glass-layer-answers"><code><$text text=<<winner>>/></code>&#32;answers</div>
 <% else %>
 <div class="lar-glass-layer">No layer holds this title.</div>
 <% endif %>
@@ -45,7 +45,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
 <$list filter="[<answer>jsonindexes[manifestations]]" variable="i">
 <$let bag={{{ [<answer>jsonget[manifestations],<i>,[bagId]] }}}>
 <$list filter="[<bag>!match<winner>]" variable="_">
-<div class="lar-glass-layer"><code><$text text=<<bag>>/></code> holds a copy beneath</div>
+<div class="lar-glass-layer"><code><$text text=<<bag>>/></code>&#32;holds a copy beneath</div>
 </$list>
 </$let>
 </$list>
@@ -53,7 +53,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
 <$list filter="[<answer>jsonindexes[tombstones]]" variable="i">
 <$let bag={{{ [<answer>jsonget[tombstones],<i>,[bagId]] ~[<answer>jsonget[tombstones],<i>] }}}>
 <$list filter="[<bag>!match<hider>]" variable="_">
-<div class="lar-glass-layer"><code><$text text=<<bag>>/></code> holds a raised kāpae beneath a copy that answers</div>
+<div class="lar-glass-layer"><code><$text text=<<bag>>/></code>&#32;holds a raised kāpae beneath a copy that answers</div>
 </$list>
 </$let>
 </$list>
@@ -67,6 +67,6 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
 </$list>
 </$let>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UDIxcmw3W3hZwsOLDFGRF_ZEPOd14Tuf91u-xZj2e9I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g5C3Otk6Q_AQ73Q3BKB0A7FVXGLw0MBwvZS4lGdksLw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
