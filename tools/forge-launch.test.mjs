@@ -692,6 +692,30 @@ if (!process.env.REEXEC_CHILD) {
   equal(out.trim(), "gone", `child state after re-exec: ${out} ${err}`);
 });
 
+test("a child an earlier image left rests a zombie no handle reaps, and the next drain ends all the same", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const root = await mkdtemp(join(tmpdir(), "forge-reexec-left-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const script = join(root, "parent.mjs");
+  await writeFile(script, `import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+if (!process.env.LEFT_CHILD) {
+  const child = spawn(process.execPath, ['-e', 'process.stdin.resume(); process.stdin.on("end", () => process.exit())'], { stdio: ['pipe', 'ignore', 'ignore'] });
+  await new Promise(r => child.once('spawn', r));
+  process.execve(process.execPath, [process.execPath, process.argv[1]], { ...process.env, LEFT_CHILD: String(child.pid) });
+} else {
+  const { mirrorHoldsDrain } = await import(${JSON.stringify(new URL("./forge-launch.mjs", import.meta.url).href)});
+  const state = () => { try { return readFileSync('/proc/' + process.env.LEFT_CHILD + '/stat', 'utf8').split(') ')[1][0]; } catch { return 'gone'; } };
+  while (state() !== 'Z' && state() !== 'gone') await new Promise(r => setImmediate(r));
+  await mirrorHoldsDrain({ paceMs: 1 });
+  console.log(state());
+}`);
+  const child = spawn(process.execPath, [script], { stdio: ["ignore", "pipe", "pipe"], timeout: 20_000 });
+  let out = "", err = ""; child.stdout.on("data", (b) => out += b); child.stderr.on("data", (b) => err += b);
+  equal(await new Promise((r) => child.on("close", r)), 0, err);
+  equal(out.trim(), "Z", err);
+});
+
 test("a running wake supervisor becomes an orphan and does not hold the drain", async (t) => {
   const { mirrorHoldsDrain, childProcesses } = await import("./forge-launch.mjs");
   const { fork } = await import("node:child_process");
