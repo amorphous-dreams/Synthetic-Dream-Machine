@@ -5,9 +5,10 @@ import * as Automerge from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { carrierHashOf } from "../src/carrier-form.js";
-import { canonWordsOf, forkMarks, settleEditsUnderCanon } from "../src/canon-under-edit.js";
+import { editBases, forkMarks, settleEditsUnderCanon } from "../src/canon-under-edit.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
-import { floorDraftTitle } from "../src/floor-overlay.js";
+import { floorEnvelopeCid } from "../src/floor-envelope.js";
+import { floorBaseOf, floorDraftTitle } from "../src/floor-overlay.js";
 import { OVERRIDE_BASE_META, overrideBaseOf } from "../src/override-base.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -15,7 +16,10 @@ const T = "lar:///ha.ka.ba/t/page", LAYER = "lar:///ha.ka.ba/wikis/herm/working"
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 const V1 = "title\n\na tpyo here\n\nmiddle\n\nthe old closing\n", V2 = V1.replace("the old closing", "a new closing"), V3 = V2.replace("title", "a better title");
 const page = (text: string, more: Record<string, unknown> = {}): LarTiddlerRecord => ({ tiddler: { title: T, text, ...more } });
-const cut = (record: LarTiddlerRecord | null) => { const bag = floorBagOfTiddlers("lararium", record ? { [T]: record } : {}); return { bagFor: (title: string) => (bag.cidOf(title) === null ? null : bag) }; };
+const cut = (record: LarTiddlerRecord | null) => { const bag = floorBagOfTiddlers("lararium", record ? { [T]: record } : {}); return { bagFor: (title: string) => (bag.cidOf(title) === null ? null : bag), openBase: opens }; };
+/** Every version this file ever cut, by CID, as a vessel's store holds them; `lost` names one no road reaches now. */
+const cas = new Map([V1, V2, V3].map((text) => [floorEnvelopeCid(page(text)), page(text)])), lost = new Set<string>();
+const opens = async (cid: string): Promise<LarTiddlerRecord | null> => (lost.has(cid) ? null : cas.get(cid) ?? null);
 const repos: Repo[] = [];
 afterEach(async () => { await Promise.all(repos.splice(0).map((repo) => repo.shutdown())); });
 
@@ -29,9 +33,11 @@ async function edited(edit: LarTiddlerRecord, marked = true) {
 }
 
 describe("an edit meets the release that moves its page", () => {
-  test("the edit carries the canon words it began from, and a second pass writes nothing", async () => {
+  test("an edit saved with its hash alone takes the version standing now by CID, and a second pass writes nothing", async () => {
     const { layer, under } = await edited(page(V1.replace("tpyo", "typo")));
-    expect(canonWordsOf((await layer.get(T))!)?.tiddler.text).toBe(V1);
+    const held = (await layer.get(T))!;
+    expect(await opens(floorBaseOf(held)!)).toEqual(page(V1));
+    expect([...editBases([held])]).toEqual([[floorBaseOf(held), T]]);
     const heads = layer.headsNow();
     await under(page(V1));
     expect(layer.headsNow()).toEqual(heads);
@@ -77,17 +83,27 @@ describe("an edit meets the release that moves its page", () => {
     const { layer, under } = await edited(page("my words"));
     await under(null);
     const held = (await layer.get(T))!;
-    expect([held.tiddler.text, overrideBaseOf(held), canonWordsOf(held)]).toEqual(["my words", null, null]);
+    expect([held.tiddler.text, overrideBaseOf(held), floorBaseOf(held)]).toEqual(["my words", null, null]);
   });
 
-  test("an edit with no mark waits as it stands; one whose words nobody can open stands whole in a draft", async () => {
-    const bare = await edited(page("my words"), false);
-    await bare.under(page(V2));
-    expect((await bare.layer.get(T))!.tiddler.text).toBe("my words");
-    const { layer, under } = await edited(page("my words"));
-    await layer.put({ tiddler: (await layer.get(T))!.tiddler, meta: { canonWords: "torn" } }, hand);
+  test("a version no road reaches leaves the edit as it stands, and the edit meets canon once it opens", async () => {
+    const { layer, under } = await edited(page(V1.replace("tpyo", "typo")));
+    const cid = floorBaseOf((await layer.get(T))!)!;
+    lost.add(cid);
+    try { await under(page(V2)); } finally { lost.delete(cid); }
+    expect((await layer.get(T))!.tiddler.text).toBe(V1.replace("tpyo", "typo"));
     await under(page(V2));
-    expect((await layer.get(floorDraftTitle(T)))!.tiddler.text).toBe("my words");
+    expect((await layer.get(T))!.tiddler.text).toBe(V2.replace("tpyo", "typo"));
+  });
+
+  test("an edit naming nothing takes the canon standing now; one whose hash names another canon stands whole in a draft", async () => {
+    const bare = await edited(page("my words"), false);
+    expect(floorBaseOf((await bare.layer.get(T))!)).toBe(floorEnvelopeCid(page(V1)));
+    const repo = new Repo({ network: [] }); repos.push(repo);
+    const layer = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), LAYER);
+    await layer.put({ ...page("my words"), meta: { [OVERRIDE_BASE_META]: carrierHashOf(page(V1).tiddler) } }, hand);
+    await settleEditsUnderCanon(layer, cut(page(V2)));
+    expect([await layer.get(T), (await layer.get(floorDraftTitle(T)))!.tiddler.text]).toEqual([null, "my words"]);
   });
 
   test("a title another layer holds above the floor rests: the edit began from that record", async () => {
