@@ -108,6 +108,10 @@ export interface VesselStatus {
   readonly seedWrapClass?: string;
   readonly connection?: BrowserConnectionSnapshot;
   readonly rest?: VesselRestState;
+  /** The canon this vessel stands on (browser `canonStandingOf`), whole CIDs: the floor it mounts, the engine it serves, and the
+   *  floor its seeding peer offers where that differs and rests whole in this store (null where none waits); `peer` names the
+   *  floor the peer's seed named once its files rested whole (equal to `floor` where the peer stands on this vessel's canon). */
+  readonly canon?: { readonly floor: string | null; readonly engine: string | null; readonly waiting: string | null; readonly peer: string | null };
   readonly vessel?: {
     readonly verifyingKey: string;
     readonly did: string;
@@ -279,7 +283,7 @@ export const VESSEL_PROTOCOL_TABLE = {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [

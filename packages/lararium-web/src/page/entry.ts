@@ -24,6 +24,7 @@ import { standPage } from "./stand-page.js";
 import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { makeCanonStanding } from "./canon-standing.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 
@@ -106,6 +107,28 @@ house["endWait"] = async (wait: string): Promise<string> => {
   return JSON.stringify(answer?.outcome ?? answer ?? null);
 };
 
+/**
+ * Take the canon the seeding peer offers (the canon alert's button sends `tm-lares-take-canon`): the same `canon take` a person
+ * types at a console, through the vessel's own verb door. The next boot mounts it; this boot keeps what it stands on.
+ */
+const takeCanon = async (): Promise<unknown> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  return vessel.vessel.verb(["canon", "take"], location.origin);
+};
+house["takeCanon"] = takeCanon;
+/** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */
+const canon = makeCanonStanding(takeCanon, {
+  // THE WAITING BUILD's seam (`window.lares.build`, the kept-code stream): read at each use, absent where no such door stands.
+  build: () => {
+    const door = house["build"] as { reading?: () => { waiting?: { build?: unknown; verified?: unknown } | null } | null | undefined; take?: () => unknown } | undefined;
+    const waiting = door?.reading?.()?.waiting;
+    return door && typeof door.take === "function" && waiting && typeof waiting.build === "string"
+      ? { build: waiting.build, verified: waiting.verified === true, take: () => door.take!() } : null;
+  },
+  reload: () => location.reload(),
+});
+boot.on(canon.hear);
+
 /** What still stands only in this page, as words for an alert. */
 const waitingWords = (): string => {
   const titles = [...(page?.unkept() ?? []), ...(wikisBeside?.unkept() ?? [])];
@@ -150,6 +173,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
+    canon.seat(made.tw as never);
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
