@@ -207,11 +207,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (local(title)) return;
     if (deleted) landed.delete(title); else landed.set(title, bag);
     const marked = canon.get(title);
-    if (deleted || word === undefined) canon.delete(title); else canon.set(title, word);
+    // A leave keeps its word: a section deleted over canon still makes its page an edited one.
+    if (word === undefined) canon.delete(title); else canon.set(title, word);
     const own = ownFields(wiki, title);
     if (deleted ? own === null : own !== null && sameFields(own, fields)) {
       // The mark moved and the words stand as they stood: a shadow change paints the title again, and no port carries it.
-      if (!deleted && marked !== word) wiki.enqueueTiddlerEvent?.(title, false, true);
+      // The telling raises the title's change count, so the port marks it seen: no hand typed here.
+      if (!deleted && marked !== word && wiki.enqueueTiddlerEvent) { wiki.enqueueTiddlerEvent(title, false, true); mark(title); }
       return;
     }
     crested(() => hand!({ title, record: deleted ? null : { tiddler: { ...fields, title } }, origin }));

@@ -27,8 +27,9 @@ import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./ver
 import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
-import { canonStanding, type CanonWord } from "./canon-standing.js";
+import { canonStanding, HERM_CANON, type CanonWord } from "./canon-standing.js";
 import { isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { rootAddressOf } from "@lararium/mesh/family";
 
 export interface RecordPortOptions {
   authority?: (req: InvokeRequest) => AuthorityResult;
@@ -109,7 +110,7 @@ function visible(title: string, port: OpenPort): boolean {
  * one message). A PAGE HOLDS NO TIDDLER WITHOUT ITS WORDS (lar:///ha.ka.ba/course/canon-arrives-whole): such a record stays out.
  */
 function carried({ title, fields, bag, deleted, canon }: PortEntry, shape: PortShape): PortWireRecord | null {
-  if (deleted) return { title, fields: {}, deleted };
+  if (deleted) return { title, fields: {}, deleted, ...(canon === undefined ? {} : { canon }) };
   const cut = projectRecord({ title, fields }, shape).fields;
   if (!isPortFields(cut)) return null;
   // A character takes six bytes at most on the wire, so only a long record gets weighed.
@@ -275,8 +276,32 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    * THE HERM SAYS WHAT EACH ANSWER HOLDS OF CANON (`canonStanding`), beside the record and never in its fields. Any other wiki's entry
    * leaves as it came.
    */
-  const marked = async <E extends PortEntry>(ctx: IslandContext, entry: E): Promise<E> =>
-    entry.deleted || entry.bag === undefined ? entry : { ...entry, ...(await canonStanding(ctx.composite, ctx.recipe?.wikiSlug ?? "", entry.bag, entry.title)) };
+  const marked = async <E extends PortEntry>(ctx: IslandContext, entry: E): Promise<E> => {
+    const slug = ctx.recipe?.wikiSlug ?? "";
+    // A meme's parent answers for the whole meme; a section answers for itself. A page deleted over canon reads edited, so a leave carries its word too.
+    return isHermWiki(slug) ? { ...entry, ...(await canonStanding(ctx.composite, slug, entry.title, rootAddressOf(entry.title) === entry.title)) } : entry;
+  };
+  /**
+   * THE SNAPSHOT'S MARKS, READ ONCE FOR THE WHOLE WIKI. A meme no layer above canon touched answers `held` with no compare, as
+   * `canonStanding` rules: every record of it resolves to a canon layer and none of canon's titles lacks. Only a family that some
+   * other layer covers, or that lacks a title canon holds (a page or section deleted in the herm), gets weighed one by one.
+   */
+  const marksOf = async (ctx: IslandContext, entries: readonly { readonly title: string; readonly bagId: string }[]): Promise<Map<string, CanonWord>> => {
+    const marks = new Map<string, CanonWord>(), slug = ctx.recipe?.wikiSlug ?? "";
+    if (!isHermWiki(slug)) return marks;
+    const held = new Set<string>();
+    for (const bag of HERM_CANON) for (const title of await ctx.composite.storeForBag(bag)?.listVisible() ?? []) held.add(title);
+    const stands = new Set(entries.map(entry => entry.title)), touched = new Set<string>();
+    for (const { title, bagId } of entries) if (!HERM_CANON.includes(bagId)) touched.add(rootAddressOf(title));
+    for (const title of held) if (!stands.has(title)) touched.add(rootAddressOf(title));
+    for (const { title } of entries) {
+      const root = rootAddressOf(title);
+      if (!held.has(title) && !held.has(root)) continue;
+      const word = touched.has(root) ? (await canonStanding(ctx.composite, slug, title, root === title)).canon : "held";
+      if (word) marks.set(title, word);
+    }
+    return marks;
+  };
   /**
    * Any wiki but the herm sends its changes in the turn the store fired them. The herm reads each mark first, and each of its flushes
    * follows the one before it, so its changes leave in the order the store fired them.
@@ -339,12 +364,15 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
       // pages the island lacks; a later move of one follows as a change (`onEa`).
       const arriving = engineArriving(ctx);
-      const records = carry(port, await Promise.all(entries.filter(entry => visible(entry.title, port)).map(entry => {
+      const marks = await marksOf(ctx, entries);
+      if (!faceHolds(ctx, port) || ports.get(msg.portId) !== port) return;
+      const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
         const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
         if (base) draftsOpen.set(entry.title, { of: String(of), base });
-        return marked(ctx, { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) });
-      })), arriving.own, arriving.bags()).filter(record => !record.deleted);
+        const canon = marks.get(entry.title);
+        return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(canon === undefined ? {} : { canon }), ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
+      }), arriving.own, arriving.bags()).filter(record => !record.deleted);
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));

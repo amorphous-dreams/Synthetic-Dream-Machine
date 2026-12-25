@@ -70,6 +70,10 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(g.sent.slice(before).filter(msg => msg.type === "port:write")).toEqual([]);
     // One edited section makes an edited page.
     expect([g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Page")]).toEqual(["edited", "edited"]);
+    // A section that leaves over canon keeps its word, so its page still reads edited.
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: {}, deleted: true, canon: "edited" }] });
+    await g.settle();
+    expect([g.wiki.wiki.getTiddler("Page#/part"), g.adaptor.canonOf("Page")]).toEqual([undefined, "edited"]);
     // A save of the page carries its fields alone.
     g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("Page")!.fields, text: "a person's words" }));
     await g.settle();

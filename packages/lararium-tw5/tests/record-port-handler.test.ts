@@ -123,17 +123,20 @@ describe("record port handler", () => {
     const stand = async (wikiSlug: string) => {
       const r = await rig({}, undefined, undefined, { recipe: { wikiSlug } as never });
       const floor = new MemoryTiddlerStore(canon);
-      for (const title of ["Held", "Edited", "Meme", "Meme#/part"]) await floor.put({ tiddler: { title, text: "canon's words" } }, origin);
+      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other"]) await floor.put({ tiddler: { title, text: "canon's words" } }, origin);
       await r.composite.addLayer({ bagId: canon, store: floor, writable: false, defaultWritable: false }, 0);
       await r.composite.put({ tiddler: { title: "Edited", text: "a person's words" } }, origin);
       await r.composite.put({ tiddler: { title: "Mine", text: "never canon's" } }, origin);
+      // A copy in the working layer that says canon's own words still reads held: the two CIDs decide, never the layer.
+      await r.composite.put({ tiddler: { title: "Same", text: "canon's words" } }, origin);
       await r.send(openMsg());
+      await ioSettle();
       return { r, floor };
     };
     const words = (records: readonly { title: string; canon?: string; fields: Record<string, string> }[]) => Object.fromEntries(records.map(record => [record.title, record.canon]));
     const { r, floor } = await stand("herm");
     const snapshot = ofType(r.messages, "port:snapshot").flatMap(msg => msg.records);
-    expect(words(snapshot)).toMatchObject({ Held: "held", Edited: "edited", "Meme#/part": "held" });
+    expect(words(snapshot)).toMatchObject({ Held: "held", Edited: "edited", Same: "held", Meme: "held", "Meme#/part": "held", "Meme#/other": "held" });
     expect(words(snapshot)["Mine"]).toBeUndefined();
     expect(snapshot.every(record => !("canon" in record.fields))).toBe(true);
     // A save of canon's page rests in the working layer: the answer says edited, and the record that rests carries no such field.
@@ -145,9 +148,14 @@ describe("record port handler", () => {
     // One section's edit says edited of that section; the page keeps the word beside its own store.
     await sendAwait(r, writeMsg("Meme#/part", { text: "a section's edit" }));
     expect(ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Meme#/part")?.canon).toBe("edited");
-    await r.send(askMsg("load", { subject: "Edited" }));
-    await ioSettle();
-    expect((ofType(r.messages, "port:answer").at(-1)?.result as Array<{ canon?: string }>)[0]?.canon).toBe("edited");
+    // The meme's parent answers for the whole meme; the section nobody touched still reads held.
+    const loaded = async (title: string) => { await r.send(askMsg("load", { subject: title })); await ioSettle(); return (ofType(r.messages, "port:answer").at(-1)?.result as Array<{ canon?: string }>)[0]?.canon; };
+    expect([await loaded("Edited"), await loaded("Meme"), await loaded("Meme#/other")]).toEqual(["edited", "edited", "held"]);
+    // A page deleted in the herm over canon: the leave says edited beside it.
+    await sendAwait(r, { type: "port:write", portId: "p", records: [{ title: "Gone", fields: {}, tombstone: true, mode: "kapae" }] } as never);
+    const gone = ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Gone");
+    expect(gone).toMatchObject({ deleted: true, canon: "edited" });
+    expect((await floor.get("Gone"))?.tiddler["text"]).toBe("canon's words");
     await r.close();
     const other = await stand("daemon");
     expect(ofType(other.r.messages, "port:snapshot").flatMap(msg => msg.records).some(record => record.canon !== undefined)).toBe(false);
