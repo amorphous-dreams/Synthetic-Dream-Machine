@@ -3715,7 +3715,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const hash = hashOf(fields);
 
     // A PLAIN DELETE where no mode is named: the record leaves its own layer and nothing stays set aside. It reads as
-    // a reveal that reveals nothing, so the reveal's consequence answers it; where a lower layer would surface, or a
+    // a reveal, so the reveal's consequence answers it, and a copy beneath shows again (`shows` names its bag); where a
     // member rests in a layer this face cannot retract from, the delete refuses `delete-mode-needed` below.
     const mode: DeleteMode = named === "kapae" ? "kapae" : "reveal";
     const modeName = named ?? "plain";
@@ -3734,33 +3734,34 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // face reads none of stands orphaned, and a record that carries no slot name of its own (a carriage part, a fragment a
     // hand laid) takes no cut: each leaves as the consequence below reads it.
     const standsAs = familyOf(familyViewAt(anchor, view, layers), title);
-    // AN EDIT OF ONE SLOT LETS GO (lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm): `way=reveal` retracts this layer's record and
-    // the slot beneath stands again. The parent keeps every word it holds, so nothing gets cut and no call dangles.
-    const letsGo = named === "reveal" && read.acts.some((entry) => entry.act === "retract" && entry.title === title && typeof entry.reveals === "string");
-    if (!letsGo && cutsAsSlot(standsAs, fields)) {
+    // A SLOT STANDS AS ITS OWN TIDDLER (lar:///ha.ka.ba/kina/one-section-edit-has-no-way-back): where another layer's copy stands beneath, a plain
+    // delete takes this layer's copy and that one shows. The parent keeps every word, so nothing gets cut and no call dangles.
+    const live = layers.of.get(title)?.filter((layer) => layer.state === "live") ?? [];
+    const shows = read.acts.find((entry) => entry.act === "retract" && entry.title === title)?.reveals ?? null;
+    const letsGo = shows !== null;
+    const stays = named !== "kapae" && live.length > 0 && read.refusals.some((entry) => entry.code === "reveal-top-unwritable" && entry.title === title);
+    // Hiding a slot a layer beneath holds sheds its call too, so the cut serves `way=kapae` there; over nothing beneath, a mode names nothing.
+    const hides = named === "kapae" && live.some((layer) => layer.bag !== anchor.bag);
+    if (!letsGo && !stays && cutsAsSlot(standsAs, fields)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
-      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
-    if (!letsGo && read.position !== "plain" && !flagOn(args["family"])) {
+    if (!letsGo && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
     if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
     if (named === null) {
-      // THE DEFAULT NEVER CHOOSES FOR A LOWER LAYER. A record of the title beneath the one this delete removes (or a
-      // record this face cannot retract at all) makes the delete a choice between hiding it and letting it surface.
+      // A PLAIN DELETE TAKES ONE COPY, as TiddlyWiki's own delete of an edited shadow does: the copy beneath shows, and `shows` names its bag. A
+      // record this face cannot retract stays, so hiding it takes the word `way=kapae`.
       const kept = read.refusals.find((entry) => entry.code === "reveal-top-unwritable")?.title
         ?? read.leaves.find((entry) => entry.why.startsWith("reveal-keeps:"))?.title;
       if (kept !== undefined) {
         const rests = layers.of.get(kept)?.find((layer) => layer.state === "live")?.bag ?? bag ?? "a lower layer";
         return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`);
-      }
-      const beneath = read.acts.find((entry) => entry.act === "retract" && typeof entry.reveals === "string");
-      if (beneath !== undefined) {
-        return refused("delete-mode-needed", `"${beneath.title}" also stands in ${beneath.reveals} beneath the record in ${beneath.bag}, so this delete must name what happens to it: \`way=kapae\` raises a tombstone that keeps it hidden; \`way=reveal\` removes the record in ${beneath.bag} and lets ${beneath.reveals}'s surface. Nothing moved.`);
       }
       // AN UNREAD LAYER BENEATH COUNTS AS HOLDING THE TITLE: a recipe slot the composer could not reach, or a stand-in for a
       // document the vessel has not read, may hold any record (recipe-layer-model#/the-delete), so the plain delete asks.
@@ -3791,7 +3792,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
     // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
-    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName,
+    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
       tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
       hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
@@ -3804,7 +3805,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
     // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
     // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.
-    if (named === null && read.position === "plain" && mark === undefined) {
+    if (named === null && read.position === "plain" && mark === undefined && shows === null) {
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);

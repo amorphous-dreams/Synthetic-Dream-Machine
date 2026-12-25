@@ -354,7 +354,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await r.call("get", { title: page, meme: true, aperture: "arc" })).toMatchObject({ lens: "meme", canon: "edited", note: "edited in the herm; canon does not carry this edit yet", meme: { text: expect.stringContaining("the edit") } });
   });
 
-  test("one slot's edit lets go by way=reveal: canon's slot stands again, the page's other edit stays, and a preview moves nothing", async () => {
+  test("one slot's edit lets go by a plain delete: canon's slot stands again, the page's other edit stays, and a preview moves nothing", async () => {
     const page = "lar:///ha.ka.ba/lares/api/let-go", at = `herm:${page}`;
     herm = await rig({ as: "herm shored", shore: true });
     r = await callRig({ wikis: { shelf, herm } });
@@ -365,13 +365,13 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
       await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
     }
     const words = async (): Promise<string> => { await herm.landed(); return (await r.call("get", { title: at, meme: true, aperture: "arc" }))["meme"].text; };
-    expect(await r.call("delete", { title: `${at}#/two`, way: "reveal", mu: "pentacle" })).toMatchObject({ retracted: [`${page}#/two`], tombstoned: [] });
+    expect(await r.call("delete", { title: `${at}#/two`, mu: "pentacle" })).toMatchObject({ retracted: [`${page}#/two`], tombstoned: [] });
     expect(await words()).toContain("my two");
-    expect(await r.call("delete", { title: `${at}#/two`, way: "reveal" })).toMatchObject({ decision: "removed", retracted: [`${page}#/two`], tombstoned: [] });
+    expect(await r.call("delete", { title: `${at}#/two` })).toMatchObject({ decision: "removed", retracted: [`${page}#/two`], tombstoned: [] });
     expect(await words()).toMatch(/my one[^]*body of two/);
     expect(await herm.layer(DAEMON, `${page}#/two`)).toBeNull();
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
-    expect(await r.call("delete", { title: `${at}#/one`, way: "reveal" })).toMatchObject({ decision: "removed" });
+    expect(await r.call("delete", { title: `${at}#/one` })).toMatchObject({ decision: "removed" });
     await herm.landed();
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
     // The whole page lets go the same way: every edit of it leaves, a slot canon lacks among them, and canon's own page stands.
@@ -380,10 +380,15 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
       await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
     }
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
-    expect(await r.call("delete", { title: at, way: "reveal", family: true })).toMatchObject({ decision: "removed", tombstoned: [] });
+    expect(await r.call("delete", { title: at, family: true })).toMatchObject({ decision: "removed", tombstoned: [] });
     expect(await words()).toMatch(/body of one[^]*body of two/);
     expect(await words()).not.toContain("my ");
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
+    // Canon's own slot leaves by no plain delete; hiding it takes the word, and the page sheds the call with it.
+    expect(await r.call("delete", { title: `${at}#/two` })).toMatchObject({ decision: "refused", refusal: "delete-mode-needed" });
+    expect(await words()).toContain("body of two");
+    expect(await r.call("delete", { title: `${at}#/two`, way: "kapae" })).toMatchObject({ decision: "removed", mode: "cut" });
+    expect(await words()).not.toMatch(/body of two|#\/two/);
   });
 
   test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
