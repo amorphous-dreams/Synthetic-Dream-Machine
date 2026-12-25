@@ -1,4 +1,4 @@
-import type { PortIslandToVesselMsg, PortWireRecord } from "@lararium/mesh/record-port";
+import type { PortHolderMsg, PortWireRecord } from "@lararium/mesh/record-port";
 import { preloadsFromCasBlob } from "./cas-preloads.js";
 
 /** What a mirror boots from: the engine blob and the boot set's tiddlers, each verified against the name the vessel gave. */
@@ -36,11 +36,11 @@ const bytesOf = (base64: string): Uint8Array => {
  */
 export function makeBootHandoff(names: GlassBootNames | null, portId: string, hash: (bytes: Uint8Array) => string) {
   const members = new Map<string, { n: number; parts: Map<number, Uint8Array> }>();
-  const snapshots = new Map<string, { n: number; chunks: Map<number, PortWireRecord[]> }>();
-  const later: PortIslandToVesselMsg[] = [];
+  let chunks: PortWireRecord[] = [];
+  const later: PortHolderMsg[] = [];
   let records: PortWireRecord[] | null = null;
   return {
-    take(msg: PortIslandToVesselMsg): boolean {
+    take(msg: PortHolderMsg): boolean {
       if (msg.portId !== portId) return records !== null;
       if (records !== null) { later.push(msg); return true; }
       if (msg.type === "port:boot") {
@@ -49,12 +49,9 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
         members.set(msg.cid, member);
         member.parts.set(msg.i, bytesOf(msg.bytesBase64));
       } else if (msg.type === "port:snapshot") {
-        const snapshot = snapshots.get(msg.snapshotId) ?? { n: msg.n, chunks: new Map<number, PortWireRecord[]>() };
-        if (snapshot.n !== msg.n || msg.i < 1 || msg.i > msg.n) return false;
-        snapshots.set(msg.snapshotId, snapshot);
-        snapshot.chunks.set(msg.i, msg.records);
-        if (snapshot.chunks.size === snapshot.n)
-          records = Array.from({ length: snapshot.n }, (_, i) => snapshot.chunks.get(i + 1) ?? []).flat();
+        if (msg.i === 1) chunks = [];
+        chunks.push(...msg.records);
+        if (msg.i === msg.n) records = chunks;
       }
       return records !== null;
     },
@@ -63,7 +60,7 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
     /** The records of the first whole snapshot, in the island's order. */
     records(): PortWireRecord[] { return records ?? []; },
     /** Messages that arrived after the snapshot, in order; the adaptor takes them once it stands. */
-    later(): PortIslandToVesselMsg[] { return later.splice(0); },
+    later(): PortHolderMsg[] { return later.splice(0); },
     /** The verified boot inputs, or a named refusal. */
     inputs(): GlassBootInputs {
       if (!names) throw new Error("mirror-boot-names-absent");

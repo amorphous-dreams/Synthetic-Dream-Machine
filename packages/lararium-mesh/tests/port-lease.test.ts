@@ -5,7 +5,7 @@ import type { PortGrant, PortMsg_Open } from "../src/record-port.js";
 
 const grant: PortGrant = { faceId: "face", actor: "actor", edits: true, bags: ["b"], admin: false };
 const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "skinny", actor: "page", edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 };
-const write = { type: "port:write", portId: "p", txId: "t", records: [{ title: "T", fields: {} }] };
+const write = { type: "port:write", portId: "p", records: [{ title: "T", fields: {} }] };
 const refused = (reason: string) => ({ ok: false, reason });
 
 function door(first: PortGrant | null = grant) {
@@ -16,8 +16,8 @@ function door(first: PortGrant | null = grant) {
 
 describe("a page's port", () => {
   test.each([
-    open, write, { type: "port:ack", portId: "p", cursor: "c" }, { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" },
-    { type: "port:presence", portId: "p", actorKey: "a", beat: 1 }, { type: "port:widen", portId: "p", width: "full" }, { type: "port:close", portId: "p" },
+    open, write, { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" },
+    { type: "port:presence", portId: "p", actorKey: "a", beat: 1 }, { type: "port:close", portId: "p" },
   ])("$type: its holder alone acts on it", (msg) => {
     const { place, posted } = door();
     if (msg !== open) expect(place("wiki", "A", msg)).toEqual(refused("port-unleased"));

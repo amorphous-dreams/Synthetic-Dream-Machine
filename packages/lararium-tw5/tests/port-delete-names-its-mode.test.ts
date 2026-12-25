@@ -5,10 +5,9 @@
  */
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
-import { transactionDigest } from "../src/record-port-log.js";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
 import { standRefusedWords } from "../src/refused-words.js";
-import { ofType, open, pump, realPort } from "./record-port-real-rig.js";
+import { ofType, open, pump, realPort, verdict } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const foreign = { kind: "tw-local", instanceId: "foreign" } as const;
@@ -24,11 +23,10 @@ async function layered(o: { top?: string; below?: string; lent?: true }) {
   if (o.below !== undefined) await canon.put(rec("Map", o.below), foreign);
   if (o.top !== undefined) await r.defaultStore.put(rec("Map", o.top), foreign);
   await pump();
-  let tx = 0;
   const leave = async (mode: "reveal" | "kapae") => {
-    await r.send({ type: "port:write", portId: "p", txId: `t${++tx}`, records: [{ title: "Map", fields: {}, tombstone: true, mode }] });
+    await r.send({ type: "port:write", portId: "p", records: [{ title: "Map", fields: {}, tombstone: true, mode }] });
     await pump();
-    return ofType(r.messages, "port:written").at(-1)!;
+    return verdict(r);
   };
   const working = async () => { const held = await r.defaultStore.get("Map"); return held === null ? "absent" : held.meta?.deleted ? "kapae" : held.tiddler.text; };
   const entries = () => ofType(r.messages, "port:changes").flatMap((m) => m.entries).filter((e) => e.title === "Map").map((e) => e.deleted ? "gone" : e.fields["text"]);
@@ -38,12 +36,12 @@ async function layered(o: { top?: string; below?: string; lent?: true }) {
 /** Pages over one island, each a stock wiki behind its own port; `idle` runs every page's road until it rests. */
 function pagesOver(r: Awaited<ReturnType<typeof layered>>) {
   const listeners = new Set<(msg: any) => void>();
-  let read = 0, serial = 0, queue = Promise.resolve();
+  let read = 0, queue = Promise.resolve();
   const drain = () => { for (; read < r.messages.length; read++) for (const listener of [...listeners]) listener(r.messages[read]); };
   const idle = async () => { for (let i = 0; i < 8; i++) { await pump(); await queue; drain(); } };
   const stand = async (portId: string) => {
     const page = await bootTestWiki();
-    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId, wikiUri: "wiki", actor: portId, width: "full", mintTx: () => `${portId}-${++serial}`,
+    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId, wikiUri: "wiki", actor: portId, width: "full",
       transport: { send(msg) { queue = queue.then(() => r.send(msg as { type: string })).then(drain); }, onMessage(l) { listeners.add(l); return () => { listeners.delete(l); }; } } });
     const words = standRefusedWords(page.$tw as never);
     glass.onRefused(words.keep);
@@ -57,7 +55,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test("port-reveal-surfaces-the-lower-copy: the working record retracts, the wiki and every port read the canon copy", async () => {
     const r = await layered({ top: "mine", below: "canon" });
     await r.send(open);
-    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.leave("reveal")).toBe("applied");
     expect([await r.working(), r.shows(), r.entries()]).toEqual(["absent", "canon", ["canon"]]);
     await r.close();
   });
@@ -65,7 +63,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test("port-kapae-hides-the-lower-copy, and a later write beneath stays hidden from the wiki and from every port", async () => {
     const r = await layered({ top: "mine", below: "canon" });
     await r.send(open);
-    expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
+    expect(await r.leave("kapae")).toBe("applied");
     expect([await r.working(), r.shows(), r.entries()]).toEqual(["kapae", undefined, ["gone"]]);
     await r.canon.put(rec("Map", "canon, added again"), foreign);
     await pump();
@@ -76,7 +74,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test("port-kapae-over-nothing-beneath still stands, so the sender's word decides and never the layers", async () => {
     const r = await layered({ top: "mine" });
     await r.send(open);
-    expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
+    expect(await r.leave("kapae")).toBe("applied");
     expect(await r.working()).toBe("kapae");
     await r.close();
   });
@@ -84,29 +82,25 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test("port-reveal-over-a-lower-record moves nothing and answers applied; CONTROL: a kapae hides it, and a title no layer holds leaves quietly", async () => {
     const r = await layered({ below: "canon" });
     await r.send(open);
-    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.leave("reveal")).toBe("applied");
     expect([await r.working(), r.shows(), r.entries()]).toEqual(["absent", "canon", []]);
-    expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
+    expect(await r.leave("kapae")).toBe("applied");
     expect([await r.working(), r.shows()]).toEqual(["kapae", undefined]);
     await r.close();
     const none = await layered({});
     await none.send(open);
-    expect(await none.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await none.leave("reveal")).toBe("applied");
     await none.close();
   });
 
-  test("port-digest-reads-the-mode: one txId never carries both acts", () => {
-    const of = (mode: "reveal" | "kapae") => transactionDigest([{ title: "Map", fields: {}, tombstone: true, mode }]);
-    expect(of("reveal")).not.toBe(of("kapae"));
-  });
 
   test("a page's own delete shows the copy beneath, and its hide leaves the page without one", async () => {
     const r = await layered({ top: "mine", below: "canon" }), page = await bootTestWiki();
     const listeners = new Set<(msg: any) => void>();
-    let read = 0, serial = 0, queue = Promise.resolve();
+    let read = 0, queue = Promise.resolve();
     const drain = () => { for (; read < r.messages.length; read++) for (const listener of [...listeners]) listener(r.messages[read]); };
     const idle = async () => { for (let i = 0; i < 4; i++) { await pump(); await queue; drain(); } };
-    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId: "g", wikiUri: "wiki", actor: "me", width: "full", mintTx: () => `tx-${++serial}`,
+    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId: "g", wikiUri: "wiki", actor: "me", width: "full",
       transport: { send(msg) { queue = queue.then(() => r.send(msg as { type: string })).then(drain); }, onMessage(l) { listeners.add(l); return () => { listeners.delete(l); }; } } });
     await idle();
     expect(page.wiki.getTiddlerText("Map")).toBe("mine");
@@ -123,8 +117,8 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test("port-reveal-lowers-no-kapae: a hide another page raised stands over a stock delete", async () => {
     const r = await layered({ top: "mine", below: "canon" });
     await r.send(open);
-    expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
-    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.leave("kapae")).toBe("applied");
+    expect(await r.leave("reveal")).toBe("applied");
     expect([await r.working(), r.shows()]).toEqual(["kapae", undefined]);
     await r.close();
   });
@@ -134,13 +128,13 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     const { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
     a.wiki.deleteTiddler("Map"); b.wiki.deleteTiddler("Map");
     await idle();
-    expect(ofType(r.messages, "port:written").map((m) => [m.status, m.reason])).toEqual([["applied", undefined], ["applied", undefined]]);
+    expect(ofType(r.messages, "port:written").flatMap((m) => m.records.map((record) => [record.fields["text"], record.refused]))).toEqual([["beneath", undefined], ["beneath", undefined]]);
     expect([await r.working(), (await r.canon.get("Map"))?.tiddler.text]).toEqual(["absent", "beneath"]);
     expect([a.wiki.getTiddlerText("Map"), b.wiki.getTiddlerText("Map")]).toEqual(["beneath", "beneath"]);
     expect(b.wiki.filterTiddlers("[tag[$:/tags/Alert]]")).toEqual([]);
     b.wiki.deleteTiddler("Map");
     await idle();
-    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
+    expect(verdict(r)).toBe("applied");
     expect(await r.canon.get("Map")).toBe(null);
     a.close(); b.close(); await idle(); await r.close();
   });
@@ -151,7 +145,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     await r.send({ type: "port:ask", portId: "p", askId: "l", kind: "load", subject: "Map", fields: ["text"] });
     await pump();
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toMatchObject([{ title: "Map", bag: "working" }]);
-    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.leave("reveal")).toBe("applied");
     expect([await r.working(), (await r.canon.get("Map"))?.tiddler.text]).toEqual(["absent", "beneath"]);
     await r.close();
   });
@@ -161,7 +155,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     r.composite.markUnreached(["working", "far"], ["far"]);
     expect(r.composite.unknownBeneath("working")).toBe(true);
     await r.send(open);
-    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.leave("reveal")).toBe("applied");
     expect(await r.working()).toBe("absent");
     await r.close();
   });

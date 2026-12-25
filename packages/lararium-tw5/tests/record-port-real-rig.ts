@@ -13,7 +13,7 @@ import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 
 /**
  * EVERY WRITE LEAVES BY A SHORE. An engine that stands a whole wiki gets the house's own; a stub engine gets the plainest one, which
- * writes the act to its layer as one change, so the port's own law (ledger, grants, answers) reads with no wiki beneath it.
+ * writes the act to its layer as one change, so the port's own law (grants, answers) reads with no wiki beneath it.
  */
 function shoreOver(engine: TW5Engine, composite: CompositeStore): () => Promise<void> {
   if (typeof (engine.$tw?.wiki as { addTiddler?: unknown } | undefined)?.addTiddler !== "function") {
@@ -63,6 +63,9 @@ export function ofType<T extends IslandToVesselMsg["type"]>(messages: IslandToVe
   return messages.filter((message): message is Extract<IslandToVesselMsg, { type: T }> => message.type === type);
 }
 
+/** What the last write came to: "applied", or the reason of the first title it turned down. */
+export const verdict = (r: { messages: IslandToVesselMsg[] }): string =>
+  ofType(r.messages, "port:written").at(-1)!.records.find((record) => record.refused !== undefined)?.refused ?? "applied";
 
 export const settle = async () => { for (let i = 0; i < 24; i++) await Promise.resolve(); };
 export const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
@@ -77,8 +80,8 @@ export const openMsg = (portId = "p", overrides: Partial<PortMsg_Open> = {}): Po
   type: "port:open", portId, wikiUri: "wiki", actor: portId, width: "full",
   edits: true, presence: true, maxRecordBytes: 4096, maxBatchBytes: 8192, ...overrides,
 });
-export const writeMsg = (txId: string, title: string, fields: Record<string, string> = { text: "body" }): PortMsg_Write => ({
-  type: "port:write", portId: "p", txId, records: [{ title, fields }],
+export const writeMsg = (title: string, fields: Record<string, string> = { text: "body" }): PortMsg_Write => ({
+  type: "port:write", portId: "p", records: [{ title, fields }],
 });
 export const askMsg = (kind: PortMsg_Ask["kind"], overrides: Partial<PortMsg_Ask> & { args?: Record<string, string> } = {}): PortMsg_Ask & { args?: Record<string, string> } => ({
   type: "port:ask", portId: "p", askId: kind, kind, ...overrides,

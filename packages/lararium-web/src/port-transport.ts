@@ -5,7 +5,7 @@ export interface PortTransportDoors {
   close(binding: string): void;
 }
 
-export type PortTransportEvent = { readonly type: "transport:refused"; readonly reason: string } | (Record<string, unknown> & { readonly type: string });
+export type PortTransportEvent = { readonly type: "transport:refused"; readonly reason: string; readonly portId?: string; readonly opening?: boolean } | (Record<string, unknown> & { readonly type: string });
 
 /** The page holds one opaque binding and forwards record messages without keeping records. */
 export function makePortTransport(opts: {
@@ -23,7 +23,10 @@ export function makePortTransport(opts: {
     const result: PortPlacement = closed ? { ok: false, reason: "transport-closed" }
       : surface === null ? { ok: false, reason: "surface-unknown" }
       : opts.doors.place(surface, binding, msg);
-    if (!result.ok) emit({ type: "transport:refused", reason: result.reason });
+    if (!result.ok) {
+      const { type, portId } = msg as { type?: unknown; portId?: unknown };
+      emit({ type: "transport:refused", reason: result.reason, opening: type === "port:open", ...(typeof portId === "string" ? { portId } : {}) });
+    }
     return result;
   };
   return {
