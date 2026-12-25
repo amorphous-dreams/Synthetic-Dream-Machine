@@ -98,9 +98,9 @@ uri-path  = "ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 * A tombstone stands as a log entry `{title, deleted: true, seq}`. Retention counts entries (4096 per actor, a dial), plus the snapshot pin of #/snapshot. Open ports pin nothing.
 * A subscriber behind the floor receives `port:reset{reason: "compacted", floorSeq}`. A projection acknowledges applied changes with `port:ack{cursor}`; the island counts the bytes it posted since the last ack, and a port whose unacknowledged backlog passes a byte budget (a dial, default 1 MiB) stops receiving changes and receives one `port:reset{reason: "lagged"}`, then waits for a reopen. An ack counts only up to the highest cursor the island posted to that port; a claim beyond it clears nothing.
 * A holder widens an open port in place with `port:widen{portId, width}`. The door carries it on the holder's road like `port:ack`: another binding meets `port-owned`, an unleased port `port-unleased`, an unknown width `port-malformed`. The island answers a wider width with a fresh snapshot (a new `snapshotId`) on the same port, lease and actor ledger, and later changes arrive at the wider shape; a width that is not wider, or a port not open, changes nothing.
-* A skinny record carries `omitted: [fields]`, the fields that exist and went unprojected. A field in neither `fields` nor `omitted` stands deleted. A `load` answer carries `seq`; the larger `seq` wins, so a stale load never overwrites a newer record.
-* ''Silence never erases.'' A write names in `unseen` the fields its page never fetched, and the island keeps those as they rest. A page fetches a body when someone reads it, by TiddlyWiki's own `lazyLoad`. One tiddler's text answers to the house's one wall (1 MiB, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/blob-carriage#/rulings`>>); past it the page answers its own write as refused, and the words stay as a draft.
-* Reds: `port-tombstone-then-compaction-resets`, `port-skinny-omitted-vs-deleted`, `port-skinny-then-load`, `port-load-stale-never-overwrites`. Control: a tombstone inside retention reaches a lagging-but-in-range subscriber as a delete.
+* ''A record crosses whole, or stays out named'' (<<~ loulou uri=`lar:///ha.ka.ba/course/canon-arrives-whole`>>). `full`, the page's width, carries every field of every record as it rests; a record heavier than one batch rides a chunk of its own. A record no message can carry stays out, and one tiddler a bag names it: `$:/temp/lares/arriving/<bag address>`, with `bag`, `list` (the pages that lack), `offers` and `version`. The island speaks that tiddler over the port, the page lands it and never sends it, and it leaves once its roll empties. A narrower width (`story`, `none`) serves a host that runs no TiddlyWiki and knows the fields it named. A `load` answer carries `seq`; the larger `seq` wins, so a stale load never overwrites a newer record.
+* ''Every write speaks whole.'' A page holds every field of every record it shows, so a write carries each tiddler whole and the CRDT merges its fields. One tiddler's text answers to the house's one wall (1 MiB, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/blob-carriage#/rulings`>>); past it the page answers its own write as refused, and the words stay as a draft.
+* Reds: `port-tombstone-then-compaction-resets`, `port-whole-or-named`, `port-narrow-then-load`, `port-load-stale-never-overwrites`. Control: a tombstone inside retention reaches a lagging-but-in-range subscriber as a delete.
 
 <<~/ahu>>
 
@@ -200,6 +200,6 @@ The proven-face verifier of #/invoke gates the port's invoke. Kahu reach admissi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aSpnfp7KGBGZM2LCeTcJOI_UcDfFk2E8tZDbFgfhOFg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mqjoMs0VnXbw5l0btB0HvGB3GSArmkSDxWT-M44vCBg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
