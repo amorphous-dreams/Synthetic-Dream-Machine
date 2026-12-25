@@ -22,6 +22,24 @@ class MemoryStore implements StorageAdapterInterface {
   }
 }
 
+/** A store that holds each snapshot save at its door while `hold` stands, and tells when one arrives. */
+class HoldingStore extends MemoryStore {
+  hold = false;
+  snapshotSaves = 0;
+  #arrived: Array<() => void> = [];
+  #release: Array<() => void> = [];
+  /** Resolves once a snapshot save waits at the door. */
+  arrival(): Promise<void> { return new Promise((r) => this.#arrived.push(r)); }
+  release(): void { this.hold = false; for (const r of this.#release.splice(0)) r(); }
+  override async save(key: StorageKey, data: Uint8Array) {
+    if (key[1] === "snapshot") {
+      this.snapshotSaves++;
+      if (this.hold) { for (const r of this.#arrived.splice(0)) r(); await new Promise<void>((r) => this.#release.push(r)); }
+    }
+    return super.save(key, data);
+  }
+}
+
 /** A store that refuses every snapshot once `refuseSnapshots` stands (a sealed rest whose seal refused). */
 class RefusingStore extends MemoryStore {
   refuseSnapshots = false;
@@ -122,6 +140,44 @@ describe("compaction by count and bytes", () => {
     for (let i = 0; i < 20; i++) { handle.change((d) => { d.n[`k${i}`] = String(i); }); await repo.flush(); }
     expect(faults.length).toBeGreaterThan(0);
     expect(records.chunks(handle.documentId, "incremental")).toBe(20);
+    expect(records.chunks(handle.documentId, "snapshot")).toBe(1);
+  });
+
+  test("LAW: a save that lands while a compaction runs leaves with the next one, with no further save asked", async () => {
+    const records = new HoldingStore();
+    const { repo } = standCompacting(records, { maxIncrementalBytes: 1 });
+    const handle = repo.create<Ledger>({ big: heavy(), n: {} });
+    await repo.flush();
+    records.hold = true;
+    const waits = records.arrival();
+    handle.change((d) => { d.n["first"] = "1"; });
+    const first = repo.flush();
+    await waits;
+    // The compaction's snapshot waits at the store; a second save lands beside it.
+    handle.change((d) => { d.n["second"] = "2"; });
+    const second = repo.flush();
+    while (records.chunks(handle.documentId, "incremental") < 2) await new Promise((r) => setTimeout(r, 1));
+    records.release();
+    await Promise.all([first, second]);
+    expect(records.chunks(handle.documentId, "incremental")).toBe(0);
+    expect(records.chunks(handle.documentId, "snapshot")).toBe(1);
+    const reread = await stand(records).find<Ledger>(handle.url);
+    expect(reread.doc()!.n).toEqual({ first: "1", second: "2" });
+  });
+
+  test("LAW: a compaction whose snapshot already rests at the document's heads saves no second snapshot", async () => {
+    const records = new HoldingStore();
+    const { repo, storage } = standCompacting(records, { maxIncrementalBytes: 1 });
+    const handle = repo.create<Ledger>({ big: heavy(), n: {} });
+    await repo.flush();
+    handle.change((d) => { d.n["first"] = "1"; });
+    await repo.flush();
+    const saved = records.snapshotSaves;
+    // A chunk of the document's own past lands again at unmoved heads (a save that overlapped another).
+    const again: StorageKey = [handle.documentId, "incremental", "the-same-past-again"];
+    await storage.save(again, new Uint8Array([1]));
+    expect(records.snapshotSaves).toBe(saved);
+    expect(records.chunks(handle.documentId, "incremental")).toBe(0);
     expect(records.chunks(handle.documentId, "snapshot")).toBe(1);
   });
 });
