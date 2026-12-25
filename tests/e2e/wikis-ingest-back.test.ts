@@ -12,6 +12,7 @@
  *   WB2 — a disk edit on a wikis/ file ingests back to working in one cycle
  *   WB3 — quiescence: the settled file's bytes hold once the island looked at the disk and drained its queue
  *   WB4 — non-NFC bytes refuse loudly at the gesture and never enter the merge seat
+ *   WB5 — a canon page with one edited section reaches disk as one whole file: the layer holds the edit alone, canon the rest
  *
  * A canon edit rests in the herm's working layer until residency carries it to the canon bag, so this layer guards the disk loop.
  * Staged-only (mutating). Rides the live CLI + the wiki island (--in-wiki).
@@ -127,5 +128,17 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     expect(d["nonNfc"]).toContain("lar:///ha.ka.ba/notes/nfd-probe");
     expect(d["changed"]).toBe(0);
     expect(d["new"]).toBe(0);
+  });
+
+  test("WB5 — a canon page with one edited section reaches disk as one whole file", async () => {
+    const canon = readFileSync(BOOT_MEME, "utf8"), edit = "Edited in the herm, by the door a person uses.";
+    const put = await lar.cli(["put", "title=lar://herm/ha.ka.ba/lares/api/noosphere-boot#/the-eris-shrine", `text=${edit}`, "json=true"]);
+    expect(put.json?.["ok"], JSON.stringify(put).slice(0, 2_000)).toBe(true);
+    await projectionDrained(lar);
+    const files = walk(wikisDir).filter((f) => f.includes(join("lares", "api", "noosphere-boot")));
+    expect(files.map((f) => f.slice(wikisDir.length))).toHaveLength(1);
+    const words = readFileSync(files[0]!, "utf8"), slots = (text: string): string[] => [...text.matchAll(/^<<~ ahu slot=`([^`]+)`>>$/gm)].map((m) => m[1]!);
+    expect(words).toContain(edit);
+    expect(slots(words)).toEqual(slots(canon));
   });
 });
