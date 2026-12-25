@@ -9,6 +9,7 @@ import { storedLarRecord } from "./stored-record.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 import { landOn, type Landing } from "./land-on.js";
+import { hasOwnEntry } from "./stored-value.js";
 
 export type IntentEntryKind = "intent" | "outcome" | "asks" | "answer" | "claim" | "release" | "takeover" | "supersede" | "cancel" | "delegate" | "delegate-revoke";
 export type IntentAudience = { readonly mode: "pinned"; readonly atom: string } | { readonly mode: "prefer"; readonly atoms: readonly string[] } | { readonly mode: "class"; readonly capability: string } | { readonly mode: "every" } | { readonly mode: "asks" };
@@ -116,7 +117,7 @@ export async function landIntent(plane: Landing<LarDoc>, ...entries: readonly Si
 }
 /** Whether the plane's own copy holds this entry. */
 export function intentStands(plane: { doc(): LarDoc | undefined }, entry: SignedIntentEntry): boolean {
-  return plane.doc()?.tiddlers?.[intentEntryKey(entry.body.group, intentEntryCid(entry))] !== undefined;
+  return hasOwnEntry(plane.doc()?.tiddlers, intentEntryKey(entry.body.group, intentEntryCid(entry)));
 }
 /** Take back an entry this call landed and no store took: it leaves the plane's own copy, so nothing carries it on. */
 export async function withdrawUnrested(plane: Landing<LarDoc>, entry: SignedIntentEntry): Promise<void> {
