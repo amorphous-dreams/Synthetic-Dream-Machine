@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore } from "../src/shore-verb.js";
 import type { TW5Engine } from "@lararium/tw5";
@@ -62,7 +62,7 @@ async function stand(initial = "THE FIRST RECORDS", origin = BAG, opts: { ranks?
     syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
   });
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => (title === URI ? { fields: { title, ...(originBag !== null ? { "$origin-bag": originBag } : {}) } } : undefined),
+    getTiddler: (title: string) => (title === URI ? { fields: { title, ...(originBag !== null ? { "rig-bag": originBag } : {}) } } : undefined),
     allTitles: () => [URI],
     addEventListener: (_: string, fn: (changes: Record<string, unknown>) => void) => { handler = fn; },
     removeEventListener: () => {},
@@ -120,7 +120,7 @@ describe("the settle word", () => {
       syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
     });
     projector.start({ $tw: { wiki: {
-      getTiddler: (title: string) => (words.has(title) ? { fields: { title, "$origin-bag": BAG } } : undefined),
+      getTiddler: (title: string) => (words.has(title) ? { fields: { title, "rig-bag": BAG } } : undefined),
       allTitles: () => uris,
       addEventListener: (_: string, fn: (changes: Record<string, unknown>) => void) => { handler = fn; },
       removeEventListener: () => {},
@@ -278,7 +278,7 @@ describe("the settle word", () => {
       syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
     });
     projector.start({ $tw: { wiki: {
-      getTiddler: (title: string) => (title === URI ? { fields: { title, "$origin-bag": origin } } : undefined),
+      getTiddler: (title: string) => (title === URI ? { fields: { title, "rig-bag": origin } } : undefined),
       allTitles: () => [URI],
       addEventListener: (_: string, fn: (changes: Record<string, unknown>) => void) => { handler = fn; },
       removeEventListener: () => {},
@@ -373,7 +373,7 @@ describe("the settle word", () => {
       syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
     });
     projector.start({ $tw: { wiki: {
-      getTiddler: (title: string) => ([URI, OTHER].includes(title) ? { fields: { title, "$origin-bag": BAG } } : undefined),
+      getTiddler: (title: string) => ([URI, OTHER].includes(title) ? { fields: { title, "rig-bag": BAG } } : undefined),
       allTitles: () => [URI, OTHER],
       addEventListener: () => {}, removeEventListener: () => {},
     } } } as unknown as TW5Engine);

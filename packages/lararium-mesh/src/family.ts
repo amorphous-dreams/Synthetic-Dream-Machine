@@ -1,25 +1,23 @@
 /**
  * family — THE ONE FAMILY LAW, and the consequence every meme-aware act names before it lands.
  *
- * A meme names a FAMILY of tiddlers under one address: a root and the slot records it holds. Three laws
- * once answered "which records make one family" (a title prefix, the `$fragment-parent` edge, the `kahea`
- * references a text holds) and they disagreed. One law stands here, and every door reads through it:
+ * A meme names a FAMILY of tiddlers under one address: a root and the sections it holds. One law answers which records make it, and every
+ * door reads through it:
  *
- *   COMPONENT EDGES make the family. A record belongs to a root when its `$fragment-parent` chain climbs to
- *   that root, or when a member's text calls it by a `kahea` reference. Both name a PART of the meme: the
- *   part leaves with its root, as one change.
+ *   A CALL MAKES A SECTION. A `<root>#/a/b` record belongs to the nearest standing title above it whose text calls it (`kahea ahu`). The
+ *   house's own part names (`<title>/$postamble`) belong to the title they hang on. No field repeats what the title and the call say.
  *
  *   OPTIONAL REFERENCES cross families. A `loulou` or a `pranala` edge names ANOTHER meme. It never joins a
  *   family, never blocks an act and never cascades: where its target leaves, the edge dangles and the
  *   consequence names it under `leaves`.
  *
  *   A PREFIX HOLDS NO AUTHORITY. A `<root>/path` title stands as its own meme (or its own plain tiddler); a
- *   `<root>#…` title that carries no edge and that no member calls stands plain. The address grammar still
+ *   `<root>#…` title that no member calls stands plain. The address grammar still
  *   composes a slot's title onto its root's (`<root>#/a/b`, one raw `#`), so a reader may NARROW its
- *   candidates by that shape; membership rests on the edges alone.
+ *   candidates by that shape; membership rests on the calls alone.
  *
- * AN ORPHAN: a record whose `$fragment-parent` chain reaches no standing record. It stays live, and the
- * house keeps and flags it (`orphanFamilies`), since a concurrent re-root may still rescue it.
+ * A LOOSE TITLE: a fragment title nobody calls, or one whose root left. It stands as its own plain tiddler, with its own file
+ * (`looseUnder`), and joins again the moment a text calls it.
  *
  * A DELETE CARRIES TWO MEANINGS over a layered recipe, and the act names which (`mode`). KĀPAE (the default,
  * and what every delete door raised before the name stood): a tombstone in a writable layer, which SHADOWS
@@ -37,18 +35,26 @@
 
 import { CARRIER_TYPE } from "./carrier-type.js";
 
-/** The field a slot record names its immediate enclosing record by (one level up, never the root). */
-export const FRAGMENT_PARENT_FIELD = "$fragment-parent";
+/** The folder suffix loose titles project under, beside their root's stem: `<root-stem>.orphans/`. */
+export const ORPHAN_FOLDER_SUFFIX = ".orphans";
 
 /** The prefix an orphan flag stands under: one alert per root, `$:/temp` so each device raises its own. */
 export const MEME_ORPHAN_ALERT_PREFIX = "$:/temp/lares/alert/meme-orphan/";
 
-/** The folder suffix orphan slot children project under, beside their root's stem: `<root-stem>.orphans/`. */
-export const ORPHAN_FOLDER_SUFFIX = ".orphans";
-
-/** The alert title one root's orphans raise. */
+/** The alert title raised where sections stand and their root does not. */
 export function memeOrphanAlertTitle(root: string): string {
   return `${MEME_ORPHAN_ALERT_PREFIX}${root}`;
+}
+
+/** The house's own parts of a carrier, each a record of its own under the title it hangs on. */
+export const CARRIAGE_PARTS = ["prologue", "preamble", "header-text", "postamble", "worksite-open", "worksite-close"] as const;
+export type CarriagePart = (typeof CARRIAGE_PARTS)[number];
+
+/** A part's address: `<root>#/$postamble` at a root, `<root>#/observe/$postamble` under a section. */
+export function carriageUri(carrierUri: string, part: CarriagePart): string {
+  const cut = carrierUri.indexOf("#");
+  if (cut < 0) return `${carrierUri}#/$${part}`;
+  return `${carrierUri.slice(0, cut)}#/${carrierUri.slice(cut + 1).replace(/^\//, "")}/$${part}`;
 }
 
 export type FamilyFields = Readonly<Record<string, unknown>>;
@@ -69,12 +75,10 @@ export interface FamilyView {
   titles(): Iterable<string>;
   /** The live fields under one title; undefined where the view holds none (absent or tombstoned). */
   read(title: string): FamilyFields | undefined;
-  /** The references a record's text names. Absent, the reading follows parent edges alone. */
+  /** The references a record's text names. Absent, no title calls another. */
   refs?(title: string, fields: FamilyFields): readonly FamilyReference[];
   /** The live titles whose text references `title`. Absent, the reading scans the view through `refs`. */
   referrers?(title: string): readonly string[];
-  /** The live titles whose `$fragment-parent` names `parent`. Absent, the reading scans `titles`. */
-  childrenOf?(parent: string): readonly string[];
   /** The version (a seq, a heads digest) the view read `title` at; null where it holds none. */
   version?(title: string): string | null;
   /**
@@ -99,8 +103,8 @@ export interface FamilyEdge {
   readonly to: string;
   /** `component`: part of the meme (root to slot). `reference`: an optional edge to another meme. */
   readonly kind: "component" | "reference";
-  /** Which record carries the edge: the child's parent field, a `kahea` call in the parent's text, or both. */
-  readonly via: "parent" | "kahea" | "parent+kahea" | "loulou" | "pranala";
+  /** What makes the edge: a call in the text above, or the house's own part name. */
+  readonly via: "kahea" | "part" | "loulou" | "pranala";
   /** Whether the edge's far end stands in the view. */
   readonly stands: boolean;
 }
@@ -117,25 +121,17 @@ export interface FamilyReading {
   readonly rootStands: boolean;
   /** The record one component edge up; null for a root or a plain tiddler. */
   readonly parent: string | null;
-  /** True for a slot whose chain reaches no standing record. */
-  readonly orphan: boolean;
-  /**
-   * The family's standing records. A whole family: the root first, then its slots in title order. An orphan:
-   * its fellow orphans under the same dead root, in title order, and no root.
-   */
+  /** The family's standing records: the root first, then its sections and parts in title order. */
   readonly members: readonly string[];
   readonly edges: readonly FamilyEdge[];
 }
 
 /**
- * THE FRAGMENT MARK a title composes on: the index of the `#` that ends an address, or -1. An address carries no
- * whitespace, so a title whose text before its first `#` holds any (TW5's `Draft of '<root>#/slot' by disk`, any
- * title that quotes or wraps an address) carries no fragment of its own: the `#` belongs to the address it wraps,
- * and the title reads whole.
+ * WHERE A SECTION'S PATH OPENS in a title, or -1. Only a title that opens with `lar:` and carries `#/` offers one; every other title
+ * stands plain, whatever marks it holds (`C# notes`, `lar:///x#Plain%20Title`). The offer makes no section: a page's call does.
  */
 export function fragmentMarkOf(title: string): number {
-  const at = title.indexOf("#");
-  return at < 0 || /\s/.test(title.slice(0, at)) ? -1 : at;
+  return title.startsWith("lar:") ? title.indexOf("#/") : -1;
 }
 
 /** Whether a title composes a fragment onto an address (`<root>#/a/b`), read by `fragmentMarkOf`. */
@@ -149,82 +145,69 @@ export function rootAddressOf(title: string): string {
   return at < 0 ? title : title.slice(0, at);
 }
 
-/**
- * A DRAFT STANDS APART FROM ITS BASE'S FAMILY. A record carrying `draft.of` (the field the house reads as the draft
- * switch, lar-kind) may copy its base's carriage (`$fragment-parent`, `$slot`), and that copy names the base's edge,
- * never its own: the draft joins no family and leaves as one plain record.
- */
-function parentOf(fields: FamilyFields | undefined): string | null {
-  if (fields?.["draft.of"] !== undefined) return null;
-  const parent = fields?.[FRAGMENT_PARENT_FIELD];
-  return typeof parent === "string" && parent.length > 0 ? parent : null;
-}
+/** A DRAFT STANDS APART FROM ITS BASE'S FAMILY (`draft.of`): whatever calls it copied, it joins none and leaves as one plain record. */
+const isDraft = (fields: FamilyFields | undefined): boolean => fields?.["draft.of"] !== undefined;
 
-/** THE ROOT LAW over fields alone: the carrier type, no fragment in the title, no parent edge, and no draft (a draft stands apart). */
+/** THE ROOT LAW over fields alone: the carrier type, no fragment in the title, and no draft. */
 export function isFamilyRoot(title: string, fields: FamilyFields | undefined): boolean {
-  return fields?.["type"] === CARRIER_TYPE && !isFragmentTitle(title) && parentOf(fields) === null && fields["draft.of"] === undefined;
+  return fields?.["type"] === CARRIER_TYPE && !isFragmentTitle(title) && !isDraft(fields);
 }
 
-const MAX_HOPS = 64;
+function calledBy(view: FamilyView, title: string): string[] {
+  const fields = view.read(title);
+  return fields === undefined || isDraft(fields) ? [] : (view.refs?.(title, fields) ?? []).filter((ref) => ref.kind === "kahea").map((ref) => ref.to);
+}
 
-interface Climb { readonly top: string; readonly reaches: boolean; readonly parent: string | null }
+/** The title a house part hangs on; null for every title that names no part. */
+export function partOwnerOf(title: string): string | null {
+  const at = title.lastIndexOf("/$");
+  if (at < 0 || !isFragmentTitle(title) || !(CARRIAGE_PARTS as readonly string[]).includes(title.slice(at + 2))) return null;
+  const head = title.slice(0, at);
+  return head.endsWith("#") ? head.slice(0, -1) : head;
+}
 
-/** Climb the parent edges from a record. `reaches` reads true where the chain ends on a standing record. */
-function climb(view: FamilyView, title: string, fields: FamilyFields): Climb {
-  const first = parentOf(fields);
-  if (first === null) return { top: title, reaches: true, parent: null };
-  const seen = new Set<string>([title]);
-  let cur = first;
-  for (let hops = 0; hops < MAX_HOPS; hops++) {
-    if (seen.has(cur)) return { top: rootAddressOf(cur), reaches: false, parent: first };
-    seen.add(cur);
-    const at = view.read(cur);
-    if (at === undefined) return { top: rootAddressOf(cur), reaches: false, parent: first };
-    const next = parentOf(at);
-    if (next === null) return { top: cur, reaches: true, parent: first };
-    cur = next;
+/**
+ * THE TITLE A SECTION HANGS ON: the nearest standing title above it whose text calls it, else a fellow section that calls it from beside;
+ * a part hangs on the title its name opens with. Null for a root, a draft, and a title nobody calls.
+ */
+export function familyParentOf(view: FamilyView, title: string): string | null {
+  if (!isFragmentTitle(title) || isDraft(view.read(title))) return null;
+  const owner = partOwnerOf(title);
+  if (owner !== null) return view.read(owner) !== undefined ? owner : null;
+  const root = rootAddressOf(title);
+  for (let above = title; above !== root;) {
+    const at = above.lastIndexOf("/");
+    above = at <= root.length + 1 ? root : above.slice(0, at);
+    if (calledBy(view, above).includes(title)) return above;
   }
-  return { top: rootAddressOf(cur), reaches: false, parent: first };
+  return view.read(root) === undefined ? null : closure(view, root).edges.find((edge) => edge.to === title)?.from ?? null;
 }
 
-function kaheaOf(view: FamilyView, title: string, fields: FamilyFields): string[] {
-  return (view.refs?.(title, fields) ?? []).filter((ref) => ref.kind === "kahea").map((ref) => ref.to);
-}
-
-function edgeChildrenOf(view: FamilyView, parent: string): string[] {
-  // An index of `$fragment-parent` names a draft that copied its base's edge; the draft stands apart (`parentOf`).
-  if (view.childrenOf) return view.childrenOf(parent).filter((child) => view.read(child)?.["draft.of"] === undefined);
-  const prefix = `${rootAddressOf(parent)}#`;
-  const out: string[] = [];
-  for (const title of view.titles()) {
-    if (!title.startsWith(prefix) || title === parent) continue;
-    if (parentOf(view.read(title)) === parent) out.push(title);
-  }
-  return out;
+/** Whether a title's parents climb to its standing root. A title outside any fragment stands as its own root. */
+function joins(view: FamilyView, title: string): boolean {
+  const root = rootAddressOf(title), seen = new Set<string>();
+  let at: string | null = title;
+  while (at !== null && at !== root && !seen.has(at)) { seen.add(at); at = familyParentOf(view, at); }
+  return at === root && view.read(root) !== undefined;
 }
 
 /** The standing component closure beneath one record, with the edges that carry it (dangling calls included). */
 function closure(view: FamilyView, top: string): { members: string[]; edges: FamilyEdge[] } {
-  const members = new Set<string>([top]);
+  const members = new Set<string>([top]), named = new Set<string>([top]);
   const edges: FamilyEdge[] = [];
-  const queue = [top];
-  for (let i = 0; i < queue.length; i++) {
-    const from = queue[i]!;
-    const fields = view.read(from);
-    if (fields === undefined) continue;
-    const called = new Set(kaheaOf(view, from, fields));
-    const byEdge = new Set(edgeChildrenOf(view, from));
-    for (const to of [...new Set([...byEdge, ...called])].sort()) {
+  for (const from of members) {
+    const calls = new Set(calledBy(view, from));
+    const parts = CARRIAGE_PARTS.map((part) => carriageUri(from, part)).filter((part) => view.read(part) !== undefined);
+    for (const to of [...new Set([...calls, ...parts])].sort()) {
+      // The first caller holds a section; a second call shows it again and moves nothing.
+      if (named.has(to)) continue;
+      named.add(to);
       const stands = view.read(to) !== undefined;
-      const via = byEdge.has(to) ? (called.has(to) ? "parent+kahea" : "parent") : "kahea";
-      // A record that names ANOTHER parent belongs there: a call alone never steals a part.
-      if (stands && via === "kahea" && parentOf(view.read(to)) !== null) continue;
-      edges.push({ from, to, kind: "component", via, stands });
-      if (stands && !members.has(to)) { members.add(to); queue.push(to); }
+      edges.push({ from, to, kind: "component", via: calls.has(to) ? "kahea" : "part", stands });
+      if (stands) members.add(to);
     }
   }
-  const slots = [...members].filter((t) => t !== top).sort();
-  return { members: [top, ...slots], edges };
+  return { members: [top, ...[...members].filter((t) => t !== top).sort()], edges };
 }
 
 function referenceEdges(view: FamilyView, members: readonly string[]): FamilyEdge[] {
@@ -240,49 +223,15 @@ function referenceEdges(view: FamilyView, members: readonly string[]): FamilyEdg
   return edges;
 }
 
-/**
- * THE ROOT A TITLE'S PARENT CHAIN NAMES, and whether the chain reaches a standing record: the cheap half of
- * `familyOf`, which reads the chain alone and no member. A title the view does not hold answers its own
- * root address (the fragment-path law: `root#/a/b` names `root`) and `reaches: false`.
- */
+/** The root address a title composes onto, and whether the title joins that root's family. An absent title answers `reaches: false`. */
 export function familyRootOf(view: FamilyView, title: string): { readonly root: string; readonly reaches: boolean } {
-  const fields = view.read(title);
-  if (fields === undefined) return { root: rootAddressOf(title), reaches: false };
-  const up = climb(view, title, fields);
-  return { root: rootAddressOf(up.top), reaches: up.reaches };
+  return { root: rootAddressOf(title), reaches: view.read(title) !== undefined && joins(view, title) };
 }
 
-/** Every standing orphan under one root address, in title order. */
-export function orphansUnder(view: FamilyView, root: string): string[] {
-  const prefix = `${root}#`;
-  const out: string[] = [];
-  for (const title of view.titles()) {
-    if (!title.startsWith(prefix)) continue;
-    const fields = view.read(title);
-    if (fields === undefined || parentOf(fields) === null) continue;
-    const up = climb(view, title, fields);
-    if (!up.reaches && up.top === root) out.push(title);
-  }
-  return out.sort();
-}
-
-/**
- * EVERY ORPHAN THE VIEW HOLDS, grouped by the root address its chain names: one pass over the titles that
- * carry a fragment. The node projector and the browser mirror raise their flags from this one predicate.
- */
-export function orphanFamilies(view: FamilyView): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const title of view.titles()) {
-    if (!isFragmentTitle(title)) continue;
-    const fields = view.read(title);
-    if (fields === undefined || parentOf(fields) === null) continue;
-    const up = climb(view, title, fields);
-    if (up.reaches) continue;
-    const held = out.get(up.top);
-    if (held) held.push(title); else out.set(up.top, [title]);
-  }
-  for (const titles of out.values()) titles.sort();
-  return out;
+/** Every loose title under one root address, in title order: each stands as its own plain tiddler. `among` narrows the look. */
+export function looseUnder(view: FamilyView, root: string, among: Iterable<string> = view.titles()): string[] {
+  const family = view.read(root) === undefined ? new Set<string>() : new Set(closure(view, root).members);
+  return [...among].filter((title) => title.startsWith(`${root}#`) && !family.has(title) && view.read(title) !== undefined && !isDraft(view.read(title))).sort();
 }
 
 /**
@@ -293,55 +242,23 @@ export function familyOf(view: FamilyView, title: string, opts: { readonly field
   const fields = view.read(title);
   const field = opts.field ?? null;
   const plain = (stands: boolean): FamilyReading =>
-    ({ title, stands, position: "plain", field, root: null, rootStands: false, parent: null, orphan: false, members: stands ? [title] : [], edges: [] });
+    ({ title, stands, position: "plain", field, root: null, rootStands: false, parent: null, members: stands ? [title] : [], edges: [] });
   if (fields === undefined) return plain(false);
   // A draft stands apart from its base's family: one plain record, whatever carriage or calls it copied.
-  if (fields["draft.of"] !== undefined) return plain(true);
+  if (isDraft(fields)) return plain(true);
 
-  const up = climb(view, title, fields);
-  if (up.parent !== null) {
-    if (!up.reaches) {
-      const members = orphansUnder(view, up.top);
-      return { title, stands: true, position: "slot", field, root: up.top, rootStands: view.read(up.top) !== undefined, parent: up.parent, orphan: true, members, edges: [{ from: up.parent, to: title, kind: "component", via: "parent", stands: view.read(up.parent) !== undefined }] };
-    }
-    const family = closure(view, up.top);
-    return { title, stands: true, position: "slot", field, root: up.top, rootStands: true, parent: up.parent, orphan: false, members: family.members, edges: [...family.edges, ...referenceEdges(view, family.members)] };
-  }
-
-  // No parent edge. A fragment title a standing member calls reads as a slot by reference.
   if (isFragmentTitle(title)) {
-    const base = rootAddressOf(title);
-    if (view.read(base) !== undefined && parentOf(view.read(base)) === null) {
-      const family = closure(view, base);
-      const call = family.edges.find((edge) => edge.to === title && edge.stands);
-      if (call) return { title, stands: true, position: "slot", field, root: base, rootStands: true, parent: call.from, orphan: false, members: family.members, edges: [...family.edges, ...referenceEdges(view, family.members)] };
-    }
-    return plain(true);
+    if (!joins(view, title)) return plain(true);
+    const root = rootAddressOf(title), family = closure(view, root);
+    return { title, stands: true, position: "slot", field, root, rootStands: true, parent: familyParentOf(view, title), members: family.members, edges: [...family.edges, ...referenceEdges(view, family.members)] };
   }
 
   const family = closure(view, title);
   if (!isFamilyRoot(title, fields) && family.members.length === 1) return plain(true);
   return {
-    title, stands: true, position: field !== null ? "field" : "root", field, root: title, rootStands: true, parent: null, orphan: false,
+    title, stands: true, position: field !== null ? "field" : "root", field, root: title, rootStands: true, parent: null,
     members: family.members, edges: [...family.edges, ...referenceEdges(view, family.members)],
   };
-}
-
-/**
- * Every standing record beneath `title` by parent edges, at every depth, in title order: answered whether or
- * not `title` itself still stands, so a shore reads what a record that just left held.
- */
-export function edgeDescendantsOf(view: FamilyView, title: string): string[] {
-  const seen = new Set<string>([title]);
-  const queue = [title];
-  for (let i = 0; i < queue.length; i++) {
-    for (const child of edgeChildrenOf(view, queue[i]!)) {
-      if (seen.has(child)) continue;
-      seen.add(child);
-      queue.push(child);
-    }
-  }
-  return queue.slice(1).sort();
 }
 
 /** A record and every standing component beneath it: the record first, then its slots in title order. */
@@ -516,7 +433,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
   /** The slot's own subtree: the slot and every component beneath it. */
   const subtreeOf = (slot: string): string[] => closure(tracked, slot).members;
   const callsByKahea = (parent: string, child: string): boolean =>
-    reading.edges.some((edge) => edge.from === parent && edge.to === child && (edge.via === "kahea" || edge.via === "parent+kahea"));
+    reading.edges.some((edge) => edge.from === parent && edge.to === child && edge.via === "kahea");
 
   const done = (): Consequence => {
     if (view.readOnly === true && acts.length > 0) refusals.push({ title: act.title, code: "read-only-seat" });
@@ -557,7 +474,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
           for (const member of subtree) leaveAct(member);
         }
         const parent = reading.parent;
-        if (parent !== null && !reading.orphan && callsByKahea(parent, act.title)) {
+        if (parent !== null && callsByKahea(parent, act.title)) {
           const at = bare ? null : landing(parent);
           // The parent's call drops in the same change where the grant writes the parent's own layer.
           if (at !== null && at.shadows === undefined) acts.push({ title: parent, act: "put", bag: at.bag });
@@ -574,10 +491,9 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
       const lands = act.lands ?? [act.title];
       for (const title of lands) shadowingAct(title, "put");
       if (act.lands !== undefined) {
-        // What stood beneath the target: a root's slots, a slot's own subtree, the orphans a dead root left.
+        // What stood beneath the target: a root's slots, a slot's own subtree. Loose titles stay: no text here ever declared them.
         const beneath = isRoot ? slots
           : reading.position === "slot" ? subtreeOf(act.title).filter((t) => t !== act.title)
-          : !reading.stands ? orphansUnder(tracked, act.title)
           : [];
         const fresh = new Set(lands);
         for (const slot of beneath) {
@@ -586,11 +502,10 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
           else shadowingAct(slot, "tombstone");
         }
       }
-      if (reading.position === "slot" && reading.root !== null && !reading.orphan) {
+      if (reading.position === "slot" && reading.root !== null) {
         const rootBag = bagOf(reading.root);
         leaves.push({ title: reading.root, why: writes(rootBag) ? "family-hash-moves" : `read-only:${rootBag}` });
       }
-      if (reading.orphan) orphans.push(act.title);
       break;
     }
     case "rename": {
@@ -638,7 +553,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
           carry(act.title);
           orphans.push(act.title);
           if (act.kind === "move" && reading.parent !== null) leaves.push({ title: reading.parent, why: "reference-dangles:kahea" });
-        } else if (act.withRoot === true && reading.root !== null && !reading.orphan) {
+        } else if (act.withRoot === true && reading.root !== null) {
           for (const member of reading.members) carry(member);
           namePathChildren(reading.root);
         } else {
@@ -653,7 +568,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
     case "field": {
       shadowingAct(act.title, "put");
       if (reading.position === "field") leaves.push({ title: act.title, why: "block-check-re-mints" });
-      if (reading.position === "slot" && reading.root !== null && !reading.orphan) {
+      if (reading.position === "slot" && reading.root !== null) {
         const rootBag = bagOf(reading.root);
         leaves.push({ title: reading.root, why: writes(rootBag) ? "family-hash-moves" : `read-only:${rootBag}` });
       }

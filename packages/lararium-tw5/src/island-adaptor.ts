@@ -85,7 +85,7 @@ import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
 import { draftsOffLive, handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
-import { edgeDescendantsOf, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
+import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -754,7 +754,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (read === null) return { rested: true };
     const noFile: { title: string; why: string }[] = [];
     for (const title of new Set(titles)) {
-      if (neverPersists(title) || title.includes("#")) continue;   // a fragment owns no file: its root does
+      if (neverPersists(title) || isFragmentTitle(title)) continue;   // a section rests in its page's file
       const answer = await read(title);
       if ("why" in answer) noFile.push({ title, why: answer.why });
     }
@@ -2465,34 +2465,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   // Private helpers
   // ---------------------------------------------------------------------------
 
-  /** True while the wiki holds `uri`, or the last wave landed it live. */
-  private _stands(uri: string): boolean {
-    return this.tw5.$tw.wiki.getTiddler(uri) !== undefined || (this.ledger.landedOf(uri)?.tiddler ?? null) !== null;
+  /** The wiki as the one family law reads it (`@lararium/mesh/family`). A title the wiki dropped reads by its last landed words; `landedFirst` reads the page as it stood before the edit in hand. */
+  private _familyView(landedFirst = false): FamilyView {
+    const wiki = this.tw5.$tw.wiki, plain = wikiFamilyView(wiki as never);
+    const landed = (title: string): FamilyFields | undefined => (this.ledger.landedOf(title)?.tiddler as { fields?: FamilyFields } | null | undefined)?.fields;
+    return wikiFamilyView(wiki as never, { read: (title) => landedFirst ? landed(title) ?? plain.read(title) : plain.read(title) ?? landed(title) });
   }
 
-  /** The wiki as the one family law reads it (`@lararium/mesh/family`); the engine's own field index answers the parent edges. */
-  private _familyView(): FamilyView {
-    const wiki = this.tw5.$tw.wiki;
-    return wikiFamilyView(wiki as never, {
-      childrenOf: (parent) => wiki.filterTiddlers(`[field:$fragment-parent[${parent}]]`) as string[],
-    });
-  }
-
-  private _childUrisOf(parentUri: string): string[] {
-    return [...this._familyView().childrenOf!(parentUri)];
-  }
-
-  /** True where the last wave landed `uri` beneath `top`: its landed parent edges climb to it. */
-  private _landedBeneath(uri: string, top: string): boolean {
-    let cur = uri;
-    for (let hops = 0; hops < 64; hops++) {
-      const landed = this.ledger.landedOf(cur)?.tiddler as { fields?: Record<string, unknown> } | null | undefined;
-      const parent = landed?.fields?.["$fragment-parent"];
-      if (typeof parent !== "string" || parent === "") return false;
-      if (parent === top) return true;
-      cur = parent;
-    }
-    return false;
+  /** Every component beneath a title, at every depth; a title the wiki dropped still names them by its landed words. */
+  private _beneath(title: string, landedFirst = false): string[] {
+    return componentsBeneath(this._familyView(landedFirst), title).filter((uri) => uri !== title);
   }
 
   /**
@@ -2510,16 +2492,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       try { return this._tombstoneBag(uri, this.lastWriteBag.get(uri) ?? (this.ledger.landedOf(uri)?.bag as string | undefined) ?? bag); }
       catch (error) { if (error instanceof UnroutedSaveRefusal) return null; throw error; }
     };
-    for (const uri of edgeDescendantsOf(this._familyView(), title)) {
+    for (const uri of this._beneath(title)) {
       if (neverPersists(uri) || this.sent.has(uri)) continue;
-      if (routed(uri) === bag) riders.push({ uri, acks: this.writeAcks.get(uri) ?? 0, standing: true });
-      else apart.push(uri);
-    }
-    const prefix = `${rootAddressOf(title)}#`;
-    for (const uri of this.drain.titles()) {
-      if (uri === title || !uri.startsWith(prefix) || this.handed.has(uri) || this.sent.has(uri) || this.actRemovals.has(uri)) continue;
-      if (wiki.getTiddler(uri) || !this.ledger.landedOf(uri)?.tiddler || !this._landedBeneath(uri, title)) continue;
-      if (routed(uri) === bag) riders.push({ uri, acks: this.writeAcks.get(uri) ?? 0, standing: false });
+      const standing = wiki.getTiddler(uri) !== undefined;
+      // One the wiki already dropped rides only while the shore still owes its leaving.
+      if (!standing && (!this.drain.owes(uri) || this.handed.has(uri) || this.actRemovals.has(uri))) continue;
+      const to = routed(uri);
+      if (to === bag) riders.push({ uri, acks: this.writeAcks.get(uri) ?? 0, standing });
+      else if (standing) apart.push(uri);
     }
     return { riders, apart };
   }
@@ -2601,7 +2581,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // child the wiki holds joins the puts, a marked child the wiki dropped joins the tombstones, and each
     // reads as sent so its own flush finds nothing left to write.
     const rode: Array<{ uri: string; value: unknown | null; acks: number }> = [];
-    if (!split && title.indexOf("#") < 0 && fields["draft.of"] === undefined) {
+    if (!split && !isFragmentTitle(title) && fields["draft.of"] === undefined) {
       const wiki = this.tw5.$tw.wiki;
       const marked = (uri: string): boolean => this.drain.owes(uri) && !this.handed.has(uri);
       let beneath: Set<string> | undefined;
@@ -2612,8 +2592,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (((entry?.bag as SlotUri | undefined) ?? targetBag) !== targetBag) continue;
         const standing = wiki.getTiddler(uri) as { fields?: Record<string, unknown> } | undefined;
         if (standing) {
-          // A component at any depth rides its root's change (the one family law reads the parent edges).
-          beneath ??= new Set(edgeDescendantsOf(this._familyView(), title));
+          // A component at any depth rides its root's change (the one family law reads the calls).
+          beneath ??= new Set(this._beneath(title));
           if (!beneath.has(uri)) continue;
           const { "$origin-bag": _slotOrigin, ...persistedSlot } = extractFields(this.tw5, standing);
           puts.push(toLarTiddlerRecord({ ...withoutDraftBase(persistedSlot), title: uri }));
@@ -2677,7 +2657,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const bodyText = fields["text"] ?? "";
     // A slot child saved at its own address splits under the fragment it already carries: its own
     // slots compose onto that ONE path (`#/a/z`), never a second fragment (`#/a#/z`).
-    const cut = title.indexOf("#");
+    const cut = fragmentMarkOf(title);
     const isDraft = fields["draft.of"] !== undefined;
     // A RECORD THAT HOLDS NO TEXT LANDS WITH NONE: a pointer names its bytes elsewhere, and an empty `text` beside that name
     // would read as its whole body (`readPointerAddress`), so no reader would ask for the bytes.
@@ -2705,26 +2685,19 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       puts.push(toLarTiddlerRecord({ ...persist(child, false), title: childTitle }));
     }
 
-    // THE ORPHANS ARE THE CHILD REFERENCES THE EDIT REMOVED. A placed parent names each child slot by a
-    // `kahea` reference, so the references its landed text held and its saved text does not hold name the
-    // children the hand removed, the last one included: a parent that splits into no children still
-    // compares. A body saved whole (its ahu blocks split here) also drops every standing child it does not
-    // declare. A parent that never referenced a child compares two empty sets and tombstones nothing.
+    // WHAT AN EDIT DROPS: the page as it last landed, less the page as it reads now, at every depth. A section leaves once nothing in the
+    // page calls it; a house part leaves where a body typed whole brings none. A text that never called a title drops nothing.
     const rootUri = cut < 0 ? title : title.slice(0, cut);
-    const declared = kaheaChildUris(rootUri, String(parent["text"] ?? ""));
-    const landedParent = this.ledger.landedOf(title)?.tiddler as { fields?: Record<string, unknown> } | null | undefined;
-    const before = new Set<string>(kaheaChildUris(rootUri, String(landedParent?.fields?.["text"] ?? "")));
-    const standing = new Set<string>(children.length > 0 ? this._childUrisOf(title) : []);
-    for (const uri of standing) before.add(uri);
-    const orphans: string[] = [];
-    for (const uri of before) {
-      if (declared.has(uri) || newChildren.has(uri) || !(standing.has(uri) || this._stands(uri))) continue;
-      orphans.push(uri);
-    }
-    // A removed child takes its own slot children with it, at every depth.
-    for (let i = 0; i < orphans.length; i++) {
-      for (const nested of this._childUrisOf(orphans[i]!)) if (!newChildren.has(nested) && !orphans.includes(nested)) orphans.push(nested);
-    }
+    const typed = new Map<string, FamilyFields>([[title, parent], ...children.map((child) => [String(child["title"] ?? ""), child] as const)]);
+    const standsNow = this._familyView();
+    const now = wikiFamilyView(this.tw5.$tw.wiki as never, {
+      read: (uri) => {
+        const owner = children.length > 0 ? partOwnerOf(uri) : null;
+        return typed.get(uri) ?? (owner !== null && typed.has(owner) ? undefined : standsNow.read(uri));
+      },
+    });
+    const kept = new Set([...kaheaChildUris(rootUri, String(parent["text"] ?? "")), ...componentsBeneath(now, title)]);
+    const orphans = this._beneath(title, true).filter((uri) => !kept.has(uri) && !newChildren.has(uri));
     for (const uri of orphans) {
       const slot = this._tombstoneBag(uri, (this.ledger.landedOf(uri)?.bag as string | undefined) ?? targetBag) as SlotUri;
       if (slot === targetBag) tombstones.push(uri);

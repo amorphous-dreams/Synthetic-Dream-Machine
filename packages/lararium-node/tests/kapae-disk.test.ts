@@ -10,7 +10,7 @@ import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { storeMemeSink } from "../../lararium-tw5/src/meme-sinks.js";
 import { daemonWorkingMirror, faceRoot } from "../src/bag-paths.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeDir, syncedTreeKey } from "../src/synced-tree.js";
 
 const bag = wikiSlotUri("daemon", "working");

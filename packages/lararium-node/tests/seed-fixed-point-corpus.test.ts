@@ -44,7 +44,7 @@ import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/g
 import { candidatesOf, scanSource, settleIngest, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
 import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
 import { cliTree } from "./fixtures/cli-tree.js";
@@ -219,7 +219,7 @@ describe.skipIf(coreBlobSkip)(
       const store = stores.get(bag)!;
       for (const title of await store.listVisible()) {
         const rec = await store.get(title);
-        if (rec && !rec.meta?.deleted) $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>, { "$origin-bag": landsIn(bag) }));
+        if (rec && !rec.meta?.deleted) $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>));
       }
     }
 
@@ -227,6 +227,7 @@ describe.skipIf(coreBlobSkip)(
     const deserializer = makeTw5Deserializer(engine);
     projector = new LarDiskProjector({
       mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
+      stores: new Map([...stores].map(([bag, store]) => [landsIn(bag as (typeof HOUSE_BAGS)[number]), store] as const)),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
       canonicalizeFn: canonicalizeCarrierText,
       canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),
@@ -314,6 +315,7 @@ describe.skipIf(coreBlobSkip)(
     const pending: string[] = [];
     const fresh = new LarDiskProjector({
       mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
+      stores: new Map([...stores].map(([bag, store]) => [landsIn(bag as (typeof HOUSE_BAGS)[number]), store] as const)),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
       canonicalizeFn: canonicalizeCarrierText,
       canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),

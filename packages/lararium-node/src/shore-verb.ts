@@ -176,7 +176,7 @@ export async function shoreCensus(
       drained = await Promise.race([projector.idle().then(() => true as const), aborted]).finally(() => signal.removeEventListener("abort", cancel));
     }
   }
-  const { pending, failed } = projector.unsettled();
+  const { pending, failed } = await projector.unsettled();
   const failedUris = new Set(failed.map((f) => f.uri));
   const entries = [
     ...failed.map((f) => ({ state: "failed" as const, ...f })),
@@ -239,9 +239,9 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
   // crossed. The caller's abort ends this wait too.
   if (opts.holds !== undefined && opts.holds.size > 0 && !told) await Promise.race([projector.headsArrived(opts.holds), aborted]);
   // A STOP DRAINS WHAT THIS LIFE CHANGED. Each start looks at every carrier beside its file, so the looks still waiting come again.
-  const looksLeft = opts.leaving === true ? projector.shedLooks() : 0;
+  const looksLeft = opts.leaving === true ? await projector.shedLooks() : 0;
   if (looksLeft > 0) console.log(`[shore] flush: ${looksLeft} look(s) left for the next start`);
-  const owedBefore = projector.unsettled();
+  const owedBefore = await projector.unsettled();
   const writesBefore = projector.fileWrites();
   projector.retryFailed();
   let isIdle = false;
@@ -256,7 +256,7 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
     if (signal && cancel) signal.removeEventListener("abort", cancel);
   }
   const drained = isIdle;
-  const { pending, failed } = projector.unsettled();
+  const { pending, failed } = await projector.unsettled();
   const left = new Set([...pending, ...failed].map((r) => r.uri));
   const seen = new Set<string>();
   const written = [...owedBefore.failed, ...owedBefore.pending]
@@ -521,7 +521,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     const after = args["after"] === undefined ? null : text(args["after"]);
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "list names the page behind by the cursor the page before answered (`after`), or none for the first page" };
     if (after === null) {
-      await projector.sense([...new Set([...projector.pendingRemovals().map((p) => p.uri), ...projector.vanished(), ...(only ?? [])])]);
+      await projector.sense([...new Set([...projector.pendingRemovals().map((p) => p.uri), ...await projector.vanished(), ...(only ?? [])])]);
     }
     // Read lower facts for the entire selection on every page: a changed first-page entry must move the last
     // page's mark too. Unknown lower reads remain named. Evidence moving during these awaits refuses the read.

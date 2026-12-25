@@ -18,7 +18,7 @@ import { castFields, castFromCoins } from "@lararium/mesh/oracle-cast";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { makeFaceIntentDoor } from "@lararium/keyhive";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { ddateVerb } from "../../lararium-tw5/src/ddate-verb.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -61,7 +61,7 @@ describe("intent rubric witness", () => {
     const intentsBag = personaScopedBagIds(group).intents, wikiBag = wikiSlotUri("synthetic", "working");
     const tw = engine.$tw;
     for (const [bag, name] of [[intentsBag, "intents-carrier"], [wikiBag, "wiki-carrier"]] as const) {
-      tw.wiki.addTiddler(new tw.Tiddler({ title: `lar:///ha.ka.ba/t/daemon/${name}`, text: edited.text, "$origin-bag": bag }));
+      tw.wiki.addTiddler(new tw.Tiddler({ title: `lar:///ha.ka.ba/t/daemon/${name}`, text: edited.text, "rig-bag": bag }));
     }
     const projector = new LarDiskProjector({ mirrors: [
       { bagId: intentsBag, mirrorRoot: join(larRoot, "intents") },

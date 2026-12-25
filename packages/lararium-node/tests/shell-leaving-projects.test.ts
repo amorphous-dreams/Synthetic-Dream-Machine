@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { daemonWorkingMirror } from "../src/bag-paths.js";
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
 import { retiredShellUri } from "@lararium/mesh/shell-leaving-record";

@@ -124,7 +124,7 @@ describe.skipIf(gaps.length > 0)("★ the orphan gradient on a staged hearth ★
     const holding = join(scratch, "wikis", "holding", "ha.ka.ba/t/orphan-walk");
     mkdirSync(holding, { recursive: true });
     writeFileSync(join(holding, "stray.tid"),
-      `title: ${URI}#/a\ntype: text/memetic-wikitext+tiddlywiki\n$fragment-parent: ${URI}\n$slot: #/a\n\nan orphaned slot body`);
+      `title: ${URI}#/a\ntype: text/memetic-wikitext+tiddlywiki\n\nan orphaned slot body`);
     const ld = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${holding}`, `to=${DAEMON_WORKING}`, "yes=true", "json=true"]);
     expect(ld.json?.["ok"], `the LOAD refused — ${said(ld)}`).toBe(true);
     const orphanFile = join(mirror, `${PATH}.orphans/a.tid`);

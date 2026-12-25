@@ -15,7 +15,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore, shoreCensus } from "../src/shore-verb.js";
 import { checkoutTracking, type CarrierTracking } from "../src/checkout-carriers.js";
@@ -38,7 +38,7 @@ function stand(uris: string[], fileOf: (uri: string) => Promise<{ ext: string; b
     ...(untrackedAt ? { untrackedAt: untrackedAt(root) } : {}),
   });
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => (uris.includes(title) ? { fields: { title, "$origin-bag": BAG } } : undefined),
+    getTiddler: (title: string) => (uris.includes(title) ? { fields: { title, "rig-bag": BAG } } : undefined),
     allTitles: () => uris,
     addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine;
@@ -56,7 +56,7 @@ describe("the shore's census", () => {
       if (uri === HANGS) await held;
       return renders(uri);
     });
-    await vi.waitFor(() => expect(projector.unsettled().failed).toHaveLength(1));
+    await vi.waitFor(async () => expect((await projector.unsettled()).failed).toHaveLength(1));
     const cancel = new AbortController();
     const waiting = shoreCensus(projector, null, cancel.signal);
     cancel.abort();
@@ -84,11 +84,11 @@ describe("the shore's census", () => {
     let throws = true;
     const projector = stand([FAILS], async (uri) => { if (throws) throw new Error("not yet"); return renders(uri); });
     await projector.idle();
-    expect(projector.unsettled().failed).toEqual([{ uri: FAILS, bagId: BAG }]);
+    expect((await projector.unsettled()).failed).toEqual([{ uri: FAILS, bagId: BAG }]);
     throws = false;
     await projector.sense([FAILS]);
     await projector.idle();
-    expect(projector.unsettled()).toEqual({ pending: [], failed: [] });
+    expect(await projector.unsettled()).toEqual({ pending: [], failed: [] });
     await projector.stop();
   });
 

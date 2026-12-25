@@ -294,7 +294,7 @@ describe("a staged meme stands as a family (ruling A, yin-collapse): the lift re
     putFamily(f.canon, T, CARRIER);
     const door = kahuaDoor(f.ports());
     const read = await door.staged(T);
-    f.canon.change((d) => { d.tiddlers[`${T}#/b`] = storedLarRecord(`${T}#/b`, { type: "text/memetic-wikitext+tiddlywiki", text: "!! B\n\nbeta moved", "$fragment-parent": T, "$slot": "#/b" }, "put"); });
+    f.canon.change((d) => { d.tiddlers[`${T}#/b`] = storedLarRecord(`${T}#/b`, { type: "text/memetic-wikitext+tiddlywiki", text: "!! B\n\nbeta moved" }, "put"); });
     await expect(door.lift({ title: T, digest: read.digest, taint: [], sources: src })).rejects.toThrow(/^kahua-lift-digest-moved: /);
     expect(f.roots.n).toBe(0);
     const fresh = await door.staged(T);

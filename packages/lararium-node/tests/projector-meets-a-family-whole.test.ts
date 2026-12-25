@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { Repo, arrived, shoreRig, turns, workingBag, type Rig } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { wikiSkip, skipNote } from "../../lararium-tw5/tests/test-wiki.js";
 
@@ -29,7 +29,7 @@ afterEach(() => { if (dir) { rmSync(dir, { recursive: true, force: true }); dir 
 
 const family = (root: string, children: number): LarTiddlerRecord[] => [
   { tiddler: { title: root, text: Array.from({ length: children }, (_, i) => `<<~ kahea ahu slot=\`#/c${i}\`>>`).join("\n") } },
-  ...Array.from({ length: children }, (_, i) => ({ tiddler: { title: `${root}#/c${i}`, text: `child ${i}`, "$fragment-parent": root } })),
+  ...Array.from({ length: children }, (_, i) => ({ tiddler: { title: `${root}#/c${i}`, text: `child ${i}` } })),
 ];
 
 /** Stand the real projector over the rig's wiki; answer the child count the wiki held at each render of `root`. */
@@ -39,6 +39,7 @@ function watch(r: Rig, root: string): { readonly seen: number[]; readonly projec
   const wiki = r.engine.$tw.wiki as unknown as { allTitles(): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined };
   const projector = new LarDiskProjector({
     mirrors: [{ bagId: workingBag, mirrorRoot: dir }],
+    stores: new Map([[workingBag, new AutomergeDocStore(r.handles[workingBag]! as never, workingBag)]]),
     carrierFileFn: async (uri) => {
       const kids = wiki.allTitles().filter((t) => t.startsWith(`${uri}#`)).sort();
       if (uri === root) seen.push(kids.length);

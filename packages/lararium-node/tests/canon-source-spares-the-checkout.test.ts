@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { CarrierFile, TW5Engine } from "@lararium/tw5";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { underCanonSource } from "../src/bag-paths.js";
 import { daemonBagsDir } from "../src/lares-config.js";
@@ -52,10 +52,10 @@ function scratch(): { bags: string; lares: string; elyncia: string; treeDir: str
   return { bags, lares, elyncia, treeDir: join(root, "hearth", "checkpoints", "projection", "synced-tree"), file: join(lares, "ha.ka.ba", "lares", "README.mem") };
 }
 
-/** A view of one carrier: the bag its `$origin-bag` names (null: the view holds none). */
+/** A view of one carrier: the bag its `rig-bag` names (null: the view holds none). */
 function view(owner: { bag: string | null }): TW5Engine {
   return { $tw: { wiki: {
-    getTiddler: (title: string) => (title === URI && owner.bag !== null ? { fields: { title, "$origin-bag": owner.bag } } : undefined),
+    getTiddler: (title: string) => (title === URI && owner.bag !== null ? { fields: { title, "rig-bag": owner.bag } } : undefined),
     allTitles: () => (owner.bag !== null ? [URI] : []),
     addTiddler: () => {}, deleteTiddler: () => {},
     addEventListener: () => {}, removeEventListener: () => {},

@@ -16,7 +16,7 @@ import { answerStore } from "@lararium/mesh/answer-home";
 import { concludeVerb, verdictEntryOf } from "@lararium/mesh/verb-tiddler";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { fileWardRefusal } from "../../lararium-tw5/src/worker-data-verbs.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
@@ -54,7 +54,7 @@ describe("verdict entries never reach the working layer's disk mirror", () => {
     const tw = engine.$tw;
     for (const title of titles) {
       const rec = (await working.get(title)) as LarTiddlerRecord;
-      tw.wiki.addTiddler(new tw.Tiddler({ ...(rec.tiddler as Record<string, string>), "$origin-bag": WORKING }));
+      tw.wiki.addTiddler(new tw.Tiddler({ ...(rec.tiddler as Record<string, string>), "rig-bag": WORKING }));
     }
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: WORKING, mirrorRoot: diskRoot }],

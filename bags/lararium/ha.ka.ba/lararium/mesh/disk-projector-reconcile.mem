@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-reconcile"
 role          = "code-meme: reconciles one carrier root against the settled view"
 source-file   = "packages/lararium-node/src/disk-projector/reconcile.ts"
-source-sha256 = "sha256:c99ab6b411943a21334d3c4cd8012be7bb07885c4422c40006e3382cf56e6cbe"
+source-sha256 = "sha256:4c6f20b984801ba55bc2d509e009102e5689261b02a8b64da47e69c87acacb09"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-reconcile"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-reconcile"
@@ -29,6 +29,6 @@ The per-root reconcile routes a live carrier to its owner's flush, a dropped one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zXR3p65LYED6qRNcYIJVXwWMCf4Tbv1KxLd6SF-wOu0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qdzeMOv3yownGn1ApDoKi-I_qCht779cjwDrWOA2_8Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

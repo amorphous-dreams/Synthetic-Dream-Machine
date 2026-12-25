@@ -84,15 +84,18 @@ export interface StandingCarrier { readonly owner: string | undefined; readonly 
  */
 export async function carrierNow(core: ProjectorCore, rootUri: string): Promise<StandingCarrier | null> {
   const mirrored = (bagId: string): boolean => core.mirrors.some((m) => m.bagId === bagId);
-  if (core.composition) {
-    const drawn = await core.composition.draw(rootUri);
-    if (drawn === null) return null;
-    const origin = drawn.bags.get(rootUri)!;
-    const owner = mirrored(origin) ? origin : origin === FLOOR_BAG ? [...drawn.bags.values()].find(mirrored) : undefined;
-    return { owner, origin, draw: async () => drawn.file };
-  }
-  const origin = (core._tw5?.$tw.wiki.getTiddler?.(rootUri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
-  return typeof origin === "string" ? { owner: mirrored(origin) ? origin : undefined, origin, draw: () => core.carrierFileFn(rootUri) } : null;
+  const origin = await bagNow(core, rootUri);
+  if (origin === null) return null;
+  // Only the floor's answer needs the members to say whose the file is; every other draw waits until a caller wants the file.
+  if (origin !== FLOOR_BAG || mirrored(origin)) return { owner: mirrored(origin) ? origin : undefined, origin, draw: async () => (await core.composition.draw(rootUri))?.file ?? null };
+  const drawn = await core.composition.draw(rootUri);
+  return drawn === null ? null : { owner: [...drawn.bags.values()].find(mirrored), origin, draw: async () => drawn.file };
+}
+
+/** The bag whose live record answers `title`, off the stores; null where none does, a kāpae included. */
+export async function bagNow(core: ProjectorCore, title: string): Promise<string | null> {
+  const found = await core.composition.resolve(title);
+  return found === null || found.record?.meta?.deleted === true ? null : found.bagId;
 }
 
 /**

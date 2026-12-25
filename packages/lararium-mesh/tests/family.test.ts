@@ -2,13 +2,13 @@
  * family — the one family law and the consequence object (wiki-surface-scout #/meme-aware-actions).
  *
  * THE FIXTURE SPLITS THE THREE OLD LAWS. One root and seven neighbours, chosen so that a title prefix, the
- * `$fragment-parent` edge and the `kahea` references each drew a different family around the same root.
+ * address prefix and the `kahea` calls each drew a different family around the same root.
  */
 
 import { describe, expect, test } from "vitest";
 import { CARRIER_TYPE } from "../src/carrier-type.js";
 import {
-  consequence, componentsBeneath, familyOf, memeOrphanAlertTitle, orphanFamilies, orphansUnder, rootAddressOf, tombstonesOf,
+  consequence, componentsBeneath, familyOf, familyParentOf, isFragmentTitle, looseUnder, memeOrphanAlertTitle, rootAddressOf, tombstonesOf,
   type FamilyFields, type FamilyReference, type FamilyView,
 } from "../src/family.js";
 
@@ -29,15 +29,15 @@ function viewOf(records: Record<string, FamilyFields>, extra: Partial<FamilyView
   };
 }
 
-const slot = (parent: string, extra: FamilyFields = {}): FamilyFields => ({ type: CARRIER_TYPE, "$fragment-parent": parent, ...extra });
+const slot = (extra: FamilyFields = {}): FamilyFields => ({ type: CARRIER_TYPE, ...extra });
 
 function fixture(): Record<string, FamilyFields> {
   return {
-    [R]:                 { type: CARRIER_TYPE, calls: "#/a #/b #/gone" },          // calls a slot nobody holds
-    [`${R}#/a`]:         slot(R, { calls: "#/a/deep" }),
-    [`${R}#/a/deep`]:    slot(`${R}#/a`),
-    [`${R}#/b`]:         { type: CARRIER_TYPE },                                   // called, carries no parent edge
-    [`${R}#/c`]:         slot(R),                                                  // parent edge, never called
+    [R]:                 { type: CARRIER_TYPE, calls: "#/a #/b #/c #/gone" },          // calls a slot nobody holds
+    [`${R}#/a`]:         slot({ calls: "#/a/deep" }),
+    [`${R}#/a/deep`]:    slot(),
+    [`${R}#/b`]:         { type: CARRIER_TYPE },                                   // called
+    [`${R}#/c`]:         slot(),                                                
     [`${R}#/stale`]:     { type: "text/vnd.tiddlywiki" },                          // the prefix alone
     [`${R}/path`]:       { type: CARRIER_TYPE, links: R },                         // its own meme, linking back
     [`${R}/plain`]:      { type: "text/vnd.tiddlywiki" },
@@ -51,16 +51,7 @@ describe("three-laws-agree — one answer to which records make a family", () =>
   const view = viewOf(records);
   const FAMILY = [R, `${R}#/a`, `${R}#/a/deep`, `${R}#/b`, `${R}#/c`];
 
-  test("the old laws disagree over this fixture", () => {
-    const titles = Object.keys(records);
-    const prefix = titles.filter((t) => t === R || t.startsWith(`${R}#`) || t.startsWith(`${R}/`));
-    const edge = titles.filter((t) => records[t]!["$fragment-parent"] === R);
-    const reference = String(records[R]!["calls"]).split(" ").map((s) => R + s);
-    expect(new Set(prefix)).not.toEqual(new Set([R, ...edge]));
-    expect(new Set(edge)).not.toEqual(new Set(reference));
-  });
-
-  test("the family holds the root, every edge child and every called child that stands, at every depth", () => {
+  test("the family holds the root and every called section that stands, at every depth", () => {
     expect(componentsBeneath(view, R)).toEqual(FAMILY);
   });
 
@@ -83,9 +74,9 @@ describe("three-laws-agree — one answer to which records make a family", () =>
 
   test("each edge names its kind: component for a part, reference for another meme", () => {
     const edges = familyOf(view, R).edges;
-    expect(edges.find((e) => e.to === `${R}#/a`)).toMatchObject({ kind: "component", via: "parent+kahea", stands: true });
+    expect(edges.find((e) => e.to === `${R}#/a`)).toMatchObject({ kind: "component", via: "kahea", stands: true });
     expect(edges.find((e) => e.to === `${R}#/b`)).toMatchObject({ kind: "component", via: "kahea", stands: true });
-    expect(edges.find((e) => e.to === `${R}#/c`)).toMatchObject({ kind: "component", via: "parent", stands: true });
+    expect(edges.find((e) => e.to === `${R}#/c`)).toMatchObject({ kind: "component", via: "kahea", stands: true });
     expect(edges.find((e) => e.to === `${R}#/gone`)).toMatchObject({ kind: "component", via: "kahea", stands: false });
     expect(familyOf(view, OTHER).edges).toEqual([{ from: OTHER, to: `${R}#/a`, kind: "reference", via: "loulou", stands: true }]);
   });
@@ -94,33 +85,46 @@ describe("three-laws-agree — one answer to which records make a family", () =>
     expect(familyOf(view, R, { field: "status" })).toMatchObject({ position: "field", field: "status", root: R, members: FAMILY });
   });
 
-  test("the view's own child index answers the same family as the scan", () => {
-    const indexed = viewOf(records, { childrenOf: (parent) => Object.keys(records).filter((t) => records[t]!["$fragment-parent"] === parent) });
-    expect(componentsBeneath(indexed, R)).toEqual(FAMILY);
+  test("a house part joins the title it hangs on, uncalled, at any depth", () => {
+    const parts = { [`${R}#/$preamble`]: slot(), [`${R}#/a/$postamble`]: slot(), [`${R}#/$other`]: slot() };
+    const held = viewOf({ ...fixture(), ...parts });
+    expect(componentsBeneath(held, R)).toEqual(expect.arrayContaining([`${R}#/$preamble`, `${R}#/a/$postamble`]));
+    expect(familyParentOf(held, `${R}#/a/$postamble`)).toBe(`${R}#/a`);
+    expect(familyOf(held, `${R}#/$other`), "a name the house never gave stands plain").toMatchObject({ position: "plain" });
+  });
+
+  test("a title keeps its own marks: only `lar:` with `#/` offers a section, and the call makes it", () => {
+    for (const title of ["C# notes", "#hashtag", "My Notes#/a", `${R}#Plain%20Title`]) expect([isFragmentTitle(title), rootAddressOf(title)], title).toEqual([false, title]);
+    expect([isFragmentTitle(`${R}#/a/b`), rootAddressOf(`${R}#/a/b`)]).toEqual([true, R]);
+  });
+
+  test("calls that ring back on themselves end, and a section called from beside holds one parent", () => {
+    const ring = viewOf({ [R]: { type: CARRIER_TYPE, calls: "#/a" }, [`${R}#/a`]: slot({ calls: "#/b" }), [`${R}#/b`]: slot({ calls: "#/a #/b" }) });
+    expect(componentsBeneath(ring, R)).toEqual([R, `${R}#/a`, `${R}#/b`]);
+    expect(familyParentOf(ring, `${R}#/b`)).toBe(`${R}#/a`);
   });
 });
 
-describe("orphans — a parent chain that reaches no standing record", () => {
-  test("a dead root leaves every slot beneath it an orphan of that root", () => {
+describe("loose titles — sections no page calls", () => {
+  test("a page that left leaves its sections standing plain", () => {
     const records = fixture();
     delete records[R];
     const view = viewOf(records);
-    expect(orphansUnder(view, R)).toEqual([`${R}#/a`, `${R}#/a/deep`, `${R}#/c`]);
-    expect(orphanFamilies(view)).toEqual(new Map([[R, [`${R}#/a`, `${R}#/a/deep`, `${R}#/c`]]]));
-    expect(familyOf(view, `${R}#/a/deep`)).toMatchObject({ position: "slot", orphan: true, root: R, rootStands: false });
+    expect(looseUnder(view, R)).toEqual([`${R}#/a`, `${R}#/a/deep`, `${R}#/b`, `${R}#/c`, `${R}#/stale`]);
+    expect(familyOf(view, `${R}#/a/deep`)).toMatchObject({ position: "plain", root: null });
     expect(memeOrphanAlertTitle(R)).toBe(`$:/temp/lares/alert/meme-orphan/${R}`);
   });
 
-  test("a broken link under a standing root orphans the subtree beneath the break", () => {
+  test("a section that left loosens what it alone called", () => {
     const records = fixture();
     delete records[`${R}#/a`];
     const view = viewOf(records);
-    expect(orphanFamilies(view)).toEqual(new Map([[R, [`${R}#/a/deep`]]]));
+    expect(looseUnder(view, R)).toEqual([`${R}#/a/deep`, `${R}#/stale`]);
     expect(componentsBeneath(view, R)).toEqual([R, `${R}#/b`, `${R}#/c`]);
   });
 
-  test("a whole family holds no orphan", () => {
-    expect(orphanFamilies(viewOf(fixture())).size).toBe(0);
+  test("a whole family leaves loose only what it never called", () => {
+    expect(looseUnder(viewOf(fixture()), R)).toEqual([`${R}#/stale`]);
   });
 });
 
@@ -303,8 +307,8 @@ describe("a title that wraps an address reads whole — its inner # names no fra
   });
 
   test("a draft carrying its base's carriage fields stands plain, apart from the family, and joins no closure", () => {
-    const records: Record<string, ReturnType<typeof slot>> = { ...fixture(), [DRAFT]: slot(R, { "$slot": "#/a", "draft.of": SLOT, "draft.title": SLOT }) };
-    const view = viewOf(records, { childrenOf: (parent) => Object.keys(records).filter((t) => records[t]!["$fragment-parent"] === parent) });
+    const records: Record<string, ReturnType<typeof slot>> = { ...fixture(), [DRAFT]: slot({ "draft.of": SLOT, "draft.title": SLOT }) };
+    const view = viewOf(records);
     expect(familyOf(view, DRAFT)).toMatchObject({ position: "plain", parent: null, root: null, members: [DRAFT] });
     expect(familyOf(view, R).members).not.toContain(DRAFT);
     expect(familyOf(view, SLOT)).toMatchObject({ position: "slot", root: R, parent: R });

@@ -15,7 +15,7 @@ import { mkdtempSync, rmSync, existsSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { SHORE_VERB, answerShore } from "../src/shore-verb.js";
 import { claimShoreVerb } from "../src/island-behaviors.js";
@@ -38,7 +38,7 @@ async function stand(): Promise<{ projector: LarDiskProjector; file: string }> {
     syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
   });
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => (title === URI ? { fields: { title, "$origin-bag": BAG } } : undefined),
+    getTiddler: (title: string) => (title === URI ? { fields: { title, "rig-bag": BAG } } : undefined),
     allTitles: () => [URI],
     addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine;

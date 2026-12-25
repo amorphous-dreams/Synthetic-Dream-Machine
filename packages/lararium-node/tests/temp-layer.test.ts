@@ -16,7 +16,7 @@ import { volatileVmUri } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/src/vessel-island-pool-core.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { daemonDiskMirrors, isTempLayerInternalTitle } from "../src/bag-paths.js";
 import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "../src/temp-layer.js";

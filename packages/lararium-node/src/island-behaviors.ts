@@ -39,7 +39,7 @@ import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
-import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
+import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
 export function hostEvent(wikiUri: string, listenable: string, payload: Record<string, string | number | boolean>) {
@@ -214,6 +214,7 @@ export function mountDiskProjection(
   carrierFileFn: vmCarrierFile(ctx.tw5),
   composition: {
     resolve: (title) => ctx.composite.resolveLayered(title),
+    titles: async (bagId) => await ctx.composite.storeForBag(bagId)?.listVisible() ?? [],
     draw: (uri) => composedCarrierFile(ctx.tw5, uri, (title) => ctx.composite.resolveLayered(title)),
   },
   bagStore: (bagId) => ctx.composite.storeForBag(bagId),
@@ -309,11 +310,10 @@ export function mountDiskProjection(
   onPendingRemovalResolved: (info) => ctx.post(hostEvent(ctx.wikiUri, "shore:pending-removal-resolved", { verb: "ward-alert", requestedBy: "disk-shore", wardKind: "pending-removal", bagId: info.bagId, uri: "(none)", reason: "resolved", key: info.key, resolved: true })),
   // THE `remove` ANSWER'S DOOR: the carrier family leaves the bag whose mirror lost its file, in that bag's own layer
   // (`shore-remove-door.ts`), never in the working layer a browser's save takes: a plain retract where no layer beneath
-  // holds the title, a kāpae in that bag where one does, so a shadow file sits in that bag's own mirror. The door returns
-  // once the wiki's view stops answering the carrier from the bag, or the landing queue drains; the projector reads it back.
+  // holds the title, a kāpae in that bag where one does, so a shadow file sits in that bag's own mirror. The projector
+  // reads it back from the stores.
   removeCarrier: async (uri, bagId) => {
     await removeInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: `shore-remove:${uri}` })(uri, bagId);
-    await viewLeaves(ctx.tw5.$tw.wiki as unknown as Parameters<typeof viewLeaves>[0], uri, bagId, ctx.landingIdle ?? (() => Promise.resolve()));
   },
   layersBeneath: layersBeneathOf(ctx.composite),
   removeCarrierGuarded: guardedRemoveInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: "shore-settlement" }),

@@ -401,9 +401,9 @@ export const slotMark = (...slots: string[]): string => slots.map((slot) => `<<~
 /** A meme as the stores hold it placed: a root naming two slots, the first holding a slot of its own. */
 export const familyOf = (root: string): Fields[] => [
   { title: root, type: CARRIER, text: `intro\n\n${slotMark("a", "b")}` },
-  { title: `${root}#/a`, type: CARRIER, text: `a body\n\n${slotMark("a/deep")}`, "$fragment-parent": root, "$slot": "#/a" },
-  { title: `${root}#/a/deep`, type: CARRIER, text: "deep body", "$fragment-parent": `${root}#/a`, "$slot": "#/a/deep" },
-  { title: `${root}#/b`, type: CARRIER, text: "b body", "$fragment-parent": root, "$slot": "#/b" },
+  { title: `${root}#/a`, type: CARRIER, text: `a body\n\n${slotMark("a/deep")}` },
+  { title: `${root}#/a/deep`, type: CARRIER, text: "deep body" },
+  { title: `${root}#/b`, type: CARRIER, text: "b body" },
 ];
 /** The same kind of page as a person types it: framed whole, each slot's body in place. */
 export const framed = (root: string, ...slots: string[]): string =>
