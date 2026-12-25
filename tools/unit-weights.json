@@ -1659,7 +1659,6 @@
   "tests/ward-cosign-gate-node.test.ts": 2.1,
   "tests/ward-credential.test.ts": 3.1,
   "tests/ward-key-pop-node.test.ts": 3.8,
-  "tests/watch-core-hosted.test.ts": 0,
   "tests/watch-core.test.ts": 3.8,
   "tests/wear-frame.test.ts": 98.5,
   "tests/web-e2e-files-named.test.ts": 0,
