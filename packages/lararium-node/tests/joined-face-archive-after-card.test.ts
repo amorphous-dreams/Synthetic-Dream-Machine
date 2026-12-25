@@ -63,8 +63,9 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, join
   const warns: string[] = [];
   const warn = vi.spyOn(console, "warn").mockImplementation((...line: unknown[]) => { warns.push(line.map(String).join(" ")); });
   try {
-    await operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never,
-      { dyadReading: () => "clear", sealedStore: shore }).verifierFactory!(a.ctx);
+    const stand = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never, { dyadReading: () => "clear", sealedStore: shore });
+    await stand.verifierFactory!(a.ctx);
+    await stand.facesSettled();
     let sibling: KeyhiveProvider | null = null;
     for (const p of providers) {
       try { if ((await p.whoami()).toLowerCase().endsWith(siblingKey.toLowerCase().replace(/^0x/, ""))) sibling = p; } catch { /* disposed: did not light */ }

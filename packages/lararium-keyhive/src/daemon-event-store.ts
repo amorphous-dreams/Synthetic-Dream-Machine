@@ -162,6 +162,44 @@ export class DaemonEventStore implements EventStore {
     }
     return out;
   }
+
+  /**
+   * THE EVENTS THIS FACE RESTS THAT `reader`'S OWN SCOPE LACKS. A hive keeps every event it ingests under its own face by the
+   * event's hash, so the reader's titles name what already crossed: titles alone decide, and only the bodies still owed open.
+   */
+  async beyond(reader: string): Promise<{ readonly owed: readonly Uint8Array[]; readonly rested: number }> {
+    const home = await this.home();
+    const own = capScopeOf(this.opts.face), theirs = capScopeOf(reader);
+    const mine: string[] = [], held = new Set<string>();
+    for (const title of await home.listVisible()) {
+      if (title.startsWith(own)) mine.push(title);
+      else if (title.startsWith(theirs)) held.add(title.slice(theirs.length));
+    }
+    const owed: Uint8Array[] = [];
+    for (const title of mine) {
+      if (held.has(title.slice(own.length))) continue;
+      const rec = await home.get(title);
+      const text = rec && !rec.meta?.deleted ? rec.tiddler.text : undefined;
+      if (typeof text !== "string" || text === "") continue;
+      try { owed.push(base64ToBytes(text)); } catch { console.warn(`[daemon-event-store] skipped malformed cap event ${title}`); }
+    }
+    return { owed, rested: mine.length };
+  }
+
+  /** What this face rests: its record count and the bytes its events carry, read off each record's own length field. */
+  async weight(): Promise<{ readonly records: number; readonly bytes: number }> {
+    const home = await this.home();
+    const own = capScopeOf(this.opts.face);
+    let records = 0, bytes = 0;
+    for (const title of await home.listVisible()) {
+      if (!title.startsWith(own)) continue;
+      const rec = await home.get(title);
+      if (!rec || rec.meta?.deleted) continue;
+      records += 1;
+      bytes += Number((rec.tiddler as Record<string, string>)["bytes-len"]) || 0;
+    }
+    return { records, bytes };
+  }
 }
 
 /** The reach `absorbCapEvents` needs of a live keyhive — ingest, then let its handler's writes land. */

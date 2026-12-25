@@ -9,7 +9,8 @@
  * locked: O2 names that step as skipped, and the restart proves the owed word survives it instead.
  *
  *   O1  both lit: the put answers landed with the address; the engineer reads the words and the steward's name
- *   O2  the engineer locked: the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward
+ *   O2  the engineer locked: the put answers owed; the daemon restarts over the same root; the leave settles on the steward's own plane as
+ *       landed, and the page stands once, naming the steward
  *   O3  each leaves one for the other while the other stands locked (h0 locks after its leave rests, the engineer leaves for it); both light, both pages stand
  *   O4  the same words put twice with the page deleted between: the second put lands
  *
@@ -72,6 +73,24 @@ const readsWithin = async (name: string, words: string): Promise<CliResult> => {
   return last;
 };
 
+/** What the sender's own plane says of its leave, read as the sender: open while it waits, else the outcome that settled it. */
+const leaveOn = async (face: number, id: string): Promise<Record<string, unknown> | "open"> => {
+  const shown = await bound(`h${face}'s plane`, lar.cli(["intent", "show", `face=${face}`, "json=true"]), 90_000);
+  const plane = JSON.parse(shown.stdout) as { entries: { id: string; status: string }[]; outcomes: { cause: string; winner: boolean; result: Record<string, unknown> }[] };
+  const entry = plane.entries.find((e) => e.id === id);
+  expect(entry, `h${face}'s plane holds the leave ${id} across the restart`).toBeDefined();
+  return entry!.status === "open" ? "open" : plane.outcomes.find((o) => o.cause === id && o.winner)?.result ?? "open";
+};
+/** The leave's own settling ends the wait: an outcome on the sender's plane, landed or refused in words. A leave that never settles meets the test's own bound. */
+const leaveSettles = async (face: number, id: string, signal: AbortSignal): Promise<Record<string, unknown>> => {
+  for (;;) {
+    signal.throwIfAborted();
+    const read = await leaveOn(face, id);
+    if (read !== "open") return read;
+    await new Promise<void>((resume) => setTimeout(resume, 500));
+  }
+};
+
 describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or locked ★", () => {
   beforeAll(async () => {
     const root = mkdtempSync(join(stageDir(), "lares-owed-page-"));
@@ -79,8 +98,10 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     process.env["HOME"] = join(root, "home");
     mkdirSync(process.env["HOME"], { recursive: true });
     lar = await openStaged({ root, tag: "owed-page", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer"]); } });
+    mark("the staged house stands unlocked");
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
+    mark(`persona new 1 (rc ${p.code})`);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
   }, 300_000);
@@ -109,18 +130,23 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     expect(said(visit), "the address the put answered reads back").toContain(words);
   }, 600_000);
 
-  test("O2: the engineer locked, the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward", async () => {
+  test("O2: the engineer locked, the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward", async ({ signal }) => {
     await lock(1);
     const words = `left while the engineer stood locked ${PID}`;
     const put = await leave("engineer", "o2", words);
     say("h0 put to the locked engineer", put);
     expect(put.code, said(put)).toBe(0);
-    expect(said(put)).toMatch(/owed/);
+    expect(said(put)).toMatch(/status: owed/);
+    const id = /^id: ([0-9a-f]{64})$/m.exec(said(put))?.[1];
+    expect(id, said(put)).toBeDefined();
     await restart("owed-page-2");
     await wear(0);
     // SKIPPED BY NAME: "the engineer still locked across the restart". The staged daemon lights every face again as it starts, so the owed
     // page may land at the start itself; what the walk proves is that the word rested on the steward's plane and survives the restart.
     console.error("an-owed-page-walks-home O2: the step 'restart with the engineer still locked, nothing landed' SKIPS: the staged daemon relights its faces at start.");
+    const settled = await leaveSettles(0, id!, signal);
+    console.log(`[walk] the steward's plane says of its leave: ${JSON.stringify(settled)}`);
+    expect(settled, "the leave landed, and no refusal ended it").toMatchObject({ left: "landed" });
     await wear(1);
     const back = await readsWithin("o2", words);
     say("h1 reads the page", back);
