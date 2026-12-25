@@ -33,7 +33,7 @@ import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../
 import {
   FLOOR_VERBS, MEMPALACE_OWN_VERBS, SPIRIT_VERBS, BAG_VERBS, CABAL_VERBS, CIRCLE_VERBS,
   EDGE_VERBS, FLEET_VERBS, HANDLE_VERBS, HERM_VERBS, HOOKS_VERBS, HOST_VERBS,
-  INTENT_VERBS, INTENT_RELAY_VERBS, KAHUA_VERBS, LAW_VERBS, LEI_VERBS, LIBRARY_VERBS,
+  INTENT_VERBS, INTENT_RELAY_VERBS, KAHUA_VERBS, LEI_VERBS, LIBRARY_VERBS,
   MCP_VERBS, MEME_VERBS, NEXUS_VERBS, CAST_DOOR_VERBS, PERSONA_VERBS, KAPAE_VERBS,
   TRUST_VERBS, REALM_VERBS, RITE_VERBS, SENSE_VERBS, SENSORIUM_VERBS, SHORE_ACTS,
   SURFACE_VERBS, TUNNEL_VERBS, VAULT_VERBS, VESSEL_SUBS, WALK_VERBS, WIKI_VERBS,
@@ -173,7 +173,6 @@ export const COMMANDS: readonly Command[] = [
   { name: "events",        summary: "", handler: cardDoor, verbs: null },
   { name: "realm",         summary: "", handler: async (a) => (await import("../commands/realm.js")).cmdRealm(a), verbs: REALM_VERBS },
   { name: "wiki",          summary: "", handler: async (a) => (await import("../commands/wiki.js")).cmdWiki(a), verbs: WIKI_VERBS },
-  { name: "law",           summary: "", handler: cardDoor, verbs: LAW_VERBS, passesThrough: () => true },
   { name: "oracle",        summary: "", handler: async (a) => (await import("../commands/oracle-cmd.js")).cmdOracle(a), verbs: CAST_DOOR_VERBS },
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb

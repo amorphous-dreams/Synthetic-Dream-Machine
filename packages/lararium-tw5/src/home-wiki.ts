@@ -1,8 +1,8 @@
 /**
  * home-wiki — a face's HOME PREFERENCE, the one wiki that face lands on when it lights.
  *
- * The preference is a record the FACE writes in its own daemon wiki's working layer (the shape `$:/config/lares/law/pins`
- * models): a filter whose first title names the home wiki's slug. It rests where only that face reads it, so the vessel
+ * The preference is a record the FACE writes in its own daemon wiki's working layer
+ * as a filter whose first title names the home wiki's slug. It rests where only that face reads it, so the vessel
  * chooses nothing on a wearer's behalf (research/pin-mu#S2). No record, a blank one, or a filter naming no title reads as
  * the floor. A boot reads no `bags/daemon/active-wiki` marker: every boot stands on the floor, and the lit face's record
  * selects its wiki at light.

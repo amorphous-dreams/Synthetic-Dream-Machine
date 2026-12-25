@@ -363,7 +363,7 @@ MOVES projector-base-pin c commands/partial-file*
 MOVES ingest-gate m executable-class*
 MOVES ingest-gate c tag-blobs*
 MOVES glass-record-port m record-port* lar-camera*
-MOVES cli-door-table c bin/** commands/door-call* commands/tunnel-door* commands/law*
+MOVES cli-door-table c bin/** commands/door-call* commands/tunnel-door*
 
 BOTH island-vessel-boot cli-door-table e2e-root
 
