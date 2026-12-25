@@ -1,16 +1,7 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/spirit-graph`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "Streams around a spirit"
-role      = "A TW5-Graph view of one spirit's stream: each entry a node, prev and caused-by as edges; a double-click (the engine's own gesture) opens the entry in the river, a dragged edge writes caused-by on the entry it leaves, and deleting an edge takes it off"
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/spirit-graph"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/spirit-graph"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/spirit-graph
+caption: Streams around a spirit
+role: A TW5-Graph view of one spirit's stream: each entry a node, prev and caused-by as edges; a double-click (the engine's own gesture) opens the entry in the river, a dragged edge writes caused-by on the entry it leaves, and deleting an edge takes it off
+type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
 \procedure open-node() <$action-navigate $to=<<nodeTiddler>>/>
@@ -51,7 +42,3 @@ A double-click on an entry opens it in the river. In the graph's edit mode, an e
 </$graph>
 <% endif %>
 </$let>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fso94eANv4XabF33Q-unjK21DyyuVh92cHGgPcZiU_k`>>
-
-<<^ code=`&#x0004;` to=`?`>>
