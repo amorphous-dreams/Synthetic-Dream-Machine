@@ -22,10 +22,12 @@ import { ChildProcess } from "node:child_process";
 import dgram from "node:dgram";
 import net from "node:net";
 import { BroadcastChannel, MessagePort, Worker } from "node:worker_threads";
-import { aroundAll, aroundEach, TestRunner } from "vitest";
+import { aroundAll, aroundEach, recordArtifact, TestRunner } from "vitest";
 
 const NAME = "[vitest-stranded-guard]";
 const STANDS = Symbol.for("lararium.vitest-stranded-guard");
+/** The artifact a look records; tools/vitest-still-running.mjs reads it. */
+const HOLDS = "lararium:holds";
 const LOOK_MS = Number(process.env.LAR_TEST_LOOK_MS) || 30_000;
 const PLUMBING = new Set(["ProcessWrap", "Immediate", "CloseReq", "FSReqCallback", "FSReqPromise"]);
 
@@ -140,15 +142,19 @@ function stand() {
     return words.length > 0 ? words.join(", ") : "nothing the loop counts";
   };
 
-  /** While a long test runs, say what it holds, each time that changes. */
-  const speaking = (annotate) => {
+  /**
+   * While a long test runs, hooks included, say what it holds, each time that changes. The words ride an artifact:
+   * vitest takes one at any moment of a test, where it refuses an annotation once the body has its verdict, so a slow
+   * teardown stays witnessed and a sound one stays green.
+   */
+  const speaking = (task) => {
     let said = "";
     // clockless: P — each look witnesses what the test holds; it ends nothing
     const pace = interval(() => {
       const held = holds();
       if (held === said) return;
       said = held;
-      annotate(held, "holds").catch(() => {});
+      recordArtifact(task, { type: HOLDS, held }).catch(() => {}); // a worker on its way out may lose its last word
     }, LOOK_MS);
     TimeoutUnref.call(pace);
     return () => done(pace);
@@ -187,8 +193,8 @@ aroundAll(async (runFile) => {
 }, 0);
 
 // The second argument stays destructured: a file that extends `test` with fixtures refuses any other spelling.
-aroundEach(async (runTest, { task, annotate }) => {
-  const quiet = guard.speaking(annotate);
+aroundEach(async (runTest, { task }) => {
+  const quiet = guard.speaking(task);
   try {
     await guard.waiting(`a hook around the test "${task.name}"`, guard.file, (wait) => { guard.outer.set(task, wait); return runTest(); });
   } finally { quiet(); }

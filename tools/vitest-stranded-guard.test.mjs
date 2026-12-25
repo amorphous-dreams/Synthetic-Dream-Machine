@@ -118,6 +118,38 @@ test("a stuck test that holds a live server and a child gets named with what it 
   assert.deepEqual(begun.filter((t) => !(t in states)), ["holds a port"], "a start with no end names the unfinished test");
 });
 
+test("a look that lands in a slow teardown turns no sound test red", async () => {
+  const slow = `
+    import { afterEach, test } from "vitest";
+    afterEach(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    test("a body that ends at once", () => {});`;
+  const { code, states, out } = await run({ "slow.test.mjs": slow }, { env: { LAR_TEST_LOOK_MS: "50" } });
+  assert.deepEqual(states, { "a body that ends at once": "passed" }, out);
+  assert.equal(code, 0, out);
+});
+
+test("a teardown that hangs on a live server gets named with what it holds", async () => {
+  const stuck = `
+    import { createServer } from "node:net";
+    import { afterEach, test } from "vitest";
+    afterEach(async () => { const s = createServer(); await new Promise((r) => s.listen(0, "127.0.0.1", r)); console.log("worker pid=" + process.pid); await new Promise(() => {}); });
+    test("a body that ended", () => {});`;
+  let ended = false, named = false;
+  const { out } = await run({ "teardown.test.mjs": stuck }, {
+    env: { LAR_TEST_LOOK_MS: "200" },
+    heard(so_far) {
+      const pid = /worker pid=(\d+)/.exec(so_far)?.[1];
+      const looks = so_far.match(/still running: .*teardown\.test\.mjs > a body that ended, since .*/g) ?? [];
+      named ||= looks.some((l) => /holds: .*TCPServerWrap/.test(l));
+      // Ten looks with no word end the case red by name, or it would hang with the teardown it watches.
+      if (ended || !pid || (!named && looks.length < 10)) return;
+      ended = true;
+      process.kill(Number(pid));
+    },
+  });
+  assert.ok(named, out);
+});
+
 // THE PINS on what vitest promises nobody. A preload stands in for a bump.
 const preload = (text) => [`--import=data:text/javascript,${encodeURIComponent(text)}`];
 const ONE = { "one.test.mjs": `import { test, expect } from "vitest"; test("one", () => { expect(1).toBe(1); });` };
