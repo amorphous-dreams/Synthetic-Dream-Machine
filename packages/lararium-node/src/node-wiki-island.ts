@@ -24,6 +24,9 @@ import { runSovereignWorker }      from "./sovereign-island-model.js";
 import { speakFacesFromShelf } from "./face-labels.js";
 import { standFaceBasesReader } from "./face-bases-reader.js";
 import { seatNodeCallScope } from "./node-call-scope.js";
+import { createEngineMeter } from "./engine-meter.js";
+// THIS THREAD'S OWN ENGINE METER, armed at load while its heap stays small: each heavy load it names carries the engine beside it.
+createEngineMeter({ isolate: "wiki island", log: (line) => console.warn(`[wiki island] ${line}`) }).arm();
 // A wiki verb's changes tag its call across every await (`call-touches`): its answer reports them, even none.
 seatNodeCallScope();
 speakFacesFromShelf();
