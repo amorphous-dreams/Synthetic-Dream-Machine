@@ -209,6 +209,8 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     await show("Room 5", "Nowhere");
     expect(html()).toContain("herm holds a tiddler of this title");
     expect(html().split("lar-missing-offer").length - 1).toBe(1);
+    // The offer speaks alone: the core's hint draws only for a title no wiki holds.
+    expect(html().split("Missing tiddler").length - 1).toBe(1);
     // The offer asked the herm's live store and left nothing behind in the face.
     expect(temp()).toEqual(before);
     await click("lar://herm/#Room%205");
