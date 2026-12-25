@@ -19,7 +19,6 @@ import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { HOME_WIKI_TITLE, homeWikiFilter, HOLD_LIST_TITLE, holdListFilter } from "@lararium/tw5";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
@@ -34,8 +33,6 @@ import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
-
-const DAEMON_WORKING = wikiSlotUri("daemon", "working");
 
 /** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
 async function unlockTestCustody(): Promise<void> {
@@ -70,8 +67,8 @@ async function stageFounded(): Promise<Staged> {
  *
  * THE ROOT HOLDS FOR THE VESSEL'S WHOLE LIFE, as a real vessel's process holds `LAR_ROOT` from its start to its stand-down:
  * each island Worker copies the env at its spawn, and the home read (`homeWikiRead`) spawns the home wiki's island after
- * `openNodeVessel` returns, once the daemon's working layer mounts. A window that closed at the return let that island wake
- * with no root (`HouseRootUnnamed` at its manifest), a race any slower mount loses.
+ * `openNodeVessel` returns, once the daemon island answers the read. A window that closed at the return let that island wake
+ * with no root (`HouseRootUnnamed` at its manifest), a race any slower read loses.
  */
 async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
   await withLarRoot(at.root, () => unlockTestCustody());
@@ -88,12 +85,6 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };
   leaving.push(down);
   return { vessel, down };
-}
-
-/** The face writes its home preference into its own daemon wiki's working layer, as `lares put title=…` does. */
-async function putHome(at: Staged, vessel: NodeVesselResult, slug: string): Promise<void> {
-  await withLarRoot(at.root, () => vessel.daemon.composite.put({ tiddler: { title: HOME_WIKI_TITLE, text: homeWikiFilter(slug) } },
-    { kind: "lares-verb", requestId: "lit-face-home-put" } as never, { bag: DAEMON_WORKING }));
 }
 
 /** One verb over the vessel's own channel, as the CLI's `call` sends it: a line of JSON in, the outcome's line back. */
@@ -135,11 +126,13 @@ async function mintWiki(at: Staged, vessel: NodeVesselResult, slug: string): Pro
   expect(minted["status"], `the face mints its wiki: ${JSON.stringify(minted)}`).toBe("done");
 }
 
-/** The face writes its hold list into its own daemon wiki's working layer, as `lares put title=…` does. */
-async function putHoldList(at: Staged, vessel: NodeVesselResult, slugs: readonly string[]): Promise<void> {
-  await withLarRoot(at.root, () => vessel.daemon.composite.put({ tiddler: { title: HOLD_LIST_TITLE, text: holdListFilter(slugs) } },
-    { kind: "lares-verb", requestId: "lit-face-hold-put" } as never, { bag: DAEMON_WORKING }));
+/** The face writes one record into its own daemon wiki's working layer through the `call` verb, as `lares put title=…` does. */
+async function putRecord(at: Staged, vessel: NodeVesselResult, title: string, text: string): Promise<void> {
+  const put = await askVerb(at, vessel, "call", { verb: "put", params: { title, text }, surface: "cli" });
+  expect(put["status"], `the face puts ${title}: ${JSON.stringify(put).slice(0, 600)}`).toBe("done");
 }
+const putHome = (at: Staged, vessel: NodeVesselResult, slug: string): Promise<void> => putRecord(at, vessel, HOME_WIKI_TITLE, homeWikiFilter(slug));
+const putHoldList = (at: Staged, vessel: NodeVesselResult, slugs: readonly string[]): Promise<void> => putRecord(at, vessel, HOLD_LIST_TITLE, holdListFilter(slugs));
 
 /** The wikis the worn face holds now, read through the `wiki-active` verb. */
 async function heldNow(at: Staged, vessel: NodeVesselResult): Promise<string[]> {

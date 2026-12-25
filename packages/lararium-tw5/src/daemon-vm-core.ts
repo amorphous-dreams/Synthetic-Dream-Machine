@@ -29,15 +29,11 @@ import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type P
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
-import { NoWorkingLayerRefusal, CompositeStore } from "@lararium/mesh/composite-store";
-import { WorkingDocumentUnavailableRefusal, findOrThrow } from "@lararium/mesh/find-or-throw";
+import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { computeRecipeFingerprint, wikiSlotUri, daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
-import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
-import { floorRefusalOf } from "@lararium/mesh/floor-registry";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import {
   mkManifest,
@@ -226,14 +222,6 @@ export interface VesselPlaceVerbRequest {
   effectKey?:   string;
 }
 
-/** The worker did not answer the host's ask for the daemon working binding. */
-export class HostWorkingBindingRefusal extends Error {
-  constructor(slot: string, cause: unknown) {
-    super(`[host-working-binding] the daemon worker did not answer the binding for "${slot}" (${cause instanceof Error ? cause.message : String(cause)}); restart the vessel so the worker re-attaches its working layer.`, { cause });
-    this.name = "HostWorkingBindingRefusal";
-  }
-}
-
 /** A granted verb's road from the vessel's main thread into the wiki the grant opens. */
 export type GrantedVerbRoad = (verb: { readonly verb: string; readonly args: Record<string, unknown>; readonly requestedBy: string; readonly asker?: Hand; readonly grant: WikiGrant }, signal: AbortSignal) => Promise<Record<string, unknown>>;
 
@@ -247,15 +235,6 @@ export interface DaemonVmCore {
   standing:       VesselUnavailable | null;
   /** Direct access for proof readers; never a composite layer. */
   personaPlane: { bagId: string; handle: DocHandle<LarDoc> } | null;
-  /** Resolve the worker's daemon binding and mount that exact document as the host default. */
-  mountHostWorkingLayer: () => Promise<void>;
-  /**
-   * The island named `url` as the daemon working slot's document (the seat's lift moves it from the floor's document to
-   * the face's derived one): the host's mounted working layer follows, so a main-side write to the daemon wiki lands on
-   * the document the island reads. Nothing moves before the host mounts its layer, or where it stands on that document
-   * already. The outcome ledger rides the answer store (`answers`), never this layer.
-   */
-  followHostWorkingLayer: (url: string) => Promise<void>;
   workerEa:       Promise<void>;
   /** Resolves once the vessel's Repo has met the daemon island's sync peer on the leg the island now runs on. A
    *  document the island mints reaches the vessel's Repo over that leg alone, so a question of the Repo about it
@@ -881,59 +860,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     manifestPostedNow();
   });
 
-  const mountHostWorkingLayer = async (): Promise<void> => {
-    const slot = wikiSlotUri("daemon", "working");
-    if (composite.hasBag(slot)) {
-      if (composite.defaultWritableBagId() !== slot) throw new NoWorkingLayerRefusal("Mounting the host working layer", "The daemon working layer stands without being the default writable; restart the vessel so it mounts as the default.");
-      return;
-    }
-    // A LOCKED (OR FACELESS) FLOOR FAILS CLOSED: the daemon working slot rests in a device document the vessel state names, and
-    // a vessel that stands refused reads none, so the host mounts no working layer and every host write refuses by name
-    // until the unlocked composition stands.
-    if (standing) { console.log(`[daemon] host working layer waits: ${standing.message}`); return; }
-    await workerEa;
-    const recipeTrace = { wikiDocId: daemonHandle.url, libraryBagDocIds: [] as readonly string[] };
-    const fingerprint = await computeRecipeFingerprint(recipeTrace);
-    let binding: { workingUrl: string | null };
-    try {
-      binding = await askIsland<{ workingUrl: string | null }>("binding", (requestId) => mkDaemonResolveBindingRequest({
-        requestId, fingerprint, recipeTrace, wikiSlug: "daemon",
-      }));
-    } catch (cause) {
-      // A FLOOR THAT CANNOT SEAL STANDS (operator ruling 2026-11-09): where the island's floor key does not stand (a locked
-      // hearth, a herm that derives none), the island holds the daemon's working layer in its memory alone, and the host
-      // mounts none, as for a refused standing: every host write refuses by name until an unlock composes again.
-      const floorRefused = cause instanceof Error ? floorRefusalOf(cause.message) : null;
-      if (floorRefused) { console.log(`[daemon] host working layer waits: the floor's rest key does not stand (${floorRefused})`); return; }
-      throw new HostWorkingBindingRefusal(slot, cause);
-    }
-    if (!binding.workingUrl) throw new HostWorkingBindingRefusal(slot, new Error("the island named no working document for the daemon wiki"));
-    const handle = await findOrThrow(repo, binding.workingUrl, `${slot} (the host's daemon working layer)`, { refusal: WorkingDocumentUnavailableRefusal });
-    const store = new AutomergeDocStore(handle, slot, wearOf(repo));
-    composite.addLayer({ bagId: slot, store, writable: true, defaultWritable: true });
-    store.markSyncComplete();
-    if (composite.defaultWritableBagId() !== slot) throw new NoWorkingLayerRefusal("Mounting the host working layer", "The mounted daemon working layer did not become the default writable; restart the vessel.");
-  };
-
-  const followHostWorkingLayer = async (url: string): Promise<void> => {
-    const slot = wikiSlotUri("daemon", "working");
-    if (!composite.hasBag(slot) || mountedDocumentId(composite.storeForBag(slot)) === documentIdOfUrl(url)) return;
-    const handle = await findOrThrow(repo, url, `${slot} (the island's working document)`, { refusal: WorkingDocumentUnavailableRefusal });
-    const store = new AutomergeDocStore(handle, slot, wearOf(repo));
-    if (rebindWorkingLayer(composite, slot, store)) {
-      store.markSyncComplete();
-      console.log(`[daemon] the host working layer follows the island onto ${url.slice(0, 22)}…`);
-    }
-  };
-
   return {
     daemonHandle,
     personaPlane,
     composite,
     answers,
     standing,
-    mountHostWorkingLayer,
-    followHostWorkingLayer,
     workerEa,
     worker,
     syncLegReady: () => currentLeg,

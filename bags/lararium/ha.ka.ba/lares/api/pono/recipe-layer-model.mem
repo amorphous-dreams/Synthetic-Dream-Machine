@@ -83,7 +83,7 @@ The two-vessel e2e witnesses the attach (`[daemon] working layer attached: lar:/
 | `bags/floor` | no | no | fleet · federatable | genesis |
 | `bags/catalog` | ''no'' | — | fleet (private) | catalog-url file |
 
-The host mounts the wiki's working layer as its default writable (`mountWikiSlot`, through `slotLayerFlags`) and mounts NO `personal` layer; the daemon's host composite takes `wikis/daemon/working` the same way (`mountHostWorkingLayer`, `packages/lararium-tw5/src/daemon-vm-core.ts`), after the worker answers its binding. A role cap composed alongside the core (the mesh palace, the WHO board) registers `writable:true, defaultWritable:false`: it takes a write that names its bag and never the working role, whatever order the caps compose in (`packages/lararium-mesh/tests/cap-layers-take-no-working-role.test.ts`). With no layer in the role a bagless write refuses by name.
+The host mounts the wiki's working layer as its default writable (`mountWikiSlot`, through `slotLayerFlags`) and mounts NO `personal` layer. The daemon's host composite mounts the daemon bag alone: the daemon wiki's working layer lives in the daemon island, and the vessel reads or puts a record there through the island's record doors (`faceRecordDoor`, `packages/lararium-node/src/face-record-door.ts`). A role cap composed alongside the core (the mesh palace, the WHO board) registers `writable:true, defaultWritable:false`: it takes a write that names its bag and never the working role, whatever order the caps compose in (`packages/lararium-mesh/tests/cap-layers-take-no-working-role.test.ts`). With no layer in the role a bagless write refuses by name.
 
 <<~/ahu>>
 
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e1i8tH-TKn9Af7P552NNglGaRGYw7eqTVSdHm367s4s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_gHQ5AbXTrR7WaxaZVvlywPDRJEbdmQ95QhvuOt48Uc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

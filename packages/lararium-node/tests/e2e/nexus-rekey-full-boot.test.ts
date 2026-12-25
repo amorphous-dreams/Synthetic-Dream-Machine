@@ -61,7 +61,6 @@ describe("nexus-rekey on a booted vessel", () => {
     release = held.release;
     // The vessel stands as the boot stands it (main.ts): the island's ea; the lease slots rest in the vessel's fixed-title state.
     await vessel.daemon.workerEa;
-    await withLarRoot(root, () => vessel!.daemon.mountHostWorkingLayer());
     const daemon = (await withLarRoot(root, () => openVesselSecretHome(vessel!.repo))).handle;
     await expect(ask(foreign.aid)).rejects.toThrow(/seats-not-held/);
     expect(Object.keys(daemon.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(leaseEpochPrefix(foreign.aid)))).toEqual([]);
