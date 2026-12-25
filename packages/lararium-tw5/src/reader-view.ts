@@ -14,6 +14,7 @@
 import { HOUSE_FILTERS_TITLE, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, withheldFromReads } from "./stay-home.js";
 import { heedChanges } from "./wiki-changes.js";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
 
 const ORIGIN_BAG = "$origin-bag";
 
@@ -33,6 +34,8 @@ export interface Reach {
   /** This reach in one string: equal strings read equal records. */
   readonly key: string;
   readonly visible: (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined) => boolean;
+  /** The bag a page rests in, or null for the engine's own: a shadow, a boot tiddler. */
+  readonly bagOf: (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined) => string | null;
 }
 
 /** A wiki made for one call (a visit's shared reading) names itself so: nothing rests on it, since it leaves with its call. */
@@ -42,16 +45,16 @@ const fleeting = (wiki: object): boolean => (wiki as Record<string, unknown>)[FL
 // ── the bag survey ──────────────────────────────────────────────────────────────────────────
 
 /**
- * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, and each open alert. A reach weighs these on
+ * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, each open alert, and each page that names no bag (`bare`). A reach weighs these on
  * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
  * last record left stays named, and weighing it once more changes no reading.
  */
-interface Survey { readonly seen: Set<string>; readonly alerts: Set<string> }
+interface Survey { readonly seen: Set<string>; readonly alerts: Set<string>; readonly bare: Set<string> }
 const SURVEYS = new WeakMap<object, { held: Survey | null }>();
 
 function surveyOf(wiki: ViewedWiki): Survey {
   const walked = (): Survey => {
-    const fresh: Survey = { seen: new Set(), alerts: new Set() };
+    const fresh: Survey = { seen: new Set(), alerts: new Set(), bare: new Set() };
     for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
     return fresh;
   };
@@ -65,9 +68,11 @@ function surveyOf(wiki: ViewedWiki): Survey {
   return seat.held ??= walked();
 }
 
-function surveyPage({ seen, alerts }: Survey, wiki: ViewedWiki, title: string): void {
+function surveyPage({ seen, alerts, bare }: Survey, wiki: ViewedWiki, title: string): void {
   const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
-  if (typeof bag === "string" && bag !== "") seen.add(bag);
+  const named = typeof bag === "string" && bag !== "";
+  if (named) seen.add(bag);
+  if (!named && wiki.tiddlerExists(title) && !withheldFromReads(title)) bare.add(title); else bare.delete(title);
   if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
 }
 
@@ -78,25 +83,42 @@ function surveyPage({ seen, alerts }: Survey, wiki: ViewedWiki, title: string): 
  * record stands in a bag this reader may not read, or stands nowhere this reader can weigh (a title the wiki does not hold names no
  * bag the door can check, so it shuts). The alert holds no bag of its own, so a hidden bag alone never reaches it.
  *
+ * A PAGE THAT NAMES NO BAG ASKS THE STORES (lar:///ha.ka.ba/memory/rulings/git-says-what-canon-holds): any write may drop the name, so its
+ * absence says nothing of who may read the page. The layer holding it answers; a page no layer holds belongs to the engine itself.
+ *
  * A LASTING reach (a watch's, which outlives its call's turn) reads a bag it never weighed as hidden: a record that lands in a bag the
  * reach has not answered stays out until the watch weighs again.
  */
-export async function weighReach(wiki: object, home: string, mayRead: (bag: string | null) => Promise<boolean>, lasting: boolean): Promise<Reach> {
+/** What the layers say of a page: `standsNow` at once (undefined where a layer cannot), `resolveLayered` with an await. */
+export type Stores = Pick<CompositeStore, "standsNow" | "resolveLayered">;
+
+export async function weighReach(wiki: object, home: string, mayRead: (bag: string | null) => Promise<boolean>, lasting: boolean, stores: Stores): Promise<Reach> {
   const base = wiki as ViewedWiki;
-  const { seen, alerts } = surveyOf(base);
+  const { seen, alerts, bare } = surveyOf(base);
+  const rests = new Map<string, string>();
+  for (const title of bare) {
+    const now = stores.standsNow(title), found = now === undefined ? await stores.resolveLayered(title) : now;
+    if (found !== null) rests.set(title, found.bagId);
+  }
+  /** The bag a page rests in: the one its copy names, else the one the stores name; empty for the engine's own. */
+  const bagOf = (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined): string => {
+    const named = String(tiddler?.fields[ORIGIN_BAG] ?? "");
+    return named !== "" ? named : rests.get(title) ?? "";
+  };
   const open = new Set<string>(), hidden = new Set<string>(), shut = new Set<string>();
-  for (const bag of [...seen]) ((await mayRead(bag)) ? open : hidden).add(bag);
+  for (const bag of new Set([...seen, ...rests.values()])) ((await mayRead(bag)) ? open : hidden).add(bag);
   for (const title of alerts) {
     for (const named of alertNamedTitles(title, base.getTiddler(title)?.fields ?? {})) {
-      const record = base.getTiddler(named), bag = record?.fields[ORIGIN_BAG];
-      if (!record || (typeof bag === "string" && bag !== "" && hidden.has(bag))) { shut.add(title); break; }
+      const record = base.getTiddler(named);
+      if (!record || hidden.has(bagOf(named, record))) { shut.add(title); break; }
     }
   }
   const weighed = (bag: string): boolean => !lasting || bag === "" || bag === home || open.has(bag);
   return {
-    key: JSON.stringify([[...hidden].sort(), [...shut].sort(), lasting ? [home, ...[...open].sort()] : null]),
+    key: JSON.stringify([[...hidden].sort(), [...shut].sort(), lasting ? [home, ...[...open].sort()] : null, [...rests].sort()]),
+    bagOf: (title, tiddler) => bagOf(title, tiddler) || null,
     visible: (title, tiddler) => {
-      const bag = String(tiddler?.fields[ORIGIN_BAG] ?? "");
+      const bag = bagOf(title, tiddler);
       return !withheldFromReads(title) && !shut.has(title) && !hidden.has(bag) && weighed(bag);
     },
   };
