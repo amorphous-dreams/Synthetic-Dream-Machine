@@ -70,8 +70,8 @@ export interface WikiGrantFace {
 export interface WikiGrant {
   /** The wiki this grant opens, by slug. The island of any other wiki refuses it. */
   readonly wiki: string;
-  /** The unworn hat whose OWN daemon wiki this grant opens, by its handle index. Absent, the grant opens the wiki the worn face stands under. */
-  readonly hat?: number;
+  /** The unworn hat whose OWN daemon wiki this grant opens, by the key-id its island leads with. Absent, the grant opens the wiki the worn face stands under. */
+  readonly hat?: string;
   /** The wiki's canon bag: what a read gates on where no write layer stands. */
   readonly gate: string;
   /** The place, by its own key, and what it reaches on its own ground. */

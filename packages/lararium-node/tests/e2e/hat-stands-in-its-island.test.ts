@@ -7,6 +7,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
@@ -145,11 +146,23 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(await read(EARLY, 1), "the layer its own wear made").toContain("written while worn");
     expect(await read(NOTE), "the worn face reads its own wiki").not.toContain("written by the unworn hat");
     const roster = JSON.stringify(await askVerb(at, vessel, "shore-islands", {}));
-    expect(roster).toContain("wiki:daemon@h1");
+    // Who sits there leads the wiki's word, as a `lar:` address says it.
+    const who = `${hearthName(hats.get(1)!)}@daemon`;
+    expect(roster).toContain(`wiki:${who}`);
     // The system's own thread list, where the platform keeps one: the hat runs in a thread of its name beside the worn daemon's.
-    if (process.platform === "linux") expect(threadNames()).toEqual(expect.arrayContaining(["daemon", "daemon@h1"]));
+    if (process.platform === "linux") expect(threadNames()).toEqual(expect.arrayContaining(["daemon", who.slice(0, 15)]));
 
-    const act = async (verb: string) => JSON.stringify(await askVerb(at, vessel, "wiki-act", { wiki: "daemon@h1", verb, args: {} }));
+    // A WORD ANOTHER FACE LEAVES LANDS IN THE HAT'S OWN ENGINE: one that began from an older reading stands beside the newer words, and the hat's next look finds both.
+    const LEFT = "lar:///ha.ka.ba/memory/the-left-page";
+    const base = /heads:[0-9a-f,]+/.exec(JSON.stringify(await askVerb(at, vessel, "call", say("put", { title: LEFT, text: "as first read" }), 1)))![0];
+    expect((await askVerb(at, vessel, "call", say("put", { title: LEFT, text: "moved on by the hat" }), 1))["status"]).toBe("done");
+    const left = await askVerb(at, vessel, "call", say("put", { title: `two:${LEFT}`, text: "left by the worn face", base }));
+    expect(JSON.stringify(left)).toContain('"status":"landed"');
+    const both = JSON.stringify([await askVerb(at, vessel, "call", say("get", { filter: "[has[draft.of]]", fields: "title,text", all: true }), 1), await askVerb(at, vessel, "call", say("get", { title: LEFT }), 1)]);
+    expect(both).toContain("Draft of");
+    expect(["left by the worn face", "moved on by the hat"].filter((words) => !both.includes(words)), "neither word gets lost").toEqual([]);
+
+    const act = async (verb: string) => JSON.stringify(await askVerb(at, vessel, "wiki-act", { wiki: who, verb, args: {} }));
     expect(await act("CLEAR"), "an act that names no face moves nothing in a hat's wiki").toContain("face-lane-holds-its-own");
     expect(await act("shore")).toContain('"status":"done"');
 
@@ -158,7 +171,7 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(textsUnder(folder("one"))).not.toContain("written by the unworn hat");
     const shut = await askVerb(at, vessel, "call", say("get", { title: NOTE }), 1);
     expect([shut["status"], JSON.stringify(shut).includes("written by the unworn hat")], "a closed hat answers nobody").toEqual(["error", false]);
-    expect(JSON.stringify(await askVerb(at, vessel, "shore-islands", {}))).not.toContain("daemon@h1");
+    expect(JSON.stringify(await askVerb(at, vessel, "shore-islands", {}))).not.toContain(who);
     vessel.releaseFace(1);
     expect(await vessel.lightFace(1)).toBe("lit");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
