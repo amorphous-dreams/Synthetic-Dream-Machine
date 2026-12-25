@@ -26,7 +26,7 @@ import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-pr
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
 import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
-import { BUNDLE_PRIORITY, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
+import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
 export type BesideRank = "pinned" | "loaded" | "beneath";
 export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "opened" | "crest">;
@@ -34,6 +34,15 @@ type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
 
 /** The state tiddler of one wiki beside the face, in the face's store. */
 export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${word}`;
+
+/**
+ * THE SKIN SWITCH of one wiki beside the face: a tiddler of the face's OWN wiki, so the choice crosses with the face and stands
+ * on every device that wears it. Absent or `yes`, the face wears that wiki's skin: its bundle ranks above the vendored TW5 core,
+ * so its templates, palette and stylesheets restyle the whole page. `no`, the bundle ranks beneath the core and fills only what
+ * the face and the core both lack (its macros and settings).
+ */
+export const SKIN_PREFIX = "$:/config/lares/wikis/";
+export const skinTitle = (word: string): string => `${SKIN_PREFIX}${word}/skin`;
 
 interface ServiceDoor { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }
 interface PageStore extends StockWiki {
@@ -120,7 +129,8 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       faceHolds: (title) => face.getTiddler(title) !== undefined,
       ...(options.hidden ? { hidden: (title: string) => options.hidden!(entry.word, title) } : {}),
     });
-    const priority = BUNDLE_PRIORITY[entry.rank];
+    const worn = (face.getTiddlerText(skinTitle(entry.word), "yes") ?? "yes").trim() !== "no";
+    const priority = (worn ? BUNDLE_PRIORITY : BUNDLE_PRIORITY_UNWORN)[entry.rank];
     const next = `${priority}\n${JSON.stringify(tiddlers)}`;
     if (next !== entry.laid) { entry.laid = next; layShadowBundle(bundles, bundleTitle(entry.word), Object.values(tiddlers), priority); }
     const wants = tw.utils.stringifyList(wantsReload);
@@ -130,6 +140,13 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     }
   };
   const unlay = (entry: Entry): void => { if (entry.laid !== "") { entry.laid = ""; layShadowBundle(bundles, bundleTitle(entry.word), null); } };
+
+  // A skin switch flipped in the face (here, or on another device of the same face) re-lays that wiki's bundle at once: the
+  // vendored TW5 core unpacks the shadows again and every title the bundle holds gets its change event.
+  const onSkin = (changes: Record<string, unknown>): void => {
+    for (const entry of beside.values()) if (entry.status === "open" && Object.hasOwn(changes, skinTitle(entry.word))) lay(entry);
+  };
+  face.addEventListener("change", onSkin as never);
 
   /** The wiki's own default story, opened once its records stand, where no story stands yet. */
   const openStory = (entry: Entry): void => {
@@ -224,7 +241,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every title that stands only in this page, per wiki beside: a write no island has answered yet, or words one refused. */
     unkept: (): string[] => [...beside.values()].flatMap((entry) => [...new Set([...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title))),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; face.removeEventListener("change", onSkin as never); for (const word of [...beside.keys()]) close(word); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.

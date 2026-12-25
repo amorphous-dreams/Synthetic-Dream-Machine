@@ -6,7 +6,9 @@ type: text/vnd.tiddlywiki
 <!-- The wikis this page can stand beside the face (lar:///pinned.wikis-stand.beside). It lists WIKIS and nothing else: the ones
      the page holds open (`$:/temp/lares/wikis/<word>`) and the ones the vessel offers (`$:/temp/lares/wikis-offered`), each by
      its word. No face, device or person reads here. Open shows a wiki's river in the story; pin keeps it beside the face, so its
-     settings fall through to the face above every wiki that only a link opened; let go closes it and takes its settings away. -->
+     settings fall through to the face above every wiki that only a link opened; let go closes it and takes its settings away. "Wear its skin" (a switch kept in the face's own wiki, on by default) decides
+     whether that wiki's templates, palette and stylesheets restyle this whole page, or only fill what the face and the vendored
+     TW5 core both lack. -->
 \whitespace trim
 \procedure wiki-entry()
 <div class="lar-wiki-entry" data-lar-wiki=<<word>>>
@@ -18,6 +20,7 @@ type: text/vnd.tiddlywiki
 &#32;
 <$list filter="[<state>get[rank]match[loaded]]" variable="-"><$button class="tc-btn-invisible lar-wiki-pin" message="tm-lar-wiki-pin" param=<<word>> tooltip="keep this wiki beside the face">pin</$button>&#32;</$list>
 <$list filter="[<state>get[rank]!match[beneath]]" variable="-"><$button class="tc-btn-invisible lar-wiki-unpin" message="tm-lar-wiki-unpin" param=<<word>> tooltip="close this wiki and take its settings away">let go</$button></$list>
+&#32;<$checkbox tiddler={{{ [<word>addprefix[$:/config/lares/wikis/]addsuffix[/skin]] }}} field="text" checked="yes" unchecked="no" default="yes" class="lar-wiki-skin">&#32;wear its skin</$checkbox>
 <$list filter="[<state>get[text]!is[blank]]" variable="why"><div class="lar-wiki-why"><$text text=<<why>>/></div></$list>
 <$list filter="[<state>get[wants-reload]!is[blank]]" variable="-"><div class="lar-wiki-why">holds ~JavaScript plugins that run only after a reload</div></$list>
 </$list>

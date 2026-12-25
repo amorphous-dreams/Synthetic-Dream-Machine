@@ -52,7 +52,7 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(camp.allTitles().sort()).toEqual(["$:/SiteSubtitle", "Goblin", "Room 4", "Room 5"]);
     // A title the face holds as an ordinary page stays the face's alone.
     expect(camp.getTiddler("Face Npc")).toBeUndefined();
-    // The stock view template paints the wiki's own page: title, body and tags, from the face's shadows.
+    // The vendored TW5 core's view template paints the wiki's own page: title, body and tags, from the face's shadows.
     const framed = camp.renderText("text/html", "text/vnd.tiddlywiki", `<$tiddler tiddler="Goblin"><$transclude $tiddler="$:/core/ui/ViewTemplate" $mode="block"/></$tiddler>`);
     expect(framed).toContain("a camp npc");
     expect(framed).toContain("tc-title");
