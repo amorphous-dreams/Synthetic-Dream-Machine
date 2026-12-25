@@ -7,7 +7,8 @@ name: Mutation nightly
 # folded by a commit: `gh run download <run> -n mutation-lares-cli-<run>` then
 # `node tools/mutation-floor.mjs fold lares-cli <run>=<report.json>`. The run id labels each reading, so one run
 # never counts twice, and the report carries that id inside it. The schedule paces the readings and never
-# decides a floor; a Timeout (a clock running out) never counts as a kill, and a stalled run reads red.
+# decides a floor; a mutant past its hit limit counts as caught, one a clock ended answers nothing, and a run with too
+# many of those fails as NO READING.
 #
 # Develop carries the integration tree, so a scheduled run checks out develop whatever the default branch holds.
 # Local reporters only: the report rides an artifact, never a dashboard.

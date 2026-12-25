@@ -6,10 +6,12 @@
  * A Stryker JSON report yields a READING: each mutant's status counted apart, the score as KILLED over valid, and
  * the set of killed mutants keyed by file, start, operator and replacement (never Stryker's per-run id).
  *
- * NO CLOCK DECIDES A KILL. A Timeout means a wall clock ran out, and whoever owns the runner's clock (or a stalled
- * runner) picks when that happens; so a timeout never raises a score and never joins the killed set. It counts
- * apart, and a timeout share past MAX_TIMEOUT_SHARE reads red in `check` and refuses a fold: a stalled runner
- * reads red, never green.
+ * A COUNT CATCHES, A CLOCK NEVER DOES. Stryker files two endings under `Timeout`. "Hit limit reached (n/m)" says the
+ * mutated line ran a hundred times past its measured hits: a count on any machine, so the mutant stands caught, tallied
+ * as `counted`. The other says a wall clock ran out, and whoever owns the runner's clock (or a stalled runner) picks when
+ * that happens; so it answers nothing: it leaves the score, reads neither as a catch nor as a breach, and gets named.
+ * Past MAX_TIMEOUT_SHARE such endings the whole run gives NO READING: `check` says so and fails, since a check that
+ * read nothing never looks green, and a fold refuses it.
  *
  * FOLD records readings, each labelled by the numeric GitHub Actions run id that made it; the report carries the
  * same id (`actionsRun`, stamped by the nightly) or the fold refuses. A label counts once, ever: the baseline keeps
@@ -18,15 +20,15 @@
  *
  * CHECK holds one report to the package's floor. With no floor it reports (advisory) and names how many equal
  * readings it still waits on. Under a floor it first re-derives the digest of the floor's kill set and refuses a
- * mismatch; then a lower score reads red, and so does every mutant the floor killed that this run lets through,
- * a timeout included (kill-set containment: a level score that trades one kill for another still reads red). A
+ * mismatch; then a lower score reads red, and so does every mutant the floor caught that this run lets through
+ * (catch-set containment: a level score that trades one catch for another still reads red). A
  * floor mutant the source stops yielding reads as moved, counted, never as a kill.
  *
  * Silence never passes: a report with no file, no valid mutant or no test run refuses by name (`SilentReport`).
  *
  * Usage:  node tools/mutation-floor.mjs check <package> <report.json> [--baseline <file>]
  *         node tools/mutation-floor.mjs fold  <package> <actions-run-id>=<report.json> … [--baseline <file>]
- * Exit:   0 green (or advisory) · 1 red, a silent or unreadable report, or a refused fold · 2 usage
+ * Exit:   0 green (or advisory) · 1 red, or no reading, a silent or unreadable report, or a refused fold · 2 usage
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -34,10 +36,13 @@ import { fileURLToPath } from "node:url";
 
 export const BASELINE = fileURLToPath(new URL("./mutation-baseline.json", import.meta.url));
 const EQUAL_READINGS = 3;
-/** The share of valid mutants that may time out before a run reads as stalled (the pilot's first reading: 0.001). */
+/** The share of mutants a wall clock may end before the run gives no reading (the pilot's first reading: 0.001). */
 export const MAX_TIMEOUT_SHARE = 0.01;
-const DETECTED = new Set(["Killed"]);
-const UNDETECTED = new Set(["Survived", "NoCoverage", "Timeout"]);
+const DETECTED = new Set(["Killed", "Counted"]);
+const UNDETECTED = new Set(["Survived", "NoCoverage"]);
+/** Stryker's own words when a mutant passes its hit limit (`determineHitLimitReached`). */
+const HIT_LIMIT = /^Hit limit reached \((\d+)\/(\d+)\)$/;
+const statusOf = (m) => (m.status === "Timeout" && HIT_LIMIT.test(m.statusReason ?? "") ? "Counted" : m.status);
 const ERRORS = new Set(["CompileError", "RuntimeError"]);
 
 /** A report that carries nothing to measure. */
@@ -51,38 +56,42 @@ export const mutantKey = (file, m) => `${file}:${m.location.start.line}:${m.loca
 export function readReading(report) {
   const files = report && typeof report === "object" && report.files && typeof report.files === "object" ? report.files : null;
   if (!files || Object.keys(files).length === 0) throw new SilentReport("the report names no mutated file");
-  const r = { run: typeof report.actionsRun === "string" ? report.actionsRun : null, mutants: 0, killed: 0, timeout: 0, survived: 0, noCoverage: 0, errors: 0, ignored: 0, score: 0, detected: [], undetected: [] };
+  const r = { run: typeof report.actionsRun === "string" ? report.actionsRun : null, mutants: 0, killed: 0, counted: 0, timeout: 0, survived: 0, noCoverage: 0, errors: 0, ignored: 0, score: 0, detected: [], undetected: [], unanswered: [] };
   let testsRan = 0;
   for (const [file, entry] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
     for (const m of entry.mutants ?? []) {
       r.mutants++;
       testsRan += Number(m.testsCompleted ?? 0) + (Array.isArray(m.killedBy) ? m.killedBy.length : 0);
       const key = mutantKey(file, m);
-      if (m.status === "Killed") r.killed++;
-      else if (m.status === "Timeout") r.timeout++;
+      const status = statusOf(m);
+      if (status === "Killed") r.killed++;
+      else if (status === "Counted") r.counted++;
+      else if (status === "Timeout") { r.timeout++; r.unanswered.push(key); }
       else if (m.status === "Survived") r.survived++;
       else if (m.status === "NoCoverage") r.noCoverage++;
       else if (ERRORS.has(m.status)) r.errors++;
       else r.ignored++;
-      if (DETECTED.has(m.status)) r.detected.push(key);
-      else if (UNDETECTED.has(m.status)) r.undetected.push(key);
+      if (DETECTED.has(status)) r.detected.push(key);
+      else if (UNDETECTED.has(status)) r.undetected.push(key);
     }
   }
-  const valid = r.killed + r.timeout + r.survived + r.noCoverage;
+  const answered = r.killed + r.counted + r.survived + r.noCoverage;
+  const valid = answered + r.timeout;
   if (valid === 0) throw new SilentReport(`no valid mutant among ${r.mutants} (errors ${r.errors}, ignored ${r.ignored})`);
   if (testsRan === 0) throw new SilentReport(`no test ran against any of ${valid} valid mutants`);
-  r.score = Math.round((r.killed / valid) * 10000) / 100;
+  r.score = answered === 0 ? 0 : Math.round(((r.killed + r.counted) / answered) * 10000) / 100;
   r.timeoutShare = Math.round((r.timeout / valid) * 10000) / 10000;
   r.detected.sort();
   r.undetected.sort();
+  r.unanswered.sort();
   r.detectedDigest = digestOf(r.detected);
   return r;
 }
 
 const stalled = (r) => r.timeoutShare > MAX_TIMEOUT_SHARE
-  ? `timeout share ${r.timeoutShare} passes the limit ${MAX_TIMEOUT_SHARE}: a clock decided ${r.timeout} of the run's mutants, so the run reads as stalled`
+  ? `timeout share ${r.timeoutShare} passes the limit ${MAX_TIMEOUT_SHARE}: a clock ended ${r.timeout} of the run's mutants, so the run gives no reading`
   : null;
-const COUNTS = ["score", "mutants", "killed", "timeout", "survived", "noCoverage", "errors", "ignored"];
+const COUNTS = ["score", "mutants", "killed", "counted", "timeout", "survived", "noCoverage", "errors", "ignored"];
 /** The detected set's digest: what a kept reading holds in place of its keys, so three readings compare by content. */
 export const digestOf = (keys) => `sha256:${createHash("sha256").update(keys.join("\n")).digest("hex")}`;
 const sameReading = (a, b) => COUNTS.every((k) => a[k] === b[k]) && a.detectedDigest === b.detectedDigest;
@@ -116,7 +125,7 @@ export function foldReadings(baseline, pkg, labelled) {
     }
   }
   // A kept reading holds its counts and its detected set's digest; the keys ride the floor and the report alone.
-  held.readings = held.readings.map(({ detected: _d, undetected: _u, ...rest }) => rest);
+  held.readings = held.readings.map(({ detected: _d, undetected: _u, unanswered: _n, ...rest }) => rest);
   held.counted = [...counted];
   next.packages[pkg] = held;
   return next;
@@ -125,10 +134,11 @@ export function foldReadings(baseline, pkg, labelled) {
 /** Hold one reading to the package's floor: `red` lists each breach, `lines` the whole account. */
 export function checkReading(baseline, pkg, reading) {
   const held = baseline?.packages?.[pkg];
-  const lines = [`mutation-floor: ${pkg} reads ${reading.score} (killed ${reading.killed} · timeout ${reading.timeout} · survived ${reading.survived} · no coverage ${reading.noCoverage} · errors ${reading.errors} of ${reading.mutants})`];
+  const lines = [`mutation-floor: ${pkg} reads ${reading.score} (killed ${reading.killed} · counted out ${reading.counted} · timeout ${reading.timeout} · survived ${reading.survived} · no coverage ${reading.noCoverage} · errors ${reading.errors} of ${reading.mutants})`];
   const red = [];
   const stall = stalled(reading);
-  if (stall) red.push(stall);
+  if (stall) return { red: [`NO READING: ${stall}`], lines };
+  if (reading.unanswered.length) lines.push(`a clock ended ${reading.unanswered.length} mutant(s), which answer nothing here:`, ...reading.unanswered.map((key) => `  ${key}`));
   if (!held?.floor) {
     const agree = (held?.readings ?? []).filter((r) => sameReading(r, reading)).length;
     lines.push(`advisory: no floor stands for ${pkg}; it waits on ${Math.max(0, EQUAL_READINGS - agree)} more equal readings, this one among them (fold each run's report: node tools/mutation-floor.mjs fold ${pkg} <run>=<report.json>)`);
@@ -142,9 +152,10 @@ export function checkReading(baseline, pkg, reading) {
   if (reading.score < floor.score) red.push(`score ${reading.score} under the floor's ${floor.score} (runs ${floor.runs.join(", ")})`);
   const now = new Set(reading.detected);
   const through = new Set(reading.undetected);
+  const unanswered = new Set(reading.unanswered);
   let moved = 0;
   for (const key of floor.detected) {
-    if (now.has(key)) continue;
+    if (now.has(key) || unanswered.has(key)) continue;
     if (through.has(key)) red.push(`${key} — the floor's run killed it, this run lets it through`);
     else moved++;
   }
