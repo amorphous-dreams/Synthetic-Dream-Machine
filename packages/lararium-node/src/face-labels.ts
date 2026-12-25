@@ -27,7 +27,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { plainMeta, storedDeleted, isPrototypeKey, type StoredTiddlers } from "@lararium/mesh/stored-value";
-import { standRestReader, type RestDoor } from "@lararium/mesh/rest-door";
 import {
   FACE_LABELS_DIR,
   FACE_LABEL_SCHEMA,
@@ -49,7 +48,8 @@ import { faceSegmentRefusal, LABEL_SHELF_CLASS, type FaceSegmentCode, type FaceS
 
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, type FaceLabel };
 
-const BASE = /^sha256:[0-9a-f]{64}$/;
+/** The shape a base wears: one content hash. */
+export const BASE = /^sha256:[0-9a-f]{64}$/;
 
 /** `<root>/config/face-labels`: `root` names the house root, the one the face roots stand under (`faces/`). */
 export function faceLabelsDir(projections: string): string {
@@ -277,25 +277,3 @@ export function keepFaceBases(opts: {
     settled: async () => { let seen: Promise<void>; do { seen = last; await seen; } while (seen !== last); },
   };
 }
-
-/** The name the daemon island's thread stands its bases reader under (`standRestReader`), and the vessel's keeper asks by. */
-export const FACE_BASES_READER = "face-bases";
-
-/** One island-held working document for a keeper, over the vessel's rest door. */
-export function islandKeptDoc(door: Pick<RestDoor, "read" | "onSaved">, documentId: string): IslandKeptDoc {
-  return {
-    documentId,
-    async bases() {
-      const answer = await door.read(documentId, FACE_BASES_READER);
-      if (answer.refusal !== undefined) throw new Error(answer.refusal);
-      // The answer crossed a port: each base reads again by its shape here.
-      const out: Record<string, string> = {};
-      for (const [title, base] of Object.entries((answer.value ?? {}) as Record<string, unknown>)) if (!isPrototypeKey(title) && typeof base === "string" && BASE.test(base)) out[title] = base;
-      return out;
-    },
-    watch: (listener) => door.onSaved((saved) => { if (saved === documentId) listener(); }),
-  };
-}
-
-/** Stand the bases reader in this island thread: a face's working document that rests here answers the vessel's keeper. */
-export function standFaceBasesReader(): void { standRestReader(FACE_BASES_READER, (doc) => basesOfDoc(doc as KeptDocState)); }
