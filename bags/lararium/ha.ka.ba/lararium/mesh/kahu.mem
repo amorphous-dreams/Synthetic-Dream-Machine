@@ -549,8 +549,10 @@ today, and Wave C's Kahu-face group swaps in at that function alone, since the r
 the hand at the door, before any write: the residency reactor with every verb it carries (a MOVE out of canon too,
 since it tombstones the source), the put and the delete naming `bag=`, draft placement, and a realm steward's write, whose
 realm grant stands in for no check. The shore hands the island the charter's roster and the board's acts
-(`readKahuCabalBoard`); the island adds the sentinel read and the group at ACCESS, never at boot
-(`kahu-reach-source.ts`). A vessel that composes no source reads as a stranger and refuses a house-canon bag. A READ and a
+(`kahuCabalBoardReader`); the island adds the sentinel read and the group at ACCESS, never at boot
+(`kahu-reach-source.ts`). The charter reading rests on the charter file's own text and the acts on the board's snapshot: a
+charter or a board that has not moved reads again without a parse or a signature check, and one that moved answers at the
+very next read. No clock takes part, and a refusal or a fault never rests. A vessel that composes no source reads as a stranger and refuses a house-canon bag. A READ and a
 copy OUT of canon ask nothing.
 
 ''THE LIVE HOUSE-CANON DOCUMENTS REST IN THE REALM.'' The house canon holds `lararium` on every vessel and
@@ -707,6 +709,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DZSLEcXqL0zTko97jSc56JDl3cUbBodkyfjszIEZUoc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LCxHiFVRW4VgpNjcvqYk_XV8gUYModaay-G8ErFZYn0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

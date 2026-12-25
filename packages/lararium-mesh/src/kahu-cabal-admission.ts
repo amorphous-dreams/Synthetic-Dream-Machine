@@ -238,10 +238,19 @@ export function writeKahuCabalAct(draft: LarDoc, act: KahuCabalAct): void {
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(act) }, act.sealEpochCid);
 }
 
-/** Every well-formed admission act a board carries. A torn or foreign tiddler drops in silence. */
-export function kahuCabalActsFromBoard(doc: LarDoc | undefined | null): KahuCabalAct[] {
+/** The acts each board snapshot carries. A change to the board yields a new snapshot, so an entry never goes stale, and it leaves with its snapshot. */
+const actsOfSnapshot = new WeakMap<LarDoc, readonly KahuCabalAct[]>();
+
+/**
+ * Every well-formed admission act a board carries. A torn or foreign tiddler drops in silence. One snapshot parses once: a read
+ * of a board that has not moved walks no tiddler.
+ */
+export function kahuCabalActsFromBoard(doc: LarDoc | undefined | null): readonly KahuCabalAct[] {
+  if (!doc) return [];
+  const held = actsOfSnapshot.get(doc);
+  if (held) return held;
   const out: KahuCabalAct[] = [];
-  for (const record of Object.values(doc?.tiddlers ?? {})) {
+  for (const record of Object.values(doc.tiddlers ?? {})) {
     const text = tiddlerText(record);
     if (text === null) continue;
     let parsed: unknown;
@@ -249,6 +258,7 @@ export function kahuCabalActsFromBoard(doc: LarDoc | undefined | null): KahuCaba
     const act = readKahuCabalAct(parsed);
     if (act !== null) out.push(act);
   }
+  actsOfSnapshot.set(doc, Object.freeze(out));
   return out;
 }
 

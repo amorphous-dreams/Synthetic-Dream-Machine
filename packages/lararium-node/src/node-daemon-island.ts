@@ -28,7 +28,7 @@ import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
 import { houseFaceRealms } from "./face-realms.js";
 import { houseRealmLabels } from "./realm-wiki-labels.js";
-import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
+import { kahuCabalBoardReader } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { automergeFree, automergeInit } from "@lararium/mesh/automerge";
@@ -88,6 +88,8 @@ runSovereignWorker((manifest) => {
   // THE ISOMORPHIC SEED LIFT: a NODE vessel reaches py/R, so it passes HULLS_FULL — makeDaemonBehavior's
   // ONE cap-gated seedDaemonProtocol (onEa) then seeds this vessel's FULL enactable flow-set (all three)
   // plus the Ui/Persona/Circle seeds, from the single site, into the daemon wiki's shadow layer. This entry seeds nothing of its own.
+  // One board reader serves the island, so its charter reading rests across every ask.
+  let cabalBoard: ReturnType<typeof kahuCabalBoardReader> | undefined;
   const base = makeOperatorDaemonBehavior(manifest, {
     // The daemon wiki projects to `<root>/faces/<pet name>/wikis/daemon/` through the same projector a wiki island mounts: its working
     // layer's records reach disk, and the control document, which no recipe composes and no mirror names, never does; the
@@ -105,7 +107,7 @@ runSovereignWorker((manifest) => {
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at
     // ACCESS through the island's own repo. Every write door into house canon asks it (kahu-canon-reach).
-    kahuCabal:      (ctx: IslandContext) => () => readKahuCabalBoard(ctx.repo, larSealHome(), manifest.daemonAuth?.placeVerifyingKey),
+    kahuCabal:      (ctx: IslandContext) => cabalBoard ??= kahuCabalBoardReader(ctx.repo, larSealHome(), manifest.daemonAuth?.placeVerifyingKey),
     // THE SEALED STORE'S SHORE: the content-key holder stands in this island, beside its Keyhive identities, over
     // the `sealed/`, `cad/` and cleartext-local tiers beneath its rest grant. An island granted no rest gets none, and its
     // `sealed-*` verbs refuse by name.
