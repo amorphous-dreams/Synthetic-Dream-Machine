@@ -297,7 +297,7 @@ import type { PersonaGroupIdentityRing } from "@lararium/mesh/persona-group-ring
 import { selfSlotShareDecision } from "./self-slot-share.js";
 import { vesselOnlyShareVerdict, vesselOnlyClass } from "./vessel-only-share.js";
 import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
-import { selvesRecordBagOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
+import { selvesRecordBagOf, selvesRecordOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, vesselPrivateRelationOpens } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
@@ -898,6 +898,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   sessionSigns: SessionSignBook;
   /** Wear the face the mount selects now, over this standing composition (`hat-turn`). */
   wearMounted: (ward?: WardCredential) => Promise<WearAnswer>;
+  /** What each entry of this composition's down registry names, in the order it stood. */
+  standingParts: () => readonly string[];
   /** The lock ritual's first move for one session (sealed-store#/owed, R2): flush the Repo and the sealed rest, so every
    *  save that session booked lands sealed, then drop its bookings. The UDS seat awaits it before the signer drops. */
   sealedRestLock: (signer: object) => Promise<void>;
@@ -983,6 +985,8 @@ interface NodeBootPrep {
   onLiftTurn: (turn: (face: string | null) => Promise<void>) => void;
   /** Wear the face the mount selects now, over this standing composition. */
   wearMounted: (ward?: WardCredential) => Promise<WearAnswer>;
+  /** What each entry of this composition's down registry names, in the order it stood. */
+  standingParts: () => readonly string[];
   dropHatSessions: () => void;
   onShutdown: (entry: ShutdownEntry) => void;
   dropCompositionSessions: () => void;
@@ -6671,6 +6675,24 @@ async function prepareNodeBootOn(
     await refoldGates();
     syncSessions.drop(() => true);   // a session that opened while the gates stood down
   };
+  /** WHAT THE WORN HAT ALONE OWNS in this Repo: its planes, its catalog, its selves record, its daemon slots and canon, and its private
+   *  layers of other wikis. A realm's layer and a Nexus board belong to no one face, so neither reads here. */
+  const wornDocuments = (): string[] => {
+    const worn = hats.worn();
+    if (worn === null) return [];
+    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
+    const urls = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
+    const relation = worn.proof?.relation ?? null;
+    const device = deviceDocs.ids().filter((id) => deviceDocs.bagOf(id, [{ group: worn.group, relation, face: worn.group }])?.face === worn.group);
+    const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) ? [...ids] : []);
+    return [...new Set([...urls, faceCatalogDocId, ...device, ...layers])].filter((id): id is string => id !== null && id !== undefined);
+  };
+  /** The hat's documents leave the Repo with it, each saved first: the next wear reads them from rest. */
+  const leaveDocuments = async (ids: readonly string[]): Promise<void> => {
+    const held = ids.filter((id) => Object.hasOwn(repo.handles, id));
+    await repo.flush(held as never);
+    for (const id of held) await repo.removeFromCache(id as never);
+  };
   const undressHat = async (): Promise<void> => {
     const leaving = mountFace;
     await hermAlone.catch(() => {});   // a dress that failed may leave the herm still waking
@@ -6697,6 +6719,7 @@ async function prepareNodeBootOn(
     promoteWiringRef = null; promoteHandlers = null; pushPromoteSnapshot = null; setupPromotePanel = null; rebuildPromoteWiring = () => {};
     selvesCatalogEntry = null;
     personaSelves = null;
+    const owned = wornDocuments();
     // Each name the hat's islands gave files under the face worn as it is read, so none outlasts this one.
     slotDocsNamed.clear();
     faceCatalogDocId = null;
@@ -6704,6 +6727,7 @@ async function prepareNodeBootOn(
     awaitPools();
     pourOutcome = async () => ({ leaves: [] });
     if (composed !== null) await composed.assembly.turnFace({});
+    await leaveDocuments(owned);
     turnBootstrap(null);
     mountFace = null;
     const worn = hats.worn();
@@ -6801,6 +6825,7 @@ async function prepareNodeBootOn(
     liftFace: sovereign ? (wornGroup() ?? "place") : null,
     onShutdown: (entry) => { stood.push(entry); },
     dropCompositionSessions, dropHatSessions, wearMounted,
+    standingParts: () => stood.map((entry) => entry.what),
     onLiftTurn: (turn) => { turnLift = turn; },
     cidDir,
     ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
@@ -7134,6 +7159,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     sessionDoor:     p.sessionDoor,
     get sessionSigns() { return sessionSign.book; },
     wearMounted:     p.wearMounted,
+    standingParts:   p.standingParts,
     sealedRestLock:  p.sealedRestLock,
     restOwed:        p.restOwed,
     sealedRestStandDown: p.sealedRestStandDown,

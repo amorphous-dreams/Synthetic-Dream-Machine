@@ -7,10 +7,13 @@
  *       wear, on a session that stood and on a fresh one, and gets none. CONTROL: with the first face worn again it reads that plane
  *   W3  RED: each ask placed before the wear answers with the page of the face it was made to, or refuses by name
  *   W4  RED: a dress that fails midway leaves no face worn: the peer reads neither face's plane, and the next wears stand
+ *   W5  RED: the documents of the face that left leave the vessel's Repo with it, and turning over and over holds no more than one turn
+ *   W6  RED: a folder laid mid-switch takes no watch for the face that leaves, and a worker event that meets the restarting daemon
+ *       island drops by name. CONTROL: a folder laid under a worn face takes its watch from the same event
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/faces-sit-flat
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
@@ -27,6 +30,8 @@ import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import { selvesRecordOf } from "@lararium/mesh/persona-selves";
+import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { signFaceGrantRecord, faceGrantTitle } from "@lararium/keyhive";
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
@@ -40,6 +45,8 @@ import { hearthSovereignPin } from "../../dist/src/hearth-sovereign-pin.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { loadFaceAtomOfGroup } from "../../dist/src/face-atom-store.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { bagProjectedEvent } from "../../dist/src/journal-append-gate.js";
+import { nameRealm, placeInRealm } from "../../dist/src/realm-labels.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -289,5 +296,77 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect(await wear(1)).toEqual({ turned: true });
     await stands("written by two");
     expect(await wear(0)).toEqual({ turned: true });
+  });
+
+  test("W5 RED: the documents of the face that left leave the Repo with it, and four turns hold no more than two", async () => {
+    const idOf = (url: string): string => url.replace(/^automerge:/, "");
+    const tiddlersHeld = () => Object.entries(vessel.repo.handles).flatMap(([id, handle]) => {
+      const h = handle as unknown as { isReady(): boolean; doc(): LarDoc | undefined };
+      return h.isReady() ? [{ id, tiddlers: h.doc()?.tiddlers ?? {} }] : [];
+    });
+    /** Every document `face` owns, by what names it; its catalog and its canon read only while the face stands worn. */
+    const ownedBy = (face: number): Record<string, string[]> => {
+      const group = groups[face]!, bags = personaScopedBagIds(group);
+      const named = tiddlersHeld().flatMap(({ tiddlers }) => Object.entries(tiddlers) as Array<[string, { text?: unknown }]>);
+      return {
+        planes: documentsOf(face).map(idOf),
+        catalog: tiddlersHeld().filter(({ tiddlers }) => bags.circles in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
+        selves: [idOf(selvesRecordOf(group).url)],
+        slots: named.flatMap(([title, t]) => title.startsWith(DAEMON_SLOT_TITLE_ROOT) && title.endsWith(`/${encodeURIComponent(group)}`) ? [idOf(String(t.text))] : []),
+        canon: named.flatMap(([title, t]) => title.startsWith(DAEMON_CANON_TITLE_ROOT) ? [idOf(String(t.text))] : []).filter((id) => id in vessel.repo.handles),
+      };
+    };
+    const held = (owned: Record<string, string[]>): string[] => Object.entries(owned).flatMap(([kind, ids]) => ids.filter((id) => id in vessel.repo.handles).map((id) => `${kind} ${id}`));
+    const settled = async (face: number): Promise<{ handles: number; parts: number }> => {
+      expect(await wear(face)).toEqual({ turned: true });
+      await vessel.poolSettled();
+      await vessel.homeWikiSettled();
+      return { handles: Object.keys(vessel.repo.handles).length, parts: vessel.standingParts().length };
+    };
+    const first = ownedBy(0);
+    for (const kind of ["planes", "catalog", "slots"]) expect(first[kind]!.length, `the first face's ${kind} stand named`).toBeGreaterThan(0);
+    expect(held(first).length, "CONTROL: a worn face's documents stand in the Repo").toBeGreaterThan(5);
+    let second = { handles: 0, parts: 0 };
+    for (let turn = 1; turn <= 4; turn += 1) {
+      await settled(1);
+      expect(held(first), `turn ${turn}: what the Repo holds of the face that left`).toEqual([]);
+      const back = await settled(0);
+      if (turn === 2) second = back;
+    }
+    expect({ handles: Object.keys(vessel.repo.handles).length, parts: vessel.standingParts().length }).toEqual(second);
+  });
+
+  test("W6 RED: a folder laid mid-switch takes no watch for the face that leaves, and an event for the restarting island drops by name", async () => {
+    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug, id: null }); }
+    const folderOf = (slug: string): string => join(ROOT, "realms", slug, "wikis", slug);
+    const watches = (slug: string): string[] => vessel.standingParts().filter((part) => part.startsWith("the workspace ") && part.includes(slug));
+    const lay = (slug: string): void => {
+      mkdirSync(folderOf(slug), { recursive: true });
+      const { listenable, payload } = bagProjectedEvent("lar:///probe", { bagId: `lar:///ha.ka.ba/wikis/${slug}/working`, path: folderOf(slug) });
+      vessel.eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId: slug, listenable, payload });
+    };
+    const undressed = (): boolean => !vessel.standingParts().includes("the disk's declared mints");
+    const midway: string[][] = [];
+    const ear = vessel.eventBus.subscribe("worker.event", () => { if (undressed()) midway.push(watches("tide")); });
+    const said = vi.spyOn(console, "log"), faults = vi.spyOn(console, "error");
+    try {
+      let turning = true;
+      const turned = wear(1).finally(() => { turning = false; });
+      while (turning) { if (undressed()) lay("tide"); await new Promise((r) => setTimeout(r, 20)); }
+      expect(await turned).toEqual({ turned: true });
+      expect(midway.length, "events heard while no face stood dressed").toBeGreaterThan(0);
+      expect(midway.flat(), "the watches a folder took while no face stood dressed").toEqual([]);
+      expect(said.mock.calls.map(String).filter((line) => line.includes("a worker event dropped")).length, "events that met the restarting island").toBeGreaterThan(0);
+      expect(faults.mock.calls.map(String).filter((line) => line.includes("handler error")), "faults thrown into the bus").toEqual([]);
+    } finally { ear.cancel(); said.mockRestore(); faults.mockRestore(); }
+    await vessel.poolSettled();
+    expect(watches("tide"), "the face now worn watches the folder once").toHaveLength(1);
+    // CONTROL: the same event under a worn face arms the folder's watch.
+    expect(watches("ebb")).toEqual([]);
+    lay("ebb");
+    await expect.poll(() => watches("ebb").length).toBe(1);
+    expect(await wear(0)).toEqual({ turned: true });
+    await vessel.poolSettled();
+    expect([watches("tide").length, watches("ebb").length], "each folder keeps one watch after another turn").toEqual([1, 1]);
   });
 });
