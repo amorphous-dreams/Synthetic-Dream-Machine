@@ -47,6 +47,9 @@ describe("a working override remembers its base", () => {
     expect(workingLayerOfCanon(CANON)).toBe(WORKING);
     expect(canonOfWorkingLayer(WORKING)).toBe(CANON);
     expect(workingLayerOfCanon(WORKING)).toBeNull();
+    // The house's own canon opens as no wiki of its own: its edits rest in the herm.
+    expect(workingLayerOfCanon("lar:///ha.ka.ba/bags/lararium")).toBe("lar:///ha.ka.ba/wikis/herm/working");
+    expect(canonOfWorkingLayer("lar:///ha.ka.ba/wikis/herm/working")).toBe("lar:///ha.ka.ba/bags/lararium");
   });
 
   test("F1 — a fork names the canon record's carrier identity on its meta envelope", async () => {

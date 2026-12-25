@@ -31,6 +31,7 @@ import {
 } from "@lararium/mesh/canon-offer";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
@@ -50,6 +51,13 @@ export interface CanonOfferVerbOptions extends ActionHandlerOptions {
   /** The lit face's offer key at a Nexus (`nexusOfferSigner` over the face's atom seed); null at a faceless floor. */
   readonly signer: () => ((nexus: string) => OfferSigner) | null;
 }
+
+/** A page named by its wiki's address (`lar://herm/<address>`) reads as the title that wiki's working layer holds it under. */
+const titleIn = (working: string, word: string): string => {
+  const read = readQualifiedLar(word);
+  if (!read.ok || read.lar.slug === null || working !== `lar:///ha.ka.ba/wikis/${read.lar.slug}/working`) return word;
+  return `lar:///${read.lar.inner.slice(`lar://${read.lar.slug}/`.length)}`;
+};
 
 /** The verb names, one owner. */
 export const CANON_OFFER_VERBS = ["offer-make", "offer-list", "offer-show"] as const;
@@ -136,8 +144,8 @@ export function makeOfferMakeReactor(opts: CanonOfferVerbOptions): VerbReactor {
   return async (args, ctx) => answered(async () => {
     const bag = canonBagOf(args["bag"]);
     if (!isHouseCanonBag(bag)) throw new CanonOfferRefused("offer-not-canon", `${bag} names no house-canon bag; an offer goes toward house canon alone`);
-    const titles = Array.isArray(args["titles"]) ? (args["titles"] as unknown[]).filter((t): t is string => typeof t === "string") : [];
     const working = workingLayerOfCanon(bag)!;
+    const titles = Array.isArray(args["titles"]) ? (args["titles"] as unknown[]).filter((t): t is string => typeof t === "string").map((t) => titleIn(working, t)) : [];
     const face = opts.signer();
     if (face === null) throw new VerbRefusal("waking-floor", "waking-floor: light a face before it offers; an offer seals under the face that makes it");
     const ports = await portsOf(opts, args);

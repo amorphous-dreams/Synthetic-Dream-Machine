@@ -69,4 +69,12 @@ describe.skipIf(!stagedTarget)("the working layer and the canon shore (island-lo
     expect(existsSync(join(lar.root, "bags/lararium", REL)), "the carrier reached canon").toBe(false);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "herm"), true), "the carrier left the working layer").toBe(true);
   });
+
+  test("W3 — the offer the refusal names finds the page in the herm, by the address the refusal gives", async () => {
+    const offered = await lar.cli(["meme", "offer", BOOT_URI.replace("lar:///", "lar://herm/"), "bag=lararium", "json=true"]);
+    expect(offered.json, offered.stderr).toMatchObject({ ok: true, data: { landed: true, source: expect.arrayContaining([WORKING]) } });
+    expect((offered.json?.["data"] as { records: Array<{ title: string }> }).records.map((r) => r.title)).toContain(BOOT_URI);
+    const listed = await lar.cli(["meme", "offer", "show", "bag=lararium", "json=true"]);
+    expect(JSON.stringify(listed.json), "the open offers name the page").toContain(BOOT_URI);
+  });
 });
