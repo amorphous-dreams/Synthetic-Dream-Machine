@@ -128,12 +128,12 @@ import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tomb
 import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, retitledMember, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
-import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
+import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
-import { drawWhole, FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
+import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
@@ -618,8 +618,8 @@ type Visible = (title: string, tiddler: EngineTiddler | undefined) => boolean;
  * each bag any record names answers the face's reach once, so the predicate itself reads no cap and stays synchronous
  * inside the engine.
  */
-/** How a view reads: whether it outlives its call (a watch's), and whether it draws through `drawWhole`. */
-interface ViewReader { readonly lasting?: boolean; readonly drawing?: boolean }
+/** How a view reads: whether it outlives its call (a watch's). */
+interface ViewReader { readonly lasting?: boolean }
 
 /** The face a watch names as the one that bound it: the presenter the session door verified for the face worn, never a
  *  free-text claim or a bare ordinal; null where the call rode no session (and so names no face to attribute). */
@@ -631,7 +631,7 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   const reach = await weighReach(wiki, anchor.bag, mayRead, reader.lasting === true);
   const text = await filtersText(opts.composite, wiki, mayRead);
   const document = (engineOf(opts) as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument;
-  return { view: viewOfReach(wiki, reach, document ? { text, document } : null, reader.drawing === true), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
+  return { view: viewOfReach(wiki, reach, document ? { text, document } : null), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
 }
 
 /** What a sibling door reads of a reader's view: each record, one record, a filter run under the house widget. */
@@ -910,15 +910,8 @@ async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<A
 }
 
 /** Whether two readings of one bag's title carry the same record. */
-async function sameRecord(a: EngineTiddler, b: EngineTiddler, cas: CasPort): Promise<boolean> {
-  let left = readRecord(a).fields, right = readRecord(b).fields;
-  // Canon no read has opened holds its content's id and no text: beside an opened copy it opens too, and one that cannot open yet stands apart.
-  if (floorCidOf(left) !== floorCidOf(right)) {
-    if (!cas) return false;
-    const [l, r] = await Promise.all([hydrateFloorFields(left, cas), hydrateFloorFields(right, cas)]);
-    if (l === null || r === null) return false;
-    [left, right] = [l as Record<string, string>, r as Record<string, string>];
-  }
+function sameRecord(a: EngineTiddler, b: EngineTiddler): boolean {
+  const left = readRecord(a).fields, right = readRecord(b).fields;
   const names = Object.keys(left);
   return names.length === Object.keys(right).length && names.every((name) => left[name] === right[name]);
 }
@@ -990,7 +983,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   for (const held of holders.values()) {
     const bag = held.length > 1 ? String(held[0]!.tiddler.fields[ORIGIN_BAG] ?? "") : "";
     const first = held.find(({ wiki }) => canon.has(bag) ? isHermWiki(wiki.slug) : wikiBagUri(wiki.slug) === bag) ?? held[0]!;
-    for (const other of held) if (other !== first && await sameRecord(other.tiddler, first.tiddler, opts.resolveByCid)) echoes.add(other.address);
+    for (const other of held) if (other !== first && sameRecord(other.tiddler, first.tiddler)) echoes.add(other.address);
   }
 
   // PAGES RUN WIKI BY WIKI, so a full first page hides the wikis behind it: `found` counts each one's own answers beside every page.
@@ -1307,8 +1300,7 @@ interface RecordRead {
  * naming arc. Pulse to measure leave the text home (a pointer: its handle); arc and theme carry it, and read a pointer's bytes from
  * the local CAS by CID and verify them, while a web2 `_canonical_uri` stays named, never fetched.
  */
-async function recordRead(engine: Engine, standing: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort): Promise<RecordRead> {
-  const held = await floorRecordWhole(standing, title, cas);
+async function recordRead(engine: Engine, held: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort): Promise<RecordRead> {
   const named = namesArg(args["fields"]) !== null;
   const whole = asked !== null && reachesWhole(asked);
   const done = (fields: Record<string, string>, textHome: boolean, why: string, next: RecordRead["next"], pointer?: PointerBody): RecordRead => {
@@ -1355,19 +1347,6 @@ async function recordRead(engine: Engine, standing: Record<string, string>, titl
   const bytes = typeof held["text"] === "string" ? byteLength(held["text"]) : 0;
   if (bytes <= READ_PAGE_BYTES) return done(held, false, `fits one page (${bytes} of ${READ_PAGE_BYTES} bytes)`, null);
   return done(held, true, `the text runs past one page (${bytes} of ${READ_PAGE_BYTES} bytes): the fields first`, { aperture: "arc" });
-}
-
-/**
- * A FLOOR HEADER READS WHOLE (floor-design §18 G3): a canon record the island holds as its skinny header (`$floor-cid`, no text)
- * opens its envelope from the local CAS by CID, verified, before any lens reads it, so `lares get` answers canon whole and never
- * shows the VM-only markers. An envelope the CAS lacks refuses by name; nothing reads as an empty body.
- */
-async function floorRecordWhole(held: Record<string, string>, title: string, cas: CasPort): Promise<Record<string, string>> {
-  const cid = floorCidOf(held);
-  if (cid === null) return held;
-  const opened = cas ? await hydrateFloorFields(held, cas) : null;
-  if (!opened) throw new VerbRefusal("floor-envelope-pending", `floor-envelope-pending: "${title}" rests on the floor as envelope ${cid}, and ${cas ? "the local CAS holds no verified bytes for it" : "this island holds no CAS shore to open it from"}. ${CURE_STAGE}. No body read.`);
-  return opened as Record<string, string>;
 }
 
 /** A record lens answer: the has line first, then the record with its range and next. */
@@ -1433,19 +1412,10 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  * canonical hash a `lares put` on the root or a slot takes as its `base`); a skinny answer carries one has line per top-level slot beneath the root's.
  */
 async function memeAnswer(
-  engine: Engine, held: Pick<MemeSink, "titles" | "read"> & { readonly inReach?: () => string[] }, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
+  engine: Engine, sink: Pick<MemeSink, "titles" | "read"> & { readonly inReach?: () => string[] }, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
   args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
-  // EVERY RECORD OF THE FAMILY OPENS BEFORE THE RECOMPOSE: an island holds canon as skinny floor headers, so the sink reads each
-  // root and slot whole from the local CAS (`hydrateFloorFields`), and a missing envelope refuses by name rather than leaving a slot blank.
-  const sink: Pick<MemeSink, "titles" | "read"> = {
-    titles: () => held.titles(),
-    read: async (title) => {
-      const record = await held.read(title);
-      return record && (await floorRecordWhole(record as Record<string, string>, title, cas)) as typeof record;
-    },
-  };
   const slotArg = optionalStringArg(args, "slot");
   const root = rootAddressOf(named);
   const pointed = named !== root && isFragmentTitle(named) ? named.slice(root.length) : null;
@@ -1461,7 +1431,7 @@ async function memeAnswer(
     // title, never the parent.
     const title = slot === null ? named : `${root}${slot}`;
     const record = title === root ? rootHeld : await sink.read(title);
-    if (!record) return missAnswer({ ...from.answered, lens: "meme" }, title, held.inReach?.() ?? await held.titles());
+    if (!record) return missAnswer({ ...from.answered, lens: "meme" }, title, sink.inReach?.() ?? await sink.titles());
     const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
@@ -1472,7 +1442,7 @@ async function memeAnswer(
     return recordAnswer(from, root, read, from.layer ?? from.bag ?? null, placeOfTitle(root, rootFields), `${root} holds a pointer: its body rests in the content tier`);
   }
   const meme = await readMeme(root, sink);
-  if (meme === null) return missAnswer({ ...from.answered, lens: "meme" }, root, held.inReach?.() ?? await held.titles());
+  if (meme === null) return missAnswer({ ...from.answered, lens: "meme" }, root, sink.inReach?.() ?? await sink.titles());
   const read = memeGradient(meme, { aperture: asked, after: optionalStringArg(args, "after"), slot });
   const base = memeBase(meme.canonicalHash, read, slot);
   // THE VERSION THIS READ SAW: a write that hands it back merges section by section (`familyAt`), where the carrier's hash can only say "moved".
@@ -1733,9 +1703,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     const outputType = RENDER_FORMS[form];
     if (!outputType) throw new Error(`wiki-render: args.form reads "text" or "html"; got "${form}"`);
     if (title !== null) refuseWithheld(title, "wiki-render", true);
-    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap, { drawing: true });
-    const cas = opts.resolveByCid;
-    const whole = (draw: () => string): Promise<string> => drawWhole(view, async (fields) => (cas ? hydrateFloorFields(fields, cas) : null), draw);
+    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap);
     // THE HOUSE'S FUNCTIONS RIDE AFTER THE GLOBAL IMPORT, from canon alone: a working-layer `$:/tags/Global` tiddler never shadows one.
     const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
     const wiki = anchor.engine.wiki;
@@ -1748,16 +1716,16 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       if (!tiddler) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no tiddler stands at "${title}" in wiki "${anchor.recipe}"; wiki-render renders a title that stands, or a span passed as args.text.`);
       const { bag } = readRecord(tiddler);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
-      rendered = await whole(() => view.renderText(outputType, WIKITEXT,
+      rendered = view.renderText(outputType, WIKITEXT,
         // The blank lines keep the wrapper in block mode, so no stray paragraph wraps the tiddler's own blocks.
         `${globals}<$tiddler tiddler=<<lares-render-title>>>\n\n<$transclude $tiddler=<<lares-render-title>> $mode="block"/>\n\n</$tiddler>`,
-        { variables: { ...links, "lares-render-title": title } }));
+        { variables: { ...links, "lares-render-title": title } });
     } else {
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
       // A CARRIER'S PAGE HANDS ITS CALL'S PARAMS as variables: words alone, never wikitext the span did not write.
       const given = typeof args["variables"] === "object" && args["variables"] !== null && !Array.isArray(args["variables"]) ? Object.fromEntries(Object.entries(args["variables"]).filter(([, v]) => typeof v === "string")) as Record<string, string> : {};
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = await whole(() => view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } }));
+      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } });
     }
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
@@ -2017,8 +1985,6 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     tombstone: (gone, _message, at) => { wikiWearsNext(opts.tw5, gone, face, act); if (at) wikiLandsAt(opts.tw5, gone, laneBag, at); return bare.tombstone(gone); },
   };
   const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, laneBag) : null;
-  /** Each floor header this seat opened, by hash, and the hash of the record it opened to. */
-  const openedFrom = new Map<string, string>();
   return {
     rest: (titles) => wikiTitlesRested(opts.tw5, titles),
     answered: { recipe: anchor.recipe },
@@ -2035,11 +2001,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       if (!standing) return null;
       const held = readRecord(standing);
       if (!(await mayRead(held.bag))) throw new Error(`cap-denied: read on ${held.bag} required (the bag that answers "${title}")`);
-      // A WRITE STANDS ON THE WHOLE RECORD: a canon record the wiki holds as its floor's header opens before any field moves, so a tag
-      // or an append never lands it without its text.
-      const whole = await floorRecordWhole(held.fields, title, opts.resolveByCid);
-      if (whole !== held.fields) openedFrom.set(hashOf(held.fields), hashOf(whole));
-      return whole;
+      return held.fields;
     },
     exists: async (title) => wiki.tiddlerExists(title),
     place: async (title) => placeOf(anchor, view, title),
@@ -2048,7 +2010,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     swap: (title, liveHash, next, at) => {
       const now = wiki.getTiddler(title);
       const stands = now ? hashOf(readRecord(now).fields) : null;
-      if ((stands === null ? null : openedFrom.get(stands) ?? stands) !== liveHash) return false;
+      if (stands !== liveHash) return false;
       wikiWearsNext(opts.tw5, title, face, act);
       if (at) wikiLandsAt(opts.tw5, title, laneBag, at);
       wiki.addTiddler(new Tiddler(next));

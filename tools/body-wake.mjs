@@ -92,12 +92,27 @@ const cliText = (argv, signal) => new Promise((resolve) => {
 });
 /** The argv of the launcher's own om: the one line's words, answered as JSON. Pure. */
 export const cardArgvOf = (prompt) => [...String(prompt).split(" ").slice(1), "json=true"];
+/** The last JSON line a child printed, or null where it printed none. Pure. */
+const lastAnswer = (stdout) => {
+  for (const line of String(stdout ?? "").split("\n").reverse()) { if (line.trim().startsWith("{")) { try { return JSON.parse(line); } catch { /* a line that is no answer */ } } }
+  return null;
+};
 /** The card an om answered whole, or null for a dark house, a refusal, a blank render or a fold that holds no waking card. Pure. */
 export function cardOfAnswer(stdout) {
-  let answer = null;
-  for (const line of String(stdout ?? "").split("\n").reverse()) { if (line.trim().startsWith("{")) { try { answer = JSON.parse(line); break; } catch { /* a line that is no answer */ } } }
+  const answer = lastAnswer(stdout);
   const text = answer?.ok === true && answer.data?.card !== undefined ? answer.data.text : null;
   return typeof text === "string" && text.trim() !== "" ? text : null;
+}
+/** The exit of a door that answers nothing where no `lares` ran to speak an envelope: the shim's own (`dark_refusal`) and the host bridge's (`DOOR_REFUSED_EXIT`). */
+const DOOR_DARK_EXIT = 3;
+/**
+ * What ended a look with no card: null where the house stands dark or answered no whole card yet, else the refusal to raise. The house
+ * says it stands dark once, as `error.dark` on its answer (`verb-call.ts` `houseDark`); no code or word gets read here. Pure.
+ */
+export function refusalOf({ error, stdout }) {
+  const answer = lastAnswer(stdout);
+  if (answer?.ok === false) return answer.error?.dark === true ? null : new Error(answer.error?.message ?? "the house refused the waking card");
+  return error && error.code !== DOOR_DARK_EXIT ? error : null;
 }
 /** A launch holds until a card arrives, a refusal speaks, or its caller stops. */
 export async function cardOf(prompt, { read = cliText, pace = 1000, sleep, signal } = {}) {
@@ -107,16 +122,8 @@ export async function cardOf(prompt, { read = cliText, pace = 1000, sleep, signa
       const result = await read(cardArgvOf(prompt), signal);
       const card = cardOfAnswer(result.stdout);
       if (card !== null) return { ready: true, value: card };
-      let answer;
-      for (const line of String(result.stdout ?? "").split("\n").reverse()) {
-        try { answer = JSON.parse(line); break; } catch { /* not an answer */ }
-      }
-      if (answer?.ok === false && !["house-down", "daemon-unreachable"].includes(answer.error?.code))
-        throw new Error(answer.error?.message ?? "the house refused the waking card");
-      if (result.error && result.error.code !== undefined && ![3, 6].includes(result.error.code)) {
-        const words = `${result.stderr ?? ""} ${result.error.message ?? ""}`;
-        if (!/vessel-dark|no-vessel|daemon-unreachable|door-silent|house stands down/i.test(words)) throw result.error;
-      }
+      const refusal = refusalOf(result);
+      if (refusal !== null) throw refusal;
       return { ready: false };
     },
     // clockless: P — the fallback paces reads; a card, refusal or caller ends the wait.

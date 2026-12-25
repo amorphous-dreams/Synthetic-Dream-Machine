@@ -91,7 +91,12 @@ export interface VerbOutcome {
   readonly code?:  "owed";
   /** The refusal's own name: the vessel's `refusal` field, else the code that leads its message. */
   readonly named?: string;
+  /** The vessel answered that it does not stand yet ({@link VESSEL_RISING}): nothing ran, and the same line asks again. */
+  readonly dark?:  true;
 }
+
+/** The names a vessel between two compositions, or still waking, gives a line it never ran (`uds-channel` front and seat). */
+export const VESSEL_RISING: ReadonlySet<string> = new Set(["recomposing", "vessel-composing", "vessel-waking"]);
 
 /**
  * Read an outcome without losing its verdict.
@@ -105,7 +110,7 @@ export function readVerbOutcome(result: SubmitResult): VerbOutcome {
   if (result.status === "error") {
     const error = result.errorMessage ?? "the daemon refused and named no reason";
     const named = result.refusal?.reason ?? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(error)?.[1];
-    return { ok: false, output: {}, error, ...(named !== undefined ? { named } : {}) };
+    return { ok: false, output: {}, error, ...(named !== undefined ? { named } : {}), ...(named !== undefined && VESSEL_RISING.has(named) ? { dark: true as const } : {}) };
   }
   const output = summaryOutput(result) ?? {};
   // NO SILENT LOSS, ONE PATH FOR EVERY DOOR: a write the vessel answers `owed` reads as a refusal by that code.
