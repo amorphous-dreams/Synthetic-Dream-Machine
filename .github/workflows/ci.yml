@@ -387,11 +387,12 @@ jobs:
             engines: ''
           - cell: node-b
             engines: ''
-          # THE BROWSER CELLS STAND DIM (operator, 2026-11-20; tools/ci-cells.mjs BROWSER_DIM): no cell names engines or the
-          # Playwright container now. To relight, restore `engines: chromium firefox webkit` on web-tw5 and `engines: chromium firefox`
-          # on cli-mesh, each with `container: { image: "${{ needs.scope.outputs.playwright }}", options: "--ipc=host --init --user 1001" }`.
+          # THE BROWSER SUITES STAND DIM (operator, 2026-11-20; tools/ci-cells.mjs BROWSER_DIM), save one walk: web-tw5 stands in the
+          # Playwright container and opens the built page in its Chromium. To relight the suites, name `chromium firefox webkit` on
+          # web-tw5, and `engines: chromium firefox` with the same `container` on cli-mesh.
           - cell: web-tw5
-            engines: ''
+            engines: chromium
+            container: { image: "${{ needs.scope.outputs.playwright }}", options: "--ipc=host --init --user 1001" }
           - cell: cli-mesh
             engines: ''
     steps:
@@ -523,14 +524,8 @@ jobs:
         run: node tools/ci-cells.mjs run-test "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell" --select "${{ needs.scope.outputs.packages }}"
       # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one browser walk (page-stands) rides this cell while the rest stay dim
       # (tools/ci-cells.mjs BROWSER_DIM `lit`). It reads whether a person who follows an invite meets a page or a blank screen.
-      - name: Fetch Chromium for the page walk
-        id: chromium
-        if: ${{ !cancelled() && matrix.cell == 'web-tw5' && steps.holder.outcome == 'success' }}
-        timeout-minutes: 10
-        working-directory: packages/lararium-web
-        run: pnpm exec playwright install --with-deps chromium
       - name: Open the built page
-        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         timeout-minutes: 15
         working-directory: packages/lararium-web
         env:
