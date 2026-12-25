@@ -68,9 +68,13 @@ describe("the floor indexes its records", () => {
     expect(readFloorIndex(misnamed, sha256HexBytesSync(misnamed))).toMatchObject({ refusal: "floor-index-malformed" });
   });
 
-  it("an index entry carries its envelope CID and its fields alone: any other key refuses", () => {
+  it("an index entry needs its envelope CID and its fields; a mark the reader knows nothing of opens and reaches nothing, and a lacking key refuses", () => {
     const marked = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"boot":true,"cid":"${"a".repeat(64)}","fields":{"title":"${A}"}}}}`);
-    expect(readFloorIndex(marked, sha256HexBytesSync(marked))).toMatchObject({ refusal: "floor-index-malformed" });
+    const read = readFloorIndex(marked, sha256HexBytesSync(marked));
+    if ("refusal" in read) throw new Error(read.reason);
+    expect(read.index[A]).toEqual({ cid: "a".repeat(64), fields: { title: A } });
+    const bare = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"boot":true,"cid":"${"a".repeat(64)}"}}}`);
+    expect(readFloorIndex(bare, sha256HexBytesSync(bare))).toMatchObject({ refusal: "floor-index-malformed" });
   });
 
   it("RED a bag's envelopes open side by side, a bounded count at once; the absent ones refuse by count, the first in the index's own order named", async () => {

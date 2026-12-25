@@ -224,8 +224,10 @@ export function readFloorIndex(bytes: Uint8Array, cid: string):
     if (!isPlainObject(records)) throw new Error("Index records must hold a map");
     const index: Record<string, FloorIndexEntry> = {};
     for (const [title, entry] of Object.entries(records)) {
-      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
-        throw new Error(`Index entry ${title} holds other fields than cid and fields`);
+      // BOTH NEEDED KEYS STAND; a mark this reader knows nothing of passes unread. The index bytes verify against their CID, and
+      // the entry below copies `cid` and `fields` alone, so an older cut's mark (`boot`) reaches no record and no bag.
+      if (!isPlainObject(entry) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
+        throw new Error(`Index entry ${title} lacks its cid or its fields`);
       }
       if (typeof entry.cid !== "string" || !HEX64.test(entry.cid)) throw new Error(`Index entry ${title} names no envelope CID`);
       if (!isPlainObject(entry.fields) || entry.fields.title !== title || Object.hasOwn(entry.fields, "text")) {
