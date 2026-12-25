@@ -16,7 +16,7 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
 import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
-import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
+import { STOOD_FIELD, stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
@@ -729,20 +729,20 @@ export const diedFields = (code, signal, words = "", log = null) => ({
 
 /**
  * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM: a body that wakes beside a seat listing no tool can exit 0
- * having reached no door, and a `hum` mark there would claim a return no body made. A clean end whose stream names no `returned` and whose wake landed no line below its last
- * `summoned by …` line (`wakeWords`, the hum core's own read) reached no door or took no act: it lands `refused` with `forge-body-silent`
- * and the log's last words, as a died body does. A stream read that names no summons claims nothing, and hums. Pure.
+ * having reached no door, and a `hum` mark there would claim a return no body made. A clean end whose stream names no `returned` and
+ * whose wake landed no ah (`wakeSteps`, the hum core's own read: every step standing now stood before the body) took no act: it lands `refused` with `forge-body-silent`
+ * and the log's last words, as a died body does. A stream that names no `stood`, or steps nobody read, claims nothing, and hums. Pure.
  */
-export const bodySilent = (code, signal, standing) => !bodyDied(code, signal, standing) && !standing?.returned && wakeWords(standing?.text)?.length === 0;
+export const bodySilent = (code, signal, standing, steps = null) => !bodyDied(code, signal, standing) && !standing?.returned && wakeSteps(standing, steps)?.length === 0;
 export const silentFields = (code, signal, words = "", log = null) => ({
   breath: "refused", refused: "forge-body-silent", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
   why: `forge-body-silent: refused: no door: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and landed no ah and no return on its stream, so it reached no house door or took no act.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
 });
 
 /** The breath a body's end lands on its stream: a died or silent one refuses, any other hums; a missing return keeps the words. */
-export const endFields = (code, signal, standing, words = "", log = null) => {
+export const endFields = (code, signal, standing, words = "", log = null, steps = null) => {
   if (bodyDied(code, signal, standing)) return diedFields(code, signal, words, log);
-  if (bodySilent(code, signal, standing)) return silentFields(code, signal, words, log);
+  if (bodySilent(code, signal, standing, steps)) return silentFields(code, signal, words, log);
   return { ...humFields(code, signal), ...(words === "" ? {} : { why: `the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) with no return on its stream; its log's last words: ${words}` }) };
 };
 
@@ -755,7 +755,7 @@ export const endFields = (code, signal, standing, words = "", log = null) => {
 export const BREATH_RESIDUE = ["refused", "why"];
 export const residueUnset = (fields) => [
   ...(fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []),
-  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires"] : []),
+  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires", STOOD_FIELD] : []),
 ];
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
@@ -808,6 +808,14 @@ export async function standingOf(title, wiki = FORGE_WIKI, [cmd, lead] = ["lares
   const answer = JSON.parse(stdout);
   if (!answer?.ok) throw new Error(`the door answered no record for ${title}`);
   return answer.data?.tiddler?.fields ?? {};
+}
+
+/** The leaves of the ahs standing under a stream, read through the door. */
+export async function stepsOf(title, wiki = FORGE_WIKI, [cmd, lead] = ["lares", []]) {
+  const { stdout } = await exec(cmd, [...lead, "get", `title=${wikiTitle(wiki)}`, `filter=[prefix[${title}/ah/]]`, "all=true", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const titles = JSON.parse(stdout)?.data?.titles;
+  if (!Array.isArray(titles)) throw new Error(`the door listed no steps for ${title}`);
+  return stepLeaves(title, titles);
 }
 
 /**
@@ -1009,7 +1017,7 @@ export function superviseWake(open, put, { hold, start = fork, script = join(HER
     catch (error) { void failed(error.message); }
   });
 }
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, carry = tell, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, steps = stepsOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, carry = tell, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
   // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
   const release = hold();
@@ -1043,14 +1051,16 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
     const log = bodyLogOf({ ...open, result });
     const words = stands?.returned || log === null ? "" : await tail(log).catch(() => "");
-    await put(open.title, { ...endFields(code, signal, stands, words, log), log: "" });
+    await put(open.title, { ...endFields(code, signal, stands, words, log, stands?.returned ? null : await steps(open.title).catch(() => null)), log: "" });
     // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
     const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;
     if (bench && branch) await readies({ bench, branch }).then((r) => say(`${open.title}: ${r.why}`), (error) => say(`${open.title}: the bench's head readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`));
     await rests(open.title, stands).catch(() => {});
   };
   const exited = (code, signal) => { void ended(code, signal).catch(() => {}).finally(release); };
-  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.cap === SEAT_CAP) claimed.delete(result.bench); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  // The steps standing before a body starts ride its om (`stood`), so its end reads which it landed; a door that lists none claims nothing.
+  const before = open.ask?.cap === SEAT_CAP ? null : await steps(open.title).catch(() => null);
+  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, { ...answerFields(open, result), ...(result?.ok === true && before !== null ? { [STOOD_FIELD]: stoodOf(before) } : {}) }); if (result?.cap === SEAT_CAP) claimed.delete(result.bench); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally {
     answered();
     // No child ends for a seat's bench, so nothing later lets its tree go.

@@ -43,7 +43,7 @@ import { readCarrierEdges } from "./carrier-edges.js";
 import type { MemeDiagnostic } from "./meme-ast/diagnostics.js";
 import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
-import { carriageUri, expandMemeRefs } from "./deserializer.js";
+import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
 
 import { carrierMarkPattern, headUriOf, maskedExec, maskedExecAll } from "@lararium/memetic-frame";
@@ -781,31 +781,6 @@ export async function evaluateMeme(
   if (decision.kind !== "ingest") return receiptOfNonIngest(uri, currentRenderHash, decision);
   const grade = gradeOf(decision.diagnostics);
   return { uri, decision: "ingest", grade, landed: [], tombstoned: [], canonicalHash: hash(decision.canonicalText), warnings: [], diagnostics: decision.diagnostics };
-}
-
-/**
- * THE PARAGRAPH JOIN, for words that land at the end of a slot's body: the standing text sheds its trailing whitespace, the
- * words their leading newlines and trailing whitespace, and exactly one blank line stands between them. An empty standing
- * text takes the words alone.
- */
-export function joinedParagraph(standing: string, words: string): string {
-  const held = standing.replace(/\s+$/, "");
-  const addition = words.replace(/^\n+/, "").replace(/\s+$/, "");
-  return held === "" ? addition : `${held}\n\n${addition}`;
-}
-
-/**
- * WHERE A SLOT'S APPEND LANDS. The body a slot carries spans its record's text and its `$preamble` / `$postamble` carriage
- * (the text before its meta, and the text after its last child). Words appended to the slot join the body's end: the
- * postamble's record where one stands with non-blank text, the slot's own record otherwise. Answers the title that takes the
- * words and the record it holds now, or null where the sink holds no record of the slot.
- */
-export async function slotAppendTarget(slotTitle: string, sink: Pick<MemeSink, "read">): Promise<{ readonly title: string; readonly fields: TiddlerFields } | null> {
-  const slot = await sink.read(slotTitle);
-  if (!slot) return null;
-  const post = carriageUri(slotTitle, "postamble");
-  const tail = await sink.read(post);
-  return tail && typeof tail.text === "string" && tail.text.trim() !== "" ? { title: post, fields: tail } : { title: slotTitle, fields: slot };
 }
 
 /** Where a title stands in a sink, by the one family law over the title's own neighbourhood (`familySnapshot`). */

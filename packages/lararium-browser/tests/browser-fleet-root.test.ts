@@ -56,7 +56,7 @@ async function foundFace(): Promise<Founder> {
   const idbName = `browser-fleet-root-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
   const before = seen.foundings.length;
-  await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+  await expect(openBrowserVessel({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
     if (phase === "bootstrap-kept") throw new BootHalted();
   } } as unknown as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
   const founding = seen.foundings[before];

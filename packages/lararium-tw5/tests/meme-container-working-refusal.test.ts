@@ -67,7 +67,7 @@ describe("a write into the daemon's own wiki without a working layer", () => {
 });
 
 describe("RED (#428 F1) — the tiddler door never writes a residency ledger", () => {
-  test("a put, an append and a delete of a ledger uri refuse `effect-ledger-house-only` before any write", async () => {
+  test("a put and a delete of a ledger uri refuse `effect-ledger-house-only` before any write", async () => {
     const daemon = new CompositeStore();
     const daemonBag = new MemoryTiddlerStore(DAEMON_BAG_ID);
     daemon.addLayer({ bagId: DAEMON_BAG_ID, store: daemonBag, writable: true });
@@ -75,14 +75,13 @@ describe("RED (#428 F1) — the tiddler door never writes a residency ledger", (
     const uri = "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/forged";
     const ctx = (verb: string) => ({ daemon, invocation: { verb, requestId: "r", requestedBy: "did:key:test", args: {} } } as unknown as VerbContext);
     await expect(makeTiddlerPutReactor(options)({ recipe: "default", title: uri, text: "content" }, ctx("tiddler-put"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
-    await expect(makeTiddlerPutReactor(options)({ recipe: "default", title: uri, append: "x" }, ctx("tiddler-put"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
     await expect(makeTiddlerDeleteReactor(options)({ recipe: "default", title: uri }, ctx("tiddler-delete"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
     expect(await daemonBag.get(uri)).toBeNull();
   });
 });
 
 describe("RED (the record of leaving stays) — the tiddler door never writes a shell's record of leaving", () => {
-  test("a put, an append and a delete of `shell-leavings/<slug>` refuse `effect-ledger-house-only` before any write", async () => {
+  test("a put and a delete of `shell-leavings/<slug>` refuse `effect-ledger-house-only` before any write", async () => {
     const daemon = new CompositeStore();
     const daemonBag = new MemoryTiddlerStore(DAEMON_BAG_ID);
     daemon.addLayer({ bagId: DAEMON_BAG_ID, store: daemonBag, writable: true });
@@ -90,7 +89,6 @@ describe("RED (the record of leaving stays) — the tiddler door never writes a 
     const uri = "lar:///ha.ka.ba/lararium/shell-leavings/elyncia-referee";
     const ctx = (verb: string) => ({ daemon, invocation: { verb, requestId: "r", requestedBy: "did:key:test", args: {} } } as unknown as VerbContext);
     await expect(makeTiddlerPutReactor(options)({ recipe: "default", title: uri, text: "content" }, ctx("tiddler-put"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
-    await expect(makeTiddlerPutReactor(options)({ recipe: "default", title: uri, append: "x" }, ctx("tiddler-put"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
     await expect(makeTiddlerDeleteReactor(options)({ recipe: "default", title: uri }, ctx("tiddler-delete"))).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
     expect(await daemonBag.get(uri)).toBeNull();
   });

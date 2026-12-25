@@ -364,17 +364,17 @@ route_cli() {
   stream_door=""
   case "${1:-} ${2:-}" in "spirit ah"|"spirit hum") stream_door=yes ;; esac
   if [ -n "$stream_door" ]; then
-    stream_n=0 stream_kind="" stream_empty=""
-    # One pass names the text sources: a `file=` or `append=` param, each a token of its own; a token past `--` rides untouched.
+    stream_n=0 stream_empty=""
+    # One pass names the text sources: a `file=` param, a token of its own; a token past `--` rides untouched.
     for stream_arg do
       case "$stream_arg" in
         --) break ;;
-        file=*|append=*) stream_n=$((stream_n + 1)); stream_kind="${stream_arg%%=*}="; [ -n "${stream_arg#*=}" ] || stream_empty=yes ;;
+        file=*) stream_n=$((stream_n + 1)); [ -n "${stream_arg#*=}" ] || stream_empty=yes ;;
       esac
     done
-    if [ "$stream_n" -gt 1 ]; then printf 'lares-container: name one text source: file= or append=, once\n' >&2; return 2; fi
-    if [ -n "$stream_empty" ]; then printf 'lares-container: %s names no host file (an empty value)\n' "$stream_kind" >&2; return 2; fi
-    # Every spirit verb streams its one named source: `file=` (the whole text) and `append=` (words at the end).
+    if [ "$stream_n" -gt 1 ]; then printf 'lares-container: name one text source: file=, once\n' >&2; return 2; fi
+    if [ -n "$stream_empty" ]; then printf 'lares-container: file= names no host file (an empty value)\n' >&2; return 2; fi
+    # Every spirit verb streams its one named source, `file=` (the whole text).
     if [ "$stream_n" -eq 1 ]; then
       stream_count=$# stream_end="" stream_i=0
       while [ "$stream_i" -lt "$stream_count" ]; do
@@ -382,9 +382,9 @@ route_cli() {
         if [ -z "$stream_end" ]; then
           case "$stream_arg" in
             --) stream_end=yes ;;
-            file=*|append=*)
+            file=*)
               stream_value=${stream_arg#*=}
-              if [ "$stream_value" != - ]; then stream_file=$stream_value; stream_arg="${stream_arg%%=*}=-"; fi ;;
+              if [ "$stream_value" != - ]; then stream_file=$stream_value; stream_arg=file=-; fi ;;
           esac
         fi
         set -- "$@" "$stream_arg"

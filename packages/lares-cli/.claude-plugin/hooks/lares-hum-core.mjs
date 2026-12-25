@@ -47,18 +47,22 @@ export function exitWords(at, { reason = null, pending = 0 } = {}) {
 }
 
 /**
- * THE WAKE'S OWN WORDS (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the stream's lines after its last
- * `summoned by …` line, the line every summons lands as it wakes a body (spirit-summon.ts). An ah, a body's own words, a return:
- * each lands below it. Null where the text names no summons (the wake stands unread, so nothing is claimed); else the non-blank
- * lines this wake landed, possibly none. Pure.
+ * THE WAKE'S OWN STEPS (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): each ah stands as its own tiddler under its
+ * stream, `<stream>/ah/<leaf>`. The hand that wakes a body writes the leaves already standing there on the stream (`stood`, the word
+ * `none` where none stands), and an end reads the leaves standing now: one the wake never named got landed by it. No moment gets
+ * compared. Null where the stream names no `stood` or the steps stand unread, so nothing is claimed. Pure.
  */
-export function wakeWords(text) {
-  if (typeof text !== "string") return null;
-  const lines = text.split("\n");
-  let at = -1;
-  for (let i = lines.length - 1; i >= 0; i--) if (lines[i].startsWith("summoned by ")) { at = i; break; }
-  return at < 0 ? null : lines.slice(at + 1).filter((l) => l.trim() !== "");
+export const STOOD_FIELD = "stood";
+export const stoodOf = (leaves) => (leaves.length === 0 ? "none" : leaves.join(" "));
+export function wakeSteps(stream, leaves) {
+  const stood = stream?.[STOOD_FIELD];
+  if (typeof stood !== "string" || stood.trim() === "" || !Array.isArray(leaves)) return null;
+  const before = new Set(stood.split(/\s+/));
+  return leaves.filter((leaf) => !before.has(leaf));
 }
+
+/** The leaves of a stream's steps, off the titles a door listed. Pure. */
+export const stepLeaves = (stream, titles) => titles.flatMap((title) => { const at = String(title).indexOf(`${stream}/ah/`); return at < 0 ? [] : [String(title).slice(at + stream.length + 4)]; });
 
 /** A transcript's last words cut to one line (a body's own say, as its end reads). */
 const LAST_WORDS_MAX = 400;
@@ -127,11 +131,11 @@ export function rolloutSummary(text) {
 
 /**
  * The hum a summoned body's end asks, or null where none: `{ end, argv, words }`. `event` names the host's event (the house's
- * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ewer's unheard count. The
+ * spelling), `stream` the stream record's fields as read (null where the read failed), `steps` the leaves of its ahs, `pending` the ewer's unheard count. The
  * words ride the hum's one road, stdin (ah.lands.everywhere: a breath's words never ride a param): the run hands them on a file
  * the detached hum reads as its stdin, never a pipe the hook leaves, which may close unread.
  */
-export function humPlan(input, env, event, { stream = null, pending = 0, summary = null, said = null, report = null } = {}) {
+export function humPlan(input, env, event, { stream = null, steps = null, pending = 0, summary = null, said = null, report = null } = {}) {
   const at = summonedOf(env);
   const end = HUM_ENDS[event] ?? null;
   if (at === null || end === null) return null;
@@ -145,7 +149,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
   // A WAKE THAT LANDED NOTHING hums so by name (`refused: no door`); a stream the read never reached claims nothing either way.
   // AN ARM'S REPORT IS ITS RETURN (`SubagentStop`, lar:///iris.arm.wakes): the words it handed its parent land in its stream.
-  const landed = wakeWords(stream?.text);
+  const landed = wakeSteps(stream, steps);
   const words = typeof report === "string" && report.trim() !== "" ? `${report.replace(/\s+$/, "")}\n`
     : landed !== null && landed.length === 0
     ? silentExitWords({ reason: input?.reason ?? null, said })
@@ -163,20 +167,21 @@ export function humSummoned(input, env, event, deps) {
   const at = summonedOf(env);
   if (at === null || !(event in HUM_ENDS)) return null;
   const exit = HUM_ENDS[event] === "exit";
-  let stream = null, pending = 0, summary = null, said = null, report = null;
+  let stream = null, steps = null, pending = 0, summary = null, said = null, report = null;
   if (exit) {
     try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
+    if (typeof stream?.[STOOD_FIELD] === "string") try { steps = deps.steps?.(at.title, at.recipe) ?? null; } catch { steps = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
     if (event === "SubagentStop") try { report = deps.report?.(input) ?? null; } catch { report = null; }
     // A wake that landed nothing hums its body's last words: read only then, off the transcript the end names.
-    if (wakeWords(stream?.text)?.length === 0 && transcriptOf(input) !== null) {
+    if (wakeSteps(stream, steps)?.length === 0 && transcriptOf(input) !== null) {
       try { said = deps.lastWords?.(transcriptOf(input)) ?? null; } catch { said = null; }
     }
   } else if (event !== "PreCompact" && !(typeof input?.compact_summary === "string" && input.compact_summary.trim() !== "") && transcriptOf(input) !== null) {
     // Before a compaction no summary exists: a PreCompact reads no transcript.
     try { summary = deps.summary?.(transcriptOf(input)) ?? null; } catch { summary = null; }
   }
-  const plan = humPlan(input, env, event, { stream, pending, summary, said, report });
+  const plan = humPlan(input, env, event, { stream, steps, pending, summary, said, report });
   if (plan !== null) deps.run(plan.argv, plan.words);
   return plan;
 }

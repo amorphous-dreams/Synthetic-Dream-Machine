@@ -50,7 +50,7 @@ const sent = async (argv: string[]): Promise<Record<string, unknown>> => ((await
 describe("the CLI sends an address as spoken; the vessel's call verb folds it (packages/lararium-mesh/tests/address-fold.test.ts)", () => {
   test("an absolute title rides whole to the call verb, beside every other param, and no door read stands in the CLI", async () => {
     expect(await sent(["get", `title=${FORGE}`])).toEqual({ title: FORGE });
-    expect(await sent(["put", `title=${FORGE}`, "append=a line"])).toEqual({ title: FORGE, append: "a line" });
+    expect(await sent(["put", `title=${FORGE}`, "text=a line"])).toEqual({ title: FORGE, text: "a line" });
     expect(await sent(["get", `title=${HOME}`])).toEqual({ title: HOME });
     expect(await sent(["get", "title=lar://forge/", "filter=[tag[x]]"])).toEqual({ title: "lar://forge/", filter: "[tag[x]]" });
   });

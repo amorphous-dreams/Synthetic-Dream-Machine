@@ -30,7 +30,7 @@ beforeAll(async () => {
   const stood = await standPreview();
   house = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
-}, 60_000);
+});
 afterAll(async () => { await browser?.close(); house?.kill("SIGTERM"); });
 
 type Note = { readonly tone: "info" | "warn"; readonly text: string };
@@ -59,7 +59,7 @@ const peerAlert = (page: Walked): Promise<string | null> =>
     return wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]]").includes(title) ? wiki.getTiddlerText(title) : null;
   }, PEER_ALERT);
 
-test("G1-G4: the seeding peer gone, a reload paints from the kept build, the earlier tiddler stands, no alert shows, and a second tiddler lands", { timeout: 900_000 }, async () => {
+test("G1-G4: the seeding peer gone, a reload paints from the kept build, the earlier tiddler stands, no alert shows, and a second tiddler lands", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "house-gone");
   const page = await context.newPage();

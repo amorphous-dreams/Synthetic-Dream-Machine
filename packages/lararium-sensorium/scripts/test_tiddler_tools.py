@@ -335,15 +335,15 @@ def test_the_record_tools_reach_one_bag_and_the_engine_acts_name_a_wiki_alone(da
 
 
 def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
-    # An append, a create, a slot, a replace span and its words, a field patch: each rides the call in its neutral name, as
+    # A create, a slot, a field patch: each rides the call in its neutral name, as
     # given, and the vessel binds it against the carrier's #/takes.
     t = _tools()
     daemon.output = {"recipe": "default", "title": "Ledger", "decision": "put", "hash": "sha256:2"}
-    t["put"](title="Ledger", append="a dated note", create=True)
-    assert daemon.wire() == call_line("put", {"title": "Ledger", "append": "a dated note", "create": True})
-    t["put"](title="lar:///t/x", base="sha256:1", params={"slot": "#/a", "replace": " the cat ", "with": " a dog"})
+    t["put"](title="Ledger", text="a dated note", create=True)
+    assert daemon.wire() == call_line("put", {"title": "Ledger", "text": "a dated note", "create": True})
+    t["put"](title="lar:///t/x", base="sha256:1", text=" a dog", params={"slot": "#/a"})
     assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "base": "sha256:1",
-                                              "slot": "#/a", "replace": " the cat ", "with": " a dog"})
+                                              "text": " a dog", "slot": "#/a"})
     t["put"](title="Note", fields={"status": "trued"}, params={"tag_add": "reviewed", "unset": ["priority"]})
     assert daemon.wire() == call_line("put", {"title": "Note", "fields": {"status": "trued"},
                                               "tag-add": "reviewed", "unset": ["priority"]})

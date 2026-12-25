@@ -152,7 +152,7 @@ describe("noi lands the far record: the ask on a real vessel", () => {
     await vessel.homeWikiSettled();
     await put(at, vessel, "forge", CARRIER, { text: WIRE });
     await put(at, vessel, "forge", STREAM, { text: "om", fields: { breath: "om" } });
-    await put(at, vessel, "forge", STREAM, { append: "a line moves the stream" });
+    await put(at, vessel, "forge", STREAM, { text: "om\na line moves the stream" });
 
     const msgs = async (recipe: string) => {
       const listed = outputOf(await askVerb(at, vessel, "wiki-filter", { recipe, filter: `[prefix[${SHRINE}/msg/]]` }));

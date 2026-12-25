@@ -46,7 +46,7 @@ describe("an admit and the archive record by PersonaGroup", () => {
   test("G1 — founded solo as A, then admitted into B: the ceremony meets B's own atom and no byte of A's Archive", async () => {
     const idbName = `admit-guard-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
-    await expect(openBrowserVessel(halted({ idbName, foundFace: true }))).rejects.toBeInstanceOf(BootHalted);   // the solo founding: face A
+    await expect(openBrowserVessel(halted({ idbName, foundFace: true, faceName: "gecko" }))).rejects.toBeInstanceOf(BootHalted);   // the solo founding: face A
     const groupA = await foundedGroup(idbName);
     const keptA = await openBrowserCeremonyVeil(idbName, groupA, await requireBrowserFaceAtomSeed(idbName, groupA));
     expect(keptA, "face A's Archive rests at A's island").toBeDefined();

@@ -372,7 +372,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),
       ...(b.floorAnchor ? { floorAnchor: b.floorAnchor } : {}),
       ...(admit ? { admit } : {}),
-      ...(b.foundFace ? { foundFace: b.foundFace } : {}),
+      ...(b.foundFace ? { foundFace: b.foundFace, ...(b.faceName ? { faceName: b.faceName } : {}) } : {}),
     });
     litVessel = result;
     offPoolWaits?.();
@@ -394,7 +394,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     else end();
     // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a finished join and a founding ask each act once, so a later light (a wear's
     // recompose) composes on the faces the store now holds and joins or founds nothing again.
-    if (firstBoot) { const { finishJoin, foundFace: _found, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
+    if (firstBoot) { const { finishJoin, foundFace: _found, faceName: _name, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
     return result;
   };
 
@@ -645,6 +645,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         // house stands or any session opens, and its words carry the cure.
         const skew = protocolSkew(msg.protocol);
         if (skew) { post({ t: "ended", why: skew.why, stage: "open", refusal: skew.refusal }); return; }
+        // EVERY FACE WEARS A PET NAME A PERSON GAVE IT: a founding ask that carries none refuses here, before any house stands.
+        if (msg.boot.foundFace && !(typeof msg.boot.faceName === "string" && msg.boot.faceName.trim() !== "")) {
+          post({ t: "ended", why: "no face was founded: a face needs a pet name, and this ask carried none", stage: "open", refusal: "face-needs-a-pet-name" });
+          return;
+        }
         let h: VesselHouse<BrowserVesselResult>;
         try { h = await houseFor(msg.boot); } catch (err) {
           const refusal = err instanceof VesselSessionRefused ? err.refusal : undefined;

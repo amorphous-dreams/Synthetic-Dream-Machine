@@ -263,7 +263,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     });
     stood.push(zero);
     expect([...zero.dispatched].filter((title) => zero.seed.titles.has(title))).toEqual([WRITTEN]);
-  }, 240_000);
+  });
 
   test("THE BOOT'S GAP: a preloaded record that leaves every layer while the engine boots leaves the wiki too", async () => {
     const repo = new Repo({ network: [] });

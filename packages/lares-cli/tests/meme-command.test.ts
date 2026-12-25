@@ -169,11 +169,11 @@ describe("lares put — a family's carrier and its slots ride the plain put", ()
 describe("lares put slot= — a slot's text needs no base", () => {
   const slotLanded = { recipe: "default", title: "lar:///t/x#/a", decision: "put", created: false, changed: ["text"], hash: "sha256-slot", position: "slot", canonicalHash: "sha256:2", landed: ["lar:///t/x#/a"], kept: ["lar:///t/x#/b"], tombstoned: [], warnings: [], ...by("engine.record.puts") };
 
-  test("★ append=- on a slot reads stdin and sends the slot beside the title, the append its words ★", async () => {
+  test("★ text=- on a slot reads stdin and sends the slot beside the title ★", async () => {
     h.reply = slotLanded;
     const stdin: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => Buffer.from("* a new bullet\n") };
-    expect((await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "slot=#/a", "append=-"), stdin))).code).toBe(0);
-    expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", slot: "#/a", append: "* a new bullet\n" })]);
+    expect((await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "slot=#/a", "text=-"), stdin))).code).toBe(0);
+    expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", slot: "#/a", text: "* a new bullet\n" })]);
   });
 
   test("★ a slot's file= with no base= sends cleanly; the human answer names the counts and both bases, each by its use ★", async () => {
@@ -852,7 +852,7 @@ describe("a lit face receives visits: target= reads, and a write naming one ride
     for (const verb of ["put", "delete"] as const) {
       expect((await callPlan(parseArgs([verb, "title=lar:///t/x", "target=h1"]), NO_SOURCES)).plan, verb).toEqual(sent(verb, { title: "lar:///t/x", target: "h1" }));
     }
-    expect((await callPlan(parseArgs(["put", "title=lar:///t/x", "target=h1", "slot=#/a", "append=n"]), NO_SOURCES)).plan).toEqual(sent("put", { title: "lar:///t/x", target: "h1", slot: "#/a", append: "n" }));
+    expect((await callPlan(parseArgs(["put", "title=lar:///t/x", "target=h1", "slot=#/a", "text=n"]), NO_SOURCES)).plan).toEqual(sent("put", { title: "lar:///t/x", target: "h1", slot: "#/a", text: "n" }));
     // The refusal the VM answers crosses back by its own code.
     h.refuse = "param-unknown: the put carrier takes no target";
     const out = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "target=h1", "text=x")));

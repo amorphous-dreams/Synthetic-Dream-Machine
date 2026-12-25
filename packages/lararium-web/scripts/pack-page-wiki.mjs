@@ -21,7 +21,7 @@ const MODULES = resolve(HERE, "../src/page/wiki");
 const CANON = resolve(HERE, "../../../bags/lararium/ha.ka.ba/lararium/tw5/ui");
 export const PAGE_PLUGIN = "$:/plugins/lares/page";
 /** The canon carriers the page's plugin carries as shadows. */
-export const PAGE_CARRIERS = ["page-house-info.mem", "page-waits.mem", "page-orphans.mem"];
+export const PAGE_CARRIERS = ["page-house-info.mem", "page-waits.mem", "page-orphans.mem", "page-face.mem"];
 
 /** One module source as tiddler fields: the header comment's `name: value` lines, then the whole source as its text. */
 export function moduleFields(source, file) {
@@ -45,7 +45,7 @@ export function packPageWiki() {
   for (const fields of [...modules, ...carriers]) tiddlers[fields.title] = fields;
   const plugin = {
     title: PAGE_PLUGIN, type: "application/json", "plugin-type": "plugin", name: "Lararium page",
-    description: "What the served page adds to its wiki: links that name their wiki, the House tab, waits, lost slots",
+    description: "What the served page adds to its wiki: links that name their wiki, the House tab, the face form, waits, lost slots",
     version: "0.0.0", text: JSON.stringify({ tiddlers }),
   };
   return { plugin };

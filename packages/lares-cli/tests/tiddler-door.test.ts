@@ -11,6 +11,7 @@
  * seat's (`test_tiddler_tools.py`). A call-shape entry names the `{verb, params}` the CLI sends (`call`); every other entry the
  * daemon wire itself. Either way the entry's `output` comes back verbatim as `json=true` `data`.
  */
+import { speakFacesBy } from "@lararium/mesh/face-who";
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -222,7 +223,6 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       [["get", "title=lar:///t/x", "aperture=measure"], call("get", { title: "lar:///t/x", aperture: "measure" })],
       [["get", "title=lar://kahu/#Room%204", "form=text"], call("get", { title: "lar://kahu/#Room%204", form: "text" })],
       [["put", "title=T", "text=new words"], call("put", { title: "T", text: "new words" })],
-      [["put", "title=T", "replace= the cat ", "with="], call("put", { title: "T", replace: " the cat ", with: "" })],
       [["put", "title=T", "tag-add=a", "tag-add=[[b c]]"], call("put", { title: "T", "tag-add": "a [[b c]]" })],
       [["delete", "title=lar:///t/x", "family=true"], call("delete", { title: "lar:///t/x", family: "true" })],
       [["rename", "title=Old", "to=New", "base=sha256-x"], call("rename", { title: "Old", to: "New", base: "sha256-x" })],
@@ -516,8 +516,6 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     h.reply = { decision: "exists", hash: "sha256-live", changed: [], ...by("engine.record.puts") };
     const exists = await run(line("put", "title=Room 4", "text=x", "create=true"));
     expect(exists).toMatchObject({ exit: 4, printed: { error: { code: "conflict", message: expect.stringContaining("`lares get title='Room 4' aperture=measure`") } } });
-    h.reply = { title: "Ledger", decision: "conflict", hash: "sha256:3", ...by("engine.record.puts") };
-    expect(await run(line("put", "title=Ledger", "append=a dated note"))).toMatchObject({ exit: 4, printed: { error: { message: expect.stringContaining("kept moving under the append") } } });
   });
 
   test("RED: a receipt names the full place that took the write, and no face number stands beside it", async () => {
@@ -526,7 +524,9 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(landed.out).toContain("put: mara:lar:///a.b.c/x\n");
     expect(landed.out).not.toContain("(face h");
     h.reply = { ...h.reply, stands: undefined };
-    expect((await prose(said("put", "title=lar:///a.b.c/x", "text=x"))).out).toContain("(face h1)");
+    speakFacesBy((face) => (face === 1 ? "engineer" : null));
+    expect((await prose(said("put", "title=lar:///a.b.c/x", "text=x"))).out).toContain("(engineer@daemon)");
+    speakFacesBy(() => null);
   });
 
   test("a delete's receipt: removed 0, absent 3, a family refusal 4 with its name and the consequence it read", async () => {
@@ -936,6 +936,5 @@ describe("a put's host crossings fold into its params", () => {
   test("a field patch carries no text and never waits on stdin; text= carries the words", async () => {
     h.reply = { decision: "put", changed: ["status"], hash: "sha256-x", ...by("engine.record.puts") };
     expect((await callPlan(parseArgs(["put", "title=T", "fields={\"status\":\"done\"}"]), NO_SOURCES)).plan).toEqual(call("put", { title: "T", fields: "{\"status\":\"done\"}" }));
-    expect((await callPlan(parseArgs(["put", "title=T", "append=a dated note"]), NO_SOURCES)).plan).toEqual(call("put", { title: "T", append: "a dated note" }));
   });
 });

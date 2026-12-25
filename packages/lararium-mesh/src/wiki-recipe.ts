@@ -732,15 +732,18 @@ export interface WikiMountSpec {
   hat?: HatMount;
 }
 
-/** Words that ask past the herm's early door: a face, a seat's ordinal, another's standing, or a filter. */
-export const HERM_EARLY_BARS = ["face", "ordinal", "as", "filter"] as const;
+/** Words that ask past the herm's early door: a face, a seat's ordinal, or another's standing. */
+export const HERM_EARLY_BARS = ["face", "ordinal", "as"] as const;
+
+/** Whether a filter or a text asks the directory of wikis, which the daemon alone holds: it lists their cards, or visits each. */
+export const asksTheDirectory = (words: unknown): boolean => typeof words === "string" && (words.includes("wikis") || words.includes(":visit"));
 
 /**
- * WHAT THE HERM'S EARLY DOOR TAKES (lar:///front.asks-the.herm-first): a `get` of a herm page that names none of
- * {@link HERM_EARLY_BARS}. The door and the terminal that knocks on it read this one test.
+ * WHAT THE HERM'S EARLY DOOR TAKES (lar:///front.asks-the.herm-first): a `get` at a herm address, a page or a filter, that names none of
+ * {@link HERM_EARLY_BARS} and asks no directory. The door and the terminal that knocks on it read this one test.
  */
 export function hermTakes(verb: unknown, params: Readonly<Record<string, unknown>>): boolean {
-  if (verb !== "get" || HERM_EARLY_BARS.some((word) => params[word] !== undefined)) return false;
+  if (verb !== "get" || HERM_EARLY_BARS.some((word) => params[word] !== undefined) || asksTheDirectory(params["filter"])) return false;
   const title = params["title"];
   const read = typeof title === "string" ? readQualifiedLar(title) : null;
   if (!read?.ok || read.lar.who !== null) return false;

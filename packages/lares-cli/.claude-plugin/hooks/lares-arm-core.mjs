@@ -5,7 +5,7 @@
  * `agent_transcript_path`, `last_assistant_message`, `stop_hook_active`) reach it, and its PostToolUse inputs carry its `agent_id`.
  *
  * ONE ROAD WITH A SUMMONED BODY. At start (`claude.om-arm`, `lares-arm-hook.mjs`) the arm's brief names its pet and bearing; the
- * hook opens its stream at home the way a summons opens one (`summoned by <offerer> · claude-arm <type>` appended, an old
+ * hook opens its stream at home the way a summons opens one (its field `summoned-by` reads `<offerer> · claude-arm <type>`, an old
  * `returned` lifted, so this breath may return), records `agent_id -> <pet>@<stream address>` (`lares-spirit-core.mjs`
  * `writeArmWake`) and wakes it through the summoned fold, as `LARES_SUMMONED` wakes a body. From there the arm IS a summoned body:
  * the hear hook hears its stream at each tool call and the hum hook (`claude.hum-arm`, `lares-hum-hook.mjs --summoned`) hums it at
@@ -78,7 +78,7 @@ const AGENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
  * The wake an arm's start asks: `{act: "om", word, wake, mint}` (the `LARES_SUMMONED` word its record keeps, the wake the summoned
- * fold reads, keyed by the arm's id, and the two puts that open its stream), `{act: "none", line}` where it stays unbreathed, or
+ * fold reads, keyed by the arm's id, and the put that opens its stream), `{act: "none", line}` where it stays unbreathed, or
  * null for any other event (the stop hums through the hum hook). `env` names the parent's own summons, which offers the arm. Pure.
  */
 export function armPlan(event, input, { brief = null, env = {} } = {}) {
@@ -92,8 +92,7 @@ export function armPlan(event, input, { brief = null, env = {} } = {}) {
   return {
     act: "om", word: `${who.pet}@${stream}`, wake: { pet: who.pet, stream, instance: id },
     mint: [
-      ["put", `title=${stream}`, `append=summoned by ${offerer} · claude-arm ${arm}`, "create=true", "json=true"],
-      ["put", `title=${stream}`, "unset=returned", "json=true"],
+      ["put", `title=${stream}`, `fields=${JSON.stringify({ "summoned-by": `${offerer} · claude-arm ${arm}` })}`, "unset=returned", "json=true"],
     ],
   };
 }

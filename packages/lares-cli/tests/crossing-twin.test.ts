@@ -48,9 +48,9 @@ function islands(home: Record<string, string> | null, lands = true) {
       }
       const was = store.get(k);
       // The put door's create-only law: a `create` put onto a standing title answers `exists` and moves nothing.
-      if (a["create"] === true && a["append"] === undefined && was !== undefined) return { ok: true, output: { decision: "exists" } } as never;
+      if (a["create"] === true && was !== undefined) return { ok: true, output: { decision: "exists" } } as never;
       const base = was ?? { title: String(a["title"]), text: "" };
-      const text = typeof a["text"] === "string" ? a["text"] : `${base["text"] ?? ""}${String(a["append"] ?? "")}`;
+      const text = typeof a["text"] === "string" ? a["text"] : String(base["text"] ?? "");
       store.set(k, { ...base, ...((a["fields"] as Record<string, string> | undefined) ?? {}), text });
       return { ok: true, output: { decision: "put" } } as never;
     },

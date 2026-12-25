@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HUM_ENDS, compactionWords, exitWords, humPlan, humSummoned, lastWords, rolloutSummary, silentExitWords, wakeWords } from "../.claude-plugin/hooks/lares-hum-core.mjs";
+import { HUM_ENDS, compactionWords, exitWords, humPlan, humSummoned, lastWords, rolloutSummary, silentExitWords, stepLeaves, wakeSteps } from "../.claude-plugin/hooks/lares-hum-core.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ewer.pours.every-breath`;
@@ -111,18 +111,21 @@ const CODEX_SILENT = [
   JSON.stringify({ type: "event_msg", payload: { type: "task_complete", last_agent_message: "Lares (Ink-Clerk): I couldn't access the requested `lares get` interface,\nso I haven't read the stream." } }),
 ].join("\n");
 
-test("the wake's own words: the lines after its last summons line; none read where the text names no summons", () => {
-  assert.deepEqual(wakeWords(BRIEF + SUMMONS), []);
-  assert.deepEqual(wakeWords(BRIEF + SUMMONS + "ah · read the brief\n\n"), ["ah · read the brief"]);
-  assert.deepEqual(wakeWords(BRIEF + SUMMONS + "ah · one\n" + SUMMONS), [], "the LAST summons opens the wake: an earlier wake's ah is not this one's");
-  assert.equal(wakeWords(BRIEF), null);
-  assert.equal(wakeWords(undefined), null);
+test("the wake's own steps: the ahs standing now that its stream never named; nothing claimed where either side stands unread", () => {
+  assert.deepEqual(wakeSteps({ stood: "aa11 bb22" }, ["aa11", "bb22"]), []);
+  assert.deepEqual(wakeSteps({ stood: "aa11" }, ["aa11", "cc33"]), ["cc33"]);
+  assert.deepEqual(wakeSteps({ stood: "none" }, ["cc33"]), ["cc33"]);
+  assert.equal(wakeSteps({}, ["cc33"]), null);
+  assert.equal(wakeSteps({ stood: "none" }, null), null);
+  assert.equal(wakeSteps(undefined, []), null);
+  const stream = "lar:///ha.ka.ba/shrine/spirit/ahi-nalu/ewer.pours.every-breath";
+  assert.deepEqual(stepLeaves(stream, [`${stream}/ah/aa11`, `forge:${stream}/ah/bb22`, `${stream}-two/ah/cc33`]), ["aa11", "bb22"]);
 });
 
 test("CODEX: an exit whose wake landed no ah hums `refused: no door` with the body's last words, never a silent carry", () => {
   const read = [];
   const ran = [];
-  const deps = { fields: () => ({ breath: "om", text: BRIEF + SUMMONS }), pending: () => 0, lastWords: (path) => { read.push(path); return lastWords(CODEX_SILENT); }, run: (argv) => ran.push(argv) };
+  const deps = { fields: () => ({ breath: "om", text: BRIEF + SUMMONS, stood: "aa11" }), steps: () => ["aa11"], pending: () => 0, lastWords: (path) => { read.push(path); return lastWords(CODEX_SILENT); }, run: (argv) => ran.push(argv) };
   const plan = humSummoned(CODEX_END, ENV, "SessionEnd", deps);
   assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
   assert.match(plan.words, /^hum · exit \(other\) · refused: no door: /);
@@ -132,7 +135,7 @@ test("CODEX: an exit whose wake landed no ah hums `refused: no door` with the bo
   assert.equal(ran.length, 1);
   // A wake that landed an ah hums the plain carry, and reads no transcript.
   read.length = 0;
-  const landed = humSummoned(CODEX_END, ENV, "SessionEnd", { ...deps, fields: () => ({ text: BRIEF + SUMMONS + "ah · read the brief\n" }) });
+  const landed = humSummoned(CODEX_END, ENV, "SessionEnd", { ...deps, steps: () => ["aa11", "cc33"] });
   assert.match(landed.words, /^hum · exit \(other\): the hum hook lands this return/);
   assert.deepEqual(read, []);
   // A stream the read never reached claims nothing either way.

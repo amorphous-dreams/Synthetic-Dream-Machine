@@ -185,8 +185,8 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const stepped = /your text reads live/.test(said(late));
     // The inbox also holds a msg for each earlier page a save covered, so this reads only the notes that name this page.
     const inbox = async (): Promise<string[]> => {
-      const all = said(await bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000));
-      const entries = JSON.parse(/^inbox: (\[.*\])$/m.exec(all)?.[1] ?? "[]") as { note: string }[];
+      const all = await bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=true"]), 90_000);
+      const { inbox: entries } = (JSON.parse(all.stdout) as { data: { inbox: { note: string }[] } }).data;
       return entries.map((entry) => entry.note).filter((note) => note.startsWith(`lar:///${pageOf("m3-owner")}: saved over by steward`));
     };
     let heard = await inbox();

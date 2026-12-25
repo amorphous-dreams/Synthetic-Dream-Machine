@@ -215,7 +215,7 @@ The cadence the house keeps while an operator and a familiar move one intent thr
 The seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) renders into every wake; these laws ride beside it, each one a place where a brief once restated what the house holds.
 
 * ''A refusal stops the seat.'' A door's refusal of a seat halts that seat: its hand-back names the refusal, and the seat never routes around it, never asks another agent to act in its place. A refused act launders through no sibling. Hand acts (light, admit, route-proved commits, a kūkulu, settling a stand-off) stay the operator's.
-* ''Every word goes through the door.'' What the house keeps lands through `put` (`text`, `append`, `replace`/`with`, a slot title): the record serves as the draft, its projection as the disk copy, its seal arrives with the write. A seat stages no scratch file and loops no script over a verb the house carries as one act.
+* ''Every word goes through the door.'' What the house keeps lands through `put` (`text` whole, `fields`, a slot title): the record serves as the draft, its projection as the disk copy, its seal arrives with the write. A seat stages no scratch file and loops no script over a verb the house carries as one act.
 * ''Eyes before and after.'' A seat surveys the tests and fixtures that cover the code it changes and runs them before its edit and after it. An existing test takes the update first; a new test fills a gap the survey found.
 * ''A test states what stands.'' A test title and its comments state the present shape with no narrated earlier one, and a test never reads source text. Every refusal or hand act a change adds names a runnable `lares ...` cure, and every canon edit passes `lares meme normalize` and `lares meme check`.
 * ''A feed steers, a definition binds.'' Affordance filters (`[tag[lar:///custody.hand.admits]]`), transclusions, procedures and saved filters feed a lane with context; the work stays whatever its record names.
@@ -292,6 +292,6 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kUzBDzFM7HaVKnHi0se5ufUN7QmESyTxpYuGJ85hvSI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uYvkes1Wig_q9iLQnRTWFVYTPNzAAkUfCsCVxFwV8Gk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

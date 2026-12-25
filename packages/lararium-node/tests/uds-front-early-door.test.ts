@@ -1,7 +1,7 @@
 /**
  * THE EARLY DOOR ON THE UDS FRONT (lar:///front.asks-the.herm-first): before any seat stands, one door may hold a frame and answer it;
  * the front alone writes. A null, now or later, or a fault, sends the frame on as though no door stood. The herm's door takes a
- * faceless `get` of a herm page and nothing else.
+ * faceless `get` of a herm page, or a filter there, and nothing else.
  */
 import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -78,20 +78,22 @@ test("a late null after a seat attached goes to the seat, and a closed socket he
   expect(seen).toHaveLength(2);
 });
 
-test("the herm's door takes a faceless get of a herm page alone, and a miss answers null", async () => {
+test("the herm's door takes a faceless get at a herm address, and a miss or an empty filter answers null", async () => {
   const asked: unknown[] = [];
-  const door = hermDoor(async (verb) => { asked.push(verb); return verb.args["params"] && (verb.args["params"] as { title: string }).title.endsWith("gone") ? { tiddler: null, miss: {} } : { title: "T" }; });
+  const door = hermDoor(async (verb) => { asked.push(verb); return verb.args["params"] && (verb.args["params"] as { title: string }).title.endsWith("gone") ? { tiddler: null, miss: {} } : (verb.args["params"] as { filter?: string }).filter === "[[none]is[tiddler]]" ? { titles: [], total: 0 } : { title: "T" }; });
   const get = (title: string, params: object = {}, frame: object = {}, verb = "get") =>
     door({ verb: "call", args: { verb, params: { title, ...params }, surface: "cli" }, requestedBy: "me", requestId: "r", ...frame });
   for (const declined of [
     get("lar:///ha.ka.ba/x"), get("lar://notes/ha.ka.ba/x"), get("kahu:lar://herm/ha.ka.ba/x"), get("herm:lar://notes/ha.ka.ba/x"), get("Room 4"),
-    get("lar://herm/ha.ka.ba/x", { face: 0 }), get("lar://herm/ha.ka.ba/x", { filter: "[all[]]" }), get("lar://herm/ha.ka.ba/x", { as: "h1" }),
+    get("lar://herm/ha.ka.ba/x", { face: 0 }), get("lar://herm/", { filter: "[all[]] :visit[get[title]]" }), get("lar://herm/", { filter: "[tag[wikis]]" }), get("lar:///", { filter: "[all[]]" }), get("lar://herm/ha.ka.ba/x", { as: "h1" }),
     get("lar://herm/ha.ka.ba/x", {}, { ordinal: 1 }), get("lar://herm/ha.ka.ba/x", {}, { op: "session:act" }), get("lar://herm/ha.ka.ba/x", {}, {}, "put"),
   ]) expect(declined).toBeNull();
   expect(asked).toEqual([]);
   for (const title of ["lar://herm/ha.ka.ba/x", "herm:lar:///ha.ka.ba/x", "herm:lar://herm/ha.ka.ba/x"]) {
     expect(await get(title)).toEqual({ status: "done", requestId: "r", results: { summary: { ok: true, output: { title: "T" } } } });
   }
+  expect(await get("lar://herm/", { filter: "[all[]]" })).toMatchObject({ status: "done" });
+  expect(await get("lar://herm/", { filter: "[[none]is[tiddler]]" })).toBeNull();
   expect(await get("lar://herm/ha.ka.ba/gone")).toBeNull();
 });
 
