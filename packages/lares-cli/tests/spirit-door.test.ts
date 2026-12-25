@@ -53,7 +53,6 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
@@ -258,7 +257,7 @@ describe("a breath returns to its named home face", () => {
     h.faces = [{ handleIndex: 1, petname: "home-face", relation: "relation", mounted: true }];
     stage();
     const base = h.answer;
-    h.answer = (verb, args) => (verb === "call" ? { wrote: ["x"], human: "" } : base(verb, args));
+    h.answer = (verb, args) => (verb === "call" ? { wrote: ["x"], human: "stands: x" } : base(verb, args));
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "same home" });
       expect(r.exit).toBe(0);
@@ -1444,14 +1443,16 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI) && !String(c.args["text"]).includes(WAKING_CARD_URI));
   const call = (rank: string, face = "") => ({ verb: "wiki-render", args: { recipe: "default", text: `<<spirit-unfold pet:"lares-alpha" aperture:"${rank}"${face}>>`, form: "text", maxBytes: 262_144 } });
 
-  test("an oversized waking card asks only for the pulse fold and keeps the card whole", async () => {
+  test("a wake the card carries folds the shrine no second time, and a hand naming its aperture still reads the fold", async () => {
     const card = "The waking hand reads this whole: " + "z".repeat(10000) + " END";
     stage({ carrier: (rank) => `<<carrier at ${rank}>>`, wakingCard: card });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    expect(renders()).toEqual([call("pulse")]);
+    expect(renders()).toEqual([]);
     expect(String(data(r)["text"])).toContain(card);
-    expect(data(r)).toMatchObject({ aperture: "pulse", asked: "measure", folded: true, carrier: "<<carrier at pulse>>" });
+    expect(data(r)).toMatchObject({ folded: false, unfolded: "card" });
+    expect(data(await run(argv(["om", "lares-alpha"], { aperture: "arc" })))).toMatchObject({ folded: true, carrier: "<<carrier at arc>>" });
+    expect(renders()).toEqual([call("arc")]);
   });
 
   test("a wiki whose skin answers no fold wakes on the door's own card and names the read that shows it", async () => {
@@ -1565,8 +1566,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
     expect(text).not.toContain("<<w>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("True a slot:"));
-    // The familiar's card leads, ahead of the folded carrier, so its seat and shrine ride inside every hook's cut.
-    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("<<c>>"));
+    expect(text).not.toContain("<<c>>");
     expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "arc" }, weave: { folded: true }, span: "arc" });
     expect(data(r)["seat"]).toBeUndefined();
   });
@@ -1582,7 +1582,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const text = String(data(r)["text"]);
     expect(text.split("! Waking card").length - 1).toBe(1);
     expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("True a slot:"));
-    expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("<<c>>"));
+    expect(text).not.toContain("<<c>>");
   });
 
   test("RED: om hands the card the acts in the shrine's streams, and the card lands them inline (goalpost 3, gap 1)", async () => {
@@ -1630,10 +1630,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)).toMatchObject({ aperture: "pulse", span: "pulse" });
     expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
-    // The familiar's card carries the shrine whole at arc, so the carrier's pulse fold never narrows the span it speaks at.
+    // The familiar's card carries the shrine whole at arc, and speaks at it.
     stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at arc" });
     const seated = await run(argv(["om", "lares-alpha"]));
-    expect(data(seated)).toMatchObject({ aperture: "pulse", span: "arc", card: { aperture: "arc" } });
+    expect(data(seated)).toMatchObject({ span: "arc", card: { aperture: "arc" } });
   });
 
   test("RED: a title's offer reads the same card as a seated pet, above its starter", async () => {
@@ -1777,27 +1777,10 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
    * A WEAVE OF THE CANON WEAVE'S SHAPE, its words the test's own: the six slots the fold ranks name, each body a line this test
    * can find. The fold's behaviour (which slots a rank opens) rides here; the canon weave's prose stays canon's to change.
    */
-  const WEAVE_SLOTS: readonly (readonly [string, string])[] = [
-    ["#/the-intent-drives", "''The intent drives the weave.''\n\n<<~ kahea uri=`lar:///ha.ka.ba/memory/reference/weave-probe`>>"],
-    ["#/two-hands", "!! Two hands ~ the act chooses the hand"],
-    ["#/slots", "!! Slots ~ om"],
-    ["#/layers", "!! Layers ~ free"],
-    ["#/hearing", "!! Hearing ~ by crest"],
-    ["#/close", "!! Close ~ answer your partners"],
-  ];
-  const weaveCarrier = (): string => stampCarrier(normalizeMemeSource([
-    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
-    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${WEAVE_URI}\`>>`, "<<^ code=`&#x0002;`>>", "",
-    "```toml meta", `title     = "${WEAVE_URI}"`, `type      = "${CARRIER_TYPE}"`, `uri-path  = "${WEAVE_URI.slice("lar:///".length)}"`, "```", "",
-    WEAVE_SLOTS.map(([slot, body]) => framed(slot, body)).join("\n").trim(), "",
-    "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
-  ].join("\n")).text);
-
-  async function realRender(weave = false) {
+  async function realRender() {
     const DAEMON = bagUri("daemon");
     const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: DAEMON }] });
     // A weave lands as the shadow bag's file reads, split the same way.
-    if (weave) for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", weaveCarrier(), { title: WEAVE_URI })) engine.setTiddler(record as never);
     // The shrine lands as the wiki's own deserializer splits a carrier: the root and one record per slot.
     for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", shrineCarrier("lares-alpha", SHRINE_WORDS), { title: ONE })) engine.setTiddler(record as never);
     const composite = new CompositeStore();
@@ -1823,33 +1806,16 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(String(answer["text"])).toContain("lares spirit hum lares-alpha home=home-face");
   });
 
-  test("om's whole answer parses as a canonical carrier and lists one unfold command per folded slot", async () => {
+  test("om's card carries the shrine's intent and kulana whole, and names one read per other slot", async () => {
     await realRender();
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const text = String(data(r)["text"]);
-    expect(canonical(text), "lares meme check reads the wake's text as canonical").toBe(true);
-    expect(canonical(String(data(r)["carrier"]))).toBe(true);
-    expect(text).toContain("<<!DOCTYPE type=`memetic-wikitext+tiddlywiki`");
-    expect(slotCommands(text)).toEqual(SLOT_NAMES.filter((slot) => !["#/intent", "#/kulana"].includes(slot)));
+    const rest = SLOT_NAMES.filter((slot) => !["#/intent", "#/kulana"].includes(slot)).sort();
+    expect([...text.matchAll(/^lares get title=(\S+) slot='([^']+)' aperture=arc$/gm)].filter((m) => m[1] === ONE).map((m) => m[2])).toEqual(rest);
+    expect(text).toContain("Your shrine's #/intent, whole:");
     expect(text).toContain("Where this spirit stands now");
     expect(text).toContain("Slot digests");
-  });
-
-  test("om folds the weave at the wake's rank: measure opens the work, the hands and the close, and the wake stays canonical", async () => {
-    await realRender(true);
-    const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const text = String(data(r)["text"]);
-    expect(canonical(text), "lares meme check reads the wake's text as canonical").toBe(true);
-    expect(data(r)).toMatchObject({ weave: { aperture: "measure", folded: true } });
-    expect(text).toContain("to=`lar:///ha.ka.ba/lares/api/pono/weave`");
-    expect(text).toContain("''The intent drives the weave.''");
-    expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/memory/reference/weave-probe`>>");
-    expect(text).toContain("!! Two hands ~ the act chooses the hand");
-    expect(text).toContain("!! Close ~ answer your partners");
-    for (const slot of ["#/slots", "#/layers", "#/hearing"]) expect(text).toContain(`lares get title=${WEAVE_URI} slot='${slot}' aperture=arc`);
-    for (const folded of ["!! Slots ~ om", "!! Layers ~ free", "!! Hearing ~ by crest"]) expect(text).not.toContain(folded);
   });
 
   test("hum's carrier folds every slot at pulse, canonical, one command each", async () => {
@@ -2459,44 +2425,40 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     expect(String(data(r)["text"])).not.toContain("No msg pending.");
   });
 
-  /** The breath card as a wiki answers it: `rests` names the page addresses whose stream stands there. */
-  const card = (rests: (title: string) => boolean): void => {
+  /** The breath carrier as a wiki answers it (its proof: `@lararium/tw5` `tests/spirit-breath-card.test.ts`): `rests` names the stream addresses that stand there. */
+  const card = (rests: (stream: string) => boolean): void => {
     stage();
     const base = h.answer;
     h.answer = (verb, args) => {
-      if (verb !== "call") return verb === "tiddler-get" && args["recipe"] === "forge" ? { tiddler: { fields: { title: args["title"], breath: "om" }, hash: "sha256-far" } } : verb === "wiki-filter" && args["recipe"] === "herm" ? { entries: [{ title: "lar:///ha.ka.ba/shrine/place/forge", fields: { realm: "forge" } }] } : base(verb, args);
+      if (verb !== "call") return verb === "tiddler-get" && args["recipe"] === "forge" ? { tiddler: { fields: { title: args["title"], breath: "om" }, hash: "sha256-far" } } : verb === "wiki-filter" && args["recipe"] === "herm" ? { entries: [{ title: "lar:///ha.ka.ba/lararium/place/forge-node", fields: { realm: "forge" } }] } : base(verb, args);
       const { title: at, hear } = args["params"] as { title: string; hear?: string };
       if (hear === "home") return { wrote: [], human: "Weave lares-alpha: 1 sibling ah:" };
-      return rests(at) ? { wrote: [at], human: "Weave lares-alpha: no sibling ah stands." } : { wrote: [], human: "" };
+      return rests(at) ? { wrote: [`${at}/ah/1`], human: "stands: it\nWeave lares-alpha: no sibling ah stands.\n" } : { wrote: [], human: "" };
     };
   };
-  const heardHome = (c: { args: Record<string, unknown> }): boolean => (c.args["params"] as Record<string, unknown> | undefined)?.["hear"] === "home";
-  const breaths = (): string[] => h.calls.filter((c) => c.verb === "call" && !heardHome(c)).map((c) => String((c.args["params"] as Record<string, unknown>)["title"]));
-  const digest = (stream: string, words: string): string => createHash("sha256").update(JSON.stringify([stream, "ah", words])).digest("hex").slice(0, 8);
+  const asked = (hear: boolean): Array<Record<string, unknown>> => h.calls.filter((c) => c.verb === "call").map((c) => c.args["params"] as Record<string, unknown>).filter((p) => (p["hear"] === "home") === hear);
   const FORGE_OWN = `lar://forge/${OWN.slice("lar:///".length)}`;
 
-  test("a breath lands in one ask, whole and clear of secrets, at the stream its line or its summons names, and one that rests away hears its siblings at home beside it", async () => {
-    const words = "landed abc\nsecond line";
+  test("a breath crosses in one ask, its words untouched, to the stream its line or its summons names; one that rests away hears its siblings at home beside it", async () => {
+    const words = "landed abc\nsecond line\n";
     for (const [summoned, opts, stream, at] of [["", {}, URI, URI], ["", { bearing: "alpha.reads.cold" }, OWN, OWN], [`lares-alpha@${FORGE_OWN}`, {}, OWN, FORGE_OWN], ["", { stream: FORGE_OWN }, OWN, FORGE_OWN]] as const) {
       vi.stubEnv("LARES_SUMMONED", summoned);
       card(() => true);
       h.calls.length = 0;
-      const r = await run(argv(["ah", "lares-alpha"], { ...opts, petnam: "x" }), { stdin: async () => `${words}\n` });
+      const r = await run(argv(["ah", "lares-alpha"], { ...opts, petnam: "x" }), { stdin: async () => words });
       expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-      // A word this terminal never reads rides to the card, which refuses it by name.
-      expect(h.calls.filter(heardHome).map((c) => (c.args["params"] as Record<string, unknown>)["title"])).toEqual(at === stream ? [] : [`${stream}/ah/hears`]);
-      expect(h.calls.filter((c) => !heardHome(c))).toEqual([expect.objectContaining({ verb: "call", args: { verb: "lar:///face.spirit.breathes", surface: "cli", params: { petnam: "x", title: `${at}/ah/${digest(stream, words)}`, words, created: expect.stringMatching(/^\d{17}$/) } } })]);
-      expect(data(r)["text"]).toBe(`put: ${stream}/ah/${digest(stream, words)} (in ${at})\n  words landed: 22 chars, 2 lines · "landed abc"\nWeave lares-alpha: no sibling ah stands.${at === stream ? "" : "\nAt the pet's home: Weave lares-alpha: 1 sibling ah:"}`);
+      // A word this terminal never reads rides to the carrier, which refuses it by name.
+      expect(asked(false)).toEqual([{ petnam: "x", title: at, words }]);
+      expect(asked(true).map((p) => p["title"])).toEqual(at === stream ? [] : [stream]);
+      expect(data(r)["text"]).toBe(`stands: it\nWeave lares-alpha: no sibling ah stands.${at === stream ? "" : "\nAt the pet's home: Weave lares-alpha: 1 sibling ah:"}`);
     }
-    await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => `key ${"ab".repeat(32)}` });
-    expect(JSON.stringify(h.calls)).not.toContain("ab".repeat(32));
   });
 
   test("a bearing whose stream rests in another wiki asks there next, and a stream nobody opened refuses", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
     card((at) => at.startsWith("lar://forge/"));
     expect((await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "step" })).exit).toBe(0);
-    expect(breaths()).toEqual([OWN, FORGE_OWN].map((at) => `${at}/ah/${digest(OWN, "step")}`));
+    expect(asked(false).map((p) => p["title"])).toEqual([OWN, FORGE_OWN]);
     card(() => false);
     expect(error(await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "step" })).code).toBe("spirit-stream-unopened");
     expect(error(await run(argv(["ah", "nobody"], {}), { stdin: async () => "step" })).code).toBe("spirit-intent-unseeded");

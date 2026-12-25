@@ -18,7 +18,7 @@ uri-path  = "engine.law.unpins"
 
 The card carries its own act (#/act), wikitext the wiki runs under the caller's face: the title's `[[uri]]` run leaves the pin set (`$:/config/lares/law/pins`), and a title a broader run still names (a Mu member) takes a `-[[uri]]` run instead. The set lands in the herm's shared working layer, so one order serves every face, and keeps its layout; house canon takes no byte.
 
-A title not pinned moves nothing. The page (#/page) says how the title stands after the act, and the answer names each record the act wrote.
+A title not pinned moves nothing. The drawn answer (#/draws) says how the title stands after the act, and the answer names each record the act wrote.
 
 <<~/ahu>>
 
@@ -91,9 +91,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/page`>>
+<<~ ahu slot=`#/draws`>>
 
-!! page ~ how the title stands now
+!! draws ~ how the title stands now
 
 ```text/vnd.tiddlywiki template
 <$text text={{{ [lares.law.pins[]match<uri>addprefix[still pinned: ]] :else[<uri>addprefix[stands unpinned: ]] }}}/>
@@ -110,7 +110,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares law unpin
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/page spells/[[lares law unpin]] ~ the terminal; the law meme rides as <uri>`>>
+<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/draws spells/[[lares law unpin]] ~ the terminal; the law meme rides as <uri>`>>
 ```
 
 <<~/ahu>>
@@ -120,7 +120,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.unpins
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/page spells/[[act lar:///engine.law.unpins]] ~ the seat`>>
+<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/draws spells/[[act lar:///engine.law.unpins]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -136,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;02lwdrgpXVuGTZT_GR5ooH4zgYIxYP82AQwIPZWVzGw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HDnhJw-6iLyewgk9fD9hovowdmTsBI-DZDcXlKVK-Ys`>>
 
 <<^ code=`&#x0004;` to=`?`>>

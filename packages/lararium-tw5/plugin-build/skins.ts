@@ -104,6 +104,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
 export const LARARIUM_MODULES: readonly string[] = Object.freeze([
+  "filters/breath",
   "filters/meme-pin",
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
