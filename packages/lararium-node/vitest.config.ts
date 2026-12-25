@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { alias } from "./vitest.alias";
+import { alias } from "./vitest.alias.js";
 
 /**
  * THE THRASHER CLASSES — the one place they are named, and the reader's only source.
