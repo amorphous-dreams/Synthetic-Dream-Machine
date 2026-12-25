@@ -9,11 +9,14 @@
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
 import type { PortLeaveMode } from "@lararium/mesh/record-port";
+import { tw5List } from "./glass-port-adaptor.js";
 
 /** One word from the port on a write the island turned down. */
 export interface RefusedWrite { readonly title: string; readonly reason: string;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
   readonly left?: PortLeaveMode;
+  /** The deletes of the same write, held back with this save: their titles stand here still. */
+  readonly behind?: readonly string[];
   /** The house took a later save of a title it had refused, or the shut road to a wiki stands open again. */
   readonly kept?: true;
   /** The house refused to open the wiki `title` names, so nothing crosses; this asks once more. */
@@ -21,6 +24,7 @@ export interface RefusedWrite { readonly title: string; readonly reason: string;
 
 interface WordsWiki {
   tiddlerExists(title: string): boolean;
+  getTiddlerList(title: string, field: string): string[];
   getTiddler(title: string): { readonly fields: Record<string, unknown> } | undefined;
   addTiddler(tiddler: unknown): void;
   deleteTiddler(title: string): void;
@@ -45,6 +49,10 @@ const WHY: Readonly<Record<string, string>> = {
   "face-changed": "the face you wear changed while it was on its way",
 };
 
+/** What an alert says of the deletes held back beside its save. */
+const HELD_BACK = ` Until it does, these stay too: <$list filter="[list[!!behind]]" variable="held"><$link to=<<held>>><$text text=<<held>>/></$link> </$list>`
+  + `\n\n<$button><$action-setfield $tiddler=<<currentTiddler>> again="yes"/>Try again</$button>`;
+
 /** Stand the hand over one page's engine: `keep` takes each word, `stop` lets the wiki go. */
 export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler: unknown }): { keep(refused: RefusedWrite): void; stop(): void } {
   const wiki = tw.wiki as WordsWiki;
@@ -53,14 +61,26 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   const standing = new Map<string, string>();
   const settle = (title: string): void => { const alert = standing.get(title); if (standing.delete(title)) wiki.deleteTiddler(alert!); };
   let again: (() => void) | undefined;
+  /**
+   * WHAT CHANGED TOGETHER GOES AGAIN TOGETHER: the held deletes, and every refused save that names one of them. All of it happens in one
+   * tick, as the first time, so the port sends one write.
+   */
+  const together = (alert: string): void => {
+    const held = wiki.getTiddlerList(alert, "behind");
+    for (const [title, at] of standing) if (at !== ROAD_ALERT && wiki.getTiddlerList(at, "behind").some((each) => held.includes(each))) wiki.addTiddler(wiki.getTiddler(title));
+    for (const title of held) if (wiki.tiddlerExists(title)) wiki.deleteTiddler(title);
+  };
+  const pressed = (changes: Record<string, unknown>, alert: string): boolean => Object.hasOwn(changes, alert) && wiki.getTiddler(alert)?.fields["again"] === "yes";
   const onChange = (changes: Record<string, unknown>): void => {
+    const alert = [...standing.values()].find((at) => at !== ROAD_ALERT && pressed(changes, at));
+    if (alert !== undefined) together(alert);
     // "Try again" marks the road's own alert, and the alert stands until the road opens.
-    if (Object.hasOwn(changes, ROAD_ALERT) && wiki.getTiddler(ROAD_ALERT)?.fields["again"] === "yes") { const ask = again; again = undefined; ask?.(); }
+    if (pressed(changes, ROAD_ALERT)) { const ask = again; again = undefined; ask?.(); }
     for (const title of [...standing.keys()]) if (Object.hasOwn(changes, title) && !wiki.tiddlerExists(title)) settle(title);
   };
   wiki.addEventListener("change", onChange);
   return {
-    keep({ title, reason, left, kept, shut }) {
+    keep({ title, reason, left, kept, shut, behind = [] }) {
       if (shut) {
         // The page's own alert for a shut road, by the same title (`page-stand.ts`), so the road that opens again takes either one away.
         again = shut;
@@ -74,8 +94,8 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
       settle(title);
       const act = left === "kapae" ? "hidden" : left ? "deleted" : "saved", at = left ? refusedDeleteAlertTitle(title) : refusedWordsAlertTitle(title);
       standing.set(title, at);
-      wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: WHY[reason] ?? reason, "refused-title": title,
-        text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}` }));
+      wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: WHY[reason] ?? reason, "refused-title": title, ...(behind.length ? { behind: tw5List(behind) } : {}),
+        text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}${behind.length ? HELD_BACK : ""}` }));
     },
     stop() { wiki.removeEventListener("change", onChange); },
   };
