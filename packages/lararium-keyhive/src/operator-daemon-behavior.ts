@@ -60,7 +60,7 @@ import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { bootWait } from "@lararium/mesh/boot-wait";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -258,8 +258,8 @@ import { announceSeatRoll } from "./seat-duty-executor.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
-import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
-import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
+import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer, type PlaneRests } from "./face-leave.js";
+import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, VotumWaits, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
 import { kairosActEffect } from "./kairos-act.js";
 import { SHORE_VOTUM_VERBS, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { faceDoors } from "./face-doors.js";
@@ -715,7 +715,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(detail)?.[1] ?? "votum-refused", detail };
     }
     if (crossed.status === "refused") return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(crossed.detail)?.[1] ?? "votum-refused", detail: crossed.detail };
-    return crossed.status === "landed" ? { status: "landed", id: crossed.id, outcome: crossed.outcome, ...(crossed.covered === undefined ? {} : { covered: crossed.covered }) } : { status: "owed", id: crossed.id };
+    return crossed.status === "landed" ? { status: "landed", id: crossed.id, outcome: crossed.outcome, ...(crossed.covered === undefined ? {} : { covered: crossed.covered }) } : { status: "owed", id: crossed.id, ...(crossed.waits === undefined ? {} : { waits: crossed.waits }) };
   };
   const petOfLit = (face: FaceOrdinal): string | null => {
     const own = faceRealms?.({ caller: face, others: [] }).own ?? {};
@@ -750,7 +750,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
     return [...litSiblings.entries()].find(([key]) => bare(key) === presenter)?.[1] ?? null;
   };
-  const leaveOver = (_ctx: IslandContext) => async (input: LeaveInput): Promise<LeaveAnswer> => {
+  /** A face's plane at rest: the vessel's store holds every head this island's copy holds (the island's own flush where no vessel answers receipts). */
+  const planeRestsOf = (ctx: IslandContext): PlaneRests => async (plane) => {
+    const ids = [plane.documentId];
+    if (askReceipt) await askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids));
+    else await ctx.repo.flush(ids);
+  };
+  const leaveOver = (ctx: IslandContext) => async (input: LeaveInput): Promise<LeaveAnswer> => {
     const vowerGroup = callingFace(input.ctx as { presenter?: string })?.personaGroupId;
     if (vowerGroup === undefined || vowerGroup === null || !vowSeats.has(vowerGroup)) {
       return { status: "refused", reason: "votum-vower-unseated", detail: "votum-vower-unseated: this call wears no face of this house that holds an atom to sign the leave, so nothing left; `lares wear` names the face to leave it as" };
@@ -768,10 +774,20 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
-      const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act, verb: input.verb }, faceIntentVerbs());
-      return { status: "owed", id };
+      // `owed` answers only once the vessel's store holds the leave; a store that does not take it refuses, and nothing got left.
+      try { return { status: "owed", id: await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act, verb: input.verb }, faceIntentVerbs(), planeRestsOf(ctx)) }; }
+      catch (cause) {
+        if (!isVerbRefusal(cause)) throw cause;
+        return { status: "refused", reason: cause.reason, detail: cause.message };
+      }
     }
-    return vowLeave(entry, holderGroup);
+    const answer = await vowLeave(entry, holderGroup);
+    if (answer.status !== "owed") return answer;
+    // The receiving door left the vow open, so it waits on that face's plane: it rests there before the call answers.
+    try { await planeRestsOf(ctx)(vowSeats.get(holderGroup)!.plane); return answer; }
+    catch (cause) {
+      return { status: "refused", reason: "leave-unrested", detail: `leave-unrested: the house's store has not confirmed the words for ${input.face}; they may still land, so read ${input.address} before you leave them again (${cause instanceof Error ? cause.message : String(cause)})` };
+    }
   };
   /**
    * ONE DOOR SHAPE FOR EVERY FACE: the door reads live authority (the face's lineage off this island's own replica of the
@@ -794,7 +810,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const key = bareKey(face.atom.key);
     const runAsFace = async (verb: string, args: Record<string, unknown>, id: string): Promise<unknown> => {
       const table = intentRegistry, verifier = intentVerifier;
-      if (!table?.get(verb) || !verifier) throw new Error(`intent effect ${verb}: daemon handler or verifier absent`);
+      if (!table?.get(verb) || !verifier) throw new VotumWaits(`${verb} has no handler or verifier on this island yet`);
       const invocation: Verb = { requestId: id, title: `lar:///lararium.local.vm/verbs/intent-${id}`, action: verb, args,
         targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" };
       const run = runLocalVerb(invocation, { daemon: ctx.composite, registry: table, verifier, presenterOf: () => face.atom.key, localOf: () => true });
@@ -817,7 +833,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       acting: () => face.acting,
       runDeclaredEffect: async (verb, args, at) => {
         const table = intentRegistry, verifier = intentVerifier;
-        if (!table?.get(verb) || !verifier) throw new Error(`intent effect ${verb}: daemon handler or verifier absent`);
+        if (!table?.get(verb) || !verifier) throw new VotumWaits(`${verb} has no handler or verifier on this island yet`);
         if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error(`intent effect ${verb}: arguments must be a record`);
         // A SHORE VOTUM PAYS ONLY ON THE VOWER'S WORD (landing 13): its proof verifies, no agent relayed it, and the VOWER holds
         // the write on the bag it names; the holder's door then lands it in the holder's own layer, the proof left out.
@@ -1757,7 +1773,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     wireWorkerVerbs: (registry, ctx: IslandContext, cross) => {
       intentRegistry = registry;
       registerIntentView?.();
-      heedIntentDoor?.();
       const kahuReach = kahuReachOf(ctx);
       // `where` reaches every registered bag across both oracle planes by ACCESS
       // (access≠load) — the daemon queries all bags, mounts none. resolve stays
@@ -3046,6 +3061,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           }
         },
       });
+      // THE VERBS STAND: the lot opens, and every standing door, the worn face's and each sibling's, heeds what waited.
+      intentDoors.serve();
+      heedIntentDoor?.();
     },
     onHostMessage: (msg, ctx) => {
       const face = bareKey(msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey);

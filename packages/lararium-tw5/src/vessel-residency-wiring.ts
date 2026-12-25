@@ -157,6 +157,12 @@ export interface VesselResidency {
  * hat's seal still stands, then the vessel drains its own, and only then do the keys close.
  */
 export interface HatIslands {
+  /**
+   * The hat reads lit from this turn on, and a call may wake its island; nothing wakes here. A vessel says it BEFORE the daemon island
+   * hears of the face: that face's door drains what other faces left as soon as it stands, and each such write runs in this hat's island.
+   * A hat whose close still settles reads lit once that close ends.
+   */
+  stand(keyId: string): void;
   /** The hat stands lit. `holds`: this vessel writes the hat's folder, so its island wakes now and stays; else its first call wakes it. */
   light(keyId: string, opts: { readonly holds: boolean }): Promise<void>;
   /** The hat closes, or goes on: its island settles and leaves, and no call wakes it again until its next light. */
@@ -427,7 +433,12 @@ export function makeVesselResidency(
       hatTurns.set(wikiId, run.catch(() => {}));
       return run;
     };
+    const closing = new Set<string>();
     const hats: HatIslands = {
+      stand: (keyId) => {
+        const id = hatWikiId(keyId);
+        if (closing.has(id)) void inHatTurn(id, async () => { litHats.add(id); }); else litHats.add(id);
+      },
       light: (keyId, { holds }) => {
         const id = hatWikiId(keyId);
         return inHatTurn(id, async () => {
@@ -441,10 +452,13 @@ export function makeVesselResidency(
       rest: (keyId) => {
         const id = hatWikiId(keyId);
         litHats.delete(id);   // from here on, no call wakes it again
+        closing.add(id);
         return inHatTurn(id, async () => {
-          residency.dropLit(`hat:${keyId}`);
-          await wikiActivation.wikiLeft(id);
-          await residency.cool(id, "reclaimed");
+          try {
+            residency.dropLit(`hat:${keyId}`);
+            await wikiActivation.wikiLeft(id);
+            await residency.cool(id, "reclaimed");
+          } finally { closing.delete(id); }
         });
       },
     };

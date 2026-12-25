@@ -11,7 +11,8 @@
  * idempotent votum, which lands nothing twice. A delete or a rename rests and crosses the same way, its verb named in the word.
  */
 import { buildIntent } from "@lararium/mesh/intent-issue";
-import { intentId, landIntent } from "@lararium/mesh/intent-entry";
+import { intentId, intentStands, landIntent, withdrawUnrested } from "@lararium/mesh/intent-entry";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
@@ -21,15 +22,31 @@ import { VotumWaits, type FaceVowSeat, type ShoreVowInput, type VotumOutcome } f
 /** The word one leave carries: the receiving face's pet name, the bag it lands in, the door verb's own arguments, and the act. */
 export interface LeaveWord { readonly face: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }
 
-/** Rest one leave on the sender's own plane; answers its intent id (the id a caller reads as the votum's). */
-export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: IntentVerbRegistry): Promise<string> {
+/** Resolves once the house's store holds the plane's document at rest; a rejection names why it does not. */
+export type PlaneRests = (plane: FaceVowSeat["plane"]) => Promise<void>;
+
+/**
+ * Rest one leave on the sender's own plane; answers its intent id (the id a caller reads as the votum's). IT ANSWERS ONLY ONCE THE STORE
+ * HOLDS THE LEAVE: the plane's own copy lives in memory, and a house that stops there would lose words it called owed. Where the
+ * store does not take it, the leave comes back off the plane and the call refuses, so nothing got left and nothing lands later.
+ */
+export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: IntentVerbRegistry, rests: PlaneRests): Promise<string> {
   // A delete or a rename names its verb in the rested word (a put rests with none, so a put's id keeps on every replay).
   const named = word.verb === undefined || word.verb === "tiddler-put" ? {} : { verb: word.verb };
   const nonce = sha256HexBytesSync(canonicalJsonBytes({ face: word.face, bag: word.bag, args: word.args, act: word.act, ...named })).slice(0, 32);
   const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: "face-leave", args: { face: word.face, bag: word.bag, args: word.args, act: word.act, ...named },
     nonce, audience: { mode: "pinned", atom: seat.atom.key.toLowerCase() }, verbs });
   const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
+  // A replay of one call meets its leave already standing: a store that fails now takes back only what this call laid.
+  const stood = intentStands(seat.plane, entry);
   await landIntent(seat.plane, entry);
+  try { await rests(seat.plane); }
+  catch (cause) {
+    const why = cause instanceof Error ? cause.message : String(cause);
+    if (stood) throw new VerbRefusal("leave-unrested", `leave-unrested: an earlier try of this call left these words for ${word.face}, and the house's store has not confirmed them; keep them until the page stands (${why})`);
+    await withdrawUnrested(seat.plane, entry);
+    throw new VerbRefusal("leave-unrested", `leave-unrested: the house's store did not take the words for ${word.face}, so nothing got left; keep them and leave them again (${why})`);
+  }
   return id;
 }
 
@@ -57,7 +74,7 @@ export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unkn
 }
 
 /** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */
-export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null; readonly covered?: unknown } | { readonly status: "owed"; readonly id: string } | { readonly status: "refused"; readonly detail: string };
+export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null; readonly covered?: unknown } | { readonly status: "owed"; readonly id: string; readonly waits?: string } | { readonly status: "refused"; readonly detail: string };
 
 /**
  * One crossing for a CALL (outside every door's pass): vow the put onto the lit receiving face's plane and wait for its own door's
@@ -68,14 +85,14 @@ export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) =
   const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: entry.verb ?? "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
   const outcome = await ports.outcomeOf(holder, id);
   if (outcome.status === "refused") return { status: "refused", detail: outcome.detail };
-  return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome, ...(outcome.covered === undefined ? {} : { covered: outcome.covered }) } : { status: "owed", id };
+  return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome, ...(outcome.covered === undefined ? {} : { covered: outcome.covered }) } : { status: "owed", id, ...(outcome.waits === undefined ? {} : { waits: outcome.waits }) };
 }
 
 /**
  * The sender's door effect for `face-leave`. It runs INSIDE the sender's pass, so it never awaits another door's pass (two faces
  * leaving for each other would hold each other's passes forever): it crosses the vow once, reads whether the receiving door's outcome
  * already stands, and where it does not it waits (`VotumWaits`) and asks the receiving door to wake this one when it settles. A
- * drain refusal settles it as `left: "refused"` with the drain's words.
+ * refusal the receiving face signed settles it as `left: "refused"` with the drain's words; a passing fault settles nothing.
  */
 export function faceLeaveEffect(ports: {
   readonly vowerGroup: string;
@@ -101,7 +118,8 @@ export function faceLeaveEffect(ports: {
       crossed.set(key, id);
     }
     const outcome = await ports.outcomeNow(holder, id);
-    if (outcome.status === "owed") { ports.onSettled(holder, id, ports.wake); throw new VotumWaits(`face ${word.face} has not settled the put yet`); }
+    // A fault that rests nowhere (the receiving island could not run the verb just then) leaves the votum open, so the leave waits with it.
+    if (outcome.status === "owed" || (outcome.status === "refused" && outcome.open)) { ports.onSettled(holder, id, ports.wake); throw new VotumWaits(`face ${word.face} has not settled the put yet`); }
     crossed.delete(key);
     return outcome.status === "landed" ? { left: "landed", votum: id } : { left: "refused", detail: outcome.detail.slice(0, 480) };
   };
