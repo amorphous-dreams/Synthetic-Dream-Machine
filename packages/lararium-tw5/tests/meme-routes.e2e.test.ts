@@ -335,12 +335,12 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
   });
 
   /**
-   * THE KIND PARITY — `[lar-kind[]]` on the LIVE fork server answers the same partition TiddlyWiki's
+   * THE KIND PARITY — `[lar.kind[]]` on the LIVE fork server answers the same partition TiddlyWiki's
    * own predicates answer (`is[draft]` · `is[system]` · the `$:/temp/` prefixes), over tiddlers that
    * entered by the native PUT door. The draft carries a user-attributed title and a `draft.of` field;
    * the CONTROL carries the prefix and no field.
    */
-  test("★ KIND PARITY: `lar-kind[]` on the live server agrees with `is[draft]`-family answers ★", async () => {
+  test("★ KIND PARITY: `lar.kind[]` on the live server agrees with `is[draft]`-family answers ★", async () => {
     const put = async (fields: Record<string, string>): Promise<void> => {
       const r = await http("PUT", `/recipes/default/tiddlers/${encodeURIComponent(fields["title"]!)}`, { body: JSON.stringify(fields) });
       expect(r.status, r.body).toBe(204);
@@ -356,13 +356,13 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
       expect(r.status, `${filter}: ${r.body}`).toBe(200);
       return (JSON.parse(r.body) as { title: string }[]).map((t) => t.title).sort();
     };
-    const ofKind = (kind: string): Promise<string[]> => ask(`[all[tiddlers]] :filter[lar-kind[]match[${kind}]] +[sort[]]`);
+    const ofKind = (kind: string): Promise<string[]> => ask(`[all[tiddlers]] :filter[lar.kind[]match[${kind}]] +[sort[]]`);
     expect(await ofKind("draft")).toEqual(await ask("[all[tiddlers]is[draft]sort[]]"));
     expect(await ofKind("draft")).toContain("Draft of 'Kind' by Alice");
     expect(await ofKind("content")).toContain("Draft of Beer");
     expect(await ofKind("volatile")).toEqual(await ask("[all[tiddlers]prefix[$:/temp/volatile/]sort[]]"));
     expect(await ofKind("temporary")).toEqual(await ask("[all[tiddlers]prefix[$:/temp/]!prefix[$:/temp/volatile/]sort[]]"));
-    expect(await ofKind("personal")).toEqual(await ask("[all[tiddlers]is[system]] :filter[lar-kind[]match[personal]] +[sort[]]"));
+    expect(await ofKind("personal")).toEqual(await ask("[all[tiddlers]is[system]] :filter[lar.kind[]match[personal]] +[sort[]]"));
     expect(await ofKind("personal")).toContain("$:/state/folded/kind");
     const nonSystemKinds = [...await ofKind("draft"), ...await ofKind("content")].sort();
     expect(nonSystemKinds).toEqual(await ask("[all[tiddlers]!is[system]sort[]]"));

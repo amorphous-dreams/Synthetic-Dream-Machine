@@ -106,11 +106,11 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.road(state)
 \end
 
 \function lares.broken()
-[prefix[lar:///ha.ka.ba/memory/]lar-refs:out[]prefix[lar:///ha.ka.ba/memory/]] :filter[is[missing]]
+[prefix[lar:///ha.ka.ba/memory/]lar.refs:out[]prefix[lar:///ha.ka.ba/memory/]] :filter[is[missing]]
 \end
 
 \function lares.unreached()
-[prefix[lar:///ha.ka.ba/memory/]!regexp[#]lar-refs:unreached[]]
+[prefix[lar:///ha.ka.ba/memory/]!regexp[#]lar.refs:unreached[]]
 \end
 
 \function lar.bearing()

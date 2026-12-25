@@ -196,7 +196,7 @@
   },
   {
     "id": "context-006-current-5",
-    "filter": "[<currentTiddler>lar-kind[]]",
+    "filter": "[<currentTiddler>lar.kind[]]",
     "tags": [
       "core",
       "reviewed"
@@ -221,7 +221,7 @@
             ]
           },
           {
-            "operator": "lar-kind",
+            "operator": "lar.kind",
             "operands": [
               {
                 "text": ""

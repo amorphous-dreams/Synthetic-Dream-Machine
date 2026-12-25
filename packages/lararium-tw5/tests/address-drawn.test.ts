@@ -86,12 +86,12 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     // Another realm's address stays with the vessel's road.
     expect(placeOfAddress("elyncia:lar://forge/#Room%204")).toBeNull();
     const run = (filter: string): string[] => tw.wiki.filterTiddlers(filter);
-    expect(run("[[herm:lar:///#Room%204]lar-place[title]]")).toEqual(["Room 4"]);
-    expect(run("[[lar://herm/#Room%204]lar-place[wiki]]")).toEqual(["herm"]);
-    expect(run("[[lar://herm/]] [[Room 4]] [[lar:///ha.ka.ba/herm/notes]] [[lar://daemon/#Home]] +[lar-place[title]]")).toEqual([]);
-    expect(run("[[Room 4]lar-beside[]]")).toEqual([ROOM4]);
-    expect(run("[[lar:///ha.ka.ba/herm/notes]lar-beside[herm]]")).toEqual(["lar://herm/ha.ka.ba/herm/notes"]);
-    expect(run("[[Nowhere]] [[Home]] [[$:/core/ui/ViewTemplate]] +[lar-beside[]]")).toEqual([]);
+    expect(run("[[herm:lar:///#Room%204]lar.place[title]]")).toEqual(["Room 4"]);
+    expect(run("[[lar://herm/#Room%204]lar.place[wiki]]")).toEqual(["herm"]);
+    expect(run("[[lar://herm/]] [[Room 4]] [[lar:///ha.ka.ba/herm/notes]] [[lar://daemon/#Home]] +[lar.place[title]]")).toEqual([]);
+    expect(run("[[Room 4]lar.beside[]]")).toEqual([ROOM4]);
+    expect(run("[[lar:///ha.ka.ba/herm/notes]lar.beside[herm]]")).toEqual(["lar://herm/ha.ka.ba/herm/notes"]);
+    expect(run("[[Nowhere]] [[Home]] [[$:/core/ui/ViewTemplate]] +[lar.beside[]]")).toEqual([]);
   });
 
   test("the story entry draws the herm's tiddler in the herm's store, and its links carry the herm's address", async () => {

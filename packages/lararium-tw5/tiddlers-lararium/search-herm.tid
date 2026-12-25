@@ -16,7 +16,7 @@ type: text/vnd.tiddlywiki
 <$lar-wiki address="lar://herm/" term=<<userInput>>>
 <p class="lar-herm-finds">The herm finds&#32;<$text text={{{ [!is[system]search:title<userInput>count[]] }}}/>&#32;by the same words.</p>
 <$list filter="[!is[system]search:title<userInput>sort[title]limit[250]]" variable="hit">
-<div class="tc-menu-list-item lar-herm-hit" data-lar-address={{{ [<hit>lar-beside[herm]] }}} style="white-space: normal; overflow-wrap: anywhere;"><$link to=<<hit>>><$text text={{{ [<hit>removeprefix[lar:///]] ~[<hit>] }}}/></$link></div>
+<div class="tc-menu-list-item lar-herm-hit" data-lar-address={{{ [<hit>lar.beside[herm]] }}} style="white-space: normal; overflow-wrap: anywhere;"><$link to=<<hit>>><$text text={{{ [<hit>removeprefix[lar:///]] ~[<hit>] }}}/></$link></div>
 </$list>
 </$lar-wiki>
 </$list>

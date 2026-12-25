@@ -58,4 +58,4 @@ export function larRefs(source: TW5FilterSource, operator: TW5FilterOperator, { 
   }
   return [...result];
 }
-export { larRefs as "lar-refs" };
+export { larRefs as "lar.refs" };

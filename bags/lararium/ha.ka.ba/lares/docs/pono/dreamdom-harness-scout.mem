@@ -109,7 +109,7 @@ Note: the brief's `TiddlyWiki5/core/modules/startup.js` sits at `core/modules/st
 
 - **Where it gets written.** `SUMMON_ACTION` sets `$:/lares/surface` with `text` only and no `disk-projection` field [daemon-ui-tiddlers.ts:45, 131, 135].
 - **The docblock's claim.** "matches no bag-paths cascade rule → pure in-memory" [daemon-ui-tiddlers.ts:17-18].
-- **What the cascade does.** `$:/lares/surface` matches no `$:/temp/`, `$:/state/`, `$:/status/` or `$:/boot/` rule. `lar-kind` classes it `system`, not personal (personal covers only `$:/StoryList`, `$:/palette`, `$:/state/folded/`, `$:/state/tab-`) [packages/lararium-tw5/src/filters/lar-kind.ts:42-50]. It therefore hits the catch-all `[regexp[.]then{…current-wiki-bag}]` [packages/lararium-tw5/tiddlers/lar-bag-paths.tid:17].
+- **What the cascade does.** `$:/lares/surface` matches no `$:/temp/`, `$:/state/`, `$:/status/` or `$:/boot/` rule. `lar.kind` classes it `system`, not personal (personal covers only `$:/StoryList`, `$:/palette`, `$:/state/folded/`, `$:/state/tab-`) [packages/lararium-tw5/src/filters/lar-kind.ts:42-50]. It therefore hits the catch-all `[regexp[.]then{…current-wiki-bag}]` [packages/lararium-tw5/tiddlers/lar-bag-paths.tid:17].
 - **Into the store.** The outbound bridge sends the change to `saveTiddler` [outbound-bridge.ts:28-42]. `neverPersists` does not cover it [island-adaptor.ts:108-110, 1303]. `_settle` returns the slot [404-433], and the adaptor writes to the daemon's working CRDT [1201-1230]. `current-wiki-bag` points at the working slot when one mounts [island-recipe.ts:104-110].
 - **Toward disk.** The node daemon mirrors `wikis/daemon/working` to `<root>/wikis/daemon/` [packages/lararium-node/src/open-daemon-vm.ts:149-150; bag-paths.ts:137-139]. The projector cuts nothing by title [disk-projector.ts:433-440] and honours only `disk-projection:"no"` [579]. So `$:/lares/surface` likely lands on disk (inferred; I did not trace the file-path siting for `$:/` titles).
 
@@ -195,6 +195,6 @@ Nothing in any src, test, script, vite config or tsconfig imports it. Its schema
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZfMKps0SoX-xaLa240TUd5qooToxOQfPeC4xqzZS6F0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6nZIb2DL3gBE8Dmck6_WgD_M2I-CAiFhTjXDHfcqkl4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
