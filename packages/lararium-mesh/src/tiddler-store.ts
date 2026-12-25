@@ -31,6 +31,8 @@ export interface MemeProjection {
   onUriChanged(change: LarTiddlerChange): void;
   onChangeset?(changes: readonly LarTiddlerChange[]): void;
   onSyncComplete?(islandId: string): void;
+  /** A layer joined the composition with its document at `heads`; its visible records reached this projection ahead of the word. */
+  onLayerJoined?(bag: string, heads: readonly string[]): void;
 }
 
 // Minimal Automerge patch shape — only path[0] (the top-level doc key) is needed.

@@ -46,3 +46,21 @@ describe("AutomergeDocStore.listVisible", () => {
     expect((await store.listVisible()).sort()).toEqual([page, one, other].sort());
   });
 });
+
+describe("AutomergeDocStore.titlesMovedSince", () => {
+  test("it names every title written, edited or taken since the heads, and null for heads it never held", async () => {
+    const repo = new Repo({ network: [] });
+    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/moved-since");
+    const [still, edited, gone, fresh] = ["lar:///t/still", "lar:///t/edited", "lar:///t/gone", "lar:///t/fresh"] as const;
+    for (const title of [still, edited, gone]) await store.put({ tiddler: { title, text: "words" } }, origin);
+    const then = store.headsNow()!;
+    expect(store.titlesMovedSince(then)).toEqual([]);
+    await store.put({ tiddler: { title: edited, text: "words, and more" } }, origin);
+    await store.tombstone(gone, origin);
+    await store.put({ tiddler: { title: fresh, text: "words" } }, origin);
+    expect([...store.titlesMovedSince(then)!].sort()).toEqual([edited, fresh, gone]);
+    expect(store.titlesMovedSince(["f".repeat(64)])).toBeNull();
+    expect(store.titlesMovedSince([])).toBeNull();
+    await repo.shutdown();
+  });
+});
