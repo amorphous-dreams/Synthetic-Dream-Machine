@@ -49,6 +49,7 @@
  * table does not name refuses by name, and no act takes a credential of this vessel. The door logs the act's NAME and how it
  * ended, and never an argument, an answer or a refusal's own words.
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { faceTurn } from "./face-turn.js";
 import { wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
@@ -152,14 +153,14 @@ export const darkCure = (face: number, cause: string, pulama = false): string =>
 
 /** The served-but-dark line: the face, why its light refused, and the act that lights it again (`darkCure`). */
 export const servedDarkNote = (face: number, cause: string, pulama = false, heldSaves = 0): string =>
-  `h${face} served by custody, dark here: its light refused (${cause}); ${darkCure(face, cause, pulama)}${heldSaves > 0 ? `; ${heldSaves} save(s) of its own wait held in memory, unwritten, and seal once it lights` : ""}`;
+  `${faceWho(face)} served by custody, dark here: its light refused (${cause}); ${darkCure(face, cause, pulama)}${heldSaves > 0 ? `; ${heldSaves} save(s) of its own wait held in memory, unwritten, and seal once it lights` : ""}`;
 
 /**
  * The line for a face the island's open refused that still HOLDS CLOSING: saves of its own wait unsealed, so nothing of it
  * dropped. It names the lock that drives the close again; once it reads dark, the served-but-dark line names what lights it.
  */
 export const heldClosingNote = (face: number, cause: string): string =>
-  `h${face} served by custody, closing here: the island composed without it (${cause}), and saves of its own wait unsealed, so it holds closing and nothing dropped; drive its close again: \`lares vault lock face=${face}\`, then \`lares vessel census\` reads what lights it`;
+  `${faceWho(face)} served by custody, closing here: the island composed without it (${cause}), and saves of its own wait unsealed, so it holds closing and nothing dropped; drive its close again: \`lares vault lock face=${face}\`, then \`lares vessel census\` reads what lights it`;
 
 type RefusedFace = { readonly ordinal: number; readonly cause: string; readonly heldSaves?: number };
 
@@ -191,7 +192,7 @@ type HeldSaves_ = { readonly ordinal: number; readonly cause: string; readonly s
 export const heldSavesRefusal = (holding: readonly HeldSaves_[], pulama: boolean, act: string, face?: number): string | null => {
   const dark = holding.filter((h) => h.saves > 0 && (face === undefined || h.ordinal === face));
   if (dark.length === 0) return null;
-  const each = dark.map((h) => `face h${h.ordinal} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
+  const each = dark.map((h) => `face ${faceWho(h.ordinal)} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
   return `${act} would drop them, so nothing moved. ${each}`;
 };
 
@@ -214,7 +215,7 @@ export const doorDarkLine = (refused: () => readonly RefusedFace[], pulama: bool
  * before the teardown: the face, the count, and that they left unwritten. Null where nothing is held.
  */
 export const heldSavesLossLines = (holding: ReadonlyArray<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>): string[] =>
-  holding.filter((h) => h.saves > 0).map((h) => `face h${h.ordinal} held ${h.saves} save(s) no seat had sealed (its light refused: ${h.cause}); this composition ends, and they drop unwritten`);
+  holding.filter((h) => h.saves > 0).map((h) => `face ${faceWho(h.ordinal)} held ${h.saves} save(s) no seat had sealed (its light refused: ${h.cause}); this composition ends, and they drop unwritten`);
 
 export interface CustodyFrameDeps {
   readonly holder: CustodyHolder;
@@ -522,7 +523,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       return refuseFaces("face-not-named", { faces: standing });
     }
     const perFace = faceReadings !== undefined ? { faceReadings, ...(mounted !== undefined ? { wears: mounted } : {}) } : {};
-    deps.onLog(`unlocked: slot ${u.reading === "opens" ? u.slot : "(held)"} opened the node key${mounted !== undefined ? `; face h${mounted} open` : ""}`);
+    deps.onLog(`unlocked: slot ${u.reading === "opens" ? u.slot : "(held)"} opened the node key${mounted !== undefined ? `; face ${faceWho(mounted)} open` : ""}`);
     // The unlock NAMES the face the composition MOUNTS for the life of the unlock: the composition's own state, never a pointer at
     // rest, and never a face a command defaults to (a command names `face=N`, or resolves the one face standing open).
     if (mounted !== undefined) { setMountedFace(mounted); mountByOpening = chosenByOpening; }
@@ -548,7 +549,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       if (!freshly && mountedWasOpen && mountedBefore !== undefined && mounted !== undefined && mounted !== mountedBefore) {
         setMountedFace(mountedBefore);
         mountByOpening = byOpeningBefore;
-        deps.onLog(`the composition wearing h${mounted} did not stand; h${mountedBefore} worn again, the node key held`);
+        deps.onLog(`the composition wearing ${faceWho(mounted)} did not stand; ${faceWho(mountedBefore)} worn again, the node key held`);
         const back = await deps.recompose(true, wardCredential(credentials));
         // The answer names the face the vessel wears: `wears` follows the mount back, and `face` names the one that refused.
         const wornBack = faceReadings !== undefined ? { wears: mountedBefore } : {};
@@ -572,7 +573,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
   /** The held-saves refusal for a lock of `ordinal`, where that face wears the mount (its lock composes again); else null. */
   const mountLockOverSaves = async (ordinal: number): Promise<string | null> =>
     mountedFaceOrdinal() === ordinal || await daemonMountOrdinal() === ordinal
-      ? heldSavesRefusal(deps.refusedHolds?.() ?? [], deps.pulama !== undefined, `a lock of face h${ordinal} composes the vessel again, which`)
+      ? heldSavesRefusal(deps.refusedHolds?.() ?? [], deps.pulama !== undefined, `a lock of face ${faceWho(ordinal)} composes the vessel again, which`)
       : null;
   const lockFaceOf = composing(async (ordinal: number): Promise<CustodyAnswer> => {
     // The hold the door's close set lifts once this lock locked the key or let it be.
@@ -592,8 +593,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // have lit the face, and no close of this lock reached that life. The lock then leaves the key open and says so, never closing
     // that life here, where its work could wait on this very line. A pūlama's face lock lands nowhere here, so its holder answers.
     if (wasOpen && !deps.pulama && deps.holdFace && !deps.holdFace(ordinal)) {
-      deps.onLog(`face h${ordinal} stands lit before its key locked; the key stays open`);
-      throw new Error(`face h${ordinal} stands lit (a composition lit it after this lock's close, or before any close of it ran) before its key locked, so the key stays open; send the lock again`);
+      deps.onLog(`face ${faceWho(ordinal)} stands lit before its key locked; the key stays open`);
+      throw new Error(`face ${faceWho(ordinal)} stands lit (a composition lit it after this lock's close, or before any close of it ran) before its key locked, so the key stays open; send the lock again`);
     }
     const wasMounted = sovereignStands();
     // The face the composition wears now, by the unlock's name or the default rule: a lock of THAT face composes again, always.
@@ -603,9 +604,9 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // actor AHEAD of its line (`dropFace` answered at CLOSED: no visit or work admits, its saves drained, its island told, its
     // host side down, the face held dark), so no act queued behind this lock holds that close, and only now does the key lock.
     // A PŪLAMA HOLDS THIS VESSEL'S FACE KEYS: a face lock lands at the pūlama alone (its hand's `close`), never here.
-    if (deps.pulama) throw new Error(`face h${ordinal}'s key rests with this vessel's pūlama: close it there, by its hand`);
+    if (deps.pulama) throw new Error(`face ${faceWho(ordinal)}'s key rests with this vessel's pūlama: close it there, by its hand`);
     await holder.lockFace(named.custodyId);
-    deps.onLog(`locked: face h${ordinal} key dropped`);
+    deps.onLog(`locked: face ${faceWho(ordinal)} key dropped`);
     // A MOUNT THE OPENING (OR THE DEFAULT RULE) CHOSE SLIDES: locked, it moves to the next open face holding anchors, and the
     // vessel composes there. With none, NO MOUNT stands: the vessel composes at the floor (no default rule picks a pending face),
     // and the next opening chooses afresh. A mount a person named does not slide: its lock leaves the floor.
@@ -613,7 +614,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const open = new Set(holder.unlockedFaces());
       const next = await lowestAnchored(listFaceCustodyIds().filter((f) => open.has(f.custodyId)).map((f) => f.ordinal));
       if (next !== undefined) { setMountedFace(next); mountByOpening = true; } else clearDaemonMount();
-      deps.onLog(next !== undefined ? `the mount slides to h${next}, the next face standing open that holds anchors` : `no open face holding anchors takes h${ordinal}'s mount; the vessel stands at the floor`);
+      deps.onLog(next !== undefined ? `the mount slides to ${faceWho(next)}, the next face standing open that holds anchors` : `no open face holding anchors takes ${faceWho(ordinal)}'s mount; the vessel stands at the floor`);
       const stood = await deps.recompose(true);
       return { op: "lock", locked: true, was: "unlocked", face: ordinal, ...stood };
     }
@@ -687,11 +688,11 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (!holder.isUnlocked()) return refuse("custody-locked", new CustodyLocked().message);
     try {
       const key = await p.backupKey(face);
-      if (key === null) return refuse("no-backup-grant", `no backup grant stands at the pūlama for h${face}: ${atHand}; nothing was cut`);
+      if (key === null) return refuse("no-backup-grant", `no backup grant stands at the pūlama for ${faceWho(face)}: ${atHand}; nothing was cut`);
       const cut = await deps.backupBody(face, Uint8Array.from(Buffer.from(key, "hex")));
       const body = Buffer.from(faceBundleBodyBytes(cut.body)).toString("base64");
       const bundle = await p.backupSeal(face, body);
-      if (bundle === null) return refuse("no-backup-grant", `the pūlama's backup grant for h${face} stood no longer at the seal (a lock forgets it): ${atHand}; nothing was cut`);
+      if (bundle === null) return refuse("no-backup-grant", `the pūlama's backup grant for ${faceWho(face)} stood no longer at the seal (a lock forgets it): ${atHand}; nothing was cut`);
       deps.onLog("backup: done at the pūlama");
       return { op: "backup", bundle, holds: cut.holds, face: cut.face, carries: cut.carries };
     } catch (e) {
@@ -738,7 +739,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
    */
   const runRecard = (credentials: readonly Credential[], face: number, sock: Socket) => async (): Promise<CustodyAnswer> => {
     const refuse = (reason: string, errorMessage: string, extra: { attemptsLeft?: number } = {}): CustodyAnswer => {
-      deps.onLog(`recard h${face}: refused (${reason})`);
+      deps.onLog(`recard ${faceWho(face)}: refused (${reason})`);
       return { op: "recard", status: "error", errorMessage, refusal: { reason, ...extra } };
     };
     const hand = await readHand(sock, { proveRoute: true }, deps.peerOf);
@@ -751,20 +752,20 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (!deps.pulama && credentials.length === 0) return refuse("bad-custody-frame", "a recard frame carries `op`, the face's own `credentials` and the `face` (a handle-index), and nothing beside them");
     if (!holder.isUnlocked()) return refuse("custody-locked", `${new CustodyLocked().message}: unlock it (\`lares wear\`), then \`lares vault recard face=${face}\`; nothing moved`);
     const at = await holder.faceStanding({ ordinal: face });
-    if (at === null) return refuse("face-not-standing", `no face h${face} stands on this vessel (\`lares vessel roster\` names each face); nothing moved`);
+    if (at === null) return refuse("face-not-standing", `no face ${faceWho(face)} stands on this vessel (\`lares vessel roster\` names each face); nothing moved`);
     // THE NO-OP GUARD: only a face whose last light here refused for want of a prekey secret recards.
     const dark = deps.refusedLights().find((r) => r.ordinal === face);
-    if (!at.unlocked && deps.pulama) return refuse("face-shut", `face h${face} stands shut in this vessel's lit set: light it at the pūlama (lares rite hoala, on a terminal), let its light refuse by name, then tools/lares-container.sh pulama recard ${face} and lares vault recard face=${face}; nothing moved`);
-    if (!at.unlocked) return refuse("face-shut", `face h${face} stands shut: open it (\`lares pulama light ${face}\`); a face whose Archive fell behind its cards refuses its light by name, and the recard follows; nothing moved`);
-    if (dark === undefined) return refuse("face-not-stale", `the last light of face h${face} here did not refuse for want of a prekey secret (it stands lit, or still lighting): nothing needs a recard. Read it with \`lares vault status\`; nothing moved`);
-    if (!STALE_LIGHT.test(dark.cause)) return refuse("face-not-stale", `face h${face} stands dark for another cause (${dark.cause}): a recard cures only a face that holds no prekey secret; clear it with \`lares wear\`; nothing moved`);
+    if (!at.unlocked && deps.pulama) return refuse("face-shut", `face ${faceWho(face)} stands shut in this vessel's lit set: light it at the pūlama (lares rite hoala, on a terminal), let its light refuse by name, then tools/lares-container.sh pulama recard ${face} and lares vault recard face=${face}; nothing moved`);
+    if (!at.unlocked) return refuse("face-shut", `face ${faceWho(face)} stands shut: open it (\`lares pulama light ${face}\`); a face whose Archive fell behind its cards refuses its light by name, and the recard follows; nothing moved`);
+    if (dark === undefined) return refuse("face-not-stale", `the last light of face ${faceWho(face)} here did not refuse for want of a prekey secret (it stands lit, or still lighting): nothing needs a recard. Read it with \`lares vault status\`; nothing moved`);
+    if (!STALE_LIGHT.test(dark.cause)) return refuse("face-not-stale", `face ${faceWho(face)} stands dark for another cause (${dark.cause}): a recard cures only a face that holds no prekey secret; clear it with \`lares wear\`; nothing moved`);
     // UNDER A PŪLAMA THE GRANT STANDS FOR THE ROUTE: the pūlama's hand door proved the face's own route against that face's
     // attempt budget and rested one grant; the guard above read first, so a face that needs no recard leaves the grant unspent.
     const spendGrant = async (takeRecard: (ordinal: number) => Promise<boolean>): Promise<CustodyAnswer | null> => {
       let granted: boolean;
       try { granted = await takeRecard(face); }
-      catch (e) { const reading = (e as { reading?: unknown }).reading; return refuse(typeof reading === "string" ? reading : "recard-ungranted", `the pūlama spent no recard grant for face h${face} (${e instanceof Error ? e.message : String(e)}); ${atPulama}; nothing moved`); }
-      return granted ? null : refuse("recard-ungranted", `no recard grant stands at the pūlama for face h${face}: ${atPulama}; nothing moved`);
+      catch (e) { const reading = (e as { reading?: unknown }).reading; return refuse(typeof reading === "string" ? reading : "recard-ungranted", `the pūlama spent no recard grant for face ${faceWho(face)} (${e instanceof Error ? e.message : String(e)}); ${atPulama}; nothing moved`); }
+      return granted ? null : refuse("recard-ungranted", `no recard grant stands at the pūlama for face ${faceWho(face)}: ${atPulama}; nothing moved`);
     };
     // THE FACE'S OWN ROUTE GATES, through the holder's per-face opening (one prover, the face's own attempt budget):
     // the face's key stands open for this act, so it opens whileOpen, and the key opened for the proof zeroes at once.
@@ -772,9 +773,9 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       if (!holder.openFaceForAct) return refuse("recard-unavailable", "this vessel's custody rests elsewhere: recard the face where its custody rests; nothing moved");
       const proof = await holder.openFaceForAct({ ordinal: face }, credentials, { whileOpen: true });
       if (proof.reading === "opens") { proof.fck.fill(0); return null; }
-      if (proof.reading === "no-slot-opens") return refuse("no-slot-opens", `no slot of face h${face} opens under what the holder presented: a recard asks the FACE's own route, never the vessel's; nothing moved (${proof.attemptsLeft} attempt(s) left this boot for this face)`, { attemptsLeft: proof.attemptsLeft });
-      if (proof.reading === "attempts-spent") return refuse("attempts-spent", `face h${face}'s unlock attempts for this boot stand spent; nothing moved. Stand the vessel again (\`lares vessel stand\`)`);
-      return refuse(proof.reading, `face h${face} did not open for the recard (${proof.reading}); nothing moved. Read it with \`lares vault status\``);
+      if (proof.reading === "no-slot-opens") return refuse("no-slot-opens", `no slot of face ${faceWho(face)} opens under what the holder presented: a recard asks the FACE's own route, never the vessel's; nothing moved (${proof.attemptsLeft} attempt(s) left this boot for this face)`, { attemptsLeft: proof.attemptsLeft });
+      if (proof.reading === "attempts-spent") return refuse("attempts-spent", `face ${faceWho(face)}'s unlock attempts for this boot stand spent; nothing moved. Stand the vessel again (\`lares vessel stand\`)`);
+      return refuse(proof.reading, `face ${faceWho(face)} did not open for the recard (${proof.reading}); nothing moved. Read it with \`lares vault status\``);
     };
     const unproven = deps.pulama?.takeRecard ? await spendGrant(deps.pulama.takeRecard) : await proveHere();
     if (unproven !== null) return unproven;
@@ -786,13 +787,13 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     let lightAnswer: "lit" | "refused" | void;
     let untaken = false;
     try { lightAnswer = await deps.lightFace(face); }
-    catch (e) { return refuse("recard-failed", `face h${face} failed to light (${e instanceof Error ? e.message : String(e)}): the recard clears its arm; read it with \`lares vault status verbose=true\`, then ${again} again`); }
+    catch (e) { return refuse("recard-failed", `face ${faceWho(face)} failed to light (${e instanceof Error ? e.message : String(e)}): the recard clears its arm; read it with \`lares vault status verbose=true\`, then ${again} again`); }
     finally { untaken = deps.disarmRecard(face) === true; }
     const after = deps.refusedLights().find((r) => r.ordinal === face);
     // A HELD FACE READS NO REFUSAL (a lock ran ahead of the light): the light's own answer decides, never the refusal list alone.
-    if (lightAnswer === "refused" && after === undefined) return refuse("recard-refused", `face h${face} stays dark and held (a lock or a stand-down ran ahead of its light): the arm went untaken. Read it with \`lares vault status verbose=true\`, unlock custody where it reads locked, then ${again} again`);
-    if (after !== undefined) return refuse("recard-refused", `face h${face} stayed dark and ${untaken ? "the arm went untaken (a light had run before the door armed)" : "the recard spent its arm"}: ${after.cause}. Read it with \`lares vault status verbose=true\` and clear what that names, then ${again} again`);
-    deps.onLog(`recard h${face}: lit`);
+    if (lightAnswer === "refused" && after === undefined) return refuse("recard-refused", `face ${faceWho(face)} stays dark and held (a lock or a stand-down ran ahead of its light): the arm went untaken. Read it with \`lares vault status verbose=true\`, unlock custody where it reads locked, then ${again} again`);
+    if (after !== undefined) return refuse("recard-refused", `face ${faceWho(face)} stayed dark and ${untaken ? "the arm went untaken (a light had run before the door armed)" : "the recard spent its arm"}: ${after.cause}. Read it with \`lares vault status verbose=true\` and clear what that names, then ${again} again`);
+    deps.onLog(`recard ${faceWho(face)}: lit`);
     return { op: "recard", face, recarded: true };
   };
 
@@ -961,7 +962,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
           const overSaves = await mountLockOverSaves(face as number);
           if (overSaves !== null) throw new SavesHeld(overSaves);
           try { await deps.dropFace!(face as number); }
-          catch (error) { deps.releaseFace?.(face as number); deps.onLog(`face h${String(face)} provider drop refused: ${String(error)}`); throw error; }
+          catch (error) { deps.releaseFace?.(face as number); deps.onLog(`face ${faceWho(Number(face))} provider drop refused: ${String(error)}`); throw error; }
         } : null);
     } else if (op === "doc-census") {
       // THE DOCUMENT CENSUS IS READ-ONLY: it reads the stores beside the chain, opens nothing for writing, removes nothing,

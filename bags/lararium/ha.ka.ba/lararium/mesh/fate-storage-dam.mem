@@ -38,10 +38,10 @@ The homes-by-fate landing (the research stream vessel-homes-by-fate, spirit fate
 * `open-node-vessel.ts`: `standingSaveSession`, `sessionOfFace`, `standingSaveSessionFor`, `sealNowMapped`, `rebookWaiting`, `settleFaceSaves`' keep/forget, `drainPlans`, the dial's rebook at `sealedRestLock`; `face-light.ts`; the browser's twins.
 * `islandRestGuard` burned with the island's own store (custody follows the keys, 2026-12-09): no island keeps a store for it to guard.
 * Sharding `sealed-rest.ts` and `open-node-vessel.ts` rides the per-face burn, so the shards cut once along what remains.
-* Tests that drive `composeSealedRest` or `sealedBagMap` directly (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`) still pass against machinery that no vessel fires; they burn with it. Tests that file a floor document beside the secret home (`floor-rest-key`, `secret-home`, `control-home-custody`, `sealed-store-instruments`, `secret-home-placement`) and vessel-level tests that expect a face's bag or a device slot to rest sealed (`face-slot-seal-restart`, `sealed-rest-vessel`, `sealed-crossing-vessel`, `device-daemon-docs-sealed`, `host-working-follows-its-face`, `face-slot-docs-sealed`) read red now: each asserts a law the operator overruled, and burns rather than trues.
+* Tests that drive `composeSealedRest` or `sealedBagMap` directly (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`) still pass against machinery that no vessel fires; they burn with it. Tests that file a floor document beside the secret home (`floor-rest-key`, `secret-home`, `control-home-custody`, `sealed-store-instruments`, `secret-home-placement`) and vessel-level tests that expect a face's bag or a device slot to rest sealed (`face-slot-seal-restart`, `sealed-rest-vessel`, `sealed-crossing-vessel`, `device-daemon-docs-sealed`, `face-slot-docs-sealed`) read red now: each asserts a law the operator overruled, and burns rather than trues.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L8F7tpKpfRCaSwmKn5SGQZCKJFrTR3pUs0ZnNnZzhGU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YgQfHIOXCqu0tmd80pe84oCInjxAYyRL-GX3Z0t6rSM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

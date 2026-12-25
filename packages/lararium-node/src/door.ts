@@ -21,7 +21,7 @@ export { faceSegmentRefusal, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, REALM_
 export { findRealmLabel, realmPlacement } from "./realm-labels.js";
 export { resolveGenesis } from "./genesis-site.js";
 export { ownPeerKind } from "./hand-act-gate.js";
-export { labelledRelations, readFaceLabel } from "./face-labels.js";
+export { labelledFaceName, labelledRelations, readFaceLabel, speakFacesFromShelf } from "./face-labels.js";
 export { readSocialBootstrap } from "./social-bootstrap.js";
 export { bootFaceStands } from "./boot-face-planes.js";
 

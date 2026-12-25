@@ -36,6 +36,7 @@
  *
  * Node-main only: a worker never imports this module.
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { faceRouteBindDigest, FaceRouteRefused, withFaceRoute } from "./face-route.js";
 import { wardCredentialOfArgs, type WardCredential } from "./ward-credential.js";
 import { FaceNotNamed, resolveFace } from "./face-selector.js";
@@ -579,20 +580,20 @@ export const SEALED_ACTS = Object.freeze({
     const plane = planeOf(ctx);
     await heldFace(a.handleIndex);
     const rest = await plane.restOf(a.handleIndex);
-    if (rest === "shut") throw refuse(`h${a.handleIndex}'s selves record stays sealed until its face lifts on this vessel, so its names stay on their sealed records; they ride once it lifts`);
-    if (rest === "clear") throw refuse(`h${a.handleIndex}'s selves record rests in the clear on this vessel's disk, so its names stay on their sealed records; they ride once that rest seals`);
+    if (rest === "shut") throw refuse(`${faceWho(a.handleIndex)}'s selves record stays sealed until its face lifts on this vessel, so its names stay on their sealed records; they ride once it lifts`);
+    if (rest === "clear") throw refuse(`${faceWho(a.handleIndex)}'s selves record rests in the clear on this vessel's disk, so its names stay on their sealed records; they ride once that rest seals`);
     const held = await sealedSelfName(a.handleIndex, a.name);
-    if (held === undefined) throw refuse(`the sealed record holds no ${a.name} for h${a.handleIndex}, so nothing carries; a name cleared here clears on the plane by \`selves.clear\``);
+    if (held === undefined) throw refuse(`the sealed record holds no ${a.name} for ${faceWho(a.handleIndex)}, so nothing carries; a name cleared here clears on the plane by \`selves.clear\``);
     const { written, plane: stands } = await plane.write(a.handleIndex, a.name, held, a.fill === true ? { fill: true } : {});
-    if (!stands) throw refuse(`this vessel carries no selves record for h${a.handleIndex}, so its names rest here alone`);
+    if (!stands) throw refuse(`this vessel carries no selves record for ${faceWho(a.handleIndex)}, so its names rest here alone`);
     return { carried: written };
   }),
   "selves.clear": act({ handleIndex: index, name: selfName }, async (a, ctx) => {
     const plane = planeOf(ctx);
     await heldFace(a.handleIndex);
-    if ((await sealedSelfName(a.handleIndex, a.name)) !== undefined) throw refuse(`the sealed record still holds a ${a.name} for h${a.handleIndex}; clear it there first`);
+    if ((await sealedSelfName(a.handleIndex, a.name)) !== undefined) throw refuse(`the sealed record still holds a ${a.name} for ${faceWho(a.handleIndex)}; clear it there first`);
     const { written, plane: stands } = await plane.write(a.handleIndex, a.name, "");
-    if (!stands) throw refuse(`this vessel carries no selves record for h${a.handleIndex}, so nothing clears beyond it`);
+    if (!stands) throw refuse(`this vessel carries no selves record for ${faceWho(a.handleIndex)}, so nothing clears beyond it`);
     return { cleared: written };
   }),
 

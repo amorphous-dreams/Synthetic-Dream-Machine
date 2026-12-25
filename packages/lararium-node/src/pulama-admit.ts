@@ -36,6 +36,7 @@
  * No route and no key rests in any record: each holds digests, faces' custody ids and a signature.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import type { KeeperCosign } from "@lararium/mesh/keeper-cosign";
 import { randomUUID } from "node:crypto";
 import { PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
@@ -243,8 +244,8 @@ function tesseraeOf(raw: unknown, faces: readonly AdmittedFace[], how: "rite" | 
   for (const [i, t] of raw.entries()) {
     const record = t as Partial<AdmittedTessera> | null;
     const face = faces[i]!.ordinal;
-    if (typeof record !== "object" || record === null || record.ordinal !== face || typeof record.tessera !== "string" || !TESSERA.test(record.tessera)) return mismatch(`h${face} names no tessera of its own in the record`);
-    if (how === "hand" && record.tessera !== tessera) return mismatch(`a hand admits every face under its one tessera, and h${face} names another`);
+    if (typeof record !== "object" || record === null || record.ordinal !== face || typeof record.tessera !== "string" || !TESSERA.test(record.tessera)) return mismatch(`${faceWho(face)} names no tessera of its own in the record`);
+    if (how === "hand" && record.tessera !== tessera) return mismatch(`a hand admits every face under its one tessera, and ${faceWho(face)} names another`);
     out.push({ ordinal: record.ordinal, tessera: record.tessera });
   }
   return how === "rite" && tesseraOfSet(out) !== tessera ? mismatch("the rite's tessera names another set of face tesserae") : out;
@@ -274,7 +275,7 @@ export function pulamaAdmissions(records: HandStoreWikiPort): PulamaAdmissions {
   return {
     admitted,
     async admitByRite(image, rites, by) {
-      for (const r of rites) if (typeof r.tessera !== "string" || !TESSERA.test(r.tessera)) throw new Error(`admission-tessera-malformed: the rite of h${r.ordinal} names no tessera`);
+      for (const r of rites) if (typeof r.tessera !== "string" || !TESSERA.test(r.tessera)) throw new Error(`admission-tessera-malformed: the rite of ${faceWho(r.ordinal)} names no tessera`);
       const faces = canonicalFaces(rites.map((r) => ({ custodyId: r.custodyId, ordinal: r.ordinal })));
       const tesserae = faces.map((f) => ({ ordinal: f.ordinal, tessera: rites.find((r) => r.ordinal === f.ordinal)!.tessera }));
       await rest(image, faces, "rite", tesseraOfSet(tesserae), tesserae, by);

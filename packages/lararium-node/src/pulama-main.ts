@@ -67,6 +67,7 @@
  * carriers through the same port and the same cross-process claim a vessel's holder uses.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { speakFacesFromShelf } from "./face-labels.js";
 import { chmodSync, mkdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname } from "node:path";
@@ -222,6 +223,7 @@ async function serve(): Promise<void> {
 const askHand = (frame: Readonly<Record<string, unknown>>): Promise<PulamaHandAnswer> => askPulamaHand(socketPathFits(named("LAR_PULAMA_HAND")), frame);
 
 async function main(): Promise<void> {
+  speakFacesFromShelf();
   const [verb = "serve", ...args] = process.argv.slice(2);
   if (verb === "serve") return serve();
   try {

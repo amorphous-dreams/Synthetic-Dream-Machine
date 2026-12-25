@@ -30,8 +30,6 @@ import { hex, utf8Bytes } from "./crypto.js";
 import { readSealedAddress } from "./sealed-chunk.js";
 import { HELD_MAX_SAVES_PER_DOCUMENT, SealedDocumentStore, type HeldNotice, type HeldRefusal, type HeldSaves, type SaveSession, type SealedValueAddresses } from "./sealed-doc-store.js";
 import type { HeldRestKey } from "./held-rest-key.js";
-import type { CompositeStore } from "./composite-store.js";
-import type { LarTiddlerStore } from "./tiddler-store.js";
 import type { LarDoc } from "./base-doc.js";
 import { catalogEntryHalf } from "./catalog-view.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
@@ -915,22 +913,6 @@ export function watchCatalogNames(catalog: { on(event: "change", listener: () =>
 export function mountedDocumentId(store: unknown): string | null {
   const id = (store as { documentId?: unknown } | null | undefined)?.documentId;
   return typeof id === "string" && id.length > 0 ? id : null;
-}
-
-/**
- * A WORKING SLOT'S DOCUMENT MOVES WHERE IT STANDS: swap `bagId`'s layer onto `store` at the same priority, writable and the
- * default writable, so the cascade above and beneath it reads as before. The anon-veil lift moves a working slot from the
- * floor's document to the face's derived one (`anon-lift`); every composite that mounts the slot follows, or one side
- * writes where the other never reads. False when no layer for `bagId` stands, or it stands on that document already.
- */
-export function rebindWorkingLayer(composite: CompositeStore, bagId: string, store: LarTiddlerStore & { readonly documentId?: string }): boolean {
-  const at = composite.layerIndexOf(bagId);
-  if (at < 0) return false;
-  const current = mountedDocumentId(composite.storeForBag(bagId));
-  if (current !== null && current === mountedDocumentId(store)) return false;
-  composite.removeLayer(bagId);
-  composite.addLayer({ bagId, store, writable: true, defaultWritable: true }, at);
-  return true;
 }
 
 

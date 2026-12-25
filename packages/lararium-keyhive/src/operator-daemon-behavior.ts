@@ -3294,7 +3294,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const hat = hatOfWikiId(wikiSlug);
       if (hat !== null) {
         const lit = litByKeyId(hat), face = lit && asLit(lit);
-        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: ${wikiSlug} answers while its face stands lit, and it stands shut here`);
+        if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
         return hatLayersOf({
           face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
           ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,

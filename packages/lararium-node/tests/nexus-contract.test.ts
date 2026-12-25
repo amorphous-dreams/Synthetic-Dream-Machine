@@ -81,7 +81,7 @@ import { direct } from "./direct-store.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { chairKey, chairSeed, seatChairs } from "./seat-fixture.js";
 
-import type { CarriageEntry } from "@lararium/mesh";
+import type { CarriageEntry } from "@lararium/mesh/carriage-registry";
 
 let root: string;
 let priorLarRoot: string | undefined;

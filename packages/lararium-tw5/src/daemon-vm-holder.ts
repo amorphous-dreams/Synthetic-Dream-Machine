@@ -67,7 +67,7 @@ export function holdDaemonVm<P = void>(o: {
   /** A direct shutdown began: the island still stands until it acks, and its leg answers its own settlement round. */
   let shuttingDown = false;
   const registrations = new Map<string, (vm: DaemonVmCore) => void | Promise<void>>();
-  const asyncMethods = new Set(["mountHostWorkingLayer", "syncLegReady", "runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
+  const asyncMethods = new Set(["syncLegReady", "runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
   const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent"]);
 
   // A restart's resolution and its queued follow-up never wait on listeners: the replacement is ready, the follow-up starts, and the listeners are
@@ -146,9 +146,6 @@ export function holdDaemonVm<P = void>(o: {
             if (generation === restarts && state === "ready") {
               if (o.faces === "manifest" && (key === "lightFace" || key === "dropFace")) {
                 // The manifest carries the lit faces at every open; nothing replays.
-              } else if (key === "mountHostWorkingLayer") {
-                // The working layer mounts once per island: the vessel mounts it after boot, so a re-opened island needs it too.
-                record("mountHostWorkingLayer", vm => vm.mountHostWorkingLayer());
               } else if (key === "lightFace") {
                 const entry = args[0] as Parameters<DaemonVmCore["lightFace"]>[0];
                 record(`face:${entry.atom.key}`, vm => vm.lightFace(entry));

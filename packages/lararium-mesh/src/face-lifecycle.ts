@@ -50,6 +50,7 @@
  * same turn. A second delivery, after a close refused it or after it answered, writes nothing.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { faceWho } from "./face-who.js";
 
 /** What a light's slow work hands back: the atom key the island now holds the face under (null where it holds none), and the
  *  custody opening the face lit under (null where none reads). */
@@ -271,7 +272,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         // The handler mutates the state and hands back its effects; they run only after the state stands.
         const after = handle(ordinal, actor, next);
         for (const effect of after) {
-          try { effect(); } catch (error) { effects.log(`[face-life] h${ordinal}: an effect faulted: ${describe(error)}`); }
+          try { effect(); } catch (error) { effects.log(`[face-life] ${faceWho(ordinal)}: an effect faulted: ${describe(error)}`); }
         }
       }
     } finally { actor.draining = false; }
@@ -318,7 +319,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     return [...(relight ? relight.map((w) => () => w("refused")) : []), ...(quiet ? [] : [darkNow(ordinal)])];
   };
 
-  const refusal = (ordinal: number): string => `face-not-open: face h${ordinal} closed before this visit's answer left; the visit delivers nothing`;
+  const refusal = (ordinal: number): string => `face-not-open: face ${faceWho(ordinal)} closed before this visit's answer left; the visit delivers nothing`;
 
   const handle = (ordinal: number, actor: Actor, m: Message): Array<() => void> => {
     const life = actor.life;
@@ -347,7 +348,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
             // standing down) would spin the vessel's turn forever. The next custody event or close replays the lit set.
             actor.life = { kind: "dark" };
             actor.refused = describe(m.error);
-            effects.log(`[face-life] h${ordinal} did not light: ${actor.refused}`);
+            effects.log(`[face-life] ${faceWho(ordinal)} did not light: ${actor.refused}`);
             return waiters.map((w) => () => w("refused"));
           }
           actor.refused = null;
@@ -370,7 +371,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
           life.atomKey = null;
           life.quiet = true;
           actor.refused = m.cause;
-          effects.log(`[face-life] h${ordinal} closes with no island entry: the island composed without it: ${m.cause}`);
+          effects.log(`[face-life] ${faceWho(ordinal)} closes with no island entry: the island composed without it: ${m.cause}`);
           return [];
         }
         // A REFUSAL IS NO CLOSE: no seat stood to drain under, so the life goes dark at once and its host side comes down
@@ -384,7 +385,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         const opening = life.opening;
         actor.life = { kind: "dark" };
         actor.refused = m.cause;
-        effects.log(`[face-life] h${ordinal} did not light: the island composed without it: ${m.cause}`);
+        effects.log(`[face-life] ${faceWho(ordinal)} did not light: the island composed without it: ${m.cause}`);
         return [...out, () => effects.teardownHost(ordinal, opening, "refused")];
       }
       case "close": {
@@ -399,7 +400,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
           if (life.phase === "drain-failed") { life.phase = "draining"; return [drain(ordinal, life.opening)]; }
           return [];
         }
-        effects.log(`[face-life] h${ordinal} closes (${m.reason})`);
+        effects.log(`[face-life] ${faceWho(ordinal)} closes (${m.reason})`);
         const refused: Array<() => void> = [];
         if (life.kind === "lit") {
           // Every admitted visit not yet answered refuses now, its one answer; its reply, when it lands, writes nothing.
@@ -449,7 +450,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         life.phase = "drain-failed";
         const waiters = life.closedWaiters;
         life.closedWaiters = [];
-        effects.log(`[face-life] h${ordinal}: its queued saves did not drain, so it holds closing and reaches no CLOSED: ${describe(m.error)}`);
+        effects.log(`[face-life] ${faceWho(ordinal)}: its queued saves did not drain, so it holds closing and reaches no CLOSED: ${describe(m.error)}`);
         return waiters.map((w) => () => w.reject(m.error));
       }
       case "saves-drained": {
@@ -479,8 +480,8 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
       case "worker-refused": {
         if (life.kind !== "closing" || life.opening !== m.opening || life.phase !== "told") return [];
         life.phase = "recomposing";
-        effects.log(`[face-life] the daemon island refused the drop of h${ordinal}: ${describe(m.error)}; it composes again without the face`);
-        return [() => superviseRecompose(`face h${ordinal} refused its drop`)];
+        effects.log(`[face-life] the daemon island refused the drop of ${faceWho(ordinal)}: ${describe(m.error)}; it composes again without the face`);
+        return [() => superviseRecompose(`face ${faceWho(ordinal)} refused its drop`)];
       }
       case "recomposed": {
         // The restart ended every verb in flight: no admitted work holds a close past it.
@@ -494,7 +495,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         if (m.visit.answered) return [];
         m.visit.answered = true;
         if (life.kind === "lit" && life.opening === m.opening && life.visits.delete(m.visit.id)) return [m.write];
-        return [() => m.refuse(`face-not-open: face h${ordinal} shut, or shut and lit again, before this visit's answer left; the visit delivers nothing`)];
+        return [() => m.refuse(`face-not-open: face ${faceWho(ordinal)} shut, or shut and lit again, before this visit's answer left; the visit delivers nothing`)];
       }
       case "drop-visit": {
         m.visit.answered = true;
@@ -552,9 +553,9 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
       const ordinals = [...lives.keys()];
       const settled = await Promise.allSettled(ordinals.map((ordinal) => close(ordinal, reason, opts)));
       const faults = settled.flatMap((r, i) => r.status === "rejected" ? [{ ordinal: ordinals[i]!, why: describe(r.reason) }] : []);
-      for (const fault of faults) effects.log(`[face-life] face h${fault.ordinal} did not close whole (${reason}): ${fault.why}`);
+      for (const fault of faults) effects.log(`[face-life] face ${faceWho(fault.ordinal)} did not close whole (${reason}): ${fault.why}`);
       if (opts?.strict === true && faults.length > 0) {
-        throw new Error(`${faults.map((f) => `face h${f.ordinal}`).join(", ")} did not close whole, so the key stays open: ${faults.map((f) => f.why).join("; ")}`);
+        throw new Error(`${faults.map((f) => `face ${faceWho(f.ordinal)}`).join(", ")} did not close whole, so the key stays open: ${faults.map((f) => f.why).join("; ")}`);
       }
       return { whole: faults.length === 0 };
     },
@@ -620,7 +621,7 @@ export async function drainPlans<S>(ordinal: number, plans: ReadonlyArray<DrainP
 }): Promise<void> {
   for (const { session, docs } of plans) {
     const left = session !== null ? await ports.drain(session, docs) : docs.reduce((n, id) => n + ports.waiting(id), 0);
-    if (left > 0) throw new Error(`face h${ordinal}: ${left} save(s) still wait unsealed${session === null ? " and no session stands to seal them" : ""}, so its close holds`);
+    if (left > 0) throw new Error(`face ${faceWho(ordinal)}: ${left} save(s) still wait unsealed${session === null ? " and no session stands to seal them" : ""}, so its close holds`);
   }
 }
 

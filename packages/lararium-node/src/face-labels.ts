@@ -41,7 +41,9 @@ import {
   type FaceLabel,
   type FaceLabelInput,
 } from "@lararium/mesh/face-label";
+import { petNameOn, speakFacesBy } from "@lararium/mesh/face-who";
 import { atomicWriteFileSync } from "./fs-atomic.js";
+import { larHouseRoot } from "./vessel-paths.js";
 import { faceSegmentRefusal, LABEL_SHELF_CLASS, type FaceSegmentCode, type FaceSite } from "./bag-paths.js";
 
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, type FaceLabel };
@@ -84,6 +86,14 @@ export function writeFaceLabel(face: FaceLabelInput, projections: string): boole
     return true;
   } catch { return false; }
 }
+
+/** The one pet name this house's labels give a handle, or null where none stands or two disagree. */
+export function labelledFaceName(handleIndex: number, projections: string = larHouseRoot()): string | null {
+  return petNameOn(labelledRelations(projections).flatMap((r) => readFaceLabel(r, projections) ?? []), handleIndex);
+}
+
+/** Seat this thread's reader of pet names (`face-who`). It reads the shelf at each ask, so a renaming speaks at once. */
+export const speakFacesFromShelf = (): void => { speakFacesBy((handleIndex) => labelledFaceName(handleIndex)); };
 
 /** Every relation a label stands for. */
 export function labelledRelations(projections: string): string[] {

@@ -21,6 +21,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/hearth-roster
  */
+import { faceWho } from "./face-who.js";
 import type { IntentAudience } from "./intent-entry.js";
 import type { IntentRecord, IntentView } from "./intent-read.js";
 
@@ -250,7 +251,7 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 
 /** One votum's line, in plain words. */
 export function hearthVotumLine(v: HearthVotum): string {
-  const head = `h${v.face} ${v.verb} (intent ${short(v.intent)}, from ${short(v.issuer)}, audience ${v.audience})`;
+  const head = `${faceWho(v.face)} ${v.verb} (intent ${short(v.intent)}, from ${short(v.issuer)}, audience ${v.audience})`;
   if (v.waitsOn === "frontier") return `${head}: waits on a frontier this vessel does not hold`;
   if (v.waitsOn === "answer") return `${head}: waits on an answer`;
   return `${head}: waits on an outcome, ${v.owedBy ? `owed by ${short(v.owedBy)}${v.claimed ? " (claimed)" : ""}` : "unclaimed"}`;
@@ -258,18 +259,18 @@ export function hearthVotumLine(v: HearthVotum): string {
 
 /** One seat's line, either grain, in plain words. */
 export function hearthSeatLine(s: HearthSeat): string {
-  if (s.grain === "local") return `${s.seat}  h${s.face}  ${kindWords(s)}, anchored at the ${s.anchor}`;
+  if (s.grain === "local") return `${s.seat}  ${faceWho(s.face)}  ${kindWords(s)}, anchored at the ${s.anchor}`;
   const heard = (s.lastHeard ?? []).map((t) => `${t.entry} ${short(t.cid)}`).join(", ") || "no act";
-  return `${s.seat}  h${s.face}  ${s.self ? "this vessel's own atom, " : ""}last heard at ${heard} (${plural(s.acts ?? 0, "act", "acts")}, ${s.standing})`;
+  return `${s.seat}  ${faceWho(s.face)}  ${s.self ? "this vessel's own atom, " : ""}last heard at ${heard} (${plural(s.acts ?? 0, "act", "acts")}, ${s.standing})`;
 }
 
 /** The rotation line: the worn face, who holds it, and each seat acting under another face. */
 export function hearthRotationLine(r: HearthRoster["rotation"], seats: readonly HearthSeat[]): string {
   const named = (id: string): string => { const s = seats.find((x) => x.seat === id); return s ? `${id} (${kindWords(s)})` : id; };
-  const worn = r.worn === null ? "this vessel wears no face (it stands at its floor)" : `this vessel wears h${r.worn}`;
+  const worn = r.worn === null ? "this vessel wears no face (it stands at its floor)" : `this vessel wears ${faceWho(r.worn)}`;
   const held = r.worn === null ? "" : r.holders.length > 0 ? `, held by ${r.holders.map(named).join(" and ")}` : ", and no session holds it now";
-  const composed = r.composed.length > 0 ? `; composed beside it: ${r.composed.map((f) => `h${f}`).join(", ")}` : "";
-  const other = r.underOther.map((o) => `; ${o.seat} acts under h${o.face}`).join("");
+  const composed = r.composed.length > 0 ? `; composed beside it: ${r.composed.map((f) => faceWho(f)).join(", ")}` : "";
+  const other = r.underOther.map((o) => `; ${o.seat} acts under ${faceWho(o.face)}`).join("");
   return `rotation: ${worn}${held}${composed}${other}`;
 }
 
@@ -290,13 +291,13 @@ export function renderHearthRoster(r: HearthRoster): string[] {
     ...(far.length > 0 ? far.map((s) => `  ${hearthSeatLine(s)}`) : ["  no signed act reads on a worn face's intent plane"]),
     ...moreLine(r.more.far),
     "lanes (intent claims):",
-    ...r.lanes.map((l) => `  h${l.face} ${l.verb} (intent ${short(l.intent)}): claimed by ${short(l.claimant)}`),
+    ...r.lanes.map((l) => `  ${faceWho(l.face)} ${l.verb} (intent ${short(l.intent)}): claimed by ${short(l.claimant)}`),
     ...moreLine(r.more.lanes),
     `  ${r.lanes.length === 0 ? "no claim stands; " : ""}${r.lanesGap}`,
     "open vota:",
     ...(r.vota.length > 0 ? r.vota.map((v) => `  ${hearthVotumLine(v)}`) : ["  none waits"]),
     ...moreLine(r.more.vota),
-    ...r.unread.map((u) => `unread: h${u.face}'s intent plane (${u.reason})`),
+    ...r.unread.map((u) => `unread: ${faceWho(u.face)}'s intent plane (${u.reason})`),
   ];
   return lines;
 }

@@ -620,6 +620,10 @@
       "import": "./dist/face-dial.js",
       "types": "./dist/face-dial.d.ts"
     },
+    "./face-who": {
+      "import": "./dist/face-who.js",
+      "types": "./dist/face-who.d.ts"
+    },
     "./face-label": {
       "import": "./dist/face-label.js",
       "types": "./dist/face-label.d.ts"

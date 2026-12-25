@@ -86,6 +86,14 @@ describe("S1 · recentred χ² significance — the Miller-Madow anti-conservati
 });
 
 describe("S0 · the swap-error: the WRONG null over-rejects the conditional question", () => {
+  test("the reading itself hears a direct X→Y and stays quiet on a shared driver alone", () => {
+    const { x, y, z } = commonDriver(400, 77);
+    const direct = y.map((r, t) => [r[0]! + (t === 0 ? 0 : 0.9 * x[t - 1]![0]!)]);
+    const shared = gaussianConditionalTE(x, y, [z]), edge = gaussianConditionalTE(x, direct, [z]);
+    expect(edge).toBeGreaterThan(0.1);
+    expect(shared).toBeLessThan(edge / 5);
+  });
+
   test("on a common-driver system (X⊥Y|Z), local-permutation rejects LESS than circular-shift", () => {
     const SEEDS = 8, TRIALS = 40, alpha = 0.1;
     let rejLocal = 0, rejCircular = 0;

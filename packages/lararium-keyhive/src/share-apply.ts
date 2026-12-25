@@ -36,6 +36,7 @@
  * DAM: a catalog half takes a handed entry only through mesh's `landRecords` door.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import {
   owedGrants,
@@ -212,11 +213,11 @@ export async function liftCarriedShares(input: {
     const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
     if (!sameEntry(held, waitingEntry.entry)) {
       if (copyStandsAsHanded(held)) await landRecords(input.half, { [waitingEntry.bag]: storedRecord(waitingEntry.entry as never) });
-      else { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
+      else { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
     }
     await input.carry.clear(input.group, waitingEntry.bag);
     lifted++;
-    input.log?.(`[share-apply] a carried entry landed in ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`}'s catalog half`);
+    input.log?.(`[share-apply] a carried entry landed in ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)}'s catalog half`);
   }
   return lifted;
 }
@@ -227,7 +228,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   for (const face of deps.faces) {
     const tc = performance.now();
     halves.set(face.handleIndex, await face.catalog().catch(() => null));
-    if (face.group) deps.log?.(`[share-apply] h${face.handleIndex}'s catalog half ${halves.get(face.handleIndex) ? "read" : "opens at that face's own wear"} (${Math.round(performance.now() - tc)}ms)`);
+    if (face.group) deps.log?.(`[share-apply] ${faceWho(face.handleIndex)}'s catalog half ${halves.get(face.handleIndex) ? "read" : "opens at that face's own wear"} (${Math.round(performance.now() - tc)}ms)`);
   }
   const entryIn = (doc: LarDoc | undefined, bag: string): StoredLarRecord | undefined => ownEntry(doc?.tiddlers, bag) as StoredLarRecord | undefined;
   // THE WEAR LIFTS WHAT CARRIED, here as at the worn face's own stand (`liftCarriedShares`).
@@ -327,7 +328,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
       if (!owner?.group || !grantee?.group || !halves.get(g.owner) || !deps.revoke) { standingBags.add(bag); continue; }
       try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); await dropCarried(grantee.group, bag); }
-      catch (e) { standingBags.add(bag); deps.log?.(`[share-apply] revoke ${g.bag} h${g.owner} -> h${g.grantee} refused: ${e instanceof Error ? e.message : String(e)}`); }
+      catch (e) { standingBags.add(bag); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
     }
   }
   // A NAME TAKEN OUT TAKES ITS GRANT BACK: the owner's hive revokes the pair; a face of the pair that stands shut keeps it, named.
@@ -357,7 +358,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       await dropCarried(grantee.group, bag);
     } catch (e) {
       stillGranted.push({ slug: r.slug, grantee: r.grantee });
-      deps.log?.(`[share-apply] retract ${bag} h${ownerIndex} -> h${r.grantee} refused: ${e instanceof Error ? e.message : String(e)}`);
+      deps.log?.(`[share-apply] retract ${bag} ${faceWho(ownerIndex)} -> ${faceWho(r.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   const t0 = performance.now();
@@ -400,8 +401,8 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       granted++;
       // WHAT MOVED: a delegation the roster did not hold, an entry this landing wrote or newly carried, or a grant that had waited behind its flag.
       if (fresh || wrote || waited) moved++;
-      deps.log?.(`[share-apply] grant ${g.bag} h${g.owner} -> h${g.grantee} landed in ${Math.round(performance.now() - tg)}ms`);
-    } catch { await deps.flag.set(flag); pending++; deps.log?.(`[share-apply] grant ${g.bag} h${g.owner} -> h${g.grantee} waits (${Math.round(performance.now() - tg)}ms)`); }
+      deps.log?.(`[share-apply] grant ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} landed in ${Math.round(performance.now() - tg)}ms`);
+    } catch { await deps.flag.set(flag); pending++; deps.log?.(`[share-apply] grant ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} waits (${Math.round(performance.now() - tg)}ms)`); }
   }
   const workingLayers: ShareWorkingLayerLanded[] = [];
   if (deps.workingLayer) {
@@ -416,7 +417,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       // landing) never founds the wiki's realm under itself.
       const founder = seat?.founder ?? null;
       if (seat?.bound == null && isHouseCanonBag(bag) && founder !== null && !namedHouseOwner(bag, founder)) {
-        deps.log?.(`[share-apply] working layer ${entry.slug} waits: h${founder} names no owner of it, so it founds nothing`);
+        deps.log?.(`[share-apply] working layer ${entry.slug} waits: ${faceWho(founder)} names no owner of it, so it founds nothing`);
         continue;
       }
       const ownerIndex = seat?.bound ?? (isHouseCanonBag(bag) ? founder : ownerOf(bag));
@@ -434,7 +435,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group }, members);
       workingLayers.push({ ...bench, owner: owner.handleIndex });
       // A SEAT THAT TOOK NO LOCKBOX reads by name, never as landed.
-      for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${entry.slug}: ${u.handleIndex === null ? "a seated face" : `h${u.handleIndex}`} took no lockbox: ${u.cause}`);
+      for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${entry.slug}: ${u.handleIndex === null ? "a seated face" : faceWho(u.handleIndex)} took no lockbox: ${u.cause}`);
       deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) ${(bench.unhanded ?? []).length > 0 ? `seated, ${(bench.unhanded ?? []).length} without a lockbox,` : "landed"} in ${Math.round(performance.now() - tw)}ms`);
     }
   }

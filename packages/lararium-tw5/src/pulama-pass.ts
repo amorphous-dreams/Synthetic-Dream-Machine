@@ -10,6 +10,7 @@
  *
  * Custody never enters: a view speaks of a lei in house terms (face, rite, branch, reach, returns left, lit/lent), keyed by a hash.
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { boardLinesOf, PULAMA_BOARD } from "@lararium/mesh/pulama-board";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 
@@ -53,7 +54,7 @@ export function leiViews(wiki: Pick<PulamaWiki, "get" | "titles">): Map<string, 
         "msg-from": PULAMA_HAND, "msg-to": PULAMA_SHRINE, "caused-by": `h${face}/${line.rite}/${line.branch}@${line.key}`,
         listenable: "lei-strung", subscribable: "unstring", place: PULAMA_PLACE,
         kairos: LEI_KAIROS, yin: "the pulama pass burns this view when its lei leaves the board (unstrung, spent, or the board gone)",
-        text: `Pūlama lends h${face} a ${line.reach} ${line.rite} lei on ${line.branch}: ${line.left === null ? "it stands until a hand unstrings it" : `${line.left} return${line.left === 1 ? "" : "s"} left`}.`,
+        text: `Pūlama lends ${faceWho(Number(face))} a ${line.reach} ${line.rite} lei on ${line.branch}: ${line.left === null ? "it stands until a hand unstrings it" : `${line.left} return${line.left === 1 ? "" : "s"} left`}.`,
       });
     }
   }
