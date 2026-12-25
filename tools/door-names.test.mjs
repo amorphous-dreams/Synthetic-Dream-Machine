@@ -1,7 +1,7 @@
 // door-names self-test: the readers over text in memory and a stand-in registry, each red planted beside its control.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { branchWords, deadDoorOver, handlerModules, namedCommands } from './door-names.mjs';
+import { branchWords, deadDoorOver, handlerModule, namedCommands } from './door-names.mjs';
 
 // A stand-in registry: a flat table, a tree, an argument door, a pass-through door, and a door with a leading argument.
 const deadDoor = deadDoorOver({
@@ -56,11 +56,9 @@ test('CONTROL: an argument read and a typeof check branch on no word', () => {
   assert.deepEqual(branchWords('const raw = args.positional[0];\nif (typeof raw === "string") return 2;'), []);
 });
 
-test('the handler map reads the CLI table\'s own imports, aliases included', () => {
-  const m = handlerModules('import { cmdWear }   from "../commands/wear.js";\nimport { a as cmdFlow, b } from "../commands/flow-run.js";\n');
-  assert.equal(m.get('cmdWear'), 'wear');
-  assert.equal(m.get('cmdFlow'), 'flow-run');
-  assert.equal(m.get('b'), 'flow-run');
+test('a door names the command module its handler loads', () => {
+  assert.equal(handlerModule(async (a) => (await import("../commands/flow-run.js")).cmdFlow(a)), 'flow-run');
+  assert.equal(handlerModule(() => 0), null);
 });
 
 test('a keyword line answers where a keyword names a door, an act keyword, or the bare door alone; a line naming no act keyword reads red', () => {

@@ -110,7 +110,7 @@ export type {
 
 export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreRecordHashRuns } from "./island-adaptor.js";
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
-export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
+export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
 export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
@@ -227,7 +227,7 @@ export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens
 export type { MemeVerbOptions } from "./meme-verbs.js";
 // The tiddler door: every TiddlyWiki act over one record or one wiki's engine, on the anchor (wiki-surface-scout, lane 1).
 export {
-  makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
+  makeWikiFilterReactor, canonFromTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
   TIDDLER_CALL_SEATS, asksAVisit, askedAtDoor, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
 } from "./tiddler-verbs.js";

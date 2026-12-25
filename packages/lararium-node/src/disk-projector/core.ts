@@ -45,6 +45,7 @@ export interface ProjectorCore {
   readonly resolveByCid: ((cid: string) => Promise<Uint8Array | null>) | undefined;
   readonly bagsHolding: ((tiddlerUri: string) => Promise<readonly string[]>) | undefined;
   readonly layerIndexOf: ((bagId: string) => number) | undefined;
+  readonly viewHeads: LarDiskProjectorOptions["viewHeads"];
   readonly viewHolds: ((bagId: string, uri: string, heads: readonly string[]) => boolean) | undefined;
   readonly farSideClosed: ((bagId: string) => { readonly promise: Promise<void>; readonly cancel: () => void }) | undefined;
   readonly docHolds: ((bagId: string, heads: readonly string[]) => boolean) | undefined;
@@ -66,6 +67,10 @@ export interface ProjectorCore {
   readonly debugJson: boolean;
   readonly syncedTree: SyncedTree;
   readonly baseFromGit: BaseFromGit | undefined;
+  readonly renderDigest: LarDiskProjectorOptions["renderDigest"];
+  /** The render digest this sitting started under: a close names its marks while it still reads. */
+  drawnBy: string | null;
+  readonly movedSince: LarDiskProjectorOptions["movedSince"];
   readonly untrackedAt: CarrierTracking | undefined;
   readonly documentOf: LarDiskProjectorOptions["documentOf"];
   readonly lineageOf: LarDiskProjectorOptions["lineageOf"];
@@ -87,7 +92,7 @@ export interface ProjectorCore {
   // ── instance methods the modules call through the instance ──
   flush(bagId: string, tiddlerUri: string, ownRecord?: boolean, signal?: AbortSignal): Promise<void>;
   reconcile(rootUri: string, signal?: AbortSignal): Promise<void>;
-  atomicWrite(candidate: string, body: string | Buffer): void;
+  atomicWrite(candidate: string, body: string | Buffer, still?: () => boolean): Promise<boolean>;
   idle(): Promise<void>;
   sense(uris?: readonly string[]): Promise<void>;
   stop(): Promise<void>;

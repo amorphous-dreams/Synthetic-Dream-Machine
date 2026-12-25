@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { AccumulateSeat, PONO_FLUSH_GATE } from "../src/nalu/accumulate.js";
 import { CoalesceSeat } from "../src/nalu/coalesce.js";
-import { serialLane } from "../src/nalu/lane.js";
+import { serialLane, serialLanes } from "../src/nalu/lane.js";
 import { waveBoard, type Wave } from "../src/nalu/wave.js";
 
 const ports = { yieldPort: async () => {}, report: (error: unknown) => { throw error; } };
@@ -236,6 +236,22 @@ describe("serialLane", () => {
     await expect(b).rejects.toThrow("b");
     expect(await c).toBe(3);
     expect(order).toEqual([1, 3]);
+  });
+});
+
+describe("serialLanes", () => {
+  test("one key keeps its order past a rejection, another never waits, and settled hears the keys it names", async () => {
+    const lanes = serialLanes<string>(), first = gate(), order: string[] = [];
+    const a = lanes.run("a", async () => { await first.held; order.push("a1"); throw new Error("a1"); });
+    const next = lanes.run("a", () => { order.push("a2"); });
+    await lanes.run("b", () => { order.push("b1"); });
+    await lanes.settled(["b"]);
+    expect(order).toEqual(["b1"]);
+    first.open();
+    await expect(a).rejects.toThrow("a1");
+    await lanes.settled();
+    await next;
+    expect(order).toEqual(["b1", "a1", "a2"]);
   });
 });
 

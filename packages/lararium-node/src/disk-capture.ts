@@ -37,6 +37,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
+import { serialLane } from "@lararium/mesh/nalu";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -121,13 +122,9 @@ export function movedFields(a: Fields | undefined, b: Fields | undefined): strin
 
 /** The capture door over an island's wiki (`LarDiskProjectorOptions.capture`). */
 export function diskCapture(deps: DiskCaptureDeps): (moved: MovedFile) => Promise<CaptureOutcome> {
-  let chain: Promise<unknown> = Promise.resolve();
   // One capture at a time: each reads the wiki its predecessor left.
-  return (moved) => {
-    const next = chain.then(() => captureNow(deps, moved), () => captureNow(deps, moved));
-    chain = next.catch(() => undefined);
-    return next;
-  };
+  const lane = serialLane();
+  return (moved) => lane(() => captureNow(deps, moved));
 }
 
 async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<CaptureOutcome> {

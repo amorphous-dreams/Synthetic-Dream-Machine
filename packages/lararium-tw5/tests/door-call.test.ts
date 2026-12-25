@@ -10,7 +10,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
-import { IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
+import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
@@ -149,7 +149,10 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     const cards = engine.wiki.filterTiddlers(`[all[tiddlers]tag[${AFFORDANCE_TAG}]!regexp[#/]]`), held = new Set(cards.map((card) => addressOfTitle(card)));
     expect(cards.length).toBeGreaterThan(50);
     expect(cards.filter((card) => !(addressOfTitle(card)! in seats) && !hostHandled(reader, card)
-      && !skinLines(reader.textOf, card).some((entry) => entry.params["handler"] === "seat" || (entry.name === "tw5" && entry.params["acts"] !== undefined)))).toEqual([]);
+      && !skinLines(reader.textOf, card).some((entry) => entry.params["handler"] === "seat" || (entry.name === "tw5" && entry.params["acts"] !== undefined))
+      && carrierPageOf(reader, card) === null)).toEqual([]);
+    // A card that names a page of its own holds it: a dangling name would draw nothing.
+    expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
   });
 });
@@ -197,6 +200,7 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
       const { movedTo } = await r.call("get", { title: `${at}a.b.c/old` });
       expect(movedTo).toMatchObject({ title: "lar:///a.b.c/new", address: `${at}a.b.c/new` });
     }
+    r = await callRig({ wikis: { shelf, herm: await rig({ as: "herm" }) } });
     shelf.wiki.addTiddler({ title: `lar:///${PATH}`, text: "x" });
     const { miss } = await r.call("get", { title: "lar://shelf/ha.ka.ba/probe" });
     expect(miss).toMatchObject({ kind: "beneath-only", words: "no meme/tiddler at lar://shelf/ha.ka.ba/probe in this copy; 1 meme/tiddler beneath: address.picks-the.wiki" });
@@ -271,6 +275,44 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
       expect(refused.detail).toContain(says);
     }
     expect(r.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]")).toEqual([]);
+  });
+});
+
+describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
+  const LAW = "lar:///ha.ka.ba/lares/api/law", HERMS = "herm:lar:///ha.ka.ba/lares/api/law";
+  const lay = (at: Rig, title: string, text: string, bag: string): void => { at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag })); };
+  let herm: Rig;
+  beforeEach(async () => {
+    shelf = await rig({ as: "shelf" }); herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { shelf, herm } });
+    lay(herm, LAW, "the law", CANON); lay(herm, "lar:///ha.ka.ba/notes/shared", "a shared note", DAEMON);
+  });
+
+  test("a wiki that lacks a canon page hears it from the herm, named as the herm's own", async () => {
+    for (const title of [LAW, "lar://shelf/ha.ka.ba/lares/api/law"]) expect(await r.call("get", { title }), title).toMatchObject({ recipe: "herm", address: HERMS, tiddler: { fields: { text: "the law" } } });
+    lay(r, LAW, "my own copy", DAEMON);
+    expect(await r.call("get", { title: LAW }), "a page of one's own answers first").toMatchObject({ recipe: "default", tiddler: { fields: { text: "my own copy" } } });
+    await r.call("delete", { title: LAW });
+    expect(await r.call("get", { title: LAW }), "and canon shows again under the herm's name").toMatchObject({ address: HERMS });
+  });
+
+  test("a mistyped address, a page saved in the shared herm and one bag's read keep their own miss", async () => {
+    for (const params of [{ title: "lar:///ha.ka.ba/lares/api/lwa" }, { title: "lar:///ha.ka.ba/notes/shared" }]) {
+      const answer = await r.call("get", params);
+      expect(answer, params.title).toMatchObject({ recipe: "default", tiddler: null });
+      expect(answer["miss"].words).not.toContain("the herm");
+    }
+    expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
+  });
+
+  test("words added to a borrowed page never land alone over it", async () => {
+    for (const params of [{ append: "one more line" }, { replace: "the", with: "my" }]) await expect(r.call("put", { title: LAW, ...params })).rejects.toMatchObject({ reason: expect.stringMatching(/-target-missing$/) });
+    expect(r.stands(LAW)).toBe(false);
+  });
+
+  test("a silent herm leaves the miss and says so", async () => {
+    r = await callRig({ wikis: { shelf } });
+    expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");
   });
 });
 

@@ -15,7 +15,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -138,11 +138,18 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     const puts = await Promise.all(Array.from({ length: BATCH }, (_, i) => askVerb(at, first.vessel, "call",
       { verb: "put", params: { title: `lar://${WS}/#Sitting%20Edit%20${i}`, text: `sitting one made this, ${i}` }, surface: "cli" })));
     expect(puts.map((p) => p["status"])).toEqual(Array.from({ length: BATCH }, () => "done"));
+    const page = await askVerb(at, first.vessel, "call", { verb: "put", params: { title: "lar:///ha.ka.ba/memory/a-face-page", text: "the worn face made this" }, surface: "cli" });
+    expect(page["status"], JSON.stringify(page)).toBe("done");
     await first.down();
 
     expect(git(realm, "status", "--porcelain", "--", `wikis/${WS}`), "sitting one's close commits every file its puts wrote").toBe("");
     expect(git(realm, "ls-files", "--", `wikis/${WS}`).split("\n").filter((f) => f.includes("Sitting Edit"))).toHaveLength(BATCH);
     const sealed = git(realm, "rev-parse", "HEAD");
+    expect(git(realm, "log", "-1", "--format=%B", "--", `wikis/${WS}`), "the close names the history its files say, so the next start looks at what moved").toMatch(new RegExp(`^Lares-Settled: \\S*${WS}\\S* `, "m"));
+
+    // The worn face's folder names its daemon wiki's history the same way, though that layer joined a wiki already awake.
+    const pool = join(at.root, "faces", readdirSync(join(at.root, "faces"))[0]!);
+    expect(git(pool, "log", "-1", "--format=%B", "--", "wikis/daemon")).toMatch(/^Lares-Settled: \S*\/wikis\/daemon\/working /m);
 
     const second = await composeLit(at, "lararium");
     await second.vessel.poolSettled();

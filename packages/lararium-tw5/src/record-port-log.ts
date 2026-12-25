@@ -18,7 +18,7 @@ export interface PortEntry extends PortRecord {
 }
 
 
-export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged";
+export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged" | "face-changed";
 export interface PortReset {
   readonly reason: ResetReason;
   readonly floorSeq: number;
@@ -166,7 +166,7 @@ export function validateTx(
     total += size;
   }
   // One record answers to its own limit alone; the batch limit bounds many carried together.
-  if (records.length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
+  if (records.filter((record) => !record.deleted).length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
   return { accepted: true };
 }
 

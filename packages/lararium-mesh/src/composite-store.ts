@@ -237,6 +237,8 @@ export class CompositeStore implements LarTiddlerStore {
    * changes, so the whole delta enters every observer's queue as one wave.
    */
   private async _landJoin(layer: CompositeLayer): Promise<void> {
+    // The heads come first, as at a seed: a change after them arrives as its own wave.
+    const heads = (layer.store as LarTiddlerStore & { headsNow?: () => readonly string[] | null }).headsNow?.() ?? null;
     const tombstoned = (layer.store as LarTiddlerStore & { listTombstoned?: () => readonly string[] }).listTombstoned?.() ?? [];
     const titles = [...new Set([...await layer.store.listVisible(), ...tombstoned])];
     const tops = await Promise.all(titles.map((title) => this._resolveLayerRecord(title)));
@@ -247,6 +249,7 @@ export class CompositeStore implements LarTiddlerStore {
       moved.push({ title: titles[i]!, record: top.record, origin, bag: layer.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}), joined: true });
     }
     for (const change of moved) this._fanOut(change);
+    if (heads !== null && heads.length > 0) for (const projection of this.projections.keys()) projection.onLayerJoined?.(layer.bagId, heads);
   }
 
   /** One composite-born change (a layer joining or leaving) reaches every subscriber and every projection. */

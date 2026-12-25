@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { clone, decodeChange, free, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
+import { clone, decodeChange, diff, free, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -438,11 +438,14 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this.provider.markSyncComplete(this.bagId ?? "automerge");
   }
 
-  async listVisible(): Promise<string[]> {
+  async listVisible(under = ""): Promise<string[]> {
     const tiddlers = this.handle.doc()?.tiddlers;
     if (!tiddlers) return [];
     const titles: string[] = [];
-    for (const raw of Object.values(tiddlers)) {
+    // The map keys each record by its title, so a prefix skips the rest before the tombstone read, which asks Automerge each time.
+    for (const key of Object.keys(tiddlers)) {
+      if (!key.startsWith(under)) continue;
+      const raw = ownEntry(tiddlers, key);
       if (!raw || _gone(raw)) continue;
       const title = plainField(raw, "title");
       if (typeof title === "string" && title && !title.startsWith("$:/temp/")) titles.push(title);
@@ -555,6 +558,29 @@ export class AutomergeDocStore implements LarTiddlerStore {
     if (!this._titlesMovedSince(base as string[], [title])) return null;
     const modifier = (ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler?.["modifier"];
     return typeof modifier === "string" && modifier !== "" ? modifier : "another hand";
+  }
+
+  /**
+   * EVERY TITLE THIS DOCUMENT MOVED SINCE `heads`: written, edited or taken away. Null where the document stands unread or never held
+   * those heads, so a caller reads "all of them" and never "none". The cost follows the changes since, never the whole document.
+   */
+  titlesMovedSince(heads: readonly string[]): readonly string[] | null {
+    const standing = this.handle.doc();
+    if (!standing || heads.length === 0) return null;
+    try {
+      const now = this._headsOf(standing);
+      if (headsEqual(heads, now)) return [];
+      if (!hasHeads(standing, heads as string[])) return null;
+      const moved = new Set<string>();
+      for (const { path } of diff(standing, heads as string[], now as string[])) {
+        // A blob moved, or the whole map moved at once: no title names itself.
+        if (path[0] === "blobs") return null;
+        if (path[0] !== "tiddlers") continue;
+        if (path.length < 2) return null;
+        moved.add(String(path[1]));
+      }
+      return [...moved];
+    } catch { return null; }
   }
 
   /** True where any change of this document ever wrote `title`, whether it stands now or a plain delete took it. Decodes the whole history: ask rarely. */

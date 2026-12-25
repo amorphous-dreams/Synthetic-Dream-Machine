@@ -17,45 +17,66 @@
  */
 
 import { writeFileSync, renameSync, rmSync, openSync, fsyncSync, closeSync, mkdirSync, chmodSync } from "node:fs";
-import { open, rename, rm } from "node:fs/promises";
+import { open, rm, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
-/**
- * Async sibling of `atomicWriteFileSync` — the same temp → fsync → rename → fsync-dir
- * discipline over `fs.promises`, so a hot write path (the CRDT storage adapter's per-chunk
- * `save`) stays off the sync-blocking calls while still landing every byte durably. A
- * `FileHandle.sync()` flushes the payload before the rename exposes it; the directory sync
- * persists the rename's dirent. Same crash-atomicity guarantee, non-blocking shape.
- */
-export async function atomicWriteFile(path: string, data: string | Uint8Array): Promise<void> {
-  const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
-  try {
-    const fh = await open(tmp, "w");
-    try {
-      await fh.writeFile(data);
-      await fh.sync();                 // flush the payload BEFORE the rename exposes it
-    } finally {
-      await fh.close();
-    }
-    await rename(tmp, path);           // atomic pointer swap
-    // fsync the DIRECTORY so the rename dirent survives a crash. Best-effort — rejects on
-    // some platforms (e.g. Windows), where the filesystem already lands the rename durably.
-    try {
-      const dfd = await open(dirname(path), "r");
-      try { await dfd.sync(); } finally { await dfd.close(); }
-    } catch { /* platform without dir-fsync — rename durability handled by the fs */ }
-  } catch (err) {
-    await rm(tmp, { force: true });    // never leave a stranded temp on failure
-    throw err;
-  }
+/** A write whose bytes stand durable in their temp, waiting for its caller's word, off the thread's own time. */
+export interface StagedFile {
+  /** Rename the temp over the target at once, then fsync the directory; on a fault the temp leaves and the error rethrows. */
+  land(): Promise<void>;
+  /** Remove the temp of a write that never landed: the target keeps its prior bytes. After `land`, it removes nothing. */
+  drop(): Promise<void>;
 }
 
 /**
- * The sync calls {@link atomicWriteFileSync} makes, held on one object so a suite can watch them land (the fsync law
+ * THE FIRST HALF OF {@link atomicWriteFile}: the temp written and fsynced through `fs.promises`, the rename still owed, so the
+ * thread goes on with other work while the disk confirms. The caller reads the target again before `land`, whose rename runs
+ * before anything else on this thread, and never lands over bytes that moved. `mode` names the temp's permission at creation.
+ */
+export async function stageAtomicWrite(
+  path: string, data: string | Uint8Array, tmp = `${path}.${process.pid}.${randomUUID()}.tmp`, opts: { readonly mode?: number } = {},
+): Promise<StagedFile> {
+  let landed = false;
+  const clear = (): Promise<void> => rm(tmp, { force: true }).catch(() => { /* the write's own error rethrows */ });
+  try {
+    if (opts.mode !== undefined) await rm(tmp, { force: true });
+    const fh = await open(tmp, "w", opts.mode);
+    try {
+      await fh.writeFile(data);
+      await durableSyncIo.sync(fh);      // flush the payload BEFORE the rename exposes it
+    } finally { await fh.close(); }
+  } catch (err) { await clear(); throw err; }
+  return {
+    async land() {
+      landed = true;
+      try {
+        durableSyncIo.renameSync(tmp, path);   // atomic pointer swap
+      } catch (err) { await clear(); throw err; }
+      // fsync the DIRECTORY so the rename dirent survives a crash. Best-effort: it rejects on some platforms
+      // (e.g. Windows), where the filesystem already lands the rename durably.
+      try {
+        const dfd = await open(dirname(path), "r");
+        try { await durableSyncIo.sync(dfd); } finally { await dfd.close(); }
+      } catch { /* platform without dir-fsync: the fs handles rename durability */ }
+    },
+    async drop() { if (!landed) await clear(); },
+  };
+}
+
+/**
+ * Async sibling of `atomicWriteFileSync`: the same temp, fsync, rename, fsync-dir order, so a hot write path (the CRDT
+ * storage adapter's per-chunk `save`) lands every byte durably and never blocks its thread on the disk.
+ */
+export async function atomicWriteFile(path: string, data: string | Uint8Array): Promise<void> {
+  await (await stageAtomicWrite(path, data)).land();
+}
+
+/**
+ * The sync calls both roads make, held on one object so a suite can watch them land (the fsync law
  * reads only as calls made; no file state shows a skipped fsync until a crash).
  */
-export const durableSyncIo = { fsyncSync, renameSync };
+export const durableSyncIo = { fsyncSync, renameSync, sync: (fh: FileHandle): Promise<void> => fh.sync() };
 
 /**
  * Atomically + durably write `data` to `path` (temp → fsync → rename → fsync-dir). `tmp` names the sibling
@@ -67,28 +88,7 @@ export const durableSyncIo = { fsyncSync, renameSync };
 export function atomicWriteFileSync(
   path: string, data: string | Uint8Array, tmp = `${path}.${process.pid}.tmp`, opts: { readonly mode?: number } = {},
 ): void {
-  stageAtomicWriteSync(path, data, tmp, opts).land();
-}
-
-/** A write whose bytes stand durable in their temp, and which has not yet reached its target. */
-export interface StagedWrite {
-  /** Rename the temp over the target and fsync the directory; on a fault the temp leaves and the error rethrows. */
-  land(): void;
-  /** Remove the temp a write that never landed left: the target keeps its prior bytes. After `land`, it removes nothing. */
-  drop(): void;
-}
-
-/**
- * THE FIRST HALF OF {@link atomicWriteFileSync}: the temp written and fsynced, the rename still owed. A caller landing
- * two files in a fixed order stages the second before the first lands, so its temp stands beside the first file
- * through the gap and names the write in flight to any reader of the folder. On a fault the temp leaves and the
- * write's error rethrows.
- */
-export function stageAtomicWriteSync(
-  path: string, data: string | Uint8Array, tmp = `${path}.${process.pid}.tmp`, opts: { readonly mode?: number } = {},
-): StagedWrite {
   const clear = (): void => { try { rmSync(tmp, { force: true }); } catch { /* the write's own error rethrows */ } };
-  let landed = false;
   try {
     if (opts.mode !== undefined) {
       rmSync(tmp, { force: true });
@@ -99,31 +99,20 @@ export function stageAtomicWriteSync(
     // fsync the FILE: flush the payload to disk BEFORE the rename exposes it.
     const fd = openSync(tmp, "r+");
     try { durableSyncIo.fsyncSync(fd); } finally { closeSync(fd); }
+    // Atomic pointer swap.
+    durableSyncIo.renameSync(tmp, path);
   } catch (err) {
     // Never leave a stranded temp on failure. A temp the remove itself cannot clear (a directory planted at
     // the path) stays, and the write's own error still surfaces rather than the remove's.
     clear();
     throw err;
   }
-  return {
-    land() {
-      landed = true;
-      try {
-        // Atomic pointer swap.
-        durableSyncIo.renameSync(tmp, path);
-        // fsync the DIRECTORY: persist the rename itself. Best-effort — a dir fsync rejects on some
-        // platforms (e.g. Windows), where the filesystem already lands the rename durably.
-        try {
-          const dfd = openSync(dirname(path), "r");
-          try { durableSyncIo.fsyncSync(dfd); } finally { closeSync(dfd); }
-        } catch { /* platform without dir-fsync — rename durability handled by the fs */ }
-      } catch (err) {
-        clear();
-        throw err;
-      }
-    },
-    drop() { if (!landed) clear(); },
-  };
+  // fsync the DIRECTORY: persist the rename itself. Best-effort — a dir fsync rejects on some
+  // platforms (e.g. Windows), where the filesystem already lands the rename durably.
+  try {
+    const dfd = openSync(dirname(path), "r");
+    try { durableSyncIo.fsyncSync(dfd); } finally { closeSync(dfd); }
+  } catch { /* platform without dir-fsync — rename durability handled by the fs */ }
 }
 
 /** The operator-only directory mode: a store holding bearer material is read by its own operator alone. */

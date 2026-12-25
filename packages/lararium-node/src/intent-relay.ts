@@ -7,6 +7,7 @@ import {
   type GateBundle,
   type GateBundlePin,
 } from "@lararium/mesh/gate-bundle-door";
+import { serialLane } from "@lararium/mesh/nalu";
 import { utf8Bytes } from "@lararium/mesh/crypto";
 import { INTENT_RELAY_ROUTE, type IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import type { FaceGateServer, StoodGate } from "./face-gate-server.js";
@@ -47,9 +48,9 @@ export function intentRelayService(ports: {
     held.unregister?.(); held.at.unstand(); held.bundle.drop(); stood.delete(group);
   };
   // One refresh at a time: a stand and a stand-down never interleave over the same group.
-  let turn: Promise<void> = Promise.resolve();
+  const lane = serialLane();
   const service: IntentRelayService = {
-    refresh() { const next = turn.then(sweep, sweep); turn = next.catch(() => {}); return next; },
+    refresh: () => lane(sweep),
     standing() { return [...stood].map(([group, held]) => ({ group, path: held.at.path, pin: held.bundle.pin })); },
     pinOf(group) { return stood.get(group)?.bundle.pin ?? null; },
     async enable(group) { await intentRelayKeyOrMint(); await enableIntentRelayFace(group); await service.refresh(); const pin = service.pinOf(group); if (!pin) throw new Error("intent-relay: enabled face did not stand"); return pin; },

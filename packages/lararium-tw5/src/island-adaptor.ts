@@ -279,6 +279,8 @@ export interface WholeAct {
   /** The heads the act read, and the change's own message. */
   readonly base?: readonly string[] | undefined;
   readonly message?: string | undefined;
+  /** One title a person moved on a page of this island: it leaves as this wiki's own save does, at what this wiki holds (`_basePlan`). */
+  readonly own?: true | undefined;
 }
 interface Whole extends WholeAct {
   readonly titles: readonly string[];
@@ -380,6 +382,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * the heads a gesture landed through this account (`landedCovers`).
    */
   private readonly landedHeads = new Map<string, readonly string[]>();
+  /** The heads each bag's document stood at as its layer joined live: a layer whose records moved nothing in the wiki lands no change to say so. */
+  private readonly joinedHeads = new Map<string, readonly string[]>();
   /** THE one drain: every owed title, one write in flight across the shore. */
   private drain: Drain = this._newDrain();
   private landing: WaveLanding | null = null;
@@ -1395,6 +1399,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // landed value reads a later change as foam.
     this.ledger.clear();
     this.landedHeads.clear();
+    this.joinedHeads.clear();
     this.sent.clear();
     this.handBase.clear();
     this.lastWriteBag.clear();
@@ -1452,6 +1457,18 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const have = this.landedHeads.get(bag);
     if (have === undefined || this.landing?.owesBag(bag) === true) return false;
     return this._storeFor(bag)?.coversHeads?.(have, named) === true;
+  }
+
+  /** A layer joined the standing composition with its document at `heads`, its visible records already queued ahead of this word. */
+  onLayerJoined(bag: string, heads: readonly string[]): void { this.joinedHeads.set(bag, heads); }
+
+  /**
+   * The heads of `bag`'s document this shore has landed in the wiki, or null while any wave waits or a wave of the bag stays owed:
+   * a joining layer's first record already names heads its last record has yet to land.
+   */
+  landedHeadsOf(bag: string): readonly string[] | null {
+    if (this.landing === null || !this.landing.quiet() || this.landing.owesBag(bag)) return null;
+    return this.landedHeads.get(bag) ?? this.joinedHeads.get(bag) ?? null;
   }
 
   /** The store of any layer for `bag`, or null when the composite offers none (a double without layers). */
@@ -2020,7 +2037,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /** Write a whole act: each title's state in the wiki now, in one change. */
   private async _flushWhole(whole: Whole): Promise<void> {
-    const wiki = this.tw5.$tw.wiki, { bag, base, titles } = whole;
+    const wiki = this.tw5.$tw.wiki, { bag, titles } = whole;
+    const plan = whole.base || !whole.own ? { base: whole.base } : wiki.getTiddler(titles[0]!) ? this._basePlan(titles[0]!, bag) : { base: this._handBaseFor(titles[0]!, bag) };
+    const base = plan.base;
     const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
     const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
@@ -2042,7 +2061,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       const leaves = whole.retracts === undefined ? await this._leavesAs(bag, gone, base)
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
-      await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+      if ("moved" in plan && plan.moved !== undefined) await this._surfaceHand(titles[0]!, fieldStringsOf(puts[0]!.tiddler), plan.moved);
+      else await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
       whole.landed = true;
     } catch (error) {
       whole.refused = { error };

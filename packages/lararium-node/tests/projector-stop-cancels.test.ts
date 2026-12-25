@@ -63,7 +63,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
       mirrors: [{ bagId: "winner", mirrorRoot: "/nowhere" }],
       _tw5: { $tw: { wiki: { getTiddler: () => undefined } } },
       carrierFileFn: async () => { entered(); await held; return { ext: ".tid", body: "title: x\n\nbody\n", encoding: "utf8" }; },
-      atomicWrite: (path: string) => { writes.push(path); },
+      atomicWrite: async (path: string) => { writes.push(path); return true; },
       sited: new Map(), syncedTree: { baseAt: () => null }, pending: new Map(), writing: new Set(), projectedBags: new Set(), measure: { holdsSinceChange: 0 },
     } as unknown as ProjectorCore;
     const abort = new AbortController();

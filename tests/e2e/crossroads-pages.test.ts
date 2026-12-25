@@ -6,9 +6,11 @@
  *   C2  the pages survive a restart, and the disk shows them once
  *   C3  no daemon wiki holds them: the page answers `not-found` at the face's own wiki
  *   C4  a second vessel of the Nexus reads the page, and its own page reads back at the first
+ *
+ * Both vessels found on a seed OLDER than these wikis: its list names neither the herm nor the crossroads.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, openStagedJoinee, stageDir, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 
@@ -24,23 +26,40 @@ async function until(at: LarInstance, title: string, words: string): Promise<str
   return out;
 }
 
+/** A seed as it read before the place wikis joined it. */
+function olderSeed(root: string): void {
+  const file = join(root, "genesis", "seed.json"), seed = JSON.parse(readFileSync(file, "utf8")) as { tiddlers: Record<string, unknown> };
+  for (const slug of ["herm", "crossroads"]) {
+    expect(seed.tiddlers).toHaveProperty([`lar:///ha.ka.ba/bags/floor/recipes/${slug}`]);
+    delete seed.tiddlers[`lar:///ha.ka.ba/bags/floor/recipes/${slug}`];
+  }
+  writeFileSync(file, JSON.stringify(seed));
+}
+
 describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () => {
-  let pair: StagedJoinee, A: LarInstance, priorHome: string | undefined;
+  let pair: StagedJoinee, A: LarInstance, priorHome: string | undefined, priorGenesis: string | undefined;
   let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
   const wear = async (face: number): Promise<void> => { expect((await door.unlockTestCustody(A.root, "unlock", face))?.["wears"]).toBe(face); };
 
   beforeAll(async () => {
     priorHome = process.env["HOME"];
+    priorGenesis = process.env["LAR_GENESIS"];
+    delete process.env["LAR_GENESIS"];   // a named seed outranks the one this house carries
     process.env["HOME"] = join(mkdtempSync(join(stageDir(), "crossroads-home-")), "home");
     mkdirSync(process.env["HOME"], { recursive: true });
-    pair = await openStagedJoinee({ tag: "crossroads", facesA: ["engineer"], afterA: async (a) => {
+    pair = await openStagedJoinee({ tag: "crossroads", facesA: ["engineer"], seedA: olderSeed, afterA: async (a) => {
       const p = await a.cli(["persona", "new", "1", "name=engineer", "json=true"]);
       expect(p.code, said(p)).toBe(0);
     } });
     A = pair.A;
     door = await import(DOOR) as typeof door;
   }, 600_000);
-  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; }, 120_000);
+  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; }, 120_000);
+
+  test("the founding wrote neither wiki into its floor", async () => {
+    const held = await A.cli(["get", "filter=[prefix[lar:///ha.ka.ba/bags/floor/recipes/]]", "json=true"]);
+    expect((held.json?.["data"] as { titles?: string[] } | undefined)?.titles, said(held)).toEqual(["lar:///ha.ka.ba/bags/floor/recipes/lararium"]);
+  }, 60_000);
 
   // FIRST, while the link the join dialed still stands: wearing a face re-stands the vessel and drops it.
   test("C4 a second vessel of the Nexus opens the same pages, both ways", async () => {

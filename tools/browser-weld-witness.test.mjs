@@ -130,7 +130,6 @@ esac
       // fast desk crosses on the first probe; a loaded runner can schedule the fake's startup after a
       // near-zero window closes, and the drivers then never run. Ten seconds of 50ms probes costs a fast
       // desk nothing. A case that needs the window to CLOSE first names its own, shorter one.
-      WELD_READY_ATTEMPTS: "200",
       WELD_READY_INTERVAL: "0.05",
       WELD_READY_SETTLE_SECONDS: "0.05",
       FAKE_MODE: mode,
@@ -335,13 +334,13 @@ async function testForeignPortCannotPassReadiness() {
 }
 
 async function testDelayedForeignPortCannotPassViteReadiness() {
-  // This fake announces a collision only after a second, so the window must close before it does.
-  const harness = await makeHarness("collision-delayed", { WELD_READY_ATTEMPTS: "3", WELD_READY_INTERVAL: "0" });
+  // This fake announces a collision after a second and ends there: the witness waits for that end and never knocks on the foreign port.
+  const harness = await makeHarness("collision-delayed", { WELD_READY_INTERVAL: "0.05" });
   try {
     const { done } = run("bash", [RUNNER], { cwd: REPO, env: harness.env });
     const result = await done;
     assert.notEqual(result.status, 0, result.output);
-    assert.match(result.output, /web surface never answered/i);
+    assert.match(result.output, /web process exited before readiness/i);
     assert.equal(await exists(harness.curlCalls), false, result.output);
     assert.equal(await exists(harness.calls), false, result.output);
   } finally {
