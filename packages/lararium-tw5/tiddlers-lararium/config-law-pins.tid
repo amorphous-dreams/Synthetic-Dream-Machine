@@ -1,5 +1,0 @@
-title: $:/config/lares/law/pins
-type: text/vnd.tiddlywiki
-description: The law index's pin set: a filter whose titles head `lares law index` and the wake, in order; only canon law prints. `lares law pin <uri>` and `lares law unpin <uri>` order it in the herm.
-
-[[lar:///ha.ka.ba/lares/api/noosphere-boot]] [[lar:///ha.ka.ba/lares/api/mu]] [prefix[lar:///ha.ka.ba/lares/api/mu/]!regexp[#]sort[title]]

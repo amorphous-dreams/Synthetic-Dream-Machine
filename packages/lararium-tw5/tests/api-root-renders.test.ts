@@ -22,7 +22,7 @@ const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { re
 
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }] });
-  for (const title of [API, HOUSE_FILTERS_TITLE, "lar:///engine.record.reads", "lar:///engine.law.indexes", "lar:///face.draft.reads"]) {
+  for (const title of [API, HOUSE_FILTERS_TITLE, "lar:///engine.record.reads", "lar:///engine.msg.lands", "lar:///face.draft.reads"]) {
     engine.ingestCarrier(title, houseCarrier(title), { "$origin-bag": FLOOR_BAG });
   }
   const composite = new CompositeStore();
@@ -39,7 +39,7 @@ describe.skipIf(wikiSkip)("the API root renders its halves live", () => {
   test("the acts group by heading by default, each act once", async () => {
     const { render } = await rig();
     const out = await render(`{{${API}#/acts}}`);
-    expect(out).toMatch(/engine[\s\S]*engine\.law\.indexes[\s\S]*engine\.record\.reads[\s\S]*face[\s\S]*face\.draft\.reads/);
+    expect(out).toMatch(/engine[\s\S]*engine\.msg\.lands[\s\S]*engine\.record\.reads[\s\S]*face[\s\S]*face\.draft\.reads/);
     expect(out.match(/engine\.record\.reads/g)?.length).toBe(1);
     expect(out).not.toContain("lares/afford/");
   });
@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)("the API root renders its halves live", () => {
     const { engine, render } = await rig();
     engine.wiki.addTiddler({ title: "$:/state/lares/api/compass", text: "lar.ba" });
     const out = await render(`{{${API}#/acts}}`);
-    expect(out).toMatch(/indexes[\s\S]*engine\.law\.indexes[\s\S]*reads[\s\S]*engine\.record\.reads[\s\S]*face\.draft\.reads/);
+    expect(out).toMatch(/lands[\s\S]*engine\.msg\.lands[\s\S]*reads[\s\S]*engine\.record\.reads[\s\S]*face\.draft\.reads/);
   });
 
   test("the law lists by path", async () => {

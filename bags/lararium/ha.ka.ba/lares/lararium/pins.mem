@@ -21,17 +21,16 @@ The bare `lares` (lar:///lares.lararium.status) shows these calls beneath its st
 
 <<~ ahu slot=`#/pins`>>
 
-!! pins ~ handoff · boot-seed · law · carriers
+!! pins ~ handoff · boot-seed · carriers
 
 ```memetic-wikitext
 <<~ lares get=`lar:///ha.ka.ba/memory/state/handoff` aperture=`measure`>>
 <<~ lares get=`lar:///ha.ka.ba/lares/api/noosphere-boot` aperture=`arc`>>
-<<~ lares act=`lar:///engine.law.indexes`>>
 <<~ lares filter=`[tag[lar:///ha.ka.ba/lares/api]]` aperture=`measure`>>
 ```
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;joe3TA1r75_8_julbhlln4Y-AmMLGl2kUfQnHiBq3Fg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dfYow2peHgky-D276Arz-y8zrQSQU1YXpIG68D0upWw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

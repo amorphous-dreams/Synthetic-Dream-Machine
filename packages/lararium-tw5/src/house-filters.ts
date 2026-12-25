@@ -1,5 +1,5 @@
 /**
- * house-filters — the house's named filters (`[lares.law[]]`, `[lares.law.pins[]]`, `[lares.course[open]]`, `[lares.stage[state]]`)
+ * house-filters — the house's named filters (`[lares.course[open]]`, `[lares.stage[state]]`)
  * stand as `\function` definitions in ONE carrier, and a filter reaches them through the whole bag stack.
  *
  * TiddlyWiki resolves a user function as a filter operator only where the name holds a period (`filters/unknown.js`), so
@@ -52,22 +52,14 @@ export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
 }
 
 /** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone; then the address (`lar` prints one, `lar.form` names a word's form, `lar.address` speaks a title from another wiki, named by its word or its whole address). */
-export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.mentions.whole", "lares.mentions.by", "lares.mentions", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.at", "lar.address.rules", "lar.address"];
+export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.road", "lares.mentions.whole", "lares.mentions.by", "lares.mentions", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.at", "lar.address.rules", "lar.address"];
 
 /**
  * THE FLOOR: the carrier's `\function` blocks as the source carries them, read only where no layer the reader reads holds the
  * carrier (a vessel founded on a floor snapshot cut before the carrier landed), and name by name where the seated carrier drops
  * a house name. A test welds it to the canon carrier byte for byte.
  */
-export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
-[subfilter{$:/config/lares/law/pins}] :intersection[lares.law[]]
-\end
-
-\function lares.law()
-[subfilter{$:/config/lares/law/pins}] =[prefix[lar:///ha.ka.ba/]regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]sort[title]] +[unique[]] :filter[regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]] :filter[get[$origin-bag]regexp[^lar:///ha\.ka\.ba/bags/(floor|lares|lararium)$]] :filter[regexp[^lar:///\S+$]]
-\end
-
-\function lares.road(state)
+export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.road(state)
 [tag[stage/road]] :filter[tags[]removeprefix[road/state/]match<state>]
 \end
 
