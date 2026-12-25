@@ -3,9 +3,8 @@
  * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert beside it says which tiddler has not reached the house and why. The alert goes
  * once a later save of the title lands, or once the title leaves.
  *
- * A refused delete stands the tiddler back, and its alert names the reason and, where the copy rests beneath, the other act a person has:
- * hide it here. TiddlyWiki renames with a save of the new title and a delete of the old, in one write: refused, the old title
- * stands back and the new one waits on screen.
+ * A refused delete stands the tiddler back beside an alert that names the reason. TiddlyWiki renames with a save of the new title and a
+ * delete of the old, in one write: refused, the old title stands back and the new one waits on screen.
  *
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
@@ -15,8 +14,6 @@ import type { PortLeaveMode } from "@lararium/mesh/record-port";
 export interface RefusedWrite { readonly title: string; readonly txId: string; readonly reason: string;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
   readonly left?: PortLeaveMode;
-  /** The title that would have left in the same write and stands, where that one kept these words back. */
-  readonly beside?: string;
   /** The house took a later save of a title it had refused. */
   readonly kept?: true;
   /** The island answers every open with a reset, so nothing crosses: `title` names the wiki. */
@@ -39,8 +36,6 @@ const WHY: Readonly<Record<string, string>> = {
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
   "record-too-large": "it holds more than one tiddler may, about a million letters; split it into parts",
-  "reveal-top-unwritable": "it rests in a layer beneath this wiki's own, which this wiki reads and does not change. To take it off this wiki alone, hide it here",
-  "reveal-over-kapae": "another hand hid that one here",
   "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
   "port-malformed": "no house could read it as it stands",
@@ -60,7 +55,7 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   };
   wiki.addEventListener("change", onChange);
   return {
-    keep({ title, reason, left, kept, shut, beside }) {
+    keep({ title, reason, left, kept, shut }) {
       if (shut) {
         // The page's own alert for a shut road, by the same title (`page-stand.ts`), so the road that opens again takes either one away.
         wiki.addTiddler(new Tiddler({ title: ROAD_ALERT, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), reason, wiki: title,
@@ -72,7 +67,7 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
       settle(title);
       const act = left === "kapae" ? "hidden" : left ? "deleted" : "saved", at = left ? refusedDeleteAlertTitle(title) : refusedWordsAlertTitle(title);
       standing.set(title, at);
-      wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: `${beside === undefined ? "" : `${beside} would have left with it, and `}${WHY[reason] ?? reason}`, "refused-title": title,
+      wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: WHY[reason] ?? reason, "refused-title": title,
         text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}` }));
     },
     stop() { wiki.removeEventListener("change", onChange); },

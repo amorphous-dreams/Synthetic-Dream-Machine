@@ -5,7 +5,7 @@ import {
   mkPortBoot, mkPortSnapshot, mkPortWritten, PORT_BOOT_CHUNK_BYTES,
   type PortMsg_Open, type PortMsg_Ask, type PortMsg_Write, type PortMsg_Written, type PortWireRecord,
 } from "@lararium/mesh/record-port";
-import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -372,27 +372,23 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       ctx.post(mkPortPresence({ portId: msg.portId, ...value }));
   };
   /**
-   * A REVEAL TAKES THE TOPMOST RECORD OR NOTHING (`reveal-top-unwritable`, the tiddler door's own refusal): where the title's topmost
-   * record rests outside the layer this leave lands in, or the engine alone holds the title, there stands nothing here to retract. A
-   * title nobody holds leaves quietly. The read opens each copy beneath, so the one that surfaces reaches the ports whole.
-   *
-   * A KĀPAE NEVER FALLS TO A STOCK DELETE (`reveal-over-kapae`): lowering one stands as its own act (`kapae`#/law).
-   *
-   * `from` ADDRESSES A LAYER: the leave takes the copy resting there and no other, so a delete that goes twice takes one copy.
+   * Whether a reveal finds a copy to retract. TiddlyWiki's own delete takes a real tiddler alone: over a shadow it changes nothing and
+   * tells of nothing. So here: where the layer this leave addresses holds no copy, or this wiki writes no such layer, or a kāpae another
+   * hand raised already hides the title, the leave answers applied and moves nothing. It lowers no kāpae; that stands as its own act
+   * (`kapae`#/law). `from` addresses a layer, so a delete that goes twice takes one copy.
    *
    * AN UNREAD LAYER BENEATH HOLDS UP NO REVEAL (`unknownBeneath`). That guard serves a delete that named no mode, where the house must
    * choose between hiding and revealing; a record here always names one, and `reveal` means whatever stands beneath surfaces, a copy
-   * the island reads later too. The tiddler door answers a named reveal the same way.
+   * the island reads later too.
    */
-  const requireRevealable = async ({ title, from }: PortMsg_Write["records"][number], bag: string, ctx: IslandContext): Promise<void> => {
-    const top = await ctx.composite.resolveLayered(title);
-    if (top?.record.meta?.deleted) throw new VerbRefusal("reveal-over-kapae", `a kapae in ${top.bagId} hides "${title}", and a reveal lowers none`);
-    const engineAlone = !top && (ctx.tw5.$tw?.wiki as { tiddlerExists?(title: string): boolean } | undefined)?.tiddlerExists?.(title) === true && !wikiHoldsHand(ctx.tw5, title);
+  const retractable = async ({ title }: PortMsg_Write["records"][number], bag: string | null, ctx: IslandContext): Promise<boolean> => {
+    if ((await ctx.composite.resolveLayered(title))?.record.meta?.deleted) return false;
     const working = ctx.composite.defaultWritableBagId();
-    const within = from === undefined ? !top || top.bagId === bag
-      : ctx.composite.hasWritableBag(from) && (ctx.deleteBagOf?.(title) === from || working !== null && ctx.composite.layerIndexOf(from) >= ctx.composite.layerIndexOf(working));
-    if (!within || engineAlone)
-      throw new VerbRefusal("reveal-top-unwritable", `the record of "${title}" rests in ${from ?? top?.bagId ?? "no mounted layer"}, beneath the layers this wiki writes; a kapae hides it instead`);
+    const writes = bag !== null && ctx.composite.hasWritableBag(bag)
+      && (ctx.deleteBagOf?.(title) === bag || (working !== null && ctx.composite.layerIndexOf(bag) >= ctx.composite.layerIndexOf(working)));
+    if (writes && (await ctx.composite.resolveAll(title)).some((copy) => copy.bagId === bag)) return true;
+    // A save the wiki took and its store has yet to land counts as a copy.
+    return ctx.tw5.$tw !== undefined && wikiHoldsHand(ctx.tw5, title);
   };
   const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
     const answer = (status: "applied" | "partial" | "refused", applied: string[], failed: string[], reason?: string) => {
@@ -452,11 +448,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
     // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
     const working = ctx.composite.defaultWritableBagId();
-    const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
+    const landsIn = new Map<PortMsg_Write["records"][number], string>(), quiet = new Set<PortMsg_Write["records"][number]>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
         const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
           : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
+        if (record.mode === "reveal" && !(await retractable(record, bag, ctx))) { quiet.add(record); landsIn.set(record, "(default)"); continue; }
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
         if (opts.mayLand && bag !== null && !origins.has(landsIn.get(record)!)) origins.set(landsIn.get(record)!, opts.mayLand(bag));
@@ -485,11 +482,11 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         answer("refused", [], [], "bag-unavailable"); return;
       }
       for (const family of begun.pending) {
-        const members = msg.records.filter(record => landsIn.get(record) === family);
+        const members = msg.records.filter(record => landsIn.get(record) === family && !quiet.has(record));
+        if (!members.length) continue;
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
-        for (const record of members) if (record.mode === "reveal") await requireRevealable(record, family === "(default)" ? working! : family, ctx);
         if (!faceHolds(port)) { if (port.ledger.discard(msg.txId)) port.actorState.unanswered.delete(msg.txId); return; }
       }
       const failed: string[] = [];
@@ -498,7 +495,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       let failedReason: string | undefined;
       for (const family of begun.pending) {
         if (!faceHolds(port)) { failed.push(...begun.pending.slice(begun.pending.indexOf(family))); break; }
-        const members = msg.records.filter(record => landsIn.get(record) === family);
+        const members = msg.records.filter(record => landsIn.get(record) === family && !quiet.has(record));
+        if (!members.length) { port.ledger.recordApplied(msg.txId, family); continue; }
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const leaves = members.filter(record => record.tombstone).map(record => record.title);
         const retracts = members.filter(record => record.mode === "reveal").map(record => record.title);
