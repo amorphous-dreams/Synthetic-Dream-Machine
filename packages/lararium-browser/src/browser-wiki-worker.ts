@@ -16,19 +16,14 @@
  */
 
 import { runBrowserSovereignWorker } from "./browser-sovereign-island-model.js";
-import { makeWikiBehavior, mountProjection, mountCoherenceProjection, hasWikiSensorium } from "@lararium/tw5";
+import { makeWikiBehavior, browserWikiIslandOnBoot, hasWikiSensorium } from "@lararium/tw5";
 
-// onBoot = TWO projection-nalus over the one island (both the browser twin of a node projector):
-//   1. mountProjection    — renders the story river into $tw.fakeDocument, emits keyed `lar:frame`s.
-//   2. mountCoherenceProjection — reads the wiki's OWN consistency radius, emits `coherence:frame`.
-// Both coalesce on the same wikistore change beat; the teardown tears them down LIFO.
+// onBoot = the coherence projection alone (`browserWikiIslandOnBoot`): it reads the wiki's OWN consistency radius and emits
+// `coherence:frame`. The island renders no page: the page boots its own engine over a real document, and a worker's fake
+// document carries no DOM for page-chrome widgets.
 // caps = the wiki-sensorium perceiver cap — the wiki island answers the daemon's supervision reads
 // (sensorium:cohere/recall signals in, SENSORIUM_FRAME events back) over its OWN composite.
 runBrowserSovereignWorker(makeWikiBehavior({
-  onBoot: (ctx) => {
-    const stopRender = mountProjection(ctx);
-    const stopCoherence = mountCoherenceProjection(ctx);
-    return () => { stopCoherence(); stopRender(); };
-  },
+  onBoot: browserWikiIslandOnBoot,
   caps: [hasWikiSensorium()],
 }), undefined, { caps: { receipt: true } });

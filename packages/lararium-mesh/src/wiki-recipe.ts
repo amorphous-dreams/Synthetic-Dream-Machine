@@ -586,8 +586,7 @@ export const SHELF_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/flibbles/vis-network",
   "$:/plugins/S_Wilson/Mentat_Mark_3",
   "$:/plugins/S_Wilson/Volantis_Mark_3",
-  // The command palette waits off this set while the browser worker cure lands: its widget needs a real document, and a
-  // herm worker that draws it against the fake one never reaches ea (lar:///ha.ka.ba/kina/a-page-widget-sinks-a-worker-island).
+  "$:/plugins/souk21/commandpalette",
 ];
 
 /** The floor plugins every recipe of a wiki takes, whatever its record names: the shelf six, and for the forge wiki its own plugin ahead of them. */

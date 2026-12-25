@@ -43,6 +43,7 @@ export { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 export { preloadsFromCasBlob } from "./cas-preloads.js";
 export { BLOB_PIN_MISMATCH, casBlobPreloads } from "./module-pins.js";
 export { mountProjection, dispatchLarControlEvent, resendLarCamera } from "./tw5-projection.js";
+export { browserWikiIslandOnBoot } from "./browser-island-boot.js";
 export {
   mountCoherenceProjection,
   wireCoherenceProjection,

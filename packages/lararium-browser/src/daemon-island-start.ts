@@ -1,6 +1,5 @@
 import { runBrowserSovereignWorker, type BrowserIslandScope } from "./browser-sovereign-island-model.js";
 import { islandSessionDoor, makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
-import { mountProjection } from "@lararium/tw5";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
 import { islandDyadAsker, islandPluginsAsker, islandReceiptAsker } from "@lararium/mesh/capability-record";
@@ -10,10 +9,9 @@ import { readBrowserFaceLabels } from "./browser-face-labels.js";
 import { idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
 
-// The daemon INHERITS the wiki render cap (hasProjection). Mount its projection DORMANT at island-boot —
-// exactly as a pool wiki mounts its camera — so summoning the daemon is a pure active-surface gate flip,
-// never a worker re-manifest (the HA·BA braid: mount-then-flip, fully live, uniform across surfaces). The
-// frames ride onFrame to the boot; the boot's active-surface gate decides whether they paint #projection.
+// The daemon island renders no page, as a pool wiki island renders none (`browserWikiIslandOnBoot`, @lararium/tw5): the page
+// boots its own engine over a real document and reads no `lar:frame`, and a worker's fake document carries no DOM for
+// page-chrome widgets. The inherited render cap (hasProjection) stands inert with no onBoot.
 export function startIsland(scope?: BrowserIslandScope): void {
 // THE SESSION SIGN DOOR: this island holds no session key. It names the invocation a session placed, and the vessel
 // worker answers through its capability record's `sessionSign`, which the lift seats on unlock and the lock takes back
@@ -78,8 +76,7 @@ runBrowserSovereignWorker((manifest) => {
     routesVeilArchive: browserRoutesVeilArchive(manifest.daemonAuth?.personaGroupId),
     // ONE SEED SITE: `makeDaemonBehavior` runs the cap-gated `seedDaemonProtocol` in onEa, so the daemon
     // protocol seed (Ui+Persona+Circle+Flow) stands identically on either boot. This ts-only browser vessel
-    // passes HULLS_TS_ONLY → it seeds crystal alone, and its onBoot carries the projection mount.
-    onBoot: (ctx) => mountProjection(ctx),
+    // passes HULLS_TS_ONLY → it seeds crystal alone, and it mounts no story camera.
     runnableHulls: HULLS_TS_ONLY,
   });
 }, scope, { caps: { receipt: true } });
