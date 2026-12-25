@@ -43,3 +43,26 @@ def test_empty_wing_no_hallways(tmp_path):
     palace = str(tmp_path / ".content")
     content_io.ContentStore(palace)              # create empty
     assert graph_io.Graph(palace).hallways("nope", min_count=2) == []
+
+
+def test_hallways_rest_beside_the_palace_never_in_the_operators_config_dir(tmp_path, monkeypatch):
+    # RED before: the graph passed no config, so the backend resolved its own (the operator's config dir and
+    # default palace) and the hallway store landed under HOME, outside the sensorium.
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    for name in ("MEMPALACE_CONFIG_DIR", "XDG_CONFIG_HOME", "MEMPALACE_PALACE_PATH", "MEMPAL_PALACE_PATH"):
+        monkeypatch.delenv(name, raising=False)
+    palace = str(tmp_path / "sensorium" / ".content")
+    os.makedirs(os.path.dirname(palace))
+    _seed(palace)
+    g = graph_io.Graph(palace)
+    assert len(g.hallways("w1", min_count=2)) >= 1
+    assert len(g.list_hallways("w1")) >= 1       # the read walks the same road the write took
+    json.dumps(g.find_tunnels())
+    json.dumps(g.traverse("r1"))
+    beside = os.listdir(os.path.dirname(palace))
+    assert any(n.startswith("hallways.") for n in beside), beside
+    strays = [os.path.join(d, n) for d, _dirs, names in os.walk(home) for n in names
+              if n.startswith(("hallways.", "tunnels."))]
+    assert strays == [], strays

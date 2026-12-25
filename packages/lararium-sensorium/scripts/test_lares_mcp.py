@@ -1110,6 +1110,10 @@ def test_msg_hands_the_summons_word_whole(monkeypatch):
     assert calls[-1][1]["params"] == {"stream": "tern", "note": "built", "summoned": word}
     act(address=address, args={"summoned": "kite", "note": "built"})
     assert calls[-1][1]["params"]["summoned"] == "kite"
+    wake = {"to": "heron/hull.takes.tar", "work": "read", "model": "sonnet"}
+    for head in ("msg", "lar:///engine.msg.wakes"):
+        act(address=head, args=wake)
+        assert calls[-1][1] == {"verb": head, "params": {**wake, "summoned": word}, "surface": "mcp"}
     act(address="lar:///engine.record.reads", args={"title": "T"})
     assert "summoned" not in calls[-1][1]["params"]
     monkeypatch.delenv("LARES_SUMMONED")
