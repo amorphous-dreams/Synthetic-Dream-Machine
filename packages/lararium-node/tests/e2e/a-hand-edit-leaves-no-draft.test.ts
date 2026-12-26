@@ -3,11 +3,12 @@
  * a file there, and two readers hear it: the folder's wave and the file writer's own reading before it draws.
  *
  *   H1  the edited words stand in each tiddler the file holds, and no draft stands beside them
+ *   H2  a file moved to another name takes its tiddlers along, and no draft of the whole file stands beside them
  *
  * Canon: lar:///ha.ka.ba/lararium/api/disk-projection
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -34,6 +35,11 @@ const STORAGE = join(ROOT, "hearth", "vessel"), GENESIS = join(ROOT, "genesis");
 const PAGE = "lar:///ha.ka.ba/memory/edited-by-hand";
 const WORDS = "root words\n\n<<~ ahu slot=`#/one`>>\n\nfirst section\n\n<<~/ahu>>\n\n<<~ ahu slot=`#/two`>>\n\nsecond section\n\n<<~/ahu>>\n";
 
+/** Wait on the words themselves: no span of time fails the read, and the stranded guard names a wait that never ends. */
+const until = async (read: () => string | Promise<string>, words: string): Promise<void> => {
+  while (!(await read()).includes(words)) await new Promise((resolve) => setTimeout(resolve, 25));
+};
+
 describe("a hand saves a file in a face's folder", () => {
   let vessel: NodeVesselResult, http: Server, wss: WebSocketServer, requestedBy: string;
   let release = (): void => {};
@@ -49,8 +55,8 @@ describe("a hand saves a file in a face's folder", () => {
     sock.on("error", reject);
   });
   const said = async (title: string): Promise<string> => JSON.stringify(await call({ title }));
-  const drafts = async (): Promise<unknown> => {
-    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${PAGE}]]`, fields: "title,lar-conflict-fields" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
+  const drafts = async (of = PAGE): Promise<unknown> => {
+    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${of}]]`, fields: "title,lar-conflict-fields" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
     return answer.results?.summary?.output?.entries;
   };
   const fileUnder = (dir: string): string | undefined => existsSync(dir)
@@ -92,14 +98,23 @@ describe("a hand saves a file in a face's folder", () => {
   test("H1: the words stand in each tiddler the file holds, and no draft stands beside them", async () => {
     await vessel.poolSettled();
     await call({ title: PAGE, text: WORDS, create: true, fields: { type: "text/memetic-wikitext+tiddlywiki", mood: "calm" } }, "put");
-    await expect.poll(() => fileUnder(join(ROOT, "faces"))).toBeDefined();
+    await until(() => fileUnder(join(ROOT, "faces")) ?? "", ".mem");
     const file = fileUnder(join(ROOT, "faces"))!;
     for (const [was, now, at] of [["first section", "first by hand", "#/one"], ["second section", "second by hand", "#/two"]] as const) {
-      await expect.poll(() => readFileSync(file, "utf8")).toContain(was);
+      await until(() => readFileSync(file, "utf8"), was);
       writeFileSync(file, readFileSync(file, "utf8").replace(was, now));
-      await expect.poll(() => said(PAGE + at)).toContain(now);
+      await until(() => said(PAGE + at), now);
       await vessel.poolSettled();
       expect(await drafts(), `after ${at}`).toEqual([]);
     }
+  });
+
+  test("H2: a file moved to another name takes its tiddlers along, and no draft stands beside them", async () => {
+    const file = fileUnder(join(ROOT, "faces"))!, moved = PAGE.replace("edited-by-hand", "moved-by-hand");
+    renameSync(file, file.replace("edited-by-hand", "moved-by-hand"));
+    await until(() => said(`${moved}#/two`), "second by hand");
+    await vessel.poolSettled();
+    await until(() => readFileSync(file.replace("edited-by-hand", "moved-by-hand"), "utf8"), moved);
+    expect(await drafts(moved)).toEqual([]);
   });
 });

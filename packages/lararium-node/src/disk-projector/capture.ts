@@ -62,6 +62,20 @@ async function landedMeanwhile(core: ProjectorCore, bagId: string, uri: string):
 }
 
 /**
+ * A FILE THAT MOVED HOME HOLDS WORDS ALREADY INSIDE. The wave that carries a rename lands the family under its new title and a
+ * forwarder at the title it left, and moves the base only once it settles; a reading between the two meets a file with no base. The
+ * forwarder names the rename, and the base of the title it left names the bytes the house last agreed to: where both hold, no hand's word
+ * waits in the file. A copied file has no forwarder, and an edit made with the move has other bytes: each goes to capture.
+ */
+function movedHome(core: ProjectorCore, given: MovedFile): boolean {
+  const wiki = core._tw5?.$tw.wiki;
+  if (given.base !== null || wiki === undefined) return false;
+  return wiki.filterTiddlers("[all[tiddlers]has[forward-to]]").some((from: string) =>
+    wiki.getTiddler(from)?.fields["forward-to"] === given.uri
+    && ownBases(core, given.bagId, from).some((base) => digestsEqual(base.disk, given.disk)));
+}
+
+/**
  * HAND ONE MOVED FILE TO THE CAPTURE DOOR, and answer whether the house now holds its words. Captured (landed in the
  * records, or standing as parallel drafts), the carrier marks for one more reading, which writes the records' render over these
  * very bytes, or unlinks a home the carrier left.
@@ -79,7 +93,7 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
     if (core.gate !== null && !core.stopping) core.gate.mark(uri);
     return false;
   }
-  const outcome: CaptureOutcome = core.capture === undefined
+  const outcome: CaptureOutcome = movedHome(core, given) ? { kind: "landed" } : core.capture === undefined
     ? { kind: "refused" as const, why: "this projector stands no capture door" }
     : await core.capture(moved).catch((err: unknown) => ({ kind: "refused" as const, why: err instanceof Error ? err.message : String(err) }));
   const key = fileKey(bagId, uri, path);
