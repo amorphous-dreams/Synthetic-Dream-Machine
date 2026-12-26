@@ -1,10 +1,10 @@
 /** One hive across stops: what its archive alone brings back, and what each kind of member opens. */
 import { expect, test } from "vitest";
 import { HiveRefused } from "@lararium/mesh/hive-rest";
-import { Hive, type HiveRest } from "../src/hive.js";
+import { Hive, countedWords, type HiveRest, type Opened, type Sealed } from "../src/hive.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const words = (plain: Uint8Array | null): string | null => plain === null ? null : new TextDecoder().decode(plain);
+const words = (word: Opened | null): string | null => word === null ? null : new TextDecoder().decode(word.plain);
 
 /** A vessel's rest in memory, and how often the hive swapped it. */
 function vessel(seed: number): { stand(): Promise<Hive>; readonly swaps: number; readonly size: number } {
@@ -123,4 +123,29 @@ test("the archive rests sealed, and an unknown format, another seed or an altere
   rest = held;
   const back = await stand(30);
   expect(words(await back.open(store, first.bytes))).toBe("same");
+});
+
+test("what counts: no reader's planted word, and of a removed writer only what a seated one went on from", async () => {
+  const mine = vessel(40), [writer, reader] = await Promise.all([41, 42].map((n) => vessel(n).stand())) as [Hive, Hive];
+  let a = await mine.stand();
+  const round = async (): Promise<void> => { const all = [a, writer, reader]; for (let n = 0; n < 2; n += 1) for (const x of all) for (const y of all) if (x !== y) await hand(x, y); };
+  await acquaint(a, writer); await acquaint(a, reader); await acquaint(writer, reader);
+  const store = await a.storeBorn(), sealed: Record<string, Sealed> = {}, seal = async (by: Hive, word: string, after: string[]): Promise<void> => {
+    sealed[word] = await by.seal(store, bytes(word), after.map((w) => sealed[w]!)); await round();
+  };
+  const counts = async (hive: Hive): Promise<string[]> => {
+    const open = await Promise.all(Object.values(sealed).map((s) => hive.open(store, s.bytes))), counted = countedWords(open.filter((w) => w !== null));
+    return open.filter((w) => w !== null && counted.has(w.ref)).map((w) => words(w)!);
+  };
+  await seal(a, "first", []);
+  await a.seat(store, writer.id, "edit"); await a.seat(store, reader.id, "read"); await round();
+  await seal(reader, "planted", ["first"]); await seal(writer, "honest", ["first"]);
+  expect(await counts(a)).toEqual(["first", "honest"]);
+
+  await a.unseat(store, writer.id);
+  await seal(writer, "backdated", ["first"]);
+  await seal(a, "onward", ["honest"]);
+  await expect(writer.seal(store, bytes("after hearing"))).rejects.toThrow();
+  await a.close(); a = await mine.stand();
+  for (const hive of [a, reader]) expect(await counts(hive)).toEqual(["first", "honest", "onward"]);
 });

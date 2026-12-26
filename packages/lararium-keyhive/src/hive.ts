@@ -24,6 +24,13 @@
  * hive's own seed. The archive and every sealed word open on one format byte; a hive that meets a byte it does not know refuses
  * it by name and changes nothing, so a later build can carry an older rest forward.
  *
+ * THE SEAL HIDES A WORD AND PROVES NO WRITER. Anyone who may read a store can seal for it, and so can a member since removed. So
+ * the writer signs each word inside its seal, over the store, the reference, the references it follows and the word itself.
+ *
+ * A WORD COUNTS WHERE ITS WRITER HOLDS `edit` NOW, OR WHERE A WORD THAT COUNTS FOLLOWS IT (`countedWords`). A removal so needs no
+ * list of what stood: whoever still holds a seat writes on after the honest words and thereby keeps them, a removed writer's late
+ * words find nobody to follow them, and a cold key woken from its seed alone can end a seat though it reads no store.
+ *
  * A WORD'S REFERENCE SAYS NOTHING OF THE WORD. It stands in clear beside the ciphertext, so the hive draws it at random: a
  * reference hashed from the word would let a relay test its guesses.
  *
@@ -32,7 +39,7 @@
  */
 import * as KH from "@keyhive/keyhive/slim";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
-import { hiveFramed, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
+import { HiveRefused, hiveFramed, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { ensureKeyhiveWasm } from "./keyhive-wasm.js";
 
 /** Where the one archive rests, sealed. `swap` writes the new one whole, then points at it: a stop between leaves the prior one. It answers once durable. */
@@ -52,6 +59,48 @@ export type HivePower = "relay" | "read" | "edit" | "admin";
 
 /** A word sealed for a store: the ciphertext and the reference it sealed under. */
 export interface Sealed { readonly ref: string; readonly bytes: Uint8Array }
+
+/** An opened word and who wrote it. `seated` says whether that writer holds `edit` now. */
+export interface Opened {
+  readonly plain: Uint8Array;
+  readonly ref:   string;
+  readonly after: readonly string[];
+  readonly by:    string;
+  readonly seated: boolean;
+}
+
+/** The references that count among `words`: a seated writer's own, and every word one of those follows, however far back. */
+export function countedWords(words: Iterable<Pick<Opened, "ref" | "after" | "seated">>): Set<string> {
+  const all = new Map([...words].map((word) => [word.ref, word])), counted = new Set<string>(), walk = [...all.values()].filter((word) => word.seated).map((word) => word.ref);
+  while (walk.length > 0) {
+    const ref = walk.pop()!;
+    if (counted.has(ref)) continue;
+    counted.add(ref);
+    walk.push(...(all.get(ref)?.after ?? []));
+  }
+  return new Set([...counted].filter((ref) => all.has(ref)));
+}
+
+const REF = 32;
+/** What the writer signs: the store, the word's reference, how many it follows, those references, the word. */
+const written = (store: string, ref: Uint8Array, after: readonly string[], plain: Uint8Array): Uint8Array => {
+  const head = 2 * REF + 4, out = new Uint8Array(head + after.length * REF + plain.length);
+  out.set(hexToBytes(bare(store))); out.set(ref, REF); new DataView(out.buffer).setUint32(2 * REF, after.length);
+  after.forEach((prior, i) => { out.set(hexToBytes(prior), head + i * REF); });
+  out.set(plain, head + after.length * REF);
+  return out;
+};
+const read = (store: string, payload: Uint8Array): Omit<Opened, "by" | "seated"> => {
+  const refuse = (): never => { throw new HiveRefused("hive-word-malformed: the signed word reads as none of this store's"); };
+  const head = 2 * REF + 4;
+  if (payload.length < head || hex(payload.subarray(0, REF)) !== bare(store)) return refuse();
+  const count = new DataView(payload.buffer, payload.byteOffset).getUint32(2 * REF), body = head + count * REF;
+  if (body > payload.length) return refuse();
+  return {
+    ref: hex(payload.subarray(REF, 2 * REF)), plain: payload.slice(body),
+    after: Array.from({ length: count }, (_, i) => hex(payload.subarray(head + i * REF, head + (i + 1) * REF))),
+  };
+};
 
 const bare = (id: string): string => id.replace(/^0x/i, "").toLowerCase();
 const idOf = (id: { toString(): string }): string => bare(id.toString());
@@ -139,17 +188,25 @@ export class Hive {
       const doc = this.#doc(store), at = (sealed: Sealed): KH.ChangeId => new KH.ChangeId(hexToBytes(sealed.ref));
       for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(hiveUnframed(prior.bytes, "a sealed word")));
       const ref = crypto.getRandomValues(new Uint8Array(32));
-      const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), plain);
+      const signed = (await this.kh.trySign(written(store, ref, after.map((prior) => prior.ref), plain))).toBytes();
+      const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), signed);
       return { ref: hex(ref), bytes: hiveFramed(out.encryptedContent().toBytes()) };
     });
   }
-  /** The word, or null where this hive holds no key for it. */
-  open(store: string, sealed: Uint8Array): Promise<Uint8Array | null> {
+  /** The word and its writer, or null where this hive holds no key for it. */
+  open(store: string, sealed: Uint8Array): Promise<Opened | null> {
     return this.#act(async () => {
-      const word = hiveUnframed(sealed, "a sealed word");
-      if (!(await this.kh.hasDocument(this.#doc(store)))) return null;
-      try { return await this.kh.tryDecrypt(this.#doc(store), KH.Encrypted.fromBytes(word)); }
+      const word = hiveUnframed(sealed, "a sealed word"), doc = this.#doc(store);
+      if (!(await this.kh.hasDocument(doc))) return null;
+      const closed = KH.Encrypted.fromBytes(word), ref = hex(closed.contentRef());
+      let signed: KH.SignedBytes;
+      try { signed = KH.SignedBytes.fromBytes(await this.kh.tryDecrypt(doc, closed)); }
       catch (error) { if (/key not found/i.test(String((error as Error)?.message ?? error))) return null; throw error; }
+      if (!signed.verify()) throw new HiveRefused("hive-word-unsigned: the word's signature fails");
+      const said = read(store, signed.payload()), by = hex(signed.verifyingKey);
+      if (said.ref !== ref) throw new HiveRefused("hive-word-malformed: the word stands sealed under another reference than its writer signed");
+      const power = (await this.kh.accessForDoc(this.#person(by), doc))?.toString().toLowerCase();
+      return { ...said, by, seated: power === "edit" || power === "admin" };
     });
   }
 
