@@ -63,7 +63,7 @@ The crossing model above demands an explicit crossing. This says ''who makes it'
 
 !!! The crossing moves the envelope, and nothing else
 
-''A promotion performs a RESIDENCY MOVE'': it changes which bag holds a record, and it changes no byte of the record itself. Residency rides the ''envelope'' — `store.put(record, origin, { bag })` — and `bag` and `$origin-bag` both sit in `UNPERSISTED_FIELDS`, so no crossing writes a residency fact onto disk. ''A URI stands unchanged across a residency move'' (operator ruling). Everything the crossing leaves behind edits bytes at a standing name — an address stays stable while its bytes carry versions, as below.
+''A promotion performs a RESIDENCY MOVE'': it changes which bag holds a record, and it changes no byte of the record itself. Residency rides the ''envelope'' — `store.put(record, origin, { bag })` — and no field on the record names it, so no crossing writes a residency fact onto disk. ''A URI stands unchanged across a residency move'' (operator ruling). Everything the crossing leaves behind edits bytes at a standing name — an address stays stable while its bytes carry versions, as below.
 
 !!! Hostful and hostless name WHAT A URI NAMES, never WHICH LAYER HOLDS IT
 
@@ -200,6 +200,6 @@ If the answers remain vague, the claim should stay as session pressure.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-9H-k_jr45cymKvPDLA6kQU04Bb6Naj8JSEpK3ahpz4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eWYMmLOac-GS_FXf6d6ppzCuC_y1F33DQJrx2RfmnaI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

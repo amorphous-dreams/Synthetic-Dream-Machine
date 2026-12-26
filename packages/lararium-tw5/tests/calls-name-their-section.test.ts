@@ -3,8 +3,8 @@
  * A CALL NAMES ITS SECTION: whole `lar:` address in memory, `#/slot` in a file and an edit box.
  */
 import { describe, expect, test } from "vitest";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { carrierFiles } from "../src/carrier-files.js";
 import { callsShort, callsWhole, ownCalls } from "../src/meme-ast/ahu-scan.js";
 import { expandMemeRefs, memeticWikitextDeserializer } from "../src/deserializer.js";
 import { familyRefsOf, retitled, retitleSlotsInWiki } from "../src/place-meme.js";
@@ -13,6 +13,16 @@ const PAGE = "lar:///a.b.c/page";
 const call = (slot: string): string => `<<~ kahea ahu slot=\`${slot}\`>>`;
 
 describe("the pair", () => {
+  test("every half-typed prefix keeps the editor's bytes", () => {
+    const page = "<<~ set lares=`aim`>>\n<<~ oracle throw=`x`>>\n" + call("#/a");
+    for (let i = 0; i < page.length; i++) {
+      const prefix = page.slice(0, i);
+      expect(callsShort(PAGE, prefix)).toBe(prefix);
+      expect(callsWhole(PAGE, prefix)).toBe(prefix);
+      expect(ownCalls(PAGE, prefix)).toEqual([]);
+    }
+    expect(ownCalls(PAGE, page)).toHaveLength(1);
+  });
   test.each([
     ["a call on the page", PAGE, `x ${call("#/a")} y`, `x ${call(`${PAGE}#/a`)} y`],
     ["a call from a section reads against the page", `${PAGE}#/a`, call("#/a/b"), call(`${PAGE}#/a/b`)],
@@ -41,7 +51,7 @@ describe("the pair", () => {
 
 test("every canon page: memory holds each own call whole, and the file it draws holds none", () => {
   const repo = new URL("../../..", import.meta.url).pathname;
-  const files = execFileSync("git", ["ls-files", "-z", "--", "bags/lararium"], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter((f) => f.endsWith(".mem"));
+  const files = carrierFiles(repo, "bags/lararium").filter((f) => f.endsWith(".mem"));
   const short: string[] = [], moved: string[] = [];
   let calls = 0;
   for (const file of files) {

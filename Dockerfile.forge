@@ -14,7 +14,7 @@ USER root
 RUN npm install -g --prefix /opt/forge-global pnpm@11.28.5
 # Provision uses a frozen offline install. Seed its private store and the matching registry metadata cache from the lockfile.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
-COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz /tmp/forge-deps/third-party/automerge/
+COPY third-party/automerge/automerge-3.6.0-split-capacity.tgz /tmp/forge-deps/third-party/automerge/
 # The fetch reads and fills a BuildKit cache mount (pnpm verifies integrity from the lock); the store then copies out of the
 # mount into the layer, since the stage's copy must outlive the mount.
 RUN --mount=type=cache,target=/pnpm-dl-store,sharing=locked \

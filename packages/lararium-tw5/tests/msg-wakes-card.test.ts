@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     const woke = await msg(WAKES);
     expect(woke["wrote"]).toContain(PAGE);
     expect(woke["human"]).toBe(`${TO} wakes to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}`);
-    const { bag: _bag, "$origin-bag": _origin, ...fields } = page()!;
+    const { bag: _bag, ...fields } = page()!;
     expect(fields).toEqual({ title: PAGE, text: "Read the tide.", breath: "owed", work: "read", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": FROM, branch: "bench/kept", stood: "none" });
     expect(c.stands(PAGE)).toBe(false);
   });

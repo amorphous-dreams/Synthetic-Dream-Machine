@@ -30,7 +30,7 @@ module-type: tiddlerdeserializer
  *   child bodies, reconstructs the whole definition-form carrier.
  */
 
-import { carriageUri, type CarriagePart } from "@lararium/mesh/family";
+import { carriageUri, familyParentOf, partOwnerOf, rootAddressOf, type CarriagePart, type FamilyReference } from "@lararium/mesh/family";
 import {
   carrierHeadLinePattern,
   carrierHeadPattern,
@@ -57,6 +57,7 @@ import {
   type AhuBlock,
   type AhuScan,
   KAHEA_REF_RE,
+  ownCalls,
   callsWhole,
 } from "./meme-ast/ahu-scan.js";
 
@@ -1002,12 +1003,38 @@ export function rootMetaBlock(f: TiddlerFields): string {
   return meta ? "```toml meta\n" + meta + "```" : "";
 }
 
+/** Whether `caller` draws `section`: true once, for the title its family hangs it on. */
+type SectionHolder = (caller: string, section: string) => boolean;
+
+function sectionHolder(reader: FieldsReader): SectionHolder {
+  const drawn = new Set<string>(), calls = new Map<string, FamilyReference[]>();
+  const refs = (title: string): FamilyReference[] => {
+    let named = calls.get(title);
+    if (named === undefined) {
+      const page = rootAddressOf(title);
+      calls.set(title, named = ownCalls(title, String(reader(title)?.["text"] ?? "")).map((call) => ({ kind: "kahea", to: page + call.slot })));
+    }
+    return named;
+  };
+  const view = { titles: () => [], read: reader, refs };
+  return (caller, section) => {
+    if (drawn.has(section)) return false;
+    const holder = familyParentOf(view, section);
+    if (holder !== null && holder !== caller && partOwnerOf(holder) !== caller) return false;
+    drawn.add(section);
+    return true;
+  };
+}
+
 /**
  * Splice child definition blocks back over their kahea markers, full depth.
  * Quoted markers (fenced/inline-code) stay verbatim — the operator SHOWS
  * the grammar there, the recompose never expands inside the mask.
+ *
+ * A section draws once, where its family holds it (`familyParentOf`). Every other mention keeps its short call, so a file
+ * never carries two copies that a hand could edit apart, and two sections that name each other end.
  */
-function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentFields: TiddlerFields): string {
+function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentFields: TiddlerFields, holds: SectionHolder, caller = rootUri): string {
   const mask = fencedSpans(text);
   return text.replace(KAHEA_REF_RE, (marker, before: string, page: string | undefined, slot: string, after: string, offset: number) => {
     if (inMask(mask, offset) || (page !== undefined && page !== rootUri)) return marker;
@@ -1015,10 +1042,10 @@ function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentF
     // verbatim), so the child's path is the marker's slot, never recomposed against `fragmentPrefix`.
     const slotPath = slot;
     const child = reader(rootUri + slotPath);
-    if (!child) return before + slot + after;   // missing child: the file keeps the call, short — honest residue, never invented bytes
+    if (!child || !holds(caller, rootUri + slotPath)) return before + slot + after;   // missing child: the file keeps the call, short — honest residue, never invented bytes
     // Diff the child against ITS parent; recurse with the child as the next level's parent.
     const meta   = emitMetaToml(child, CHILD_META_DENY, parentFields);
-    const inner = expandRefs(reader, rootUri, String(child["text"] ?? ""), child);
+    const inner = expandRefs(reader, rootUri, String(child["text"] ?? ""), child, holds, rootUri + slotPath);
     const pre   = carriageText(reader, rootUri + slotPath, "preamble");
     const post  = carriageText(reader, rootUri + slotPath, "postamble");
     // The meta block sits FLUSH against the ahu sigil line (mirroring the parent carrier's SOH+meta) —
@@ -1065,18 +1092,19 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
   }
 
   const meta = rootMetaBlock(f);
+  const holds = sectionHolder(reader);
 
   // THE BODY IS THIS READER'S; THE FRAME IS THE FRAME WRITER'S. Root metadata, carried root content
   // and the root text travel inside STX..ETX — the root follows the same metadata/body pattern as an
   // ahu/fragment worksite, so the check seals parent fields along with the prose.
   const carriedRootContent = [
     carriageText(reader, memeUri, "preamble"),
-    expandRefs(reader, memeUri, carriageText(reader, memeUri, "header-text"), f),
+    expandRefs(reader, memeUri, carriageText(reader, memeUri, "header-text"), f, holds),
   ].filter((s) => s.trim() !== "").join("\n\n");
   const body =
     (meta ? meta + "\n\n" : "")
     + (carriedRootContent ? carriedRootContent + "\n\n" : "")
-    + expandRefs(reader, memeUri, String(f.text ?? ""), f);
+    + expandRefs(reader, memeUri, String(f.text ?? ""), f, holds);
 
   // Everything the frame carries is MINTED, never read back from a field: the declaration (a carrier
   // that never carried one gains it on its first projection), the head (both bearing ends quoted, so

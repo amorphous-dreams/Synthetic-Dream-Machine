@@ -8,6 +8,9 @@
 
 import type { SigilRule, FamilyRule } from "./types.js";
 
+/** Shared opener for bounded recovery, independent of any one sigil pattern. */
+export const GENERATED_MARK_OPEN_SOURCE = "<<~\\s*(\\\\?[A-Za-z][\\w-]*)";
+
 export const GENERATED_SIGILS: SigilRule[] = [
   { name: "ahu", kind: "child-slot", openPattern: "<<~[^>]*\\bahu\\s+slot=`(#\\/[\\wāēīōūʻ-]+(?:\\/[\\wāēīōūʻ-]+)*)`(?:\\s+to=`([^`]*)`)?\\s*>>", closePattern: "<<~\\/ahu\\s*>>", flow: "block" },
   { name: "aka", kind: "edge-sugar", pattern: "<<~\\s*aka\\s+([\\w-]+\\s+)?(?:uri|slot)=`([^`]*)`\\s*>>", defaultFamily: "observe" },
@@ -50,7 +53,7 @@ export const GENERATED_SIGILS: SigilRule[] = [
   { name: "kue", kind: "metadata", pattern: "<<~\\s*kue(?=[\\s>])(?:(?=(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*?\\svoice=`([^`]*)`)|)(?:(?=(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*?\\skey=`([^`]*)`)|)(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*>>" },
   { name: "kukali", kind: "leaf", pattern: "<<~\\s*kukali(?:\\s+trigger=`([^`]*)`)?\\s*>>" },
   { name: "kumu", kind: "pragma", openPattern: "<<~!?\\s*kumu\\s+name=`(~?[\\w-]+)`(?:\\s+params=`([^`]*)`)?(?:\\s+([^>]*?))?\\s*>>", closePattern: "<<~\\/kumu\\s*>>" },
-  { name: "lares", kind: "frame", pattern: "<<~\\s*lares(?:\\s+(?:act|get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`)*(?:\\s+emote=`([^`]*)`)?(?:\\s+(?:act|get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`)*\\s*>>" },
+  { name: "lares", kind: "frame", pattern: "<<~\\s*lares(?:\\s+(?:act=(?:`[^`]*`|<<~?\\s*[^\\s>`]+(?:\\s+(?:[\\w.-]+=(?:```[\\s\\S]*?```|`[^`]*`)|[^\\s>`=]+))*\\s*>>)|(?:get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`))*(?:\\s+emote=`([^`]*)`)?(?:\\s+(?:act=(?:`[^`]*`|<<~?\\s*[^\\s>`]+(?:\\s+(?:[\\w.-]+=(?:```[\\s\\S]*?```|`[^`]*`)|[^\\s>`=]+))*\\s*>>)|(?:get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`))*\\s*>>" },
   { name: "law", kind: "edge-alias", pattern: "<<~\\s*law\\s+uri=`([^`]*)`\\s*>>", aliasFor: "kanawai", weave: { tongue: "en" } },
   { name: "lele", kind: "concurrency", pattern: "<<~\\s*lele\\s+to=`([^`]*)`\\s*>>" },
   { name: "let", kind: "pragma-alias", openPattern: "<<~\\s*let\\s+name=`([\\w-]+)`\\s+value=`([^`]*)`(?:\\s+sigil=`[^`]*`)?\\s*>>", closePattern: "<<~\\/let\\s*>>", aliasFor: "waiho" },

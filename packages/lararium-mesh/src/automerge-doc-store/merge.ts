@@ -36,7 +36,6 @@ function _contentValue(record: StoredLarRecord): unknown {
   const raw = record as { tiddler: Record<string, unknown>; meta?: { deleted?: unknown } };
   const fields = plainValue(raw.tiddler) as Record<string, unknown>;
   const tiddler = Object.fromEntries(Object.entries(raw.tiddler)
-    .filter(([key]) => key !== "$origin-bag")
     .map(([key, value]) => [key, _contentOf(key, value, fields)]));
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
@@ -84,7 +83,7 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
   }
   const t = target.tiddler;
   for (const key of Object.keys(t)) {
-    if (key !== "$origin-bag" && !hasOwnEntry(record.tiddler, key)) delete t[key];
+    if (!hasOwnEntry(record.tiddler, key)) delete t[key];
   }
   for (const [key, raw] of Object.entries(record.tiddler)) {
     if (hasOwnEntry(t, key) && sameValue(key, t[key], raw, record.tiddler)) continue;

@@ -14,7 +14,7 @@
 
 import type { GrammarRules, SigilRule } from "./types.js";
 import { fencedSpans, inMaskInterior, maskedExecAll, type MaskSpan } from "@lararium/memetic-frame";
-import { GENERATED_SIGILS } from "./grammar-table.generated.js";
+import { GENERATED_MARK_OPEN_SOURCE, GENERATED_SIGILS } from "./grammar-table.generated.js";
 import { SIGIL_TRAILING_TEXT_CODE } from "./diagnostics.js";
 import type { ParseFailure } from "./types.js";
 
@@ -38,6 +38,7 @@ export interface ParseEvent {
   eventType: "open" | "close" | "leaf" | "pragma";
   groups:    (string | undefined)[];
   generic?:  boolean;       // matched by the generic catch-all → builder grades it `missing` (partial rung)
+  unclosed?: boolean;       // the opener met a recovery boundary before its close
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +248,42 @@ function scanEvents(text: string, scans: SigilScan[]): ParseEvent[] {
   }
   const inHanaBody = (pos: number): boolean => hanaBodySpans.some(([s, e]) => pos >= s && pos < e);
 
+  // Find malformed heads independently of the individual grammar patterns. A closed quoted value
+  // may teach with a literal opener; if the head never closes, that opener becomes a recovery boundary.
+  const unclosed = new Map<number, ParseEvent>();
+  const opener = new RegExp(GENERATED_MARK_OPEN_SOURCE, "g");
+  let head: RegExpExecArray | null;
+  while ((head = opener.exec(text)) !== null) {
+    const pos = head.index;
+    if (inMaskInterior(mask, pos) || inBlock(pos) || inHanaBody(pos)) continue;
+    let i = opener.lastIndex;
+    let ticks = 0;
+    let closed = false;
+    let quotedOpener = -1;
+    while (i < text.length) {
+      if ((text[i] === "\n" || text[i] === "\r") && /^\r?\n[\t ]*\r?\n/.test(text.slice(i))) break;
+      if (text.startsWith("<<~", i)) {
+        if (!ticks) break;
+        if (quotedOpener < 0) quotedOpener = i;
+      }
+      if (!ticks && text.startsWith(">>", i)) { i += 2; closed = true; break; }
+      if (text.startsWith("```", i)) {
+        if (ticks === 0) ticks = 3;
+        else if (ticks === 3) ticks = 0;
+        i += 3;
+      } else if (text[i] === "`" && ticks !== 3) {
+        ticks = ticks === 1 ? 0 : 1;
+        i++;
+      } else i++;
+    }
+    if (!closed) {
+      if (quotedOpener >= 0) i = quotedOpener;
+      const raw = text.slice(pos, i);
+      unclosed.set(pos, { pos, end: i, raw, sigilName: head[1]!, eventType: "leaf", groups: [raw], unclosed: true });
+    }
+    opener.lastIndex = Math.max(i, opener.lastIndex);
+  }
+
   const seen   = new Set<number>();
   const events: ParseEvent[] = [];
 
@@ -255,6 +292,12 @@ function scanEvents(text: string, scans: SigilScan[]): ParseEvent[] {
     const emitName = scan.canonicalName ?? scan.sigilName;
     for (const m of scanUnmasked(text, rx, mask)) {
       const pos = m.index!;
+      const broken = unclosed.get(pos);
+      if (broken) {
+        // A greedy grammar match can consume the next real call. Resume there, not at its close.
+        rx.lastIndex = broken.end;
+        continue;
+      }
       if (seen.has(pos)) continue;
       if (inHanaBody(pos)) continue;
       if (scan.eventType !== "open" && scan.eventType !== "close" && inBlock(pos)) continue;
@@ -267,6 +310,8 @@ function scanEvents(text: string, scans: SigilScan[]): ParseEvent[] {
       events.push(evt);
     }
   }
+
+  for (const event of unclosed.values()) events.push(event);
 
   return events.sort((a, b) => a.pos - b.pos || a.end - b.end);
 }

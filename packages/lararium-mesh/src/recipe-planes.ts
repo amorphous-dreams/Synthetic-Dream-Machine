@@ -11,7 +11,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/recipe-planes
  */
 import type { StoredLarRecord } from "./stored-value.js";
-import { CROSSROADS_WIKI_SLUG, FLOOR_DOC_URI, HERM_WIKI_SLUG, recipeUri } from "./lar-uris.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, recipeUri } from "./lar-uris.js";
 import { plainRecordOrNull } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { recipeRecordFields } from "./wiki-recipe.js";
@@ -38,7 +38,7 @@ export const PLACE_WIKIS: readonly string[] = [HERM_WIKI_SLUG, CROSSROADS_WIKI_S
 export function placeRecipe(slug: string): EffectiveRecipe | null {
   if (!PLACE_WIKIS.includes(slug)) return null;
   const title = recipeUri("floor", slug);
-  return { record: { tiddler: { title, ...recipeRecordFields({ wikiSlug: slug }), "$origin-bag": FLOOR_DOC_URI }, meta: { authority: "genesis" } } as unknown as LarTiddlerRecord, plane: "floor", title };
+  return { record: { tiddler: { title, ...recipeRecordFields({ wikiSlug: slug }) }, meta: { authority: "genesis" } } as unknown as LarTiddlerRecord, plane: "floor", title };
 }
 
 /** The recipe a wiki stands on. `read` answers one plane's record or nothing, straight off the plane's

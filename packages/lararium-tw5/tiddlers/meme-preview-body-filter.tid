@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme-draft
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
+type: text/vnd.tiddlywiki
+
+[has[draft.of]field:type[text/memetic-wikitext+tiddlywiki]then[lar:///ha.ka.ba/lararium/templates/meme/preview-body]]

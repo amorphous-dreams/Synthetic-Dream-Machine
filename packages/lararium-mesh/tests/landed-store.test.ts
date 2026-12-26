@@ -25,7 +25,7 @@ afterEach(() => vi.useRealTimers());
 describe("landed store laws", () => {
   test("B-store: content equality ignores metadata; metadata omission preserves it; moved content writes once", async () => {
     const { handle, store } = newStore();
-    await store.put(record({ title: TITLE, text: "same", "$origin-bag": "origin-stamp" }, { changeId: "first" }), origin);
+    await store.put(record({ title: TITLE, text: "same" }, { changeId: "first" }), origin);
     const before = getAllChanges(handle.doc()!).length;
     const heads = await store.getHeads();
     let fanout = 0;
@@ -35,13 +35,11 @@ describe("landed store laws", () => {
     expect(getAllChanges(handle.doc()!).length - before).toBe(0);
     expect(await store.getHeads()).toEqual(heads);
     expect((await store.get(TITLE))?.meta?.changeId).toBe("first");
-    expect((await store.get(TITLE))?.tiddler["$origin-bag"]).toBe("origin-stamp");
     expect(fanout).toBe(0);
 
     await store.put(record({ title: TITLE, text: "same" }, { changeId: "second" }), origin);
     expect(getAllChanges(handle.doc()!).length - before).toBe(0);
     expect((await store.get(TITLE))?.meta?.changeId).toBe("first");
-    expect((await store.get(TITLE))?.tiddler["$origin-bag"]).toBe("origin-stamp");
 
     await store.put(record({ title: TITLE, text: "moved" }), origin);
     expect(getAllChanges(handle.doc()!).length - before).toBe(1);

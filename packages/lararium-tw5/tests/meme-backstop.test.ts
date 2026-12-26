@@ -216,10 +216,10 @@ describe("★ SEAM (b): a child-slot save re-grades its root and surfaces, never
 
 /**
  * THE FENCE IS A WRITE, AND A HEARTH WRITES ONLY WHERE IT KEEPS. A child that arrived through the
- * envelope from a bag this hearth's cascade does not route it to (`$origin-bag` names that bag) is a
+ * envelope from a bag this hearth's cascade does not route it to (the wiki's `bagOf` names that bag) is a
  * peer's record on a bag this hearth does not keep: fencing it would copy it up over the peer's own
  * and shadow every later edit there. So the gate surfaces `quoteblocked` and writes nothing. A
- * child this hearth wrote itself (no envelope stamp, or the stamp names the bag the cascade routes
+ * child this hearth wrote itself (no layer holds it, or the one that does lies where the cascade routes
  * it to) is still fenced.
  */
 describe("★ the child gate writes only on a bag this hearth keeps ★", () => {
@@ -253,8 +253,9 @@ describe("★ the child gate writes only on a bag this hearth keeps ★", () => 
     const writes: string[] = [];
     const add = wiki.addTiddler;
     wiki.addTiddler = (f) => { writes.push(String(f.title)); add(f); };
-    // The nalu lands a peer's child with the envelope's bag stamped on it.
-    add({ ...wiki.store.get(`${URI}#/a`)!, text: pasted, "$origin-bag": MOUNTED });
+    // The nalu lands a peer's child from the mounted bag, and the wiki names that bag.
+    add({ ...wiki.store.get(`${URI}#/a`)!, text: pasted });
+    Object.assign(wiki, { bagOf: () => MOUNTED });
     await settle();
 
     expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(pasted);
@@ -265,10 +266,11 @@ describe("★ the child gate writes only on a bag this hearth keeps ★", () => 
     expect(String(alert?.["text"] ?? "")).toContain(MOUNTED);
   });
 
-  test("CONTROL — an own write (stamped with the bag the cascade routes it to) is still fenced", async () => {
+  test("CONTROL — an own write (resting in the bag the cascade routes it to) is still fenced", async () => {
     await placeMeme({ uri: URI, text: meme(["a"]) }, wikiMemeSink(wiki));
     const pasted = meme(["z"]);
-    wiki.addTiddler({ ...wiki.store.get(`${URI}#/a`)!, text: pasted, "$origin-bag": KEPT });
+    wiki.addTiddler({ ...wiki.store.get(`${URI}#/a`)!, text: pasted });
+    Object.assign(wiki, { bagOf: () => KEPT });
     await settle();
     expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(quoteblockFence(pasted));
     expect(String(wiki.store.get(alertTitle)?.["codes"] ?? "")).toContain("quoteblocked");
@@ -301,7 +303,7 @@ describe("★ the child gate writes only on a bag this hearth keeps ★", () => 
    * gap does, and the gate surfaces without writing. The adaptor reads the same verdict as "withhold
    * the save"; the two hands share one walk, never two that could drift.
    */
-  test("★ a stamped child whose only matching rule WITHHOLDS it surfaces and writes nothing ★", async () => {
+  test("★ a child at rest whose only matching rule WITHHOLDS it surfaces and writes nothing ★", async () => {
     const child = `${URI}#/a`;
     const withhold = `[match[${child}]then[]]`;
     wiki.getTiddlerText = (t: string, fallback = "") => (t === BAG_PATHS ? withhold : fallback);
@@ -315,7 +317,8 @@ describe("★ the child gate writes only on a bag this hearth keeps ★", () => 
     const writes: string[] = [];
     const add = wiki.addTiddler;
     wiki.addTiddler = (f) => { writes.push(String(f.title)); add(f); };
-    add({ ...wiki.store.get(child)!, text: pasted, "$origin-bag": KEPT });
+    add({ ...wiki.store.get(child)!, text: pasted });
+    Object.assign(wiki, { bagOf: () => KEPT });
     await settle();
 
     expect(String(wiki.store.get(child)!["text"])).toBe(pasted);

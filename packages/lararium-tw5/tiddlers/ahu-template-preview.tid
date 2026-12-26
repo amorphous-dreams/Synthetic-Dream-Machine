@@ -1,0 +1,30 @@
+title: lar:///ha.ka.ba/lararium/templates/ahu/preview
+type: text/vnd.tiddlywiki
+
+<!-- A CALL TO A SECTION, DRAWN IN THE PREVIEW BESIDE A DRAFT'S BOX. A section that stands draws in place under a link that opens
+     it. A section nobody wrote yet draws one button, and a press opens its draft under the whole address the call names.
+
+     Inside a tiddler drawn from a wiki beside the face (`lar-address`), a new-tiddler message climbs to the face's own wiki; the
+     draft belongs beside its page, so the press writes it there and opens the address after the page's own, whose frame shows the
+     draft. -->
+\whitespace trim
+\procedure lar-ahu-create()
+<%if [<lar-address>!is[blank]] %>
+<$list filter="[all[tiddlers]field:draft.of<currentTiddler>limit[1]] :else[[-]] +[match[-]]" variable="-">
+<$action-createtiddler $basetitle=`Draft of '$(currentTiddler)$'` draft.of=<<currentTiddler>> draft.title=<<currentTiddler>> type="text/memetic-wikitext+tiddlywiki" text=""/>
+</$list>
+<$let storyTiddler=<<lar-title>>><$action-navigate $to=<<currentTiddler>>/></$let>
+<%else%>
+<$action-sendmessage $message="tm-new-tiddler" title=<<currentTiddler>> type="text/memetic-wikitext+tiddlywiki"/>
+<%endif%>
+\end
+<$let _ahu-word={{{ [<currentTiddler>split[#/]last[]addprefix[#/]] }}}>
+<%if [<currentTiddler>is[missing]] %>
+<section class="lar-ahu lar-ahu-unresolved" data-uri=<<currentTiddler>> data-slot-state="unresolved"><$button class="tc-btn-invisible tc-tiddlylink lar-ahu-create" actions=<<lar-ahu-create>> tooltip=<<currentTiddler>>>Create&#32;<$text text=<<_ahu-word>>/></$button></section>
+<%else%>
+<section class="lar-ahu" data-uri=<<currentTiddler>>>
+<header class="lar-marks lar-ahu-slot"><span class="lar-mark"><$link class="lar-mark-word"><$text text=<<_ahu-word>>/></$link><span class="lar-mark-sigil"><$text text={{{ [<currentTiddler>lar.sigil[ahu-open]] }}}/></span></span></header>
+<div class="lar-ahu-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div>
+</section>
+<%endif%>
+</$let>

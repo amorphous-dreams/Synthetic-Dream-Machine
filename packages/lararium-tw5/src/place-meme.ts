@@ -46,7 +46,6 @@ import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
-import { ENVELOPE_FIELDS } from "./envelope-fields.js";
 import { compareValue } from "@lararium/mesh/field-form";
 
 import { carrierMarkPattern, headUriOf, maskedExec } from "@lararium/memetic-frame";
@@ -652,7 +651,7 @@ function inFamilyTurn<T>(uri: string, act: () => Promise<T>, wait: Pick<PlaceMem
 function saysTheSame(standing: TiddlerFields | undefined, next: TiddlerFields): boolean {
   if (standing === undefined) return false;
   const words = (fields: TiddlerFields): string => JSON.stringify(Object.keys(fields)
-    .filter((name) => fields[name] !== undefined && !(ENVELOPE_FIELDS as readonly string[]).includes(name)).sort()
+    .filter((name) => fields[name] !== undefined).sort()
     .map((name) => [name, compareValue(name, fields[name], fields)]));
   return words(standing) === words(next);
 }

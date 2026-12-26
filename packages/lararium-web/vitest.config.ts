@@ -63,6 +63,7 @@ const webNode = {
       "tests/loaf-buffer.test.ts",
       "tests/page-life.test.ts",
       "tests/port-transport.test.ts",
+      "tests/unsent-writes.test.ts",
       "tests/page-wiki-face.test.ts",
       "tests/page-wiki-waits.test.ts",
       "tests/canon-standing.test.ts",
@@ -107,7 +108,7 @@ const launched: NamedProject[] = [
         plugins: [stillRunning()],
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts", "tests/e2e/faced-page.e2e.test.ts", "tests/e2e/shelf-plugins-paint.e2e.test.ts", "tests/e2e/meme-view.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts", "tests/e2e/faced-page.e2e.test.ts", "tests/e2e/shelf-plugins-paint.e2e.test.ts", "tests/e2e/meme-view.e2e.test.ts", "tests/e2e/edit-box.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
         },
@@ -139,8 +140,7 @@ const launched: NamedProject[] = [
         },
       },
       {
-        // The reload walk: a staged hearth (a scratch LAR_ROOT of its own) serves the page and a real Chromium acts on it.
-        // It stands a daemon, so its waits run long and it owns the process for its run.
+        // The reload walk: a preview serves the built page, and a real Chromium writes and ends the page in one turn.
         plugins: [stillRunning()],
         test: {
           name: "rest-before-reload-e2e",
@@ -148,8 +148,6 @@ const launched: NamedProject[] = [
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          // Every staged vessel declares its origins: the hearth serves its page, its relay and its oracle on one origin.
-          env: { LAR_SAME_ORIGIN: "true" },
         },
       },
 ];

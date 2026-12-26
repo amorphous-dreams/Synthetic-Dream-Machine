@@ -49,8 +49,8 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
   async function doorRig() {
     const engine = await bootTestWiki({ tiddlers: [
       { title: WORKING_POINTER, text: DAEMON },
-      { title: "Road", type: "text/vnd.tiddlywiki", projection: "rendered", text: "{{Note}}", "$origin-bag": DAEMON },
-      { title: "Road.rendered", type: "text/plain", text: "noted", "rendered-from": "Road", "$origin-bag": DAEMON },
+      { title: "Road", type: "text/vnd.tiddlywiki", projection: "rendered", text: "{{Note}}" },
+      { title: "Road.rendered", type: "text/plain", text: "noted", "rendered-from": "Road" },
     ] });
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });

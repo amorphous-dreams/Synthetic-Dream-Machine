@@ -43,13 +43,36 @@ describe("a reader's view", () => {
     expect(await heard(() => r.get({ title: "Boot" }, only))).toContain("the engine's own");
   });
 
+  test("a page inside a plugin follows the plugin's layer: shut where that layer stays shut, open for the engine's own", async () => {
+    const r = await rig({ personal: true });
+    const inside = JSON.stringify({ tiddlers: { "Inside": { title: "Inside", text: "the hidden words" } } });
+    await r.seat(PERSONAL, { title: "$:/plugins/mine/diary", type: "application/json", "plugin-type": "plugin", text: inside });
+    const wiki = r.wiki as unknown as { readPluginInfo(): void; registerPluginTiddlers(type: string): void; unpackPluginTiddlers(): void; getShadowSource(title: string): string | null };
+    wiki.readPluginInfo(); wiki.registerPluginTiddlers("plugin"); wiki.unpackPluginTiddlers();
+    expect(wiki.getShadowSource("Inside")).toBe("$:/plugins/mine/diary");
+    const words = async (by: By) => JSON.stringify(await r.render({ text: "said: {{Inside}} {{$:/config/NewJournal/Title}}" }, by));
+    expect(await words(everywhere)).toContain("the hidden words");
+    expect(await words(only)).not.toContain("the hidden words");
+    expect(await words(only)).toContain("YYYY");
+    expect(JSON.stringify(await r.get({ title: "Inside" }, everywhere))).toContain("the hidden words");
+    await expect(r.get({ title: "Inside" }, only)).rejects.toThrow(/cap-denied: read on .*personal/);
+  });
+
+  test("a page whose layer nobody can name stays out", async () => {
+    const r = await rig();
+    await r.seat(DAEMON, { title: "Mute", text: "the hidden words" });
+    Object.assign(r.wiki, { bagOf: (title: string) => (title === "Mute" ? undefined : null) });
+    expect(JSON.stringify(await r.render({ text: "said: {{Mute}}" }, everywhere))).not.toContain("the hidden words");
+    for (const ask of [r.get, r.render, r.del]) await expect(ask({ title: "Mute" }, everywhere)).rejects.toThrow(/layer-unknown: "Mute" stands in this wiki/);
+  });
+
   test("lets go of what moved: a text, a tag, a macro and a deleted page read as they stand now", async () => {
     const r = await rig();
     const say = async () => JSON.stringify(await r.render({ text: "<<greet>> {{Other}} <$list filter='[tag[warm]]'/>" }, everywhere));
-    r.wiki.addTiddler({ title: "Greeting", tags: "$:/tags/Macro", text: "\\define greet() hello", "$origin-bag": DAEMON });
+    r.wiki.addTiddler({ title: "Greeting", tags: "$:/tags/Macro", text: "\\define greet() hello" });
     expect(await say()).toMatch(/hello.*untagged/);
-    r.wiki.addTiddler({ title: "Greeting", tags: "$:/tags/Macro", text: "\\define greet() aloha", "$origin-bag": DAEMON });
-    r.wiki.addTiddler({ title: "Other", text: "moved words", tags: "warm", "$origin-bag": DAEMON });
+    r.wiki.addTiddler({ title: "Greeting", tags: "$:/tags/Macro", text: "\\define greet() aloha" });
+    r.wiki.addTiddler({ title: "Other", text: "moved words", tags: "warm" });
     expect(await say()).toMatch(/aloha.*moved words.*Other/);
     r.wiki.deleteTiddler("Other");
     expect(await say()).not.toMatch(/moved words|Other/);
@@ -58,7 +81,7 @@ describe("a reader's view", () => {
   test("keeps nothing an act only rehearsed, and an act reads its own write", async () => {
     const r = await rig();
     const act = (text: string, dry?: string) => {
-      r.wiki.addTiddler({ title: "$:/acts/try", text, "$origin-bag": DAEMON });
+      r.wiki.addTiddler({ title: "$:/acts/try", text });
       return makeCarrierActReactor(r.opts)({ recipe: "default", act: "$:/acts/try", ...(dry ? { dry } : {}) }, ctx(everywhere));
     };
     const tagged = async () => (await r.filter({ filter: "[tag[tried]]" }, everywhere))["titles"];
@@ -79,7 +102,7 @@ describe("a reader's view", () => {
     const hearing = () => (Reflect.get(wiki, Symbol.for("lararium.wiki-changes")) as Set<unknown> | undefined)?.size ?? 0;
     const visit = async () => {
       const passing = Object.assign(Object.create(wiki), { [FLEETING]: true }) as typeof wiki;
-      return viewOfReach(passing, await weighReach(passing, DAEMON, async () => true, false, { standsNow: () => null, resolveLayered: async () => null }), null);
+      return viewOfReach(passing, await weighReach(passing, DAEMON, async () => true, { layerIds: [], standsNow: () => null }), null);
     };
     const before = hearing();
     expect(await visit()).not.toBe(await visit());
@@ -96,7 +119,7 @@ describe("a reader's view", () => {
     if ("refusal" in floor) throw new Error(floor.reason);
     const r = await rig();
     const bag = floor.bags["lararium"]!;
-    for (const n of bag.titles()) r.wiki.addTiddler({ ...bag.read(n)!.tiddler, "$origin-bag": DAEMON });
+    for (const n of bag.titles()) r.wiki.addTiddler({ ...bag.read(n)!.tiddler });
     const say = async (text: string) => String((await r.render({ text }, everywhere) as { text: string }).text);
     // A filter reads a canon record's words at once, and reads on through them.
     expect(await say("<$text text={{{ [[Law]get[text]get[text]] }}}/>")).toBe("the words of Deep");
