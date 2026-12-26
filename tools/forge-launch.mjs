@@ -723,10 +723,15 @@ export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code 
  * the stream's residue burns at its next `om` or `hum`. State decides, no clock: a body that returned, or ended clean, hums. Pure.
  */
 export const bodyDied = (code, signal, standing) => (signal != null || (code ?? 0) !== 0) && !standing?.returned;
-export const diedFields = (code, signal, words = "", log = null) => ({
-  breath: "refused", refused: "forge-body-died", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
-  why: `forge-body-died: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never hummed its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
-});
+/** What a harness prints when its account's credits run out. */
+const POOL_EMPTY = /out of credits|credits_deplet|usage_limit_exceeded/i;
+export const diedFields = (code, signal, words = "", log = null) => {
+  const empty = POOL_EMPTY.test(words);
+  return {
+    breath: "refused", refused: empty ? "helper-pool-empty" : "forge-body-died", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
+    why: `${empty ? "helper-pool-empty: this helper's account has no credits left, so ask again on another model or once it refills;" : "forge-body-died:"} the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never hummed its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
+  };
+};
 
 /**
  * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM: a body that wakes beside a seat listing no tool can exit 0

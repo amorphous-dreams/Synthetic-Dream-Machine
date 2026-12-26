@@ -1290,6 +1290,9 @@ test("a body that ends failing and never returned lands refused with its why; a 
   const fields = diedFields(1, null, "Not logged in", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-died", exit: "code=1 signal=none" });
   ok(fields.why.includes("Its log: /b/.lares/body.log") && fields.why.includes("the log's last words: Not logged in"), fields.why);
+  const broke = diedFields(1, null, "ERROR: Your workspace is out of credits. Add credits to continue.");
+  equal(broke.refused, "helper-pool-empty");
+  ok(broke.why.includes("no credits left") && broke.why.includes("Add credits to continue"), broke.why);
   deepStrictEqual(residueUnset(fields), ["wires", "stood"], "a refusal takes up the wires alone; its own words burn at the next om or hum");
 });
 
