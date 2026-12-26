@@ -16,7 +16,7 @@ uri-path  = "library.shelf.moves"
 
 ! library.shelf.moves ~ a shelf changes custody, every byte as it stood
 
-`lares library move <shelf> to=<custody>/<content>` carries a shelf of the library realm to another custody, and `body=<name>` carries one body of it alone, so a shelf holding two makers' work can split. Each body keeps its name, cid, origin and licence; its path follows, and its index line pins the commit that holds the new path. Git serves every body before one moves, the realm commits the bodies and then the two index carriers, and its history keeps the older paths for any pin that names them. A shelf already standing at the target takes the bodies in, name by name.
+`lares library move <shelf> to=<custody>/<content>` carries a shelf of the library realm to another custody, and `body=<name>` carries one body of it alone, so a shelf holding two makers' work can split. A single body may take `as=<new-name>` on its own shelf or while moving. Each body keeps its cid, origin and licence; its path follows, and its index line pins the commit that holds the new path. Git serves every body before one moves, the realm commits the bodies and then the two index carriers, and its history keeps the older paths for any pin that names them. A shelf already standing at the target takes the bodies in, name by name.
 
 The road a one-folder shelf takes under its custody: `lares library move doa to=oracles/doa`.
 
@@ -35,12 +35,13 @@ The road a one-folder shelf takes under its custody: `lares library move doa to=
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ shelf · to · body
+!! takes ~ shelf · to · body · as
 
 ```memetic-wikitext
 <<has entity=`arg` name=`shelf` params=`takes/name needs/required seat/1 as/<shelf> ~ the shelf the bodies leave`>>
-<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the shelf they join, <custody>/<content>`>>
+<<has entity=`arg` name=`to` params=`takes/name ~ the shelf they join, <custody>/<content>; omit for a body rename in place`>>
 <<has entity=`arg` name=`body` params=`takes/name ~ one body to carry; absent, the whole shelf goes`>>
+<<has entity=`arg` name=`as` params=`takes/name ~ the new shelf name; needs body`>>
 ```
 
 <<~/ahu>>
@@ -59,12 +60,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · library-shelf-absent · library-body-absent · library-name-held · library-shelf-unsettled · library-kind-malformed
+!! refuses ~ library-name-malformed · usage · library-shelf-absent · library-body-absent · library-name-held · library-shelf-unsettled · library-kind-malformed
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[library.shelf.moves shelf/doa to/oracles/doa]] ~ no shelf, or no to=`>>
 <<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ no index names a body on that shelf`>>
 <<has entity=`refusal` name=`library-body-absent` params=`cure/[[library.collection.shows kind/oracles/doa]] ~ the shelf's index names no body so called`>>
+<<has entity=`refusal` name=`library-name-malformed` params=`~ the new name spells no shelf name`>>
 <<has entity=`refusal` name=`library-name-held` params=`~ the target already holds that name`>>
 <<has entity=`refusal` name=`library-shelf-unsettled` params=`cure/[[library.index.writes]] ~ a shelf holds bytes no commit carries, or a file no index line describes`>>
 <<has entity=`refusal` name=`library-kind-malformed` params=`~ the target reads otherwise than two lowercase segments`>>
@@ -107,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pS7sc7u71xoWiLiRczghvu8ba6tKEteq4UA_hOI1BdQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6MsJKfKkx7f1JQuNXq7-0r6eXDutP9VjdvoYTib1tT0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
