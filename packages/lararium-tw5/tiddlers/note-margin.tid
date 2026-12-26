@@ -16,7 +16,8 @@ type: text/vnd.tiddlywiki
      Everywhere else (an export, a preview, a wiki without the plugin) the body draws alone. Inside the measure `lar.note.place`
      takes, a nested section draws no body: its words belong to its own notes.
 
-     A body drawn from a wiki beside the face (`lar-wiki`) takes notes too: its margin names that wiki, so the popup, the card and
+     A body drawn from a wiki beside the face (`lar-wiki`) takes notes too. That wiki reads the face's shadows and none of its
+     plugin tiddlers, so the margin asks for one of the plugin's shadows. There its margin names that wiki, so the popup, the card and
      the door's answer all rest in that wiki's store, and the note lands beside its text. -->
 \whitespace trim
 \procedure lar-note-turn()
@@ -63,7 +64,7 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 <%if [<lar-note-measure>is[blank]] %>
-<%if [<storyTiddler>!is[blank]then[$:/plugins/tiddlywiki/dynannotate]has[plugin-type]] :filter[<tv-config-static>!match[yes]] %>
+<%if [<storyTiddler>!is[blank]then[$:/plugins/tiddlywiki/dynannotate/selection-tracker.js]is[shadow]] :filter[<tv-config-static>!match[yes]] %>
 <$let lar-note-select=<<qualify "$:/temp/lares/note/select">> lar-note-at=<<qualify "at">>>
 <div class="lar-margin" data-selection-actions-title="lar:///ha.ka.ba/lararium/templates/note/select" data-lar-note-wiki=<<lar-wiki>> data-lar-note-state=<<lar-note-select>>>
 <div class="dynannotate-chunk" id={{{ [<currentTiddler>addprefix[lar-note:]] }}}>

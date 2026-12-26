@@ -47,7 +47,7 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 type Tw = { $tw: any; lares: any; herm: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
 const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
-const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
+const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && ($tw.lares.wikis?.unkept().length ?? 0) === 0; }, undefined, { timeout: 60_000 });
 
 test("N0–N10 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1100 } });
@@ -55,6 +55,7 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   const page = await context.newPage();
   const faults: string[] = [];
   page.on("pageerror", (e) => faults.push(e.message));
+  page.on("console", (said) => { if (said.text().startsWith("[walk]")) console.log(said.text()); });
   const frame = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"]`);
   const body = frame.locator(`.lar-ahu[data-uri="${SECTION}"] .dynannotate-chunk`).first();
   const light = body.locator(".tc-dynannotation-annotation-overlay").first();
@@ -62,6 +63,11 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   let faced = false;
   const open = async (): Promise<void> => {
     await page.goto(`${baseUrl}/#lar://herm/ha.ka.ba/lares/api/pono/local-first`);
+    // A faced page draws canon from the herm beneath it, once that wiki stands open.
+    if (faced) {
+      await page.waitForFunction(() => (window as unknown as Tw).$tw?.lares?.wikis?.get("herm")?.status === "open", undefined, { timeout: WAIT });
+      await page.evaluate((t) => { const { $tw } = window as unknown as Tw; console.info(`[walk] the address alone gave ${JSON.stringify($tw.wiki.getTiddlerList("$:/StoryList"))}`); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, AT_HERM);
+    }
     await body.waitFor({ state: "visible", timeout: WAIT }).catch(async () => {
       await shot(page, "canon-never-drew");
       throw new Error(`the canon page never drew: ${JSON.stringify(await page.evaluate(() => { const { $tw, lares } = window as unknown as Tw; return { here: $tw?.lares?.here, herm: $tw?.lares?.wikis?.get("herm")?.status, story: $tw?.wiki?.getTiddlerList("$:/StoryList"), frames: [...document.querySelectorAll(".tc-tiddler-frame")].map((at) => (at as HTMLElement).dataset["tiddlerTitle"]), phases: lares?.boot?.state?.()?.phases?.slice(-4), says: document.body.innerText.slice(0, 600) }; }))}`);
