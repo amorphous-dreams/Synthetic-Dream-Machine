@@ -43,6 +43,11 @@ def summon(state_root: Path | str, cid: str) -> dict:
             "event_time": meta.get("lar_native_timestamp"),
             "ground_sha256": ground_sha256,
             "block_type": meta.get("lar_block_type"),
+            # Why the sender reads as it does, each as the ledger holds it.
+            "witness": [w for w in (meta.get("lar_witness") or "").split(",") if w],
+            "conflict": [c for c in (meta.get("lar_conflict") or "").split(",") if c],
+            "reason": meta.get("lar_reason") or None,
+            "arrived_empty": bool(meta.get("lar_arrived_empty")),
         }
     finally:
         conn.close()
