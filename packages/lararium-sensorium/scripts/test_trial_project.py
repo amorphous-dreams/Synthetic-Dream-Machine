@@ -120,3 +120,24 @@ def test_retry_detects_corrupted_typed_ground(tmp_path):
         conn.execute("UPDATE typed_content SET text='changed'")
     with pytest.raises(ValueError, match="stored typed content"):
         project_observation(state, intake["observation_id"])
+
+
+def test_previous_single_reading_schema_migrates_without_losing_receipts(tmp_path):
+    freeze, _ = frozen(tmp_path, "old", "invented content")
+    state = tmp_path / "state"
+    intake = intake_frozen(state, freeze, "old", source_host=HOST)
+    receipt = project_observation(state, intake["observation_id"])
+    with sqlite3.connect(state / "trial-intake-v2.sqlite3") as conn:
+        conn.executescript("""CREATE TABLE old_typed (
+            cid TEXT PRIMARY KEY, source_key TEXT NOT NULL, revision_sha256 TEXT NOT NULL,
+            parser_version TEXT NOT NULL, block_index INTEGER NOT NULL, text TEXT NOT NULL,
+            metadata_json TEXT NOT NULL,
+            FOREIGN KEY (source_key, revision_sha256) REFERENCES revision(source_key, sha256),
+            UNIQUE(source_key, revision_sha256, parser_version, block_index));
+            INSERT INTO old_typed SELECT * FROM typed_content;
+            DROP TABLE typed_content;
+            ALTER TABLE old_typed RENAME TO typed_content;""")
+    assert project_observation(state, intake["observation_id"]) == receipt
+    with sqlite3.connect(state / "trial-intake-v2.sqlite3") as conn:
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert conn.execute("SELECT count(*) FROM typed_content").fetchone()[0] == 1
