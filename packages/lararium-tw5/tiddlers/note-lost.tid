@@ -20,11 +20,9 @@ type: text/vnd.tiddlywiki
 </div>
 </div>
 </$list>
-<$let page=<<currentTiddler>>>
-<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]split[#/]first[]match<page>] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
+<$list filter="[<currentTiddler>lar.notes:family,writing[]] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/>
 </$list>
-</$let>
 <$list filter="[<currentTiddler>lar.notes:family[arriving]count[]!match[0]]" variable="waiting">
 <div class="lar-note-waiting"><$text text=<<waiting>>/>&#32;of this page's notes wait for their words to arrive</div>
 </$list>

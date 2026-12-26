@@ -232,6 +232,21 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     for (const gone of ["draft.of", "draft.title", "lar-note-card"]) expect(fields).not.toHaveProperty([gone]);
   });
 
+  test("the filters alone say which notes stand and which a hand still writes; a template drawing notes names no tag", () => {
+    note(SECTION, { text: "holds a stone" });
+    note(PAGE, { text: "gone words" }, "Note 2");
+    e.setTiddler({ title: "Card", tags: "$:/tags/lares/Note", "draft.of": "Note 3", "draft.title": "Note 3", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "a stone", text: "" });
+    expect(ask("[[]lar.notes:every[]]")).toEqual(["Note 1", "Note 2"]);
+    expect(ask("[[]lar.notes:every[lost]]")).toEqual(["Note 2"]);
+    expect(ask("[[]lar.notes:every,writing[]]")).toEqual(["Card"]);
+    expect([ask(`[[${SECTION}]lar.notes[]]`), ask(`[[${SECTION}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:family,writing[]]`)]).toEqual([["Note 1"], ["Card"], [], ["Card"]]);
+    // The one act that makes a note names its tag; everything that draws one asks.
+    for (const name of ["margin", "lost", "shelf", "card", "glyph", "words"]) {
+      const drawing = e.wiki.getTiddlerText(`lar:///ha.ka.ba/lararium/templates/note/${name}`)!.replace(/\\procedure lar-note-make\(\)[\s\S]*?\\end/, "");
+      expect(drawing, name).not.toContain("tags/lares/Note");
+    }
+  });
+
   test("the core's selection tracker stands enabled", () => {
     expect(e.wiki.getTiddlerText("$:/config/Dynannotate/SelectionTracker/Enable")).toBe("yes");
   });

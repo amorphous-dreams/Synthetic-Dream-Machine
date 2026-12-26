@@ -156,7 +156,7 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   await aside.waitFor({ state: "detached", timeout: STEP });
   // N7
   await page.evaluate(() => {
-    const { $tw } = window as unknown as Tw, first = $tw.wiki.getTiddler($tw.wiki.filterTiddlers("[tag[$:/tags/lares/Note]!has[draft.of]]")[0]);
+    const { $tw } = window as unknown as Tw, first = $tw.wiki.getTiddler($tw.wiki.filterTiddlers("[[]lar.notes:every[]]")[0]);
     const says = ["Map-Wisp (Scryer): the crossing shortens by two days.\n\nLares (Stranger): For whom?", "a third", "a fourth", "a fifth"];
     says.forEach((text, i) => $tw.wiki.addTiddler(new $tw.Tiddler(first, { title: `Fan ${i}`, text })));
   });

@@ -78,7 +78,7 @@ type: text/vnd.tiddlywiki
 <%endif%>
 </$let>
 </$list>
-<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]match<of>]" variable="draft">
+<$list filter="[<of>lar.notes:writing[]]" variable="draft">
 <div class="lar-note-aside" data-lar-note=<<draft>>><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></div>
 </$list>
 </$lar-note-rail>

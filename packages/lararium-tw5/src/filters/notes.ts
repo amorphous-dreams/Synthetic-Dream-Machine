@@ -12,6 +12,12 @@ module-type: filteroperator
  *   [[lar:///a/page]lar.notes[]]          the notes on that title, the longest words first, so a shorter note draws over a longer one
  *   [[lar:///a/page]lar.notes[lost]]      of those, the ones that answer that place
  *   [[lar:///a/page]lar.notes:family[]]   the notes on that title and on every section beneath it
+ *   [[lar:///a/page]lar.notes:writing[]]  the notes on that title a hand still writes, in place of the ones that stand
+ *   [[]lar.notes:every[]]                 every note this wiki holds, whatever title comes in, by title; the words join with a comma
+ *                                         (`:every,writing`, `:family,writing`)
+ *
+ * Which records count as notes stays this module's answer alone: every template asks here, and names no tag.
+ *
  *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes; `twin`
  *                                         rides where the words stand more than once
@@ -97,11 +103,15 @@ function place(source: Source, _operator: Operator, options: Options): string[] 
 
 function notes(source: Source, operator: Operator, options: Options): string[] {
   const { wiki } = options, out: string[] = [];
+  const asked = new Set((operator.suffix ?? "").split(","));
+  /** A note stands once saved; a hand still writes one while its card shows. */
+  const stage = (note: string): boolean => asked.has("writing") ? field(wiki, note, "draft.of") !== "" && field(wiki, note, "lar-note-card") === "yes" : field(wiki, note, "draft.of") === "";
+  if (asked.has("every")) return wiki.getTiddlersWithTag(NOTE_TAG).filter((note) => stage(note) && (operator.operand === "" || placeOf(wiki, note) === operator.operand)).sort();
   source((_tiddler, title) => {
     const beneath = `${title}#/`;
     const held = wiki.getTiddlersWithTag(NOTE_TAG).filter((note) => {
       const of = field(wiki, note, "note-of");
-      return field(wiki, note, "draft.of") === "" && (of === title || (operator.suffix === "family" && of.startsWith(beneath)))
+      return stage(note) && (of === title || (asked.has("family") && of.startsWith(beneath)))
         && (operator.operand === "" || placeOf(wiki, note) === operator.operand);
     });
     const size = (note: string): number => field(wiki, note, "annotate-text").length;
