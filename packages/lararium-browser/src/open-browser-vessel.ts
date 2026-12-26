@@ -526,8 +526,8 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   workerScriptUrl?: URL;
   /**
    * The page's life signals (the lift's `page:life`): the page subscribes to its own `visibilitychange` and `pagehide` and
-   * feeds each one here. A hidden page or a leaving one asks the wiki islands to drain, and a leaving page closes its shared
-   * holder session. Absent, no drain rides a page signal.
+   * feeds each one here. A hidden page or a leaving one asks the wiki islands to drain, a page seen again wakes the home
+   * dials, and a leaving page closes its shared holder session. Absent, no drain rides a page signal.
    */
   pageLife?: PageLifeFeed;
   /** Camera sink: a keyed `lar:frame` from the gated surface, named by its transport id. */
@@ -1454,7 +1454,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     held.stood.push({ what: "relay state", down: () => { stopState(); } });
   };
   if (gateHeld) {
-    const online = () => homeDials.represent();
+    // A network change may strand a standing link on a dead socket, so this edge cuts and calls.
+    const online = () => homeDials.wake({ relink: true });
     globalThis.addEventListener?.("online", online);
     held.stood.push({ what: "relay online edge", down: () => globalThis.removeEventListener?.("online", online) });
   }
@@ -2763,7 +2764,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (stopPromoteWatch) held.stood.push({ what: "the promote watcher", down: stopPromoteWatch });
       });
       if (opts.pageLife) {
-        const stopPageDrains = opts.pageLife(() => vmManager.requestWikiDrains());
+        const stopPageDrains = opts.pageLife((life) => {
+          if (life === "visible") homeDials.wake(); else vmManager.requestWikiDrains();
+        });
         held.stood.push({ what: "page drain signals", down: stopPageDrains });
       }
       return vmManager;

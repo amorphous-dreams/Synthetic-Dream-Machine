@@ -29,7 +29,7 @@ import { refuseBrowserDyadAsks } from "./browser-dyad-refusal.js";
 import { readCasBlobFromOpfs } from "./browser-genesis.js";
 
 /** A page life signal the page feeds the vessel: the page went hidden, or the page is leaving. */
-export type PageLife = "hidden" | "pagehide";
+export type PageLife = "hidden" | "visible" | "pagehide";
 
 /**
  * The page's life signals as the vessel reads them: the page subscribes the listener to its own events and returns the

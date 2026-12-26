@@ -36,8 +36,10 @@ export interface HomeDials {
   dial(home: string): GateDial | null;
   /** Close a home's dial, then darken the home. */
   darken(home: string): Promise<void>;
-  /** A network edge: each dial presents anew. */
+  /** Each dial presents anew. */
   represent(): void;
+  /** Network-up or resume: each dial wakes (`GateDial.wake`). */
+  wake(options?: { readonly relink?: boolean }): void;
   close(): Promise<void>;
 }
 
@@ -61,6 +63,7 @@ export function homeDials(hives: { darken(key: string): Promise<void> }, gate: H
     dial: (home) => standing.get(home) ?? null,
     async darken(home) { await drop(home); await hives.darken(home); },
     represent() { for (const dial of standing.values()) dial.represent(dial.presentation); },
+    wake(options) { for (const dial of standing.values()) dial.wake(options); },
     async close() { await Promise.all([...standing.keys()].map(drop)); },
   };
 }
