@@ -174,7 +174,7 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
   await page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, FOREVER);
   await card.locator(".lar-note-save").click();
   await page.locator(".lar-note-badge").first().waitFor(); await quiet(); await shot("f5-note");
-  const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[tag[$:/tags/lares/Note]!has[draft.of]]"));
+  const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);
   assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/working"], text: "The faced walk's note." });
 });
