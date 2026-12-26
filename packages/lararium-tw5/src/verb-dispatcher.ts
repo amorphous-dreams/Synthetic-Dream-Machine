@@ -432,7 +432,7 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * THE DAEMON VERB `call` (comms-ux-enacts landing 4): `{verb, params, surface?}`. The verb word, skin spelling or address
  * resolves through the live routes the reader's stack spells, the params bind against the live `#/takes` (`planCall`), and
  * the plan runs through the registry (`runPlan`); a carrier whose door the host runs answers `handler/host` with its bound
- * params. Every answer names the carrier that shaped it (`carrier/ bag/ base/` on the has line), and spells each record it names
+ * params. Every answer names the carrier that shaped it (`carrier/ carrier-bag/ base/` on the has line), and spells each record it names
  * as an address its reader hands straight back (`addressedAnswer`).
  *
  * A SIGIL GOES IN (landing 5): `{sigil: "<<~ lares get=`…`>>"}` stands for `{verb, params}`, read by the engine's own macro-call
