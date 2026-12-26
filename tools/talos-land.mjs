@@ -366,7 +366,8 @@ export async function bakeLanding(bench, { run, git }) {
   // did after each bake; type-parity (CI's rest cell) otherwise reads the landed dist as stale.
   await run("node", ["tools/stamp-build.mjs", ".", "--pkg", "lararium-tw5"], { cwd: bench, env });
   await git(["-C", bench, "add", "-u"]);
-  if (existsSync(join(bench, GENESIS))) await git(["-C", bench, "add", "-A", "--", GENESIS]);
+  // `-u` passes a file nobody tracked yet, and the first landing that names a new plugin writes just such a file.
+  for (const cut of [GENESIS, "packages/lararium-tw5/plugins"]) if (existsSync(join(bench, cut))) await git(["-C", bench, "add", "-A", "--", cut]);
   let moved = false;
   try { await git(["-C", bench, "diff", "--cached", "--quiet"]); } catch { moved = true; }
   if (moved) await git(["-C", bench, "commit", "-q", "-m", BAKE_MESSAGE]);
