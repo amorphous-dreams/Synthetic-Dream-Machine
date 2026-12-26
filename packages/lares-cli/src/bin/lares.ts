@@ -394,9 +394,10 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);
     return 2;
   }
-  // A bare noun, or the door's own `help` verb, opens the same account the herm renders for `lares help <door>`;
-  // argument-taking doors keep their own behavior.
-  if (cmd.verbs !== null && (argv.length === 1 || (argv.length === 2 && args.positional[0] === "help"))) return helpFor([cmd.name]);
+  // A bare noun, or `help` alone after any door, opens the same account the herm renders for `lares help <door>`: a person who
+  // asks a door for help never writes a record named help. A door that hands its whole line to another tool keeps the word.
+  const asksHelp = argv.length === 2 && args.positional[0] === "help";
+  if (cmd.verbs !== null ? argv.length === 1 || asksHelp : asksHelp && cmd.passesThrough?.(args) !== true) return helpFor([cmd.name]);
   // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
   // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
   if (cmd.passesThrough?.(args) !== true) {
