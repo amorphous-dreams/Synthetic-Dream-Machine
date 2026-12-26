@@ -160,7 +160,7 @@ function acquireFolder(args: ParsedArgs, folder: string, manifest: string | unde
       console.log(`ACQUIRED ${out.length - held} bodies → ${libraryRef(opts.kind)}${held > 0 ? ` (${held} already stood)` : ""}`);
       console.log(`  ${(bytes / 1024 / 1024).toFixed(1)} MiB · ${commits.length === 1 ? `commit ${commits[0]}` : `${commits.length} commits`}`);
       if (unnamed.length > 0) console.log(`  the manifest names ${unnamed.length} of the folder's files nowhere, and they stayed: ${unnamed.slice(0, 8).join(", ")}${unnamed.length > 8 ? ", … (json=true lists each)" : ""}`);
-      console.log(opts.keep === true ? "  keep=true: the sources stand where they were." : "  the sources left their old home — which is the point.");
+      console.log(opts.keep === true ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
     },
   });
   return 0;
