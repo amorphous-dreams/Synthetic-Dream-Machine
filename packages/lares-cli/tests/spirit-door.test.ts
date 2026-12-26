@@ -308,6 +308,25 @@ describe("a breath returns to its named home face", () => {
       expect(error(r).message).toContain("votum-hum");
     } finally { vi.unstubAllEnvs(); }
   });
+  test("a hum reaches a lit home and marks its stream returned", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    const stream = `${URI}/breath.home.finds`;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (verb === "tiddler-get" && args["title"] === `home-face:${stream}`) return { tiddler: { fields: { title: stream, breath: "om" }, hash: "sha256-stream" } };
+      if (verb === "tiddler-put" && String(args["title"]).startsWith(`home-face:${stream}`)) return { status: "landed", id: "votum-lit" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "finished" });
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`home-face:${stream}/ah/`) && c.args["text"] === "finished")).toBe(true);
+      expect(h.calls.some((c) => c.verb === "tiddler-put" && c.args["title"] === `home-face:${stream}` && (c.args["fields"] as Record<string, string> | undefined)?.["breath"] === "hum")).toBe(true);
+    } finally { vi.unstubAllEnvs(); }
+  });
   test("a compaction lands when the home carry list refuses and names the unread lineage", async () => {
     stage();
     const base = h.answer;
