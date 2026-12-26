@@ -5,22 +5,22 @@
 
 ```toml meta
 cacheable = true
-caption   = "Lost slots"
-role      = "A More sidebar tab beside the core's own Orphans and Missing: every slot record whose parent record reads absent, by one filter over the store"
+caption   = "Lost sections"
+role      = "A More sidebar tab beside the core's own Orphans and Missing: every page the house flags for sections left behind, read off the flags by one filter"
 tags      = ["$:/tags/MoreSideBar"]
 title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/tw5/ui/page-orphans"
 ```
 
-Each record below names a parent that this wiki does not hold, so no page shows it in place.
+Each page below left sections behind: the page itself reads absent here while sections under it still stand. The house flags each such page (`$:/temp/lares/alert/meme-orphan/<page>`) and this tab lists the flags.
 
-<$list filter="[all[tiddlers]has[$fragment-parent]!has[draft.of]] :filter[get[$fragment-parent]!is[tiddler]] +[sort[title]]" emptyMessage="No slot stands without its parent.">
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/alert/meme-orphan/]has[orphans]sort[root]]" variable="flag" emptyMessage="No section stands without its page.">
 
-<$link to=<<currentTiddler>>><$text text=<<currentTiddler>>/></$link> (under <$text text={{!!$fragment-parent}}/>)
+<$text text={{{ [<flag>get[root]] }}}/>:<$list filter="[<flag>get[orphans]enlist-input[]]">&#32;<$link to=<<currentTiddler>>><$text text=<<currentTiddler>>/></$link></$list>
 
 </$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iVcVqZhaqNs1vHZMYyp05ne1ZR2crdaX0iFYtfqasPE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SI_lGVQ_Qs7rRGXVzMyA6Y-oJ8olJpVfcBOODaCXzO0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

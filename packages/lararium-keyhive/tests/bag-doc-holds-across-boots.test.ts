@@ -39,11 +39,12 @@ async function eventCounts(store: InMemoryEventStore): Promise<Counts> {
   return countVariants(await store.list());
 }
 
-async function runPlainBoots(keepArchive: boolean): Promise<{ ids: string[][]; deltas: Counts[][] }> {
+async function runPlainBoots(keepArchive: boolean): Promise<{ ids: string[][]; deltas: Counts[][]; documents: number[] }> {
   const store = new InMemoryEventStore();
   let archive: Uint8Array | undefined;
   const ids: string[][] = [];
   const deltas: Counts[][] = [];
+  const documents: number[] = [];
 
   for (let boot = 0; boot < 3; boot += 1) {
     const before = await eventCounts(store);
@@ -54,10 +55,11 @@ async function runPlainBoots(keepArchive: boolean): Promise<{ ids: string[][]; d
     archive = await provider.exportArchiveAfterTheCard();
     const after = await eventCounts(store);
     deltas.push([delta(after, before)]);
+    documents.push((await provider.holds()).documents);
     await provider.dispose();
   }
 
-  return { ids, deltas };
+  return { ids, deltas, documents };
 }
 
 async function runLostArchiveLedgerControl(): Promise<{ ids: string[][]; deltas: Counts[] }> {
@@ -117,12 +119,15 @@ describe("bag document bindings across boots", () => {
         expect(added.DELEGATED ?? 0).toBe(0);
         expect(added.CGKA_OPERATION ?? 0).toBe(0);
       }
+      expect(await provider.holds()).toMatchObject({ documents: BAGS.length, waiting: 0 });
       await provider.dispose();
     }
   });
 
   test("plain registerBag remints on each archived boot and grows delegation and CGKA events", async () => {
-    const { ids, deltas } = await runPlainBoots(true);
+    const { ids, deltas, documents } = await runPlainBoots(true);
+    // THE HIVE DROPS NOTHING: each boot's documents stand beside every one before them, named by no bag.
+    expect(documents).toEqual([3, 6, 9]);
     expect(ids[1]).not.toEqual(ids[0]);
     expect(ids[2]).not.toEqual(ids[1]);
     for (const bootDelta of deltas.slice(1)) {

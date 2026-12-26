@@ -15,7 +15,8 @@ module-type: widget
  * `$word` names the verb word, a skin spelling, an address or a whole call sigil; every attribute NOT starting with `$`
  * rides as a named param, exactly as the CLI's `key=value` words ride (`lares get title=…`). The call runs through
  * `$tw.lares.call` (modules/call.ts): it plans over this wiki's live carriers and dispatches through the host's seat,
- * `$tw.lares.callDoor` (the glass seats it over the record port; a wiki with no seat answers the bound plan).
+ * `$tw.lares.callDoor` (the glass seats it over the record port; a wiki with no seat answers the bound plan). A widget drawn in
+ * a wiki beside the face (`<$lar-wiki>`) calls through that wiki's own door (`wiki.callDoor`), so the act lands in the wiki it shows.
  *
  * ── THE RESULT ──────────────────────────────────────────────────────────────────────────────────
  * The answer lands at `$result`, default `$:/state/lares/call/<request-id>`: `band` (answered, or `void` for a refusal),
@@ -123,7 +124,7 @@ ActionCallWidget.prototype.invokeAction = function (this: ActionCall): boolean {
   if (this.dispatchEvent({ type: CALL_MESSAGE, param: word, paramObject: params }) === false) return true;
   const base = { title, word, params: JSON.stringify(params), "request-id": request };
   const wiki = this.wiki;
-  const call = callFaceOf();
+  const call = (wiki as unknown as { callDoor?: CallFace }).callDoor ?? callFaceOf();
   if (call === undefined) {
     wiki.addTiddler({ ...base, band: "void", refused: "call-face-absent", text: "this wiki carries no call face ($tw.lares.call)" });
     return true;

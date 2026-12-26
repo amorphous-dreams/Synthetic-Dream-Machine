@@ -123,7 +123,7 @@ describe("record port handler", () => {
     const stand = async (wikiSlug: string) => {
       const r = await rig({}, undefined, undefined, { recipe: { wikiSlug } as never });
       const floor = new MemoryTiddlerStore(canon);
-      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other"]) await floor.put({ tiddler: { title, text: title === "Meme" ? "<<~ kahea ahu slot=`#/part`>>\n\n<<~ kahea ahu slot=`#/other`>>" : "canon's words" } }, origin);
+      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other", "lar:///t/meme", "lar:///t/meme#/part"]) await floor.put({ tiddler: { title, text: title === "Meme" ? "<<~ kahea ahu slot=`#/part`>>\n\n<<~ kahea ahu slot=`#/other`>>" : title === "lar:///t/meme" ? "<<~ kahea ahu slot=`#/part`>>" : "canon's words" } }, origin);
       await r.composite.addLayer({ bagId: canon, store: floor, writable: false, defaultWritable: false }, 0);
       await r.composite.put({ tiddler: { title: "Edited", text: "a person's words" } }, origin);
       await r.composite.put({ tiddler: { title: "Mine", text: "never canon's" } }, origin);
@@ -156,6 +156,17 @@ describe("record port handler", () => {
     const gone = ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Gone");
     expect(gone).toMatchObject({ deleted: true, canon: "edited" });
     expect((await floor.get("Gone"))?.tiddler["text"]).toBe("canon's words");
+    // A section's move tells its page afresh: the page's own entry follows the section's in the changes, marked for the whole meme.
+    await sendAwait(r, writeMsg("lar:///t/meme#/part", { text: "a section's edit" }));
+    await ioSettle();
+    expect(ofType(r.messages, "port:changes").flatMap(msg => msg.entries).some(entry => entry.title === "lar:///t/meme" && entry.canon === "edited")).toBe(true);
+    // A port that opens over a hidden canon title hears of it as a leave marked edited, so its page can offer canon's words again.
+    await sendAwait(r, { type: "port:write", portId: "p", records: [{ title: "Meme#/other", fields: {}, tombstone: true, mode: "kapae" }] } as never);
+    const before = ofType(r.messages, "port:snapshot").length;
+    await r.send(openMsg());
+    await ioSettle();
+    const again = ofType(r.messages, "port:snapshot").slice(before).flatMap(msg => msg.records);
+    expect(again.filter(record => record.deleted).map(({ title, canon }) => ({ title, canon })).sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: "Gone", canon: "edited" }, { title: "Meme#/other", canon: "edited" }]);
     await r.close();
     const other = await stand("daemon");
     expect(ofType(other.r.messages, "port:snapshot").flatMap(msg => msg.records).some(record => record.canon !== undefined)).toBe(false);

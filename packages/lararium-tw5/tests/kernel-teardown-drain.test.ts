@@ -9,7 +9,7 @@ import type { IslandBehavior } from "../src/island-context.js";
 const fake = vi.hoisted(() => ({ adaptor: null as any, handle: null as any }));
 vi.mock("@lararium/mesh/island-repo-door", async (original) => {
   const mesh = await original<typeof import("@lararium/mesh/island-repo-door")>();
-  return { ...mesh, makeIslandRepo: () => ({ flush: async () => {}, shutdown: async () => {} }), replicaHeads: () => ["head-1"] };
+  return { ...mesh, makeIslandRepo: () => ({ on: () => {}, flush: async () => {}, shutdown: async () => {} }), replicaHeads: () => ["head-1"] };
 });
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 // Wave zero: the composition lays before boot, the seed reads off it, and the shore mounts on the booted engine.

@@ -27,7 +27,7 @@ import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./ver
 import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
-import { canonOfLayers, canonStanding, type CanonWord } from "./canon-standing.js";
+import { canonOfLayers, canonStanding, HERM_CANON, type CanonWord } from "./canon-standing.js";
 import { isHermWiki } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
 
@@ -288,6 +288,16 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     return marks;
   };
   /**
+   * Each title canon holds that this wiki reads absent: a hand hid it here. The snapshot carries each as a leave marked `edited`, so
+   * the page can offer canon's words again.
+   */
+  const hiddenOf = async (ctx: IslandContext, entries: readonly { readonly title: string }[]): Promise<string[]> => {
+    if (!isHermWiki(ctx.recipe?.wikiSlug ?? "")) return [];
+    const stands = new Set(entries.map(entry => entry.title)), hidden = new Set<string>();
+    for (const bag of HERM_CANON) for (const title of await ctx.composite.storeForBag(bag)?.listVisible() ?? []) if (!stands.has(title)) hidden.add(title);
+    return [...hidden];
+  };
+  /**
    * Any wiki but the herm sends its changes in the turn the store fired them. The herm reads each mark first, and each of its flushes
    * follows the one before it, so its changes leave in the order the store fired them.
    */
@@ -298,6 +308,9 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (!isHermWiki(ctx.recipe?.wikiSlug ?? "")) { for (const port of [...ports.values()]) postEntries(ctx, port, entries); return flushed; }
     flushed = flushed.then(async () => {
       const read = await Promise.all(entries.map(entry => marked(ctx, entry)));
+      // A section that moved may move its page's word too: the page's own entry follows, marked afresh, where this flush lacks it.
+      const told = new Set(entries.map(entry => entry.title));
+      for (const root of new Set(entries.map(entry => rootAddressOf(entry.title)))) if (!told.has(root)) { told.add(root); read.push(await standing(ctx, root)); }
       for (const port of [...ports.values()]) postEntries(ctx, port, read);
     }).catch(error => { console.error("[record-port] a change never left", error); });
     return flushed;
@@ -349,7 +362,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
       // pages the island lacks; a later move of one follows as a change (`onEa`).
       const arriving = engineArriving(ctx);
-      const marks = marksOf(ctx, entries);
+      const marks = marksOf(ctx, entries), hidden = await hiddenOf(ctx, entries);
       if (!faceHolds(ctx, port) || ports.get(msg.portId) !== port) return;
       const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
@@ -358,6 +371,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const canon = marks.get(entry.title);
         return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(canon === undefined ? {} : { canon }), ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
       }), arriving.own, arriving.bags()).filter(record => !record.deleted);
+      for (const title of hidden) if (visible(title, port)) records.push({ title, fields: {}, deleted: true, canon: "edited" });
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));
