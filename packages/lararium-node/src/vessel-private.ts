@@ -30,7 +30,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/stable-founding-road#/P26
  */
 import { statSync } from "node:fs";
-import { documentIdIn, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
+import { documentIdIn, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { bootDaemonUrl, bootFacePlanes } from "./boot-face-planes.js";
@@ -154,7 +154,7 @@ export interface VesselPrivateRelation {
   /** The scoped view of the face that session proved (`faceFleetViews.gateFor`). */
   readonly sessionFace: FederationGate | null;
   /** The PersonaGroup ring's own grant predicate: a face-join grant holder reaches the face's own planes. */
-  readonly faceGrant: { admitsPeer(documentId: DocumentId, peerId: PeerId): Promise<boolean> } | null;
+  readonly faceGrant: { admitsPeer(documentId: DocumentId, peerId: string): Promise<boolean> } | null;
   readonly peerId: string;
   readonly documentId: string;
 }
@@ -165,7 +165,7 @@ const sameFace = (a: string | null | undefined, b: string | null | undefined): b
 /** The `vessel-private` decider: is this peer proven as the document's owner, and does its relation open the document?
  *  Ownership reads first, so no gate's own allow-list (the bridge, a view, a ring) widens it. */
 export async function vesselPrivateRelationOpens(r: VesselPrivateRelation): Promise<boolean> {
-  const doc = r.documentId as DocumentId, peer = r.peerId as PeerId;
+  const doc = r.documentId as DocumentId, peer = r.peerId as string;
   if (r.owner === DEVICE_OWNER) return false;
   const owner = r.owner === VESSEL_OWNER ? r.wornFace : r.owner;
   if (!owner) return false;

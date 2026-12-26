@@ -30,7 +30,7 @@
  * Canon: lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings ("Sharing after the gate");
  *        lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
  */
-import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
+import { interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { SessionDocumentView, type DocumentFacet, type SessionDocumentFacets } from "@lararium/mesh/session-document-view-door";
 import { isFaceScopedBag } from "@lararium/mesh/persona-scope";
@@ -103,9 +103,9 @@ export interface FaceFleetViews {
    *  face: only the PersonaGroup is read); a session with no face, or a face with no facets, opens none. */
   seat(peerId: string, face: Pick<FaceGrantReading, "personaGroup"> | null): void;
   /** The face gate the share verdict reads for `peerId`, or null where its session proved no face here. */
-  gateFor(peerId: PeerId | string): FederationGate | null;
+  gateFor(peerId: string): FederationGate | null;
   /** The PersonaGroup `peerId`'s session proved (its seated view's face), or null. */
-  faceOf(peerId: PeerId | string): string | null;
+  faceOf(peerId: string): string | null;
   /** The peer left: close its view. */
   drop(peerId: string): void;
   /** Close every view. */
@@ -144,7 +144,7 @@ export function faceFleetViews(bootstrap: () => BootTiddlers | null, wornGroup?:
       };
       if (worn !== face.personaGroup || tiddlers === null) {
         const scoped = viewFederationGate(view);
-        views.set(peerId, { view, gate: { mayFederate: (documentId: DocumentId, peer?: PeerId) => scoped.mayFederate(documentId, peer) === true || working(documentId) }, face: face.personaGroup });
+        views.set(peerId, { view, gate: { mayFederate: (documentId: DocumentId, peer?: string) => scoped.mayFederate(documentId, peer) === true || working(documentId) }, face: face.personaGroup });
         return;
       }
       // THE BRIDGE: the mounted face reads the vessel's books too: its own view, plus the allow-list the catalog names (`bridgeBooks`).

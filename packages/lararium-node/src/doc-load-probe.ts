@@ -598,12 +598,7 @@ export function quarantineMoveLine(verdict: ProbeResult, moved: string | null): 
 export function heldPlaneLines(prefix: string, manifest: MountManifest): string[] {
   const lines: string[] = [];
   for (const e of manifest.entries) {
-    if (e.status === "sealed") {
-      lines.push(
-        `${prefix} SEALED plane — ${e.documentId} (${e.reason ?? "sealed at rest"}); mounted read-only over its own id ` +
-        "until its key opens it (writable then); a keyed load that refuses quarantines it",
-      );
-    } else if (e.status === "pending") {
+    if (e.status === "pending") {
       lines.push(
         `${prefix} PENDING plane — ${e.documentId} (unresolved: ${e.reason ?? "?"}); ` +
         "mounted read-only, no bytes moved; a clean stop (exit 0) by `lares vessel stop`, then `lares vessel stand`, re-probes it",
