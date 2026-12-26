@@ -3,7 +3,9 @@
  *
  * Two devices of one face begin the same layer apart and must reach one document, so the address computes. A relay carries those
  * documents and must learn nothing from their addresses, so the computing takes a secret: the face's private name, which grows
- * from its card, never rotates and never seats on a board (`face-card`).
+ * from its card, never rotates and never seats on a board (`face-card`). The same 32 bytes travel to a joining device
+ * as the face's address secret (`fleet-join`) and name its catalog (`faceCatalogDocUrl`), so a paper card alone brings every
+ * address back.
  *
  *   private name  ->  one wiki's key  ->  one layer's address
  *
