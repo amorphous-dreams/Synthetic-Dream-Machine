@@ -47,7 +47,7 @@
  *      (the edit changed framing only; the gofmt-loop guard), UNLESS the round-trip
  *      drops a declared structural slot (the ahu-fidelity guard; native declares
  *       ∅ structure, so the guard is a no-op for it)
- *   4. current render == the base's records side → INGEST (records unmoved since the last
+ *   4. current render == the base → INGEST (records unmoved since the last
  *      agreement; the disk edit applies cleanly)
  *   4½. no base, and the records hold something else → a PERSON'S gesture adopts the file (the act
  *      names itself: `lares ingest`, a put with no base); a wave NO PERSON stands behind (`unattended`,
@@ -247,12 +247,9 @@ export interface IngestGateInput {
   readonly diskText: string;
   /** Hash of diskText, computed by the caller. */
   readonly diskHash: string;
-  /** THE BASE'S DISK SIDE: the hash of the bytes the disk held at the last agreement (the Synced
-   *  tree); null = never agreed. A text-writer's base rides here too, naming both sides. */
+  /** THE BASE: the hash of the one state both sides last agreed on (the Synced tree), or the render a text-writer read; null =
+   *  never agreed. */
   readonly syncedHash: string | null;
-  /** THE BASE'S RECORDS SIDE: the hash of the render the records carried at that agreement, where
-   *  the disk stood in a framing the render would normalize. Absent = `syncedHash` names both sides. */
-  readonly syncedRecordsHash?: string | null;
   /** Hash of render(current records) — the merge seat's present canonical view. */
   readonly currentRenderHash: string;
   /** Whether the arriving text says the records' own words, its stamps aside. Asked only where the renders differ. */
@@ -362,12 +359,10 @@ function settle<R>(
   diagnostics: readonly MemeDiagnostic[],
 ): IngestDecision<R> {
   const { syncedHash, currentRenderHash } = input;
-  // 4 — clean ingest: the records stand where the base left them. The base's RECORDS side answers
-  // this (the disk side answers only the echo at rule 1): a disk that stood in another framing at the
-  // agreement left a base whose two sides differ, and the records moved only when THEIR side moved.
-  // A bare anchor never reads as that base (`digestsEqual` refuses it), so it lands in 5.
-  const recordsBase = input.syncedRecordsHash ?? syncedHash;
-  if (syncedHash !== null && recordsBase !== null && digestsEqual(currentRenderHash, recordsBase)) {
+  // 4 — clean ingest: the records stand where the base left them. The base names one state for both
+  // sides, so the records moved only where their render left it. A bare anchor never reads as that base (`digestsEqual`
+  // refuses it), so it lands in 5.
+  if (syncedHash !== null && digestsEqual(currentRenderHash, syncedHash)) {
     return { kind: "ingest", records, canonicalText, diagnostics };
   }
   // 4½ — no base stands. Nothing names which side moved last: a hand may have edited the file while the

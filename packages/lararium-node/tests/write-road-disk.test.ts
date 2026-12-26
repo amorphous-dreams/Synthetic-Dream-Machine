@@ -26,7 +26,7 @@ describe("the write road, from the disk", () => {
         act: async (write) => { write((fields) => wiki.addTiddler(new Tiddler(fields)), (title) => wiki.deleteTiddler(title)); await turns(4); await h.s.rest(); } },
       land: () => ({ why: "no carrier" }), landNative: (_uri, _ext, text) => ({ records: wiki.deserializeTiddlers("application/x-tiddler", text, {}) }),
       saveBag: (title) => h.s.adaptor.saveBagOf(title), grants: () => true });
-    const disk = async (moved: boolean) => { writeFileSync(path, body); await capture({ bagId: workingBag, uri: X, path, disk: carrierHash(body), base: { disk: before, records: before }, records: moved ? carrierHash("moved") : before }); };
+    const disk = async (moved: boolean) => { writeFileSync(path, body); await capture({ bagId: workingBag, uri: X, path, disk: carrierHash(body), base: { disk: before }, records: moved ? carrierHash("moved") : before }); };
     if (order === "the disk first") { p.road.holdsPosts = true; await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); p.type(X, { caption: "from the page" }); await turns(20); p.hear(); }
     else { p.type(X, { caption: "from the page" }); await h.idle(); await disk(true); }
     await h.idle();

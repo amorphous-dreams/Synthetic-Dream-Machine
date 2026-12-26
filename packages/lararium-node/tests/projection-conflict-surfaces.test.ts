@@ -8,23 +8,8 @@
  * write waits, and `LarDiskProjector` hands the file to the island's capture door. These vectors pin that decision law
  * and measure it over the real corpus.
  *
- * ── THE `≈` CLAUSE KEEPS THE ROUND TRIP QUIET ────────────────────────────────
- * The ordinary post-ingest round trip leaves ALL THREE STREAMS DIFFERENT:
- *
- *   1. the projector lands a carrier      → base := render, disk == base
- *   2. the operator edits the file        → disk moves
- *   3. `lares ingest apply=true` ADOPTS it → records move to render(parse(disk))
- *   4. the projector reconciles           → disk ≠ base, records ≠ base
- *
- * On the three byte-hashes alone that reads as both moved, and a projector that captured every adoption would mint a
- * draft for words the records already hold. Clause 3 reads it through the congruence (`render(parse(disk)) == records`)
- * and answers NOOP `canonical-equivalent`; the caller pins the base at that agreement.
- *
- * The view the clause reads comes from ONE door — `canonicalizeCarrierText` (`@lararium/tw5/carrier-canonical`, a PURE
- * subpath: no barrel, no wasm), injected at the composition root beside `carrierFileFn`. It reuses `memeticIngestOps`, so
- * exactly one implementation of `≈` stands in the tree, and it carries the ahu-fidelity guard: a lossy round trip answers
- * null, which this gate reads as no equivalence. An ABSENT view never reads as equivalence: the file goes to capture,
- * the fail-closed direction, and the CONTROL below holds it there.
+ * A file holds its tiddler's own drawing, so one hash names the last agreement. A file whose words the house just took in reads
+ * `words-held`, and the drawing writes over it.
  */
 
 import { describe, test, expect } from "vitest";
@@ -56,7 +41,7 @@ describe("the projection gate's decision law, clause for clause", () => {
     expect(decideProjection({ diskHash: null, syncedHash: A, recordsHash: B }))
       .toEqual({ kind: "pending-removal", reason: "vanished" });
     // The records' side changes nothing: a later render gives no leave to write the file back.
-    expect(decideProjection({ diskHash: null, syncedHash: A, syncedRecordsHash: A, recordsHash: A }))
+    expect(decideProjection({ diskHash: null, syncedHash: A, recordsHash: A }))
       .toEqual({ kind: "pending-removal", reason: "vanished" });
     expect(decideProjection({ diskHash: null, syncedHash: A, recordsHash: B, recordsBehindBase: true }))
       .toEqual({ kind: "pending-removal", reason: "vanished" });
@@ -70,21 +55,16 @@ describe("the projection gate's decision law, clause for clause", () => {
       .toEqual({ kind: "capture", reason: "both-moved" });
   });
 
-  test("3 — disk's canonical view == records → noop canonical-equivalent (the carrier stands unchanged)", () => {
-    // The two streams SAY the same thing, so nothing writes. The caller pins the base at this agreement.
-    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, diskCanonicalHash: C }))
-      .toEqual({ kind: "noop", reason: "canonical-equivalent" });
+  test("3 — the house holds these very bytes' words → project words-held, whatever the base says", () => {
+    for (const syncedHash of [null, B]) for (const recordsBehindBase of [false, true]) {
+      expect(decideProjection({ diskHash: A, syncedHash, recordsHash: C, recordsBehindBase, wordsHeld: true })).toEqual({ kind: "project", reason: "words-held" });
+    }
+    // The echo gate still rides first, and no held words write back a file that vanished.
+    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: A, wordsHeld: true })).toEqual({ kind: "noop", reason: "disk-matches-records" });
+    expect(decideProjection({ diskHash: null, syncedHash: B, recordsHash: C, wordsHeld: true })).toEqual({ kind: "pending-removal", reason: "vanished" });
   });
 
-  test("3 — the equivalence rides AHEAD of the base clauses: a first seed with no base writes nothing", () => {
-    expect(decideProjection({ diskHash: A, syncedHash: null, recordsHash: B, diskCanonicalHash: B }))
-      .toEqual({ kind: "noop", reason: "canonical-equivalent" });
-    // CONTROL: with no base and a disk that says something else, the file goes to capture.
-    expect(decideProjection({ diskHash: A, syncedHash: null, recordsHash: B, diskCanonicalHash: C }))
-      .toEqual({ kind: "capture", reason: "no-base" });
-  });
-
-  test("4 — disk == the base's disk side → project disk-unmoved (only the records moved)", () => {
+  test("4 — disk == the base → project disk-unmoved (only the records moved)", () => {
     expect(decideProjection({ diskHash: A, syncedHash: A, recordsHash: B }))
       .toEqual({ kind: "project", reason: "disk-unmoved" });
   });
@@ -107,14 +87,14 @@ describe("the projection gate's decision law, clause for clause", () => {
       .toEqual({ kind: "noop", reason: "disk-matches-records" });
   });
 
-  test("5 — records == the base's records side → capture disk-moved (the capture door lands the disk's words)", () => {
+  test("5 — records == the base → capture disk-moved (the capture door lands the disk's words)", () => {
     // The disk moved alone: the projector writes nothing over it, and the capture door lands its words through the
     // ingest grade. The projecting leg never races the hand's edit.
     expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: B }))
       .toEqual({ kind: "capture", reason: "disk-moved" });
   });
 
-  test("5 — all three differ, no canonical view → capture both-moved", () => {
+  test("5 — all three differ → capture both-moved", () => {
     expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C }))
       .toEqual({ kind: "capture", reason: "both-moved" });
   });
@@ -126,89 +106,9 @@ describe("the projection gate's decision law, clause for clause", () => {
     }
     expect([...kinds].sort()).toEqual(["capture", "noop", "pending-removal", "project"]);
   });
-
-  describe("a base pinned over a disk standing in another framing holds two sides", () => {
-    // The agreement: the disk held bytes D, the records rendered R, and D says what R says.
-    const D = hash("the disk's bytes, in their own framing");
-    const R = hash("the records' render of the same carrier");
-    const E = hash("the disk after a hand edit");
-    const R2 = hash("the records after a wiki edit");
-
-    test("the records moved alone: the disk side reads unmoved, and the write applies", () => {
-      expect(decideProjection({ diskHash: D, syncedHash: D, syncedRecordsHash: R, recordsHash: R2, diskCanonicalHash: R }))
-        .toEqual({ kind: "project", reason: "disk-unmoved" });
-    });
-
-    test("the disk moved alone: the RECORDS side reads unmoved, and the file goes to capture as disk-moved", () => {
-      expect(decideProjection({ diskHash: E, syncedHash: D, syncedRecordsHash: R, recordsHash: R, diskCanonicalHash: hash("what E says") }))
-        .toEqual({ kind: "capture", reason: "disk-moved" });
-    });
-
-    test("CONTROL: read against the disk side alone, the same state would read both-moved", () => {
-      expect(decideProjection({ diskHash: E, syncedHash: D, recordsHash: R, diskCanonicalHash: hash("what E says") }))
-        .toEqual({ kind: "capture", reason: "both-moved" });
-    });
-
-    test("both moved: the file goes to capture as both-moved", () => {
-      expect(decideProjection({ diskHash: E, syncedHash: D, syncedRecordsHash: R, recordsHash: R2, diskCanonicalHash: hash("what E says") }))
-        .toEqual({ kind: "capture", reason: "both-moved" });
-    });
-
-    test("nothing moved: the equivalence holds and nothing writes", () => {
-      expect(decideProjection({ diskHash: D, syncedHash: D, syncedRecordsHash: R, recordsHash: R, diskCanonicalHash: R }))
-        .toEqual({ kind: "noop", reason: "canonical-equivalent" });
-    });
-  });
-
-  test("CONTROL — a GENUINE both-moved file still goes to capture with the clause armed", () => {
-    // Without this, clause 3 could be satisfied by answering noop unconditionally. A real semantic divergence: the disk
-    // says one thing (its canonical view is D), the records say another (C). The MEANING differs, never the framing alone.
-    const D = hash("stream D");
-    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, diskCanonicalHash: D }))
-      .toEqual({ kind: "capture", reason: "both-moved" });
-  });
-
-  test("CONTROL — an ABSENT canonical view sends the file to capture, never reads as equivalence", () => {
-    // The null-as-default inversion, held at the door: null folds THREE causes — no canonicalizer injected, a family that
-    // has none, a parse that graded error or a round trip that dropped a declared slot. All three mean "I cannot tell these
-    // two states apart", so the house takes the file's words before anything writes. A caller that simply FORGETS the
-    // field therefore gets the capture, never a quiet overwrite.
-    for (const absent of [null, undefined]) {
-      expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, ...(absent === undefined ? {} : { diskCanonicalHash: absent }) }))
-        .toEqual({ kind: "capture", reason: "both-moved" });
-    }
-  });
-
-  test("the clause reads through digestsEqual — a tagged digest matches, a bare hash never does", () => {
-    // CONTROL: the same tagged digest names the same digest.
-    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, diskCanonicalHash: C }))
-      .toEqual({ kind: "noop", reason: "canonical-equivalent" });
-    // A bare hex names no algorithm: no equivalence stands, and the file goes to capture.
-    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, diskCanonicalHash: C.slice("sha256:".length) }))
-      .toEqual({ kind: "capture", reason: "both-moved" });
-  });
-
-  test("the `≈` clause rides ahead of `disk-moved` where both hold: nothing writes and nothing captures", () => {
-    // The disk moved in framing alone and the records stand at the base. The equivalence answers first, and the caller
-    // pins the base at the agreement the two legs share.
-    expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: B, diskCanonicalHash: B }))
-      .toEqual({ kind: "noop", reason: "canonical-equivalent" });
-    // CONTROL: the echo gate still rides ahead of the equivalence.
-    expect(decideProjection({ diskHash: B, syncedHash: A, recordsHash: B, diskCanonicalHash: B }))
-      .toEqual({ kind: "noop", reason: "disk-matches-records" });
-  });
-
-  test("★ a BARE base names no agreement: the disk it names reads as moved, and the file goes to capture ★", () => {
-    const bare = A.slice("sha256:".length);
-    expect(decideProjection({ diskHash: A, syncedHash: bare, recordsHash: B }))
-      .toEqual({ kind: "capture", reason: "both-moved" });
-    // CONTROL: the same state against the TAGGED base reads the disk unmoved and projects.
-    expect(decideProjection({ diskHash: A, syncedHash: A, recordsHash: B }))
-      .toEqual({ kind: "project", reason: "disk-unmoved" });
-  });
 });
 
-describe("canonicalizeCarrierText — the ONE door the `≈` clause reads through", () => {
+describe("canonicalizeCarrierText — a canonical carrier reads back as itself", () => {
   // The congruence itself, not a re-derivation of it: this is `memeticIngestOps`
   // read from the projecting shore, so a change to the memetic congruence reaches
   // both legs at once.
@@ -217,14 +117,12 @@ describe("canonicalizeCarrierText — the ONE door the `≈` clause reads throug
     const uri  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
     const once = canonicalizeCarrierText(uri, text);
     expect(once).not.toBeNull();
-    // Idempotent: render(parse(·)) reaches its fixed point in ONE fold, which is
-    // what lets the gate compare a single hash rather than chase a loop.
+    // Idempotent: render(parse(·)) reaches its fixed point in ONE fold, so one drawing settles a file.
     expect(canonicalizeCarrierText(uri, once!)).toBe(once);
   });
 
   test("bytes with no memetic carrier in them answer NULL, never a guess", () => {
-    // Null STATES a fact — "no trustworthy canonical view of these bytes exists" —
-    // and the gate reads that fact as no equivalence: the file goes to capture.
+    // Null STATES a fact: no trustworthy canonical view of these bytes exists.
     expect(canonicalizeCarrierText("lar:///ha.ka.ba/nothing/here", "")).toBeNull();
   });
 });

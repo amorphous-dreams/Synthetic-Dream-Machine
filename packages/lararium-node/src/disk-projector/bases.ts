@@ -6,7 +6,6 @@
 
 import { relative as relativePath, resolve as resolvePath } from "path";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import { confineMirrorWrite } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { syncedTreeKey } from "../synced-tree.js";
@@ -58,24 +57,12 @@ export function ownBaseAt(core: ProjectorCore, bagId: string, uri: string, path:
 }
 
 /**
- * THE BASE THE POOL'S HEAD NAMES for a carrier at `path` (face-pools A5), where no synced base stands: HEAD's bytes on
- * the disk side, the render they say on the records side (folded as the gate's `≈` folds the disk), or null where no
- * port stands, the body rides binary, or HEAD never held the file.
+ * THE BASE THE POOL'S HEAD NAMES for a carrier at `path` (face-pools A5), where no synced base stands: HEAD's bytes count as the
+ * last agreed state. Null where no port stands, the body rides binary, or HEAD never held the file.
  */
-export function headBaseAt(core: ProjectorCore, uri: string, path: string, ext: string, isBinary: boolean): SyncedBase | null {
-  if (core.baseFromGit === undefined || isBinary) return null;
-  const head = core.baseFromGit(path);
-  if (head === null) return null;
-  const disk = carrierHash(head.body, head.meta);
-  const records = (() => {
-    if (ext === MEME_EXT) {
-      const canonical = core.canonicalizeFn ? core.canonicalizeFn(uri, head.body) : null;
-      return canonical === null ? null : carrierHash(canonical, head.meta);
-    }
-    const canonical = core.canonicalizeNativeFn ? core.canonicalizeNativeFn(uri, ext, head.body, head.meta) : null;
-    return canonical === null ? null : carrierHash(canonical.body, canonical.metaBody);
-  })();
-  return { path, disk, records: records ?? disk, ...(head.meta !== undefined ? { meta: carrierHash("", head.meta) } : {}) };
+export function headBaseAt(core: ProjectorCore, path: string, isBinary: boolean): SyncedBase | null {
+  const head = isBinary ? null : core.baseFromGit?.(path) ?? null;
+  return head === null ? null : { path, disk: carrierHash(head.body, head.meta), ...(head.meta !== undefined ? { meta: carrierHash("", head.meta) } : {}) };
 }
 
 /** Every base the carrier holds for THIS document's records. */
@@ -83,9 +70,21 @@ export function ownBases(core: ProjectorCore, bagId: string, uri: string): Synce
   return core.syncedTree.bases(syncedTreeKey(bagId, uri)).filter((base) => !otherDocument(core, bagId, base));
 }
 
-/** Pin an agreement between the file at `path` and this document's records. */
-export function pin(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string, recordsHash: string = diskHash, meta?: string): void {
-  core.syncedTree.set(syncedTreeKey(bagId, uri), path, diskHash, recordsHash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined, diskHash, meta);
+/** The key the projector's per-file notes stand under (`refusedAt`, `wordsHeldAt`). */
+export const fileKey = (bagId: string, uri: string, path: string): string => `${bagId}\n${uri}\n${path}`;
+
+/** Whether the house took in the words of exactly these bytes at `path`, and has not drawn over them since. */
+export function wordsHeld(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string): boolean {
+  return core.wordsHeldAt.get(fileKey(bagId, uri, path)) === diskHash;
+}
+
+/**
+ * Pin the one agreed state of the file at `path`. A PIN FOLLOWS A DRAWING: the house just wrote these bytes, or found the file
+ * already equal to its drawing; a read alone pins nothing.
+ */
+export function pin(core: ProjectorCore, bagId: string, uri: string, path: string, hash: string, meta?: string): void {
+  core.wordsHeldAt.delete(fileKey(bagId, uri, path));
+  core.syncedTree.set(syncedTreeKey(bagId, uri), path, hash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined, hash, meta);
 }
 
 /** A successful disk read records observation even when capture refuses its words. */

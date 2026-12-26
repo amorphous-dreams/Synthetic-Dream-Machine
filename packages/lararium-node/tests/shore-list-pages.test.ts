@@ -112,11 +112,11 @@ describe("a mass vanish lists whole, a page at a time", () => {
 
   test("page marks bind agreement and observation evidence even when membership and paths hold", () => {
     const disk = carrierHash("agreed"), observed = carrierHash("edited");
-    const base = { path: "/p/0", disk, records: disk, observed: disk, doc: "doc", heads: ["h1"] };
+    const base = { path: "/p/0", disk, observed: disk, doc: "doc", heads: ["h1"] };
     let pending: unknown[] = [{ bagId: BAG, uri: uriOf(0), path: base.path, base }];
     const projector = { pendingRemovals: () => pending } as unknown as LarDiskProjector;
     const before = shoreList(projector).mark;
-    for (const moved of [{ ...base, observed }, { ...base, records: observed }, { ...base, disk: observed }, { ...base, doc: "other-doc" }, { ...base, heads: ["h2"] }, { ...base, observed: undefined }, null]) {
+    for (const moved of [{ ...base, observed }, { ...base, disk: observed }, { ...base, doc: "other-doc" }, { ...base, heads: ["h2"] }, { ...base, observed: undefined }, null]) {
       pending = [{ bagId: BAG, uri: uriOf(0), path: base.path, base: moved }];
       expect(shoreList(projector).pendingCount).toBe(1);
       expect(shoreList(projector).mark).not.toBe(before);

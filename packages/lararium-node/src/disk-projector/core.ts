@@ -36,6 +36,8 @@ export interface ProjectorCore {
   readonly projectedBags: Set<string>;
   /** The disk hash each refused capture last named, by bag, carrier and path: the same bytes refuse silently once named. */
   readonly refusedAt: Map<string, string>;
+  /** The bytes whose words the house took in and has not drawn over yet, by file (`fileKey`). Memory alone: a restart asks again. */
+  readonly wordsHeldAt: Map<string, string>;
 
   // ── ports (construction options) ──
   readonly mirrors: readonly BagMirrorConfig[];
@@ -62,10 +64,6 @@ export interface ProjectorCore {
   readonly removeCarrier: LarDiskProjectorOptions["removeCarrier"];
   readonly removeCarrierGuarded: LarDiskProjectorOptions["removeCarrierGuarded"];
   readonly layersBeneath: LarDiskProjectorOptions["layersBeneath"];
-  readonly canonicalizeFn: ((uri: string, diskText: string) => string | null) | undefined;
-  readonly canonicalizeNativeFn:
-    | ((uri: string, ext: string, diskBody: string, diskMeta: string | undefined) => { readonly body: string; readonly metaBody?: string } | null)
-    | undefined;
   readonly readinessMap: ReadinessMap | undefined;
   readonly debugJson: boolean;
   readonly syncedTree: SyncedTree;

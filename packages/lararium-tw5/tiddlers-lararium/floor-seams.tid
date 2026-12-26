@@ -106,7 +106,7 @@ MOVES residency-hold-cap k share-apply* share-grant* kahua-cap*
 GUARDS residency-hold-cap e2e residency-create share-grant-reaches-face
 
 SEAM canon-carriers
-MOVES canon-carriers t carrier-* modules/carrier-filetype* meme-normalize* native-canonical* tw5-file-info*
+MOVES canon-carriers t carrier-* modules/carrier-filetype* meme-normalize* tw5-file-info*
 MOVES canon-carriers m carrier-form* field-form* carrier-type* meme-merge* lar-uris* title-law*
 MOVES canon-carriers n checkout-carriers* vault-carriers* carried-set* git-tree-reader* bag-paths*
 MOVES canon-carriers path genesis/** bags/**/*.meta bags/**/*.tid bags/**/*.json bags/**/*.txt bags/**/*.csv bags/**/*.css

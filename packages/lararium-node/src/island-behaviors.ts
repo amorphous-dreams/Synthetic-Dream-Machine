@@ -21,11 +21,11 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
-import { canonicalizeCarrierText, carrierLanding } from "@lararium/tw5/carrier-canonical";
+import { carrierLanding } from "@lararium/tw5/carrier-canonical";
 import { LarDiskProjector } from "./disk-projector.js";
 import { confineMirrorWrite, namedBagMirror, underCanonSource } from "./bag-paths.js";
 import { SyncedTree, contentHash, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
@@ -317,19 +317,6 @@ export function mountDiskProjection(
   },
   layersBeneath: layersBeneathOf(ctx.composite),
   removeCarrierGuarded: guardedRemoveInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: "shore-settlement" }),
-  // WHAT THE DISK BYTES SAY — `render(parse(disk))`, the `≈` seat the projecting gate
-  // holds no parse of its own to compute. ONE door, the pure subpath (the
-  // barrel drags wasm the plugin build cannot bundle, and this is the same congruence the
-  // ingest leg reads), so exactly one implementation of `≈` stands in the tree.
-  canonicalizeFn: canonicalizeCarrierText,
-  // THE NATIVE CONGRUENCE, MIRRORED FROM THE INGEST LEG: `action-handler.ts`'s LOAD
-  // path already runs a native carrier through the SAME `decideIngest` triangle via its
-  // `nativeRender` closure (deserialize disk bytes + merge `.meta` + render back through
-  // `renderCarrier`) — a wiring gap over proven code, not a fresh design. `makeTw5Deserializer`
-  // closes over this island's own booted `$tw`, so the projecting leg reads native carrier
-  // text through the exact same TW5 registry the ingest leg does.
-  canonicalizeNativeFn: (uri, ext, diskBody, diskMeta) =>
-    canonicalizeNativeCarrierText(makeTw5Deserializer(ctx.tw5), uri, ext, diskBody, diskMeta),
   syncedTree,
   // HEAD'S WORDS WHERE NO BASE STANDS (face-pools A5): a re-found clears the tree, and the last sitting of a face's pool or a
   // realm's tree names the agreement in its stead. A file outside both, or a root with no `.git`, reads none and spawns no git.
