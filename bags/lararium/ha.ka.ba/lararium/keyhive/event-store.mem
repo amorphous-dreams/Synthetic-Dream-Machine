@@ -26,8 +26,8 @@ the state it held.
 
 !! The invariants
 
-# ''Replay restores; it never recomputes.'' On boot the store lists what it holds and hands the bytes
-back to Keyhive to ingest. Nothing here interprets an op.
+# ''Replay restores; it never recomputes.'' On boot the store lists what the restored archive
+does not hold and hands the bytes back to Keyhive to ingest. Nothing here interprets an op.
 # ''Causality needs no sorting HERE.'' Keyhive tracks it internally, so a store that ordered events by
 its own clock would impose an order the protocol never asked for.
 # ''An event carries the island it belongs to, and the cut respects a ratchet.'' A per-island slice
@@ -41,6 +41,12 @@ operation's island under the single-writer handler.
 # ''A slice request that names no island returns EVERYTHING.'' The narrowing stays opt-in, so a
 caller that has not reasoned about slices gets the whole record rather than a silent subset.
 
+# ''A store hears what its hive took.'' After a replay the store learns which events the hive read and which it
+refused; a refused event stays owed and a taken one leaves the next start's list.
+
+Two stores answer this shape on a vessel. `RestedEventStore` rests each face's events at the island
+(<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol#/contract`>>); `DaemonEventStore` writes the secret home, where the founding and admit ceremonies land theirs.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -52,6 +58,6 @@ caller that has not reasoned about slices gets the whole record rather than a si
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IqpzzUU6qeJSW41equevxRHVG60iEKQwZ0XE4gVtPZ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;74U_u4lVMjv3Qhh5s4TffIdeiyFfHyPnTGZLkydIxDg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

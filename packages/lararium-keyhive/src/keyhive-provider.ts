@@ -1115,7 +1115,8 @@ export class KeyhiveProvider implements CapabilityProvider {
     // eager slice too, so only genuinely-foreign islands remain to materialize on demand.
     if (selfIslands === undefined) this.allEager = true;
     else for (const id of selfIslands) this.hydratedIslands.add(id);
-    const { ingested, skipped } = await this.ingestWhole(eager.map((r) => r.bytes));
+    const { ingested, skipped, refused } = await this.ingestWhole(eager.map((r) => r.bytes));
+    if (deferred === 0) await this.eventStore.tookList?.(refused);
     return { ingested, skipped, deferred };
   }
 
@@ -1126,7 +1127,7 @@ export class KeyhiveProvider implements CapabilityProvider {
    * record degrades its own membership slice (`skipped`) and never fells the replay. Shared by boot
    * (`hydrateFromEventStore`) and CIV-2b lazy first-access.
    */
-  private async ingestWhole(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number }> {
+  private async ingestWhole(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number; refused: readonly Uint8Array[] }> {
     const kh = this.requireKh();
     return ingestTolerant(byteSlices, (batch) => kh.ingestEventsBytes(batch as Uint8Array[]));
   }

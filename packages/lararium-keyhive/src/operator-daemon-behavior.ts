@@ -143,6 +143,8 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  the content-key holder stands beside this island's Keyhive identities and its roll subscribes to this
    *  island's seat rolls. Absent → no holder stands, and the `sealed-*` verbs refuse by name. */
   sealedStore?: SealedStoreShore;
+  /** The rest one face's Keyhive events stand at, by its atom key: the island's own where one rest serves every face. */
+  eventRest?: (atomKey: string) => SealedStoreRest;
   /** `sessionProof` — the vessel's answer for the session that placed one ask: its signer (which signs on the
    *  vessel's main thread alone), its proof subject and the vessel's own verified face chain, from which this island
    *  reads who may write a bag (`island-session-proof.ts`). Absent → no session reaches this island: every sealed
@@ -241,6 +243,7 @@ import { editsCanon, holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
 import { DaemonEventStore, absorbCapEvents } from "./daemon-event-store.js";
+import { RestedEventStore } from "./rested-event-store.js";
 import { readLeaseUnderFace, stateLayerOf, type LeaseFrontier } from "./lease-frontier.js";
 import { readFace } from "@lararium/mesh/face-reading";
 import { answerDocStoreAsks, announceSlotDoc, announceLiftedDoc } from "@lararium/mesh/sealed-rest";
@@ -355,12 +358,9 @@ const lightAFace = (verb: string): VerbReactor => async () => {
 };
 
 export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly facesSettled: () => Promise<void> } {
-  const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
-    return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
-  };
   const {
     routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
-    bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
+    bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, eventRest, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
@@ -370,6 +370,25 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** Each face this island holds an atom for, by PersonaGroup: its seed, hex. */
   const veilSeeds = new Map<string, string>();
   if (daemonAuth?.atom && daemonAuth.personaGroupId) veilSeeds.set(daemonAuth.personaGroupId, daemonAuth.atom.seed);
+  /** Each stood face's events, by PersonaGroup: the store its hive writes to. */
+  const faceEvents = new Map<string, RestedEventStore>();
+  /** The landings a hive had taken as an archive's export began, by that archive's own bytes. */
+  const archiveTook = new WeakMap<Uint8Array, readonly string[]>();
+  /** A face's events at its rest. `taken` names the landings its archive holds. */
+  const eventsAtRest = (ctx: IslandContext, atom: { readonly seed: string; readonly key: string }, face: string, taken: Iterable<string> = []): RestedEventStore => {
+    const rest = eventRest?.(atom.key) ?? sealedStore?.rest;
+    if (!rest) throw new Error("veil-rest-absent: this island stands no rest grant, so no Keyhive event rests");
+    const home = ctx.secretStore ? new DaemonEventStore({ secretStore: ctx.secretStore, ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face }) : null;
+    const seed = meshHexToBytes(atom.seed);
+    try { return new RestedEventStore({ rest, seed, face, taken, ...(home ? { home } : {}) }); } finally { seed.fill(0); }
+  };
+  /** What a hive stands from: its events' store, and its archive where one opens. */
+  const veilAndEvents = async (ctx: IslandContext, atom: { readonly seed: string; readonly key: string }, face: string, handle: string): Promise<{ eventStore: RestedEventStore; veilArchiveBytes?: Uint8Array }> => {
+    const veil = await readVeilAtRest(atom.seed, face, handle);
+    const eventStore = eventsAtRest(ctx, atom, face, veil?.taken);
+    faceEvents.set(face, eventStore);
+    return { eventStore, ...(veil ? { veilArchiveBytes: veil.archive } : {}) };
+  };
   /** The card each face's stand presents, by PersonaGroup, taken right after the export that minted it. */
   const veilCards = new Map<string, Uint8Array>();
   /** Each face's write in flight: the next write of that face waits on it, so two saves never cross. */
@@ -383,7 +402,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     try {
       // THE SEAL PROVES THE BYTES ARE THE FACE'S OWN: an Archive restoring another identity refuses before anything moves.
       await requireArchiveOf(seed, bytes);
-      await restVeilArchive(sealedStore.rest, seed, face, bytes, veilCards.get(face) ?? null);
+      await restVeilArchive(sealedStore.rest, seed, face, bytes, veilCards.get(face) ?? null, undefined, archiveTook.get(bytes));
     } finally { seed.fill(0); }
   };
   const persistVeilArchive = sealedStore ? (bytes: Uint8Array, face: string): Promise<void> => {
@@ -393,22 +412,29 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return run;
   } : undefined;
   /** One face's Archive as this island's rest holds it, or undefined: the face then stands from its seed. */
-  const readVeilAtRest = async (seedHex: string, face: string, handle: string): Promise<Uint8Array | undefined> => {
+  const readVeilAtRest = async (seedHex: string, face: string, handle: string): Promise<{ readonly archive: Uint8Array; readonly taken: ReadonlySet<string> } | undefined> => {
     if (!sealedStore) return undefined;
     await veilWrites.get(face)?.catch(() => undefined);
     const seed = meshHexToBytes(seedHex);
     try {
       const reading = await readVeilRest(sealedStore.rest, seed, face);
-      if (reading.state === "opens") return reading.archive;
+      if (reading.state === "opens") return reading;
       console.warn(reading.state === "shut"
         ? `[daemon] face ${handle}: the veil archive at this island's rest does not open under the face's atom; the face stands from its seed and its next card re-mints its veil`
         : `[daemon] face ${handle}: no veil archive rests at this island's rest; the face stands from its seed, and where its bags name an earlier card it refuses until \`${recardCommand()}\` re-mints its veil`);
       return undefined;
     } finally { seed.fill(0); }
   };
+  /** Export through `take`, and keep the landings the face's hive had taken before it began. */
+  const archiveNaming = async (face: string | null, take: () => Promise<Uint8Array>): Promise<Uint8Array> => {
+    const took = face ? faceEvents.get(face)?.taken() : undefined;
+    const archive = await take();
+    if (took) archiveTook.set(archive, took);
+    return archive;
+  };
   /** A stand's Archive after its card, with that card kept for the write that rests it. */
   const exportVeil = async (keyhive: KeyhiveProvider, face: string | null): Promise<Uint8Array> => {
-    const archive = await keyhive.exportArchiveAfterTheCard();
+    const archive = await archiveNaming(face, () => keyhive.exportArchiveAfterTheCard());
     if (face) veilCards.set(face, await keyhive.contactCard());
     return archive;
   };
@@ -543,14 +569,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const part = `island-face-${handle.replace("…", "")}`;
     const joined = await bootWait(`${part}-keyhive`, "the joined face's keyhive boot: its archive restore, its cap event replay and the Binding Gate", async () => bootDaemonKeyhive({
       atomSeed: meshHexToBytes(face.atom.seed), faceVerifyingKey: face.atom.key,
-      eventStore: secretEvents(ctx, face.personaGroupId),
       personaGroupId: face.personaGroupId,
       faceAnchor: face.faceAnchor, personaKel: face.personaKel, deviceEdge: face.deviceEdge,
       signerDid: face.signerDid, ...(face.meshCabalDocIdHex ? { meshCabalDocIdHex: face.meshCabalDocIdHex } : {}),
       registerBags: face.registerBags.filter(isVesselGround), ledger: daemonBagDocLedger(ctx.composite, face.personaGroupId),
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
-      ...await (async () => { const archive = await readVeilAtRest(face.atom.seed, face.personaGroupId, handle); return archive ? { veilArchiveBytes: archive } : {}; })(),
+      ...await veilAndEvents(ctx, face.atom, face.personaGroupId, handle),
       ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
       ...(face.recard ? { recard: true as const } : {}),
@@ -1590,7 +1615,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // THE HOLDER STANDS AFTER THIS STEP: a sealed document the vessel asks for meanwhile waits `holder-locked` on it.
         booted = await bootWait("island-keyhive", "the daemon island's keyhive boot (the archive restore, the cap event replay and the Binding Gate); the sealed store's holder stands after it", bootDaemonKeyhive({
           ...(daemonAuth.atom ? { atomSeed: meshHexToBytes(daemonAuth.atom.seed) } : {}),
-          eventStore:            secretEvents(ctx, daemonAuth.personaGroupId!),
           ...(daemonAuth.atom ? { faceVerifyingKey: daemonAuth.atom.key } : {}),
           // The face pins ride CONDITIONALLY — the gate runs in full or grants no persona caps at all.
           ...(daemonAuth.personaGroupId   ? { personaGroupId:   daemonAuth.personaGroupId }   : {}),
@@ -1605,10 +1629,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // THE DYAD'S SHADOW over this vessel's own device edge, asked of the vessel's own fold of its fleet board.
           ...(daemonAuth.deviceEdge
             ? { dyad: await requireDyadReader(dyadReading, "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
-          ...(daemonAuth.atom && daemonAuth.personaGroupId ? await (async () => {
-            const archive = await readVeilAtRest(daemonAuth.atom!.seed, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn");
-            return archive ? { veilArchiveBytes: archive } : {};
-          })() : {}),
+          ...await veilAndEvents(ctx, daemonAuth.atom!, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn"),
           ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
           ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
         }));
@@ -1708,7 +1729,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
       founderStanding: async (key) => requireDyadReader(dyadReading, "the grant founder")(edge.personaRootDid, key),
       verify: verifyFaceGrantRecord,
-      ingest: async (record, admit) => { await absorbCapEvents(veil, secretEvents(ctx, daemonAuth.personaGroupId!), record.capEvents.map(base64ToBytes), { admit }); },
+      ingest: async (record, admit) => { await absorbCapEvents(veil, faceEvents.get(daemonAuth.personaGroupId!)!, record.capEvents.map(base64ToBytes), { admit }); },
       // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
       // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
       lift: async () => {
@@ -3304,19 +3325,29 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       unmet.clear(); unheard.clear();
       crossing = (async () => {
         await ctx.eaSent;
+        let crossed = 0;
         for (const face of daemonAuth.joinedFaces ?? []) {
           const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
           try {
             await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-              const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
+              const { owed, landings, took } = await eventsAtRest(ctx, face.atom, face.personaGroupId).beyond(faceEvents.get(daemonAuth.personaGroupId!)!);
               if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-              console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
+              took();
+              crossed += owed.length;
+              console.log(`[daemon] face ${who}: ${owed.length} cap event(s) crossed to the worn hive, from ${landings} landing(s) at rest`);
             })());
           } catch (error) {
             unheard.add(key);
             console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
           }
           if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
+        }
+        // WHAT CROSSED ENTERS THE WORN ARCHIVE NOW: this stand's archive left before the crossing, and an archive that names none of
+        // these landings hands every one of them over again at each start. The card stays; a rest that refuses costs that replay alone.
+        const worn = daemonAuth.personaGroupId!;
+        if (crossed > 0 && daemonAuth.archiveOpens === true && persistVeilArchive && routesVeilArchive?.(worn) !== false) {
+          await persistVeilArchive(await archiveNaming(worn, () => keyhive.exportArchive()), worn)
+            .catch((error: unknown) => console.warn(`[daemon] the worn face's archive did not rest after ${crossed} event(s) crossed (${error instanceof Error ? error.message : String(error)}); they cross again at the next start`));
         }
       })().catch(() => {});
       let prior: Promise<void> = crossing;

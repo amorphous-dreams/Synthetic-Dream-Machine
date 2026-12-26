@@ -6,6 +6,7 @@
  * slot, and a hand save lands in the working document and not in the daemon bag. Nothing replaces the
  * wiki's reader.
  */
+import { memoryEventRest } from "./memory-event-rest.js";
 import { standIslandOverSeed } from "../../lararium-tw5/tests/island-over-seed.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -47,7 +48,7 @@ describe("the real attach points a real wiki's saves at the working document", (
       };
       wiki.addEventListener("change", onChange);
     });
-    const kh = await operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(st.ctx);
+    const kh = await operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
     await pointerLands;
     expect(composite.defaultWritableBagId()).toBe(working);

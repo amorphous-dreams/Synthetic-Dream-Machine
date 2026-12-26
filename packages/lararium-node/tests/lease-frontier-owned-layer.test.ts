@@ -17,6 +17,7 @@
  *   C2 — an edge for a different vessel → refuse
  *   C3 — a broken persona-KEL chain → refuse
  */
+import { memoryEventRest } from "./memory-event-rest.js";
 import { describe, test, expect, afterEach } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -124,7 +125,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
 
 const cer0AtomSeed = (auth: { atom: { seed: string } }): Uint8Array => hexToBytes(auth.atom.seed);
 const boot = async (daemonAuth: unknown, ctx: unknown) => {
-  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const kh = await opts.verifierFactory!(ctx as never);
   await (kh as { dispose?: () => Promise<void> }).dispose?.();
 };
@@ -153,7 +154,7 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
   test("V3 — realm-feed and realm-clock reach the composite's daemon layer", async () => {
     const { ctx, daemonAuth, daemonHandle, stateHandle } = await standIsland();
     const registry = new VerbTable();
-    operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).wireWorkerVerbs!(registry, ctx as never);
+    operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).wireWorkerVerbs!(registry, ctx as never);
     const realm = "ab".repeat(32);
     // realm-feed writes the mounted face's own leaf slot, its writer bound to the presenter through the face's bond.
     const leafSeed = new Uint8Array(32).fill(91);

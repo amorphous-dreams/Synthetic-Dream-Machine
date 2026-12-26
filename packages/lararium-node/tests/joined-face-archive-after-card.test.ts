@@ -5,6 +5,7 @@
  * revoke asks it). Its archive floor rests the Archive taken AFTER that card at its island's own rest (`veil-rest`), so the next
  * light restores every prekey secret its log names. A stand whose Archive lags its log refuses BY NAME: the face, and the cause.
  */
+import { eventRestOf } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -62,7 +63,7 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, join
   const warns: string[] = [];
   const warn = vi.spyOn(console, "warn").mockImplementation((...line: unknown[]) => { warns.push(line.map(String).join(" ")); });
   try {
-    const stand = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never, { dyadReading: () => "clear", sealedStore: shore });
+    const stand = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never, { dyadReading: () => "clear", eventRest: eventRestOf(a), sealedStore: shore });
     await stand.verifierFactory!(a.ctx);
     await stand.facesSettled();
     let sibling: KeyhiveProvider | null = null;

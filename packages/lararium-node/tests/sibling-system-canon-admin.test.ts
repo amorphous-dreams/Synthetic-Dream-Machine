@@ -1,3 +1,4 @@
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -25,7 +26,7 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
     return init.apply(this, args);
   });
   try {
-    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" });
+    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
     const verifier = await stand.verifierFactory!(a.ctx);
     await stand.facesSettled();
     const siblingVerify = vi.spyOn(providers[1]!, "verify");

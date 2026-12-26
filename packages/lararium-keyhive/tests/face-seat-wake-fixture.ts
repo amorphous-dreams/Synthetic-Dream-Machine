@@ -5,6 +5,7 @@
  * recording sink whose membership flips on ingest) and the grant's signature check (it reads the founder's standing alone).
  * Each test file mocks those two modules itself, so the fixture takes the composition it drives as an argument.
  */
+import { memorySealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -101,7 +102,8 @@ export async function standJoineeSeat(input: {
     personaKel: { prefix: fx.prefix, chain: fx.chain },
   };
   const extra = await input.extra({ repo, root, joinee, lineage: fx.lineage });
-  const options = input.operatorDaemonOptions({ daemonAuth } as never, extra as never);
+  const eventRest = memorySealedStoreRest();
+  const options = input.operatorDaemonOptions({ daemonAuth } as never, { eventRest: () => eventRest, ...(extra as object) } as never);
   return {
     repo, ctx, root, founder, joinee, group,
     /** The founding reaches the island: the peer founds the board (no raise: the founder stands clear) and sync carries it. */

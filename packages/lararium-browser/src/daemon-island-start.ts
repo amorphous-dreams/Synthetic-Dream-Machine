@@ -66,6 +66,9 @@ runBrowserSovereignWorker((manifest) => {
     // THE SEALED STORE'S REST (sealed-store#/the-store): the content-key holder stands beside this island's Keyhive
     // identities, over IndexedDB shelves of its own, and its roll takes this island's seat rolls.
     ...(key && restPrefix ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(restPrefix, key)) } : {}),
+    // EACH FACE'S KEYHIVE EVENTS REST IN ITS OWN DATABASE: the island's rest follows the worn atom, and a sibling reads its own
+    // events the day someone wears it.
+    ...(restPrefix ? { eventRest: (atomKey: string) => idbSealedStoreShore(sealedStoreDbName(restPrefix, atomKey)).rest } : {}),
     sessionProof: sessionsOnVessel,
     // THE DOCUMENT STORE'S DOOR (sealed-store#/owed): the vessel worker's Repo seals each save through the holder here,
     // under the ask its book holds for the session that booked the change, and opens each value it hydrates.

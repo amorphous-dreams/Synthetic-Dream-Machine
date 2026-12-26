@@ -3,6 +3,7 @@
  * daemon wiki through the island's own wire (`operatorDaemonOptions` -> `wireWorkerVerbs` -> the `call` verb), the pet names
  * read off the label shelf at each call. A missing wire reads red here: the fold refuses `address-owner-unknown`.
  */
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -86,7 +87,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     const a = await standFoundedIsland(teardown);
     const b = await standFoundedIsland(teardown, { seedOffset: 10 });
     const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
-    const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+    const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear", eventRest: memoryEventRest() } as never);
     await opts.verifierFactory!(a.ctx);
     await opts.facesSettled();
     const registry = new VerbTable();
@@ -123,7 +124,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       return init.apply(this, args);
     });
     try {
-      const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+      const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear", eventRest: memoryEventRest() } as never);
       let sendEa!: () => void;
       const ctx = Object.assign(a.ctx, { eaSent: new Promise<void>((resolve) => { sendEa = resolve; }) });
       await opts.verifierFactory!(ctx);

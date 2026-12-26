@@ -33,6 +33,7 @@ import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wir
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+import { memorySealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 
 const seed = new Uint8Array(32).fill(37);
 
@@ -97,7 +98,8 @@ function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: bool
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
-  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const });
+  const rest = memorySealedStoreRest();
+  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const, eventRest: () => rest });
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
     stateHandle,

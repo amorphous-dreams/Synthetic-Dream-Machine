@@ -8,6 +8,7 @@
  * lands in neither the worker's working document, the daemon bag nor the persona layer, with and without a persona layer
  * on the host.
  */
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -24,7 +25,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 describe("daemon VM host composite working binding", () => {
   test.each([false, true])("the host mounts no working layer, and a verdict entry on its answer store waits there (persona layer on the host: %s)", async (seated) => {
     const st = await standFoundedIsland(teardown);
-    const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" });
+    const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
     const kh = await opts.verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
     const working = wikiSlotUri("daemon", "working");

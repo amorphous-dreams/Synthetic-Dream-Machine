@@ -1,3 +1,4 @@
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
@@ -13,7 +14,7 @@ const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 
 async function boot(ctx: unknown, daemonAuth: unknown): Promise<void> {
-  const provider = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(ctx as never);
+  const provider = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).verifierFactory!(ctx as never);
   await (provider as { dispose?: () => Promise<void> }).dispose?.();
 }
 

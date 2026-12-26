@@ -49,7 +49,7 @@ describe("veil-rest", () => {
     expect(holds(resting, bytesOf("SEARCH-ME"))).toBe(false);
     // CONTROL: the same hunt finds the text in the plain archive.
     expect(holds(ARCHIVE, bytesOf("SEARCH-ME"))).toBe(true);
-    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: ARCHIVE });
+    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: ARCHIVE, taken: new Set() });
     expect(await readVeilRest(rest, seedOf(2), "group-a")).toEqual({ state: "shut" });
     // A rest that names no card leaves none.
     expect(await readVeilCard(rest, "group-a")).toBeNull();
@@ -60,13 +60,13 @@ describe("veil-rest", () => {
     await restVeilArchive(rest, seedOf(1), "group-a", ARCHIVE, bytesOf("card-1"));
     const later = bytesOf("the archive after the next card");
     await restVeilArchive(rest, seedOf(1), "group-a", later, bytesOf("card-2"));
-    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later });
+    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later, taken: new Set() });
     expect(await readVeilCard(rest, "group-a")).toEqual(bytesOf("card-2"));
     // Each face rests under its own names: another face's notes stand apart.
     await restVeilArchive(rest, seedOf(3), "group-c", ARCHIVE, bytesOf("card-c"));
     expect(veilRestName("group-a")).not.toBe(veilRestName("group-c"));
     expect(veilCardName("group-a")).not.toBe(veilRestName("group-a"));
-    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later });
+    expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later, taken: new Set() });
     expect([...await rest.list("own")].sort()).toEqual([veilCardName("group-a"), veilCardName("group-c"), veilRestName("group-a"), veilRestName("group-c")].sort());
   });
 

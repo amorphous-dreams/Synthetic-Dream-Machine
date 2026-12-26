@@ -6,11 +6,11 @@
  * handler routes those events to the EventStore for durable persistence.
  *
  * An InMemoryEventStore serves the smoke test and unit work. A
- * tiddler-backed DaemonEventStore persists events under
- * lar:///ha.ka.ba/bags/daemon/cap/<hash> in the daemon doc.
+ * RestedEventStore rests a face's events beside its archive at the island. A
+ * DaemonEventStore writes the secret home, where a ceremony lands its events.
  *
- * On daemon boot, the EventStore lists all stored events and replays them
- * via Keyhive.ingestEventsBytes() to restore in-memory state. Events are
+ * On daemon boot, the EventStore lists the events the restored archive does
+ * not hold and replays them via Keyhive.ingestEventsBytes(). Events are
  * causality-tracked internally by Keyhive; we don't need to sort.
  */
 
@@ -27,6 +27,8 @@ export interface EventRecord {
    *  slice. DELEGATED/REVOKED carry it off their own subject bytes; CGKA_OPERATION borrows the
    *  active doc-op's island under the single-writer handler (`withActiveIsland`). */
   readonly island?: string;
+  /** The hive never read this event: a crossing it refused, kept for a later start to offer again. */
+  readonly unread?: true;
 }
 
 export interface EventStore {
@@ -38,6 +40,8 @@ export interface EventStore {
    *  every island must co-load) — the shore boot-flatness (CIV-2) draws on to hydrate self-only and
    *  materialize a peer's island lazily on connect. Absent → every stored event, as before. */
   list(islandId?: string): Promise<readonly EventRecord[]>;
+  /** The hive took every event the last whole `list` handed it, save `refused`. */
+  tookList?(refused: readonly Uint8Array[]): Promise<void>;
 }
 
 /** True when a stored event belongs to the requested island slice: its own island, or a

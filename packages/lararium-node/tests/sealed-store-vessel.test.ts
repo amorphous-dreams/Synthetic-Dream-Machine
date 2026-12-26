@@ -105,6 +105,9 @@ const scratch = (): string => { const dir = mkdtempSync(join(tmpdir(), "sealed-v
 
 // FIRST IN THE FILE: the seat-roll seam is one process-wide subscriber list, and the daemon options' verifier carries no
 // dispose, so every island an earlier test stood stays subscribed; the first rejection ends a delivery.
+/** The kinds of own note a set of files holds, each once: how many landings of events rest follows what a stand happened to keep. */
+const ownNotes = (files: readonly { path: string }[]) => [...new Set(files.map((f) => f.path.split("/").at(-1)!.split(".")[0]))].sort();
+
 describe("the daemon island's boot subscribes the content-key roll to its own seat rolls", () => {
   test("a seat roll the island announces stays owed until the next session act settles it with its own signer, which then seals under the successor; the same roll again owes nothing", async () => {
     const root = scratch();
@@ -159,11 +162,12 @@ describe("a private body seals on a real founded vessel, end to end", () => {
 
     // AT REST: the sealed store's own tier and the sealed values' tier hold no plaintext and no bag name.
     const sealedTier = [...tree(sealedStoreDir(root)), ...tree(cadSealDir(root))];
-    expect(sealedTier.map((f) => f.path.split("/").at(-2)).sort()).toEqual(["cad", "index", "key-version", "lockbox", "manifest", "own", "own", "own", "own"]);
-    // Four own notes rest: the founding's write head, the heads note (heads.<digest>) the holder rests ahead of each
-    // manifest, and the face's veil archive beside the card it presents. A manifest cites every manifest its writer verified,
+    expect([...new Set(sealedTier.map((f) => f.path.split("/").at(-2)))].sort()).toEqual(["cad", "index", "key-version", "lockbox", "manifest", "own"]);
+    // The own notes: the founding's write head, the heads note (heads.<digest>) the holder rests ahead of each
+    // manifest, the face's veil archive beside the card it presents, and
+    // each landing of its events, with the mark that the secret home's events crossed. A manifest cites every manifest its writer verified,
     // so no manifest-head note rests beside them.
-    expect(sealedTier.filter((f) => f.path.split("/").at(-2) === "own").map((f) => f.path.split("/").at(-1)!.split(".")[0]).sort()).toEqual(["heads", "veil", "veil-card", "write-head"]);
+    expect(ownNotes(sealedTier.filter((f) => f.path.split("/").at(-2) === "own"))).toEqual(["heads", "veil", "veil-card", "veil-events", "veil-home", "write-head"]);
     expect(holds(sealedTier, "SEARCH-ME")).toBe(false);
     expect(sealedTier.some((f) => f.path.includes("SEARCH-ME"))).toBe(false);
     // CONTROL: the same hunt finds the text in a buffer that does hold it.
@@ -301,8 +305,8 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     const err = await bareVessel.run("sealed-seal", { bag: BAG, text: BODY }).catch((e: unknown) => e);
     expect(isVerbRefusal(err)).toBe(true);
     expect((err as { reason: string }).reason).toBe("signer-unavailable");
-    // Only the face's own veil (its Archive, sealed, and its card) rests: no seal landed.
-    expect(tree(sealedStoreDir(root)).map((f) => f.path.split("/").at(-1)!.split(".")[0]).sort()).toEqual(["veil", "veil-card"]);
+    // Only the face's own veil (its Archive, its card and its events) rests: no seal landed.
+    expect(ownNotes(tree(sealedStoreDir(root)))).toEqual(["veil", "veil-card", "veil-events", "veil-home"]);
     expect(tree(cadSealDir(root))).toEqual([]);
     // A missing `bag` refuses before the holder gets asked; with no session the staged tier never reads.
     await expect(bareVessel.run("sealed-seal", { text: BODY })).rejects.toThrow(/`bag` required/);

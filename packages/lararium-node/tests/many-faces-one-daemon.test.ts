@@ -1,5 +1,6 @@
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
-import { DaemonEventStore, KeyhiveProvider } from "@lararium/keyhive";
+import { RestedEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
@@ -23,7 +24,7 @@ test("one daemon routes presenters to their joined face providers", async () => 
     return init.apply(this, args);
   });
   try {
-    const verifier = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(a.ctx);
+    const verifier = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).verifierFactory!(a.ctx);
     const ask = (presenter: string, bagUrl: string) => verifier.verify({ presenter, bagUrl, access: "read", channel: "local" });
     expect.soft(await ask(`0x${a.daemonAuth.atom.key}`, DAEMON_BAG_ID)).toMatchObject({ ok: true });
     expect.soft(await ask(`0x${b.daemonAuth.atom.key}`, DAEMON_BAG_ID)).toMatchObject({ ok: true });
@@ -65,7 +66,7 @@ const within = <T>(pending: Promise<T>, ms: number): Promise<T | "still-waiting"
 test("RED: the verifier stands before a joined face lights; that face's ask waits on its light, the worn face's read does not, and the lit word crosses", async () => {
   const rig = await composeWithJoined();
   try {
-    const standing = operatorDaemonOptions({ daemonAuth: rig.daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(rig.a.ctx);
+    const standing = operatorDaemonOptions({ daemonAuth: rig.daemonAuth } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).verifierFactory!(rig.a.ctx);
     await rig.joinedBoots;
     // The joined face's hive stands held at its boot: the verifier answers for the worn face all the same.
     const verifier = await within(standing, 20_000);
@@ -91,7 +92,7 @@ test("RED: a joined face whose light refused answers that refusal by name, and t
   const rig = await composeWithJoined({ recard: true });
   try {
     rig.open();
-    const verifier = await operatorDaemonOptions({ daemonAuth: { ...rig.daemonAuth, archiveOpens: false } } as never, { dyadReading: () => "clear" }).verifierFactory!(rig.a.ctx);
+    const verifier = await operatorDaemonOptions({ daemonAuth: { ...rig.daemonAuth, archiveOpens: false } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() }).verifierFactory!(rig.a.ctx);
     const answer = await verifier.verify({ presenter: `0x${rig.b.daemonAuth.atom.key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" });
     expect(answer).toMatchObject({ ok: false, reason: expect.stringContaining("face-light-refused") });
     expect(answer.reason).toContain("Archive");
@@ -120,7 +121,7 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
   });
   const lines: string[] = [];
   const logs = vi.spyOn(console, "log").mockImplementation((...words: unknown[]) => { lines.push(words.join(" ")); });
-  const crossed = (): string[] => lines.filter((line) => line.includes("rested cap event(s) crossed"));
+  const crossed = (): string[] => lines.filter((line) => line.includes("cap event(s) crossed"));
   const live = async () => (await Promise.all(providers.map(async (p) => { try { await p.whoami(); return p; } catch { return null; } }))).filter((p): p is KeyhiveProvider => p !== null);
   const stand = () => operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", sealedStore: shore });
   // The house stops: every hive that stood leaves, and a sibling still held at its gate stays there.
@@ -155,7 +156,7 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
     await within(verifier.verify({ presenter: daemonAuth.atom.key, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" }), 120_000);
     expect(await again.accessInDoc(wornHex, docId), "a revoked seat read as held while its granter still lit").toBeNull();
     expect(crossed()).toHaveLength(1);
-    expect(crossed()[0]).not.toMatch(/: 0 of /);
+    expect(crossed()[0]).not.toMatch(/: 0 cap/);
     await stop();
 
     // The store names what crossed: a start with nothing new at rest opens no body.
@@ -165,14 +166,14 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
     if (later === "still-waiting") throw new Error("the daemon's ea waited on a joined face's light");
     await within(later.verify({ presenter: daemonAuth.atom.key, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" }), 120_000);
     expect(crossed()).toHaveLength(1);
-    expect(crossed()[0]).toMatch(/: 0 of [1-9]/);
+    expect(crossed()[0]).toMatch(/: 0 cap event\(s\) crossed to the worn hive, from [1-9]/);
     await stop();
 
     // THE ISLAND ANSWERS BEFORE THE CROSSING ENDS: the store's reading stays held, the verifier stands, and the worn face's
     // ask waits on the crossing alone.
-    const beyond = DaemonEventStore.prototype.beyond;
+    const beyond = RestedEventStore.prototype.beyond;
     let reading: () => void = () => {};
-    const slow = vi.spyOn(DaemonEventStore.prototype, "beyond").mockImplementation(async function (this: DaemonEventStore, reader) {
+    const slow = vi.spyOn(RestedEventStore.prototype, "beyond").mockImplementation(async function (this: RestedEventStore, reader) {
       await new Promise<void>((resolve) => { reading = resolve; });
       return beyond.call(this, reader);
     });
@@ -189,7 +190,7 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
 
     // A CROSSING THE STORE REFUSES LEAVES THAT SIBLING UNHEARD: the worn face's answers wait on its light.
     hold();
-    const refuses = vi.spyOn(DaemonEventStore.prototype, "beyond").mockRejectedValue(new Error("the store refused the read"));
+    const refuses = vi.spyOn(RestedEventStore.prototype, "beyond").mockRejectedValue(new Error("the store refused the read"));
     const warns = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const unheard = await within(stand().verifierFactory!(a.ctx), 120_000);

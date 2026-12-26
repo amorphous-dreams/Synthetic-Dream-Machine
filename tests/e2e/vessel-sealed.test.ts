@@ -74,7 +74,7 @@ const faceRecordFile = (file: string): string => {
   return at;
 };
 /**
- * The face's veil archive rests in its island's custody (island-protocol#/the-veil-rest, 553f7476ed): an `own` note
+ * The face's veil archive rests in its island's custody (island-protocol#/contract, 553f7476ed): an `own` note
  * `veil.<digest>` beneath the island's rest grant (the vessel's storage root, `hearth/vessel/sealed/own/`), sealed under the
  * key the face's atom seed derives; its public card `veil-card.<digest>` rests beside it clear, and this witness watches
  * the archive alone.

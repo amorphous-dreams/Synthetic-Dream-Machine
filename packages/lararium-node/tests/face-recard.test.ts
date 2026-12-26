@@ -15,6 +15,7 @@
  *   R5  a recard whose Archive could not rest refuses before its card mints (`archive-unrouted`).
  *   R6  no key reaches a log: no seed, no address secret, no archive bytes.
  */
+import { eventRestOf } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
 import { ContentKeyNotHeld, InMemoryEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -68,7 +69,7 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, stan
   const posted: Array<Record<string, unknown>> = [];
   try {
     const standing = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never,
-      { dyadReading: () => "clear", ...(shore ? { sealedStore: shore } : {}) });
+      { dyadReading: () => "clear", eventRest: eventRestOf(a), ...(shore ? { sealedStore: shore } : {}) });
     await standing.verifierFactory!({ ...(a.ctx as object), post: (msg: Record<string, unknown>) => { posted.push(msg); } } as never);
     await standing.facesSettled();
     let sibling: KeyhiveProvider | null = null;

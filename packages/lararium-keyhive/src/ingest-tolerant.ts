@@ -15,8 +15,8 @@
 export async function ingestTolerant(
   events: readonly Uint8Array[],
   ingest: (batch: readonly Uint8Array[]) => Promise<unknown>,
-): Promise<{ ingested: number; skipped: number }> {
-  if (events.length === 0) return { ingested: 0, skipped: 0 };
+): Promise<{ ingested: number; skipped: number; refused: readonly Uint8Array[] }> {
+  if (events.length === 0) return { ingested: 0, skipped: 0, refused: [] };
   // A REFUSED SLICE SPLITS BY HALVES: the half that holds no torn record lands in one call, so one torn record among n
   // costs about 2 log2(n) calls and never one call per event.
   const refused: Uint8Array[] = [];
@@ -32,14 +32,15 @@ export async function ingestTolerant(
   await offer(events);
   // WHAT REFUSED ALONE GETS ONE MORE ASK, once everything else stands: an event that refused for want of something a later
   // half carried lands now.
-  let skipped = 0;
+  const torn: Uint8Array[] = [];
   for (const bytes of refused) {
     try { await ingest([bytes]); }
     catch (e) {
-      skipped++;
+      torn.push(bytes);
       console.warn(`[keyhive] hydrate skipped a torn cap-event (degraded slice, boot survives): ${(e as Error)?.message ?? e}`);
     }
   }
+  const skipped = torn.length;
   if (skipped > 0) console.warn(`[keyhive] hydrate tolerated ${skipped} torn cap-event(s); ${events.length - skipped} ingested`);
-  return { ingested: events.length - skipped, skipped };
+  return { ingested: events.length - skipped, skipped, refused: torn };
 }

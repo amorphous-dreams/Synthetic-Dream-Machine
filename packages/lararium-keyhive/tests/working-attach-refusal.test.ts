@@ -15,8 +15,11 @@ vi.mock("../src/slot-doc-resolver.js", () => ({
 
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
+import { memorySealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+
+const rest = memorySealedStoreRest();
 
 const working = wikiSlotUri("daemon", "working");
 const daemonBag = wikiBagUri("daemon");
@@ -105,7 +108,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
 
 
   test("a resolver failure rejects boot with the named slot refusal", async () => {
-    const behavior = makeOperatorDaemonBehavior(manifest);
+    const behavior = makeOperatorDaemonBehavior(manifest, { eventRest: () => rest });
     const error = await behavior.onWritable!(context({ daemonHandle: true }) as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
@@ -115,7 +118,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
   });
 
   test("a missing daemon handle refuses with the same name", async () => {
-    const behavior = makeOperatorDaemonBehavior(manifest);
+    const behavior = makeOperatorDaemonBehavior(manifest, { eventRest: () => rest });
     const error = await behavior.onWritable!(context() as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
@@ -136,7 +139,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const workingDoc = { tiddlers: {} as Record<string, unknown> };
     const workingHandle = { url: "automerge:daemon-working", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: (fn: (doc: typeof workingDoc) => void) => fn(workingDoc) };
     (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
-    await makeOperatorDaemonBehavior(manifest).onWritable!(ctx as never);
+    await makeOperatorDaemonBehavior(manifest, { eventRest: () => rest }).onWritable!(ctx as never);
     expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
     expect(harness.bindings).not.toHaveBeenCalled();
     expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] working layer attached: ${working}`);

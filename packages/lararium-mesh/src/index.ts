@@ -756,7 +756,7 @@ export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
 export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
-export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
+export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, veilEventLandings, restVeilEvents, readVeilEvents, VEIL_REST_MAGIC, type VeilEvent, type VeilRestReading } from "./veil-rest.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { casPackHeader, casPackIndex } from "./cas-pack.js";

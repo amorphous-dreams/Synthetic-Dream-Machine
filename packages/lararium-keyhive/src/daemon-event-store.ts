@@ -10,8 +10,10 @@
  *   fields:   variant, hash, bytes-len, is-delegated, is-revoked
  *   text:     base64-encoded `event.toBytes()` payload
  *
- * All events rest in the secret home, regardless of their semantic scope
- * (operator-principal vs document vs group-CGKA).
+ * The founding and admit ceremonies write here, whatever an event's scope
+ * (operator-principal vs document vs group-CGKA). A standing island rests its
+ * faces' events beside their archives instead (`RestedEventStore`), and carries
+ * these over at its first start.
  *
  * Hash: a content hash of `event.toBytes()` keyed via sha256. Used as the
  * tiddler title suffix and as a stable de-dup key — the same event ingested
@@ -157,6 +159,12 @@ export class DaemonEventStore implements EventStore {
     );
   }
 
+  /** The titles this face's events stand under. */
+  async names(): Promise<readonly string[]> {
+    const own = capScopeOf(this.opts.face);
+    return (await (await this.home()).listVisible()).filter((title) => title.startsWith(own));
+  }
+
   async list(islandId?: string): Promise<readonly EventRecord[]> {
     const home = await this.home();
     const out: EventRecord[] = [];
@@ -186,29 +194,6 @@ export class DaemonEventStore implements EventStore {
       }
     }
     return out;
-  }
-
-  /**
-   * THE EVENTS THIS FACE RESTS THAT `reader`'S OWN SCOPE LACKS. A hive keeps every event it ingests under its own face by the
-   * event's hash, so the reader's titles name what already crossed: titles alone decide, and only the bodies still owed open.
-   */
-  async beyond(reader: string): Promise<{ readonly owed: readonly Uint8Array[]; readonly rested: number }> {
-    const home = await this.home();
-    const own = capScopeOf(this.opts.face), theirs = capScopeOf(reader);
-    const mine: string[] = [], held = new Set<string>();
-    for (const title of await home.listVisible()) {
-      if (title.startsWith(own)) mine.push(title);
-      else if (title.startsWith(theirs)) held.add(title.slice(theirs.length));
-    }
-    const owed: Uint8Array[] = [];
-    for (const title of mine) {
-      if (held.has(title.slice(own.length))) continue;
-      const rec = await home.get(title);
-      const text = rec && !rec.meta?.deleted ? rec.tiddler.text : undefined;
-      if (typeof text !== "string" || text === "") continue;
-      try { owed.push(base64ToBytes(text)); } catch { console.warn(`[daemon-event-store] skipped malformed cap event ${title}`); }
-    }
-    return { owed, rested: mine.length };
   }
 }
 
@@ -252,13 +237,15 @@ export async function absorbCapEvents(
   // by a peer running other code, or one event corrupted in carriage — and it refuses the WHOLE array, not the
   // bad element. Persisting is what lets a later boot replay the crossing against whatever keyhive stands then,
   // so an unreadable bundle costs the vessel its variants, never its events.
+  let unread = false;
   try {
     await kh.ingestPeerEvents(events);
   } catch (err) {
+    unread = true;
     console.warn(`[cap-events] ingest refused the crossing (${(err as Error)?.message ?? err}) — persisting it untyped for replay`);
   }
   // The handler persists fire-and-forget, so its typed entries are not yet in the store when ingest returns.
   await kh.settleEvents();
   // Both writers name an entry by the sha256 of its bytes and the first writer stands, so what the handler kept lands nothing here.
-  await store.put(...await Promise.all(events.map(async (bytes) => ({ bytes, variant: CAP_EVENT_VARIANT_UNKNOWN, hash: await hashBytes(bytes) }))));
+  await store.put(...await Promise.all(events.map(async (bytes) => ({ bytes, variant: CAP_EVENT_VARIANT_UNKNOWN, hash: await hashBytes(bytes), ...(unread ? { unread: true as const } : {}) }))));
 }

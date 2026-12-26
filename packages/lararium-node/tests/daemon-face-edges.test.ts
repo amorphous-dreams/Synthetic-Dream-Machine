@@ -7,6 +7,7 @@
  *     the same inputs again settle as they stand (CONTROL), and the mounted face's key takes the same rule.
  *   · L2: a face's drop waits for a verb already past its verify that still holds that face's provider.
  */
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
 import { KeyhiveProvider } from "@lararium/keyhive";
@@ -45,7 +46,7 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const board = await boardAdmitting(kahuRealmGroup(a.daemonAuth.personaGroupId));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", kahuCabal: () => board });
+    { dyadReading: () => "clear", eventRest: memoryEventRest(), kahuCabal: () => board });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   // CONTROL first: the mounted presenter holds the hand, so it hears where a canon edit rests, and `kahu-reach` below reads the
@@ -61,7 +62,7 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
 test("L1: a repeated face-lit with changed inputs refuses by name; the same inputs settle as they stand", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   const host = (message: unknown) => opts.onHostMessage!(message as never, a.ctx);
@@ -83,7 +84,7 @@ test("L1: a repeated face-lit with changed inputs refuses by name; the same inpu
 test("L2: a face's drop waits for a verb past its verify that still holds the face's provider", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   const registry = new VerbTable();

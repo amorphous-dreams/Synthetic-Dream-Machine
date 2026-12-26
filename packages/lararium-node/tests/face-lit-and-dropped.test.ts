@@ -1,3 +1,4 @@
+import { memoryEventRest } from "./memory-event-rest.js";
 import { afterEach, expect, test, vi } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -14,7 +15,7 @@ test("faces drop and light through the host door", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const c = await standFoundedIsland(teardown, { seedOffset: 20 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx);
   const ask = (key: string) => verifier.verify({ presenter: `0x${key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" });
   const host = (message: unknown) => opts.onHostMessage!(message as never, a.ctx);
@@ -34,7 +35,7 @@ test("a refused sibling leaves the mounted and healthy faces serving", async () 
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const c = await standFoundedIsland(teardown, { seedOffset: 20 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [{ ...entry(b.daemonAuth), faceAnchor: null }, entry(c.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [{ ...entry(b.daemonAuth), faceAnchor: null }, entry(c.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx);
   const ask = (key: string) => verifier.verify({ presenter: `0x${key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" });
   expect(await ask(a.daemonAuth.atom.key)).toMatchObject({ ok: true });
@@ -46,7 +47,7 @@ test("a refused sibling leaves the mounted and healthy faces serving", async () 
 test("dropping waits for a captured verification before disposing", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx);
   const { KeyhiveProvider } = await import("@lararium/keyhive");
   let release!: () => void;
@@ -82,7 +83,7 @@ test("SOL R6 M (the watcher stalls on a shared queue): a face whose drop never s
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const c = await standFoundedIsland(teardown, { seedOffset: 20 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", eventRest: memoryEventRest() });
   const verifier = await opts.verifierFactory!(a.ctx);
   const ask = (key: string) => verifier.verify({ presenter: `0x${key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" });
   const { KeyhiveProvider } = await import("@lararium/keyhive");

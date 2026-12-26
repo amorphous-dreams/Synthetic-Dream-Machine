@@ -14,6 +14,7 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
+import { memorySealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
@@ -90,8 +91,10 @@ function island(options: { floor?: boolean; epoch?: number; dyad?: "clear" | "as
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
+  const rest = memorySealedStoreRest();
   const verifier = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: async () => options.dyad ?? "clear",
+    eventRest: () => rest,
   }).verifierFactory!;
   return { post, run: () => verifier(ctx as never) };
 }

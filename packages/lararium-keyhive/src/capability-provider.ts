@@ -80,6 +80,7 @@ export function memoryProviderChunkRest(): ProviderChunkRest {
 export interface EventStoreRef {
   put(...recs: readonly ({ hash: string; variant: string; bytes: Uint8Array; island?: string })[]): Promise<void>;
   list(islandId?: string): Promise<readonly { hash: string; variant: string; bytes: Uint8Array; island?: string }[]>;
+  tookList?(refused: readonly Uint8Array[]): Promise<void>;
 }
 
 export interface DelegateArgs {

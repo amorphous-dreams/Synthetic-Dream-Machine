@@ -376,6 +376,8 @@ export const SEALED_OUTBOX_KEY_INFO = mint("sealed-outbox-key");
 export const VEIL_REST_SEAL_DOMAIN = mint("veil-rest-seal");
 /** The AEAD key a face's atom seed derives, inside its island, for that face's veil archive at rest (HKDF `info`). */
 export const VEIL_REST_KEY_INFO = mint("veil-rest-key");
+/** The seal over one landing of a face's Keyhive events at its island's rest: the tag its image leads with and its AAD binds (`veil-rest`). */
+export const VEIL_EVENTS_SEAL_DOMAIN = mint("veil-events-seal");
 /** A MEMORY-IMPORT RECORD: its clear part hashes to the record id under this name. */
 export const SEALED_MEMORY_IMPORT_DOMAIN = mint("sealed-memory-import");
 /** A RE-SEAL RECORD: one replacement a roll's successor re-sealed; its clear part hashes to the record id under this name. */
