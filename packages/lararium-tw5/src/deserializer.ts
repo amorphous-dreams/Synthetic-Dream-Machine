@@ -995,7 +995,7 @@ export function carrierHeadOf(f: TiddlerFields, memeUri: string): FrameHeadSpec 
 }
 
 /** A carrier root's meta fence as its file holds it, or the empty string where the root writes no meta. */
-export function rootMetaBlock(f: TiddlerFields): string {
+function rootMetaBlock(f: TiddlerFields): string {
   const meta = emitMetaToml(f, META_DENY);
   return meta ? "```toml meta\n" + meta + "```" : "";
 }

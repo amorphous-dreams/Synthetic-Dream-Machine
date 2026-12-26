@@ -3,20 +3,23 @@ tags: $:/tags/EditTemplate
 list-before: $:/core/ui/EditTemplate/body
 type: text/vnd.tiddlywiki
 
-<!-- Above a draft's box stand the marks its page draws above the same words: a meme root's opening line, a section's own mark.
-     The draft names the record it edits (`draft.of`); a draft of a record that does not stand yet draws its section's word alone. -->
+<!-- Above a draft's box stand the marks its page draws above the same words: a meme root's opening line, a section's own mark,
+     and a press unfolds the info panel of the record the draft edits (`draft.of`). A draft of a record that does not stand yet
+     draws its section's word with no hover. -->
 \whitespace trim
 <$let lar-edits={{{ [<currentTiddler>get[draft.of]] }}}>
 <$list filter="[<lar-edits>lar.sigil[head]limit[1]]" variable="-">
 <div class="lar-marks lar-meme-open">
-<$transclude $variable="lar-mark" word="!DOCTYPE" sigil={{{ [<lar-edits>lar.sigil[declaration]] }}}/>
-<$transclude $variable="lar-mark" word="SOH" sigil={{{ [<lar-edits>lar.sigil[head]] }}}/>
-<$transclude $variable="lar-mark" word="STX" sigil={{{ [<lar-edits>lar.sigil[stx]] }}}/>
+<$transclude $variable="lar-mark" word="!DOCTYPE" sigil={{{ [<lar-edits>lar.sigil[declaration]] }}} unfolds=<<lar-edits>>/>
+<$transclude $variable="lar-mark" word="SOH" sigil={{{ [<lar-edits>lar.sigil[head]] }}} unfolds=<<lar-edits>>/>
+<$transclude $variable="lar-mark" word="STX" sigil={{{ [<lar-edits>lar.sigil[stx]] }}} unfolds=<<lar-edits>>/>
 </div>
+<$transclude $variable="lar-mark-info" of=<<lar-edits>>/>
 </$list>
 <$list filter="[<lar-edits>prefix[lar:]regexp[#/]limit[1]]" variable="-">
 <div class="lar-marks lar-ahu-slot">
-<$transclude $variable="lar-mark" word={{{ [<lar-edits>split[#/]last[]addprefix[#/]] }}} sigil={{{ [<lar-edits>lar.sigil[ahu-open]] }}}/>
+<$transclude $variable="lar-mark" word={{{ [<lar-edits>split[#/]last[]addprefix[#/]] }}} sigil={{{ [<lar-edits>lar.sigil[ahu-open]] }}} unfolds=<<lar-edits>>/>
 </div>
+<$transclude $variable="lar-mark-info" of=<<lar-edits>>/>
 </$list>
 </$let>
