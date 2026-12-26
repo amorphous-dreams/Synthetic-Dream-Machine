@@ -3,8 +3,8 @@
  * lease slots per writer, the device daemon documents' pointers, and the share tiddlers (configured, pending, carried).
  *
  * PLACEMENT DECIDES RESIDENCY. These tiddlers belong to this vessel alone: no peer reads them, no recipe composes them, and no
- * mirror projects them. The secret home already holds that placement (`secret-home`: one vessel-held document sealed under
- * the vessel's key, opened only through the vessel's custody, reached by the daemon island over its own sync), so the tiddlers
+ * mirror projects them. The secret home already holds that placement (`secret-home`: one private document of the place's hive,
+ * addressed from the vessel's custody alone, reached by the daemon island over its own port), so the tiddlers
  * rest there, beside the Keyhive cap events, under titles each family fixes. A tiddler is REWRITTEN IN PLACE (a pin per Nexus, a
  * slot per writer, a pointer per kind and group, a share tiddler per slug): the set of titles stays bounded by what the vessel
  * holds, never by how often it acts. No request, outcome, receipt, mailbox or hand-store record rests here.
