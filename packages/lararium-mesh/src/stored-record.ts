@@ -4,16 +4,16 @@
  * The door holds the title law too: a record whose title carries a userinfo refuses here by name, so a
  * registry entry, a board entry and a store write share one refusal (`title-law.ts`).
  *
- * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
- * one operation per character: an engine pays for every character a text's history ever held, at every opening. A draft's text
- * rests the same way, so two saves of one draft made apart surface as parallel drafts and neither goes missing. An instant
+ * Every string becomes an Automerge immutable scalar, never a Text object of one operation per character: an engine pays for every
+ * character a text's history ever held, at every opening. A `text` of several lines rests as a list of them, one scalar a line
+ * (`line-text`), so a save keeps its edit and two hands on one line surface as parallel drafts. An instant
  * (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` reads this back; this module
  * holds the half that needs the scalar's class, so a reader that never writes loads no CRDT engine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString, getConflicts } from "@automerge/automerge";
+import { ImmutableString, getConflicts, getObjectId } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -21,6 +21,7 @@ import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLar
 import { assertStorableTitle } from "./title-law.js";
 import { formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
 import { canonicalJson } from "./field-form-structure.js";
+import { editLines, holdsLines, restingText, textOfLines } from "./line-text.js";
 import { VerbRefusal } from "./verb-refusal.js";
 
 /** The code a `__proto__` key refuses under, wherever it arrives: a field key here, a doc's bytes at the shore. */
@@ -33,7 +34,7 @@ export function storedValue(value: unknown): unknown {
   if (isWrappedString(value)) return value;
   if (Array.isArray(value)) {
     const out: unknown[] = [];
-    for (let i = 0; i < value.length; i++) out.push(storedValue(value[i]));
+    for (let i = 0, end = value.length; i < end; i++) out.push(storedValue(value[i]));
     return out;
   }
   if (isPlainMap(value)) {
@@ -60,9 +61,16 @@ export function storedValue(value: unknown): unknown {
  */
 function vmField(fields: Record<string, unknown>, key: string, raw: unknown): unknown {
   const form = formOf(fields, key);
-  if (form === "structure") return parseStructure(structureKind(fields)!, raw) ?? (isWrappedString(raw) ? raw.val : raw);
+  if (form === "structure") return holdsLines(raw) && parseStructure(structureKind(fields)!, textOfLines(raw)) === undefined ? textOfLines(raw) : parseStructure(structureKind(fields)!, raw) ?? (isWrappedString(raw) ? raw.val : raw);
+  if (form === "lines") return holdsLines(raw) ? textOfLines(raw) : raw;
   return form === "instant" || form === "members" ? vmValue(key, isWrappedString(raw) ? raw.val : raw) : raw;
 }
+
+/** The engine's concurrent values at one place; none for a record that rests in no document yet (an entry parked for a face). */
+const opsAt = (holder: object, at: string | number): Record<string, unknown> | undefined => getObjectId(holder as never) ? getConflicts(holder as never, at as never) as Record<string, unknown> | undefined : undefined;
+
+/** Does a string under this form rest as its lines: every plain field, and a structure's text that parses as no data. */
+const byLines = (form: string): boolean => form === "lines" || form === "structure";
 
 /** One stored container edited in place to read `next`: a list by its items (each compared whole), a map by its keys. */
 function editStructure(stored: unknown, next: Record<string, unknown> | unknown[]): void {
@@ -88,7 +96,8 @@ export function storedFields(fields: Record<string, unknown>): unknown {
   for (const [key, raw] of Object.entries(fields)) {
     if (isPrototypeKey(key)) return storedValue(fields);   // the one `__proto__` refusal below names it
     if (raw === undefined) continue;
-    out[key] = vmField(fields, key, raw);
+    const value = vmField(fields, key, raw);
+    out[key] = typeof value === "string" && byLines(formOf(fields, key)) ? restingText(value) : value;
   }
   return storedValue(out);
 }
@@ -100,7 +109,8 @@ export function storedFields(fields: Record<string, unknown>): unknown {
  * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
  * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
  * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
- * writer never saw. A TEXT BODY, a draft's too, assigns whole, over a body resting as characters too.
+ * writer never saw. A TEXT, a draft's too, rests as its lines, and a save assigns the
+ * lines that moved (`line-text`).
  */
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
@@ -118,6 +128,12 @@ export function writeField(target: Record<string, unknown>, fields: Record<strin
   // writer named a base, and only where the stored value and the next one are the same kind of container.
   if (based && !contested && form === "structure" && isContainer(next) && isContainer(stored) && Array.isArray(next) === Array.isArray(stored)) {
     editStructure(stored, next);
+    return;
+  }
+  // A TEXT edits the lines that moved, whatever base its writer named: the words it never saw stand as concurrent ops on their own lines.
+  if (byLines(form) && typeof next === "string") {
+    if (Object.keys(opsAt(target, key) ?? {}).length < 2 && holdsLines(stored)) editLines(stored, next, storedValue, opsAt);
+    else target[key] = storedValue(restingText(next));
     return;
   }
   target[key] = storedValue(Array.isArray(next) ? [...next] : next);

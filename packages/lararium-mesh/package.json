@@ -124,6 +124,14 @@
       "import": "./dist/carrier-form.js",
       "types": "./dist/carrier-form.d.ts"
     },
+    "./file-types": {
+      "import": "./dist/file-types.js",
+      "types": "./dist/file-types.d.ts"
+    },
+    "./line-text": {
+      "import": "./dist/line-text.js",
+      "types": "./dist/line-text.d.ts"
+    },
     "./field-form": {
       "import": "./dist/field-form.js",
       "types": "./dist/field-form.d.ts"

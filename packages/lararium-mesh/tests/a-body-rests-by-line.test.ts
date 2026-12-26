@@ -1,13 +1,13 @@
 /**
- * a-body-rests-whole — A TEXT BODY RESTS WHOLE, A PAGE'S AND A DRAFT'S ALIKE (merge-grain).
+ * a-body-rests-by-line — A TEXT BODY RESTS ONE SCALAR A LINE, A PAGE'S AND A DRAFT'S ALIKE (merge-grain).
  *
- * An engine pays for every character a text body's history ever held, at every opening. TiddlyWiki replaces a tiddler whole, so
- * its text rests as one scalar a version, and two saves made apart both surface, under the one title.
+ * An engine pays for every character a text body's history ever held, at every opening. So a body rests by the line, never by the
+ * letter, and a save writes the lines it moved.
  *
- *   W1  a birth, an append, an in-place edit and a rewrite each leave the body whole, at a scalar's few operations
- *   W2  two saves made apart: neither goes missing, both surface as parallel drafts, and a field one hand alone moved stands
+ *   W1  a birth, an append, an in-place edit and a rewrite each leave a one-line body whole, at a scalar's few operations
+ *   W2  two saves made apart, no word goes missing: lines apart merge, one line moved twice surfaces as parallel drafts, and a field one hand alone moved stands
  *   W3  the same two saves over a body an older house left as characters: it reads as ever, and no word goes missing
- *   W4  a structure's text keeps its container; a draft of one rests whole, half-typed or not
+ *   W4  a structure's text keeps its container; a draft of one rests as its author typed it, half-typed or not
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
@@ -35,8 +35,8 @@ async function rig(of: Fields) {
   };
 }
 
-const APART: ReadonlyArray<readonly [string, string, string, string]> = [
-  ["two places", "Milk\nEggs\n", "Milk\nEggs\nBread\n", "Tea\nMilk\nEggs\n"],
+const APART: ReadonlyArray<readonly [string, string, string, string, (readonly string[])?]> = [
+  ["two places", "Milk\nEggs\n", "Milk\nEggs\nBread\n", "Tea\nMilk\nEggs\n", ["Tea\nMilk\nEggs\nBread\n"]],
   ["an edit in place against a rewrite", "call Ann about the boat today\n", "call Ann about the red boat today\n", "nothing left of it"],
 ];
 
@@ -52,13 +52,13 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
     expect(A.stats(handle.doc()!).numOps).toBeLessThan(40);
   });
 
-  test.each(APART)("W2 — two saves made apart both surface: %s", async (_case, birth, first, second) => {
+  test.each(APART)("W2 — two saves made apart lose no word: %s", async (_case, birth, first, second, merged) => {
     const { store, put, read, held } = await rig(of);
     await put(birth);
     const base = store.headsNow()!;
     await put(first, base, { note: "gate 4417" });
     await put(second, base);
-    expect((await held()).sort()).toEqual([first, second].sort());
+    expect((await held()).sort()).toEqual([...merged ?? [first, second]].sort());
     expect((await read())["note"]).toBe("gate 4417");
   });
 
@@ -73,7 +73,7 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
     const base = store.headsNow()!;
     await put(first, base);
     await put(second, base);
-    expect(A.isImmutableString(raw())).toBe(true);
+    expect(typeof raw(), "no body rests as characters past its next save").toBe("object");
     expect((await held()).sort()).toEqual([first, second].sort());
   });
 });

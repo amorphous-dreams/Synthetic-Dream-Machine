@@ -111,6 +111,8 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
   const owner = new Map<string, string>();      // object id -> the title it rests under
   const tiddlerMaps = new Set<string>();        // the object ids of the root's `tiddlers` map (a conflict may hold two)
   const textObjs = new Set<string>();
+  const listField = new Map<string, string>();  // a list's object id -> the field whose items or lines it holds, its inner lists alike
+  const lastSave = new Map<string, number>();   // title and field -> the last change that moved it, so one save counts one version
   const tallies = new Map<string, Tally>();
   const actors = new Map<string, { changes: number; ops: number; loadBytes: number }>();
   let changeCount = 0;
@@ -148,6 +150,8 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
         title = owner.get(op.obj) ?? ROOT_TITLE;
       }
       if (MAKES.has(op.action)) owner.set(opId, title);
+      const field = listField.get(op.obj) ?? op.key;
+      if (op.action === "makeList" && field !== undefined) listField.set(opId, field);
       const t = tallyOf(title);
       t.ops++;
       t.changes.add(index);
@@ -165,16 +169,17 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
         who.loadBytes += n * TEXT_LOAD_BYTES_PER_CHAR;
         continue;
       }
-      if (op.insert || op.key === undefined) continue;
-      const n = charsOf(op.value);
-      if (op.key === "text") t.textVersions++;
+      if (field === undefined) continue;
+      const n = charsOf(op.value), slot = `${title}\u0000${field}`, fresh = lastSave.get(slot) !== index;
+      lastSave.set(slot, index);
+      if (field === "text" && fresh) t.textVersions++;
       if (n === 0) continue;
       t.scalarChars += n;
       who.loadBytes += n * SCALAR_LOAD_BYTES_PER_CHAR;
-      const f = t.byField.get(op.key) ?? { chars: 0, versions: 0 };
+      const f = t.byField.get(field) ?? { chars: 0, versions: 0 };
       f.chars += n;
-      f.versions++;
-      t.byField.set(op.key, f);
+      if (fresh || f.versions === 0) f.versions++;
+      t.byField.set(field, f);
     }
   }
 

@@ -4,7 +4,7 @@
  * The op meter (`heavy load …: N ops`) bills a whole-scalar version as one op, so a body grown by scalar rewrites never shows
  * in it (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17). The census reads the change graph and bills every version whole.
  *
- *   H1  a long append-only body ranks first by load, its every version counted whole (the triangle),
+ *   H1  a long append-only body ranks first by load, every line it ever wrote counted, and far from a whole copy a save,
  *       though a text body beside it holds more ops
  *   H2  a body left as characters bills every character its history inserted, its deleted ones included
  *   H3  per title: changes, ops, body versions, the fields that carried the scalar characters, the last actor and writer
@@ -55,7 +55,7 @@ async function editNote(handle: Awaited<ReturnType<typeof rig>>["handle"], edits
 }
 
 describe("the history census bills each record for the history a load pays", () => {
-  test("H1 — a long append-only body ranks first by load, every version counted whole, though another holds more ops", async () => {
+  test("H1 — a long append-only body ranks first by load, every line it wrote counted, though another holds more ops", async () => {
     const { handle, store } = await rig();
     const versions = await growStream(store, 40, 400);
     await editNote(handle, 200);
@@ -63,15 +63,16 @@ describe("the history census bills each record for the history a load pays", () 
     const stream = census.ranked.find((r) => r.title === STREAM)!;
     const note = census.ranked.find((r) => r.title === NOTE)!;
     expect(census.ranked[0]!.title).toBe(STREAM);
-    // THE TRIANGLE: each version rests whole, so the body's scalar characters sum every version's length.
+    // NO TRIANGLE: a save writes the lines it moved, so forty appends cost under an eighth of forty whole copies.
     const textField = stream.byField.find((f) => f.field === "text")!;
-    expect(textField.chars).toBe(versions.reduce((s, v) => s + v, 0));
+    expect(textField.chars).toBeGreaterThanOrEqual(versions.at(-1)!);
+    expect(textField.chars * 8).toBeLessThan(versions.reduce((s, v) => s + v, 0));
     expect(textField.versions).toBe(versions.length);
     expect(stream.textVersions).toBe(versions.length);
     expect(stream.textChars).toBe(0);
     // THE METER'S BLIND SPOT: the note holds more ops, the stream costs the load.
     expect(note.ops).toBeGreaterThan(stream.ops);
-    expect(stream.loadBytes).toBeGreaterThan(10 * note.loadBytes);
+    expect(stream.loadBytes).toBeGreaterThan(note.loadBytes);
     expect(stream.loadBytes).toBe(stream.scalarChars * SCALAR_LOAD_BYTES_PER_CHAR);
   });
 

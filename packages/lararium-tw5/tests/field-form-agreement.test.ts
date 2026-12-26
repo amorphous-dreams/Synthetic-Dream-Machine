@@ -36,18 +36,20 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     expect(formsOfModules($tw.Tiddler.fieldModules)).toEqual({ ...BOOT_FIELD_FORMS });
   });
 
-  test("RED: instant for created/modified, members for tags/list, structure for JSON text, register for color/caption and a draft's text", () => {
+  test("RED: instant for created/modified, members for tags/list, structure for JSON text, lines for color/caption and a draft's text, whole for bytes", () => {
     const forms = formsOfModules($tw.Tiddler.fieldModules);
     const json = { title: "J", type: "application/json", text: "{\"a\":1}" };
     expect(formOf(json, "created", forms)).toBe("instant");
     expect(formOf(json, "modified", forms)).toBe("instant");
     expect(formOf(json, "tags", forms)).toBe("members");
     expect(formOf(json, "list", forms)).toBe("members");
-    for (const name of ["color", "caption"]) expect(formOf(json, name, forms), name).toBe("register");
+    for (const name of ["color", "caption"]) expect(formOf(json, name, forms), name).toBe("lines");
+    for (const type of ["text/css", "text/html", "application/javascript", "image/svg+xml", "text/csv", "text/markdown", "text/x-unheard-of"]) expect(formOf({ title: "T", type }, "text", forms), type).toBe("lines");
+    for (const type of ["image/png", "application/pdf", "font/woff2"]) expect(formOf({ title: "T", type }, "text", forms), type).toBe("register");
     expect(formOf(json, "text", forms)).toBe("structure");
     const draft = { title: "Draft of 'X'", "draft.of": "X", text: "t" };
     expect(new $tw.Tiddler(draft).isDraft()).toBe(true);
-    expect(formOf(draft, "text", forms)).toBe("register");
+    expect(formOf(draft, "text", forms)).toBe("lines");
   });
 
   test("RED: the stamp set equals the fields TW5's getModificationFields and getCreationFields write", () => {
@@ -68,7 +70,7 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     try {
       expect(formOf({ title: "S" }, "shelf", formsOfModules(modules))).toBe("members");
     } finally { delete modules["shelf"]; }
-    expect(formOf({ title: "S" }, "shelf", formsOfModules(modules))).toBe("register");
+    expect(formOf({ title: "S" }, "shelf", formsOfModules(modules))).toBe("lines");
   });
 
   test("the port's parse and stringify agree with the engine's Tiddler, field by field", () => {

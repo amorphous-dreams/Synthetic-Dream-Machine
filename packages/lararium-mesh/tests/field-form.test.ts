@@ -19,25 +19,26 @@ function recorded(start: string[]): { list: MemberList & string[]; ops: string[]
 }
 
 describe("field-form", () => {
-  test("RED: the boot fields take their module's form; every other field rides a register", () => {
+  test("RED: the boot fields take their module's form; every other field rests as its lines", () => {
     const fields = { title: "T", text: "{\"a\":1}", type: "application/json" };
     expect(formOf(fields, "created")).toBe("instant");
     expect(formOf(fields, "modified")).toBe("instant");
     expect(formOf(fields, "tags")).toBe("members");
     expect(formOf(fields, "list")).toBe("members");
-    for (const name of ["color", "caption", "title", "type", "modifier", "draft.of"]) expect(formOf(fields, name), name).toBe("register");
+    for (const name of ["color", "caption", "title", "type", "modifier", "draft.of"]) expect(formOf(fields, name), name).toBe("lines");
     expect(formOf(fields, "text")).toBe("structure");                                       // a json tiddler's text
     expect(formOf({ title: "T", type: "application/x-tiddler-dictionary" }, "text")).toBe("structure");
-    expect(formOf({ title: "T", type: "text/vnd.tiddlywiki" }, "text")).toBe("register");
+    expect(formOf({ title: "T", type: "text/vnd.tiddlywiki" }, "text")).toBe("lines");
+    expect(formOf({ title: "T", type: "image/png" }, "text"), "bytes rest whole").toBe("register");
     expect(formOf({ title: "T", type: "application/json", "plugin-type": "plugin" }, "text")).toBe("register");
   });
 
-  test("RED: a draft's text rests whole, a structure's draft too (TW5's isDraft: the record holds draft.of); its other fields keep their forms", () => {
+  test("RED: a draft's text rests as its lines, a structure's draft too (TW5's isDraft: the record holds draft.of); its other fields keep their forms", () => {
     const draft = { title: "Draft of 'X'", "draft.of": "X", "draft.title": "X", text: "typing" };
-    expect(formOf(draft, "text")).toBe("register");
-    expect(formOf({ ...draft, type: "application/json" }, "text")).toBe("register");
+    expect(formOf(draft, "text")).toBe("lines");
+    expect(formOf({ ...draft, type: "application/json" }, "text")).toBe("lines");
     expect(formOf(draft, "tags")).toBe("members");
-    expect(formOf(draft, "caption")).toBe("register");
+    expect(formOf(draft, "caption")).toBe("lines");
   });
 
   test("RED: a module's form reads off what its parse answers; a module that parses nothing rides a register", () => {

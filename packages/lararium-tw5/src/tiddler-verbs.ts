@@ -2389,10 +2389,13 @@ async function crossedAnswer(crossed: readonly Crossing[], heads: readonly strin
   const now = seat.sink.headsNow?.() ?? null, at = headsBase(heads);
   const met = crossed.map(({ title, by, mine }) => {
     const live = stringsOf((now === null ? null : seat.sink.readAt?.(title, now)) ?? {}), drafts = (seat.sink.crossed?.(title) ?? []).map(stringsOf);
-    const names = Object.keys(mine), won = names.filter((name) => (live[name] ?? "") === mine[name]), lost = names.filter((name) => !won.includes(name));
+    // Lines apart merge into one text with no draft, so a field that rests by the line crossed only where a draft carries it.
+    const clashed = new Set(drafts.flatMap((draft) => (draft["lar-conflict-fields"] ?? "").split(" ")));
+    const names = Object.keys(mine).filter((name) => formOf(live, name) !== "lines" || clashed.has(name) || clashed.has("*")), won = names.filter((name) => (live[name] ?? "") === mine[name]), lost = names.filter((name) => !won.includes(name));
     const draftOf = (fields: readonly string[], ours: boolean): string | undefined => drafts.find((draft) => fields.some((name) => ((draft[name] ?? "") === mine[name]) === ours))?.["title"];
     return { title, by, won, lost, theirs: draftOf(won, false), ours: draftOf(lost, true) };
-  });
+  }).filter(({ won, lost }) => won.length + lost.length > 0);
+  if (met.length === 0) return null;
   // The record another hand has most to hear about leads: its words stepped down, and the writer never wrote them.
   const first = met.find((one) => one.won.length > 0 && one.by !== writer) ?? met.find((one) => one.won.length > 0) ?? met[0]!;
   const { title, by, won, lost } = first;

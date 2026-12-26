@@ -28,6 +28,8 @@
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { readFields } from "./field-form.js";
+import { restedText } from "./field-form-structure.js";
+import { holdsLines, textOfLines } from "./line-text.js";
 
 /** Automerge marks its immutable scalar with a registered symbol, so the mark reads the same across
  *  every loaded copy of the library (`instanceof` would not). */
@@ -146,7 +148,7 @@ export function plainValue(value: unknown): unknown {
   if (Array.isArray(value)) {
     // Read by index: inside a change the list stands as a document proxy, whose `map` answers no array.
     const out: unknown[] = [];
-    for (let i = 0; i < value.length; i++) out.push(plainValue(value[i]));
+    for (let i = 0, end = value.length; i < end; i++) out.push(plainValue(value[i]));
     return out;
   }
   if (isPlainMap(value)) {
@@ -161,7 +163,8 @@ export function plainValue(value: unknown): unknown {
 /** One field of a stored record, unwrapped; `undefined` where the record or the field stands absent. */
 export function plainField(record: StoredLarRecord | null | undefined, field: string): unknown {
   const tiddler = ownEntry(record as Record<string, Record<string, unknown>> | null | undefined, "tiddler");
-  return tiddler ? plainValue(ownEntry(tiddler, field)) : undefined;
+  const value = tiddler ? plainValue(ownEntry(tiddler, field)) : undefined;
+  return field === "text" && Array.isArray(value) ? restedText(tiddler, value) : holdsLines(value) ? textOfLines(value) : value;
 }
 
 /** One `meta` key of a stored record, unwrapped. */

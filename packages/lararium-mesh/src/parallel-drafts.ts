@@ -48,6 +48,7 @@ import type { LarDoc } from "./base-doc.js";
 import { ownEntry, plainRecord, plainValue } from "./stored-value.js";
 import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
 import { foldsByIntent } from "./automerge-doc-store/fold.js";
+import { holdsLines, lineSides, textOfLines } from "./line-text.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -116,6 +117,13 @@ function plain(value: unknown): unknown {
   return plainValue(value);
 }
 
+/** One side's value of a field as a draft holds it: a field resting as lines reads as its words. */
+const fieldAt = (fields: Record<string, unknown>, field: string, value: unknown): unknown => {
+  const held = plain(value);
+  return formOf(fields, field) === "lines" && holdsLines(held) ? textOfLines(held) : held;
+};
+const readText = (fields: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, fieldAt(fields, field, value)]));
+
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -147,7 +155,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
       const draft: Draft = {
         actor: actorOf(opId),
         opIds: [opId],
-        fields: { ...(v?.tiddler ?? {}) },
+        fields: readText({ ...(v?.tiddler ?? {}) }),
         conflicted: ["*"],
         live: same(v, liveRecord) ? ["*"] : [],
       };
@@ -157,7 +165,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   } else if (record.tiddler && typeof record.tiddler === "object") {
     // Field conflicts: concurrent assignments to one field of one shared record.
     const tiddler = record.tiddler;
-    const liveFields = plain(tiddler) as Record<string, unknown>;
+    const liveFields = readText(plain(tiddler) as Record<string, unknown>);
     // Which fields stand in conflict, and which of those a person would settle. A members or structure field whose every
     // concurrent value is a container written where the field stood absent (a concurrent first create) folds into one by the
     // store (`automerge-doc-store/fold.ts`, `foldsByIntent`); two whole assigns over a standing field stay a draft:
@@ -166,12 +174,21 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
     // now lets a clock decide; it raises no draft either. A conflict touching any other field surfaces as it always did,
     // stamps riding along.
     const conflictedOps = new Map<string, Array<[string, unknown]>>();
+    // A FIELD'S LINES CLASH EACH AT THEIR OWN PLACE, and one side reads as one draft: the whole field with that side's lines standing.
+    const beside = new Map<string, readonly string[]>();
     for (const field of Object.keys(liveFields)) {
       const ops = getConflicts(tiddler as never, field as never) as Conflicts;
-      if (!ops || Object.keys(ops).length < 2) continue;
+      if (!ops || Object.keys(ops).length < 2) {
+        const resting = tiddler[field];
+        if (!holdsLines(resting) || formOf(liveFields, field) !== "lines") continue;
+        const sides = lineSides(resting, (list, at) => getConflicts(list as never, at as never) as Conflicts);
+        for (const side of sides) beside.set(side.ops[0]!, side.ops);
+        if (sides.length > 1) conflictedOps.set(field, sides.map((side) => [side.ops[0]!, side.text]));
+        continue;
+      }
       // Concurrent writers who agree raise no draft: surfacing where nothing disagrees decides as
       // much as arbitrating where something does.
-      const values = Object.values(ops).map(plain);
+      const values = Object.values(ops).map((value) => fieldAt(liveFields, field, value));
       if (values.every((v) => same(v, values[0]))) continue;
       const form = formOf(liveFields, field);
       if ((form === "members" || form === "structure") && values.every(isContainer) && doc !== undefined && foldsByIntent(doc, title, tiddler as Record<string, unknown>, field)) continue;
@@ -193,9 +210,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
           }
           draftByOp.set(opId, draft);
         }
-        const v = plain(value);
+        const v = fieldAt(liveFields, field, value);
         draft.fields[field] = v;
-        if (!draft.opIds.includes(opId)) draft.opIds.push(opId);
+        for (const op of beside.get(opId) ?? [opId]) if (!draft.opIds.includes(op)) draft.opIds.push(op);
         if (!draft.conflicted.includes(field)) draft.conflicted.push(field);
         if (same(v, liveFields[field])) draft.live.push(field);
       }

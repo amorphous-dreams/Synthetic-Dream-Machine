@@ -20,11 +20,13 @@
  * only its engine-free sibling `field-form-structure.ts`: the read door, the wiki's packed modules and every node door load it where no engine runs.
  */
 
-import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+import { holdsLines, textOfLines } from "./line-text.js";
+import { TW5_FILE_TYPES } from "./file-types.js";
+import { isContainer, plainText, restedText, structureKind, structureText } from "./field-form-structure.js";
 export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
 
 /** The four forms a field rests in. */
-export type FieldForm = "register" | "instant" | "members" | "structure";
+export type FieldForm = "register" | "instant" | "members" | "structure" | "lines";
 
 /**
  * The stamp set: the fields TW5's `getModificationFields` (`modified`, `modifier`) and `getCreationFields` (`created`,
@@ -96,14 +98,19 @@ export function formsOfModules(modules: Readonly<Record<string, FieldModule>>): 
 }
 
 /**
- * The form `name` rests in on a record holding `fields`: a draft's `text` (`tiddler.isDraft()`: the record holds
- * `draft.of`) rests whole as a register whatever its `type`, since a half-typed structure parses as none; the `text` of a
- * tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes structure; every other field the form its module declares, a register where none does.
+ * The form `name` rests in on a record holding `fields`: a `text` rests as its lines (`line-text`), a draft's too
+ * (`tiddler.isDraft()`: the record holds `draft.of`) whatever its `type`, since a half-typed structure parses as none; the `text` of
+ * a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes structure, and a plugin's, or a type TiddlyWiki keeps as base64, rests whole; every other field the form its module declares, a register where none does.
  */
 export function formOf(fields: { readonly [field: string]: unknown } | null | undefined, name: string, forms: Readonly<Record<string, FieldForm>> = BOOT_FIELD_FORMS): FieldForm {
-  if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "register";
-  if (name === "text" && structureKind(fields) !== undefined) return "structure";
-  return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "register";
+  if (name === "text") {
+    const has = (field: string): boolean => fields != null && Object.prototype.hasOwnProperty.call(fields, field);
+    // Bytes read as no lines: a merge by line would leave neither hand's picture. TiddlyWiki's own registry says which types those are.
+    const type = plainText(fields?.["type"]);
+    if (has("plugin-type") || (typeof type === "string" && Object.hasOwn(TW5_FILE_TYPES, type) && TW5_FILE_TYPES[type]!.encoding === "base64")) return "register";
+    return !has("draft.of") && structureKind(fields) !== undefined ? "structure" : "lines";
+  }
+  return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "lines";
 }
 
 // ── THE PORT OF THE BOOT FIELD MODULES ───────────────────────────────────────────────────────────────────────────────
@@ -202,6 +209,7 @@ export function vmValue(name: string, raw: unknown): unknown {
  */
 export function compareValue(name: string, raw: unknown, fields?: { readonly [field: string]: unknown }): unknown {
   if (name === "text" && fields !== undefined && (isContainer(raw) || structureKind(fields) !== undefined)) return structureText(fields, raw);
+  if (holdsLines(raw)) return textOfLines(raw);
   const vm = readValue(name, vmValue(name, raw));
   return isDate(vm) ? vm.getTime() : vm;
 }
@@ -226,9 +234,9 @@ export function readValue(name: string, stored: unknown): unknown {
  * rests as a container (the structure form) rendered back to TW5's text by the record's `type`. Edits `fields` in place.
  */
 export function readFields(fields: Record<string, unknown>): Record<string, unknown> {
-  for (const key of Object.keys(fields)) fields[key] = readValue(key, fields[key]);
+  for (const key of Object.keys(fields)) fields[key] = key !== "text" && holdsLines(fields[key]) ? textOfLines(fields[key]) : readValue(key, fields[key]);
   const text = fields["text"];
-  if (isContainer(text)) fields["text"] = renderStructure(structureKind(fields), text);
+  if (isContainer(text)) fields["text"] = restedText(fields, text);
   return fields;
 }
 

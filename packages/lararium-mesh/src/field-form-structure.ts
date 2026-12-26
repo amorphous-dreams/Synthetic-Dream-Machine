@@ -14,9 +14,11 @@
  * The read door renders the container back to TW5's text in one canonical form (keys sorted, JSON compact), so a record read
  * and a record sent compare by one render.
  *
- * DAM: no clock, no state; imports nothing (the read door and the wiki's packed modules load it where no engine runs).
+ * DAM: no clock, no state; imports `line-text` alone (the read door and the wiki's packed modules load it where no engine runs).
  * Meme: lar:///ha.ka.ba/lararium/mesh/field-form-structure
  */
+
+import { holdsLines, textOfLines } from "./line-text.js";
 
 /** The type marks that choose the structure form, and the container each rests as. */
 export const STRUCTURE_TYPES: Readonly<Record<string, "json" | "dictionary">> = Object.freeze({
@@ -25,7 +27,7 @@ export const STRUCTURE_TYPES: Readonly<Record<string, "json" | "dictionary">> = 
 });
 
 /** A stored string reads as its text whether Automerge wrapped it (an immutable scalar) or not. */
-function plainText(value: unknown): unknown {
+export function plainText(value: unknown): unknown {
   return typeof value === "object" && value !== null && typeof (value as { val?: unknown }).val === "string" ? (value as { val: string }).val : value;
 }
 
@@ -36,6 +38,17 @@ export function structureKind(fields: { readonly [field: string]: unknown } | nu
   if (Object.prototype.hasOwnProperty.call(fields, "plugin-type")) return undefined;
   const type = plainText(fields["type"]);
   return typeof type === "string" && Object.prototype.hasOwnProperty.call(STRUCTURE_TYPES, type) ? STRUCTURE_TYPES[type] : undefined;
+}
+
+/** The structure a record's resting `text` reads as: a draft may stand half typed, so its text rests as lines whatever its type. */
+function restKind(fields: { readonly [field: string]: unknown } | null | undefined): "json" | "dictionary" | undefined {
+  return fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of") ? undefined : structureKind(fields);
+}
+
+/** A resting `text` as TW5 holds it: a container under a structure's type renders by that type, and any other list holds its lines. */
+export function restedText(fields: { readonly [field: string]: unknown } | null | undefined, text: Record<string, unknown> | unknown[]): string {
+  const kind = restKind(fields);
+  return holdsLines(text) && (kind === undefined || parseStructure(kind, textOfLines(text)) === undefined) ? textOfLines(text) : renderStructure(kind, text);
 }
 
 /** Does a value rest as a container (a list or a map), never a scalar, a date or a wrapped string? */
@@ -102,8 +115,8 @@ export function renderStructure(kind: "json" | "dictionary" | undefined, value: 
  * parses as the type's data re-renders (so a hand's spacing or key order compares unmoved); any other text stays as sent.
  */
 export function structureText(fields: { readonly [field: string]: unknown } | null | undefined, text: unknown): unknown {
-  const kind = structureKind(fields);
-  if (isContainer(text)) return renderStructure(kind, text);
+  const kind = restKind(fields);
+  if (isContainer(text)) return restedText(fields, text);
   if (kind === undefined) return text;
   const parsed = parseStructure(kind, text);
   return parsed === undefined ? plainText(text) : renderStructure(kind, parsed);

@@ -84,9 +84,9 @@ import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-doo
 import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { plainRecord, plainRecordOrNull, plainValue } from "@lararium/mesh/stored-value";
+import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { editBases } from "@lararium/mesh/canon-under-edit";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+
 import {
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
@@ -5901,7 +5901,7 @@ async function hermEditBases(repo: Repo, place: LarDoc | undefined): Promise<Map
   const url = tiddlerText(ownEntry(place?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working")));
   if (!url) return new Map();
   const edits = await repo.find<LarDoc>(url as AutomergeUrl).then((h) => h.doc(), () => undefined);
-  return edits ? editBases(Object.values(edits.tiddlers ?? {}).map((entry) => plainValue(entry) as LarTiddlerRecord)) : null;
+  return edits ? editBases(Object.values(edits.tiddlers ?? {}).map((entry) => plainRecord(entry as never))) : null;
 }
 
 /**

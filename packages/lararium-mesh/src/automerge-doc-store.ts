@@ -35,7 +35,7 @@ import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
 import { parallelDraftTitle, unseenDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
-import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
+import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
 import { contentEquals, mergeRecord, sameValue, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { canonicalJson } from "./field-form-structure.js";
@@ -299,7 +299,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (last === null) continue;
       const took = drops.map((drop) => drop.hash!).sort()[0]!;
       const draft: LarTiddlerRecord = Object.freeze({ tiddler: Object.freeze({
-        ...(plainValue(record.tiddler) as Record<string, unknown>),
+        ...plainRecord(record).tiddler,
         title: unseenDraftTitle(title, sha256HexSync(`${took}\n${_wordsOf(record)}`).slice(0, 8)),
         "draft.of": title,
         "draft.title": title,
@@ -795,7 +795,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const who = typeof modifier === "string" && modifier !== "" ? modifier : by;
     const draft: LarTiddlerRecord = Object.freeze({
       tiddler: Object.freeze({
-        ...(plainValue(record.tiddler) as Record<string, unknown>),
+        ...plainRecord(record).tiddler,
         title: parallelDraftTitle(title, who),
         "draft.of": title,
         "draft.title": title,
@@ -828,7 +828,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       // A title holding a concurrent value the live one hides (a parallel draft, field or whole record) stays: removing
       // it would retract that value unlanded. A field conflict settles at the field's next write; a whole-record conflict
       // waits for an explicit resolution, since an ordinary edit is no consent to drop the other hand's record.
-      if (options?.only && (!holdsOnly(ownEntry(tiddlers, title) as unknown as LarTiddlerRecord | undefined, options.only)
+      if (options?.only && (!holdsOnly(plainRecordOrNull(ownEntry(tiddlers, title) as unknown as StoredLarRecord | undefined), options.only)
         || this.parallelDrafts(title).length > 0)) { removed = false; return; }
       delete tiddlers[title];
     };

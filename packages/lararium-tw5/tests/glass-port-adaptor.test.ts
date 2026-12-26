@@ -123,7 +123,7 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(read.fields.tags).toEqual(["plain", "two words"]);
   });
 
-  it("a page saved from a draft loses no words another hand saved meanwhile: both saves surface; CONTROL: with none, the save stands as typed", async () => {
+  it("a page saved from a draft loses no words another hand saved meanwhile: lines apart merge into one text; CONTROL: with none, the save stands as typed", async () => {
     for (const theirs of ["Kalo by the wall.\nTaro soup on Friday.\nBring rope.", undefined]) {
       const g = await glass();
       const layer = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), "note" as never);
@@ -144,11 +144,11 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
       g.wiki.wiki.deleteTiddler("Draft of 'lar:///t/note'");
       g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "lar:///t/note", text: "Kalo by the wall.\nTaro soup.\nBring rope and salt." }));
       await g.settle();
-      const mine = "Kalo by the wall.\nTaro soup.\nBring rope and salt.";
+      const mine = theirs ? "Kalo by the wall.\nTaro soup on Friday.\nBring rope and salt." : "Kalo by the wall.\nTaro soup.\nBring rope and salt.";
       const live = (await g.rig.composite.get("lar:///t/note"))?.tiddler.text;
       // The store holds each side as a parallel draft; `parallel-drafts-persist` walks them on into the draft bag.
       const held = [live, ...layer.parallelDrafts("lar:///t/note").map((side) => side.tiddler.text)];
-      expect([...new Set(held)].sort()).toEqual([mine, ...(theirs ? [theirs] : [])].sort());
+      expect([...new Set(held)]).toEqual([mine]);
       expect(g.wiki.wiki.getTiddler("lar:///t/note")?.fields.text, "the page shows what the house holds").toBe(live);
       expect((await g.rig.composite.get("lar:///t/note#/b"))?.tiddler.text).toBe("the other section, newer");
       expect(layer.parallelDrafts("lar:///t/note#/b"), "a section beside it raises no draft").toEqual([]);

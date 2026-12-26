@@ -12,6 +12,7 @@
  * read as an immutable scalar, so a fast run on a tiny corpus cannot pass by accident.
  */
 import { describe, test, expect } from "vitest";
+import { plainRecord } from "../src/stored-value.js";
 import * as A from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -84,7 +85,7 @@ describe("a reader receives immutable field values at a fraction of the plain-st
     const received = stored.reader as { tiddlers: Record<string, { tiddler: Record<string, unknown> }> };
     expect(Object.keys(received.tiddlers)).toHaveLength(N);
     const sample = records[N - 1]!;
-    expect(String(received.tiddlers[sample.tiddler.title]!.tiddler["text"])).toBe(sample.tiddler.text);
+    expect(String(plainRecord(received.tiddlers[sample.tiddler.title]! as never).tiddler["text"])).toBe(sample.tiddler.text);
 
     expect(plainMs, "the plain-string arm measured something").toBeGreaterThan(0);
     expect(storeMs / plainMs, `store receive ${storeMs.toFixed(1)} ms against plain ${plainMs.toFixed(1)} ms`).toBeLessThan(0.25);
@@ -93,7 +94,9 @@ describe("a reader receives immutable field values at a fraction of the plain-st
     const raw = handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown>; meta: Record<string, unknown> }>;
     for (const r of [records[0]!, sample]) {
       const rested = raw[r.tiddler.title]!;
-      for (const field of ["title", "text", "type"]) expect(A.isImmutableString(rested.tiddler[field]), `${field} rests immutable`).toBe(true);
+      for (const field of ["title", "type"]) expect(A.isImmutableString(rested.tiddler[field]), `${field} rests immutable`).toBe(true);
+      const lines = (rested.tiddler["text"] as unknown[][])[0]!;
+      expect(lines.length > 1 && lines.every((line) => A.isImmutableString(line)), "each line of text rests immutable").toBe(true);
       // A members field (L3) rests as a list, each member an immutable scalar.
       const tags = rested.tiddler["tags"] as unknown[];
       expect(Array.isArray(tags), "tags rests as a members list").toBe(true);
