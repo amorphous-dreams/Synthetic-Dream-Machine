@@ -39,7 +39,7 @@ export interface BrowserFaceLivesSeat {
   readonly seal?: {
     seat(entry: JoinedFaceAuth, live: () => boolean): Promise<void>;
     drain(group: string, ordinal: number): Promise<void>;
-    unseat(group: string, why: string): void;
+    unseat(group: string, why: string): Promise<void>;
   };
   readonly nonce: string;
   readonly log: (line: string) => void;
@@ -88,7 +88,7 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
     teardownHost: (ordinal, _opening, why) => {
       const entry = entries.get(ordinal);
       entries.delete(ordinal);
-      if (entry) seat.seal?.unseat(entry.personaGroupId, typeof why === "string" ? why : "the face closes");
+      return entry ? seat.seal?.unseat(entry.personaGroupId, typeof why === "string" ? why : "the face closes") : undefined;
     },
     recompose: async (reason) => { await seat.restart(reason); },
     log: seat.log,

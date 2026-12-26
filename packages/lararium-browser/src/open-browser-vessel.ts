@@ -2306,12 +2306,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
             },
             drain: async () => { await repo.flush(); },
-            unseat: (group, why) => {
+            unseat: async (group, why) => {
               const seat = siblingSeats.get(group);
               if (!seat) return;
               siblingSeats.delete(group);
               seat.signer?.drop?.();
               seat.close();
+              await hives.darken(seat.atomKey);
               console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
           },
