@@ -14,7 +14,7 @@ const [, , home, seed] = process.argv;
 /** Written beside, flushed, then renamed over: a kill leaves the old bytes or the new ones. */
 const rested = (path, bytes) => { const fd = openSync(`${path}.new`, "w"); writeSync(fd, bytes); fsyncSync(fd); closeSync(fd); renameSync(`${path}.new`, path); };
 const shelf = (store) => { const dir = join(home, "pieces", store); mkdirSync(dir, { recursive: true }); return dir; };
-const archive = join(home, "archive");
+const noted = (store) => join(home, "folds", store), archive = join(home, "archive");
 mkdirSync(home, { recursive: true });
 
 const hive = await Hive.open({
@@ -30,6 +30,11 @@ const backend = new HiveBackend({
     read: async (s, n) => existsSync(join(shelf(s), n)) ? new Uint8Array(readFileSync(join(shelf(s), n))) : null,
     write: async (s, n, piece) => rested(join(shelf(s), n), piece),
     drop: async (s) => rmSync(shelf(s), { recursive: true, force: true }),
+  },
+  folds: {
+    read: async (s) => existsSync(noted(s)) ? readdirSync(noted(s)).filter((n) => !n.endsWith(".new")).map((n) => ({ name: n, ...JSON.parse(readFileSync(join(noted(s), n), "utf8")) })) : [],
+    write: async (s, fold) => { mkdirSync(noted(s), { recursive: true }); rested(join(noted(s), fold.name), Buffer.from(JSON.stringify({ over: fold.over, holds: fold.holds }))); },
+    drop: async (s) => rmSync(noted(s), { recursive: true, force: true }),
   },
   fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`),
 });

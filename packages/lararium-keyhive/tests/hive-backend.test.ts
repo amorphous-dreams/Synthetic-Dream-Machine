@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { Repo, type DocHandle, type AutomergeUrl } from "automerge-repo-3";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
-import { HiveBackend } from "../src/hive-backend.js";
+import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
 
 type Note = { words: Record<string, string> };
 
@@ -12,15 +12,19 @@ class Vessel {
   hive!: Hive; backend!: HiveBackend; repo!: Repo;
   readonly pieces = new Map<string, Map<string, Uint8Array>>();
   readonly faults: string[] = [];
+  readonly folds = new Map<string, Fold[]>();
+  readsSince = 0;
   #archive: Uint8Array | null = null;
   constructor(private readonly seed: number, private readonly circle?: () => string) {}
   async stand(): Promise<this> {
     const rest: HiveRest = { read: async () => this.#archive, swap: async (next) => { this.#archive = Uint8Array.from(next); } };
     const at = (store: string): Map<string, Uint8Array> => this.pieces.get(store) ?? this.pieces.set(store, new Map()).get(store)!;
-    const pieces: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, p); }, drop: async (s) => { this.pieces.delete(s); } };
+    const pieces: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => { this.readsSince += 1; return at(s).get(n) ?? null; }, write: async (s, n, p) => { at(s).set(n, p); }, drop: async (s) => { this.pieces.delete(s); } };
+    const folds: FoldNotes = { read: async (s) => this.folds.get(s) ?? [], write: async (s, fold) => { this.folds.set(s, [...(this.folds.get(s) ?? []).filter((one) => one.name !== fold.name), fold]); }, drop: async (s) => { this.folds.delete(s); } };
+    this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = new Repo({ backend: this.backend });
     return this;
   }
@@ -140,4 +144,50 @@ test("words that arrive newest first all enter the document", async () => {
   await phone.backend.link(link);
   for (const piece of [...laptop.pieces.get(store)!.values()].slice(before).reverse()) await phone.backend.trade.hear(link, given(store, piece));
   await reads(theirs, { a: "a", b: "b", c: "c" });
+});
+
+test("an opening reads the folds and passes by what they hold; a fold whose writer left covers nothing", async () => {
+  const { laptop, phone, root, circle } = await household();
+  const mine = await laptop.repo.create<Note>({ words: {} }), url = mine.url, store = [...laptop.pieces.keys()][0]!;
+  const link = wire(laptop, phone); await link.open(); await link.settle();
+  const theirs = await phone.repo.find<Note>(url);
+  let n = 0;
+  while ((phone.folds.get(store) ?? []).length < 2) { for (let k = 0; k < 20; k += 1) await theirs.change((d) => { d.words[`${n += 1}`] = "w"; }); await phone.repo.flush(); }
+  await expect.poll(() => Object.keys(words(mine)).length, { interval: 20 }).toBe(n);
+  await write(laptop, mine, "onward", "yes"); await link.settle();
+  const held = laptop.pieces.get(store)!.size, all = words(mine);
+  expect(laptop.folds.get(store)!.length, "each vessel notes a peer's folds for itself").toBeGreaterThan(0);
+  link.cut();
+
+  await laptop.stand();
+  await reads(await laptop.repo.find<Note>(url), all);
+  const over = new Set(laptop.folds.get(store)!.flatMap((fold) => fold.over));
+  expect(over.size).toBeGreaterThan(20);
+  expect(laptop.readsSince).toBe(held - over.size);
+
+  // The phone leaves, and its late words come beside a fold of its own that no seated word follows.
+  for (const at of [laptop, phone]) await root.hear(await at.hive.eventsFor(root.id));
+  await root.unseat(circle, phone.hive.id);
+  await laptop.hive.hear(await root.eventsFor(laptop.hive.id));
+  await laptop.stand();
+  await reads(await laptop.repo.find<Note>(url), all);
+  expect(laptop.readsSince).toBeGreaterThan(held - over.size);
+});
+
+test("small pieces that came after their fold join its note at the next opening", async () => {
+  const { laptop, phone } = await household();
+  const mine = await laptop.repo.create<Note>({ words: {} }), store = [...laptop.pieces.keys()][0]!;
+  let n = 0;
+  while ((laptop.folds.get(store) ?? []).length < 1) { for (let k = 0; k < 20; k += 1) await mine.change((d) => { d.words[`${n += 1}`] = "w"; }); await laptop.repo.flush(); }
+  // The phone takes the pieces in, widest first, as a newcomer may.
+  const link: PieceLink = { peer: laptop.hive.id, send: () => {} };
+  await phone.hive.hear(await laptop.hive.eventsFor(phone.hive.id)); await phone.backend.link(link);
+  const theirs = phone.repo.query<Note>(mine.url);
+  for (const piece of [...laptop.pieces.get(store)!.values()].sort((a, b) => b.length - a.length)) await phone.backend.trade.hear(link, given(store, piece));
+  await expect.poll(() => theirs.state().status).toBe("ready");
+  const held = phone.pieces.get(store)!.size, stood: number[] = [];
+  for (let k = 0; k < 2; k += 1) { await phone.stand(); await reads(await phone.repo.find<Note>(mine.url), words(mine)); stood.push(phone.readsSince); }
+  expect(stood[0]).toBe(held);
+  expect(stood[1]).toBe(held - phone.folds.get(store)![0]!.over.length);
+  expect(stood[1]).toBeLessThan(held / 2);
 });

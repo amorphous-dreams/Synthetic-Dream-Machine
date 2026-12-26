@@ -15,6 +15,11 @@
  * waits, and enters the moment a counting word follows it or its writer gains a seat. What already entered an open document stays
  * until the next opening.
  *
+ * AN OPENING SKIPS WHAT A FOLD HOLDS. Repo folds many changes into one record as a document grows. This vessel reads out of each
+ * fold which changes it truly holds, notes the small pieces that stand for them (`folds`), and the next opening reads the fold and
+ * passes those by. The note never travels and no peer's claim enters it; a lost note costs one slow opening. A fold that no
+ * longer counts, its writer removed, covers nothing, and its small pieces open again. Every piece stays at rest.
+ *
  * A SEARCH ENDS WHEN THE LAST LINKED PEER HAS SPOKEN: it greeted this link with its key news, and then said it has
  * nothing more, or it holds no seat on the store and so never gets asked. A cut link ends its own part. No clock ends a search, and an
  * ended one means "not yet": a piece that comes later still enters the document.
@@ -24,11 +29,18 @@
 import { BackendError, copyRecord, sedimentreeId, type RecordBatch, type SedimentreeBackend, type SedimentreeEvent, type SedimentreeId, type SedimentreeRecord, type SedimentreeSession } from "automerge-repo-3/sedimentree";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
+import { Automerge } from "automerge-repo-3/slim";
 import type { Hive, Sealed } from "./hive.js";
+
+/** One fold: the pieces it holds by name, and the changes it holds by hash, as this vessel read them out of it. */
+export interface Fold { readonly name: string; readonly over: readonly string[]; readonly holds: readonly string[] }
+/** This vessel's own notes on folds, one store at a time. */
+export interface FoldNotes { read(store: string): Promise<readonly Fold[]>; write(store: string, fold: Fold): Promise<void>; drop(store: string): Promise<void> }
 
 export interface HiveBackendPorts {
   readonly hive: Hive;
   readonly rest: PieceRest;
+  readonly folds: FoldNotes;
   /** The circle a new document belongs to; without one it belongs to this hive alone. */
   readonly circle?: string;
   /** A piece or a peer's message failed. Everything else goes on. */
@@ -92,11 +104,18 @@ class Session implements SedimentreeSession {
 
 interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: SedimentreeRecord | null }
 
+/** A word whose record just came to count. */
+interface Counted { readonly word: Word; readonly record: SedimentreeRecord }
+
 /** What one open store holds in memory: which word stands for which record, never the bytes of a record already handed over. */
 class Shelf {
   readonly words = new Map<string, Word>();
   readonly counted = new Set<string>();
   readonly closed = new Set<string>();
+  /** The pieces a counting fold holds. */
+  readonly covered = new Set<string>();
+  /** Each fold no wider fold holds, with its changes and its pieces. */
+  readonly folds = new Map<string, { readonly holds: ReadonlySet<string>; readonly over: Set<string> }>();
   /** Each change's own words, so a later record can name what it follows. */
   readonly byHead = new Map<string, string[]>();
   readonly marks = new Set<string>();
@@ -105,7 +124,7 @@ class Shelf {
   /** A session still waits to hear whether any peer holds this store. */
   searching = false;
   /** Take a word in; answers every record that counts because of it. */
-  take(word: Word, seated: boolean): SedimentreeRecord[] {
+  take(word: Word, seated: boolean): Counted[] {
     if (this.words.has(word.ref)) return [];
     this.words.set(word.ref, word);
     const head = headOf(word.record!);
@@ -114,15 +133,15 @@ class Shelf {
     const followed = this.counted.delete(word.ref);   // a word that came first already named this one
     return seated || followed ? this.count(word.ref) : [];
   }
-  count(ref: string): SedimentreeRecord[] {
-    const out: SedimentreeRecord[] = [], walk = [ref];
+  count(ref: string): Counted[] {
+    const out: Counted[] = [], walk = [ref];
     while (walk.length > 0) {
       const at = walk.pop()!;
       if (this.counted.has(at)) continue;
       this.counted.add(at);   // a word named here and not yet arrived counts the moment it comes
       const word = this.words.get(at);
       if (!word) continue;
-      if (word.record) out.push(word.record);
+      if (word.record) out.push({ word, record: word.record });
       word.record = null;
       walk.push(...word.after);
     }
@@ -147,7 +166,7 @@ export class HiveBackend implements SedimentreeBackend {
     this.trade = new PieceTrade({
       self: hive.id, rest,
       may: async (peer, store) => (await hive.power(store, peer)) !== null,
-      heard: (store, name, piece) => { if (this.#shelves.has(store)) void this.#turn(store, async () => this.#emit(await this.#shelf(store), await this.#hear(store, name, piece))).catch((error: unknown) => { ports.fault(store, error); }); },
+      heard: (store, name, piece) => { if (this.#shelves.has(store)) void this.#turn(store, async () => { const shelf = await this.#shelf(store); await this.#emit(store, shelf, await this.#open(shelf, store, name, piece)); }).catch((error: unknown) => { ports.fault(store, error); }); },
       none: (peer, store) => { this.#hasSpoken(peer, store); },
       greet: async (peer) => { this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
@@ -182,9 +201,12 @@ export class HiveBackend implements SedimentreeBackend {
     this.#standing("open");
     const session = new Session((ended) => { void this.#shelves.get(id)?.then((shelf) => shelf.sessions.delete(ended)); });
     void this.#turn(id, async () => {
-      const shelf = await this.#shelf(id), records: SedimentreeRecord[] = [];
-      for (const ref of shelf.counted) {
-        const word = shelf.words.get(ref), piece = word && await this.ports.rest.read(id, word.name), opened = piece && await this.ports.hive.open(id, piece);
+      const first: Counted[] | null = this.#shelves.has(id) ? null : [], shelf = await this.#shelf(id, first ?? undefined);
+      const records = first?.map((counted) => counted.record) ?? [];
+      if (first === null) for (const ref of shelf.counted) {
+        const word = shelf.words.get(ref);
+        if (!word || shelf.covered.has(word.name)) continue;
+        const piece = await this.ports.rest.read(id, word.name), opened = piece && await this.ports.hive.open(id, piece);
         if (opened) records.push(unpacked(opened.plain));
       }
       if (records.length > 0) session.push({ type: "records", phase: "initial", sequence: shelf.sequence, records });
@@ -211,7 +233,7 @@ export class HiveBackend implements SedimentreeBackend {
         const sealed = await this.ports.hive.seal(id, packed(record), after);
         await this.news();
         const name = await this.trade.add(id, sealed.bytes);
-        this.#emit(shelf, shelf.take({ ref: sealed.ref, name, after: after.map((prior) => prior.ref), by: this.ports.hive.id, record }, true));
+        await this.#emit(id, shelf, shelf.take({ ref: sealed.ref, name, after: after.map((prior) => prior.ref), by: this.ports.hive.id, record }, true));
       }
     });
   }
@@ -227,7 +249,7 @@ export class HiveBackend implements SedimentreeBackend {
     return this.#turn(id, async () => {
       const shelf = await this.#shelves.get(id);
       this.#shelves.delete(id);
-      await this.trade.drop(id);
+      await this.trade.drop(id); await this.ports.folds.drop(id);
       if (shelf) for (const session of [...shelf.sessions]) session.end({ type: "deleted", sequence: shelf.sequence + 1 });
     });
   }
@@ -248,20 +270,58 @@ export class HiveBackend implements SedimentreeBackend {
     turn.then(clear, clear);
     return turn;
   }
-  #emit(shelf: Shelf, records: readonly SedimentreeRecord[]): void {
-    if (records.length === 0) return;
+  async #emit(store: string, shelf: Shelf, counted: readonly Counted[]): Promise<void> {
+    if (counted.length === 0) return;
+    const records = counted.map((one) => one.record);
     shelf.searching = false;
     shelf.sequence += 1;
     for (const session of shelf.sessions) session.push({ type: "records", phase: "live", sequence: shelf.sequence, records: records.map(copyRecord) });
+    await this.#noteFolds(store, shelf, counted);
   }
-
-  #shelf(store: string): Promise<Shelf> {
+  /** Read out of each new fold which changes it holds, and note the pieces that stand for them. A small piece that came after its fold joins that fold's note at the next opening. */
+  async #noteFolds(store: string, shelf: Shelf, counted: readonly Counted[], opening = false): Promise<void> {
+    const grown = new Set<string>();
+    for (const { word, record } of counted) {
+      if (record.kind !== "fragment" || shelf.covered.has(word.name) || shelf.folds.has(word.name)) continue;
+      const holds = new Set(Automerge.readBundle(record.blob).changes.map((change) => change.hash)), over = new Set<string>();
+      for (const id of holds) for (const ref of shelf.byHead.get(id) ?? []) { const { name } = shelf.words.get(ref)!; if (name !== word.name && !shelf.folds.has(name)) over.add(name); }
+      for (const [name, fold] of shelf.folds) if ([...fold.holds].every((id) => holds.has(id))) { over.add(name); shelf.folds.delete(name); grown.delete(name); }
+      shelf.folds.set(word.name, { holds, over }); grown.add(word.name);
+    }
+    if (opening) for (const { word, record } of counted) {
+      if (record.kind === "fragment") continue;
+      for (const [name, fold] of shelf.folds) if (fold.holds.has(record.id) && !fold.over.has(word.name)) { fold.over.add(word.name); grown.add(name); }
+    }
+    for (const name of grown) {
+      const { holds, over } = shelf.folds.get(name)!;
+      for (const piece of over) shelf.covered.add(piece);
+      if (over.size > 0) await this.ports.folds.write(store, { name, over: [...over], holds: [...holds] });
+    }
+  }
+  /** Stand a store's shelf. Where this call builds it, `first` takes every record that counts. */
+  #shelf(store: string, first: Counted[] = []): Promise<Shelf> {
     let standing = this.#shelves.get(store);
     if (!standing) {
       standing = (async () => {
         const shelf = new Shelf();
         await this.trade.hold(store);
-        for (const name of await this.trade.names(store)) { const piece = await this.ports.rest.read(store, name); if (piece) await this.#open(shelf, store, name, piece); }
+        const names = await this.trade.names(store), folds = (await this.ports.folds.read(store)).filter((fold) => names.has(fold.name));
+        const read = async (name: string): Promise<void> => { const piece = await this.ports.rest.read(store, name); if (piece) first.push(...await this.#open(shelf, store, name, piece)); };
+        for (const fold of folds) for (const name of fold.over) shelf.covered.add(name);
+        for (const name of [...names]) if (!shelf.covered.has(name)) await read(name);
+        // A fold that does not count covers nothing, so what it held opens after all; a fold among those gets the same look.
+        const counting = new Set([...shelf.counted].map((ref) => shelf.words.get(ref)?.name)), left = new Set(folds);
+        for (let looked = true; looked;) {
+          looked = false;
+          for (const fold of left) {
+            if (shelf.covered.has(fold.name)) continue;
+            left.delete(fold);
+            if (counting.has(fold.name)) { shelf.folds.set(fold.name, { holds: new Set(fold.holds), over: new Set(fold.over) }); continue; }
+            for (const name of fold.over) if (shelf.covered.delete(name)) { const from = first.length; await read(name); for (const { word } of first.slice(from)) counting.add(word.name); }
+            looked = true;
+          }
+        }
+        await this.#noteFolds(store, shelf, first, true);
         return shelf;
       })();
       this.#shelves.set(store, standing);
@@ -270,7 +330,7 @@ export class HiveBackend implements SedimentreeBackend {
     return standing;
   }
   /** Open one piece onto its shelf; answers what counts because of it. A piece that refuses gets named and set by. */
-  async #open(shelf: Shelf, store: string, name: string, piece: Uint8Array): Promise<SedimentreeRecord[]> {
+  async #open(shelf: Shelf, store: string, name: string, piece: Uint8Array): Promise<Counted[]> {
     try {
       const opened = await this.ports.hive.open(store, piece);
       if (opened === null) { shelf.closed.add(name); return []; }
@@ -278,7 +338,6 @@ export class HiveBackend implements SedimentreeBackend {
       return shelf.take({ ref: opened.ref, name, after: opened.after, by: opened.by, record: unpacked(opened.plain) }, opened.seated);
     } catch (error) { shelf.closed.delete(name); this.ports.fault(`${store}/${name}`, error); return []; }
   }
-  async #hear(store: string, name: string, piece: Uint8Array): Promise<SedimentreeRecord[]> { return this.#open(await this.#shelf(store), store, name, piece); }
 
   async #newsFor(peer: string): Promise<Uint8Array | null> {
     const told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
@@ -316,7 +375,7 @@ export class HiveBackend implements SedimentreeBackend {
   }
   /** News came: closed pieces may open now, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {
-    const shelf = await this.#shelf(store), counts: SedimentreeRecord[] = [];
+    const shelf = await this.#shelf(store), counts: Counted[] = [];
     for (const name of [...shelf.closed]) { const piece = await this.ports.rest.read(store, name); if (piece) counts.push(...await this.#open(shelf, store, name, piece)); }
     const seated = new Map<string, boolean>();
     for (const word of [...shelf.words.values()]) {
@@ -324,6 +383,6 @@ export class HiveBackend implements SedimentreeBackend {
       if (!seated.has(word.by)) { const power = await this.ports.hive.power(store, word.by); seated.set(word.by, power === "edit" || power === "admin"); }
       if (seated.get(word.by)) counts.push(...shelf.count(word.ref));
     }
-    this.#emit(shelf, counts);
+    await this.#emit(store, shelf, counts);
   }
 }
