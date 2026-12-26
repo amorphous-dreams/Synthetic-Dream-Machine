@@ -17,7 +17,6 @@
  */
 import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
 import { execFileSync } from "node:child_process";
-import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -27,7 +26,20 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
-const held = vi.hoisted(() => ({ claims: [] as Array<{ release: () => Promise<void> }> }));
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+const held = vi.hoisted(() => ({ claims: [] as Array<{ release: () => Promise<void> }>, order: [] as string[] }));
+
+vi.mock("@lararium/keyhive/vessel-hives", async (orig) => {
+  const real = await orig<typeof import("@lararium/keyhive/vessel-hives")>();
+  return {
+    ...real,
+    standVesselHives: async (...args: Parameters<typeof real.standVesselHives>) => {
+      const hives = await real.standVesselHives(...args);
+      const close = hives.close.bind(hives);
+      return Object.assign(hives, { close: async () => { held.order.push("hives.close"); await close(); } });
+    },
+  };
+});
 
 vi.mock("../src/owned-store.js", async (orig) => {
   const real = await orig<typeof import("../src/owned-store.js")>();
@@ -50,7 +62,6 @@ import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js"
 import { seatCustody, unseatCustody } from "../src/custody-seat.js";
 import { vesselCustodyHomes } from "../src/vault-carriers.js";
 import { openNodeVessel } from "../src/open-node-vessel.js";
-import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
 import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
@@ -154,33 +165,24 @@ describe("the node daemon address wire", () => {
 
   test("the doctored genesis seed materializes an oracle that carries the daemon entry", async () => {
     const seed = JSON.parse(readFileSync(join(genesisCarrying(FLOOR_ADDRESS), "seed.json"), "utf8")) as GenesisSeed;
-    const oracle = await materializeGenesisIsland(new Repo(), seed, "wire-daemon-bootstrap");
+    const oracle = await materializeGenesisIsland(new Repo({ backend: new MemoryBackend() }), seed, "wire-daemon-bootstrap");
     expect(tiddlerText(oracle.doc()?.tiddlers?.[DAEMON_BAG_ID])).toBe(FLOOR_ADDRESS);
   });
 
-  test("a composition that stands down rests its store: the Repo's own shutdown closes its storage adapter, once, before the boot answers", async () => {
-    const order: string[] = [];
-    const shutdown = vi.spyOn(Repo.prototype, "shutdown").mockImplementation(async function (this: Repo, ...args: []) {
+  test("a composition that stands down rests its store: the Repo shuts down, then the hives close, once each, before the boot answers", async () => {
+    held.order.length = 0;
+    const shutdown = vi.spyOn(Repo.prototype, "shutdown").mockImplementation(async function (this: Repo) {
       shutdown.mockRestore();
-      order.push("repo.shutdown begins");
-      try { return await Repo.prototype.shutdown.apply(this, args); } finally { order.push("repo.shutdown ends"); }
-    });
-    const realClose = DurableNodeFSStorageAdapter.prototype.close;
-    const closed = new Set<DurableNodeFSStorageAdapter>();
-    const close = vi.spyOn(DurableNodeFSStorageAdapter.prototype, "close").mockImplementation(async function (this: DurableNodeFSStorageAdapter) {
-      order.push(closed.has(this) ? "storage.close again" : "storage.close");
-      closed.add(this);
-      return realClose.apply(this);
+      held.order.push("repo.shutdown begins");
+      try { return await Repo.prototype.shutdown.apply(this); } finally { held.order.push("repo.shutdown ends"); }
     });
     const claimsBefore = held.claims.length;
     try {
       // The boot refuses after its Repo stood (the daemon mount fails), so the whole standing composition stands down.
       await bootRefusal(FLOOR_ADDRESS, BOOTSTRAP_ADDRESS);
-    } finally { close.mockRestore(); shutdown.mockRestore(); }
+    } finally { shutdown.mockRestore(); }
     expect(held.claims.length, "CONTROL: this boot took a store claim, so a Repo stood over a store").toBeGreaterThan(claimsBefore);
-    // The engine's shutdown closes the storage it holds. A save the Repo's debounce starts after that lands no byte
-    // (`durable-storage-adapter` counts it late), so the store the claim gives up next holds no write in flight.
-    // The vessel rests by fate: two durable homes (custody, replica), each its own adapter, each closed once.
-    expect(order).toEqual(["repo.shutdown begins", "storage.close", "storage.close", "repo.shutdown ends"]);
+    // The hives close after the Repo, so no write stays in flight when the claim gives the store up.
+    expect(held.order).toEqual(["repo.shutdown begins", "repo.shutdown ends", "hives.close"]);
   });
 });
