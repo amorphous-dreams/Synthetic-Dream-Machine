@@ -15,8 +15,7 @@
  * NOT production code — gate fixture only. It holds no rule of its own: an adversary Repo, nothing more.
  */
 import { parentPort } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 let repo = null;
 let seen = null;
@@ -43,10 +42,7 @@ parentPort.on("message", async (msg) => {
       pluginCids: msg.pluginCids ?? [], coreHash: msg.coreHash ?? null, catalogUrl: msg.grants?.catalogUrl ?? null,
       diskMirrors: msg.diskMirrors ?? null,
     };
-    repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(msg.docsPort)],
-      ...(msg.view ? { peerId: msg.view.peerId } : {}),
-    });
+    repo = makeIslandRepo({ docsPort: msg.docsPort });
     post({ type: "ea", wikiUri: msg.wikiUri });
     return;
   }

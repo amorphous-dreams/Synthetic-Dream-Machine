@@ -6,8 +6,7 @@
  * `wikiUrl`), then reports what its manifest named: the rest grant, and whether any document store or owned scope rode it.
  */
 import { parentPort } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 const ORDINARY_MARKER = "lar:///ha.ka.ba/dvr-boundary/ordinary";
 const PINNED_MARKER = "lar:///ha.ka.ba/dvr-boundary/pinned";
@@ -21,11 +20,11 @@ function event(payload) {
 
 async function open(msg) {
   wikiUri = msg.wikiUri;
-  repo = new Repo({ network: [new MessageChannelNetworkAdapter(msg.docsPort)] });
+  repo = makeIslandRepo({ docsPort: msg.docsPort });
   try {
-    const ordinary = await repo.findWithProgress(msg.grants.islandUrl).whenReady();
-    const pinned = await repo.findWithProgress(msg.grants.wikiUrl).whenReady();
-    pinned.change((doc) => { doc.tiddlers[PINNED_MARKER] = { title: PINNED_MARKER, text: "island-authored" }; });
+    const ordinary = await repo.find(msg.grants.islandUrl);
+    const pinned = await repo.find(msg.grants.wikiUrl);
+    await pinned.change((doc) => { doc.tiddlers[PINNED_MARKER] = { title: PINNED_MARKER, text: "island-authored" }; });
     event({
       pinnedUrl: pinned.url,
       ordinaryPresent: Boolean(ordinary.doc()?.tiddlers?.[ORDINARY_MARKER]),

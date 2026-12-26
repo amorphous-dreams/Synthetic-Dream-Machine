@@ -18,6 +18,7 @@ import { intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
 import { holdStore } from "./direct-store.js";
+import { loadIntentFace } from "../src/commands/intent.js";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
@@ -68,10 +69,8 @@ describe("lares intent over a founded face", () => {
     const shown = (await entry("intent-show", {})) as { entries: Array<{ id: string; verb: string }> };
     expect(shown.entries.filter((r) => r.verb === "face-join")).toHaveLength(1);
     const records = await withLarRoot(ROOT, () => holdStore(storage, async (repo) => {
-      const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
-      const catalog = (await repo.find<LarDoc>(catalogUrl as never)).doc()!;
-      const url = (catalog.tiddlers[personaSiblingBagIds(personaBagIdFor(group))!.intents] as { tiddler: { text: string } }).tiddler.text;
-      return intentEntryRecordsOfGroup((await repo.find<LarDoc>(url as never)).doc(), group) as Array<{ body: { verb?: string; args?: { summons?: { contactCard: string; deviceEdge: unknown } } } }>;
+      const { plane } = await loadIntentFace(repo, readFileSync(join(storage, "catalog-url"), "utf8").trim(), { group });
+      return intentEntryRecordsOfGroup(plane.doc(), group) as Array<{ body: { verb?: string; args?: { summons?: { contactCard: string; deviceEdge: unknown } } } }>;
     }));
     const summons = records.find((r) => r.body.verb === "face-join")!.body.args!.summons!;
     expect(summons.contactCard.length).toBeGreaterThan(10);

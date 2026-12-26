@@ -7,8 +7,7 @@
  * removes the relay peer, so a successful read can only come from the island's own persisted Repo.
  */
 import { parentPort } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 const MARKER = "lar:///ha.ka.ba/daemon-replay-probe/marker";
 let repo = null;
@@ -25,21 +24,9 @@ function event(present) {
 
 async function open(msg) {
   wikiUri = msg.wikiUri;
-  const opts = { sharePolicy: async () => true };
-  opts.network = [new MessageChannelNetworkAdapter(msg.docsPort)];
-  repo = new Repo(opts);
+  repo = makeIslandRepo({ docsPort: msg.docsPort });
   try {
-    // The island's one peer is the vessel's main thread; a Repo with no peer standing settles a find "unavailable"
-    // at once, which says nothing about the document. The ask waits for the peer's arrival (the Repo's own `peer`
-    // event) and asks again; an unavailable with a peer standing is the relay's word and stays a fault.
-    let handle;
-    for (;;) {
-      try { handle = await repo.findWithProgress(msg.grants.wikiUrl).whenReady(); break; }
-      catch (error) {
-        if (!/is unavailable/.test(String(error)) || repo.peers.length > 0) throw error;
-        await new Promise((resolve) => repo.networkSubsystem.once("peer", resolve));
-      }
-    }
+    const handle = await repo.find(msg.grants.wikiUrl);
     const report = () => event(Boolean(handle.doc()?.tiddlers?.[MARKER]));
     handle.on("change", report);
     report();
