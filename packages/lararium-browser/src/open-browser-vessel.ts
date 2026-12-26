@@ -1,4 +1,5 @@
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { seatHiveArchive } from "@lararium/keyhive/hive";
 import { serveHive } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -886,6 +887,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const hiveName = async (key: string): Promise<string> =>
     `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
   const circleOf = (group: string): string => group;
+  /** A ceremony's archive lands in its face's own hive rest, ahead of that home's first light. */
+  const restFaceArchive = async (atomSeed: Uint8Array, group: string, archive: Uint8Array): Promise<void> => {
+    const rests = await openHiveIdb(await hiveName(faceAtomKeyFromSeed(atomSeed, group).key));
+    try { await seatHiveArchive(atomSeed, rests.archive, archive); } finally { rests.close(); }
+  };
   const publicBoards = new Set<string>();
   const hives = await standVesselHives({
     seed: () => loadBrowserSigningSeed(idbName),
@@ -1140,6 +1146,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // board its HEARTH stands, never onto one only it resolves (a leaf alone on a board reads as agreement).
         nexusPubkey,
       });
+      await restFaceArchive(atomSeed, admit.personaGroupId, a.archive);
     } finally { atomSeed.fill(0); }
     // THE VEIL-LIFT LINK (ruling 1): the face's ATOM signs {veil, face, atom} once, and the record rests under this face's
     // tree alone. The vessel's key signs nothing of it; it names no other face, and no board, plane or boot record carries it.
@@ -1266,6 +1273,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
     try {
       await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
+      await restFaceArchive(f.atomSeed, f.personaGroupId, f.veilArchive);
       // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
       await keepBrowserVeilLift(idbName, f.personaGroupId, vesselVerifyingKey, f.atomSeed);
     } finally { f.atomSeed.fill(0); }
