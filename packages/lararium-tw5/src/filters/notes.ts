@@ -15,6 +15,8 @@ module-type: filteroperator
  *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes; `twin`
  *                                         rides where the words stand more than once
+ *   [[Note 1]lar.note.voiced[]]           the note's text, a glyph's transclusion ahead of each house Persona's line; nothing where none speaks
+ *   [<digest>lar.note.cells[]]            the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *
  * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
  * or, the neighbours having changed, the words stand there exactly once and stood once when the note took them (`annotate-twin`
@@ -23,6 +25,7 @@ module-type: filteroperator
  * A section drawn inside another title reads there as one mark (U+FFFC), its boundary marks with it, since its words belong to its
  * own notes. `arriving` names a record that stands with no text yet. Every other note answers `lost`, a note that names nothing among them.
  */
+import { readCapturedMarks } from "../captured-marks.js";
 import type { TW5Tiddler, TW5Wiki } from "../types/tiddlywiki.js";
 
 const NOTE_TAG = "$:/tags/lares/Note";
@@ -170,4 +173,52 @@ function cut(source: Source, _operator: Operator, options: Options): string[] {
   return out;
 }
 
-export { loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut" };
+/** One replaceable tiddler per house Persona, named by its role. */
+const PERSONA_GLYPH = "lar:///ha.ka.ba/lararium/glyphs/persona/";
+
+/** The glyph a captured Persona header leads with, by the role it names; a role no glyph stands for leads with none. */
+function glyphOf(wiki: Wiki, header: string): string | null {
+  const role = /\(([A-Z][a-z]+)\):/.exec(header)?.[1];
+  const title = role === undefined ? null : PERSONA_GLYPH + role.toLowerCase();
+  return title !== null && wiki.getTiddler(title) !== undefined ? title : null;
+}
+
+function voiced(source: Source, _operator: Operator, options: Options): string[] {
+  const { wiki } = options, out: string[] = [];
+  source((_tiddler, note) => {
+    const text = field(wiki, note, "text");
+    let said = "", from = 0;
+    for (const mark of readCapturedMarks(text).marks) {
+      const glyph = mark.kind === "persona" ? glyphOf(wiki, mark.raw) : null;
+      if (glyph === null) continue;
+      // A Persona's line inside a running paragraph takes a line of its own.
+      const runsOn = /\S[ \t]*\r?\n[ \t]*$/.test(text.slice(0, mark.start));
+      said += `${text.slice(from, mark.start)}${runsOn ? "<br/>" : ""}<span class="lar-glyph lar-glyph-voice"><$transclude $tiddler="${glyph}" $mode="inline"/></span>`;
+      from = mark.start;
+    }
+    if (from > 0 || said !== "") out.push(said + text.slice(from));
+  });
+  return out;
+}
+
+/** The field a grown glyph draws on, and the columns that repeat mirrored. */
+const FIELD = 5, HALF = 3;
+/** The cells one digest grows: a hash of its whole spelling picks from the left three columns, and the right two mirror them. */
+function cells(source: Source): string[] {
+  const out: string[] = [];
+  source((_tiddler, digest) => {
+    let hash = 0x811c9dc5;
+    for (const mark of digest) hash = Math.imul(hash ^ mark.codePointAt(0)!, 0x01000193) >>> 0;
+    // The low bits of the product carry the least mixing; folding the high half over them lets every mark reach every cell.
+    hash ^= hash >>> 15;
+    for (let cell = 0; cell < FIELD * HALF; cell++) {
+      if (((hash >>> cell) & 1) === 0) continue;
+      const x = cell % HALF, y = Math.floor(cell / HALF);
+      out.push(`${x} ${y}`);
+      if (x < FIELD - HALF) out.push(`${FIELD - 1 - x} ${y}`);
+    }
+  });
+  return out;
+}
+
+export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut" };

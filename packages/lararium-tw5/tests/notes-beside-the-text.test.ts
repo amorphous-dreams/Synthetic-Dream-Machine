@@ -133,16 +133,103 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("a note being written shows as a card beside its words: one box, Save, Let go, and none of the four fields", () => {
     const AHU = "lar:///ha.ka.ba/lararium/templates/ahu/html";
     expect(draw(AHU, SECTION)).not.toContain("lar-note-card");
-    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "lar-note-at": "(10,20,30,12)", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "pre ", "annotate-suffix": " post", text: "half a thought" });
+    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "pre ", "annotate-suffix": " post", text: "half a thought" });
     const html = draw(AHU, SECTION);
     expect(html).toContain("lar-note-card");
-    expect(html).toContain("top:38px");
     expect(html.match(/<textarea/g)).toHaveLength(1);
     expect(html).toContain("half a thought");
     for (const said of [">Save<", ">Let go<"]) expect(html).toContain(said);
     for (const hidden of ["annotate-", "note-of", "draft."]) expect(html.slice(html.indexOf("lar-note-card") - 100).split("</section>")[0]).not.toContain(hidden);
     e.wiki.deleteTiddler(SECTION);
     expect(draw(LOST, PAGE), "a card whose section left still shows, under its page").toContain("lar-note-card");
+  });
+
+  /** The margin's rail as the page draws it, without the body beside it. */
+  const rail = (title = SECTION): string => /<div class="lar-note-rail"[\s\S]*$/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", title))?.[0].split('<div class="lar-note-popup"')[0] ?? "";
+  /** Unfold a note as a press on its badge does. */
+  const unfold = (title: string, of = SECTION): void => { e.setTiddler({ title: /data-lar-note-open="([^"]+)"/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", of))![1]!, text: "", list: `[[${title}]]` }); };
+  const glyph = (rest: string): string => `lar:///ha.ka.ba/lararium/glyphs/${rest}`;
+
+  test("a placed note rests as one badge in the margin, folded; unfolded, it shows its words and a way to let it go", () => {
+    expect(rail()).not.toContain("lar-note-badge");
+    note(SECTION, { text: "holds a stone" });
+    const folded = rail();
+    expect(folded.match(/lar-note-badge/g)).toHaveLength(1);
+    expect(folded).toContain('data-lar-note="Note 1"');
+    expect(folded).toContain('aria-expanded="false"');
+    expect(folded).not.toContain("a note's own words");
+    unfold("Note 1");
+    const open = rail();
+    expect(open).toContain('aria-expanded="true"');
+    for (const said of ["lar-note-aside", "a note's own words", ">Let this note go<"]) expect(open).toContain(said);
+    expect(open).not.toContain("<textarea");
+  });
+
+  test("a lost note draws a hollow badge in the lost block, and none in the margin", () => {
+    note(SECTION, { text: "holds a stone" });
+    expect(draw(LOST, PAGE)).not.toContain("lar-note-badge");
+    edit(SECTION, "holds a stone", "held a stone");
+    expect(rail()).not.toContain("lar-note-badge");
+    expect(draw(LOST, PAGE)).toContain("lar-note-badge-hollow");
+  });
+
+  test("a badge draws a quill; a note naming its signer's digest draws a glyph grown from it, the same digest the same glyph", () => {
+    note(SECTION, { text: "holds a stone" });
+    expect(rail()).toContain("lar-glyph-quill");
+    const signed = (digest: string): string => { e.setTiddler({ ...e.wiki.getTiddler("Note 1")!.getFieldStrings(), "signer-digest": digest } as never); return /<svg[\s\S]*?<\/svg>/.exec(rail())![0]; };
+    const one = signed("9r3v6oNx7t4a");
+    expect(one).toContain("lar-glyph-grown");
+    expect(signed("9r3v6oNx7t4a")).toBe(one);
+    expect(signed("0d83ceaf99a4")).not.toBe(one);
+    expect(rail(), "the page never prints the digest").not.toContain("0d83ceaf99a4");
+  });
+
+  test("one replaced glyph tiddler changes the badge that draws it, and no other", () => {
+    note(SECTION, { text: "holds a stone" });
+    e.setTiddler({ title: glyph("quill"), text: "<b>my own quill</b>" });
+    expect(rail()).toContain("my own quill");
+  });
+
+  test("every house Persona holds one glyph tiddler, its initial in the rubric's circle", () => {
+    const roles = ["gatekeeper", "lorekeeper", "scryer", "council", "muse", "artificer", "advocate", "diplomat", "pedagogue", "hierophant", "triage", "stranger", "liminal"];
+    expect(ask(`[all[shadows+tiddlers]prefix[${glyph("persona/")}]removeprefix[${glyph("persona/")}]]`).sort()).toEqual([...roles].sort());
+    const drawn = roles.map((role) => draw(glyph(`persona/${role}`), PAGE));
+    for (const [i, role] of roles.entries()) expect(drawn[i]).toMatch(new RegExp(`lar-glyph-persona[\\s\\S]*<text[^>]*>${role[0]!.toUpperCase()}`));
+    expect(new Set(drawn).size, "two Personas sharing an initial still read apart").toBe(roles.length);
+  });
+
+  test("inside an unfolded note each house Persona's line leads with its glyph; other lines, a stranger's name and a fence stay bare", () => {
+    note(SECTION, { text: "holds a stone" });
+    const says = (text: string): string => { e.setTiddler({ ...e.wiki.getTiddler("Note 1")!.getFieldStrings(), text } as never); unfold("Note 1"); return rail(); };
+    const two = says("A plain line.\n\nMap-Wisp (Scryer): the ''bridge'' shortens it.\nLares (Stranger): For whom?");
+    expect(two.match(/lar-glyph-persona/g)).toHaveLength(2);
+    expect(two).toMatch(/lar-glyph-persona[\s\S]*>S[a-z]?<[\s\S]*Map-Wisp \(Scryer\): the <strong>bridge<\/strong>/);
+    expect(two.indexOf("A plain line")).toBeLessThan(two.indexOf("lar-glyph-persona"));
+    for (const bare of ["Someone (Plumber): hello", "Note (aside): hello", "```\nMap-Wisp (Scryer): quoted\n```", "it says, Map-Wisp (Scryer): inside a line"]) expect(says(bare), bare).not.toContain("lar-glyph-persona");
+  });
+
+  /** Press the one button of `named` on a drawn tiddler, as the core's own click handler does. */
+  const press = (title: string, named: string): void => {
+    type Drawn = { children: Drawn[]; getAttribute(name: string): string; invokeActionString(actions: string, widget: unknown, event: null): void };
+    const tw = e.$tw as unknown as { wiki: { makeWidget(parser: unknown, options: unknown): Drawn & { render(at: unknown, next: null): void }; parseTiddler(title: string): unknown }; fakeDocument: { createElement(tag: string): unknown } };
+    const root = tw.wiki.makeWidget(tw.wiki.parseTiddler(title), { document: tw.fakeDocument });
+    root.render(tw.fakeDocument.createElement("div"), null);
+    const find = (at: Drawn): Drawn | undefined => at.getAttribute?.("class") === named ? at : at.children.map(find).find(Boolean);
+    const button = find(root)!;
+    button.invokeActionString(button.getAttribute("actions"), button, null);
+  };
+
+  test("a note being written stands in the rail, and saving it leaves the river alone and its record bare of the card's marks", () => {
+    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", text: "half a thought" });
+    expect(rail()).toContain("lar-note-card");
+    expect(rail()).toContain("half a thought");
+    e.setTiddler({ title: "$:/StoryList", text: "", list: `[[${PAGE}]]` });
+    e.setTiddler({ title: "presses", text: `<$navigator story="$:/StoryList" history="$:/HistoryList"><$let draft="Draft of 'Note 9'"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></$let></$navigator>` });
+    press("presses", "lar-note-save");
+    expect(ask("[list[$:/StoryList]]")).toEqual([PAGE]);
+    const fields = e.wiki.getTiddler("Note 9")!.getFieldStrings();
+    expect(fields).toMatchObject({ text: "half a thought", "note-of": SECTION });
+    for (const gone of ["draft.of", "draft.title", "lar-note-card"]) expect(fields).not.toHaveProperty([gone]);
   });
 
   test("the core's selection tracker stands enabled", () => {
