@@ -153,6 +153,18 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect([await read(blind), await read()]).toEqual([[[other], [other]], [[], []]]);
   });
 
+  test("a summoned stream reads its own bearing's letters and counts the pet's; a person reads the letters on their trail", async () => {
+    const own = await send("skein", "to your bearing", { to: `${shrine("ferry")}/the-act` }), pets = await send("skein", "to the pet", { to: "ferry" });
+    const read = await msg({ stream: "ferry", from: FERRY, mu: "?0" });
+    expect([read["inbox"].map((entry: Answer) => entry["title"]), read["pets"]]).toEqual([[own], 1]);
+    expect(await inbox("ferry")).toEqual([pets]);
+    const me: By = { lineage: "kahu-kel", cap: async () => ({ ok: true }) }, trail = `lar:///ha.ka.ba/shrine/daemon/${trailKeyOf("kahu-kel")}`;
+    const mine = await send("skein", "for you", { to: trail });
+    expect(await inbox("daemon", me)).toEqual([mine]);
+    await msg({ stream: "daemon", note: "heard", "caused-by": mine }, me);
+    expect(await inbox("daemon", me)).toEqual([]);
+  });
+
   test("its writer may withdraw it while nobody has answered", async () => {
     const answered = await send("skein", "answer me", { to: "alpha" });
     await send("alpha", "answered", { "caused-by": answered });
