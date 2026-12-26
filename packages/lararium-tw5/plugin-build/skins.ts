@@ -94,7 +94,7 @@ export const PLUGIN_SKINS: readonly PluginSkin[] = Object.freeze([GRAMMAR_SKIN, 
 /** The grammar's modules: what every meme reader needs. */
 export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "parsers/memetic-parser",
-  "wikirules/lar-declaration", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
+  "wikirules/lar-declaration", "wikirules/lar-address", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
@@ -120,7 +120,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "macros/ddate", "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki",
   // The house handlers load with the Relink offering.
-  "relink/relink-sigil", "relink/relink-memetic",
+  "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
 const FORGE_SET = new Set([`${TW5}modules/forge-passes`]);
