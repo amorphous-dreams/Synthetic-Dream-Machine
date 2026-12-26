@@ -27,7 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
-import { hearthName } from "@lararium/mesh/hearth-roster";
+import { trailKeyOf } from "@lararium/mesh/face-who";
 import {
   type Verb,
   type VerbTargetResult,
@@ -96,19 +96,20 @@ export interface VerbContext {
 
 /** What a session wore: its face's ordinal on this vessel, the presenter its door verified, and the PersonaGroup the
  *  vessel's worn face maps the ordinal to (absent where it maps none). A tool-door write names the group on its origin
- *  (`ChangeOrigin.face`), so it lands under the actor that face derives. */
-export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly fence?: WriteFence }
+ *  (`ChangeOrigin.face`), so it lands under the actor that face derives. The island adds the face's `lineage`, its persona KEL's
+ *  prefix: the name it holds on every device, where the presenter names this device's own atom. */
+export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly lineage?: string; readonly fence?: WriteFence }
 
 /** What a granted ask with no session wears: a face's own fence, or, where no face stands, the place's actor (`group: null`). */
-export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
+export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly lineage?: never; readonly group?: null; readonly fence?: WriteFence }
 
 /**
- * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the key-id of the face the session door verified, or nothing where no face
- * speaks. The dispatcher lays it over the call's params, so no caller names another's. An ask with no session presents its
- * place's key, which joins every face there, and never reads as a speaker.
+ * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the worn face's trail key (`trailKeyOf`), one on every device that
+ * wears the face, or nothing where no face speaks. The dispatcher lays it over the call's params, so no caller names another's.
+ * A device's own keys never stand in for it: an atom's parts one person's devices, and a place's joins its faces.
  */
 export const speakerOf = (ctx: Pick<VerbContext, "worn">): { readonly "speaker-key": string } =>
-  ({ "speaker-key": ctx.worn?.presenter === undefined ? "" : hearthName(ctx.worn.presenter) });
+  ({ "speaker-key": ctx.worn?.lineage ? trailKeyOf(ctx.worn.lineage) : "" });
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */

@@ -197,9 +197,11 @@ describe("INGEST — the vanished addresses a wave names", () => {
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
 
     expect(result["deletions"]).toEqual({ renames: [{ fromUri: "lar:///old-name", toUri: "lar:///new-name" }], absent: [], declined: [] });
-    const after = await liveTitles(composite);
-    expect(after).not.toContain("lar:///old-name");
-    expect(after).toContain("lar:///new-name");
+    // The name it left holds one pointer to the name it took, and none of its words.
+    const left = (await composite.resolveAll("lar:///old-name")).find((e) => e.bagId === BAG)!.record.tiddler as unknown as Record<string, unknown>;
+    expect(left["forward-to"]).toBe("lar:///new-name");
+    expect(left["text"]).not.toContain("renamed content");
+    expect(await liveTitles(composite)).toContain("lar:///new-name");
 
     // The re-link preserved the original change-id — NOT the wave's "chg-wave".
     const moved = (await composite.resolveAll("lar:///new-name")).find((e) => e.bagId === BAG)!.record;

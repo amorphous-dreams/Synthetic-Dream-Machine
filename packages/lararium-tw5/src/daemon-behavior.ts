@@ -126,6 +126,8 @@ export interface DaemonBehaviorOptions {
    * summons carried: the channel decides authority, never the unsigned `requestedBy` claim.
    */
   presenterOf?: (invocation: Verb, local: boolean) => string;
+  /** The lineage name of the lit face a presenter's key belongs to (its persona KEL's prefix), or null where it names none. */
+  lineageOf?: (presenter: string) => string | null;
   /**
    * Resolve (or mint+delegate) the personal/draft binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
@@ -287,7 +289,10 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         surfaceOf: (inv: Verb) => localAsks.isSurface(inv),
         askerOf: (inv: Verb) => localAsks.askerOf(inv),
         choreOf: (inv: Verb) => localAsks.choreOf(inv),
-        wornOf: (inv: Verb) => localAsks.wornOf(inv),
+        wornOf: (inv: Verb) => {
+          const worn = localAsks.wornOf(inv), lineage = worn ? opts.lineageOf?.(worn.presenter) ?? null : null;
+          return worn && lineage !== null ? { ...worn, lineage } : worn;
+        },
         // A local id serves its own invocation alone: it retires once the verb concludes.
         onConcluded: (requestId) => localAsks.retire(requestId),
       });
