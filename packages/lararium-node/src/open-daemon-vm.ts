@@ -29,6 +29,7 @@ import {
   openDaemonVmCore,
   type DaemonVmHost,
   type DaemonVmCore,
+  type DaemonVmCoreOptions,
 } from "@lararium/tw5";
 import { isStillJoining, resolveBootDoc } from "./repo-helpers.js";
 import { nodeNewDocsChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
@@ -112,6 +113,8 @@ export interface DaemonVmOptions {
   casData?:          IslandCasData;
   /** The house's projections root (`<root>/projections`): `faces/<pet name>/wikis/daemon/` receives the daemon wiki's working layer. */
   projectionRoot?:   string;
+  /** The island's end of its hive's port (`DaemonVmCoreOptions.hivePort`). */
+  hivePort?:          DaemonVmCoreOptions["hivePort"];
   /** Override the daemon island script URL (tests). */
   workerScriptUrl?:  URL;
 }
@@ -197,6 +200,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   // the lifecycle and the whole result surface (DaemonVmCore) live once in the core.
   return openDaemonVmCore(host, {
     repo, daemonHandle, standing, recipe, grants, coreHash,
+    ...(opts.hivePort ? { hivePort: opts.hivePort } : {}),
     ...(opts.answers ? { answers: opts.answers } : {}),
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),

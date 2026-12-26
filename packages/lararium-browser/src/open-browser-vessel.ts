@@ -1,5 +1,6 @@
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { serveHive } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
@@ -2190,7 +2191,18 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         slotDocsNamed.set(bagId, named.add(documentId));
         if (wornAtom && !mark.floor && !mark.sibling) hives.begins(documentId, wornAtom.key);
       };
+      /** THE ISLAND ASKS THE WORN FACE'S HIVE, the place's at the floor, over a fresh port for each open. */
+      let stopHive: () => void = () => {};
+      const hiveDoorPort = () => {
+        const home = (wornAtom ? hives.face(wornAtom.key) : null) ?? hives.place;
+        const channel = new MessageChannel();
+        stopHive();
+        stopHive = serveHive(home.hive, channel.port1, () => home.backend.news());
+        return channel.port2;
+      };
+      held.stood.push({ what: "the island's hive port", down: () => stopHive() });
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
+        hivePort: hiveDoorPort(),
         caps: islandCaps,
         onSlot: fileSlot,
         floorCid: daemonFloorCid,

@@ -61,6 +61,8 @@ export interface BrowserDaemonVmOptions {
   /** This page's road to the daemon's own wiki (`DaemonVmCoreOptions.ports`). */
   ports?:           DaemonVmCoreOptions["ports"];
   workerScriptUrl:  URL;
+  /** The island's end of its hive's port (`DaemonVmCoreOptions.hivePort`). */
+  hivePort?:        DaemonVmCoreOptions["hivePort"];
   /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
@@ -156,6 +158,7 @@ export async function openBrowserDaemonVm(
     // names genesis, and the island reads its genesis seed's floor.
     ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
     ...(opts.ports ? { ports: opts.ports } : {}),
+    ...(opts.hivePort ? { hivePort: opts.hivePort } : {}),
     workerScriptUrl,
   });
 }
