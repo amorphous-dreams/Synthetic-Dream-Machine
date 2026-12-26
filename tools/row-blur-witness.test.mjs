@@ -41,6 +41,7 @@ test("CONTROL: foreign spellings pass through uncounted", () => {
   assert.equal(readText("display: flex; flex-direction: row; grid-row: 2;").tokens, 0);
   assert.equal(readText(`<$edit-text tiddler="x" rows="6"/>`).tokens, 0);
   assert.equal(readText("conn.row_factory = sqlite3.Row").tokens, 0);
+  assert.equal(readText('if holder.get("rowSource") == "harness":').tokens, 0);
   assert.equal(readText(`node.rows = 4`).tokens, 1, "a bare rows= outside an edit element still counts");
   assert.equal(readText(`el("textarea", { rows: "4", spellcheck: "false" })`).tokens, 0, "a textarea built by a helper keeps its DOM rows attribute");
 });
