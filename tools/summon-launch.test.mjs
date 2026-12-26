@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CARRY_ON, WAKE_CLOSE, cardOf, cardOfAnswer, turnOf, wakeWordsOf } from "./body-wake.mjs";
+import { CARRY_ON, WAKE_CLOSE, cardOf, cardOfAnswer, turnOf, wakeSeedOf, wakeWordsOf } from "./body-wake.mjs";
 import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, arrivedLines, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run } from "./summon-launch.mjs";
 import { wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
@@ -49,6 +49,19 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
     assert.match(tail, /\bhum\b/);
     assert.equal(turn.split("\n").at(-1), LINE, "the prompt ends on the line, whole");
   }
+});
+
+test("the wake spells the calls a stream makes, its pet and bearing read off the line, so no body lists tools to find them", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const tail = wakeSeedOf(cap, "SEED", LINE, true);
+    assert.ok(tail.includes("`lares spirit ah cold-reader <<'EOF'`"), "the ah, whole");
+    assert.ok(tail.includes("`lares spirit hum cold-reader bearing=reader.cold.reads <<'EOF'`"), "the hum, whole");
+    assert.ok(tail.includes("`lares get title=<address> aperture=arc`"), "a page read");
+    assert.ok(tail.includes(`your card again: \`${LINE}\``), "the card read");
+    assert.match(tail, /listing no tools and printing no tool description/);
+  }
+  assert.ok(wakeSeedOf("codex-cli", "SEED", `lares spirit om cold-reader stream=${OWN}#/intent`).includes("`lares spirit hum cold-reader <<'EOF'`"), "an #/intent stream hums with no bearing");
+  assert.match(CARRY_ON["codex-cli"], /tools\.goals__create_goal\(\{objective:/, "the goal call, named where Codex hunted its tool list for it");
 });
 
 test("RED claude-cli: a Claude body hears the wake a Codex body hears; only the harness's own close differs (operator 2026-12-20)", () => {
