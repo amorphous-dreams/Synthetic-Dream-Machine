@@ -18,12 +18,13 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
-from trial_inventory import event_time
+from trial_inventory import census, object_entries
 
 
 DB_NAME = "trial-intake-v2.sqlite3"
-MAX_EVIDENCE_BYTES = 32 * 1024 * 1024  # first bounded chat slice; widen only after measuring
-PARSER_VERSION = "claude-blocks-trial-v3"  # v3: each block carries its sender reading
+# Whole session files enter. Measured 2026-12-25: the largest real one holds 360 MB.
+MAX_EVIDENCE_BYTES = 512 * 1024 * 1024
+PARSER_VERSION = "claude-blocks-trial-v4"  # v4: wordless blocks land; no queued-command fold
 
 
 class IntentConflict(ValueError):
@@ -220,9 +221,9 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
     with receipt_path.open(encoding="utf-8") as handle:
         freeze = json.load(handle)
     schema = freeze.get("schema")
-    fixture = schema == "lararium.sensorium.trial-freeze.claude-fixture.v1"
-    if schema not in ("lararium.sensorium.trial-freeze.claude.v1",
-                      "lararium.sensorium.trial-freeze.claude-fixture.v1"):
+    fixture = schema == "lararium.sensorium.trial-freeze.claude-fixture.v2"
+    if schema not in ("lararium.sensorium.trial-freeze.claude.v2",
+                      "lararium.sensorium.trial-freeze.claude-fixture.v2"):
         raise ValueError("unsupported freeze receipt")
     if fixture and not source_host.startswith("fixture-"):
         raise ValueError("repository fixture requires a fixture- source host namespace")
@@ -242,34 +243,24 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
     if not evidence.is_relative_to(receipt_path.parent):
         raise ValueError("evidence must live beneath its private freeze receipt")
     if evidence.stat().st_size > MAX_EVIDENCE_BYTES:
-        raise ValueError("frozen evidence exceeds the first-trial 32 MiB cap")
+        raise ValueError("frozen evidence exceeds the trial size cap")
     raw = evidence.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if len(raw) != freeze["evidence_bytes"] or digest != freeze["evidence_sha256"]:
         raise ValueError("frozen evidence hash or length changed")
     if len(raw) > MAX_EVIDENCE_BYTES:
-        raise ValueError("frozen evidence exceeds the first-trial 32 MiB cap")
-    window = freeze["window"]
-    start, end = event_time(window["start_inclusive"]), event_time(window["end_exclusive"])
-    if start is None or end is None or start >= end:
-        raise ValueError("invalid frozen event-time window")
+        raise ValueError("frozen evidence exceeds the trial size cap")
     sessions: set[str] = set()
     agents: set[str] = set()
-    counts: dict[str, int] = {}
-    for line in raw.splitlines():
-        entry = json.loads(line)
-        if not isinstance(entry, dict):
-            raise ValueError("non-object frozen JSONL entry")
-        when = event_time(entry.get("timestamp"))
-        if when is None or not start <= when < end:
-            raise ValueError("frozen entry lies outside the declared event-time window")
+    for entry in object_entries(raw)[0]:
         if entry.get("sessionId"):
             sessions.add(str(entry["sessionId"]))
         if entry.get("agentId"):
             agents.add(str(entry["agentId"]))
-        kind = str(entry.get("type"))
-        counts[kind] = counts.get(kind, 0) + 1
-    if counts != freeze["entries_by_type"] or len(sessions) != 1 or len(agents) > 1:
+    found = census(raw)
+    counts = found["entries_by_type"]
+    if (any(found[key] != freeze[key] for key in found)
+            or len(sessions) != 1 or len(agents) > 1):
         raise ValueError("frozen entry counts or producer IDs disagree with receipt")
     session = next(iter(sessions))
     agent = next(iter(agents), None)
@@ -286,21 +277,19 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
         native_root = receipt_path.parent if fixture else native.parents[1]
     source_key = f"claude:{source_host}:{session}" + (f".{agent}" if agent else "")
     # Stage paths never enter retry identity. Native location remains provenance;
-    # producer IDs, bytes, event window and source generation decide intent reuse.
+    # producer IDs and bytes decide intent reuse; no clock does.
     identity_manifest = {
         "source_key": source_key, "source_host": source_host,
         "revision_sha256": digest, "evidence_bytes": len(raw),
-        "window": window,
-        "entries_by_type": counts, "entries_without_event_time": freeze["entries_without_event_time"],
-        "invalid_json": freeze["invalid_json"], "scope": freeze["scope"],
+        "entries_by_type": counts, "entries_without_event_time": found["entries_without_event_time"],
+        "invalid_json": found["invalid_json"],
     }
     if fixture:
         identity_manifest.update({"provenance_kind": "repository-fixture",
                                   "fixture_id": freeze["fixture_id"],
                                   "fixture_source": native.as_posix()})
     else:
-        identity_manifest.update({"native_size": freeze["native_size"],
-                                  "native_mtime_ns": freeze["native_mtime_ns"]})
+        identity_manifest["native_size"] = freeze["native_size"]
     manifest_sha = hashlib.sha256(_canonical(identity_manifest).encode()).hexdigest()
     source_manifest = {**identity_manifest, "frozen_evidence": str(evidence),
                        "freeze_receipt": str(receipt_path)}
@@ -312,7 +301,8 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
     if fixture:
         source_manifest["fixture_root"] = str(native_root)
     else:
-        source_manifest.update({"native_locator": str(native), "native_root": str(native_root)})
+        source_manifest.update({"native_locator": str(native), "native_root": str(native_root),
+                                "native_mtime_ns": freeze["native_mtime_ns"]})
     return source_manifest, raw, source_key, session, agent, digest, manifest_sha
 
 

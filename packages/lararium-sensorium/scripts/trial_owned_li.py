@@ -87,7 +87,8 @@ def _corpus(conn: sqlite3.Connection, observation_ids: list[int]) -> list[tuple[
             "JOIN typed_content t ON t.cid=b.cid WHERE b.observation_id=? ORDER BY b.block_index",
             (observation_id,),
         ).fetchall()
-        entries.extend((cid, text, json.loads(meta)) for cid, text, meta in blocks)
+        # A block that arrived empty holds no words to parse.
+        entries.extend((cid, text, json.loads(meta)) for cid, text, meta in blocks if text.strip())
     return entries
 
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Inventory a bounded Claude Code trial without copying or changing native history.
+"""Inventory Claude Code session files without copying or changing native history.
 
-This records entry locations and hashes, not transcript content. A later custody step
-must re-read and verify each selected entry before it can create frozen trial evidence.
-File modification times never decide event-time eligibility.
+Each file gets listed whole: its path, size and the SHA-256 of its bytes, never transcript
+content. No clock selects anything: an entry's timestamp and a file's modification time only get
+reported. A later custody step re-reads and verifies the bytes before it freezes them.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
+
+SCHEMA_NAME = "lararium.sensorium.trial-inventory.claude.v2"
 
 
 def event_time(value: object) -> datetime | None:
@@ -26,16 +28,42 @@ def event_time(value: object) -> datetime | None:
     return parsed if parsed.utcoffset() is not None else None
 
 
-def inventory_claude(root: Path, start: datetime, end: datetime) -> dict:
-    """Read JSONL bytes once; retain only bounded entry coordinates and metadata."""
-    if start.utcoffset() is None or end.utcoffset() is None or start >= end:
-        raise ValueError("start and end must carry time zones and start must precede end")
+def object_entries(raw: bytes) -> tuple[list[dict], int]:
+    """The object entries of one file's bytes, and how many lines parse to no object."""
+    entries, invalid = [], 0
+    for line in raw.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            invalid += 1
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+        else:
+            invalid += 1
+    return entries, invalid
+
+
+def census(raw: bytes) -> dict:
+    """Counts the inventory, freeze and intake all state about the same bytes."""
+    entries, invalid = object_entries(raw)
+    by_type: dict[str, int] = {}
+    for entry in entries:
+        kind = str(entry.get("type"))
+        by_type[kind] = by_type.get(kind, 0) + 1
+    return {"entries_by_type": by_type, "invalid_json": invalid,
+            "entries_without_event_time": sum(
+                event_time(entry.get("timestamp")) is None for entry in entries)}
+
+
+def inventory_claude(root: Path) -> dict:
+    """Read each JSONL file once; retain only its coordinates, hash and counts."""
     if not root.is_dir():
         raise ValueError(f"source root does not exist: {root}")
 
     files = []
     counts = {"files_seen": 0, "files_selected": 0, "entries_seen": 0,
-              "entries_selected": 0, "entries_without_event_time": 0, "invalid_json": 0}
+              "entries_without_event_time": 0, "invalid_json": 0}
     for directory, subdirs, names in os.walk(root, followlinks=False):
         subdirs[:] = sorted(d for d in subdirs if not (Path(directory) / d).is_symlink())
         for name in sorted(names):
@@ -43,48 +71,24 @@ def inventory_claude(root: Path, start: datetime, end: datetime) -> dict:
             if not name.endswith(".jsonl") or path.is_symlink() or not path.is_file():
                 continue
             counts["files_seen"] += 1
-            selected = []
-            uncertain = 0
-            invalid = 0
-            with path.open("rb") as source:
-                while True:
-                    offset = source.tell()
-                    raw = source.readline()
-                    if not raw:
-                        break
-                    counts["entries_seen"] += 1
-                    try:
-                        entry = json.loads(raw)
-                    except (UnicodeDecodeError, json.JSONDecodeError):
-                        invalid += 1
-                        counts["invalid_json"] += 1
-                        continue
-                    when = event_time(entry.get("timestamp")) if isinstance(entry, dict) else None
-                    if when is None:
-                        uncertain += 1
-                        counts["entries_without_event_time"] += 1
-                        continue
-                    if start <= when < end:
-                        selected.append({
-                            "offset": offset, "length": len(raw),
-                            "sha256": hashlib.sha256(raw).hexdigest(),
-                            "event_time": when.isoformat(),
-                            "type": entry.get("type"), "uuid": entry.get("uuid"),
-                            "session_id": entry.get("sessionId"), "producer_version": entry.get("version"),
-                        })
-                        counts["entries_selected"] += 1
-            if selected or uncertain or invalid:
-                stat = path.stat()
-                files.append({"path": str(path), "size": stat.st_size,
-                              "mtime_ns": stat.st_mtime_ns, "selected": selected,
-                              "entries_without_event_time": uncertain, "invalid_json": invalid})
-                counts["files_selected"] += bool(selected)
+            stat = path.stat()
+            raw = path.read_bytes()
+            if not raw:
+                continue
+            found = census(raw)
+            counts["files_selected"] += 1
+            counts["entries_seen"] += sum(found["entries_by_type"].values()) + found["invalid_json"]
+            counts["entries_without_event_time"] += found["entries_without_event_time"]
+            counts["invalid_json"] += found["invalid_json"]
+            files.append({"path": str(path), "size": len(raw), "mtime_ns": stat.st_mtime_ns,
+                          "sha256": hashlib.sha256(raw).hexdigest(),
+                          "entries_without_event_time": found["entries_without_event_time"],
+                          "invalid_json": found["invalid_json"]})
     return {
-        "schema": "lararium.sensorium.trial-inventory.claude.v1",
-        "basis": "outer JSONL timestamp; file mtime only reports source revision",
-        "window": {"start_inclusive": start.isoformat(), "end_exclusive": end.isoformat()},
+        "schema": SCHEMA_NAME,
+        "basis": "whole file bytes; no clock selects a file or an entry",
         "source_root": str(root), "source_policy": "read-only; no native deletion or edit",
-        "ephemeral_policy": "unassessed", "coverage": "candidate entries only; custody and parser proof pending",
+        "ephemeral_policy": "unassessed", "coverage": "candidate files only; custody and parser proof pending",
         "counts": counts, "files": files,
     }
 
@@ -92,8 +96,6 @@ def inventory_claude(root: Path, start: datetime, end: datetime) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--start", required=True, help="inclusive ISO 8601 event time with offset")
-    parser.add_argument("--end", required=True, help="exclusive ISO 8601 event time with offset")
     parser.add_argument("--out", type=Path, required=True, help="new private manifest outside source root")
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
@@ -103,10 +105,7 @@ def main() -> None:
     repo_root = Path(__file__).resolve().parents[3]
     if out.is_relative_to(repo_root):
         parser.error("private manifest must stay outside the repository")
-    start, end = event_time(args.start), event_time(args.end)
-    if start is None or end is None:
-        parser.error("start and end require ISO 8601 timestamps with offsets")
-    result = inventory_claude(root, start, end)
+    result = inventory_claude(root)
     try:
         fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
@@ -114,7 +113,7 @@ def main() -> None:
     with os.fdopen(fd, "w", encoding="utf-8") as target:
         json.dump(result, target, indent=2, ensure_ascii=False)
         target.write("\n")
-    print(json.dumps({"out": str(out), "window": result["window"], "counts": result["counts"]}))
+    print(json.dumps({"out": str(out), "counts": result["counts"]}))
 
 
 if __name__ == "__main__":

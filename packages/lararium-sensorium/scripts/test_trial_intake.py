@@ -13,8 +13,6 @@ import pytest
 from trial_intake import IntentConflict, intake_frozen, intake_status, read_evidence
 
 
-WINDOW = {"start_inclusive": "2026-10-07T00:00:00-07:00",
-          "end_exclusive": "2026-10-14T00:00:00-07:00"}
 HOST = "test-host"
 
 
@@ -28,13 +26,13 @@ def frozen(tmp_path, name, text, native="/native/project/session.jsonl"):
     evidence.write_bytes(raw)
     receipt = root / "freeze-receipt.json"
     receipt.write_text(json.dumps({
-        "schema": "lararium.sensorium.trial-freeze.claude.v1",
-        "window": WINDOW, "native_source": native,
+        "schema": "lararium.sensorium.trial-freeze.claude.v2",
+        "native_source": native,
         "native_size": len(raw), "native_mtime_ns": 1,
         "evidence": str(evidence), "evidence_bytes": len(raw),
         "evidence_sha256": hashlib.sha256(raw).hexdigest(),
         "entries_by_type": {"user": 1}, "entries_without_event_time": 0,
-        "invalid_json": 0, "scope": "whole source",
+        "invalid_json": 0,
     }))
     return receipt, raw
 
