@@ -6,15 +6,14 @@
  *   [doc arrives via CRDT sync]    → handle.on("change") → event(repo:change)
  *   teardown                       → teardown:ack
  *
- * Emits `event(repo:synced)` after `handle.whenReady()` resolves — tests await
- * this before mutating the vessel doc to avoid the initial-sync race.
+ * Emits `event(repo:synced)` once the change listener stands — tests await
+ * this before mutating the vessel doc.
  *
  * NOT production code — gate fixture only.
  */
 
 import { parentPort } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 let wikiUri = null;
 let frameCount = 0;
@@ -27,46 +26,15 @@ parentPort.on("message", (msg) => {
     const docsPort = msg.docsPort;
 
     if (docsPort) {
-      const repo = new Repo({
-        network: [new MessageChannelNetworkAdapter(docsPort)],
-        sharePolicy: async () => true,
+      const repo = makeIslandRepo({ docsPort });
+
+      // The island's own wiki bag (grants.wikiUrl) names the document; an open answers a handle that already holds it.
+      void repo.find(msg.grants.wikiUrl).then((handle) => {
+        const count = () => Object.keys(handle.doc()?.tiddlers ?? {}).length;
+        const say = (listenable, payload) => parentPort.postMessage({ type: "event", wikiUri, listenable, payload });
+        handle.on("change", () => say("repo:change", { frameCount: ++frameCount, tiddlerCount: count() }));
+        say("repo:synced", { tiddlerCount: count() });
       });
-
-      function wireHandle(handle) {
-        void handle.whenReady().then(() => {
-          // Signal that the change listener is now live — tests await this before mutating.
-          parentPort.postMessage({
-            type: "event",
-            wikiUri,
-            listenable: "repo:synced",
-            payload: { tiddlerCount: Object.keys(handle.doc()?.tiddlers ?? {}).length },
-          });
-          handle.on("change", ({ doc }) => {
-            frameCount += 1;
-            const tiddlerCount = doc?.tiddlers ? Object.keys(doc.tiddlers).length : 0;
-
-            // Observable event: surfaces via onWorkerEvent.
-            parentPort.postMessage({
-              type: "event",
-              wikiUri,
-              listenable: "repo:change",
-              payload: { frameCount, tiddlerCount },
-            });
-          });
-        });
-      }
-
-      // Resolve docUrl from the typed grants: the island's own wiki bag
-      // (grants.wikiUrl) is the writable target.
-      const resolvedDocUrl = msg.grants?.wikiUrl ?? null;
-
-      if (resolvedDocUrl) {
-        // Explicit docUrl: island awaits repo.find() — reliable, no gossip race.
-        void repo.find(resolvedDocUrl).then((handle) => wireHandle(handle));
-      } else {
-        // Fallback: wait for doc to arrive via gossip (cold boot).
-        repo.on("document", ({ handle }) => wireHandle(handle));
-      }
     }
 
     parentPort.postMessage({ type: "ea", wikiUri });

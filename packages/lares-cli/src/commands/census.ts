@@ -1,33 +1,18 @@
 /**
  * `lares vessel census` — WHAT A STOP WOULD DROP, read before it happens.
  *
- * A vessel holds kinds of content that rest nowhere yet: saves its sealed rest keeps in memory (a change no
- * session booked, a document whose map names no bag now, a seal the holder refused: `save-unbooked`,
- * `save-unmapped`, `save-unsealed`), carriers whose latest reconcile threw (`failed`: the file stands as the failure left
- * it), and files a mirror root inside a checkout holds that git never tracked (`untracked`: each an owed commit, named by
- * path, since a re-found that takes its record leaves it the only copy). A stopped container holds no memory to count, so
- * the host shim
- * asks this census at `down`, while the vessel still stands, and refuses a stop over a non-empty answer, naming the act that
- * lands each item. No word drops them: an item lands, or the vessel stands.
+ * EVERY SAVE RESTS BEFORE ITS WRITE ANSWERS, so no change waits in the vessel's memory. What a stop may still drop stands on
+ * disk: carriers whose latest reconcile threw (`failed`: the file stands as the failure left it), and files a mirror root inside
+ * a checkout holds that git never tracked (`untracked`: each an owed commit, named by path, since a re-found that takes its
+ * record leaves it the only copy). The host shim asks this census at `down`, while the vessel still stands, and refuses a stop
+ * over a non-empty answer, naming the act that lands each item. No word drops them: an item lands, or the vessel stands.
  *
  * A CARRIER THE PROJECTOR'S QUEUE STILL OWES HAS LANDED. Its record rests in the store; only its file write waits, and the
  * next boot's projector writes it from the records. The census names each (`owed`: carrier, bag, island) and never counts
  * it as an item, so a stop proceeds over it.
  *
- * A SAVE AT REST UNDER THE VESSEL'S KEY HAS LANDED. A held entry the store reads `kept` (every content save of it rests at its
- * storage key sealed under the vessel's key: sealed-pending under its face, or an unnamed push in the vessel's inbox) survives
- * the stop, and the next process carries it back into its wait. The census names it (`kept`: document, refusal, saves) and
- * never counts it as an item.
- *
- * AN UNASKED PUSH OF HEADS ALONE DROPS NO CONTENT. A `save-unnamed` entry names a document no map, roster or local caller names
- * here (sealed-doc-store, "unknown means hold"). Where the store reads it `contentFree` (every save it holds a sync state:
- * peers' heads, no change, no checkpoint), the census names it (`unasked`: document, saves, bytes, and its age in saves the
- * store took since) and never counts it as an item, so `down` stops over it naming it and the keep's manifest names it as an
- * omission. A content save of any held entry that waits in memory alone counts as owed, whoever made it: an island keeps no
- * store of its own, so no other copy answers for it.
- *
- * Two lines carry it, both read-only and neither asking custody: the custody door's `census` frame (the saves, by
- * document id, never a body) and the `census` act of the shore verb on every island that mounts a disk shore (the
+ * Two lines carry it, both read-only and neither asking custody: the custody door's `census` frame (which
+ * faces stand open, locked or dark) and the `census` act of the shore verb on every island that mounts a disk shore (the
  * carriers, by title). Each wait carries its own bound; a line that cannot answer lands in `unanswered`, by name,
  * and never reads as clean.
  *
@@ -35,7 +20,6 @@
  *
  * Meme: lar:///ha.ka.ba/lares/cli/vessel-door
  */
-import { HELD_REFUSALS } from "@lararium/mesh/sealed-doc-store";
 import type { ParsedArgs } from "../parse-args.js";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
 import { askShoreCensus, type ShoreCensus } from "../shore-core.js";
@@ -47,19 +31,8 @@ import { faceWho } from "@lararium/mesh/face-who";
 /** One carrier whose file write the projector's queue still owes: its record rests in the store, so a stop drops nothing. */
 export interface OwedCarrier { readonly uri: string; readonly bagId: string | null; readonly island: string }
 
-/** One unnamed document whose held saves carry no content (sync states alone): its saves and bytes, and its age in saves the store took since. */
-export interface UnaskedPush { readonly documentId: string; readonly saves: number; readonly bytes: number; readonly heldAcross: number }
-
-/** One held entry whose every content save rests under the vessel's key: a stop keeps it, so it counts as landed. */
-export interface KeptEntry { readonly documentId: string; readonly refusal: string; readonly saves: number; readonly bagId: string | null }
-
 /** One item a stop would drop. */
 export type CensusItem =
-  | { readonly kind: "held-save"; readonly refusal: string; readonly documentId: string; readonly saves: number; readonly bagId: string | null;
-      /** How many of the entry's saves also rest sealed-pending under the vessel's key: a stop keeps those. */
-      readonly pending?: number;
-      /** The document's unsealed saves fill their counted ceiling: a further save of it refuses (`held-bound`). */
-      readonly atBound?: true }
   | { readonly kind: "carrier"; readonly state: "failed"; readonly uri: string; readonly bagId: string | null; readonly island: string }
   | { readonly kind: "untracked"; readonly path: string; readonly bagId: string | null; readonly island: string };
 
@@ -69,11 +42,6 @@ export interface CensusReading {
   readonly clean: boolean;
   readonly items: readonly CensusItem[];
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
-  /** THE UNASKED ENTRIES (`save-unnamed`, sync states alone): a document waiting here for a name that holds no content, so a stop
-   *  drops no change and the census reads clean beside them (absent where none waits). */
-  readonly unasked?: readonly UnaskedPush[];
-  /** THE KEPT ENTRIES: held saves whose content all rests under the vessel's key, so a stop keeps them (absent where none). */
-  readonly kept?: readonly KeptEntry[];
   /** THE OWED WRITES: carriers the projector's queue still owes a file, each record at rest in the store (absent where none). */
   readonly owed?: readonly OwedCarrier[];
   /** THE LIT SET: each face whose key stands open, each sealing its own memory under its own key (absent where none reads). */
@@ -113,69 +81,29 @@ const LIVE_LINES: CensusLines = {
 export const VESSEL_LOCKED_CENSUS = "vessel locked: run `lares wear`, then down";
 
 /** The line a census prints over a vessel that stood locked since it booted: clean, and why nothing stood at risk. */
-export const LOCKED_SINCE_BOOT_CENSUS = "census: clean — the vessel stood locked since it booted: no key opened in this life, so no act wrote, no save waits in memory and no carrier or shore owes a write";
-
-/** The refusals that keep a save in memory: the sealed doc store owns the list (`HELD_REFUSALS`), so a new one never drifts past this door. */
-const HELD_REFUSAL_SET: ReadonlySet<string> = new Set<string>(HELD_REFUSALS);
-
-/** The one held refusal a stop may drop no content over: an unnamed document whose held saves are sync states alone. */
-const UNASKED_REFUSAL = "save-unnamed";
-const countOf = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+export const LOCKED_SINCE_BOOT_CENSUS = "census: clean — the vessel stood locked since it booted: no key opened in this life, so no act wrote and no carrier or shore owes a write";
 
 /** Read both lines into one census. */
 export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<CensusReading> {
   const items: CensusItem[] = [];
-  const unasked: UnaskedPush[] = [];
-  const kept: KeptEntry[] = [];
   const unanswered: Array<{ part: string; why: string }> = [];
   if (!lines.socketPresent()) {
     return { clean: false, items, unanswered: [{ part: "the vessel", why: "no vessel answers on this store's socket" }] };
   }
   const custody = await lines.custody();
   const withFloor = typeof custody?.["floor"] === "string" ? { floor: custody["floor"] } : {};
-  const held = custody?.["held"];
   if (custody === null) {
-    unanswered.push({ part: "the sealed rest", why: "the custody door closed with no answer" });
+    unanswered.push({ part: "the custody door", why: "it closed with no answer" });
   } else if (custody["op"] !== "census" || custody["status"] === "error") {
-    unanswered.push({ part: "the sealed rest", why: typeof custody["errorMessage"] === "string" ? custody["errorMessage"] : "the custody door answered no census (a vessel older than this door)" });
-  } else if (!Array.isArray(held)) {
-    unanswered.push({ part: "the sealed rest", why: `no composition sits to count its saves (the vessel stands ${String(custody["standing"] ?? "unread")})` });
-  } else {
-    for (const entry of held as Array<Record<string, unknown>>) {
-      const refusal = String(entry["refusal"]);
-      const documentId = entry["documentId"];
-      if (!HELD_REFUSAL_SET.has(refusal) || typeof documentId !== "string") {
-        unanswered.push({ part: "the sealed rest", why: "a held-save entry arrived in a shape this door cannot read" });
-        continue;
-      }
-      const saves = typeof entry["saves"] === "number" ? entry["saves"] : 1;
-      // ONLY A ENTRY OF SYNC STATES ALONE reads unasked; any held content save, or an entry that names none, stays owed (fail closed).
-      if (refusal === UNASKED_REFUSAL && entry["contentFree"] === true) {
-        unasked.push({ documentId, saves, bytes: countOf(entry["bytes"]), heldAcross: countOf(entry["heldAcross"]) });
-        continue;
-      }
-      const pending = countOf(entry["pending"]);
-      const bagId = typeof entry["bagId"] === "string" ? entry["bagId"] : null;
-      // A ENTRY THE STORE READS KEPT rests whole under the vessel's key: landed, never an item (any other shape stays owed).
-      if (entry["kept"] === true && pending > 0) {
-        kept.push({ documentId, refusal, saves, bagId });
-        continue;
-      }
-      items.push({
-        kind: "held-save", refusal, documentId, saves, bagId,
-        ...(pending > 0 ? { pending } : {}),
-        ...(entry["atBound"] === true ? { atBound: true as const } : {}),
-      });
-    }
+    unanswered.push({ part: "the custody door", why: typeof custody["errorMessage"] === "string" ? custody["errorMessage"] : "it answered no census (a vessel older than this door)" });
   }
   // A FACE STANDING LOCKED under a held key holds memory no census can read: each reads unanswered, by name, with its cure.
   const facesLocked = Array.isArray(custody?.["facesLocked"]) ? (custody!["facesLocked"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
   for (const n of facesLocked) unanswered.push({ part: faceWho(n), why: `${faceWho(n)} stands locked; unlock it (\`lares pulama light ${n}\`), then down` });
-  // Before any shore can run, the shut key and empty sealed rest prove this vessel has written nothing.
-  // A malformed custody answer, held entry, or locked face still goes through the ordinary census.
+  // LOCKED SINCE BOOT WROTE NOTHING. The custody door names whether its key ever stood open in this life (`everOpened`). A door
+  // that names none, or a key that opened and shut again, stays unread, and the stop asks.
   if (custody?.["op"] === "census" && custody["status"] !== "error" && custody["standing"] !== "herm"
-      && custody["locked"] === true && custody["everOpened"] === false && (held === null || (Array.isArray(held) && held.length === 0))
-      && facesLocked.length === 0) {
+      && custody["locked"] === true && custody["everOpened"] === false && facesLocked.length === 0) {
     return { ...withFloor, clean: true, items: [], unanswered: [], lockedSinceBoot: true };
   }
   let shore: ShoreCensus;
@@ -194,20 +122,6 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   // asks can answer; the cure reads "unlock, then down", never "could not answer". A herm never unlocks, so it never hears it.
   const lockedHearth = (custody?.["locked"] === true && custody["standing"] !== "herm")
     || unanswered.some((u) => /\bvessel-locked\b/.test(u.why));
-  // LOCKED SINCE BOOT HOLDS NOTHING BY CONSTRUCTION. The custody door names whether its key ever stood open in this life
-  // (`everOpened`), and it counts held saves with no key (documents and counts, never a value). A vessel that never opened, whose
-  // sealed rest names no held save (or sits uncomposed, with no store to hold one), wrote nothing: no carrier queue ever ran and
-  // no shore took a record. The census reads clean and says why. A door that names no `everOpened`, a key that
-  // opened and shut again, or a held entry in any shape this door cannot read stays unread, and the stop asks.
-  const sealedRestUnread = unanswered.some((u) => u.part === "the sealed rest" && !/^no composition sits/.test(u.why));
-  if (lockedHearth && custody?.["everOpened"] === false && !sealedRestUnread) {
-    if (items.length === 0) return { ...withFloor, clean: true, items, unanswered: [], lockedSinceBoot: true, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
-    // HELD SAVES OVER A VESSEL THAT NEVER OPENED: the islands' `vessel-locked` refusals name no unread content (no projector ever
-    // ran), so they leave the list, and the census answers its items (exit 3): the stop lists exactly what it would drop.
-    const moot = (u: { readonly part: string; readonly why: string }): boolean => /\bvessel-locked\b/.test(u.why) || (u.part === "the sealed rest" && /^no composition sits/.test(u.why));
-    const rest = unanswered.filter((u) => !moot(u));
-    return { ...withFloor, clean: false, items, unanswered: rest, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
-  }
   if (lockedHearth && items.length === 0) {
     return { ...withFloor, clean: false, items, unanswered: [{ part: "the vessel", why: VESSEL_LOCKED_CENSUS }], ...withOwed };
   }
@@ -217,16 +131,8 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     const r = d as { face?: unknown; cause?: unknown; note?: unknown };
     return Number.isSafeInteger(r.face) && typeof r.cause === "string" && typeof r.note === "string" ? [{ face: r.face as number, cause: r.cause, note: r.note }] : [];
   }) : [];
-  return { ...withFloor, clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+  return { ...withFloor, clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...withOwed };
 }
-
-/** One unasked push as one printed line: its document and count, and why a stop leaves it. Never a body. */
-export const unaskedLine = (u: UnaskedPush): string =>
-  `census: unasked  doc ${u.documentId}  ${u.saves} save(s), ${u.bytes} byte(s), held across ${u.heldAcross} later save(s): sync states alone, peers' heads and no change, so a stop drops no content here`;
-
-/** One kept entry as one printed line: its document and count, and why a stop keeps it. Never a body. */
-export const keptLine = (k: KeptEntry): string =>
-  `census: kept  ${k.refusal}  doc ${k.documentId}  ${k.saves} save(s)  bag ${k.bagId ?? "(none mapped)"}: at rest under the vessel's key, so a stop keeps them and the next boot carries them back`;
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
 export const owedLine = (o: OwedCarrier): string =>
@@ -234,13 +140,6 @@ export const owedLine = (o: OwedCarrier): string =>
 
 /** One item as one printed line: kind, state, name, and where it belongs. Never a body. */
 export function censusLine(item: CensusItem): string {
-  if (item.kind === "held-save") {
-    const kept = (item.pending ?? 0) > 0 ? `  (${item.pending} of them rest sealed-pending under the vessel's key: a stop keeps those, and the next session of the face seals them)` : "";
-    const bound = item.atBound === true ? "  AT ITS CEILING: a further save of this document refuses (held-bound); run any `lares` call under its face, or `lares wear`, so a live session seals what waits" : "";
-    const line = `held-save  ${item.refusal}  doc ${item.documentId}  ${item.saves} save(s) in memory  bag ${item.bagId ?? "(none mapped)"}${kept}${bound}`;
-    // AN UNNAMED DOCUMENT HOLDING CONTENT: no map or roster names it, so the line names the ways on.
-    return item.refusal === "save-unnamed" ? `${line}  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares wear\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)` : line;
-  }
   if (item.kind === "untracked") return `untracked  ${item.path}  bag ${item.bagId ?? "(none named)"}  island ${item.island}  (an owed commit: commit it, or remove it by hand)`;
   return `carrier  ${item.state}  ${item.uri}  bag ${item.bagId ?? "(none named)"}  island ${item.island}`;
 }
@@ -258,14 +157,10 @@ export async function cmdCensus(args: ParsedArgs, lines: CensusLines = LIVE_LINE
       if (reading.floor) console.log(`census: floor — ${reading.floor}`);
       // A SERVED FACE DARK HERE drops no save, so it never turns the census red; its line names the cause and the clearing act.
       for (const d of reading.facesDark ?? []) console.error(`census: ${d.note}`);
-      // AN UNASKED ENTRY (sync states alone) names itself and never turns the census red: it holds no content.
-      for (const u of reading.unasked ?? []) console.error(unaskedLine(u));
-      // A KEPT ENTRY (its content at rest under the vessel's key) names itself and never turns the census red: a stop keeps it.
-      for (const k of reading.kept ?? []) console.error(keptLine(k));
       // AN OWED WRITE (a record at rest whose file the queue still owes) names itself and never turns the census red.
       for (const o of reading.owed ?? []) console.error(owedLine(o));
       if (code === 0 && reading.lockedSinceBoot === true) { console.log(LOCKED_SINCE_BOOT_CENSUS); return; }
-      if (code === 0) { console.log("census: clean — no save waits in memory, and no carrier's reconcile failed"); return; }
+      if (code === 0) { console.log("census: clean — every save rests, and no carrier's reconcile failed"); return; }
       for (const item of reading.items) console.log(censusLine(item));
       for (const u of reading.unanswered) console.error(u.why === VESSEL_LOCKED_CENSUS ? `census: ${u.why}` : `census: unanswered — ${u.part}: ${u.why}`);
       if (reading.items.length > 0) console.error(`census: ${reading.items.length} item(s) rest nowhere yet; a stop now drops them`);

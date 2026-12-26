@@ -25,13 +25,12 @@
  *   repo <list|add|drop>          — the repo registry; bags name IDs, never paths
  */
 
-import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { vesselDid } from "../env.js";
 import {
   cmdBagList, cmdBagShow, cmdBagDeclare, cmdBagHome, cmdBagRepo, bagLifecycle,
 } from "./bag-declare-cmd.js";
 import { cmdCas } from "./cas.js";
-import { readVerbOutcome, summaryOutput } from "../verb-result.js";
+import { summaryOutput } from "../verb-result.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { exitFor, wantsJson } from "../render.js";
 import { cmdShare } from "./share-cmd.js";

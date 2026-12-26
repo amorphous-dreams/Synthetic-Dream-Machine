@@ -17,7 +17,8 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { registerActionReactors } from "../src/action-handler.js";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { Repo } from "./wiki-shore-rig.js";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { openRepo } from "@lararium/mesh/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 const automerge = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge") as { getAllChanges(doc: unknown): unknown[] };
@@ -149,9 +150,9 @@ describe("a rename re-homes records that stand", () => {
   });
 
   test("a real document receives the rename in one change", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
-      const handle = repo.create(emptyLarDoc());
+      const handle = await repo.create(emptyLarDoc());
       const store = new AutomergeDocStore(handle, BAG);
       const composite = new CompositeStore();
       composite.addLayer({ bagId: BAG, store, writable: true });

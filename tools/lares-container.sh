@@ -105,11 +105,9 @@
 # (`vessel stand observe=true json=true`) and a skew between shim and image breaks no call. `vessel stop` stops the container.
 # One lararium per HUMAN: nothing here names a face.
 #
-# A STOP NEVER DROPS CONTENT. A stopped container holds no memory to count, so `down` asks the standing vessel first
-# (`vessel census`, by compose exec): the saves its sealed rest holds in memory alone and the carriers its disk projector has
-# not settled. A save at rest under the vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's
-# inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked line
-# (`census: unasked`, an unnamed document's sync states alone, no content) and each kept line it names. Any item, or a census
+# A STOP NEVER DROPS CONTENT. Every save rests before its write answers. What a stop may still drop stands on disk, so `down` asks
+# the standing vessel first (`vessel census`, by compose exec): the carriers its disk projector failed to write, and the files git
+# never tracked in a mirror. A clean answer stops. Any item, or a census
 # that cannot answer (a failed exec, a vessel that ends its census in a fault), prints what it learned and refuses, naming the way
 # that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `wear` where the key stands
 # shut, a wait where a worn face holds it), then `down` again. No typed word stops over an item. With no vessel standing,
@@ -225,9 +223,8 @@ NO_FACE_REMEMBERED='no face rests remembered (config/last-worn-face reads empty)
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
 # `shore-unwritten` where records stay unwritten. The shim wears only a face just opened, which no hand has touched since, so it
 # carries `yes=true`; the wear's own lines (the flush's reading among them) ride stderr. A refusal reads as itself: a
-# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. `yes=true` speaks for the shore alone: where a face
-# whose light refused holds saves in memory alone, the vessel refuses `saves-held` all the same, and the shim names the refusal
-# and the act that lights that face. $1 = the face; sets SW_WHY on a refusal.
+# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. $1 = the face; sets
+# SW_WHY on a refusal.
 shim_wear() {
   SW_WHY=""
   # shellcheck disable=SC2046
@@ -235,7 +232,6 @@ shim_wear() {
   [ -z "$sw_out" ] || printf '%s\n' "$sw_out" >&2
   [ "$sw_rc" -eq 0 ] && return 0
   case "$sw_out" in
-    *saves-held*|*"save(s) in memory that no seat has sealed"*) SW_WHY="h$1 did not turn: a face whose light refused holds saves no seat has sealed (the lines above name it and the act that lights it, so its own seat seals them); wear h$1 after that" ;;
     *shore-unwritten*|*"the shore's flush left records unwritten"*) SW_WHY="h$1 did not turn: the shore's flush left records unwritten (the lines above name each; they rest in the store); wear it with \`lares-container.sh wear $1 yes=true\`, or read them with \`lares-container.sh shore\`" ;;
     *) SW_WHY="h$1 stands dark at the pūlama, or the vessel serves no such face; light it with \`lares pulama light $1\`, or wear another face with \`lares-container.sh wear N\`" ;;
   esac

@@ -1,16 +1,13 @@
 /**
  * `lares vessel census` — what a stop would drop, named item by item.
  *
- *   V1  a save held in memory and a carrier whose reconcile failed each print one line; exit 3. A carrier the queue
- *       still owes a write (`pending`, its record at rest in the store) reads under `owed`, never as an item (V1h).
- *   V1b an unnamed entry of sync states alone (`save-unnamed`, `contentFree`) reads under `unasked` (document, saves, bytes,
- *       age), never as an item: clean, exit 0; beside it an owed save still blocks (V1c); an unnamed entry holding any content
- *       save, whoever made it, or one that names no `contentFree`, blocks as owed and names its ways on (V1d, fail closed).
+ *   V1  a carrier whose reconcile failed prints one line; exit 3. A carrier the queue still owes a write (`pending`, its
+ *       record at rest in the store) reads under `owed`, never as an item (V1h).
  *   V2  a clean vessel answers clean; exit 0, and the JSON names empty lists.
  *   V3  a line that cannot answer (no socket, a silent custody door, an island that refuses) exits 2 by name and
  *       never reads clean.
  *   V4  the shore census reads both islands' pages; an island that mounts no projection holds none.
- *   V7  a file a mirror's checkout never tracked reads by path, an owed commit like an unsealed save: one line, exit 3,
+ *   V7  a file a mirror's checkout never tracked reads by path, an owed commit: one line, exit 3,
  *       the JSON item names the path; both islands naming one path read it once, and a checkout git cannot read lands
  *       unanswered by its root.
  */
@@ -24,7 +21,7 @@ import type { SubmitResult } from "../src/verb-result.js";
 const args = (json: boolean): ParsedArgs => ({ command: "vessel", positional: [], flags: { json } }) as unknown as ParsedArgs;
 const lines = (over: Partial<CensusLines>): CensusLines => ({
   socketPresent: () => true,
-  custody: async () => ({ op: "census", held: [], standing: "hearth" }),
+  custody: async () => ({ op: "census", standing: "hearth" }),
   shore: async () => ({ carriers: [], unanswered: [] }),
   ...over,
 });
@@ -41,24 +38,22 @@ function capture(): { out: string[]; err: string[] } {
 describe("the vessel census", () => {
   test.each(["verified checkout floor cid-new stands", "last verified checkout floor cid-last stands; checkout cut refused: torn carrier", "baked floor cid-baked stands; checkout cut refused: torn carrier"])("census carries and prints the standing floor: %s", async (floor) => {
     const c = capture();
-    const reading = lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", floor }) });
+    const reading = lines({ custody: async () => ({ op: "census", standing: "hearth", floor }) });
     expect(await readCensus(reading)).toMatchObject({ clean: true, floor });
     expect(await cmdCensus(args(false), reading)).toBe(0);
     expect(c.out.join("\n")).toContain(`census: floor — ${floor}`);
   });
 
-  test("V1 — a held save and a failed carrier each print one line, and the census exits 3", async () => {
+  test("V1 — a failed carrier prints one line, and the census exits 3", async () => {
     const c = capture();
     const code = await cmdCensus(args(false), lines({
-      custody: async () => ({ op: "census", held: [{ documentId: "doc-heron", refusal: "save-unbooked", saves: 2, bagId: "lar:///ha.ka.ba/bags/notes" }], standing: "hearth" }),
       shore: async () => ({ carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }], unanswered: [] }),
     }));
     expect(code).toBe(3);
     expect(c.out).toEqual([
-      "held-save  save-unbooked  doc doc-heron  2 save(s) in memory  bag lar:///ha.ka.ba/bags/notes",
       "carrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki:works",
     ]);
-    expect(c.err.join("\n")).toMatch(/2 item\(s\) rest nowhere yet/);
+    expect(c.err.join("\n")).toMatch(/1 item\(s\) rest nowhere yet/);
   });
 
   test("V1h — a carrier the queue still owes a write reads owed, never an item: its record rests in the store, so the census reads clean and a stop proceeds", async () => {
@@ -77,98 +72,6 @@ describe("the vessel census", () => {
     expect(await cmdCensus(args(false), failed)).toBe(3);
   });
 
-  test("V1b RED — a save-unnamed entry of sync states alone (contentFree) reads unasked (document, saves, bytes, age): never an unreadable shape, never an item a stop drops", async () => {
-    const entry = { documentId: "doc-heads", refusal: "save-unnamed", saves: 3, bagId: null, bytes: 6, contentFree: true, heldAcross: 9 };
-    const unnamed = lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) });
-    const reading = await readCensus(unnamed);
-    expect(reading.unanswered).toEqual([]);
-    expect(reading.items).toEqual([]);
-    expect(reading.clean).toBe(true);
-    expect(reading.unasked).toEqual([{ documentId: "doc-heads", saves: 3, bytes: 6, heldAcross: 9 }]);
-    const c = capture();
-    expect(await cmdCensus(args(false), unnamed)).toBe(0);
-    expect(c.out).toEqual(["census: clean — no save waits in memory, and no carrier's reconcile failed"]);
-    expect(c.err.join("\n")).toContain("census: unasked  doc doc-heads  3 save(s), 6 byte(s), held across 9 later save(s): sync states alone, peers' heads and no change, so a stop drops no content here");
-    c.out.length = 0;
-    expect(await cmdCensus(args(true), unnamed)).toBe(0);
-    expect(JSON.parse(c.out.join("")).data.census).toEqual({ clean: true, items: [], unanswered: [], unasked: [{ documentId: "doc-heads", saves: 3, bytes: 6, heldAcross: 9 }] });
-  });
-
-  test("V1c CONTROL — beside an unasked entry, a save this vessel owes still blocks: exit 3, the owed save alone an item", async () => {
-    const c = capture();
-    const code = await cmdCensus(args(false), lines({
-      custody: async () => ({ op: "census", standing: "hearth", held: [
-        { documentId: "doc-heads", refusal: "save-unnamed", saves: 1, bagId: null, bytes: 2, contentFree: true, heldAcross: 0 },
-        { documentId: "doc-heron", refusal: "save-unsealed", saves: 1, bagId: "lar:///ha.ka.ba/bags/notes" },
-      ] }),
-    }));
-    expect(code).toBe(3);
-    expect(c.out).toEqual(["held-save  save-unsealed  doc doc-heron  1 save(s) in memory  bag lar:///ha.ka.ba/bags/notes"]);
-    expect(c.err.join("\n")).toMatch(/1 item\(s\) rest nowhere yet/);
-    expect(c.err.join("\n")).toContain("census: unasked  doc doc-heads");
-  });
-
-  test("V1e — a held entry names how many of its saves rest sealed-pending and whether its document stands at its ceiling; one that names no kept still blocks the stop", async () => {
-    const entry = { documentId: "doc-busy", refusal: "save-unsealed", saves: 64, bagId: "lar:///ha.ka.ba/wikis/daemon/working", pending: 64, atBound: true };
-    const c = capture();
-    const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) }));
-    expect(reading.clean).toBe(false);
-    expect(reading.items).toEqual([{ kind: "held-save", refusal: "save-unsealed", documentId: "doc-busy", saves: 64, bagId: entry.bagId, pending: 64, atBound: true }]);
-    expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) }))).toBe(3);
-    const line = c.out.join("\n");
-    expect(line).toContain("held-save  save-unsealed  doc doc-busy  64 save(s) in memory  bag lar:///ha.ka.ba/wikis/daemon/working");
-    expect(line).toContain("64 of them rest sealed-pending under the vessel's key: a stop keeps those");
-    expect(line).toContain("AT ITS CEILING: a further save of this document refuses (held-bound)");
-    expect(line).toContain("`lares wear`");
-  });
-
-  test("V1d RED — FAIL CLOSED: an unnamed entry holding any content save (a peer's push, a local change), or one from a vessel that names no contentFree, blocks the stop and names its ways on", async () => {
-    for (const entry of [
-      { documentId: "doc-peer-content", refusal: "save-unnamed", saves: 2, bagId: null, bytes: 90, contentFree: false, heldAcross: 1 },
-      { documentId: "doc-shape-unread", refusal: "save-unnamed", saves: 1, bagId: null },
-    ]) {
-      const c = capture();
-      const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) }));
-      expect(reading.clean, entry.documentId).toBe(false);
-      expect(reading.unasked, entry.documentId).toBeUndefined();
-      expect(reading.items, entry.documentId).toEqual([{ kind: "held-save", refusal: "save-unnamed", documentId: entry.documentId, saves: entry.saves, bagId: null }]);
-      expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) })), entry.documentId).toBe(3);
-      expect(c.out.join("\n"), entry.documentId).toContain(`held-save  save-unnamed  doc ${entry.documentId}  ${entry.saves} save(s) in memory  bag (none mapped)  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares wear\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)`);
-      expect(c.out.join("\n"), entry.documentId).not.toMatch(/accept-loss/);
-      vi.restoreAllMocks();
-    }
-  });
-
-  test("V1f RED — THE MEASURED CASE: an unsolicited peer push the store reads kept (its content at rest in the vessel's inbox) counts landed: exit 0, named, never an item", async () => {
-    const pushed = { documentId: "2ieLtAdTzp8jRAwUFaEDx8h3brkj", refusal: "save-unnamed", saves: 2, bagId: null, bytes: 900, contentFree: false, heldAcross: 1, pending: 2, kept: true };
-    const ownWrite = { documentId: "doc-own-write", refusal: "save-unsealed", saves: 3, bagId: "lar:///ha.ka.ba/wikis/daemon/working", pending: 3, kept: true };
-    const census = lines({ custody: async () => ({ op: "census", standing: "hearth", held: [pushed, ownWrite] }) });
-    const reading = await readCensus(census);
-    expect(reading.clean).toBe(true);
-    expect(reading.items).toEqual([]);
-    expect(reading.kept).toEqual([
-      { documentId: pushed.documentId, refusal: "save-unnamed", saves: 2, bagId: null },
-      { documentId: "doc-own-write", refusal: "save-unsealed", saves: 3, bagId: ownWrite.bagId },
-    ]);
-    const c = capture();
-    expect(await cmdCensus(args(false), census)).toBe(0);
-    expect(c.out).toEqual(["census: clean — no save waits in memory, and no carrier's reconcile failed"]);
-    expect(c.err.join("\n")).toContain(`census: kept  save-unnamed  doc ${pushed.documentId}  2 save(s)  bag (none mapped): at rest under the vessel's key, so a stop keeps them and the next boot carries them back`);
-    expect(c.err.join("\n")).toContain("census: kept  save-unsealed  doc doc-own-write  3 save(s)");
-  });
-
-  test("V1g CONTROL — FAIL CLOSED: an entry that names kept beside no pending save, or a pending entry a content save of which waits in memory alone, stays owed", async () => {
-    for (const entry of [
-      { documentId: "doc-kept-without-pending", refusal: "save-unnamed", saves: 1, bagId: null, bytes: 9, contentFree: false, heldAcross: 0, kept: true },
-      { documentId: "doc-partly-at-rest", refusal: "save-unbooked", saves: 2, bagId: "lar:///ha.ka.ba/bags/notes", pending: 1 },
-    ]) {
-      const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [entry], standing: "hearth" }) }));
-      expect(reading.clean, entry.documentId).toBe(false);
-      expect(reading.kept, entry.documentId).toBeUndefined();
-      expect(reading.items.map((i) => i.kind === "held-save" ? i.documentId : null), entry.documentId).toEqual([entry.documentId]);
-    }
-  });
-
   test("V7 — a file the checkout never tracked prints by path, an owed commit, and the census exits 3", async () => {
     const c = capture();
     const PATH = "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem";
@@ -184,7 +87,7 @@ describe("the vessel census", () => {
   test("V2 — a clean vessel answers clean and exits 0; the JSON names empty lists", async () => {
     const c = capture();
     expect(await cmdCensus(args(false), lines({}))).toBe(0);
-    expect(c.out).toEqual(["census: clean — no save waits in memory, and no carrier's reconcile failed"]);
+    expect(c.out).toEqual(["census: clean — every save rests, and no carrier's reconcile failed"]);
     c.out.length = 0;
     expect(await cmdCensus(args(true), lines({}))).toBe(0);
     expect(JSON.parse(c.out.join(""))).toEqual({ ok: true, data: { census: { clean: true, items: [], unanswered: [] } } });
@@ -192,16 +95,16 @@ describe("the vessel census", () => {
 
   test("G4 — a face standing locked under a held key reads unanswered by name: \"h2 stands locked; unlock it\", and the census exits 2", async () => {
     const c = capture();
-    const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }));
+    const reading = await readCensus(lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false, facesLocked: [2] }) }));
     expect(reading.clean).toBe(false);
     expect(reading.unanswered).toEqual([{ part: "h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
-    expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }))).toBe(2);
+    expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false, facesLocked: [2] }) }))).toBe(2);
     expect(c.err.join("\n")).toMatch(/h2 stands locked; unlock it/);
   });
 
   test("G5 — the lit set reads by name: h0 and h1 open, h2 shut; the open faces never read as unanswered", async () => {
     capture();
-    const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1], facesLocked: [2] }) }));
+    const reading = await readCensus(lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false, facesLit: [0, 1], facesLocked: [2] }) }));
     expect(reading.facesLit).toEqual([0, 1]);
     expect(reading.unanswered).toEqual([{ part: "h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
   });
@@ -209,12 +112,12 @@ describe("the vessel census", () => {
   test("V6 census-names-none-worn: faces lit and none worn, the census says so and names the wear; CONTROL: a worn face names none", async () => {
     const c = capture();
     const unsettled: ShoreCensus = { carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }], unanswered: [] };
-    const noneWorn = lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1, 2] }), shore: async () => unsettled });
+    const noneWorn = lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false, facesLit: [0, 1, 2] }), shore: async () => unsettled });
     expect((await readCensus(noneWorn)).worn).toBeNull();
     expect(await cmdCensus(args(false), noneWorn)).toBe(3);
     expect(c.err.join("\n")).toMatch(/^census: no face worn \(h0, h1, h2 stand open\): wear one \(`lares wear N`\), then down$/m);
     c.err.length = 0;
-    const worn = lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1, 2], worn: 1 }), shore: async () => unsettled });
+    const worn = lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false, facesLit: [0, 1, 2], worn: 1 }), shore: async () => unsettled });
     expect((await readCensus(worn)).worn).toBe(1);
     expect(await cmdCensus(args(false), worn)).toBe(3);
     expect(c.err.join("\n")).not.toMatch(/no face worn/);
@@ -227,9 +130,7 @@ describe("the vessel census", () => {
     expect(noSocket.unanswered[0]!.why).toMatch(/no vessel answers/);
     const silent = await readCensus(lines({ custody: async () => null }));
     expect(silent.clean).toBe(false);
-    expect(silent.unanswered[0]).toMatchObject({ part: "the sealed rest" });
-    const recomposing = await readCensus(lines({ custody: async () => ({ op: "census", held: null, standing: "recomposing" }) }));
-    expect(recomposing.unanswered[0]!.why).toMatch(/no composition sits/);
+    expect(silent.unanswered[0]).toMatchObject({ part: "the custody door" });
     const older = await readCensus(lines({ custody: async () => ({ op: "census", status: "error", errorMessage: "unknown frame" }) }));
     expect(older.clean).toBe(false);
     const island = await readCensus(lines({ shore: async () => { throw new Error("daemon unreachable"); } }));
@@ -240,7 +141,7 @@ describe("the vessel census", () => {
   test("V5 — a locked hearth's census says unlock first, then down, in one line; never a bare 'could not answer'", async () => {
     const c = capture();
     const lockedLines = lines({
-      custody: async () => ({ op: "census", held: null, standing: "hearth", locked: true }),
+      custody: async () => ({ op: "census", standing: "hearth", locked: true }),
       shore: async () => ({ carriers: [], unanswered: [{ part: "the daemon island's disk projector", why: "vessel-locked: the vessel's key stays shut" }] }),
     });
     const reading = await readCensus(lockedLines);
@@ -249,11 +150,11 @@ describe("the vessel census", () => {
     expect(await cmdCensus(args(false), lockedLines)).toBe(2);
     expect(c.err.join("\n")).toMatch(/^census: vessel locked: run `lares wear`, then down$/m);
     // CONTROL: an open key with a refusing island keeps naming that island.
-    const open = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false }),
+    const open = await readCensus(lines({ custody: async () => ({ op: "census", standing: "hearth", locked: false }),
       shore: async () => ({ carriers: [], unanswered: [{ part: "the daemon island's disk projector", why: "shore-op-unknown" }] }) }));
     expect(open.unanswered.map((u) => u.part)).toEqual(["the daemon island's disk projector"]);
     // CONTROL: a herm never unlocks, so its census never names the unlock.
-    const herm = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "herm", locked: true }) }));
+    const herm = await readCensus(lines({ custody: async () => ({ op: "census", standing: "herm", locked: true }) }));
     expect(herm.unanswered).toEqual([]);
   });
 });
@@ -302,11 +203,11 @@ describe("the shore census", () => {
     const c = capture();
     const NOTE = "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lit set), or the next custody event";
     const code = await cmdCensus(args(false), lines({
-      custody: async () => ({ op: "census", held: [], standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }),
+      custody: async () => ({ op: "census", standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }),
     }));
     expect(code).toBe(0);
     expect(c.err).toContain(`census: ${NOTE}`);
-    expect((await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }) }))).facesDark)
+    expect((await readCensus(lines({ custody: async () => ({ op: "census", standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }) }))).facesDark)
       .toEqual([{ face: 1, cause: "daemon-down", note: NOTE }]);
   });
 });

@@ -45,27 +45,10 @@ refuse_unread_stop() {
   die "down refuses: the census could not answer, so what the vessel holds reads unknown"
 }
 
-# A CENSUS OF HELD SAVES ALONE says so plainly before the refusal: how many documents, that each waits in this process's memory
-# alone for a session in this vessel, and that no carrier and no untracked file waits. Under a restand it adds that the keep
-# runs after the raise once the new vessel's census reads clean.
-held_only_line() {
-  ho_lines=$(printf '%s\n' "$census_out" | sed -e '/^$/d')
-  [ -n "$ho_lines" ] || return 0
-  if printf '%s\n' "$ho_lines" | grep -qv '^held-save '; then return 0; fi
-  ho_n=$(printf '%s\n' "$ho_lines" | wc -l | tr -d ' ')
-  if [ "$ho_n" = 1 ]; then ho_docs="1 document"; else ho_docs="$ho_n documents"; fi
-  ho_more=""; [ -z "$IN_REBUILD" ] || ho_more="; the keep runs after the raise once the new vessel's census reads clean"
-  printf 'lares-container: the census names held saves alone (%s): each a save the sealed rest keeps in memory alone until a session books it in this vessel; no carrier and no untracked file waits; the way on below lands them%s\n' "$ho_docs" "$ho_more" >&2
-}
-
-# Census the standing vessel; return only when the stop may go on (clean: nothing rests in memory alone).
+# Census the standing vessel; return only when the stop may go on (clean).
 census_before_stop() {
   if run_census; then rc=0; else rc=$?; fi
   if [ "$rc" -eq 0 ] && printf '%s\n' "$census_out" | grep -q '^census: clean'; then
-    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
-    printf '%s\n' "$census_err" | grep '^census: unasked' >&2 || true
-    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
-    printf '%s\n' "$census_err" | grep '^census: kept' >&2 || true
     # AN OWED WRITE (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     printf '%s\n' "$census_err" | grep '^census: owed' >&2 || true
     # LOCKED SINCE BOOT: the census read clean because no key ever opened in this vessel's life, so no act wrote. One line says so.
@@ -114,9 +97,6 @@ census_before_stop() {
   if [ "$rc" -eq 3 ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2
     printf '%s\n' "$census_out" | sed -e '/^$/d' -e 's/^/  /' >&2
-    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
-    printf '%s\n' "$census_err" | grep '^census: unasked' | sed -e 's/^/  /' >&2 || true
-    held_only_line
     refuse_stop
   else
     why="the census exec ended with status $rc"

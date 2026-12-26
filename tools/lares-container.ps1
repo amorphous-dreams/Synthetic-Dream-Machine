@@ -27,10 +27,10 @@
 # each restart this shim performs, it dials the pūlama (`wear`, detached: the dial carries no route); a dial the pūlama
 # refuses leaves the vessel at the floor, and the line names what the keeper waits on. `vault lock` routes to the CLI like any other verb. No flag, env var
 # or pipe carries a credential.
-# A STOP NEVER DROPS CONTENT. While a vessel stands, `down` asks it first (`vessel census`, by compose exec, bounded): the
-# saves its sealed rest holds in memory alone and the carriers its disk projector has not settled. A save at rest under the
-# vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's inbox) has landed: the census names it
-# `kept`. A clean answer stops, printing each unasked and kept line it names; any item, or a census that cannot answer, prints
+# A STOP NEVER DROPS CONTENT. Every save rests before its write answers. What a stop may still drop stands on disk, so `down` asks
+# the standing vessel first (`vessel census`, by compose exec): the carriers its disk projector failed to write, and the files git
+# never tracked in a mirror. A clean answer stops. Any item, or a census that
+# cannot answer, prints
 # what it learned and refuses, naming the way that lands it, by the vessel's state (`wear N` where faces stand open and none
 # worn, `wear` where the key stands shut, a wait where a worn face holds it), then `down` again. No typed word stops
 # over an item. With no vessel standing, `down` runs as it always has.
@@ -301,9 +301,8 @@ function DetachedWear([string[]]$argv) {
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
 # `shore-unwritten` where records stay unwritten. The shim wears only a face just opened, which no hand has touched since, so it
 # carries `yes=true`; the wear's own lines (the flush's reading among them) ride stderr. A refusal reads as itself: a
-# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. `yes=true` speaks for the shore alone: where a face
-# whose light refused holds saves in memory alone, the vessel refuses `saves-held` all the same, and the shim names the refusal
-# and the act that lights that face. Sets $script:ShimWearWhy on a refusal.
+# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. Sets
+# $script:ShimWearWhy on a refusal.
 function ShimWear([string]$face) {
   $script:ShimWearWhy = ''
   $out = @($null | & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv -T lares node $Cli wear $face yes=true 2>&1)
@@ -311,9 +310,7 @@ function ShimWear([string]$face) {
   foreach ($line in $out) { [Console]::Error.WriteLine("$line") }
   if ($rc -eq 0) { return 0 }
   $said = ($out | ForEach-Object { "$_" }) -join "`n"
-  if ($said -match "saves-held|save\(s\) in memory that no seat has sealed") {
-    $script:ShimWearWhy = "h$face did not turn: a face whose light refused holds saves no seat has sealed (the lines above name it and the act that lights it, so its own seat seals them); wear h$face after that"
-  } elseif ($said -match "shore-unwritten|the shore's flush left records unwritten") {
+  if ($said -match "shore-unwritten|the shore's flush left records unwritten") {
     $script:ShimWearWhy = "h$face did not turn: the shore's flush left records unwritten (the lines above name each; they rest in the store); wear it with ``lares-container.ps1 wear $face yes=true``, or read them with ``lares-container.ps1 shore``"
   } else {
     $script:ShimWearWhy = "h$face stands dark at the pūlama, or the vessel serves no such face; light it with ``lares pulama light $face``, or wear another face with ``lares-container.ps1 wear N``"
@@ -671,24 +668,10 @@ function WearLastFace {
   if ((ShimWear "$wear") -eq 0) { $script:Wore = "h$wear" }
   else { $script:Wore = ''; [Console]::Error.WriteLine("lares-container: $script:ShimWearWhy") }
 }
-# A CENSUS OF HELD SAVES ALONE says so plainly before the refusal: how many documents, that each waits in this process's memory
-# alone for a session in this vessel, and that no carrier and no untracked file waits. Under a restand it adds that the keep
-# runs after the raise once the new vessel's census reads clean.
-function HeldOnlyLine([string]$out) {
-  $lines = @($out -split "`r?`n" | Where-Object { $_ })
-  if ($lines.Count -eq 0 -or ($lines | Where-Object { -not $_.StartsWith('held-save ') })) { return }
-  $docs = if ($lines.Count -eq 1) { '1 document' } else { "$($lines.Count) documents" }
-  $more = if ($script:InRebuild) { "; the keep runs after the raise once the new vessel's census reads clean" } else { '' }
-  [Console]::Error.WriteLine("lares-container: the census names held saves alone ($docs): each a save the sealed rest keeps in memory alone until a session books it in this vessel; no carrier and no untracked file waits; the way on below lands them$more")
-}
 function CensusBeforeStop {
   $c = RunCensus 'json=false'
   $out = $c.Out; $err = $c.Err; $rc = $c.Rc
   if ($rc -eq 0 -and ($out -split "`r?`n" | Where-Object { $_ -like 'census: clean*' })) {
-    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
-    foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine($l) }
-    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
-    foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: kept*' })) { [Console]::Error.WriteLine($l) }
     # An owed write (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: owed*' })) { [Console]::Error.WriteLine($l) }
     return
@@ -715,9 +698,6 @@ function CensusBeforeStop {
   if ($rc -eq 3) {
     [Console]::Error.WriteLine('lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:')
     Indent $out
-    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
-    foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine("  $l") }
-    HeldOnlyLine $out
     RefuseStop $err
   }
   $why = "the census exec ended with status $rc"

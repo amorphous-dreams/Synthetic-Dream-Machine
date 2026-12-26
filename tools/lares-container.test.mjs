@@ -540,7 +540,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     const CARRIER = "carrier  failed  lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm  bag lararium  island wiki";
     const base = { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_OUTPUT: CARRIER, FAKE_CENSUS_RC: "3", FAKE_SHORE_FLUSH: "wiki:lararium: wrote 1 owed carrier(s) (1 file write(s)); 0 unwritten" };
     const down = (env) => run(SH, ["down"], { checkout: "clean", env: { ...base, ...env }, rawSeat: true });
-    const cured = await down({ FAKE_CENSUS_AFTER_FLUSH: "census: clean — no save waits in memory, and no carrier's reconcile failed" });
+    const cured = await down({ FAKE_CENSUS_AFTER_FLUSH: "census: clean — every save rests, and no carrier's reconcile failed" });
     assert.equal(cured.status, 0, cured.stderr);
     assert.match(cured.calls, / down --remove-orphans| stop lares/, cured.calls);
     assert.ok(cured.calls.indexOf("shore flush") < cured.calls.lastIndexOf("vessel census json=false"), cured.calls);
@@ -552,8 +552,8 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     assert.equal(uncured.calls.split("shore flush").length - 1, 1, "the flush runs once per down");
     assert.match(uncured.stderr, /failed lar:\/\/\/ha\.ka\.ba\/lares\/docs\/pono\/mixed-model-swarm: EACCES[\s\S]*the shore flush did not cure it: a carrier stayed unwritten/);
     assert.match(uncured.stderr, /down refuses: the census names content that rests nowhere yet[\s\S]*carrier {2}failed/);
-    // A held save alone flushes nothing: the flush answers failed carriers only.
-    const held = await down({ FAKE_CENSUS_OUTPUT: "held-save  save-unbooked  doc aaaa1111  3 save(s) in memory  bag (none mapped)" });
+    // An untracked file alone flushes nothing: the flush answers failed carriers only.
+    const held = await down({ FAKE_CENSUS_OUTPUT: "untracked  /lar/workspaces/sdm/notes/pond.mem  bag notes  island wiki:works" });
     assert.doesNotMatch(held.calls, /shore flush/);
   });
   test("sh: CONTROL hung-vessel-down: a hand's refusal offers the same-image restart first, before any bare stop, and restarts nothing itself", { skip: SUITE_SEAT }, async () => {
@@ -1255,8 +1255,8 @@ for (const [name, shim] of shims) {
 
   // THE CENSUS BEFORE A STOP (operator ruling R3): a stop never drops content silently.
   const STANDING = { ...MOUNTS, FAKE_RUNNING_ID: "vessel" };
-  const CLEAN = "census: clean — no save waits in memory, and no carrier's reconcile failed";
-  const ITEMS = "held-save  save-unbooked  doc doc-heron  2 save(s) in memory  bag notes\ncarrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki";
+  const CLEAN = "census: clean — every save rests, and no carrier's reconcile failed";
+  const ITEMS = "untracked  /lar/workspaces/sdm/notes/heron.mem  bag notes  island wiki:works\ncarrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki";
   const stopped = (calls) => /down --remove-orphans/.test(calls);
 
   // THE CENSUS AWAITS ITS OWN EXEC: no count of seconds stands over it, so no clock decides what a stop would drop.
@@ -1276,23 +1276,6 @@ for (const [name, shim] of shims) {
     assert.ok(r.calls.indexOf("vessel census") < r.calls.indexOf("down --remove-orphans"), r.calls);
     // down's own flags still pass through.
     assert.match(r.calls, /down --remove-orphans --timeout 5/);
-  });
-
-  // AN UNASKED ENTRY NEVER HIDES: down prints each `census: unasked` line (an unnamed document's sync states alone, no content)
-  // on a clean census before the stop, and beside the items on a refusal, so the person sees all that memory holds.
-  const UNASKED = "census: unasked  doc doc-heads  3 save(s), 6 byte(s), held across 9 later save(s): sync states alone, peers' heads and no change, so a stop drops no content here";
-  test(`${name}: down-names-unasked-lines: a clean census beside an unasked entry stops, printing each unasked line`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CENSUS_ERR: UNASKED } });
-    assert.equal(r.status, 0, r.stderr);
-    assert.ok(stopped(r.calls), r.calls);
-    assert.ok(r.stderr.includes(UNASKED), r.stderr);
-  });
-  test(`${name}: down-names-unasked-lines-on-refusal: a census naming items beside an unasked entry refuses, listing the items and the unasked line`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: `${UNASKED}\ncensus: 2 item(s) rest nowhere yet; a stop now drops them`, FAKE_CENSUS_RC: "3" } });
-    assert.notEqual(r.status, 0, r.stderr);
-    assert.ok(!stopped(r.calls), r.calls);
-    assert.match(r.stderr, /held-save  save-unbooked  doc doc-heron/);
-    assert.ok(r.stderr.includes(UNASKED), r.stderr);
   });
 
   // THE VESSEL'S LOG OUTLIVES THE DOWN, AS AN OUTBOX ENTRY. A down removes the container and its log with it (a captured repro
@@ -1424,23 +1407,12 @@ for (const [name, shim] of shims) {
   test(`${name}: a census naming items refuses, listing each and the way that lands them, and stops nothing; no word is offered`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_RC: "3" } });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /held-save {2}save-unbooked {2}doc doc-heron/);
+    assert.match(r.stderr, /untracked {2}\/lar\/workspaces\/sdm\/notes\/heron\.mem/);
     assert.match(r.stderr, /carrier {2}failed {2}lar:\/\/\/ha\.ka\.ba\/notes\/pond/);
     assert.match(r.stderr, /dial its pūlama and let it settle: tools\/lares-container\.(sh|ps1) wear, then/);
     assert.match(r.stderr, /the vessel stands until what the census names lands/);
     assert.doesNotMatch(r.stderr + r.stdout, /accept-loss|Type /);
     assert.equal(stopped(r.calls), false, r.calls);
-  });
-
-  // THE MEASURED CASE: a restand stopped on an unsolicited peer push held unnamed. The push now rests in the vessel's inbox at
-  // receipt, so the census reads clean and names it kept; the stop proceeds, naming the entry, and drops nothing.
-  const KEPT = "census: kept  save-unnamed  doc 2ieLtAdTzp8jRAwUFaEDx8h3brkj  2 save(s)  bag (none mapped): at rest under the vessel's key, so a stop keeps them and the next boot carries them back";
-  test(`${name}: RED down-stops-over-a-kept-push: a census clean beside a kept entry stops the vessel and names the entry`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CENSUS_ERR: KEPT } });
-    assert.equal(r.status, 0, r.stderr);
-    assert.ok(r.stderr.includes(KEPT), r.stderr);
-    assert.doesNotMatch(r.stderr, /refuses/);
-    assert.ok(stopped(r.calls), r.calls);
   });
 
   // THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn wear one; a key not held dials the pūlama; a worn face waits.
@@ -2002,15 +1974,6 @@ for (const [name, shim] of shims) {
     assert.equal(r.calls.split("\n").filter((l) => /HOSTCLI rite keep/.test(l)).length, 1, r.calls);
     assert.match(r.stderr, /keep: deferred: the census after the raise still names what rests nowhere yet; `lares rite keep` keeps once it reads clean/);
   });
-  test(`${name}: down-names-a-held-saves-only-census-plainly: before the refusal, a census of held saves alone says so (how many, that no carrier or untracked file waits, that the way on lands them); CONTROL: a census with a carrier says nothing of the kind`, async () => {
-    const held = "held-save  save-unbooked  doc doc-heron  2 save(s) in memory  bag notes\nheld-save  save-unmapped  doc doc-wren  1 save(s) in memory  bag (none mapped)";
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: held, FAKE_CENSUS_RC: "3" } });
-    assert.equal(r.status, 2);
-    assert.match(r.stderr, /the census names held saves alone \(2 documents\): each a save the sealed rest keeps in memory alone until a session books it in this vessel; no carrier and no untracked file waits; the way on below lands them/);
-    assert.ok(r.stderr.indexOf("held saves alone") < r.stderr.indexOf("The way on:"), r.stderr);
-    const mixed = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_RC: "3" } });
-    assert.doesNotMatch(mixed.stderr, /held saves alone/);
-  });
   test(`${name}: rebuild-image-names-when-the-offer-rested: an offer naming the image carries its time (UTC) in the reading; CONTROL: none resting names none`, async () => {
     const r = await run(shim, ["rebuild", "image=true"], { checkout: "clean", houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:new"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(r.status, 0, r.stderr);
@@ -2488,22 +2451,6 @@ test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none wo
   const bare = await run(shim, ["wear"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(bare.status, 0, bare.stderr);
   assert.doesNotMatch(bare.calls, / wear \d+(?: yes=true)?$/m);
-});
-// THE SHIM'S `yes=true` SPEAKS FOR THE SHORE ALONE. A face whose light refused may hold saves in memory alone, and the wear that
-// composes again would drop them: the vessel refuses `saves-held` whatever `yes=true` says, and no word turns it. The shim names
-// the refusal truly, with the vessel's own lines and the act that lights the held face.
-const SAVES_HELD = "lares wear: wearing h2 composes the vessel again, which would drop them, so nothing moved. face h1 holds 1 save(s) in memory that no seat has sealed (its light refused); recard it at your own terminal, keeping its identity: tools/lares-container.sh pulama recard 1 (the face's own passphrase), then lares vault recard face=1, and its own seat seals them";
-test(`${name}: RED shim-wear-never-drops-held-saves: the rebuild's wear carries yes=true alone, and a saves-held refusal reads as itself, naming the held face's cure`, { skip }, async () => {
-  const r = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}', FAKE_WEAR_OUT: SAVES_HELD, FAKE_WEAR_RC: "1" } });
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.calls, /-T lares node \S+ wear 2 yes=true$/m);
-  assert.doesNotMatch(r.calls, /accept-loss/);
-  assert.match(r.stderr, /h2 did not turn: a face whose light refused holds saves no seat has sealed/);
-  assert.match(r.stderr, /lares vault recard face=1/);
-  assert.match(r.stderr, /wear h2 after that/);
-  assert.doesNotMatch(r.stderr, /accept-loss/);
-  assert.doesNotMatch(r.stderr, /stands dark at the pūlama/);
-  assert.doesNotMatch(r.stderr, /the shore's flush left records unwritten/);
 });
 // THE SHIM'S OWN WEARS TURN OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first and refuses
 // `shore-unwritten` where records stay unwritten; the shim's post-dial wears turn a face that was just opened (no hand
@@ -3582,17 +3529,6 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       await assert.rejects(stat(ran), "the keep never ran over a vessel read locked");
     } finally { await rm(cliDir, { recursive: true, force: true }); }
   });
-  test("sh: RED down-with-held-saves-lists-them: a census naming held saves refuses, lists each item with its count of saves, and no typed word stops it", { skip: !haveScript }, async () => {
-    const ITEMS = "held-save  save-unbooked  doc aaaa1111  3 save(s) in memory  bag (none mapped)\nheld-save  save-unsealed  doc bbbb2222  1 save(s) in memory  bag wiki:sdm";
-    const env = { ...VESSEL, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: "census: 2 item(s) rest nowhere yet; a stop now drops them", FAKE_CENSUS_RC: "3", FAKE_CUSTODY_OUTPUT: LOCKED };
-    const r = await run(shim, ["down"], { env });
-    assert.equal(r.status, 2);
-    assert.equal(stopped(r.calls), false, r.calls);
-    assert.match(r.stderr, /the census names content that rests nowhere yet, and a stop now drops it:\n {2}held-save {2}save-unbooked {2}doc aaaa1111 {2}3 save\(s\) in memory[\s\S]*\n {2}held-save {2}save-unsealed {2}doc bbbb2222 {2}1 save\(s\) in memory/);
-    assert.match(r.stderr, /the census names held saves alone \(2 documents\)/);
-    const typed = await run(shim, ["down"], { env, tty: "accept-loss\n" });
-    assert.equal(stopped(typed.calls), false, typed.calls);
-  });
   test("sh: RED down-over-an-unread-census-refuses: a locked vessel whose key opened in this life, and a census that cannot answer, each read UNREAD and refuse, naming the way on; neither assumes a loss or a clean stop", async () => {
     const opened = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares wear`, then down", FAKE_CUSTODY_OUTPUT: LOCKED } });
     assert.equal(opened.status, 2);
@@ -3743,7 +3679,7 @@ for (const shard of PS1_SHARDS) {
 // with no terminal takes the same-image restart an AI seat takes where the census cannot answer.
 {
   const STANDING = { ...MOUNTS, FAKE_RUNNING_ID: "vessel" };
-  const CLEAN = "census: clean — no save waits in memory, and no carrier's reconcile failed";
+  const CLEAN = "census: clean — every save rests, and no carrier's reconcile failed";
   const HELD = '{"ok":true,"data":{"door":{"op":"custody","unlocked":true}}}';
   const STAGED = "sha256:" + "b".repeat(64);
   const fakeHostCli = async (rc) => {

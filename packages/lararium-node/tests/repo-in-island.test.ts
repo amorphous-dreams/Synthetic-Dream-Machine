@@ -18,8 +18,11 @@
  */
 
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
 
 // ---------------------------------------------------------------------------
@@ -85,7 +88,7 @@ function waitForEvents(
 
 /**
  * Wait for repo:synced in the all-events collector.
- * The fixture emits this after handle.whenReady() resolves and the change listener is live.
+ * The fixture emits this once its change listener stands.
  * Must be awaited before any docHandle.change() to avoid the initial-sync race.
  */
 function waitForSynced(all: { events: IslandMsg_Event[] }, timeoutMs = 5000): Promise<void> {
@@ -122,12 +125,13 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     const all     = eventCollector();           // all events — used to await repo:synced
     const changes = eventCollector("repo:change"); // filtered — the assertion target
 
-    repo = new Repo({ sharePolicy: async () => true });
-    const docHandle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    const docHandle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
+      docBooks:        { bagOf: () => wikiBagUri("test"), vesselOnly: () => false },
       onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
@@ -145,7 +149,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     await waitForSynced(all);
 
     // Change the doc on the vessel — no routeChangeset call.
-    docHandle.change((d) => {
+    await docHandle.change((d) => {
       d.tiddlers["lar:///test/pono"] = { title: "lar:///test/pono", text: "pono" };
     });
 
@@ -165,12 +169,13 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     const all     = eventCollector();
     const changes = eventCollector("repo:change");
 
-    repo = new Repo({ sharePolicy: async () => true });
-    const docHandle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    const docHandle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
+      docBooks:        { bagOf: () => wikiBagUri("test"), vesselOnly: () => false },
       onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
@@ -185,9 +190,9 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
 
     // Three changes — automerge may batch rapid successive changes into fewer sync events.
     // The invariant: all three tiddlers arrive at the island via CRDT sync.
-    docHandle.change((d) => { d.tiddlers["a"] = { title: "a" }; });
-    docHandle.change((d) => { d.tiddlers["b"] = { title: "b" }; });
-    docHandle.change((d) => { d.tiddlers["c"] = { title: "c" }; });
+    await docHandle.change((d) => { d.tiddlers["a"] = { title: "a" }; });
+    await docHandle.change((d) => { d.tiddlers["b"] = { title: "b" }; });
+    await docHandle.change((d) => { d.tiddlers["c"] = { title: "c" }; });
 
     // Wait for at least one repo:change event and for tiddlerCount to reach 3.
     await new Promise<void>((resolve, reject) => {
@@ -212,12 +217,13 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     const all     = eventCollector();
     const changes = eventCollector("repo:change");
 
-    repo = new Repo({ sharePolicy: async () => true });
-    const docHandle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    const docHandle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
+      docBooks:        { bagOf: () => wikiBagUri("test"), vesselOnly: () => false },
       onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
@@ -231,7 +237,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     await waitForSynced(all);
 
     // One CRDT change — arrives via MessageChannel.
-    docHandle.change((d) => { d.tiddlers["lar:///test/via-crdt"] = { title: "lar:///test/via-crdt" }; });
+    await docHandle.change((d) => { d.tiddlers["lar:///test/via-crdt"] = { title: "lar:///test/via-crdt" }; });
     await waitForEvents(changes, 1);
 
     const countAfterChange = changes.events.length;
