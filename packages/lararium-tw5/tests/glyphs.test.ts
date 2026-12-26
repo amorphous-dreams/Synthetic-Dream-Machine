@@ -3,8 +3,9 @@
  * current text colour; one road draws a glyph, a character or a recipe; a tag that names a glyph wears it; one filter finds them.
  */
 import { createHash } from "node:crypto";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { cidUri } from "@lararium/mesh/lar-uris";
+import { installLazyResolver } from "../src/lazy-resolver.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -58,6 +59,7 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
       const html = draw('<<glyph of:"lar:///mine.recipes.ember">>');
       for (const said of ['fill="maroon"', "M256 14L466", "Ember"]) expect(html).toContain(said);
       expect(draw('<<glyph of:"lar:///mine.recipes.ember" bg:"navy">>')).toContain('fill="navy"');
+      expect(draw('<<glyph of:"lar:///mine.recipes.ember" bg:"var(--tpc-primary)">>'), "a palette's colour, by the core's own custom property").toContain('fill="var(--tpc-primary)"');
     });
 
     test("a ground with no shape takes a square; a shape the table lacks shows dashed, its name on the hover", () => {
@@ -84,6 +86,20 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
       expect(flame()).not.toContain("M0 0h512");
       expect(flame()).not.toContain("<img");
       expect(flame()).toContain('title="Flame ~ by lorc, CC-BY-3.0"');
+    });
+
+    test("a light load's pointer, laid by a plugin, fetches its body by content address on the first drawing and keeps it", async () => {
+      const { title, ...fields } = pointer(FLAME);
+      e = await bootTestWiki({ skins: "grammar", extraPlugins: [{ title: "lar:///t/index", "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [title!]: fields } }) }] });
+      // The wiki's shore queue, stood in by its one effect here: the record lands.
+      Object.assign(e.$tw as object, { lares: { enqueueNalu: ({ record }: { record: { tiddler: Record<string, string> } }) => e.setTiddler(record.tiddler) } });
+      const fetched: string[] = [];
+      const rest = installLazyResolver(e, async (cid) => { fetched.push(cid); return new TextEncoder().encode(FILE); });
+      expect(flame()).toContain(">Flame<");
+      await vi.waitFor(() => expect(flame()).toContain(INK));
+      expect(flame()).toContain('title="Flame ~ by lorc, CC-BY-3.0"');
+      expect(fetched).toEqual([CID]);
+      rest();
     });
 
     test("a full load's body, named by its content address, draws the pointer and asks for nothing", () => {

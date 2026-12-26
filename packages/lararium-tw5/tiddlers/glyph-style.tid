@@ -37,3 +37,29 @@ tags: $:/tags/Stylesheet
 	border-radius: 3px;
 	opacity: 0.75;
 }
+
+.tc-tag-label .lar-glyph-character,
+.tc-tag-label .lar-glyph-lacks {
+	margin-right: 3px;
+}
+
+/* A pill already names its tag, so a glyph it still waits for shows there as the empty box alone. */
+.tc-tag-label .lar-glyph-lacks {
+	width: 0.9em;
+	height: 0.9em;
+	padding: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-indent: 2em;
+	vertical-align: middle;
+}
+
+.lar-glyph-view > div {
+	margin: 0.6em 0;
+}
+
+/* The glyph's own page says what it waits for, so the core's loading marks beneath it stand aside. */
+.tc-tiddler-frame:has(.lar-glyph-view) > .tc-tiddler-lazy-loading,
+.tc-tiddler-frame:has(.lar-glyph-view) > img {
+	display: none;
+}
