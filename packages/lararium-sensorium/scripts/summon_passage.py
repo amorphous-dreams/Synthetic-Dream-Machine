@@ -21,7 +21,7 @@ def summon(state_root: Path | str, cid: str) -> dict:
         if source is None:
             raise ValueError(f"unknown block cid: {cid}")
         if source[0].lower().startswith("5bbead2c"):
-            raise ValueError("session 5bbead2c is refused")
+            raise ValueError("refused: session 5bbead2c")
         row = conn.execute(
             "SELECT t.text,t.metadata_json,s.native_agent_id,r.sha256 "
             "FROM typed_content t JOIN source s ON s.source_key=t.source_key "

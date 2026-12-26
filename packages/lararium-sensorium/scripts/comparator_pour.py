@@ -40,12 +40,12 @@ def prepare_root(scratch: Path, source: Path) -> Path:
     if any(overlaps(scratch, p) for p in (source, sensoriums, repository)):
         raise ValueError('scratch root overlaps source, house sensoriums, or checkout')
     if scratch.exists() and not scratch.is_dir():
-        raise ValueError('scratch root must be a directory')
+        raise ValueError('scratch root names something other than a directory')
     scratch.mkdir(mode=0o700, parents=True, exist_ok=True)
     marker = scratch / MARKER
     if not marker.exists():
         if any(scratch.iterdir()):
-            raise ValueError('scratch root must be empty or already owned by this comparator')
+            raise ValueError('scratch root holds files and carries no comparator marker')
         marker.write_text('lararium comparator v1\n', encoding='utf-8')
         marker.chmod(0o600)
     if marker.is_symlink() or marker.read_text(encoding='utf-8') != 'lararium comparator v1\n':
@@ -148,7 +148,7 @@ def pour(source: Path, scratch: Path, end_date: date, executable: str = 'mempala
                 raise ValueError('current pointer escapes comparator generations')
             previous = json.loads((resolved / 'state.json').read_text(encoding='utf-8'))
         elif current.exists():
-            raise ValueError('current must be a comparator pointer')
+            raise ValueError('current names something other than a comparator pointer')
         hashes = hash_snapshot(source, selection['taken'])
         same = previous is not None and previous['hashes'] == hashes
         if same:
