@@ -37,7 +37,7 @@ import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS
 import { genesisCasDir, loadOrMaterializeFloor, readGenesisCasManifest } from "../src/genesis-artifact.js";
 import { casDirForStorage, mirrorGenesisCasFs } from "../src/node-cas.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { readBootTiddlers } from "../src/vessel-private.js";
 import { bootDaemonUrl } from "../src/boot-face-planes.js";
 import { nodeFloorPorts } from "../src/commands/floor.js";
@@ -45,8 +45,12 @@ import { landOnFloor } from "@lararium/mesh/floor-pin";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
 import { heldAsk } from "../src/uds-channel.js";
 
+
+/** A place opens its store under its own key, so a rig that stands no founding mints the key first. */
+const keyPlace = () => generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
 
 describe("the floor tiddlers on the node's store door", () => {
   test("both tiddlers stand, as tiddlers of the place: no face tiddler carries the pin", () => {
@@ -62,7 +66,10 @@ describe("the floor tiddlers on the node's store door", () => {
     expect(heldAsk("floor-settle", { title: "t", cid: "a".repeat(64) })).toBe(true);
     const root = mkdtempSync(join(tmpdir(), "floor-settle-"));
     try {
-      const out = await withLarRoot(root, () => storeDoorDirect("floor-settle", { title: "lar:///ha.ka.ba/lares/api/x", cid: "a".repeat(64) }, { sealHome: larSealHome(), storageDir: larDataDir() }));
+      const out = await withLarRoot(root, async () => {
+        await keyPlace();
+        return storeDoorDirect("floor-settle", { title: "lar:///ha.ka.ba/lares/api/x", cid: "a".repeat(64) }, { sealHome: larSealHome(), storageDir: larDataDir() });
+      });
       expect(out["refusal"]).toBe("floor-settle-unheld");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
@@ -118,7 +125,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       const oracle = await loadOrMaterializeFloor(repo, genesisDir);
       const aid = readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
       const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
-      const catalog = repo.create<LarDoc>(emptyLarDoc());
+      const catalog = await repo.create<LarDoc>(emptyLarDoc());
       catalog.change((d) => {
         d.tiddlers[REALM_ID_TIDDLER] = storedLarRecord(REALM_ID_TIDDLER, { text: aid }, "vessel-boot");
         d.tiddlers[realmDocPointer(aid)] = storedLarRecord(realmDocPointer(aid), { text: realmDocUrl(aid) }, "vessel-boot");
@@ -149,17 +156,6 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(truths?.line).toContain(": same on every ratchet");
       expect(truths?.line).toContain(`floor pin ${genesisFloor}: engine same · grammar same · lararium same · plugins same · floor same`);
 
-      // THE ACCEPT RESTS in the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
-      // with no floor key standing on its rest refuses every accept write by name, and the status read stays open.
-      await ownedStore(larDataDir(), async (repo) => {
-        const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });
-        expect((ports.home as { url?: string }).url).toBe(bootDaemonUrl(readBootTiddlers(larBootstrapPath())!));
-        expect(ports.floorKey()).toBe("vessel-locked");
-        await expect(landOnFloor(ports, () => { throw new Error("never reached"); })).rejects.toThrow(/floor-unavailable: vessel-locked/);
-        const lent = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()), floorKey: () => null });
-        expect(lent.floorKey()).toBeNull();
-      });
-
       // THE RELEASE CUT READS THE CHECKOUT ALONE. The old live-canon cut read the realm's CRDT canon documents; the floor model
       // founds a hearth with no canon in CRDT (floor-design §14 T1), so that road holds nothing to cut. Only the steward's
       // `release cut` makes a floor that leaves the house (§14 Q8), through the one assembly build and boot share (§18 G1),
@@ -170,6 +166,18 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(refused).toMatchObject({ verb: "floor-cut", refusal: "floor-cut-refused" });
       expect(String(refused["refused"])).toMatch(/checkout canon source/);
       expect(existsSync(out)).toBe(false);
+
+      // RED: `floorKeyFromCustody` (commands/floor.ts) answers from open custody, so this direct act reads no lock.
+      // THE ACCEPT RESTS in the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
+      // with no floor key standing on its rest refuses every accept write by name, and the status read stays open.
+      await ownedStore(larDataDir(), async (repo) => {
+        const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });
+        expect((ports.home as { url?: string }).url).toBe(bootDaemonUrl(readBootTiddlers(larBootstrapPath())!));
+        expect(ports.floorKey()).toBe("vessel-locked");
+        await expect(landOnFloor(ports, () => { throw new Error("never reached"); })).rejects.toThrow(/floor-unavailable: vessel-locked/);
+        const lent = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()), floorKey: () => null });
+        expect(lent.floorKey()).toBeNull();
+      });
     });
   });
 
@@ -192,6 +200,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
   test("RED: a place in no charter whose store holds the island answers the founding record beside the seed (offered), refusing only the Nexus part by name", async () => {
     const lone = freshRoot("charterless");
     await withLarRoot(lone, async () => {
+      await keyPlace();
       await ownedStore(larDataDir(), async (repo) => { await loadOrMaterializeFloor(repo, join(lone, "genesis")); await repo.flush(); });
       const out = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       expect(out["refusal"]).toBeUndefined();
@@ -212,6 +221,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
   test("CONTROL: a bare place that stands in no charter refuses floor-no-charter", async () => {
     const bare = freshRoot("bare");
     await withLarRoot(bare, async () => {
+      await keyPlace();
       const out = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       expect(out).toMatchObject({ verb: "floor-status", refusal: "floor-no-charter" });
     });

@@ -46,6 +46,9 @@ export function homesOf(repo: Repo): RepoHomes {
   return homes;
 }
 
+/** Light a face's home on whatever Repo an act runs on; a Repo this module never stood keeps one home, already lit. */
+export async function lightFaceOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<void> { await STOOD.get(repo)?.light(key, atomSeed, group); }
+
 /** Name the place's own hive as a document's home before its first word. A Repo this module never stood keeps one home already. */
 export function beginsAtPlace(repo: Repo, documentId: string): void { STOOD.get(repo)?.hives.begins(documentId, null); }
 

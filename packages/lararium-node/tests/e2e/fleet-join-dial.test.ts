@@ -64,6 +64,7 @@ import { gateSyncServer } from "../../src/gate-sync-server.js";
 import { randomBytes } from "node:crypto";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { wireKey } from "@lararium/mesh/proven-wire";
+import { addressOfDocument, openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import { openHiveFiles } from "../../src/hive-files.js";
 import { readHearthDialPin } from "../../src/hearth-dial-pin.js";
 import { chooseHearthDial, fileHearthPins, hearthGatePins, hearthNameOf } from "../../src/hearth-gate-pins.js";
@@ -144,6 +145,29 @@ beforeAll(async () => {
   answer = JSON.parse(JSON.stringify(await as(A, () => direct(runFleetJoinAnswer)({ storageDir: A.storage, catalogUrl: catalogA, request: requestJson, syncUrl }))));
 });
 
+type Fleet = { fleet: string; back?: string };
+
+/** The handle of `url` once its document reads as `holds`; "not here yet" may turn, so the wait holds one query open. */
+async function until<T>(repo: Repo, url: AutomergeUrl, holds: (doc: T) => boolean, ms: number): Promise<DocHandle<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined, drop = (): void => {}, unhear = (): void => {};
+  try {
+    return await new Promise<DocHandle<T>>((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(`timeout: ${url} never read as asked`)), ms);
+      const query = repo.query<T>(url);
+      let heard: DocHandle<T> | null = null;
+      const look = (): void => {
+        const state = query.state();
+        if (state.status !== "ready") return;
+        const handle = state.handle;
+        if (!heard) { heard = handle; handle.on("change", look); unhear = () => { handle.off("change", look); }; }
+        const doc = handle.doc();
+        if (doc && holds(doc as T)) resolve(handle);
+      };
+      drop = query.subscribe(look); look();
+    });
+  } finally { clearTimeout(timer); drop(); unhear(); }
+}
+
 /** One side's place hive under a seed of its own, for the dial and the gate. */
 async function standPeerHives() {
   const dir = mkdtempSync(join(tmpdir(), "fleet-dial-hives-"));
@@ -212,6 +236,10 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       stood: (link) => { const s = gateSync.sessionOf(link); if (s) sessions.push(s); },
       floorPins: (nexus) => (nexus === aidA ? hearth.floor : []),
     });
+    // The face's own document: private, in the hearth's place hive.
+    const hearthRepo = openRepo({ backend: hearthSide.hives.backend });
+    const doc = await hearthRepo.create<Fleet>({ fleet: "the face's own document" });
+    await hearthRepo.flush();
     const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
     const server = faceGateServer();
     const reading = { ...hearth.held, aid: aidA, via: "charter", island: `island-${aidA}`, posture: "private" } as unknown as CarriedNexusReading;
@@ -224,7 +252,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
     }, { bundle: hearth.bundle, nexus: aidA, sessions: registry.table });
     server.stand({ gate, pin: hearth.bundle.pin });
     standUpgrade = (req, socket, head) => server.handleUpgrade(req, socket, head);
-    closers.push(async () => { server.close(); registry.close(); gateSync.close(); });
+    closers.push(async () => { server.close(); registry.close(); gateSync.close(); await hearthRepo.shutdown().catch(() => undefined); });
 
     // ── The joinee's boot dial, on what it kept and nothing else.
     await as(B, async () => {
@@ -257,6 +285,13 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       });
       if (!("presentation" in composed)) throw new Error(`no presentation: ${composed.refusal} ${composed.detail ?? ""}`);
       const joinee = await standPeerHives();
+      const joineeRepo = openRepo({ backend: joinee.hives.backend });
+      // The two hives meet, and the hearth seats the joinee on the document's own lock.
+      const theirs = hearthSide.hives.place.hive, ours = joinee.hives.place.hive;
+      await theirs.meet(await ours.card());
+      await ours.meet(await theirs.card());
+      for (const lock of await hearthSide.hives.place.backend.locks(addressOfDocument(doc.documentId))) await theirs.seat(lock, ours.id, "edit");
+      await hearthSide.hives.place.backend.news();
       const logs: string[] = [];
       const dial = maybeStartNexusClientDial({
         hives: joinee.hives, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
@@ -277,7 +312,14 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
           await new Promise((r) => setTimeout(r, 25));
         }
         expect(pins.get(flowKey)).toEqual(answer.floorPins[0]);
+        // Both ways: the joinee reads the hearth's words, and the hearth reads the joinee's.
+        const there = await until<Fleet>(joineeRepo, doc.url, (d) => d.fleet !== undefined, 15_000);
+        expect(there.doc()?.fleet).toBe("the face's own document");
+        await there.change((d) => { d.back = "from the joinee"; });
+        await until<Fleet>(hearthRepo, doc.url, (d) => d.back === "from the joinee", 15_000);
+        expect(doc.doc()?.back).toBe("from the joinee");
       } finally {
+        await joineeRepo.shutdown().catch(() => undefined);
         await dial!.stop();
         await joinee.drop();
       }

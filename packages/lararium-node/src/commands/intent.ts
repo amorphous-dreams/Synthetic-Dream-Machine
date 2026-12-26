@@ -17,6 +17,7 @@ import {
   type IntentSigner,
 } from "@lararium/mesh/intent-issue";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
+import { lightFaceOn } from "@lararium/keyhive/repo-homes";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceIntentVerbs, intentIdTakenAdvice } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
@@ -190,6 +191,10 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   // reads, so a door deciding later reads a rotation, a raise or a frontier merged after this load.
   const { face, board: kelBoard, prefix: kelPrefix } = faceSource;
   const kelChain = (): readonly PersonaKelEvent[] | null => personaKelChainForPrefix(kelBoard.doc(), kelPrefix);
+  const atomSeed = await loadFaceAtomOfGroup(group);
+  if (!atomSeed) throw new IntentRefused("face-atom-absent");
+  const atom = faceAtomKeyFromSeed(atomSeed, group);
+  await lightFaceOn(repo, atom.key, atomSeed, group);   // the plane rests in the face's own home, dark until somebody lights it
   // THE FACE'S PROOF ANSWERS WHAT THE PLANE ENTRY ANSWERED (sealed-store#/owed, U1): a face's plane entries rest in its own
   // catalog, sealed, which a door with no vessel standing never opens. The persona plane reads off the lit catalog's entry
   // where one stands, else off the bootstrap the founding wrote; either way its records verify against the face's KEL
@@ -198,9 +203,6 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   const persona = personaUrl ? await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null) : null;
   const projection = face.project(faceRecordsOf([persona?.doc()], group), group);
   if (!projection.founded || projection.fork) throw new IntentRefused("face-log-unreadable");
-  const atomSeed = await loadFaceAtomOfGroup(group);
-  if (!atomSeed) throw new IntentRefused("face-atom-absent");
-  const atom = faceAtomKeyFromSeed(atomSeed, group);
   const signer: IntentSigner = { key: atom.key, sign: atom.sign };
   const verbs = faceIntentVerbs();
   const fleetRoot = groupRoot(anchors);

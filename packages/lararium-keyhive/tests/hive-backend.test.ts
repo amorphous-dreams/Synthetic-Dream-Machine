@@ -320,3 +320,41 @@ test("a guest's own lock over our layer opens and enters nothing, and a guest re
   await write(laptop, mine, "d", "onward");
   expect(words(mine)).toEqual({ a: "ours", b: "ours too", d: "onward" });
 });
+
+test("a device that begins a document before it hears of its circle carries its words into the circle's own lock once the circle arrives", async () => {
+  let circle = "";
+  const root = await Hive.open({ seed: async () => new Uint8Array(32).fill(80), rest: { read: async () => null, swap: async () => {} } });
+  const laptop = await new Vessel(81, () => circle).stand(), phone = new Vessel(82, () => circle);
+  await laptop.hive.meet(await root.card()); await root.meet(await laptop.hive.card());
+  circle = await root.circleBorn(laptop.hive.id);
+  await laptop.hive.hear(await root.eventsFor(laptop.hive.id));
+  await laptop.stand(); await phone.stand();
+  expect(await phone.hive.knows(circle), "control: the phone heard nothing of its circle yet").toBe(false);
+  const one = layer("begun-early"), early = await begins(phone, one);
+  await write(phone, early, "phone", "before the grant");
+  const [[, lock]] = phone.locks as [[string, string]];
+  expect([...await phone.hive.seats(lock)], "its own lock, until the circle comes").toEqual([[phone.hive.id, "admin"]]);
+  const card = await phone.hive.card();
+  await laptop.hive.meet(card); await phone.hive.meet(await laptop.hive.card());
+  await laptop.hive.seat(circle, phone.hive.id, "edit");
+  await phone.hive.hear(await laptop.hive.eventsFor(phone.hive.id));
+  const pieces = (): number[] => [...phone.pieces.values()].map((held) => held.size);
+  await phone.stand();   // a stop falls between the circle's arrival and the carrying: the next start finds it
+  await phone.backend.news(); await phone.backend.flush();
+  const now = await phone.backend.locks([...phone.locks][0]![0] as never), born = now.find((one) => one !== lock)!;
+  expect([...await phone.hive.seats(born)], "the circle bore the new lock, and the phone writes there through the circle").toEqual([[circle, "admin"]]);
+  const carried = pieces();
+  await phone.stand(); await phone.backend.news(); await phone.backend.flush();
+  expect(pieces(), "a second start carries nothing twice").toEqual(carried);
+  const again = await phone.repo.find<Note>(one.url as AutomergeUrl);
+  expect(words(again)).toEqual({ phone: "before the grant" });
+  const link = wire(phone, laptop);
+  await link.open(); await link.settle();
+  const read = await laptop.repo.find<Note>(one.url as AutomergeUrl);
+  await reads(read, { phone: "before the grant" });
+  await write(laptop, read, "laptop", "after it"); await link.settle();
+  await reads(again, { phone: "before the grant", laptop: "after it" });
+  await write(phone, again, "later", "both"); await link.settle();
+  await reads(read, { phone: "before the grant", laptop: "after it", later: "both" });
+  expect([...laptop.faults, ...phone.faults]).toEqual([]);
+});

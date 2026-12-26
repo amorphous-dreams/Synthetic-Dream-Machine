@@ -34,7 +34,7 @@ test("an offline act reads a face's word once it lights that face", async () => 
     await repo.shutdown();
     await hives.close();
     await ownedStore(dir, place, async (opened) => {
-      await expect(waitHandle(opened, url), "control: the place alone holds no such document").rejects.toThrow();
+      await expect(opened.find(url), "control: the place alone holds no such document").rejects.toThrow();
       await homesOf(opened).light("face", await seeded(9)(), "0xcircle");
       expect((await waitHandle<{ word: string }>(opened, url)).doc().word).toBe("kept");
     });

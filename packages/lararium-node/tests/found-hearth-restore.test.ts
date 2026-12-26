@@ -33,7 +33,7 @@ import { aFaceBinds } from "../src/hearth-aid.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { listPersonaRosterLines, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { heldSeatKey } from "../src/seat-key-store.js";
 import { faceRecordNames } from "./face-paths.js";

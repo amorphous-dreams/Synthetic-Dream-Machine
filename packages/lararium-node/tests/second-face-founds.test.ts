@@ -13,7 +13,8 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { foundThePlace, foundTheFace } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
@@ -56,7 +57,7 @@ async function foundFace(
 ): Promise<{ groupId: string; cabalId: string; prefix: string; edgeRoot: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string }> {
   const verifyingKey = await pubOf(VESSEL_SEED);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo,
-    daemonHandle, ...secretOf(repo),
+    daemonHandle, ...await secretOf(repo),
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Multitude Shrine",
     binding:            { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
@@ -71,8 +72,8 @@ async function foundFace(
 
 describe("every face founds its own entry, and none unseats another", () => {
   test("RED before the burn: no founding, the founding face's or an added face's, writes a singular pin into the daemon doc", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
     expect(pinsStanding(place.daemonHandle), "h0 pins nothing singular").toEqual([]);
     // The mount entry rides the result, whole, for the shore to rest in h0's own anchors.
@@ -83,8 +84,8 @@ describe("every face founds its own entry, and none unseats another", () => {
   });
 
   test("a second face founds a DISTINCT individual and moves no byte of the daemon doc's standing records", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
     const before = JSON.parse(daemonImage(place.daemonHandle)) as Record<string, unknown>;
 
