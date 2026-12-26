@@ -28,8 +28,9 @@ import { bodyEnvOf, cardOf, turnFd } from './body-wake.mjs';
 import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
 import { keepWords } from './room-words.mjs';
 import { ownerStanding, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
-import { STREAM_DIR, answerFields, answerPutArgs, endFields, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './forge-launch.mjs';
-import { STOOD_FIELD, stoodOf } from '../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs';
+import { answerFields, endFields } from '../packages/lararium-tw5/src/breath/breath-answers.ts';
+import { STREAM_DIR, answerPutArgs, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './forge-launch.mjs';
+import { STOOD_FIELD, stoodOf, wakeSteps } from '../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
 export const ISLAND_WORD = /^[a-z0-9][a-z0-9_-]{0,62}$/; // the wiki word (packages/lararium-mesh/src/realm-prefix.ts): digits may open it, no dot
@@ -49,7 +50,7 @@ async function roomEnd(body, end, { standing, steps }) {
   const tails=['stderr.log','stdout.log'].map(name=>logTail(join(body,'log',name)).catch(()=>''));
   const words=stands?.returned ? '' : [end.error,...await Promise.all(tails)].filter(Boolean).join(' | ');
   // `log` blanks: a wire lives one breath, and the room it names burns now.
-  return {...endFields(end.code,end.signal,stands,words,null,stands?.returned?null:await steps().catch(()=>null)),log:''};
+  return {...endFields(end.code,end.signal,stands,words,null,stands?.returned?null:wakeSteps(stands,await steps().catch(()=>null))),log:''};
 }
 
 /**

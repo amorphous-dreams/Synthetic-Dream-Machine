@@ -12,9 +12,8 @@
  *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
  * `developer_instructions=`), the line rides the opening turn on stdin, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
- * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
- * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLineOfStream` and a kilo
- * wake through `launchPlan`, so neither drifts alone.
+ * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. The line's
+ * pattern stands once, in mesh's `wake-line.ts`: the wiki, the vessel, the CLI and this tool all read that file.
  *
  * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A body runs in
  * the forge, its own room, with every tool admitted and the network open: custody lives at the doors alone, which read it on
@@ -35,6 +34,7 @@
  * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
+import { WAKE_LINE, streamAddressOf, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { spawn as nodeSpawn } from "node:child_process";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants, setPriority, tmpdir, userInfo } from "node:os";
@@ -44,18 +44,12 @@ import { bodyEnvOf, cardOf, turnFd, turnOf, wakeSeedOf } from "./body-wake.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
-/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 the stream address, 3 its realm, 4 its shrine's pet. */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z0-9][a-z0-9_-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
-const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
 /**
  * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
  * stream tiddler's address, absolute where it crosses (`lar://<realm>/…`), never a recipe and never a wake record. The CLI's
  * `summoned-stream.ts` holds the same grammar.
  */
 const STREAM_ADDRESS = /^lar:\/\/(?:[a-z][a-z0-9-]{0,62})?\/ha\.ka\.ba\/shrine\/spirit\/[a-z0-9][a-z0-9-]{0,62}(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
-/** A stream title in the realm it rests in: `lar://<realm>/…` where it names one, the bare title otherwise. */
-export const streamAddressOf = (title, realm) => (realm ? `lar://${realm}/${String(title).slice("lar:///".length)}` : String(title));
-
 /**
  * THE HOME TWIN (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a summons that crosses lays one field on the stream's
  * title in the shrine's home wiki, `msg-to` its absolute address (spirit-summon.ts `crossingAtHome`). KAIROS: the stream rests. The
@@ -79,24 +73,6 @@ export async function twinBurns(title, realm, { read, remove }) {
   const home = await read(title);
   if (!home?.hash || !twinOnly(home.fields, streamAddressOf(title, realm))) return false;
   return await remove(title, home.hash);
-}
-/**
- * THE LINE FROM THE STREAM TIDDLER (the summons IS the stream): its title names the pet and the stream, the realm it rests in
- * rides the address; null where the title names no stream. The mesh core's `wakeLineOfStream` holds the same law.
- */
-export function wakeLineOfStream(title, realm = null) {
-  if (typeof title !== "string" || !title.startsWith(SHRINE_ROOT)) return null;
-  const pet = title.slice(SHRINE_ROOT.length).split(/[/#]/)[0];
-  const line = `lares spirit om ${pet} stream=${streamAddressOf(title, realm)}`;
-  const m = WAKE_LINE.exec(line);
-  return m !== null && m[1] === m[4] ? line : null;
-}
-/** A line read apart: the pet, the stream address, its realm, its shrine, the stream's name, and one file-and-branch word for it. */
-export function wakeOfLine(prompt) {
-  const m = WAKE_LINE.exec(String(prompt ?? ""));
-  if (m === null || m[1] !== m[4]) return null;
-  const shrine = `${SHRINE_ROOT}${m[4]}`, title = `lar:///${m[2].replace(/^lar:\/\/[a-z0-9-]*\//, "")}`, name = title.slice(shrine.length).replace(/^\//, "");
-  return { pet: m[1], stream: m[2], title, realm: m[3] ?? null, shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-") };
 }
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;

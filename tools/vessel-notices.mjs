@@ -1,6 +1,6 @@
 /** Queue real door observations for each breathing forge stream; the existing outbox carries them across a dark vessel. */
 import { randomUUID } from 'node:crypto';
-import { wakeLineOfStream } from './summon-launch.mjs';
+import { wakeLineOfStream } from '../packages/lararium-mesh/src/wake-line.ts';
 
 export function breathingStreams(records) {
   return [...new Set(records.filter(r => r?.breath === 'om' && wakeLineOfStream(r.title) !== null).map(r => r.title))];

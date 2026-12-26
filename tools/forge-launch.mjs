@@ -13,11 +13,14 @@ import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node:fs";
 import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
-import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS, capGround, bearingWord } from "./summon-launch.mjs";
+import { streamAddressOf, wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
+import { asksBody } from "../packages/lararium-tw5/src/breath/breath-asks.ts";
+import { STOOD_FIELD, answerFields, endFields, residueUnset } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
 import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
-import { STOOD_FIELD, stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
+import { stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
@@ -667,16 +670,12 @@ export function tidFields(text) {
   }
   return fields;
 }
-/** The breaths a stream asks a body under: a summons's `ask`, and an owed stream kilo placed (rulings/an-owed-act-is-a-stream-tiddler). */
-export const ASKING = ["ask", "owed"];
 /**
- * A STREAM ASKING A BODY (the summons IS the stream): a stream tiddler breathing `ask` or `owed` whose msg fields name
- * `subscribable: om` and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title and the realm the keeper
- * hears). Pure.
+ * A STREAM ASKING A BODY (the summons IS the stream), as `breath-asks` reads it at the place this keeper stands. The prompt speaks
+ * FROM THE STREAM (its title and the island the keeper hears). Pure.
  */
 export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
-  if (typeof fields?.title !== "string" || fields.title === "" || !ASKING.includes(fields.breath) || fields.subscribable !== "om") return null;
-  if ((fields.place || "herm-lanai") !== place) return null;
+  if (!asksBody(fields, place)) return null;
   const prompt = wakeLineOfStream(fields.title, realm);
   return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
 }
@@ -700,69 +699,6 @@ export function askOf(fields) {
   } };
 }
 
-/** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
-export function answerFields(open, result) {
-  if (result?.ok !== true) return { breath: "refused", refused: String(result?.code ?? "launch-cap-failed"), why: String(result?.message ?? "the forge answered nothing").replace(/\s+/g, " ") };
-  return {
-    breath: "om", bench: result.bench ?? open.ask.cwd,
-    ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
-    // A wake that rode the door through a vessel restart names its wait on the stream.
-    ...(typeof result.doorWait?.seconds === "number" ? { "door-waited": `${result.doorWait.seconds}s` } : {}),
-    // A body that wakes on a red build reads the red on its own stream.
-    ...(typeof result.red === "string" ? { why: `your bench's build stood red and you wake to it; cure it or build past it: ${result.red}`.replace(/\s+/g, " ") } : {}),
-  };
-}
-
-/** The breath a body's end lands on its stream: it hums, and `exit` names how. Pure. */
-export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code ?? "none"} signal=${signal ?? "none"}` });
-
-/**
- * A BODY THAT DIES WITHOUT ITS RETURN READS REFUSED (probes.rethink.under-the-breath): a body that ends by a failing code or a
- * signal and never handed its words back (its stream names no `returned`) did not carry its stream; its end lands `refused` with
- * its why (the exit, the log's last words) on its own stream, as a launch that never started does, so the asker reads the cause and
- * the stream's residue burns at its next `om` or `hum`. State decides, no clock: a body that returned, or ended clean, hums. Pure.
- */
-export const bodyDied = (code, signal, standing) => (signal != null || (code ?? 0) !== 0) && !standing?.returned;
-/** What a harness prints when its account's credits run out. */
-const POOL_EMPTY = /out of credits|credits_deplet|usage_limit_exceeded/i;
-export const diedFields = (code, signal, words = "", log = null) => {
-  const empty = POOL_EMPTY.test(words);
-  return {
-    breath: "refused", refused: empty ? "helper-pool-empty" : "forge-body-died", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
-    why: `${empty ? "helper-pool-empty: this helper's account has no credits left, so ask again on another model or once it refills;" : "forge-body-died:"} the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never hummed its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
-  };
-};
-
-/**
- * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM: a body that wakes beside a seat listing no tool can exit 0
- * having reached no door, and a `hum` mark there would claim a return no body made. A clean end whose stream names no `returned` and
- * whose wake landed no ah (`wakeSteps`, the hum core's own read: every step standing now stood before the body) took no act: it lands `refused` with `forge-body-silent`
- * and the log's last words, as a died body does. A stream that names no `stood`, or steps nobody read, claims nothing, and hums. Pure.
- */
-export const bodySilent = (code, signal, standing, steps = null) => !bodyDied(code, signal, standing) && !standing?.returned && wakeSteps(standing, steps)?.length === 0;
-export const silentFields = (code, signal, words = "", log = null) => ({
-  breath: "refused", refused: "forge-body-silent", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
-  why: `forge-body-silent: refused: no door: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and landed no ah and no return on its stream, so it reached no house door or took no act.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
-});
-
-/** The breath a body's end lands on its stream: a died or silent one refuses, any other hums; a missing return keeps the words. */
-export const endFields = (code, signal, standing, words = "", log = null, steps = null) => {
-  if (bodyDied(code, signal, standing)) return diedFields(code, signal, words, log);
-  if (bodySilent(code, signal, standing, steps)) return silentFields(code, signal, words, log);
-  return { ...humFields(code, signal), ...(words === "" ? {} : { why: `the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) with no return on its stream; its log's last words: ${words}` }) };
-};
-
-/**
- * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
- * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
- * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. The launcher's om
- * lays the stream's `wires` before the body starts, so every answer that leaves no body there (`refused`, `hum`) takes them up. Pure.
- */
-export const BREATH_RESIDUE = ["refused", "why"];
-export const residueUnset = (fields) => [
-  ...(fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []),
-  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires", STOOD_FIELD] : []),
-];
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);
@@ -1057,7 +993,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
     const log = bodyLogOf({ ...open, result });
     const words = stands?.returned || log === null ? "" : await tail(log).catch(() => "");
-    await put(open.title, { ...endFields(code, signal, stands, words, log, stands?.returned ? null : await steps(open.title).catch(() => null)), log: "" });
+    await put(open.title, { ...endFields(code, signal, stands, words, log, stands?.returned ? null : wakeSteps(stands, await steps(open.title).catch(() => null))), log: "" });
     // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
     const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;
     if (bench && branch) await readies({ bench, branch }).then((r) => say(`${open.title}: ${r.why}`), (error) => say(`${open.title}: the bench's head readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`));

@@ -52,6 +52,10 @@
       "import": "./dist/spirit-summons.js",
       "types": "./dist/spirit-summons.d.ts"
     },
+    "./wake-line": {
+      "import": "./dist/wake-line.js",
+      "types": "./dist/wake-line.d.ts"
+    },
     "./address-fold": {
       "import": "./dist/address-fold.js",
       "types": "./dist/address-fold.d.ts"

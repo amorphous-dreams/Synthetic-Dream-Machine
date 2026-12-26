@@ -412,7 +412,8 @@ test("a retry adopts its own half-made bench and finishes the provisioning", asy
 });
 
 test("THE BUILD'S COLOUR NEVER REFUSES A WAKE: a red build wakes its body with the red's own words on the om; a failed install still refuses", async (t) => {
-  const { provisionBench, benchRed, answer: wake, answerFields } = await import("./forge-launch.mjs");
+  const { provisionBench, benchRed, answer: wake } = await import("./forge-launch.mjs");
+  const { answerFields } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const fx = await mirrorFixture(t, "own-red");
   const words = "bench-build-failed: @lares/cli stood red: error TS2379";
   const red = { ...fx, provision: async () => { throw new Error(words); } };
@@ -991,7 +992,7 @@ test("the forge takes only streams explicitly placed at forge-node", async () =>
 });
 
 test("the answer names the breath: om with a body's receipt, or refused with why", async () => {
-  const { answerFields, humFields } = await import("./forge-launch.mjs");
+  const { answerFields, humFields } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const open = { title: "t", asked: "m", kind: "launch", ask: { cap: "claude-cli", model: "opus", cwd: "/home/forge" } };
   deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "bench/ferry.ferry_crosses_east" }), { breath: "om", bench: "/forge/benches/b", branch: "bench/ferry.ferry_crosses_east", pid: "42" });
   deepStrictEqual(answerFields(open, { ok: false, code: "launch-bench-refused", message: "launch-bench-refused:  held" }), { breath: "refused", refused: "launch-bench-refused", why: "launch-bench-refused: held" });
@@ -999,7 +1000,8 @@ test("the answer names the breath: om with a body's receipt, or refused with why
 });
 
 test("a refusal's residue burns at the next answer: om and hum unset refused and why in the same put, a refusal keeps its own", async () => {
-  const { answerFields, answerPutArgs, humFields, residueUnset } = await import("./forge-launch.mjs");
+  const { answerPutArgs } = await import("./forge-launch.mjs");
+  const { answerFields, humFields, residueUnset } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const open = { title: "t", asked: "m", kind: "launch", ask: { cwd: "/home/forge" } };
   const om = answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b" });
   deepStrictEqual(residueUnset(om), ["refused", "why"]);
@@ -1282,7 +1284,7 @@ test("a groundless body refuses by its name and its why before any bench is cut"
 });
 
 test("a body that ends failing and never returned lands refused with its why; a returned or clean end hums", async () => {
-  const { bodyDied, diedFields, residueUnset } = await import("./forge-launch.mjs");
+  const { bodyDied, diedFields, residueUnset } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   equal(bodyDied(1, null, {}), true);
   equal(bodyDied(null, "SIGKILL", undefined), true);
   equal(bodyDied(1, null, { returned: "2026-12-16T00:00:00.000Z" }), false, "a body that hummed its words ended as itself");
@@ -1297,15 +1299,17 @@ test("a body that ends failing and never returned lands refused with its why; a 
 });
 
 test("a body that ends clean and landed no ah of its own reads refused; one new step under its stream reads as work", async () => {
-  const { bodySilent, silentFields, actOn } = await import("./forge-launch.mjs");
+  const { actOn } = await import("./forge-launch.mjs");
+  const { bodySilent, silentFields } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
+  const { wakeSteps } = await import("../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs");
   const woke = { stood: "aa11 bb22" };
-  equal(bodySilent(0, null, woke, ["aa11", "bb22"]), true, "every step standing now stood before the body");
-  equal(bodySilent(0, null, woke, ["aa11", "bb22", "cc33"]), false, "a wake that landed an ah carried something");
-  equal(bodySilent(0, null, { stood: "none" }, []), true, "a first wake that landed nothing");
-  equal(bodySilent(0, null, { ...woke, returned: "2026-12-17T00:00:00Z" }, ["aa11", "bb22"]), false, "a return names its own end");
-  equal(bodySilent(0, null, {}, []), false, "a stream that names no steps claims nothing");
-  equal(bodySilent(0, null, woke, null), false, "steps nobody read claim nothing");
-  equal(bodySilent(1, null, woke, ["aa11", "bb22"]), false, "a failing end reads died, not silent");
+  equal(bodySilent(0, null, woke, wakeSteps(woke, ["aa11", "bb22"])), true, "every step standing now stood before the body");
+  equal(bodySilent(0, null, woke, wakeSteps(woke, ["aa11", "bb22", "cc33"])), false, "a wake that landed an ah carried something");
+  equal(bodySilent(0, null, { stood: "none" }, wakeSteps({ stood: "none" }, [])), true, "a first wake that landed nothing");
+  equal(bodySilent(0, null, { ...woke, returned: "2026-12-17T00:00:00Z" }, wakeSteps({ ...woke, returned: "2026-12-17T00:00:00Z" }, ["aa11", "bb22"])), false, "a return names its own end");
+  equal(bodySilent(0, null, {}, wakeSteps({}, [])), false, "a stream that names no steps claims nothing");
+  equal(bodySilent(0, null, woke, wakeSteps(woke, null)), false, "steps nobody read claim nothing");
+  equal(bodySilent(1, null, woke, wakeSteps(woke, ["aa11", "bb22"])), false, "a failing end reads died, not silent");
   const fields = silentFields(0, null, "no door answered", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-silent", exit: "code=0 signal=none" });
   ok(fields.why.includes("refused: no door") && fields.why.includes("the log's last words: no door answered"), fields.why);
@@ -1442,7 +1446,8 @@ test("the child's end fires the rest after its answer lands, whether it hummed o
 // THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a wake read while the vessel reboots under a raise once
 // refused `forge-relation-broken` at once; it now waits for the socket's return within a bound and names the wait.
 test("a wake whose door reads gone waits for the socket's return, reads again, starts, and names the wait on its stream", async () => {
-  const { rideDoor, answerFields } = await import("./forge-launch.mjs");
+  const { rideDoor } = await import("./forge-launch.mjs");
+  const { answerFields } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const reads = [];
   const probe = async () => { reads.push("read"); return reads.length === 1 ? { ok: false, code: "forge-relation-broken", relation: "door", cure: "c", message: "forge-relation-broken: door did not answer; nothing started." } : { ok: true }; };
   const said = [];
@@ -1457,7 +1462,8 @@ test("a wake whose door reads gone waits for the socket's return, reads again, s
 });
 
 test("a caller that stops waiting sees its refusal; other broken relations never wait", async () => {
-  const { rideDoor, answerFields } = await import("./forge-launch.mjs");
+  const { rideDoor } = await import("./forge-launch.mjs");
+  const { answerFields } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const door = { ok: false, code: "forge-relation-broken", relation: "door", cure: "c", message: "forge-relation-broken: door did not answer; nothing started." };
   let launched = false;
   const gone = await answer(ask, async () => { launched = true; }, rideDoor(async () => door, { wait: async () => ({ returned: false, waitedMs: 180_000 }), say: () => {} }));

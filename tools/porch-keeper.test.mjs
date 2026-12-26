@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { porchAskOf } from './porch-keeper.mjs';
+import { porchAskOf } from './agathodaemon-lanai.mjs';
 
 // THE SUMMONS IS THE STREAM (wake.burns.into-the-stream): kilo lays the msg fields on the owed stream, and the porch answers on it.
 const STREAM = 'lar:///ha.ka.ba/shrine/spirit/serpent/abc';
@@ -30,7 +30,7 @@ test('an omitted doors-only field never silently downgrades the request', () => 
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { porchKeeper, porchShores, islandOfShore, wakesMoved } from './porch-keeper.mjs';
+import { porchKeeper, porchShores, islandOfShore, wakesMoved } from './agathodaemon-lanai.mjs';
 
 async function shoreWith(t, records) {
   const shore = await mkdtemp(join(tmpdir(), 'porch-shore-'));
@@ -93,7 +93,8 @@ test('only the streams wake the porch, and a shore names the island (the space) 
 });
 
 // ONE KEEPER PER HOUSE (porch.stands.beside-each-raise): the owner record under run/porch, read by the kernel's word; no clock.
-import { claimPorch, porchStanding, standPorch, porchRun, PORCH_OWNER, PORCH_LOG, laresCall } from './porch-keeper.mjs';
+import { claimPorch, porchStanding, standPorch, porchRun, PORCH_OWNER, PORCH_LOG } from './agathodaemon-stand.mjs';
+import { laresCall } from './porch-launch.mjs';
 import { readFile, symlink } from 'node:fs/promises';
 test('a keeper claims an empty porch, refuses a living other keeper, and replaces a dead one', async () => {
   const house = await mkdtemp(join(tmpdir(), 'porch-claim-'));
@@ -150,7 +151,8 @@ test('the keeper calls the release bin where the stand named one, else the host 
 
 // THE RAISE NEVER ENDS THE KEEPER THAT RUNS IT (raise-leaves-halves-begun): the raise's tail stands the porch from inside the rite the
 // keeper's own raise hand runs, so a SIGTERM there ends the hand before the rite lands its halves.
-import { standOwed, restandOwed, PORCH_RAISING } from './porch-keeper.mjs';
+import { standOwed, restandOwed } from './agathodaemon-stand.mjs';
+import { PORCH_RAISING } from './vulcan-hands.mjs';
 test('RED: a stand called from inside the standing keeper\'s own raise stops nothing and leaves the stand owed; the keeper runs it once its raise has answered', async () => {
   const house = await mkdtemp(join(tmpdir(), 'porch-owed-'));
   try {
@@ -182,7 +184,8 @@ test('CONTROL: a raise another keeper or a hand runs still replaces the standing
 });
 // A KEEPER NEVER FALLS ON ONE REFUSED CALL: each hand answers its refusal on its record, and the keeper stands.
 import { EventEmitter } from 'node:events';
-import { guardKeeper, raiseHand } from './porch-keeper.mjs';
+import { guardKeeper } from './agathodaemon-stand.mjs';
+import { raiseHand } from './porch-keeper.mjs';
 for (const [name, launch, want] of [
   ['the launch rejects', async () => { throw new Error('the door refused'); }, {breath:'refused', refused:'porch-act-refused', why:'the door refused'}],
 ]) test(`a hand that rejects (${name}) leaves the keeper standing, the refusal on the stream`, async t => {
