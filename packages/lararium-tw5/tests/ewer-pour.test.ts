@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, describe, expect, test } from "vitest";
 import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
+import { shrineMsgTitle } from "../src/msg-wire.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lamp";
 const STREAM = `${SHRINE}/ewer.x`;
@@ -77,6 +78,16 @@ describe("the ewer's act", () => {
       `· sibling sib.ling · ${SHRINE}/sib.ling/ah/aa · ${LONG}\n    second line`,
       `· ${AHI} · ${SHRINE}/msg/hear/1 · the whole words\n    across two lines\n    (caused-by lar:///ha.ka.ba/memory/stream/cause-1)`,
     ].join("\n"));
+    expect(hear()).toEqual({ heard: null, pending: 0 });
+  });
+
+  test("a local message retains the wire title and an acknowledged repeat never pours twice", () => {
+    const source = "lar:///ha.ka.ba/memory/stream/ahi-12345678-one-word";
+    const title = shrineMsgTitle(SHRINE, AHI, source);
+    const fields = { title, stream: "ahi", note: "whole …", text: "whole\nsecond line", "msg-to": SHRINE, "msg-from": AHI };
+    add(fields);
+    expect(hear().heard).toContain(`· ${AHI} · ${title} · whole\n    second line`);
+    add(fields);
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
 

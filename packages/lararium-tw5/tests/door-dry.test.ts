@@ -50,11 +50,11 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
   });
 
   test("of a rename names what moves, what follows, and what will not; a hidden referrer rides as a count", async () => {
-    await r.seat(DAEMON, { title: "Shelf", list: `[[${MEME}]] Other` }, { title: "Prose", text: `the room at ${MEME} stays` });
+    await r.seat(DAEMON, { title: "Shelf", list: `[[${MEME}]] Other` }, { title: "Prose", text: `the room at ${MEME} follows` }, { title: "Coded", text: `the room at \`${MEME}\` stays` });
     const hidden = "$:/temp/lares/hidden";
-    r.wiki.addTiddler({ title: hidden, text: `also names ${MEME}` });
+    r.wiki.addTiddler({ title: hidden, text: `also names \`${MEME}\`` });
     const to = "lar:///t/moved", dry = await dryly("rename", { title: MEME, to, mu: "pentacle" });
-    expect(dry["preview"]).toMatchObject({ moves: { count: 3, titles: { [MEME]: to, [A]: `${to}#/a`, [B]: `${to}#/b` } }, relinks: { count: 1, titles: ["Shelf"] }, stays: { count: 2, titles: ["Prose"], withheld: 1 }, forwarder: MEME });
+    expect(dry["preview"]).toMatchObject({ moves: { count: 3, titles: { [MEME]: to, [A]: `${to}#/a`, [B]: `${to}#/b` } }, relinks: { count: 2, titles: ["Prose", "Shelf"] }, stays: { count: 2, titles: ["Coded"], withheld: 1 }, forwarder: MEME });
     expect(JSON.stringify(dry)).not.toContain(hidden);
   });
 

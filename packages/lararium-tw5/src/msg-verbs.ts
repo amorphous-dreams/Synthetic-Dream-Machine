@@ -26,8 +26,8 @@
  * wherever a sender names it, `to` or none, so the shrine reads a reply as its stream's answer (`shrine-hearing`); no writer field
  * and no seat cursor ride a msg.
  *
- * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes the entry alone, carrying `from` beside `to`; kilo's
- * `wire` pass hears it land and reads it as a one-shot wire (`msg-wire.ts`), landing the one msg shape at the addressee's shrine
+ * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes local messages directly at the addressee's shrine;
+ * for a crossing it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
  * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note,
  * `about` and the chiasmus keys as fields) by the road every papalohe firing lands by. The answer names that address as
  * `delivers`. A `to` naming a place on another island lands the msg here carrying `place`, and the pass crosses it to the space the
@@ -349,11 +349,14 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   // THE ONE KEY (msg-papalohe-one-model): (from, caused-by in canonical order, to, the whole words). A sprite's rerun writes the
   // same words and meets the entry standing; a mind's follow-up writes new words and lands a new msg.
   const h8 = birthHashOf({ from, causedBy, to, words: given });
-  const title = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
+  const entryTitle = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
+  const local = target !== null && place === null;
+  const title = local ? shrineMsgTitle(to!, from, entryTitle) : entryTitle;
   // THE WRITER STAMPS ITS ENTRY: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
   // reads its day off the entry), and decide nothing: the title rides the key alone, and order rides `prev`.
   const stamp = stringifyDate(new Date());
   const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp, ...(whole === null ? {} : { text: whole }) };
+  if (local) Object.assign(fields, { text: given, "msg-to": target!, "msg-from": from, listenable: "msg", subscribable: "hear" });
   if (prev !== null) fields["prev"] = prev;
   if (causedBy.length > 0) fields[CAUSED_BY] = stringifyList(causedBy);
   if (to !== null) fields["to"] = to;
@@ -385,9 +388,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
   const stands = String(landed["decision"] ?? "") === "put";
-  // THE ONE ROAD: the wire pass lands the addressee's record off this entry, keyed by the entry the one key named; the door names
-  // where it lands, and the island word the pass crosses to (`place`).
-  const delivers = stands && target !== null ? shrineMsgTitle(to!, from, title) : null;
+  // The local title uses the same virtual entry key the wire used. A crossing still rides the wire pass.
+  const delivers = stands && target !== null ? (local ? title : shrineMsgTitle(to!, from, title)) : null;
   return answer(landed, { ...(delivers === null ? {} : { delivers }), ...(delivers === null || place === null ? {} : { place }) });
 }
 

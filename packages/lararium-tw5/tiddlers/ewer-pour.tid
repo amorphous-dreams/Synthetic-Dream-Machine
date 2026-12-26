@@ -40,7 +40,7 @@ type: text/vnd.tiddlywiki
 \function ewer.cup() [<ewer-room>!is[blank]] ~[[8800]]
 \function ewer.clip-at() [function[ewer.cup]subtract[400]]
 \function ewer.clip(l) [<l>length[]compare:number:gt<ewer.clip-at>then<l>split[]first<ewer.clip-at>join[]addsuffix[… (cut here; read it whole at its address)]] ~[<l>]
-\function ewer.whole() [<currentTiddler>get[caused-by]get[text]] ~[function[ewer.text]] =[<currentTiddler>get[caused-by]addprefix[(caused-by ]addsuffix[)]] +[join<ewer.nl>trim[]search-replace:g<ewer.nl>,<ewer.indent>]
+\function ewer.whole() [<currentTiddler>has[stream]get[text]] ~[<currentTiddler>get[caused-by]get[text]] ~[function[ewer.text]] =[<currentTiddler>get[caused-by]addprefix[(caused-by ]addsuffix[)]] +[join<ewer.nl>trim[]search-replace:g<ewer.nl>,<ewer.indent>]
 \function ewer.own-moved() [function[ewer.since]] :filter[function[ewer.unsaid]] +[join<ewer.indent>]
 \function ewer.own-first() [function[ewer.since]] :filter[function[ewer.unsaid]] +[first[]]
 \function ewer.own-news() [function[ewer.appended]then<ewer.own-moved>] ~[function[ewer.own-first]]
