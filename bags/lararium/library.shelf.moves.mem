@@ -28,7 +28,7 @@ The road a one-folder shelf takes under its custody: `lares library move doa to=
 
 ```memetic-wikitext
 <<has entity=`example` name=`shelf` params=`shelf/doa to/oracles/doa ~ carry a whole shelf under its custody`>>
-<<has entity=`example` name=`body` params=`shelf/discordia to/discordia/malaclypse-the-younger body/are-discordians-serious.mem ~ carry one body alone`>>
+<<has entity=`example` name=`body` params=`shelf/plugins to/tiddlywiki5/plugins body/flibbles-graph-1.7.1.json ~ carry one body alone`>>
 ```
 
 <<~/ahu>>
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ydFRhldjXrr17D0HNuX3E4WNoc4rnisRA-KdAfJ2cKk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pS7sc7u71xoWiLiRczghvu8ba6tKEteq4UA_hOI1BdQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
