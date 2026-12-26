@@ -128,6 +128,8 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     weighed = weigh();
   }
   const { diskHash, behind, decision } = weighed;
+  // The note that these bytes came in leaves with them: the same bytes put back later speak for a new hand.
+  if (diskHash === null) core.wordsHeldAt.delete(fileKey(bagId, tiddlerUri, candidate));
   // Missing or unread bytes supply no new evidence. A sidecar-only observation names a whole carrier only
   // when no body stands; an unresolved pointer must not overwrite the observation of a body still on disk.
   if (diskHash !== null && (onDisk !== null || (bodyPending && !existsSync(candidate) && loneHash !== null))) {

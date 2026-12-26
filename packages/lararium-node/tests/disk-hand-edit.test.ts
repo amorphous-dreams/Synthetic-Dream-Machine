@@ -364,6 +364,20 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
+  test("a file that vanished once its words came in, then stands again: its words read as a new hand's, never as already held", async () => {
+    let gone = false;
+    const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (!gone) { gone = true; rmSync(moved.path); } return outcome; } });
+    const words = `title:   ${URI}\n\na hand's words`;
+    writeFileSync(h.file, words);
+    await h.look();
+    expect([gone, h.says(), h.onDisk()]).toEqual([true, "a hand's words", null]);
+    await h.write("a newer save");
+    writeFileSync(h.file, words);
+    await h.look();
+    expect([h.says(), h.drafts()]).toEqual(["a newer save", ["a hand's words"]]);
+    await h.down();
+  });
+
   test("words the house could not take in stay as the hand left them, through later saves and a restart", async () => {
     const h = await agreed(".mem", { door: null });
     h.hand("words no door takes");

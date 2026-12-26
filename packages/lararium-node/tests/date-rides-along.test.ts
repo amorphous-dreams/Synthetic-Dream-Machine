@@ -9,11 +9,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
-import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonical.js";
-import { canonicalizeNativeCarrierText } from "../../lararium-tw5/src/native-canonical.js";
 import { evaluateMeme } from "../../lararium-tw5/src/place-meme.js";
 import { memeticWikitextDeserializer } from "../../lararium-tw5/src/deserializer.js";
 import { LarDiskProjector } from "./view-projector.js";
@@ -39,13 +36,10 @@ function rig(name: string, type: string) {
     await store.put({ tiddler }, { kind: "crdt-remote", edgeIsland: "dates" });
     $tw.wiki.addTiddler(new $tw.Tiddler(tiddler));
   };
-  const reader = makeTw5Deserializer(engine);
   const sit = async () => {
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: dir }], stores: new Map([[BAG, store]]),
       carrierFileFn: async (uri) => exportCarrierFile(engine, uri),
-      canonicalizeFn: canonicalizeCarrierText,
-      canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(reader, uri, ext, body, meta),
       syncedTree: new SyncedTree(bases),
       capture: async (moved) => { captured.push(moved.uri); return { kind: "refused", why: "this rig captures nothing" }; },
     });
