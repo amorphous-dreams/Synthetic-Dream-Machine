@@ -5,7 +5,7 @@
 /** The verbs the floor door answers: the ledger it reads, a run it admits and meters, a stop of a held run. */
 export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
 /** The verbs this door wraps itself; every other verb passes through to the vendored CLI and its own parser. */
-export const MEMPALACE_OWN_VERBS = ["install", "setup", "harvest", "repave", "status", "quiesce", "resume", "help"] as const;
+export const MEMPALACE_OWN_VERBS = ["install", "status", "quiesce", "resume", "help"] as const;
 /** Every verb the spirit door answers. */
 export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
 export const BAG_VERBS = ["help", "compact", "census", "cas", "show", "declare", "home", "repo", "share"] as const;

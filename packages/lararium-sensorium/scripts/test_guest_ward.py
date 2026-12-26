@@ -90,7 +90,7 @@ def test_a_module_naming_the_ward_either_enforces_it_or_says_why():
         if "refuse_guest" in src:
             enforcing.add(name)
 
-    unenforced = promising - enforcing - set(PROSE_ONLY) - {"guest_harvest.py"}
+    unenforced = promising - enforcing - set(PROSE_ONLY)
     assert not unenforced, (
         "these name the guest install in prose, enforce no ward, and carry no ruling:\n  "
         + "\n  ".join(sorted(unenforced))

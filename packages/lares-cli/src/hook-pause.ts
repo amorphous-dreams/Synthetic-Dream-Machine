@@ -8,9 +8,9 @@
  * `lares hooks pause` writes the marker, a capture hook's guard exits early, and
  * `lares mempalace quiesce` then drains to zero.
  *
- * The marker lives at `<root>/run/hooks.paused` (the house root's transient levers). The tree
- * carries no capture hook; a hook that runs those legs reads this marker first, and the rites
- * that write and clear it (`quiesce`, `resume`, the re-pave) hold that contract for it.
+ * The marker lives at `<root>/run/hooks.paused` (the house root's transient levers). A hook that
+ * runs those legs reads this marker first, as the guest's hook wrappers do, and the rites that write
+ * and clear it (`quiesce`, `resume`, `rite mempalace fresh=true`) hold that contract for it.
  *
  * Meme: lar:///ha.ka.ba/lararium/mempalace/palace-path
  */
