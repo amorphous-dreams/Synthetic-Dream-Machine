@@ -7,14 +7,21 @@
 // keeps the gatherer it finds seated. Nothing in the product imports this file.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
-/** Seat the harness's published test route as a process's ward gatherer and new-face route, on the node package it hands in. */
+/** Seat the harness's published test route as a process's ward gatherer and new-face route, on the node package it hands in, with the
+ *  card this scratch house keeps: grown from its path, the same card `test-face-card.ts` grows, so a later face finds it again. */
 export function seatHarnessRoutes(node) {
   node.seatReadBackStandIn(true);
   node.seatWardGatherer(async () => [{ kind: "passphrase", passphrase: "test-founding-passphrase" }]);
   // A face the staged CLI founds binds under the same published test route (its face tree and its ward); the binary keeps a
   // face route it finds seated, as it keeps the ward gatherer.
   node.seatFaceRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "test-founding-passphrase" }] }]);
+  node.seatFaceCard(async ({ index }) => {
+    const { faceFromCard } = await import(new URL("../packages/lararium-mesh/dist/src/face-card.js", import.meta.url).href);
+    const { root, recovery } = await faceFromCard(new Uint8Array(createHash("sha256").update(`test-face-card:${node.larIdentityDir()}`).digest()), index);
+    return { root, recovery };
+  });
 }
 
 // A `lares` CLI process alone: a daemon a suite stands seats no route here, so its own refusals stay what the product's are.
