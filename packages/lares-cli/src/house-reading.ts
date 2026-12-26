@@ -1,0 +1,33 @@
+/**
+ * house-reading — DOES THE HOUSE SLEEP? The one reader every door asks, over what a fault already carries: its class (by name)
+ * and its refusal code, never its prose. Three answers stay apart: `asleep` (nothing ran, and the house may take it later),
+ * `refused` (the house judged the line), `unknown` (nobody can tell, so nothing burns on it). Imports nothing: the outbox loads it
+ * with node alone.
+ */
+export type HouseReading = "asleep" | "refused" | "unknown";
+
+/** The names a vessel between two compositions, or still waking, gives a line it never ran (`uds-channel` front and seat). */
+export const VESSEL_RISING: ReadonlySet<string> = new Set(["recomposing", "vessel-composing", "vessel-waking"]);
+
+const ASLEEP: ReadonlySet<string> = new Set([
+  ...VESSEL_RISING, "mount-pours", "vessel-stops", "vessel-closing", "face-closing", "request-abandoned", "anchor-moved", "anchor-unread",
+  "session-closed", "engine-terminated", "watch-withdrawn",
+]);
+/** A house still seating its wikis answers this, and so does a house that holds no such wiki. */
+const UNTOLD: ReadonlySet<string> = new Set(["wiki-unreached"]);
+/** The classes that say no vessel answered this process. */
+const SILENT: ReadonlySet<string> = new Set(["DaemonUnreachable", "UdsUnreachable", "VesselKeyAbsent", "HouseRootUnnamed"]);
+
+/** Read the house's own answer: its refusal's name, else the code that leads its words. An answer with no listed code is a refusal. */
+export function readRefusal(words: string, named?: string | null): HouseReading {
+  const code = named ?? /^([a-z]+(?:-[a-z]+)*):/.exec(words)?.[1] ?? "";
+  return ASLEEP.has(code) ? "asleep" : UNTOLD.has(code) ? "unknown" : "refused";
+}
+
+/** Read a thrown fault. A session's refusal carries the house's code; a fault this reader cannot place reads `unknown`. */
+export function readFault(fault: unknown): HouseReading {
+  if (!(fault instanceof Error)) return "unknown";
+  const { refusal, code } = fault as { refusal?: unknown; code?: unknown };
+  if (fault.name === "SessionRefused") return readRefusal("", String(refusal));
+  return SILENT.has(fault.name) || code === "ECONNREFUSED" ? "asleep" : "unknown";
+}

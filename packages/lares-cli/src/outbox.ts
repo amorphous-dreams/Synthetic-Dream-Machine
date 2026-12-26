@@ -21,10 +21,8 @@
  * (the write stands in memory and rests nowhere yet), `rested: false` and an answer naming no decision the pour knows all KEEP
  * the entry, and the next pour sends it again under the same request id.
  *
- * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis, `vessel-composing` a vessel between two
- * compositions, `vessel-stops` a vessel letting go of its store with the act unrun,
- * `request-abandoned` a request whose caller hung up before the vessel ran it: the entry waits, never held, under a fresh
- * request id (the vessel keeps the first id's refusal and would hand it back).
+ * ONLY THE HOUSE'S OWN JUDGEMENT IS A REFUSAL (`house-reading.ts`): where it sleeps or nobody can tell, the entry waits, never
+ * held, under a fresh request id (the vessel keeps the first id's answer and would hand it back).
  *
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
  * resting is HELD for a hand, its words kept. A newer value another body wrote stays outside this outbox's sight.
@@ -46,6 +44,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readRefusal } from "./house-reading.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
@@ -225,10 +224,6 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
 
 export const freshRequestId = (): string => `outbox-${randomUUID()}`;
 
-/** The refusals that read "not yet": the house seats its wikis or its composition still, a pour borrows the mount, this vessel lets go of the store before the act ran,
- *  the caller hung up before it ran, or its face was closing. */
-export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|mount-pours|vessel-stops|request-abandoned|face-closing):/.test(message);
-
 /** The page a whole-page put replaces, under its writer's face, or null where the intent is no such write (a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
   if (intent.kind !== "call") return null;
@@ -249,7 +244,7 @@ export function holdSuperseded(landed: OutboxEntry, dir: string): void {
 }
 
 /** END A HAND'S FLIGHT: the house said it landed (`landed`), the caller heard a refusal (`burn`), or the entry keeps with its
- *  why, under a fresh request id where the house answered not-yet. */
+ *  why, under a fresh request id where the house judged nothing. */
 export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
   if (dir === null) return;
   const entry = readEntry(dir, id);
@@ -260,7 +255,7 @@ export function settle(id: string, outcome: "landed" | "burn" | { readonly keep:
     return;
   }
   const { flight: _flight, ...left } = entry;
-  writeEntry(dir, { ...left, why: outcome.keep, ...(notYet(outcome.keep) ? { requestId: freshRequestId() } : {}) });
+  writeEntry(dir, { ...left, why: outcome.keep, ...(readRefusal(outcome.keep) !== "refused" ? { requestId: freshRequestId() } : {}) });
 }
 
 export function readEntry(dir: string, id: string): OutboxEntry | null {
@@ -319,10 +314,10 @@ const STANDS = new Set(["noop", "whole", "mend-dry"]);
  * stands). `rested: false`, a decision that waits (`owed`, `asks`) and an answer naming no decision this reading knows are
  * OWED: nothing burns on an answer that does not say it landed.
  */
-export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }, verb?: string): PourAnswer {
+export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string; named?: string | null }, verb?: string): PourAnswer {
   if (!outcome.ok) {
     const message = outcome.error ?? "the verb refused";
-    return { state: notYet(message) ? "waiting" : "refused", message };
+    return { state: readRefusal(message, outcome.named) === "refused" ? "refused" : "waiting", message };
   }
   const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
   const decision = typeof o["decision"] === "string" ? o["decision"] : null;

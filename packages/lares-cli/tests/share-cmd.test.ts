@@ -208,7 +208,7 @@ describe("the share door", () => {
     const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", realmId: ID, members: 2, owner: 0, founded: true }] } });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { write: "h1" }))).toBe(0);
     const out: string[] = [];
-    const realmDoors = { projections: () => f.projections, seat: async () => ({ answered: true, realms: [ID] }), wikis: async () => ["garden"], out: (l: string) => out.push(l), err: (l: string) => out.push(l) };
+    const realmDoors = { projections: () => f.projections, seat: async () => ({ house: "seated" as const, realms: [ID] }), wikis: async () => ["garden"], out: (l: string) => out.push(l), err: (l: string) => out.push(l) };
     expect(await cmdRealm({ command: "realm", positional: ["list"], options: {}, flags: { json: false } }, realmDoors)).toBe(0);
     expect(out.join("\n"), "the label records the realm the share founded").toContain(`realm ${ID.slice(0, 12)}`);
     expect(out.join("\n")).not.toContain("(realm id unread)");
