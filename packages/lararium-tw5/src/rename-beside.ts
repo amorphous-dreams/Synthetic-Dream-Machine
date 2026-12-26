@@ -8,7 +8,7 @@
  */
 import { stringifyList } from "@lararium/mesh/field-form";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
-import { retitled } from "./place-meme.js";
+import { retitled } from "./ingest-gate.js";
 
 type Fields = Record<string, unknown>;
 interface Told { readonly fields: Fields; getFieldStrings(): Record<string, string> }

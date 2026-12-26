@@ -23,6 +23,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A file moved to its new name brings no new words.'' The wave that carries a rename lands a forwarder at the old title, and the old title's base still names the bytes the house last agreed to. Where a file with no base meets both, its words already stand in the records, and the writer draws the new title over it. A copied file has no forwarder, and an edit made with the move has other bytes: each goes to capture.
 
+''A copied file founds a page of its own.'' Its words still say the title of the page it came from. Where nothing stands under the new name yet, the path names the page (`underItsAddress`, asked by the ingest gate and the capture door alike): the family lands whole at the new address, the writer draws the new title into the copy, and the first page stays as it stood. Over a standing page the gate refuses a title that names another, and says both names, since a rename and a slip look alike there.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/source`>>
@@ -33,6 +35,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EV3O5iFOVpD8R3g616L2GESVZCJ1aT16UKYH_x-t2WI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wk2yNsOk5tvGVR_Y1Y8u3sGoGdnQcUXYcPI1ite4JvE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
