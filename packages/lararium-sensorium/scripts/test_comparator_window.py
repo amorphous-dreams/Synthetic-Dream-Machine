@@ -32,6 +32,17 @@ class WindowTest(unittest.TestCase):
             os.utime(root / 'before.jsonl', (2000000000, 2000000000))
             self.assertEqual(select_window(root, date(2026, 12, 30)), result)
 
+    def test_last_entry_and_symlink_refusal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'session.jsonl'
+            path.write_text(json.dumps({'timestamp': '2026-12-01T00:00:00Z'}) + '\n' +
+                            json.dumps({'timestamp': '2026-01-01T00:00:00Z'}) + '\n')
+            (root / 'link.jsonl').symlink_to(path)
+            result = select_window(root, date(2026, 12, 30))
+            self.assertEqual(result['left_out'][0]['reason'], 'outside-window')
+            self.assertEqual(result['refused'][0]['reason'], 'symlink-file')
+
     def test_excluded_directory_and_source_root_are_not_read(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

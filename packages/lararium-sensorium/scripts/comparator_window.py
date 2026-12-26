@@ -44,15 +44,24 @@ def select_window(root: Path, end_date: date) -> dict[str, list[dict[str, str]]]
             if EXCLUDED_SESSION in name.lower():
                 result['refused'].append({'path': (Path(directory) / name).relative_to(root).as_posix(),
                                           'reason': 'excluded-session'})
+            elif (Path(directory) / name).is_symlink():
+                result['refused'].append({'path': (Path(directory) / name).relative_to(root).as_posix(),
+                                          'reason': 'symlink-directory'})
         subdirs[:] = sorted(d for d in subdirs if EXCLUDED_SESSION not in d.lower()
                             and not (Path(directory) / d).is_symlink())
         for name in sorted(names):
             path = Path(directory) / name
-            if not name.endswith('.jsonl') or path.is_symlink() or not path.is_file():
+            if not name.endswith('.jsonl'):
                 continue
             relative = path.relative_to(root).as_posix()
             if EXCLUDED_SESSION in relative.lower():
                 result['refused'].append({'path': relative, 'reason': 'excluded-session'})
+                continue
+            if path.is_symlink():
+                result['refused'].append({'path': relative, 'reason': 'symlink-file'})
+                continue
+            if not path.is_file():
+                result['refused'].append({'path': relative, 'reason': 'not-a-regular-file'})
                 continue
             try:
                 last = None
