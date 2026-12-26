@@ -92,8 +92,8 @@ export interface VesselBoot {
 export type VesselFloor = "floor" | "lighting" | "lit";
 
 /** The seed's resting state, named and never its bytes. */
-/** `open-veil`: an unbound veil floor: no face worn and no slot bound, so the vessel's key and its floor's own key rest in
- *  the open pre-bind window (the-veil-ladder#/the-base-model, the throwaway rung). */
+/** `open-veil`: an unbound veil floor: no face worn and no slot bound, so the vessel's key rests open
+ *  (the-veil-ladder#/the-base-model, the throwaway rung). */
 export type SeedRest = "absent" | "wrapped-prf" | "wrapped-passphrase" | "open" | "open-veil";
 
 /** Public readings alone. */
@@ -319,7 +319,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-c801a27827570e408d31067b43c5b37b1e52db571598769ceb0db77ed827e7f8";
+export const VESSEL_PROTOCOL = "sha256-aeb7e5bd10de0053d7ddb1d5ef6b722417390892c63cb5e2aee080a5d5a20f2c";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";
