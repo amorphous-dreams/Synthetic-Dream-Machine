@@ -17,7 +17,8 @@ import { signPluginOffering, pluginOfferingCid, type OfferedBlob, type PluginOff
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { pluginOfferingAnnounceOf } from "@lararium/mesh/offering-announce";
 import { casDirForStorage } from "../src/node-cas.js";
-import { resolveNodeIslandPluginCids, nodeOfferingLookup } from "../src/node-plugin-resolution.js";
+import { islandPluginReader, type IslandPluginPorts } from "@lararium/mesh/island-plugins";
+import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 
 const GRAMMAR_ID  = "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext";
 const SHADOWS_ID  = "lararium-boot-shadows";
@@ -61,6 +62,10 @@ function crossroadsDocHolding(offerings: readonly PluginOffering[]): LarDoc {
   return { tiddlers } as unknown as LarDoc;
 }
 
+/** One ask at the vessel's own reader: the fixture hands the board and content store it would. */
+const resolve = (o: { islandBlobs: ReturnType<IslandPluginPorts["islandBlobs"]>; recipe: WikiRecipe; board?: LarDoc; readBytes: IslandPluginPorts["readBytes"] }) =>
+  islandPluginReader({ islandBlobs: () => o.islandBlobs, board: () => o.board, readBytes: o.readBytes, floorCid: async () => undefined })(o.recipe);
+
 describe("★ M1 — the node resolver, driven over a real fs CAS and a real Crossroads board ★", () => {
   let casDir: string;
   let cleanup: () => void;
@@ -82,7 +87,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
 
     const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
     const crossroadsDoc = crossroadsDocHolding([offering]);
-    const lookup = nodeOfferingLookup(crossroadsDoc);
+    const board = crossroadsDoc;
 
     const islandBlobs = {
       core:    { id: ENGINE_CORE_ID, sha256: coreCid,    mimeType: "application/javascript" },
@@ -91,14 +96,14 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     };
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
 
-    const withOffering = await resolveNodeIslandPluginCids({
-      islandBlobs, recipe: { wikiSlug: "wiki-a", pluginOfferings: [offeringCid] }, lookup, readBytes,
+    const withOffering = await resolve({
+      islandBlobs, recipe: { wikiSlug: "wiki-a", pluginOfferings: [offeringCid] }, board, readBytes,
     });
-    const withoutOffering = await resolveNodeIslandPluginCids({
-      islandBlobs, recipe: { wikiSlug: "wiki-b" }, lookup, readBytes,
+    const withoutOffering = await resolve({
+      islandBlobs, recipe: { wikiSlug: "wiki-b" }, board, readBytes,
     });
-    const explicitEmpty = await resolveNodeIslandPluginCids({
-      islandBlobs, recipe: { wikiSlug: "wiki-c", pluginOfferings: [] }, lookup, readBytes,
+    const explicitEmpty = await resolve({
+      islandBlobs, recipe: { wikiSlug: "wiki-c", pluginOfferings: [] }, board, readBytes,
     });
 
     expect(withOffering.ok).toBe(true);
@@ -124,11 +129,11 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     const highlightSha = sha256HexBytesSync(highlightBytes);
     // Deliberately NOT written to casDir.
     const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
-    const lookup = nodeOfferingLookup(crossroadsDocHolding([offering]));
+    const board = crossroadsDocHolding([offering]);
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
 
-    const verdict = await resolveNodeIslandPluginCids({
-      islandBlobs: undefined, recipe: { wikiSlug: "wiki-missing", pluginOfferings: [offeringCid] }, lookup, readBytes,
+    const verdict = await resolve({
+      islandBlobs: undefined, recipe: { wikiSlug: "wiki-missing", pluginOfferings: [offeringCid] }, board, readBytes,
     });
     expect(verdict.ok).toBe(false);
     if (!verdict.ok) expect(verdict.error).toMatch(/missing-bytes/);
@@ -141,11 +146,11 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     mkdirSync(casDir, { recursive: true });
     writeFileSync(join(casDir, highlightSha), new TextEncoder().encode("tampered bytes, wrong digest"));
     const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
-    const lookup = nodeOfferingLookup(crossroadsDocHolding([offering]));
+    const board = crossroadsDocHolding([offering]);
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
 
-    const verdict = await resolveNodeIslandPluginCids({
-      islandBlobs: undefined, recipe: { wikiSlug: "wiki-corrupt", pluginOfferings: [offeringCid] }, lookup, readBytes,
+    const verdict = await resolve({
+      islandBlobs: undefined, recipe: { wikiSlug: "wiki-corrupt", pluginOfferings: [offeringCid] }, board, readBytes,
     });
     expect(verdict.ok).toBe(false);
     if (!verdict.ok) expect(verdict.error).toMatch(/corrupt-bytes/);
@@ -153,10 +158,10 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
 
   test("★ M2 — a recipe carrying pluginOfferingsFault refuses THIS wiki's resolution by name, malformed-offerings-field ★", async () => {
     const readBytes = () => null;
-    const verdict = await resolveNodeIslandPluginCids({
+    const verdict = await resolve({
       islandBlobs: undefined,
       recipe: { wikiSlug: "wiki-torn", pluginOfferingsFault: "plugin-offerings field is a number" },
-      lookup: () => undefined,
+      
       readBytes,
     });
     expect(verdict.ok).toBe(false);
@@ -167,12 +172,12 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     const grammarCid = putRealBlob(casDir, new TextEncoder().encode("grammar bytes"));
     const shadowsCid = putRealBlob(casDir, new TextEncoder().encode("shadows bytes"));
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
-    const verdict = await resolveNodeIslandPluginCids({
+    const verdict = await resolve({
       islandBlobs: {
         grammar: { id: GRAMMAR_ID, sha256: grammarCid, mimeType: "application/json" },
         shadows: { id: SHADOWS_ID, sha256: shadowsCid, mimeType: "application/json" },
       },
-      recipe: { wikiSlug: "solo" }, lookup: () => undefined, readBytes,
+      recipe: { wikiSlug: "solo" }, readBytes,
     });
     expect(verdict.ok).toBe(true);
     if (verdict.ok) expect([...verdict.pluginCids].sort()).toEqual([grammarCid, shadowsCid].sort());
@@ -182,11 +187,10 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     // A vessel's worker pool and daemon VM stand too heavy for this unit, so it reads the wiring off the source.
     const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
     // A second call would mean a path grew a resolution of its own.
-    expect(src.match(/resolveNodeIslandPluginCids\(/g)).toHaveLength(1);
-    const call = /resolveNodeIslandPluginCids\(\{[\s\S]*?\n {6}\}\)/.exec(src)?.[0] ?? "";
-    // The caller's own recipe rides as it came: a rebuilt literal would drop the fields it forgot, offerings among them.
-    expect(call).toMatch(/^\s*recipe,$/m);
-    expect(call).toMatch(/^\s*floorCid,$/m);
+    expect(src.match(/islandPluginReader\(/g)).toHaveLength(1);
+    const call = /islandPluginReader\(\{[\s\S]*?\n {4}\}\)/.exec(src)?.[0] ?? "";
+    // The reader takes the caller's own recipe whole, so no vessel rebuilds it and drops a field.
+    expect(call).toMatch(/^\s*floorCid: floorOf,$/m);
     expect(src).toMatch(/const floorOf = \(slug: string\) => followImageSeed\(\)\.then\(\(\) => vesselMountFloorCid\(/);
     expect(src, "the daemon's open").toMatch(/resolvePlugins: \(\) => recipePlugins\(/);
     expect(src, "each mount").toMatch(/resolvePluginCids: \(recipe\) => recipePlugins\(recipe\)/);

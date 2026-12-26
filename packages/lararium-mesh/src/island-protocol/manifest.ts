@@ -62,7 +62,7 @@ export interface IslandMsg_Manifest {
    *
    * THE RECIPE → SELECTOR → MANIFEST LINE (RECIPE: plugins load by recipe). The vessel never reads
    * `recipe.pluginOfferings` straight into this field: a per-island resolver (node:
-   * `resolveNodeIslandPluginCids`; browser: `resolveBrowserIslandPluginCids`) resolves that ordered
+   * `islandPluginReader`, one for both vessels) resolves that ordered
    * CID list through `selectPluginBlobs` (`plugin-offering-selector.ts`) — which verifies each
    * named offering whole (signature, `pluginsCid` fold, provenance), refuses a duplicate plugin id
    * across offerings, and refuses outright any blob id inside the fixed boot set

@@ -82,15 +82,15 @@ import type { LarariumVesselOptions, VesselResult, LarOpenPhase } from "@larariu
 import type { FacePlaneUrls, VesselBootstrap, VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
-import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
+import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { editBases } from "@lararium/mesh/canon-under-edit";
 
 import {
   LARARIUM_DOC_URI,
-  CATALOG_DOC_URI,
   CROSSROADS_DOC_URI,
   DAEMON_BAG_ID,
   BAG_IDS,
@@ -156,7 +156,7 @@ import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
 import { promoteBoardRecords, landPromoteAct } from "@lararium/mesh/promote-board";
-import { resolveNodeIslandPluginCids, nodeOfferingLookup, logFloorFallback } from "./node-plugin-resolution.js";
+import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { registerStoreDoorReactors } from "./store-door-registry.js";
 import { makeDurableMailbox, type DurableMailbox } from "./vessel-mailbox.js";
 import { makeRealmPlane, type RealmPlanesHolder } from "./realm-plane.js";
@@ -1447,31 +1447,19 @@ async function prepareNodeBootOn(
   if (!resolvedCatalogUrl) {
     try { resolvedCatalogUrl = readFileSync(catalogUrlFile, "utf8").trim() || null; } catch { /* first boot */ }
   }
-  // ⚠ THE POINTER MUST NEVER OUTLIVE ITS DOCUMENT. `repo.create` mints in MEMORY and the doc reaches
-  // storage only when the repo flushes, while this pointer file lands synchronously. A process killed
-  // between the two leaves a `catalog-url` naming a document no store holds — and the next boot reads
-  // that pointer, asks for a doc nobody has, and fails TERMINAL on a vessel whose store is intact.
-  //
-  // So the flush comes FIRST. A pointer written after its referent is durable can be stale; one written
-  // before can be a lie, and a lie here reads as a corrupt vessel.
-  const blankCatalog = async (): Promise<DocHandle<LarDoc>> => {
-    const h = await repo.create<LarDoc>(emptyLarDoc());
-    nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "lararium-seed");
-    await repo.flush();
-    try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, h.url, "utf8"); } catch { /* quota */ }
-    return h;
-  };
   vesselPrivate.add(resolvedCatalogUrl);     // the catalog classes by its pointer before its document resolves
-  const catalogFloor: DocHandle<LarDoc> = resolvedCatalogUrl
-    ? await resolveBootDoc<LarDoc>(repo, resolvedCatalogUrl as AutomergeUrl, { tideline: "hearth-private", label: PLANE_LABELS.catalog })
-    : await blankCatalog();  // first boot (no url yet): legitimate founder-mint, not a ghost fallback
+  // No `refoundLost`: a node's dead pointer fails the boot by name over an intact store.
+  const catalogFloor: DocHandle<LarDoc> = await bootCatalog({
+    repo,
+    authority: "lararium-seed",
+    url: resolvedCatalogUrl,
+    find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
+    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, url, "utf8"); } catch { /* quota */ } },
+  });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
   // write lands on the half its entry class names. The `catalog-url` file names the floor alone.
   const catalogHandle: DocHandle<LarDoc> = makeCatalogView(catalogFloor);
-  if (resolvedCatalogUrl && resolvedCatalogUrl !== catalogUrl) {
-    try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, catalogHandle.url, "utf8"); } catch { /* quota */ }
-  }
   vesselPrivate.add(catalogHandle.url);      // the catalog keeps its class from the moment it stands
   emit("catalog-ready");
 
@@ -2939,22 +2927,14 @@ async function prepareNodeBootOn(
     const board = publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
     const floorOf = (slug: string) => followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc())));
     await serving.settle(assembly.coreHash, await floorOf(DAEMON_WIKI_SLUG));
-    recipePlugins = async (recipe) => {
-      const floorCid = await floorOf(recipe.wikiSlug);
-      const daemon = recipe.wikiSlug === DAEMON_WIKI_SLUG;
-      return resolveNodeIslandPluginCids({
-        floorCid,
-        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-        recipe,
-        ...(daemon ? { onFloorReading: (reading) => { daemonFloorReading = reading; } } : {}),
-        onFloorFallback: logFloorFallback,
-        // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
-        lookup: nodeOfferingLookup(board.doc()),
-        readBytes: floorBytes,
-        promoted: promotedFor,
-        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-      });
-    };
+    recipePlugins = islandPluginReader({
+      floorCid: floorOf,
+      islandBlobs: () => serving.blobs(assembly.islandHandle.doc()?.blobs),
+      board: () => board.doc(),
+      readBytes: floorBytes,
+      promoted: promotedFor,
+      onFloorReading: (wikiSlug, reading) => { if (wikiSlug === DAEMON_WIKI_SLUG) daemonFloorReading = reading; },
+    });
   };
 
   /** DRESS THE WORN HAT over the standing composition: its papers, its proof, its dial, its sessions, its light watch, the island's

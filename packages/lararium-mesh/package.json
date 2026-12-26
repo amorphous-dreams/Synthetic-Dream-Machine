@@ -476,6 +476,10 @@
       "import": "./dist/wiki-stores.js",
       "types": "./dist/wiki-stores.d.ts"
     },
+    "./catalog-boot": {
+      "import": "./dist/catalog-boot.js",
+      "types": "./dist/catalog-boot.d.ts"
+    },
     "./catalog-entry": {
       "import": "./dist/catalog-entry.js",
       "types": "./dist/catalog-entry.d.ts"
@@ -1063,6 +1067,10 @@
     "./null-harness": {
       "import": "./dist/null-harness.js",
       "types": "./dist/null-harness.d.ts"
+    },
+    "./island-plugins": {
+      "import": "./dist/island-plugins.js",
+      "types": "./dist/island-plugins.d.ts"
     },
     "./offering-announce": {
       "import": "./dist/offering-announce.js",

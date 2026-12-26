@@ -34,7 +34,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { resolveSurfaceRecipe, type SurfaceRecipe } from "../../lararium-mesh/src/surface-recipe.js";
 import { casDirForStorage, readCasBlobFromFs } from "../src/node-cas.js";
-import { nodeOfferingLookup } from "../src/node-plugin-resolution.js";
+import { offeringLookup } from "@lararium/mesh/island-plugins";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
 
 const PROBE_URL = new URL("./fixtures/session-island-probe.mjs", import.meta.url);
@@ -128,7 +128,7 @@ async function vessel() {
       // THE VESSEL'S OWN PLUGIN INPUTS: the Crossroads board's lookup and the filesystem content store.
       plugins: {
         coreHash: coreCid, islandBlobs,
-        lookup: nodeOfferingLookup(crossroads.doc()),
+        lookup: offeringLookup(crossroads.doc()),
         readBytes: (cid) => readCasBlobFromFs(cid, casDirForStorage(storageDir)),
       },
       profile: "face",

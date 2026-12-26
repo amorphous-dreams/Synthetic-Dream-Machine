@@ -342,8 +342,8 @@ export interface VesselIslandPoolCoreOptions {
   /**
    * R3/R4 — resolve ONE mount's own `spec.recipe` into the CIDs its manifest should carry (the
    * fixed boot-set floor UNION this wiki's verified, byte-checked offering selection). REQUIRED:
-   * no flat vessel-wide `pluginCids` floor stands on either platform — node supplies `resolveNodeIslandPluginCids`, the browser supplies
-   * `resolveBrowserIslandPluginCids`, and the constructor refuses to build a pool with neither, so
+   * no flat vessel-wide `pluginCids` floor stands on either platform — each vessel supplies `islandPluginReader`
+   * (`island-plugins`), and the constructor refuses to build a pool with neither, so
    * no blanket-list path can survive by omission. Called once per activation, BEFORE the worker
    * spawns; a refusal here throws, so a wiki whose recipe names an unresolvable, colliding, or
    * byte-missing offering never reads as an empty or successful mount — it fails the activation

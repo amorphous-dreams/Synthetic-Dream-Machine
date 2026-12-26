@@ -267,7 +267,7 @@ export interface WikiRecipe {
    * walk — even though a torn plugin field belongs to THIS wiki's plugin resolution alone, never
    * to its bag reads or to the vessel as a whole.
    *
-   * Present → the resolver (`node-plugin-resolution.ts`'s `resolveNodeIslandPluginCids`) refuses
+   * Present → the resolver (`island-plugins.ts`'s `islandPluginReader`) refuses
    * THIS wiki's mount by name (`malformed-offerings-field`), and nothing else in the cascade
    * notices: `expandRecipe` and the meme read's walk read the library bags exactly as they would with
    * no fault at all. Absent = this record's `plugin-offerings` field parsed cleanly (whether it
