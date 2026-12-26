@@ -14,32 +14,24 @@
  * re-materializes, and a blank board merges trivially.
  */
 import type { Repo, DocHandle, DocumentId } from "@automerge/automerge-repo";
-import { interpretAsDocumentId, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
 import { save as automergeSave } from "@automerge/automerge";
 import { pinnedDoc } from "./pinned-doc.js";
 import { sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { resolveBootDoc } from "./boot-resolver.js";
+import { derivedDocAddresses, derivedDocUrl, labelDerived, privateDocUrl } from "./layer-address.js";
 import { CROSSROADS_DOC_URI, bagUri, nexusHandlesUri, nexusRegistryUri } from "./lar-uris.js";
 import { emptyLarDoc, type LarDoc } from "./base-doc.js";
 
-/** Derive a deterministic automerge: URL from a seed string — the first 16 bytes of its sha256 as the doc-id. */
+/**
+ * An OPEN GROUND address computed from a seed string: the first 16 bytes of its sha256 as the doc-id, the rest zeros. No key
+ * guards what rests there, so only a public board takes it; a private document takes `privateDocUrl` (`layer-address`).
+ */
 export function deterministicDocUrl(seed: string): AutomergeUrl {
-  const binId = sha256BytesSync(utf8Bytes(seed)).slice(0, 16) as BinaryDocumentId;
-  const url = stringifyAutomergeUrl({ documentId: binId });
-  if (!derived.has(url)) derived.set(url, seedLabel(seed));
-  return url;
+  return derivedDocUrl(sha256BytesSync(utf8Bytes(seed)).slice(0, 16), seed);
 }
 
-/**
- * THE DERIVED ADDRESSES THIS PROCESS COMPUTED, by URL: each names the document a derivation reaches (`deterministicDocUrl`),
- * labelled by the seed's head (the part before any `#`, so no key a seed carries after it rides the label) or by the board
- * label a materialize names (`materializeSharedLarDoc`). The document census reads them as `derived` names.
- */
-const derived = new Map<string, string>();
-const seedLabel = (seed: string): string => (seed.split("#")[0] ?? seed).slice(0, 96);
-
-/** The derived addresses this process computed, by URL, each with its label. */
-export function derivedDocAddresses(): ReadonlyMap<string, string> { return derived; }
+export { derivedDocAddresses };
 
 /** The Nexus's crossroads doc URL — the public plane's per-island address (deterministic). */
 export function crossroadsDocUrl(nexusPubkey: string): AutomergeUrl {
@@ -136,7 +128,7 @@ const EDGE_LEDGER_URI = "lar:///ha.ka.ba/dreamnet/edge-ledger" as const;
  * (registry-filter#/the-private-room). It rides no Nexus board and no public shelf.
  */
 export function realmVouchBoardDocUrl(realmId: string): AutomergeUrl {
-  return deterministicDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#vouch`);
+  return privateDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#vouch`);
 }
 
 /**
@@ -145,7 +137,7 @@ export function realmVouchBoardDocUrl(realmId: string): AutomergeUrl {
  * crosses to a peer that holds standing in the realm and to nobody else (kapae#/four-edges).
  */
 export function realmEdgeBoardDocUrl(realmId: string): AutomergeUrl {
-  return deterministicDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#edge-kapae`);
+  return privateDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#edge-kapae`);
 }
 
 /**
@@ -155,7 +147,7 @@ export function realmEdgeBoardDocUrl(realmId: string): AutomergeUrl {
  * alone. Who may READ it rides the realm's Keyhive Document (its members), never this address; knowing the url grants nothing.
  */
 export function realmWorkingLayerDocUrl(realmId: string, slug: string): AutomergeUrl {
-  return deterministicDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#working/${slug.normalize("NFC")}`);
+  return privateDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#working/${slug.normalize("NFC")}`);
 }
 
 /**
@@ -164,7 +156,7 @@ export function realmWorkingLayerDocUrl(realmId: string, slug: string): Automerg
  * aside on a Nexus board would tell that Nexus one device left one person.
  */
 export function fleetEdgeBoardDocUrl(fleetRootDid: string): AutomergeUrl {
-  return deterministicDocUrl(`${FLEET_BOARD_URI}/${fleetRootDid.trim().toLowerCase().replace(/^0x/, "")}#edge-kapae`);
+  return privateDocUrl(`${FLEET_BOARD_URI}/${fleetRootDid.trim().toLowerCase().replace(/^0x/, "")}#edge-kapae`);
 }
 
 /**
@@ -172,7 +164,7 @@ export function fleetEdgeBoardDocUrl(fleetRootDid: string): AutomergeUrl {
  * deleted act still stands here and returns to its board (kapae#/accretion). No federation gate names it.
  */
 export function edgeLedgerDocUrl(vesselKey: string): AutomergeUrl {
-  return deterministicDocUrl(`${EDGE_LEDGER_URI}/${vesselKey.trim().toLowerCase().replace(/^0x/, "")}`);
+  return privateDocUrl(`${EDGE_LEDGER_URI}/${vesselKey.trim().toLowerCase().replace(/^0x/, "")}`);
 }
 
 /**
@@ -183,7 +175,7 @@ export function edgeLedgerDocUrl(vesselKey: string): AutomergeUrl {
  * derived address grants nothing: peers reach it through the signed read-face, never by its id.
  */
 export function meshPalaceDocUrl(vesselKey: string): AutomergeUrl {
-  return deterministicDocUrl(`${bagUri("meshpalace")}#vessel/${vesselKey.trim().toLowerCase().replace(/^0x/, "")}`);
+  return privateDocUrl(`${bagUri("meshpalace")}#vessel/${vesselKey.trim().toLowerCase().replace(/^0x/, "")}`);
 }
 
 /**
@@ -223,7 +215,7 @@ export async function materializeSharedLarDoc(
   url: AutomergeUrl,
   label: string,
 ): Promise<DocHandle<LarDoc>> {
-  derived.set(url, label);
+  labelDerived(url, label);
   try {
     const existing = await resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label });
     return existing;   // present (persisted or synced) → use it

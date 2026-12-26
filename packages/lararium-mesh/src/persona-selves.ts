@@ -5,7 +5,7 @@
  * a terminal line asks it whether a face stands and opens no store (lar:///ha.ka.ba/kina/every-terminal-line-opens-the-store-engine).
  */
 import { personaScopeTag, personaSelvesBagIdFor } from "./persona-scope.js";
-import { deterministicDocUrl } from "./deterministic-doc.js";
+import { privateDocUrl } from "./layer-address.js";
 import { documentIdOfUrl } from "./document-id.js";
 
 /**
@@ -35,7 +35,7 @@ export function selvesRecordOf(personaGroupId: string): SelvesRecordRef {
   return {
     personaGroupId,
     bagId: personaSelvesBagIdFor(personaGroupId),
-    url: deterministicDocUrl(`${SELVES_RECORD_URI}/${personaScopeTag(personaGroupId)}`),
+    url: privateDocUrl(`${SELVES_RECORD_URI}/${personaScopeTag(personaGroupId)}`),
   };
 }
 

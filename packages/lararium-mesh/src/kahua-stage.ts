@@ -43,7 +43,8 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { KAHUA_ACT_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { buildIntent, IntentRefusal, type IntentSigner } from "./intent-issue.js";
-import { deterministicDocUrl, materializeSharedLarDoc } from "./deterministic-doc.js";
+import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { privateDocUrl } from "./layer-address.js";
 import { KAHUA_DOC_URI } from "./lar-uris.js";
 import { intentEntryRecordsOfGroup, intentId, readIntentEntry, type SignedIntentEntry } from "./intent-entry.js";
 import type { IntentVerbRegistry } from "./intent-verbs.js";
@@ -375,7 +376,7 @@ const KAHUA_STAGE_URI = "lar:///ha.ka.ba/dreamnet/kahua-stage" as const;
 
 /** The face's ONE stage doc url, every device of the face computing it alike: no mint race, no second stage. */
 export function kahuaStageDocUrl(group: string): AutomergeUrl {
-  return deterministicDocUrl(`${KAHUA_STAGE_URI}/${group.trim().toLowerCase()}`);
+  return privateDocUrl(`${KAHUA_STAGE_URI}/${group.trim().toLowerCase()}`);
 }
 
 /**
