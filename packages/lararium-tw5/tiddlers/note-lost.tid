@@ -1,0 +1,24 @@
+title: lar:///ha.ka.ba/lararium/templates/note/lost
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/body
+type: text/vnd.tiddlywiki
+
+<!-- NO NOTE DROPS OUT OF SIGHT (lar:///ha.ka.ba/memory/rulings/the-house-shows-its-seams). Beneath a page's body stands each note
+     whose words changed or whose place left, the notes on its sections among them: a section that left draws nothing, so its notes
+     show here. The page itself may stand missing; its frame still draws this block. -->
+\whitespace trim
+<$list filter="[<currentTiddler>lar.notes:family[lost]]" variable="note">
+<div class="lar-note lar-note-lost" data-lar-note=<<note>>>
+<div class="lar-note-head">This note lost its place</div>
+<div class="lar-note-words">It pointed at&#32;<q><$text text={{{ [<note>get[annotate-text]] }}}/></q>&#32;in&#32;<$text text={{{ [<note>get[note-of]] }}}/></div>
+<$tiddler tiddler=<<note>>><$transclude $tiddler=<<note>> $mode="block"/></$tiddler>
+<div class="lar-note-foot">
+<$link to=<<note>>><$text text=<<note>>/></$link>
+&#32;· Select its new words above to place it again ·&#32;
+<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-sendmessage $message="tm-delete-tiddler" $param=<<note>>/>Let this note go</$button>
+</div>
+</div>
+</$list>
+<$list filter="[<currentTiddler>lar.notes:family[arriving]count[]!match[0]]" variable="waiting">
+<div class="lar-note-waiting"><$text text=<<waiting>>/>&#32;of this page's notes wait for their words to arrive</div>
+</$list>
