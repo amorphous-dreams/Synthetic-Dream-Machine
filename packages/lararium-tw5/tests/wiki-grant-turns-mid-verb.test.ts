@@ -221,11 +221,12 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
   test("T10 RED: a put that finished answers `put`, though its face turned before the door read the record back", async () => {
     const r = await rig();
     const add = r.wiki.addTiddler.bind(r.wiki);
-    // The record comes back stamped with a layer no ask has weighed yet, so the door asks one more read.
+    // The record comes back from a layer no ask has weighed yet, so the door asks one more read.
     r.wiki.addTiddler = (t) => {
       const fields = t["fields"] as Record<string, unknown> | undefined;
       if (fields?.["title"] !== "Finished") { add(t); return; }
-      add({ ...fields, "$origin-bag": wikiSlotUri(SLUG, "personal") });
+      add(t);
+      Object.assign(r.wiki, { bagOf: (title: string) => (title === "Finished" ? wikiSlotUri(SLUG, "personal") : null) });
       r.hearTurn();
     };
     expect(await r.place("tiddler-put", { title: "Finished", text: "x" })).toMatchObject({ decision: "put", turned: { reach: "stale", wrote: ["Finished"] } });

@@ -368,6 +368,8 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
     /** One layer's document as another stand would open it. */
     export: (layer: Layer): Uint8Array => automerge.save(r.handles[BAGS[layer]]!.doc()!),
     /** What the page shows. */
+    /** The layer the words that show rest in, as the wiki's connector answers it. */
+    restsIn: (title: string): string | null | undefined => (r.wiki as unknown as { bagOf?(title: string): string | null | undefined }).bagOf?.(title),
     says: (title: string): string | null => { const held = r.wiki.getTiddler(title); return held ? String(held.fields["text"] ?? "") : null; },
     /** What one store holds. */
     held: (layer: Layer, title: string): string | null => {

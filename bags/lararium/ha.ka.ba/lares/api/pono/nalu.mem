@@ -198,8 +198,8 @@ The TS layer forms the minimal shore around it — only what TW5 cannot do from 
 
 ''Inside the wiki (`module-type: startup`):''
 * `nalu-engine` — the applier: `$tw.lares.applyNalu(change)` lands ONE change synchronously (a
-  tombstone or an absent record deletes the title; anything else adds the tiddler, stamped
-  `$origin-bag` from the envelope), and `$tw.lares.isApplyingNalu()` reads true for the length of
+  tombstone or an absent record deletes the title; anything else adds the tiddler, and the envelope's
+  bag stays off it), and `$tw.lares.isApplyingNalu()` reads true for the length of
   that call. `$tw.lares.applyNaluCrest(run)` lands a crest: `run`'s applies in one synchronous stretch, one
   dispatch, the flag raised throughout. One builder, `naluFieldsOf`, gives every landing its fields, wave zero's
   preloads included. It holds no queue: the wiki shore installs its own door at `$tw.lares.enqueueNalu`
@@ -379,6 +379,6 @@ The wave's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] noti
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oo4I8QkIwpdCUiQY_rWpZhNlqrMaJvQgQbB-53cOII4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZpxUh_RpQJN6ItuK4jMsXgY7SfYWavMsET4g54ak-B8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

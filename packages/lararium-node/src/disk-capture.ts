@@ -97,7 +97,7 @@ export function pointerBodyAt(path: string, carrier: DiskCarrier): boolean {
 }
 
 /** Fields that ride a record's storage or the wiki's own bookkeeping, never the words two sides compare: no file writes `file-path`, so its silence says nothing. */
-const BOOKKEEPING = new Set(["$origin-bag", "file-path", "revision", "created", "modified", "creator", "modifier"]);
+const BOOKKEEPING = new Set(["file-path", "revision", "created", "modified", "creator", "modifier"]);
 
 function fieldValue(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => { const s = String(x); return /\s/.test(s) ? `[[${s}]]` : s; }).join(" ");

@@ -123,7 +123,7 @@ interface Reaction {
 
 /** A summon's head: its own fields, the residency stamp left out, since the same summon gains one as it saves. */
 function summonHead(fields: Readonly<Record<string, unknown>>): string {
-  const { ["$origin-bag"]: _stamp, ...own } = fields;
+  const own = { ...fields };
   return sourceHead(own);
 }
 

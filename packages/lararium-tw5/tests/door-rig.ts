@@ -12,7 +12,9 @@ import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { bagOfLayers, seatLayerAnswers } from "../src/bag-of.js";
+import { canonOfLayers } from "../src/canon-standing.js";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { seatShore } from "../src/island-recipe.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
@@ -114,7 +116,7 @@ function smallShore(wiki: Awaited<ReturnType<typeof engineOf>>["wiki"], composit
   composite.subscribe((change) => {
     landings.push((async () => {
       const top = await composite.resolveLayered(change.title);
-      if (top && !top.record.meta?.deleted) wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>), "$origin-bag": top.bagId });
+      if (top && !top.record.meta?.deleted) wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>) });
       else if (wiki.tiddlerExists(change.title)) wiki.deleteTiddler(change.title);
     })());
   });
@@ -135,14 +137,32 @@ async function houseShore(engine: Awaited<ReturnType<typeof engineOf>>, composit
   return async () => { await adaptor.landingIdle(); await adaptor.handsRested(); await adaptor.landingIdle(); };
 }
 
+/** Rest pages in a layer and show them in the wiki; a layer nobody mounted yet joins on top. */
+export async function restIn(at: { wiki: { addTiddler(fields: never): void }; composite: CompositeStore }, bag: string, ...pages: Record<string, unknown>[]): Promise<void> {
+  if (at.composite.storeForBag(bag) === null) at.composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: false });
+  for (const page of pages) {
+    await at.composite.storeForBag(bag)!.put({ tiddler: page as never, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+    at.wiki.addTiddler(page as never);
+  }
+}
+
+/** Rest a carrier's whole family in a layer, read through the engine's own ingest. */
+export async function restCarrier(at: Pick<Rig, "engine" | "wiki" | "composite">, bag: string, uri: string, text: string): Promise<void> {
+  at.engine.ingestCarrier(uri, text, {});
+  const own = (at.wiki.allTitles() as string[]).filter((title) => title === uri || title.startsWith(`${uri}#`));
+  await restIn(at, bag, ...own.map((title) => at.wiki.getTiddler(title)!.getFieldStrings() as Record<string, unknown>));
+}
+
 export type Rig = Awaited<ReturnType<typeof rig>>;
 export async function rig(more: { as?: string; relink?: boolean; personal?: boolean; /** The house's own shore, in place of the small one. */ shore?: boolean } = {}) {
   const engine = await engineOf(more.as ?? "anchor", more.relink ?? false);
   const wiki = engine.wiki;
   const composite = new CompositeStore();
+  composite.addLayer({ bagId: FLOOR_BAG, store: new MemoryTiddlerStore(FLOOR_BAG), writable: false });
   composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: false });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
   if (more.personal) composite.addLayer({ bagId: PERSONAL, store: new MemoryTiddlerStore(PERSONAL), writable: true, defaultWritable: false });
+  if (!more.shore) seatLayerAnswers(wiki, { bagOf: bagOfLayers(composite), canonOf: canonOfLayers(composite, "daemon") });
   const landed = more.shore ? await houseShore(engine, composite, more.personal === true) : smallShore(wiki, composite);
   const changes: Answer[] = [];
   const writeFamily = composite.writeFamily.bind(composite);
@@ -168,7 +188,7 @@ export async function rig(more: { as?: string; relink?: boolean; personal?: bool
     /** Rest records the wiki already holds in a layer. */
     hold: async (bag: string, ...titles: string[]): Promise<void> => {
       for (const title of titles) {
-        const { "$origin-bag": _bag, ...fields } = wiki.getTiddler(title)!.getFieldStrings();
+        const fields = wiki.getTiddler(title)!.getFieldStrings();
         await composite.storeForBag(bag)!.put({ tiddler: { ...fields, title }, meta: {} }, ORIGIN);
       }
       await landed();
@@ -267,11 +287,11 @@ export type CallRig = Awaited<ReturnType<typeof callRig>>;
  */
 export async function callRig(more: { relink?: boolean; wikis?: Record<string, Rig>; plain?: boolean; cards?: readonly string[]; source?: Partial<TiddlerVerbOptions> } = {}) {
   const r = await rig({ relink: more.relink ?? false });
-  const seatCanon = (at: Pick<Rig, "engine">, bag: string, ...titles: string[]): void => { for (const title of titles) at.engine.ingestCarrier(title, houseCarrier(title), { "$origin-bag": bag }); };
-  seatCanon(r, CANON, ...CALL_CANON, ...(more.cards ?? []));
+  const seatCanon = async (at: Pick<Rig, "engine" | "wiki" | "composite">, ...titles: string[]): Promise<void> => { for (const title of titles) await restCarrier(at, CANON, title, houseCarrier(title)); };
+  await seatCanon(r, ...CALL_CANON, ...(more.cards ?? []));
   const wikis = more.wikis ?? {}, asked: Array<{ slug: string; write: boolean }> = [];
   for (const [slug, named] of Object.entries(wikis)) {
-    if (!more.plain) seatCanon(named, CANON, ...CALL_CANON);
+    if (!more.plain) await seatCanon(named, ...CALL_CANON);
     const owner = slug === "herm" ? "herm" : "worn"; // the herm stands in a realm of its own
     r.wiki.addTiddler({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
   }

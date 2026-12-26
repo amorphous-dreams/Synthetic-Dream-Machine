@@ -5,7 +5,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { pageFilterAnswer, WIKI_FILTER_ENTRIES } from "../src/tiddler-verbs.js";
-import { CANON, DAEMON, MEME, doorOver, memeText, only, reader, rig, writer, type Answer, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, doorOver, memeText, only, reader, restIn, rig, writer, type Answer, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -56,7 +56,7 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
       await r.get({ title: "Card" });
       expect(walks).toBe(quiet);
     } finally { wiki.each = each; wiki.allTitles = allTitles; }
-    r.wiki.addTiddler({ title: "Shut", tags: "new-here", text: "x", "$origin-bag": "lar:///ha.ka.ba/bags/nobody-reads" });
+    await restIn(r, "lar:///ha.ka.ba/bags/nobody-reads", { title: "Shut", tags: "new-here", text: "x" });
     r.wiki.addTiddler({ title: "Open", tags: "new-here", text: "x" });
     expect((await r.filter({ filter: "[tag[new-here]sort[title]]" }, only))["titles"]).toEqual(["Open"]);
   });

@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
     expect([refused.reason, ran]).toEqual(["mu-cell-empty", 0]);
     expect(await r.sigil(refused.cure!)).toMatchObject({ trimmed: 1 });
     const puts = "lar:///engine.record.puts#/takes", takes = r.fields(puts)!;
-    r.wiki.addTiddler({ ...takes, "$origin-bag": DAEMON, text: `${takes["text"]}\n<<has entity=\`cell\` name=\`*?\` params=\`mu/relation ~ a page\`>>\n` });
+    r.wiki.addTiddler({ ...takes, text: `${takes["text"]}\n<<has entity=\`cell\` name=\`*?\` params=\`mu/relation ~ a page\`>>\n` });
     await expect(r.call("put", { title: "Lensed", text: "x", create: true, mu: "relation" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
     expect(r.stands("Lensed")).toBe(false);
   });

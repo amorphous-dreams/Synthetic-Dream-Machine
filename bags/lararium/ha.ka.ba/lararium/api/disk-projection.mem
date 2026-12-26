@@ -184,7 +184,7 @@ Operator, verbatim: //"Orphan meme slot children should get projected to disk as
 
 A slot record whose parent chain reaches no standing record (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ahu#/family`>>) renders inside no carrier: its root's file left with the root, or its root never landed. Such a record arises from a merge where one peer deleted the root while another edited a child, from a lone child landing by ingest or import, and from a bare delete of a root. The store and the wiki keep it live; the projector keeps it on disk and the wiki flags it.
 
-# ''The folder.'' Each orphan projects as a plain record file at `<root-stem>.orphans/<slot>.tid`, in the mirror of the bag it rests in: `lar:///a.b.c/x#/intro/deep` under a dead root sites at `a.b.c/x.orphans/intro/deep.tid`. The file carries TiddlyWiki's own `.tid` form (the title first, the other fields in name order, a blank line, the text); a record holding a field with a newline rides as a one-record `.json` array beside it. The host's stamp (`$origin-bag`) never reaches the file.
+# ''The folder.'' Each orphan projects as a plain record file at `<root-stem>.orphans/<slot>.tid`, in the mirror of the bag it rests in: `lar:///a.b.c/x#/intro/deep` under a dead root sites at `a.b.c/x.orphans/intro/deep.tid`. The file carries TiddlyWiki's own `.tid` form (the title first, the other fields in name order, a blank line, the text); a record holding a field with a newline rides as a one-record `.json` array beside it.
 # ''Read back as plain records.'' The ingest leg reads such a file through TiddlyWiki's own registry as a record under its OWN title (a foreign-titled pack member, #/projection-routing), never as a family and never as a carrier at the folder's path.
 # ''The flag.'' The wiki raises ONE alert per root: `$:/temp/lares/alert/meme-orphan/<root>`, tagged `$:/tags/Alert`, with the fields `root`, `orphans` (a title list) and `seen-at` (a log cursor: the root's title and the count of changes this wiki's log holds for it, never a clock). The `$:/temp` layer keeps it per device and nothing persists it: each boot re-derives it from the view. The node projector raises it where it reconciles; the browser's DreamDOM Engine raises the same alert from the same predicate (`orphanFamilies`) over its own view, and shows the same records as the plain tiddlers they stand as.
 # ''Re-rooting.'' A root that returns takes its slots back: the carrier renders them again, each file in the folder whose bytes stand as the projector left them leaves, the emptied folder leaves, and the flag clears. A file a hand edited or added in the folder stays: an unlink reads the file first (#/projection-law).
@@ -263,6 +263,6 @@ between casual chat-use and the defined parser core.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;16X7vx-6dfO2lPCMfU7fLiBOJjWex_rexRZli9eyZT8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wq4mZONfA7f_8AVGa_a9iV-q5K1V0R5d2xhtdnEdKHg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

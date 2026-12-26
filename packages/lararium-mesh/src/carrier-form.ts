@@ -11,7 +11,7 @@
  *     `moduleParse`, the one port of them); a field whose parse answers null stores null and stringifies empty;
  *   - `getFieldString` stringifies through `field-form.ts`'s `fieldString` (a date as UTC `YYYYMMDDHHMMSSmmm`, a list
  *     through `stringifyList`), anything else through `toString`;
- *   - the field block sorts the field names and writes one `name: value` line each, `text`, `bag` and `$origin-bag` out;
+ *   - the field block sorts the field names and writes one `name: value` line each, `text` out;
  *   - a field name holding `:` or `#`, or a non-text value holding a control character or edge whitespace, sends the record
  *     to the `.json` form (a one-element array of the field strings, four-space indent, `text` in);
  *   - a `text/vnd.tiddlywiki` or `text/vnd.tiddlywiki-multiple` record (or one holding `_canonical_uri`) rides the `.tid`
@@ -30,9 +30,6 @@ import { fieldString, moduleParse } from "./field-form.js";
 
 /** A record's tiddler fields, any shape a store holds. */
 export type CarrierFields = { readonly [field: string]: unknown };
-
-/** The stamp a carrier never persists. A tiddler's own `bag` field belongs to whoever wrote it and reaches its file. */
-const UNPERSISTED_FIELDS: readonly string[] = ["$origin-bag"];
 
 /** The fields as a `$tw.Tiddler` holds them, in the order it holds them: undefined and null skipped, the boot field modules parsed. */
 function tiddlerFields(fields: CarrierFields): Array<[string, unknown]> {
@@ -66,10 +63,10 @@ export function carrierFormOf(fields: CarrierFields): { readonly body: string; r
   const unsafe = strings.some(([k, s]) => (k !== "text" && (/[\x00-\x1F]/m.test(s) || s.trim() !== s)) || /:|#/m.test(k));
   if (unsafe) {
     const shown: Record<string, string> = {};
-    for (const [k, s] of strings) if (!UNPERSISTED_FIELDS.includes(k)) shown[k] = s;
+    for (const [k, s] of strings) shown[k] = s;
     return { body: JSON.stringify([shown], null, 4) };
   }
-  const block = strings.filter(([k]) => k !== "text" && !UNPERSISTED_FIELDS.includes(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, s]) => `${k}: ${s}`).join("\n");
+  const block = strings.filter(([k]) => k !== "text").sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, s]) => `${k}: ${s}`).join("\n");
   const type = fields["type"];
   const kind = (typeof type === "string" && type !== "" ? type : "text/vnd.tiddlywiki");
   const text = fields["text"];

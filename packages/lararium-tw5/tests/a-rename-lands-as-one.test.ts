@@ -135,7 +135,7 @@ describe("a rename lands as one change", () => {
     vi.spyOn(r.composite, "resolveAll").mockImplementation(async (title) => {
       if (!landed) {
         landed = true;
-        const { "$origin-bag": _bag, ...held } = inStore(r, "One referrer")!;
+        const { ...held } = inStore(r, "One referrer")!;
         await r.composite.storeForBag(workingBag)!.put({ tiddler: { ...held, text: "the laptop's newer words" } } as never, { kind: "crdt-remote", edgeIsland: "laptop" });
       }
       return resolveAll(title);

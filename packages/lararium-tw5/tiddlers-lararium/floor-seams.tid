@@ -286,7 +286,7 @@ MOVES island-vessel-boot c build-freshness* house-down-get* container-target* ho
 MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* agile-digest* plane-labels*
 MOVES sealed-store-rest path packages/lararium-mesh/src/automerge-doc-store/**
 MOVES sealed-store-rest n doc-census-door* doc-load-probe* plane-secrets* plain-records* store-integrity* library-store* seal-* sealed-acts*
-MOVES sealed-store-rest t cas-preloads* compaction-handlers* envelope-fields* store-liveness*
+MOVES sealed-store-rest t cas-preloads* compaction-handlers* store-liveness*
 MOVES sealed-store-rest c commands/cas* commands/plane-record* commands/doc-census* sealed-records* lock-receipt*
 
 MOVES vault-custody-unlock m secret-shapes* key-class* serving-key* published-bag-key* prototype-key-shore* identity-slot* custody-carrier-context* entropy-door* attempt-budget* steward-seal* re-anchoring* outcome-census*
@@ -356,7 +356,7 @@ MOVES residency-hold-cap m share-config*
 MOVES residency-hold-cap t bag-tier-restamp* delegation-book*
 MOVES residency-hold-cap c commands/act* commands/share-cmd*
 
-MOVES disk-shore t drain* modules/draft-compare*
+MOVES disk-shore t drain*
 MOVES disk-shore c commands/draft*
 
 MOVES projector-base-pin c commands/partial-file*

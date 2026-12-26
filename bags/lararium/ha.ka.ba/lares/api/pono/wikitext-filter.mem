@@ -51,7 +51,7 @@ Queries the `#meta` TOML block of each meme in the current result set.
 
 ```text
 [toml:confidence[18]]           memes whose confidence = 18
-[field:bag[lar:///ha.ka.ba/bags/lararium]]        memes resident in the lararium bag
+[all[tiddlers]] :filter[lar.bag[]match[lar:///ha.ka.ba/bags/lararium]]        memes resident in the lararium bag
 [toml:register[SC]]             memes at SC register
 [toml:role[contains:kernel]]    memes whose role field contains "kernel"
 ```
@@ -143,7 +143,7 @@ each[key]       — one representative per unique TOML key value
 `!!field` → use `[toml:key[field]]`
 `##index` → use `[edge:family[X]role[Y]]`
 `currentTiddler` → use `[self[]]`
-`is[system]` → select the intended resident bag, for example `[field:bag[lar:///ha.ka.ba/bags/lararium]]`
+`is[system]` → select the intended resident bag, for example `[all[tiddlers]] :filter[lar.bag[]match[lar:///ha.ka.ba/bags/lararium]]`
 
 <<~/ahu>>
 
@@ -175,7 +175,7 @@ A filter expression that needs "the current meme" uses `[self[]]`.
 # Inline (wai, huli, ui)
 <<~ wai filter=`[tag[invariant]sort[toml:title]]`>>
 <<~ huli filter=`[edge:family[control]role[owns]]` as=`as` sigil=`item`>>
-<<~ ui filter=`[field:bag[lar:///ha.ka.ba/bags/lararium]]`>>
+<<~ ui filter=`[all[tiddlers]] :filter[lar.bag[]match[lar:///ha.ka.ba/bags/lararium]]`>>
 
 # Block (hana with grammar-key)
 <<~ hana grammar=`#work`>>
@@ -209,7 +209,7 @@ Systematic find-replace for authors migrating TW5 content:
 | `##index-key` | `[edge:family[dataflow]role[index-key]]` or `[toml:key[index-key]]` |
 | `+currentMeme` | `[self[]]` |
 | `currentTiddler` | `[self[]]` |
-| `is[system]` | select the intended bag, e.g. `[field:bag[lar:///ha.ka.ba/bags/lararium]]` |
+| `is[system]` | select the intended bag, e.g. `[all[tiddlers]] :filter[lar.bag[]match[lar:///ha.ka.ba/bags/lararium]]` |
 | `all[tiddlers]` | `all[memes]` |
 
 <<~/ahu>>
@@ -223,6 +223,6 @@ Systematic find-replace for authors migrating TW5 content:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tOQu9GenbOtTY8IAOj5Ot4jPeQLDiZoNTcGgchS-eH8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fpEMgSJa-LRt2j5yTf6mwgo_d4xedTdtN9TWw-LEMl4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

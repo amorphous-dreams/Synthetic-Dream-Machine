@@ -77,7 +77,7 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
       const text = `${String(held.fields["text"] ?? "")}\n\n${RECORDS_EDIT}`;
       // The wiki the projector renders, and the bag the island's gate weighs, both take the edit.
       await rig.save(slot, text);
-      const { "$origin-bag": _bag, ...fields } = held.fields;
+      const { ...fields } = held.fields;
       await rig.store.put({ tiddler: { ...fields, title: slot, text } }, { kind: "operator-import", sessionId: "base-from-git" });
     }
     for (const uri of [C, D]) rig.write(uri, addLine(rig.read(uri), DISK_EDIT));
