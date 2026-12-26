@@ -13,7 +13,6 @@
  * NO TIMER. The ask settles when the answer stands, or when its caller abandons it. Nothing here measures a wait or decides
  * by one.
  */
-import { addCallTouches, currentCall, markCallUntracked, readCallTouches, type CallTouches } from "./call-touches.js";
 import { OUTCOME_URI_PREFIX, VERB_RESULT_KEY } from "./verb-tiddler.js";
 import { type CompositeStore } from "./composite-store.js";
 import { answerRingOf } from "./answer-home.js";
@@ -46,7 +45,7 @@ export interface IslandAsk {
  * it, else the entry the answer store holds. `placed` names an ask this call handed the island itself: the island lands
  * the verdict entry a beat before the answer, so such an ask reads past a bare verdict and settles on the answer.
  */
-async function outcomeOf(store: Pick<CompositeStore, "get">, requestId: string, placed: boolean): Promise<{ readonly status: "done" | "error"; readonly output: Record<string, unknown>; readonly errorMessage?: string; readonly refusal?: string; readonly touched: CallTouches | null } | null> {
+async function outcomeOf(store: Pick<CompositeStore, "get">, requestId: string, placed: boolean): Promise<{ readonly status: "done" | "error"; readonly output: Record<string, unknown>; readonly errorMessage?: string; readonly refusal?: string } | null> {
   const held = answerRingOf(store).get(requestId);
   const record = held ?? await store.get(`${OUTCOME_URI_PREFIX}${requestId}`);
   if (!record || record.meta?.deleted) return null;
@@ -65,7 +64,6 @@ async function outcomeOf(store: Pick<CompositeStore, "get">, requestId: string, 
     status, output,
     ...(typeof fields["error-message"] === "string" ? { errorMessage: fields["error-message"] } : {}),
     ...(typeof fields["refusal"] === "string" ? { refusal: fields["refusal"] } : {}),
-    touched: readCallTouches(fields["touched"]),
   };
 }
 
@@ -89,14 +87,6 @@ export function askIslandVerb(opts: {
   const gated = opts.gate?.(opts.verb, opts.args) ?? null;
   if (gated !== null) return { answer: Promise.reject(new IslandVerbRefused(opts.verb, gated.message, gated.refusal)), abandon: () => {} };
   let abandon: () => void = () => {};
-  // THE SEAT'S CALL THIS ASK RIDES INSIDE (`call-touches`): the island's report folds into it; an outcome with none marks
-  // the call untracked, so its door answers owed by name, never a bare ok.
-  const call = currentCall();
-  const fold = (touched: CallTouches | null): void => {
-    if (call === undefined) return;
-    if (touched === null) markCallUntracked(call, opts.verb);
-    else addCallTouches(call, touched);
-  };
   const answer = new Promise<Record<string, unknown>>((resolve, reject) => {
     let settled = false;
     const settle = (fn: () => void): void => {
@@ -110,7 +100,6 @@ export function askIslandVerb(opts: {
     const check = async (): Promise<void> => {
       const outcome = await outcomeOf(opts.answers, opts.requestId, placed);
       if (!outcome) return;
-      fold(outcome.touched);
       if (outcome.status === "done") settle(() => resolve(outcome.output));
       else settle(() => reject(new IslandVerbRefused(opts.verb, outcome.errorMessage ?? `${opts.verb} ended in an error`, outcome.refusal ?? null)));
     };

@@ -1056,7 +1056,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
     get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
     beforeSignerDrops: (signer) => result.sealedRestLock(signer),
-    restOwed:     result.restOwed,
     switchActs:   nodeSwitchActLog,
     sessionVerbs: STORE_DOOR_FACE_VERBS,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS,

@@ -5,7 +5,6 @@ import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { OUTCOME_ERROR_BOUND, OUTCOME_URI_PREFIX, VERB_RESULT_KEY, VERB_URI_PREFIX, buildVerb, parseVerb, verbInputDigest, verdictEntryOf } from "@lararium/mesh/verb-tiddler";
 import { answerRingOf } from "@lararium/mesh/answer-home";
-import { addCallTouches } from "@lararium/mesh/call-touches";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import {
   AUDIT_ARRAY_CAP,
@@ -328,21 +327,20 @@ describe("verb-vm", () => {
       const answer = answerRingOf(daemon).get("req-copy-2")?.tiddler as Record<string, unknown>;
       expect(answer["results"], "an answer whose body left names no results").toBeUndefined();
       expect(answer["result-sha256"]).toBe("abc123");
-      expect(answer["touched"], "a copy ran nothing and reports an empty tally").toBe("{}");
     });
   });
 
   // ── the outcome ledger diet (lar:///ha.ka.ba/memory/plan/outcome-ledger-diet) ─────────────────
   describe("step 2 — the verdict record: what an outcome rests as", () => {
-    test("RED: the durable entry keeps the verdict fields and the body's measure, and rests no results, touched, cause or batch mode", async () => {
+    test("RED: the durable entry keeps the verdict fields and the body's measure, and rests no results, cause or batch mode", async () => {
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-entry-1", title: `${VERB_URI_PREFIX}req-entry-1`, effectKey: "eff-entry", face: "0xface" });
       const mark = { acting: 1, asker: "cli", session: null } as never;
-      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { landed: "heron-body" }, touched: { "doc-a": ["h1"] }, chore: mark });
+      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { landed: "heron-body" }, chore: mark });
       const entry = daemon.writes.find((w) => w.tiddler.title === `${OUTCOME_URI_PREFIX}req-entry-1`)?.tiddler as Record<string, unknown>;
       expect(Object.keys(entry).sort()).toEqual(["chore", "effect-key", "face", "input-digest", "request-id", "result-bytes", "result-sha256", "status", "tags", "title", "verb"]);
       expect(JSON.stringify(entry)).not.toContain("heron-body");
-      for (const gone of ["results", "touched", "cause", "batch-mode", "completed-at"]) expect(entry[gone], gone).toBeUndefined();
+      for (const gone of ["results", "cause", "batch-mode", "completed-at"]) expect(entry[gone], gone).toBeUndefined();
       // The measure covers the canonical bytes of the bounded results map the answer carries.
       const results = resultsOf(daemon, "req-entry-1");
       const bytes = canonicalJsonBytes(results);
@@ -351,7 +349,6 @@ describe("verb-vm", () => {
       // The whole answer rides the ring with everything the entry dropped.
       const answer = answerRingOf(daemon).get("req-entry-1")?.tiddler as Record<string, unknown>;
       expect(JSON.stringify(answer)).toContain("heron-body");
-      expect(answer["touched"]).toBe(JSON.stringify({ "doc-a": ["h1"] }));
       expect(answer["cause"]).toBe(invocation.title);
     });
 
@@ -375,7 +372,7 @@ describe("verb-vm", () => {
     test("RED: a visit's entry carries the visit flag and no body", async () => {
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-entry-visit", title: `${VERB_URI_PREFIX}req-entry-visit`, action: "tiddler-get", effectKey: "eff-visit-entry" });
-      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { visit: true, face: 1, tiddler: { text: "sibling-secret" } }, touched: {} });
+      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { visit: true, face: 1, tiddler: { text: "sibling-secret" } } });
       expect(daemon.writes, "a visit indexes no effect").toHaveLength(1);
       const entry = daemon.writes[0]?.tiddler as Record<string, unknown>;
       expect(entry["visit"]).toBe("true");
@@ -387,14 +384,14 @@ describe("verb-vm", () => {
     test("RED: a READ verb with no effect key writes no entry; its whole answer rides the ring", async () => {
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-read-1", title: `${VERB_URI_PREFIX}req-read-1`, action: "tiddler-get" });
-      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { tiddler: { text: "read-body" } }, touched: {} });
+      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { tiddler: { text: "read-body" } } });
       expect(daemon.writes, "no outcome entry, no effect record").toEqual([]);
       const answer = answerRingOf(daemon).get("req-read-1")?.tiddler as Record<string, unknown>;
       expect(JSON.stringify(answer)).toContain("read-body");
       expect(typeof answer["input-digest"], "the answer names the digest a same-id re-ask compares").toBe("string");
       // An error answers the same way: a refused read leaves nothing behind either.
       const refused = makeInvocation({ requestId: "req-read-err", title: `${VERB_URI_PREFIX}req-read-err`, action: "tiddler-get" });
-      await writeOutcome(daemon as unknown as CompositeStore, { invocation: refused, status: "error", errorMessage: "no such title", touched: {} });
+      await writeOutcome(daemon as unknown as CompositeStore, { invocation: refused, status: "error", errorMessage: "no such title" });
       expect(daemon.writes).toEqual([]);
       expect(answerRingOf(daemon).get("req-read-err")?.tiddler["status"]).toBe("error");
     });
@@ -402,33 +399,8 @@ describe("verb-vm", () => {
     test("CONTROL: a READ verb asked WITH an effect key keeps the ledger's road, entry and effect index both", async () => {
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-read-eff", title: `${VERB_URI_PREFIX}req-read-eff`, action: "tiddler-get", effectKey: "eff-read" });
-      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { tiddler: { text: "x" } }, touched: {} });
+      await writeOutcome(daemon as unknown as CompositeStore, { invocation, status: "done", result: { tiddler: { text: "x" } } });
       expect(daemon.writes.map((w) => w.tiddler.title)).toEqual([`${OUTCOME_URI_PREFIX}req-read-eff`, `${EFFECT_URI_PREFIX}eff-read`]);
-    });
-
-    test("RED: a read whose change report comes back non-empty lands its verdict record after the fact (read-verb-wrote)", async () => {
-      const daemon = new FakeDaemonStore();
-      const warned: string[] = [];
-      const warn = console.warn;
-      console.warn = (...args: unknown[]) => { warned.push(args.map(String).join(" ")); };
-      try {
-        const invocation = makeInvocation({ requestId: "req-read-wrote", title: `${VERB_URI_PREFIX}req-read-wrote`, action: "wiki-status" });
-        // The handler's call changes a document: the island's report for this call names it.
-        await dispatchVerb(daemon as unknown as CompositeStore, invocation, async () => {
-          addCallTouches("req-read-wrote", { "doc-written": ["head-1"] });
-          return { status: "read" };
-        });
-        expect(daemon.writes.map((w) => w.tiddler.title)).toEqual([`${OUTCOME_URI_PREFIX}req-read-wrote`]);
-        expect(daemon.writes[0]?.tiddler.status).toBe("done");
-        expect(daemon.writes[0]?.tiddler.results).toBeUndefined();
-        expect(warned.some((line) => line.includes("read-verb-wrote") && line.includes("wiki-status"))).toBe(true);
-        // CONTROL: the same read with an empty report lands nothing and warns nothing.
-        warned.length = 0;
-        const clean = makeInvocation({ requestId: "req-read-clean", title: `${VERB_URI_PREFIX}req-read-clean`, action: "wiki-status" });
-        await dispatchVerb(daemon as unknown as CompositeStore, clean, async () => ({ status: "read" }));
-        expect(daemon.writes).toHaveLength(1);
-        expect(warned).toEqual([]);
-      } finally { console.warn = warn; }
     });
   });
 });

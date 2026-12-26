@@ -24,15 +24,15 @@ import { SessionTable, sessionBinding, type SessionBinding, type Hand } from "@l
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
-import { answersUntracked, inCallScope, ridesAnswerRing, takeCallSteps, takeCallTouches, takeCallUntracked, READ_VERBS, type CallStep, type CallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope, ridesAnswerRing, takeCallSteps, READ_VERBS, type CallStep } from "@lararium/mesh/call-touches";
 import type { VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
 import { makeOutcomeReads } from "./outcome-reads.js";
-import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, mergeCallTouches, reusedWithChangedInput, toldOutcome, touchedOfField, withheldVisit } from "./outcome.js";
+import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, reusedWithChangedInput, toldOutcome, withheldVisit } from "./outcome.js";
 import { makeDoorReceipts } from "./receipts.js";
-import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type RestOwedBand, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
+import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
 
 export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const { standing, claim } = opts;
@@ -482,17 +482,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       if (verdict.verdict === "refuse") return sessionRefuse(sock, verdict.reason, requestId);
       let answer: Record<string, unknown>;
       ran = true;
-      const owedSince = opts.restOwed ? opts.restOwed.mark() : null;
       const startedAt = performance.now();
       try {
-        // AN ACT RUNS IN ITS OWN SCOPE (`call-touches`): what it changes here tags it, and its answer carries the owed band.
+        // AN ACT RUNS IN ITS OWN SCOPE (`call-touches`), so the wait lines name its steps.
         answer = await inCallScope(scoped, () => run(name, bound, worn));
       } catch (error) {
         log(`session act ${name} faulted for ${requestId}: ${error instanceof Error ? error.message : String(error)}`);
         answer = { status: "error", reason: "act-faulted" };
       } finally { noteSlowAct(name, requestId, scoped, startedAt); }
-      const actRest = await owedFor(owedSince, touchesOf(scoped, undefined), takeCallUntracked(scoped));
-      if (actRest !== null) answer = { ...answer, rest: actRest };
       const status = answer["status"] === "error" ? "error" : "done";
       book.settle(scoped, status, digest, action);
       sessionReply(sock, { kind: "session:act-result", requestId, answer });
@@ -584,34 +581,13 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const settleOne = (sock: Socket): void => {
     if (inFlight.delete(sock) && idle()) drained?.();
   };
-  /** EVERY CALL RUNS IN ITS OWN SCOPE (`call-touches`): what the vessel's main thread changes for it tags the call's id. */
+  /** EVERY CALL RUNS IN ITS OWN SCOPE (`call-touches`). */
   const handle = (parsed: unknown, sock: Socket, sessionRequestId?: string, onSessionReply?: () => void, mark?: ChoreReceiptMark, gate?: DoorGate): void => {
     const callId = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>)["requestId"] : undefined;
     if (typeof callId !== "string" || callId.length === 0) return handleCall(parsed, sock, null, sessionRequestId, onSessionReply, mark, gate);
     return inCallScope(callId, () => handleCall(parsed, sock, callId, sessionRequestId, onSessionReply, mark, gate));
   };
-  /** The documents a call changed here and on the island. */
-  const touchesOf = (callId: string | null, island: unknown): CallTouches | null => {
-    const merged = mergeCallTouches(touchedOfField(island), callId !== null ? takeCallTouches(callId) : null);
-    return merged !== null && Object.keys(merged).length > 0 ? merged : null;
-  };
-  /** The owed band for one call's own changes; a reading that fails answers owed by name, never sealed. A path that ran
-   *  for the call and reported nothing (`untracked`) joins the band by its verb: visible, never ok. */
-  const owedFor = async (since: number | null, touches: CallTouches | null, untracked: readonly string[] = []): Promise<RestOwedBand | null> => {
-    if (since === null || !opts.restOwed) return null;
-    let band: RestOwedBand | null = null;
-    if (touches !== null) {
-      try { band = await opts.restOwed.owed(since, touches); }
-      catch (error) { band = { band: "owed", documents: Object.keys(touches).map((documentId) => ({ documentId, refusal: "owed-unread", error: error instanceof Error ? error.message : String(error) })) }; }
-    }
-    if (untracked.length === 0) return band;
-    return { band: "owed", documents: [...(band?.documents ?? []), ...untracked.map((what) => ({ documentId: "untracked", refusal: "untracked", error: `${what}: no change report reached the seat, so whether its writes rest stands unread` }))] };
-  };
   const handleCall = (parsed: unknown, sock: Socket, callId: string | null, sessionRequestId?: string, onSessionReply?: () => void, mark?: ChoreReceiptMark, gate?: DoorGate): void => {
-    // THE REST-OWED MARK: every call notes the held saves standing as it begins; its answer names what its own changes left owed.
-    const owedSince = opts.restOwed ? opts.restOwed.mark() : null;
-    /** The verb this call dispatched to the island (its answer carries the island's change report, or reads untracked). */
-    let dispatched: string | null = null;
     // The receipt mark of a dispatched chore (`ChoreReceiptMark`: the acting face, the asker's hand, its session), carried on
     // its answer as `chore`; unset for a read or a refusal. A session's door hands it in; a one-shot's deferred tick reads it.
     let choreMark: ChoreReceiptMark | undefined = mark;
@@ -684,16 +660,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     };
     const respond = (answer: Record<string, unknown>): void => {
       void (async () => {
-        // A WRITE THAT CANNOT SEAL ANSWERS `owed`, NEVER A BARE OK: the change stands in memory and rests nowhere yet.
-        // ONE PLACE FOR EVERY VERB: whatever the call changed (on the island, or here) reads its rest before the answer leaves.
-        const { touched: islandTouched, ...plain } = answer;
-        const terminal = answer["status"] === "done" || answer["status"] === "error";
-        // FAIL-SAFE: a dispatched verb no read allow-list names, whose answer carries no change report, reads untracked.
-        const untracked = callId !== null ? takeCallUntracked(callId) : [];
-        if (terminal && dispatched !== null && answersUntracked(dispatched, islandTouched !== undefined)) untracked.push(dispatched);
-        const rest = terminal ? await owedFor(owedSince, touchesOf(callId, islandTouched), untracked) : null;
-        const stamped = rest !== null ? { ...plain, rest } : plain;
-        const named = choreMark !== undefined ? { ...stamped, chore: choreMark } : stamped;
+        const named = choreMark !== undefined ? { ...answer, chore: choreMark } : answer;
         const payload = sessionRequestId === undefined ? named : {
           kind: "session:result", ...named, requestId: sessionRequestId,
         };
@@ -934,7 +901,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           settled();
           const heldDigest = typeof held["input-digest"] === "string" ? held["input-digest"] : book.get(requestId)?.digest;
           if (typeof heldDigest === "string" && heldDigest !== inputDigest) return fail(reusedWithChangedInput(requestId), "request-id-reused-with-changed-input");
-          dispatched = inv.verb;
           return respond(withheldVisit(toldOutcome(held, requestId)));
         }
         const verdict = book.begin(requestId, inputDigest, inv.verb);
@@ -945,7 +911,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
             : reusedWithChangedInput(requestId);
           return fail(why, verdict.reason);
         }
-        dispatched = inv.verb;
         if (verdict.verdict === "standing") {
           // THE SAME ID WHILE THE FIRST RUNS joins its wait, and never a second `placeVerb`. A RE-ASK READS BACK, never
           // the live answer: a visit's body stays withheld under a reused id.
@@ -961,12 +926,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         releaseWhenSettled(running);
         running.then((outcome) => {
           noteSlowCall(inv, requestId, readAt, admittedAt);
-          if (read) {
-            // EVIDENCE BACKS THE DECLARATION: a read's change report comes back empty. One that names a document wrote
-            // after all, and the island landed its verdict entry after the fact.
-            const wrote = touchesOf(null, outcome["touched"]);
-            if (wrote !== null) log(`read-verb-wrote: "${inv.verb}" (request ${requestId}) stands in the read set and its call changed ${Object.keys(wrote).length} document(s); its verdict entry lands after the fact. Take "${inv.verb}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
-          } else if (needsEntry) {
+          if (!read && needsEntry) {
             // A WRITE'S VERDICT ENTRY STOOD BESIDE ITS ANSWER: the last settled wave a fall names.
             opts.engine?.settled([]);
           }

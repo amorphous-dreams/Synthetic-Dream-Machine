@@ -138,8 +138,8 @@ describe("the answer ring every vessel runs", () => {
 
   test("RED: the verdict entry rests no body, and a released body names its measure and its cure", () => {
     const answer = whole("v1", "private-heron");
-    const entry = verdictEntryOf({ ...answer, tiddler: { ...answer.tiddler, touched: "{}" } }).tiddler as Record<string, unknown>;
-    for (const gone of ["results", "touched", "cause", "completed-at"]) expect(entry[gone], gone).toBeUndefined();
+    const entry = verdictEntryOf(answer).tiddler as Record<string, unknown>;
+    for (const gone of ["results", "cause", "completed-at"]) expect(entry[gone], gone).toBeUndefined();
     expect(JSON.stringify(entry)).not.toContain("private-heron");
     const released = releasedBodyOf(entry);
     expect(released).toMatchObject({ released: true, sha256: entry["result-sha256"], bytes: Number(entry["result-bytes"]) });

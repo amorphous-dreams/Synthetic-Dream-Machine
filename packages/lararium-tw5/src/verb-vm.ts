@@ -9,7 +9,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-vm
  */
 
-import { inCallScope, ridesAnswerRing, takeCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope, ridesAnswerRing } from "@lararium/mesh/call-touches";
 import type { BatchMode, Verb, VerbTargetResult } from "@lararium/mesh/verb-tiddler";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -136,22 +136,16 @@ export function isVisitResults(results: unknown): boolean {
   return output !== null && typeof output === "object" && (output as Record<string, unknown>)["visit"] === true;
 }
 
-/** True where a change report names at least one document. */
-function reportsChange(touched: CallTouches | undefined): boolean {
-  return touched !== undefined && Object.keys(touched).length > 0;
-}
-
 /**
  * CONCLUDE ONE VERB: the verdict record rests, the whole answer rides the ring.
  *
- * The whole outcome (`concludeVerb`: results, the change report, the cause) goes to the vessel's answer ring, memory
+ * The whole outcome (`concludeVerb`: results, the cause) goes to the vessel's answer ring, memory
  * alone, for the caller that waits. The answer store takes the VERDICT RECORD (`verdictEntryOf`): no `results`, no
- * `touched`, no `cause`; a hash and a byte count stand for the body. The entry lands first, then the effect index, then
+ * `cause`; a hash and a byte count stand for the body. The entry lands first, then the effect index, then
  * the answer, so a caller that hears the answer finds its verdict already standing.
  *
  * A READ LEAVES NO ENTRY (`ridesAnswerRing`: a READ verb asked with no effect key): its answer rides the ring and nothing
- * rests. EVIDENCE BACKS THE DECLARATION: a read whose change report names a document wrote something after all, so its
- * verdict record lands after the fact and the island says `read-verb-wrote` by the verb's name.
+ * rests.
  */
 export async function writeOutcome(
   answers: CompositeStore,
@@ -165,8 +159,6 @@ export async function writeOutcome(
     refusal?:      string;
     /** The chore's receipt mark the island booked with this ask; it rests in the outcome beside the result. */
     chore?:        ChoreReceiptMark;
-    /** What the handler changed (`call-touches`), tagged at each change. */
-    touched?:      CallTouches;
   },
 ): Promise<void> {
   const origin = { kind: "lares-verb" as const, requestId: opts.invocation.requestId };
@@ -196,17 +188,14 @@ export async function writeOutcome(
     ...(opts.errorMessage !== undefined && { errorMessage: opts.errorMessage }),
     ...(opts.refusal      !== undefined && { refusal:      opts.refusal }),
     ...(opts.chore        !== undefined && { chore:        opts.chore }),
-    ...(opts.touched      !== undefined && { touched:      opts.touched }),
     inputDigest,
     ...(opts.invocation.effectKey !== undefined && { effectKey: opts.invocation.effectKey }),
   });
   const entry = verdictEntryOf(answer);
   const read = ridesAnswerRing(opts.invocation.action, opts.invocation.effectKey);
-  const wrote = read && reportsChange(opts.touched);
-  if (wrote) console.warn(`[verb-vm] read-verb-wrote: "${opts.invocation.action}" (request ${opts.invocation.requestId}) stands in the read set and its call changed ${Object.keys(opts.touched!).length} document(s); its verdict record lands after the fact. Take "${opts.invocation.action}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
   // THE LEDGER RIDES THE ANSWER STORE: its one layer rests in memory, never in a layer any mirror reads. It holds the verdict
-  // alone, and a read that changed nothing leaves none.
-  if (!read || wrote) await answers.put(entry, origin);
+  // alone, and a read leaves none.
+  if (!read) await answers.put(entry, origin);
 
   // Effect index — single writer (the daemon worker). Only a `done` outcome with an
   // effect key indexes; an `error` outcome indexes nothing, so a failed effect may be
@@ -267,8 +256,6 @@ export async function copyEffectOutcome(
     inputDigest: opts.inputDigest,
     ...(invocation.effectKey !== undefined && { effectKey: invocation.effectKey }),
     effectOf:    opts.priorRequestId,
-    // A COPY RAN NOTHING: it reports an empty tally, tracked.
-    touched:     {},
     ...(opts.chore !== undefined && { chore: opts.chore }),
   });
   // A copy whose body left carries no `results` at all, and names the measure the effect record kept in its place.
@@ -311,20 +298,17 @@ export async function dispatchVerb(
   /** Twin reads that share this run: each takes its own outcome from it. */
   folded: readonly { readonly invocation: Verb; readonly chore?: ChoreReceiptMark }[] = [],
 ): Promise<void> {
-  // THE CALL'S OWN CHANGES TAG AT THE CHANGE (`call-touches`): the handler runs inside its call's scope, and the outcome
-  // names the documents it changed, so the seat owes this call's writes alone (sealed-store#/owed).
-  // ALWAYS A REPORT, EVEN EMPTY: the seat reads an outcome with no `touched` as untracked (owed), never as sealed.
-  let taken: CallTouches | undefined;
-  const touchedOf = (): { touched: CallTouches } => ({ touched: taken ??= takeCallTouches(invocation.requestId) ?? {} });
+  // A HANDLER ANSWERS ONCE ITS OWN WRITES REST: each change's promise ends at the vessel's store, and a refused store ends the
+  // handler in an error. The run stands in its call's scope (`call-touches`), so the wait lines name its steps.
   const ran = (async () => inCallScope(invocation.requestId, run))();
   for (const asker of [{ invocation, ...(chore !== undefined && { chore }) }, ...folded]) {
     const mark = asker.chore !== undefined ? { chore: asker.chore } : {};
     try {
       const result = await ran;
-      await writeOutcome(answers, { invocation: asker.invocation, status: "done", result, ...mark, ...touchedOf() });
+      await writeOutcome(answers, { invocation: asker.invocation, status: "done", result, ...mark });
     } catch (err) {
       await writeOutcome(answers, {
-        invocation: asker.invocation, status: "error", errorMessage: errorText(err), ...mark, ...touchedOf(),
+        invocation: asker.invocation, status: "error", errorMessage: errorText(err), ...mark,
         // A reactor that refuses by name hands its machine-read reason to the outcome; a plain
         // failure carries none. An act that needs the vessel's key on a vessel that stands refused
         // refuses by that standing's name (`place-faceless`, `vessel-locked`).

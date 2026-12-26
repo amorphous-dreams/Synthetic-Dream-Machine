@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/wiki-behavior
  */
 
-import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
 import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
@@ -202,7 +202,6 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
         requestedBy: msg.requestedBy,
         requestedAt: new Date().toISOString(),
       };
-      // THE WIKI ISLAND'S VERB TAGS ITS CALL (`call-touches`): its answer reports what it changed, even nothing.
       // THE TIDDLER DOOR'S VERBS SERVE UNDER THE GRANT beside them. An act verb (`wiki-act`) cleared its caps at the daemon's routed gate, and
       // an alert speaks for the vessel, so each runs under the channel's own trust.
       const withdrawn = new AbortController();
@@ -211,12 +210,12 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
         ? serveGranted(ctx, grants, msg.verb, msg.args, msg.grant, invocation, withdrawn.signal).finally(() => { _running.delete(requestId); })
         : handler!(msg.args, { daemon: ctx.composite, invocation, cap: async () => ({ ok: true, reason: "worker-trust" }) }),
       ).then((result) => {
-        if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result, touched: takeCallTouches(requestId) ?? {} }));
+        if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result }));
       }).catch((err: unknown) => {
         if (!msg.requestId) return;
         // A granted verb's plain fault crosses as the door words it (`cap-denied: …`), with no error class before it.
         const named = isVerbRefusal(err) ? { error: err.message, refusal: err.reason } : { error: granted && err instanceof Error ? err.message : String(err) };
-        ctx.post(mkWikiVerbResult({ requestId, ...named, touched: takeCallTouches(requestId) ?? {} }));
+        ctx.post(mkWikiVerbResult({ requestId, ...named }));
       });
       return true;
     },

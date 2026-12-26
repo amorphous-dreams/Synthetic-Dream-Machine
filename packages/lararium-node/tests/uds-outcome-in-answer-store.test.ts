@@ -22,7 +22,6 @@ import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 import { answerRingOf, answerStore } from "@lararium/mesh/answer-home";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import type { CallTouches } from "@lararium/mesh/call-touches";
 import { writeOutcome } from "@lararium/tw5";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { askIslandVerb } from "../src/island-verb-ask.js";
@@ -116,9 +115,9 @@ const invocationOf = (o: Placed): Verb => ({
   batchMode: "best-effort", status: "pending", requestedBy: o.requestedBy, requestedAt: "t",
   ...(o.effectKey !== undefined ? { effectKey: o.effectKey } : {}), ...(o.face !== undefined ? { face: o.face } : {}),
 } as unknown as Verb);
-/** The island concludes one placed verb as done, with `result` and the change report `touched` (empty: it changed nothing). */
-const islandConcludes = (control: CompositeStore, o: Placed, result: Record<string, unknown>, touched: CallTouches = {}): Promise<void> =>
-  writeOutcome(control, { invocation: invocationOf(o), status: "done", result, touched });
+/** The island concludes one placed verb as done, with `result`. */
+const islandConcludes = (control: CompositeStore, o: Placed, result: Record<string, unknown>): Promise<void> =>
+  writeOutcome(control, { invocation: invocationOf(o), status: "done", result });
 const titlesUnder = async (answers: CompositeStore, prefix: string): Promise<string[]> =>
   (await answers.listVisible()).filter((t) => t.startsWith(prefix));
 
@@ -232,7 +231,6 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
       const stored = JSON.stringify(await entryOf(s, "diet-1"));
       expect(stored, "the verdict entry holds no body").not.toContain("private-heron");
       expect(stored).not.toContain("results");
-      expect(stored).not.toContain("touched");
       expect(stored).not.toContain("\"cause\"");
       expect(stored).toContain("result-sha256");
       const sha = String((await s.control.get(`${OUTCOME_URI_PREFIX}diet-1`))?.tiddler["result-sha256"]);

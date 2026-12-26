@@ -9,28 +9,7 @@ import { choreReceiptMarkOf, type ChoreReceiptMark } from "@lararium/mesh/chore-
 import { releasedBodyOf, VERB_RESULT_KEY, verbInputDigest } from "@lararium/mesh/verb-tiddler";
 import { HERM_EARLY_BARS, hermTakes } from "@lararium/mesh/wiki-recipe";
 import { boundOutcomeOutput, type PlaceInHerm } from "@lararium/tw5";
-import type { CallTouches } from "@lararium/mesh/call-touches";
 import type { Invocation, UdsEarlyDoor } from "./shapes.js";
-
-/** Merge the documents a call changed on the island (its outcome's `touched`) with those it changed here: the later heads win. */
-export function mergeCallTouches(...parts: ReadonlyArray<CallTouches | null | undefined>): CallTouches | null {
-  const out: Record<string, readonly string[]> = {};
-  for (const part of parts) if (part) for (const [id, heads] of Object.entries(part)) out[id] = heads;
-  return Object.keys(out).length > 0 ? out : null;
-}
-/** An outcome's `touched` field, read with no trust: a malformed one reads as none. */
-export function touchedOfField(raw: unknown): CallTouches | null {
-  if (typeof raw !== "string" || raw.length === 0) return null;
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const out: Record<string, readonly string[]> = {};
-    for (const [id, heads] of Object.entries(parsed as Record<string, unknown>)) {
-      if (Array.isArray(heads) && heads.every((h: unknown) => typeof h === "string")) out[id] = heads as string[];
-    }
-    return Object.keys(out).length > 0 ? out : null;
-  } catch { return null; }
-}
 
 /** A read-only receipt query — `{op:"receipt", requestId}`. Never reaches `placeVerb`. */
 export interface ReceiptQuery { op: "receipt"; requestId: string; }
@@ -82,7 +61,7 @@ export function inputDigestOf(inv: Pick<Invocation, "verb" | "args" | "face" | "
 /**
  * One outcome record as the door tells it. A record that carries `results` answers whole. A verdict alone answers its
  * status, refusal and error, and names what became of the body: a visit's stays withheld, and any other reads
- * `body: { released, sha256, bytes, cure }`, with no `touched`, so the seat reads its rest untracked (owed), never ok.
+ * `body: { released, sha256, bytes, cure }`.
  */
 export function toldOutcome(fields: Readonly<Record<string, unknown>>, requestId: string): Record<string, unknown> {
   let results: unknown;
@@ -103,8 +82,6 @@ export function toldOutcome(fields: Readonly<Record<string, unknown>>, requestId
     // The effect index's copy (`concludeVerb({effectOf})`) names the PRIOR requestId whose effect this outcome answers,
     // so every reader can tell a dedup answer from a verb this attempt actually ran.
     ...(typeof fields["effect-of"] === "string" ? { effectOf: fields["effect-of"] } : {}),
-    // THE CALL'S OWN CHANGES on the island (`call-touches`): the seat reads them for the owed band and strips them.
-    ...(typeof fields["touched"] === "string" ? { touched: fields["touched"] } : {}),
   };
 }
 

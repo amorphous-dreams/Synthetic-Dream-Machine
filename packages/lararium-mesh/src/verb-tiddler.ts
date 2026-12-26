@@ -236,10 +236,6 @@ export function concludeVerb(opts: {
    *  signature, so the outcome still names no requester. Stamped as the `chore` field, its JSON; read back through
    *  `choreReceiptMarkOf`. */
   chore?:        ChoreReceiptMark;
-  /** The documents the handler changed and the heads each reached (`call-touches`), tagged at the change: the seat
-   *  waits for those heads, flushes those documents and answers `owed` where one still waits unsealed. Stamped as the
-   *  `touched` field, its JSON. */
-  touched?:      Readonly<Record<string, readonly string[]>>;
 }): LarTiddlerRecord {
   const title = `${OUTCOME_URI_PREFIX}${opts.requestId}`;
   const base = {
@@ -262,7 +258,6 @@ export function concludeVerb(opts: {
       ...(opts.effectOf     !== undefined && { "effect-of":     opts.effectOf }),
       ...(opts.refusal      !== undefined && { refusal:         opts.refusal }),
       ...(opts.chore        !== undefined && { chore:           JSON.stringify(opts.chore) }),
-      ...(opts.touched      !== undefined && { touched:         JSON.stringify(opts.touched) }),
     },
     meta: { authority: opts.authority ?? "lares-dispatcher" },
   };
@@ -301,7 +296,7 @@ function cutToBytes(text: string, bound: number): string {
  * verb, the face, the status, the input digest, the effect key and `effect-of`, the refusal, the chore mark, an error
  * message bounded at {@link OUTCOME_ERROR_BOUND} bytes (`error-sha256` names the whole where the cut fell), a `visit` flag
  * where the output carried `visit: true`, and the measure of the body it left behind: `result-sha256` and `result-bytes`
- * over the canonical bytes of the results map. It carries no `results`, `touched`, `cause`, `batch-mode` or completion
+ * over the canonical bytes of the results map. It carries no `results`, `cause`, `batch-mode` or completion
  * stamp: a body answers its caller through the vessel's answer ring (`answer-home` `answerRingOf`) and rests nowhere.
  *
  * A record that carries no `results` (a copy whose body already left, itself a verdict) keeps the measure it names.
