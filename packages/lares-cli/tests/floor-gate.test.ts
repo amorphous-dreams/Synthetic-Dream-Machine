@@ -207,10 +207,11 @@ describe("the floor held by the kernel's flock", () => {
     expect(sent).toEqual([[30, STOP_SIGNAL]]);
   });
 
-  test("C: falling under the floor stops the group and exits 65", async () => {
+  test("C: falling under the floor the house sets stops the group and exits 65", async () => {
     let reads = 0;
-    const low = facts({ 30: [1, "s30"] }, 30, () => (reads++ < 2 ? 38 * G : 33 * G));
-    const { house } = fakeHouse();
+    const low = facts({ 30: [1, "s30"] }, 30, () => (reads++ < 2 ? 101 * G : 99 * G));
+    const { house, map } = fakeHouse();
+    map.set("lar:///ha.ka.ba/herm/floor/config", { "disk-min-c-gb": "100" });
     expect(await floorRun(floorLineOf(["run", "bash", "-c", "sleep 30"], {}, "u"), { house, facts: low, lock: fakeLock().lock, ...quiet })).toBe(STOPPED_EXIT);
   });
 
