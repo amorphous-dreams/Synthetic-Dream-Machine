@@ -59,7 +59,8 @@ function takeSummonedWard(raw: unknown): WardCredential | undefined {
   return takeWardTicket(w.ref, { verb: w.verb, args: w.args as Record<string, unknown> });
 }
 import { wardRootSigner } from "./ward-signer.js";
-import { provenPlaneUrls, registerFacePlanesForRelay } from "./face-plane-registration.js";
+import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
+import { planeRegistrar, registerFacePlanesForRelay, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
@@ -129,7 +130,7 @@ import {
   standLitFaceCatalog,
   faceCatalogUrlOf,
 } from "@lararium/mesh/catalog-view";
-import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
+import { personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { coupleMesh } from "@lararium/mesh/mesh-couple";
 import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
@@ -187,7 +188,6 @@ import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { hermLandings } from "./herm-landings.js";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { CATALOG_ENTRY_TIER_FIELD } from "@lararium/mesh/catalog-view";
 import {
   SHARE_CONFIG_FILE,
   parseShareFile,
@@ -3460,14 +3460,7 @@ async function prepareNodeBootOn(
     const wornView = catalogViewOf(assembly.catalogHandle);
     const faceViews = faceViewBook(wornView?.floorHandle ?? assembly.catalogHandle, personaGroupId && wornFaceProved ? { group: personaGroupId, view: assembly.catalogHandle } : null);
     const bagTierOfEntry = makeBagTierReader();
-    const registerInCatalogOf = (group: string | null | undefined) => (bagId: string, url: string | null | undefined, privateSynced = false): void => {
-      const into = group ? faceViews.viewOf(group) : assembly.catalogHandle;
-      if (!url) return;
-      // THE DECLARED TIER RIDES THE ENTRY: a bag whose own declaration reads `public` stamps `cap-tier = public`, which routes
-      // its entry onto the floor catalog (a public book a herm lists); any other tier stamps nothing and the entry stays the face's.
-      const tier = !privateSynced && bagTierOfEntry(bagId) === "public" ? "public" : null;
-      nameInCatalog(into, bagId, url, { kind: privateSynced ? "private-synced" : "registry", [CATALOG_ENTRY_TIER_FIELD]: tier }, "vessel-boot");
-    };
+    const registerInCatalogOf = (group: string | null | undefined) => planeRegistrar(group ? faceViews.viewOf(group) : assembly.catalogHandle, bagTierOfEntry);
     const registerInCatalog = registerInCatalogOf(personaGroupId);
     // EACH FACE'S SELVES RECORD lands its entry in that face's own catalog, the first time this Repo stands it.
     selvesCatalogEntry = (record) => registerInCatalogOf(record.personaGroupId)(record.bagId, record.url, true);
@@ -3553,19 +3546,15 @@ async function prepareNodeBootOn(
         await registerFacePlanesForRelay({ group: plane.personaGroupId, relayEnabled: async (g) => (await enabledIntentRelayFaces()).includes(g), prove: proveRelayFace, register: registerInCatalogOf(plane.personaGroupId) });
       }
     }
-    for (const plane of bootstrap.personaPlanes) {
-      // Each proven face's plane entry lands in that face's own catalog, never the daemon mount's.
-      const registerInCatalog = registerInCatalogOf(plane.personaGroupId);
-      if (provenPlanes.get(plane.personaGroupId) === plane.url) registerInCatalog(personaBagIdFor(plane.personaGroupId), plane.url, true);
-    }
+    // Each proven face's plane entry lands in that face's own catalog, never the daemon mount's.
+    registerPersonaPlanes(bootstrap.personaPlanes, provenPlanes, registerInCatalogOf);
     // The mounted face's siblings ride the bootstrap under their own derived names; register them beside a PROVEN mounted face.
-    const wornFace = wornFaceProved && bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
-    if (wornFace) {
+    if (wornFaceProved && bootstrap.personaBagId) {
       // The bootstrap file rests in cleartext, so a url read from it proves nothing alone: each sibling registers only as the
       // face's signed log names it (a sessions url no act names, as on a joined device, stays out of the catalog).
       const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: bootstrap.circlesUrl ?? null, identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
       if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
-      if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
+      registerProvenPlanes(registerInCatalog, personaGroupId!, named);
     }
     // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived stage, the doc stands here
     // and the catalog entry names it for the daemon wiki's recipe (a mount hint; the layer trusts the fold alone).

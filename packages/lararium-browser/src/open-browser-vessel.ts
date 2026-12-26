@@ -1,4 +1,5 @@
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -1748,9 +1749,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's five planes ride the bootstrap, and every verb
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
-      const registerInCatalog = (bagId: string, url: string | null | undefined): void => {
-        if (url) nameInCatalog(assembly.catalogHandle, bagId, url, { kind: "registry" }, "vessel-boot");
-      };
+      const registerInCatalog = planeRegistrar(assembly.catalogHandle, () => null);
       // The planes register AFTER the face proof below, and only the ones a proof vouched for.
       // The worker boots on the WORN persona's binding. The face atom seeds its Keyhive Individual;
       // the place KEL seed never derives the persona-root. `signerDid` +
@@ -1925,16 +1924,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               chain, group: plane.personaGroupId, anchor: other, planes: { persona: plane.url, intents: otherIntentsUrl },
             }).ok) provenPlanes.set(plane.personaGroupId, plane.url);
           }
-          for (const plane of social.personaPlanes) {
-            if (provenPlanes.get(plane.personaGroupId) === plane.url) registerInCatalog(personaBagIdFor(plane.personaGroupId), plane.url);
-          }
+          registerPersonaPlanes(social.personaPlanes, provenPlanes, () => registerInCatalog);
           if (!foundingFace) registerInCatalog(wornIntentsBag, wornIntentsUrl);
-          const wornFace = foundingFace && social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
-          if (wornFace) {
+          if (foundingFace && social.personaBagId) {
             // The bootstrap rests unsealed in this origin's IndexedDB, so a url read from it proves nothing alone: each sibling
             // registers only as the face's signed log names it, the one rule the node composer holds too.
             const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: social.intentsUrl ?? null }) : null;
-            if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
+            registerProvenPlanes(registerInCatalog, wornGroup, named);
           }
           // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION (node parity): a joined browser of the face stands the derived doc and
           // its catalog record names it for the daemon wiki's recipe; the layer trusts the fold, never the record.

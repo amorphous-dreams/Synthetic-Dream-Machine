@@ -1192,6 +1192,10 @@
       "import": "./dist/promote.js",
       "types": "./dist/promote.d.ts"
     },
+    "./plane-registration": {
+      "import": "./dist/plane-registration.js",
+      "types": "./dist/plane-registration.d.ts"
+    },
     "./promote-board": {
       "import": "./dist/promote-board.js",
       "types": "./dist/promote-board.d.ts"

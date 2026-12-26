@@ -93,6 +93,7 @@ export * from "./kahua-stage.js";
 export * from "./kahua-staged.js";
 export * from "./promote.js";
 export * from "./promote-kapae.js";
+export * from "./plane-registration.js";
 export * from "./promote-board.js";
 export * from "./hand-store-lei-rite.js";
 export * from "./hand-store-refused.js";
