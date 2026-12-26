@@ -625,8 +625,8 @@ describe("record port handler", () => {
   });
   test("port-whole-or-named: a record no message can carry stays out, and its bag's arriving tiddler names it; it leaves the roll once it can cross; CONTROL: its neighbour crosses whole", async () => {
     const r = await rig();
-    const wall = "x".repeat(1024 * 1024 + 1);
-    await r.store.put({ tiddler: { title: "Book", text: wall } } as never, { kind: "canon-hydrate", receipt: "t" });
+    const wide = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"]));
+    await r.store.put({ tiddler: { title: "Book", ...wide } } as never, { kind: "canon-hydrate", receipt: "t" });
     await r.store.put({ tiddler: { title: "Page", text: "words" } } as never, { kind: "canon-hydrate", receipt: "t" });
     await r.send(openMsg());
     const records = ofType(r.messages, "port:snapshot").flatMap(part => part.records);
@@ -636,6 +636,17 @@ describe("record port handler", () => {
     await r.composite.put({ tiddler: { title: "Book", text: "short now" } }, origin); await settle();
     const changes = ofType(r.messages, "port:changes").flatMap(part => part.entries);
     expect(changes).toEqual([{ title: "Book", fields: { title: "Book", text: "short now" }, bag: WORKING }, { title: `$:/temp/lares/arriving/${WORKING}`, fields: {}, deleted: true }]);
+    await r.close();
+  });
+  test("port-record-has-no-size: a record of 9 MB lands from a write, answers whole, and crosses whole in the next snapshot", async () => {
+    const r = await rig(), tome = "x".repeat(9 * 1024 * 1024);
+    await r.send(openMsg());
+    await r.send(writeMsg("Tome", { text: tome }));
+    expect(verdict(r)).toBe("applied");
+    expect(ofType(r.messages, "port:written").at(-1)!.records[0]!.fields.text?.length).toBe(tome.length);
+    await r.send(openMsg("q"));
+    const records = ofType(r.messages, "port:snapshot").filter(part => part.portId === "q").flatMap(part => part.records);
+    expect(records.map(record => [record.title, record.fields.text?.length])).toEqual([["Tome", tome.length]]);
     await r.close();
   });
   test("port-rejected-opening-read-resets: failed entries resets; CONTROL: fresh read snapshots", async () => {

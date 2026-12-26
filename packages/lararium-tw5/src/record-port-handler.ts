@@ -16,7 +16,7 @@ import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
-import { localFilter, projectRecord, load, portBatches, portBytes, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
+import { localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
 import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-port-invoke-gate.js";
 import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fireRecorded } from "./recording-document.js";
@@ -106,16 +106,12 @@ function visible(title: string, port: OpenPort): boolean {
 }
 
 /**
- * A record at a port's width, whole, or null where no message can carry it (a field past the house's one size wall, or a record past
- * one message). A PAGE HOLDS NO TIDDLER WITHOUT ITS WORDS (lar:///ha.ka.ba/course/canon-arrives-whole): such a record stays out.
+ * A record at a port's width, whole, or null where no message can carry it (more fields than the port reads). A PAGE HOLDS NO TIDDLER WITHOUT ITS WORDS (lar:///ha.ka.ba/course/canon-arrives-whole): such a record stays out.
  */
 function carried({ title, fields, bag, deleted, canon }: PortEntry, shape: PortShape): PortWireRecord | null {
   if (deleted) return { title, fields: {}, deleted, ...(canon === undefined ? {} : { canon }) };
   const cut = projectRecord({ title, fields }, shape).fields;
   if (!isPortFields(cut)) return null;
-  // A character takes six bytes at most on the wire, so only a long record gets weighed.
-  const most = Object.values(cut).reduce((sum: number, value) => sum + value.length, title.length) * 6;
-  if (most > PORT_MESSAGE_BYTES - 4096 && portBytes({ title, fields: cut }) > PORT_MESSAGE_BYTES - 4096) return null;
   return { title, fields: cut, ...(bag === undefined ? {} : { bag }), ...(canon === undefined ? {} : { canon }) };
 }
 /** The bag's own name for a record the port left out, where the record names no layer. */
@@ -432,7 +428,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       if (!granted) refuse(msg.records, "edits-not-granted");
       for (const record of stands()) {
         if (localFilter(record.title)) refuse([record], "local-title");
-        else if (portBytes({ title: record.title, fields: record.fields }) > port.open.maxRecordBytes) refuse([record], "record-too-large");
       }
       // An explicit bag edits past the wiki: the composer must lend the bag, and a house canon bag also meets
       // the Kahu predicate the verbs meet.

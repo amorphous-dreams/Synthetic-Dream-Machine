@@ -6,7 +6,8 @@
  * phone ends inside that road took the write with it. So the port adaptor keeps each title's word here in the turn the store
  * takes it (`GlassJournal`, `glass-port-adaptor.ts`), drops it at the island's answer, and the next page sends what still rests.
  * A write the house refused rests with its code (`refused`) and the titles refused beside it (`beside`): the next page shows it and
- * sends it at a person's word alone.
+ * sends it at a person's word alone. A refused save too large for the store keeps a small entry with no words (`lost`, their weight in
+ * bytes), so the next page still says which tiddler the house refused and that its words left with the page.
  *
  * THE STORE: `localStorage`, since a write to it completes in the turn that asks, with no event to wait on. One key holds one
  * title's latest word: `lares:unsent:<tab>:<wiki>:<title>`.
@@ -17,8 +18,8 @@
  * `pagehide`. A tab that still lives keeps its own, since its newer word may already ride its port. No clock reads here.
  *
  * WHAT THIS LEAVES OPEN, each by name: a browser that withholds `localStorage` keeps no write (the core's unload warning still
- * stands); a word past the storage quota rests nowhere, and its earlier word leaves the store too, since a stale word sent
- * later would overwrite a newer one; a browser without Web Locks sends its own tab's writes and takes no other's; a
+ * stands); an unanswered word past the storage quota rests nowhere, and its earlier word leaves the store too, since a stale word
+ * sent later would overwrite a newer one, and no next page knows whether the house took it; a browser without Web Locks sends its own tab's writes and takes no other's; a
  * duplicated tab shares its twin's name until one of them reloads.
  */
 import type { GlassJournal } from "@lararium/tw5/page";
@@ -54,13 +55,18 @@ const partsOf = (key: string): { tab: string; wiki: string; title: string } | nu
 };
 const recordOf = (text: string | null, title: string): Kept | null => {
   try {
-    const read = JSON.parse(text ?? "null") as { fields?: unknown; tombstone?: unknown; mode?: unknown; from?: unknown; refused?: unknown; beside?: unknown } | null;
+    const read = JSON.parse(text ?? "null") as { fields?: unknown; tombstone?: unknown; mode?: unknown; from?: unknown; refused?: unknown; beside?: unknown; lost?: unknown } | null;
     if (!read || typeof read.fields !== "object" || read.fields === null || Object.values(read.fields).some((value) => typeof value !== "string")) return null;
-    const { refused, beside, ...record } = read;
-    return { ...(record as Kept), title, ...(typeof refused === "string" ? { refused } : {}), ...(Array.isArray(beside) ? { beside: beside.filter((other) => typeof other === "string") } : {}) };
+    const { refused, beside, lost, ...record } = read;
+    return { ...(record as Kept), title, ...(typeof refused === "string" ? { refused } : {}), ...(Array.isArray(beside) ? { beside: beside.filter((other) => typeof other === "string") } : {}), ...(typeof lost === "number" ? { lost } : {}) };
   } catch { return null; }
 };
 
+/** One journal per wiki, and every edit this tab still holds, by the wiki it names (`left`): the line lists those of a wiki no port here serves. */
+export interface UnsentWrites {
+  (wiki: string): GlassJournal;
+  left(): { readonly wiki: string; readonly title: string; readonly refused?: string }[];
+}
 /**
  * Stand the page's unsent writes: name this tab, hold its lock, take what ended tabs left, and answer one journal per wiki.
  * It never rejects: a browser that withholds a store answers journals that keep nothing.
@@ -68,9 +74,9 @@ const recordOf = (text: string | null, title: string): Kept | null => {
 export async function standUnsentWrites(env: UnsentWritesEnv = {
   local: () => localStorage, session: () => sessionStorage, mint: () => crypto.randomUUID(),
   locks: typeof navigator === "undefined" ? undefined : navigator.locks as unknown as UnsentLocks | undefined,
-}): Promise<(wiki: string) => GlassJournal> {
+}): Promise<UnsentWrites> {
   let local: ReturnType<UnsentWritesEnv["local"]>;
-  try { local = env.local(); local.getItem(TAB_KEY); } catch { return () => NONE; }
+  try { local = env.local(); local.getItem(TAB_KEY); } catch { return Object.assign(() => NONE, { left: () => [] }); }
   const keys = (): string[] => { try { return Array.from({ length: local.length }, (_, i) => local.key(i) ?? "").filter((key) => key.startsWith(PREFIX)); } catch { return []; } };
   const remove = (key: string): void => { try { local.removeItem(key); } catch { /* a store that refuses the removal keeps the word; its next page sends it */ } };
   let tab: string | null = null;
@@ -97,7 +103,14 @@ export async function standUnsentWrites(env: UnsentWritesEnv = {
       });
     } catch { /* a lock manager that refuses leaves each ended tab's words where they rest */ }
   }
-  return (wiki) => ({
+  const left: UnsentWrites["left"] = () => keys().flatMap((key) => {
+    const at = partsOf(key);
+    if (!at || at.tab !== mine) return [];
+    let record: Kept | null = null;
+    try { record = recordOf(local.getItem(key), at.title); } catch { /* unreadable: its wiki's own read drops it */ }
+    return record ? [{ wiki: at.wiki, title: at.title, ...(record.refused === undefined ? {} : { refused: record.refused }) }] : [];
+  });
+  return Object.assign((wiki: string): GlassJournal => ({
     read(): Kept[] {
       const kept: Kept[] = [];
       for (const key of keys()) {
@@ -111,9 +124,14 @@ export async function standUnsentWrites(env: UnsentWritesEnv = {
     },
     keep(record): void {
       const key = keyOf(mine, wiki, record.title);
-      // A word the store refuses (its quota) rests nowhere, and the title's earlier word leaves with it.
-      try { local.setItem(key, JSON.stringify(record)); } catch { remove(key); }
+      const text = JSON.stringify(record);
+      // A word the store refuses (its quota) rests nowhere, and the title's earlier word leaves with it. A refusal still leaves its trace.
+      try { local.setItem(key, text); } catch {
+        remove(key);
+        if (record.refused === undefined || record.tombstone) return;
+        try { local.setItem(key, JSON.stringify({ ...record, fields: {}, lost: record.lost ?? new TextEncoder().encode(text).length })); } catch { /* a store with no room for one line keeps none */ }
+      }
     },
     drop(title): void { remove(keyOf(mine, wiki, title)); },
-  });
+  }), { left });
 }

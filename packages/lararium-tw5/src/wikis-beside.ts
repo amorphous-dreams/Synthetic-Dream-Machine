@@ -28,7 +28,8 @@ import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-pr
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
 import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
-import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
+import { FOOT_LINE } from "./refused-words.js";
+import { makeGlassPortAdaptor, SAVING_PREFIX, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
 export type BesideRank = "pinned" | "loaded" | "beneath";
@@ -77,6 +78,11 @@ export interface WikisBesideOptions {
   released?(word: string): void;
   /** A raised kāpae hides this title of that wiki from the face: the wiki's bundle leaves it out. Absent, nothing hides. */
   hidden?(word: string, title: string): boolean;
+  /**
+   * THE EDITS THAT WAIT IN THIS PAGE'S JOURNAL, whatever wiki they name (`unsent-writes.ts`), and the hand that lets one go. Those of a wiki
+   * that stands open belong to its own port; the page's saving line lists the others. Absent, the page keeps no journal.
+   */
+  left?: { read(): readonly { readonly wiki: string; readonly title: string; readonly refused?: string }[]; drop(wiki: string, title: string): void };
   /** One wiki beside the face moved (opened, landed, changed a record, re-ranked, closed): the bundle maker hears it here. */
   moved?(wiki: WikiBeside, why: "opened" | "landed" | "changed" | "ranked" | "closed"): void;
 }
@@ -131,6 +137,27 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   const alert = (word: string, subject: string, text: string): void => {
     face.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/wiki/${word}/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
   };
+
+  /**
+   * AN EDIT LEFT FOR A WIKI THIS PAGE HAS NOT OPENED STANDS ON THE LINE, under its full address (`SAVING_PREFIX`, state `left`), until that
+   * wiki's records stand and its own port takes the journal up. By the saving tiddler: the wiki and title each names.
+   */
+  const leftAt = new Map<string, { readonly wiki: string; readonly title: string }>();
+  const showLeft = (): void => {
+    const waits = new Map((closed ? [] : options.left?.read() ?? []).filter(({ wiki }) => wiki !== options.here && beside.get(wiki)?.status !== "open")
+      .map((each) => [SAVING_PREFIX + addressIn(each.wiki, each.title), each] as const));
+    for (const at of [...leftAt.keys()]) if (!waits.has(at)) { leftAt.delete(at); if (face.getTiddler(at)?.fields["state"] === "left") face.deleteTiddler(at); }
+    for (const [at, { wiki, title, refused }] of waits) {
+      if (leftAt.has(at)) continue;
+      leftAt.set(at, { wiki, title });
+      face.addTiddler(new tw.Tiddler({ title: at, "saving-title": addressIn(wiki, title), state: "left", ...(refused === undefined ? {} : { code: refused }) }));
+    }
+  };
+  /** A person lets a left edit go from the line. */
+  const onLeft = (changes: Record<string, unknown>): void => {
+    for (const [at, { wiki, title }] of [...leftAt]) if (Object.hasOwn(changes, at) && face.getTiddler(at)?.fields["ask"] === "let-go") { options.left?.drop(wiki, title); showLeft(); }
+  };
+  face.addEventListener("change", onLeft as never);
 
   /**
    * THE WIKI'S BUNDLE (`shadow-bundle.ts`): its settings, palettes and wikitext plugins, laid into the face's engine as one
@@ -192,14 +219,14 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       if (snapshot.type !== "port:snapshot" || snapshot.portId !== port.portId || snapshot.i !== snapshot.n || !beside.has(entry.word)) return;
       const first = entry.status !== "open";
       entry.status = "open"; entry.why = "";
-      if (first) { openStory(entry); show(entry); }
+      if (first) { openStory(entry); show(entry); showLeft(); }   // the port sends what waited in a microtask of its own, after this
       lay(entry);
       options.moved?.(entry, "landed");
     }));
     entry.stops.push(adaptor.onRefused((refused) => {
       if (refused.kept) { face.deleteTiddler(`$:/temp/lares/alert/wiki/${entry.word}/${refused.title}`); return; }
       if (refused.shut) { entry.status = "shut"; entry.why = refused.reason; show(entry); return; }
-      alert(entry.word, refused.title, `The wiki ''${entry.word}'' turned down the change to <$text text="${refused.title.replace(/"/g, "&quot;")}"/> (${refused.reason}). Your words still stand in this page.`);
+      alert(entry.word, refused.title, `The wiki ''${entry.word}'' turned down the change to <$text text="${refused.title.replace(/"/g, "&quot;")}"/> (${refused.reason}). Your words still stand in this page.${FOOT_LINE}`);
     }));
     // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`beside-store.ts`) does not.
     const onChange = (changes: Record<string, { normal?: boolean } | null | undefined>): void => {
@@ -245,6 +272,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     entry.store.close();
     face.deleteTiddler(wikiStateTitle(word));
     showList();
+    showLeft();
     options.moved?.(entry, "closed");
     options.released?.(word);
     return true;
@@ -270,7 +298,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every title that stands only in this page, per wiki beside: a write no island has answered yet, or words one refused. */
     unkept: (): string[] => [...beside.values()].flatMap((entry) => [...new Set([...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title))),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; face.removeEventListener("change", onSkin as never); for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onLeft as never); for (const word of [...beside.keys()]) close(word); showLeft(); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.
@@ -299,7 +327,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   tw.rootWidget?.addEventListener("tm-lar-wiki-unpin", (event) => { const word = wordIn(event); if (word !== null) wikis.unpin(word); return false; });
   lares["serviceDoor"] = door;
   lares["wikis"] = wikis;
-  showList();
+  showList(); showLeft();
   return wikis;
 }
 
