@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { memoryRepo } from "./memory-repo.js";
 import { foundThePlace, foundTheFace, retireFaceCheckpoint, KeyhiveProvider } from "../src/index.js";
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { groupSecretOpenerFromSeed, sealGroupSecret, personaGroupSecret } from "@lararium/mesh/persona-group-secret";
@@ -17,10 +17,10 @@ const key = async (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKe
 
 describe("one random atom founds the face", () => {
   it("delegates, seals, and seats the atom; the place seed cannot reproduce its relation", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
@@ -45,10 +45,10 @@ describe("one random atom founds the face", () => {
   });
 
   it("re-enters the same planes after a cut between secret-home writes", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const input = { vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, vesselSeed, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed };
@@ -73,10 +73,10 @@ describe("one random atom founds the face", () => {
   });
 
   it("A5: its write-ahead checkpoint rests in the secret home (never the daemon document), named opaquely, and retires there at commit", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });

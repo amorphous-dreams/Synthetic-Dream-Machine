@@ -9,10 +9,10 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { heldDocOf, personaLineageFromKel, personaActRecordsOfGroup } from "@lararium/mesh/persona-act-board";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { projectPersonaLog } from "@lararium/mesh/persona-act";
@@ -30,9 +30,9 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
 
 async function founded() {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const vesselSeed = new Uint8Array(32).fill(71), signerSeed = new Uint8Array(32).fill(72), atomSeed = new Uint8Array(32).fill(73);
-  const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+  const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const input = {
     vesselTag: testVesselTagDoor(1),
     repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",

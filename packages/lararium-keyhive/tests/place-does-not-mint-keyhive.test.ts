@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { memoryRepo } from "./memory-repo.js";
 import { groupSecretOpenerFromSeed, groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
 import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { DYAD_SLOT_PREFIX } from "@lararium/mesh/dyad";
@@ -14,7 +14,7 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 describe("a place carries no Keyhive identity", () => {
   it("seeds only the daemon and hearth name; a real face founding mints its own identity", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const placeSeed = new Uint8Array(32).fill(51);
     const rootSeed = new Uint8Array(32).fill(52);
     const atomSeed = mintFaceAtomSeed();
@@ -24,7 +24,7 @@ describe("a place carries no Keyhive identity", () => {
     expect(init).not.toHaveBeenCalled();
     // THE PLACE WRITES NOTHING SECRET: it neither creates nor names the secret home, which its vessel's rest enrolls.
     expect(Object.keys(founded).sort()).toEqual(["daemonHandle", "daemonUrl"]);
-    const place = withMemorySecretHome(founded, repo);
+    const place = await withMemorySecretHome(founded, repo);
     expect(place.secretUrl).not.toBe(place.daemonUrl);
     const titles = Object.keys(place.daemonHandle.doc()!.tiddlers);
     expect(titles.some((title) => title.includes("/cap/"))).toBe(false);
@@ -48,8 +48,8 @@ describe("a place carries no Keyhive identity", () => {
   });
 
   it("refuses a missing or aliased secret handle before founding a face", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const repo = memoryRepo();
+    const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const bare = { repo, daemonHandle: place.daemonHandle } as Parameters<typeof foundTheFace>[0];
     await expect(foundTheFace(bare)).rejects.toThrow("secret-home-unavailable");
     await expect(foundTheFace({ ...bare, secretHandle: place.daemonHandle })).rejects.toThrow("secret-home-shared");

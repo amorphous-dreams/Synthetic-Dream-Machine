@@ -272,7 +272,7 @@ test("R6 mint settles a running seat before its read", async () => {
   await resolveOrMintBinding({
     kind: "personal-binding", prefix: "binding", fingerprint: "fingerprint",
     recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] }, mintedByHex: "vessel", personaGroupId: group,
-    repo: { create: () => ({ url: "automerge:mint", documentId: "mint" }), flush: async () => {} },
+    repo: { create: async () => ({ url: "automerge:mint", documentId: "mint" }), flush: async () => {} },
     daemonStore: { get: async () => null, put: async () => {} } as never,
     keyhive: { registerBag: async () => ({ docId: "vessel-doc" }) } as never,
     faceDoor: { mint: async () => ({ docId: "face-doc" }), adopt: () => {} } as never,
@@ -306,7 +306,7 @@ test("R6 reuse of a vessel-only record reads the record and asks no seat; a face
   const base = {
     kind: "personal-binding" as const, prefix: "binding", fingerprint: "fingerprint",
     recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] }, mintedByHex: "vessel", personaGroupId: group,
-    repo: { create: () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
+    repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
     keyhive: {} as never, faceDoor: { mint: async () => { throw new Error("reuse mints nothing"); }, adopt: (url: string) => { adopted.push(url); } } as never,
     seatSettled: async () => { asked.push("settled"); },
     faceSeated: async () => { asked.push("seated"); return true; },

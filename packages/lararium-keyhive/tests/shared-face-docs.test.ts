@@ -5,9 +5,9 @@
  * identities (same urls), proves them from the bundle, and a document named by no act, or by a stranger's act, refuses.
  * Control: a vessel with no PersonaGroup holds only the floor, with no face documents.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaActRecordsOfGroup, signPersonaAct, writePersonaAct } from "@lararium/mesh/persona-act-board";
@@ -27,13 +27,13 @@ import { testFaceCard } from "./test-face-card.js";
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const repo = () => memoryRepo();
 
 async function founderAndJoinee() {
   const founderRepo = repo();
   const founderSeed = new Uint8Array(32).fill(81), signerSeed = new Uint8Array(32).fill(82);
   const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(84);
-  const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
@@ -47,7 +47,7 @@ async function founderAndJoinee() {
     meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: founder.daemonUrl, personaUrl: face.personaUrl,
   });
   const joineeRepo = repo();
-  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), secretHandle: seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
+  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: await seedDaemonDoc(joineeRepo), secretHandle: await seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   return { face, chain, applied, payload, signerSeed, joineeKey: key(joineeAtom), personaActs };
 }
 
@@ -88,28 +88,28 @@ describe("a face's circles and identities follow the face", () => {
     const f = await founderAndJoinee();
     const forged = { body: { act: "plane", plane: "circles", url: "automerge:forged", group: f.face.personaGroupId, seq: 99 }, sig: "00", signer: "00" };
     const joineeAtom = new Uint8Array(32).fill(84);
-    const adopt = (personaActs: unknown[]) => {
+    const adopt = async (personaActs: unknown[]) => {
       const r = repo();
-      return { r, run: runApplyAdmitPayload({ repo: r, daemonHandle: seedDaemonDoc(r), secretHandle: seedDaemonDoc(r), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
+      return { r, run: runApplyAdmitPayload({ repo: r, daemonHandle: await seedDaemonDoc(r), secretHandle: await seedDaemonDoc(r), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
         payload: { ...f.payload, personaActs: personaActs as never }, nexusPubkey: key(new Uint8Array(32).fill(81)) }) };
     };
-    const forgedFirst = await adopt([forged, ...(f.personaActs as unknown[])]).run;
+    const forgedFirst = await (await adopt([forged, ...(f.personaActs as unknown[])])).run;
     expect(forgedFirst.circlesUrl, "the verified projection names the url, not the first raw record").toBe(f.face.circlesUrl);
     expect(forgedFirst.intentsUrl).toBe(f.face.intentsUrl);
     const noIntents = (f.personaActs as Array<{ body: { act: string; plane?: string } }>).filter((a) => a.body.act !== "plane" || a.body.plane !== "intents");
-    await expect(adopt(noIntents).run).rejects.toThrow(/no signed intents plane; re-admit the face/);
-    const malformed = adopt([null, ...(f.personaActs as unknown[])]);
+    await expect((await adopt(noIntents)).run).rejects.toThrow(/no signed intents plane; re-admit the face/);
+    const malformed = await adopt([null, ...(f.personaActs as unknown[])]);
     await expect(malformed.run).rejects.toThrow(/malformed persona act/);
     // A bundle with no founded log, or no signed fleet frontier record, joins nothing and writes nothing.
-    await expect(adopt([]).run).rejects.toThrow(/empty, unfounded or forked/);
+    await expect((await adopt([])).run).rejects.toThrow(/empty, unfounded or forked/);
     const noFrontier = repo();
-    await expect(runApplyAdmitPayload({ repo: noFrontier, daemonHandle: seedDaemonDoc(noFrontier), secretHandle: seedDaemonDoc(noFrontier), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
+    await expect(runApplyAdmitPayload({ repo: noFrontier, daemonHandle: await seedDaemonDoc(noFrontier), secretHandle: await seedDaemonDoc(noFrontier), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
       payload: { ...f.payload, edgeFrontier: { records: [], snapshots: [] } }, nexusPubkey: key(new Uint8Array(32).fill(81)) })).rejects.toThrow(/no signed fleet frontier/);
   });
 
   test("CONTROL: a vessel with no PersonaGroup reads only the floor, with no face documents", async () => {
     const placeRepo = repo();
-    const place = withMemorySecretHome(await foundThePlace({ repo: placeRepo }), placeRepo);
+    const place = await withMemorySecretHome(await foundThePlace({ repo: placeRepo }), placeRepo);
     const doc = place.daemonHandle.doc() as LarDoc;
     expect(personaActRecordsOfGroup(doc, "any")).toEqual([]);
     expect(Object.keys(place).filter((k) => /identities|circles|sessions|intents|persona/i.test(k))).toEqual([]);

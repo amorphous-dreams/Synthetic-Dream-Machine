@@ -1,4 +1,5 @@
 /** The gate reads its own signed fleet board and fails closed when that board cannot be read. */
+import { memoryRepo } from "./memory-repo.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -6,7 +7,6 @@ import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { edgeKapaeKey } from "../../lararium-mesh/src/edge-kapae.js";
 import { markRaiseRolled } from "../../lararium-mesh/src/edge-ledger.js";
@@ -26,7 +26,7 @@ describe("the island's fleet board dyad reader", () => {
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(62));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(63));
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
@@ -36,8 +36,8 @@ describe("the island's fleet board dyad reader", () => {
       const entry = edgeKapaeKey(act);
       board.change((draft) => writeEdgeKapae(draft, act));
       await fx.register(board, [act.actCid]);
-      const ledger = repo.create(emptyLarDoc());
-      const absentLedger = repo.create(emptyLarDoc());
+      const ledger = await repo.create(emptyLarDoc());
+      const absentLedger = await repo.create(emptyLarDoc());
       const makeRead = (await reader()) as unknown as (source: unknown, ownedLedger: unknown, rest?: unknown, own?: string, rolls?: unknown, scope?: string, lineage?: unknown) => (root: string, device: string) => Promise<string>;
       const read = makeRead(repo, ledger, undefined, undefined, undefined, undefined, fx.lineage);
       expect(await read(root, device), "the first read counts the signed raise into the island ledger").toBe("aside");
@@ -56,10 +56,10 @@ describe("the island's fleet board dyad reader", () => {
     const own = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(72));
     const peer = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(73));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(74));
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
-      const ledger = repo.create(emptyLarDoc());
+      const ledger = await repo.create(emptyLarDoc());
       const makeRead = await reader() as unknown as (r: unknown, l: unknown, rest: unknown, own: string, rolls: unknown, scope: unknown, lineage: unknown) => (r: string, d: string) => Promise<string>;
       const fx = await fleetFixture(rootSeed);
       const read = makeRead(repo, ledger, undefined, own, undefined, undefined, fx.lineage);
@@ -89,12 +89,12 @@ describe("the island's fleet board dyad reader", () => {
     const own = await ed25519VerifyingKeyFromSeed(ownSeed);
     const peer = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(83));
     const scope = "ab".repeat(32);
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
       await fx.found(board);
-      const ledger = repo.create(emptyLarDoc());
+      const ledger = await repo.create(emptyLarDoc());
       const seatLedger = emptyLarDoc();
       const signer = [{ signer: root, sign: ed25519SignerFromSeed(rootSeed) }];
       const up = await signEdgeKapae({ edgeId: deviceEdgeId(root, peer), raised: true, hand: "holder", parents: [] }, signer);
@@ -119,7 +119,7 @@ describe("the island's fleet board dyad reader", () => {
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(32));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(33));
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
@@ -155,12 +155,12 @@ describe("the intent door's standings fold the island's own replicas under a wit
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(92));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(93));
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
       await fx.found(board);
-      const ledger = repo.create(emptyLarDoc());
+      const ledger = await repo.create(emptyLarDoc());
       const doors = make({ repo, fleetRoot: root, ownKey: device, board, ledger, lineage: () => fx.lineage });
       const atoms = new Set([device, other]);
       await doors.acquisition.acquire(atoms);

@@ -1,8 +1,9 @@
 /** The daemon island tells its vessel which countersigned edge cleared its real Binding Gate. */
+import type { Repo } from "@lararium/mesh/automerge-repo";
+import { memoryRepo } from "./memory-repo.js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { deviceEdgeDigest, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { signLeaseAdvance } from "@lararium/mesh/lease-advance";
 import { type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -28,22 +29,22 @@ const seed = new Uint8Array(32).fill(37);
 const digestOf = (edge: Record<string, unknown>) => deviceEdgeDigest(edge as unknown as DeviceDelegationTiddler);
 
 type Ceremony = Awaited<ReturnType<typeof runFoundingCeremony>>;
-let repo: ReturnType<typeof makeIslandRepo>;
+let repo: Repo;
 let ceremony: Ceremony;
 let verifyingKey: string;
 let signedEpoch: (n: number) => string;   // the root-signed lease slots the fixture writes
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
-let daemonHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+let daemonHandle: Awaited<ReturnType<Repo["find"]>>;
 let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
-  repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  repo = memoryRepo();
   const probe = new KeyhiveProvider();
   await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");
   await probe.dispose();
-  secretHandle = repo.create<LarDoc>(emptyLarDoc());
+  secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
     repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
@@ -61,13 +62,13 @@ beforeAll(async () => {
 
 afterAll(async () => { if (repo) await repo.shutdown(); });
 
-function island(options: { floor?: boolean; epoch?: number; dyad?: "clear" | "aside" } = {}) {
+async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear" | "aside" } = {}) {
   const composite = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
   daemonStore.markSyncComplete();
   // The lease slots rest in the vessel's fixed-title state (`vessel-state`, its secret home), the island's state store.
-  const stateHandle = repo.create<LarDoc>(emptyLarDoc());
+  const stateHandle = await repo.create<LarDoc>(emptyLarDoc());
   const vesselState = vesselStateStoreOf(stateHandle as never);
   if (options.epoch !== undefined) {
     const title = leaseEpochSlotUri(ceremony.personaGroupId, verifyingKey);
@@ -77,7 +78,7 @@ function island(options: { floor?: boolean; epoch?: number; dyad?: "clear" | "as
   }
   // The working layer already stands; the verifier can finish after the gate without a slot mint.
   const working = wikiSlotUri("daemon", "working");
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
   const post = vi.fn();
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
@@ -107,7 +108,7 @@ describe("the island proves the face to its vessel", () => {
     expect(expected).toMatch(/^[0-9a-f]{64}$/);
     expect(digestOf({ ...edge })).toBe(expected);
     expect(digestOf({ ...edge, boundEpoch: Number(edge.boundEpoch) + 1 })).not.toBe(expected);
-    const { post, run } = island();
+    const { post, run } = await island();
     await run();
     const clear = post.mock.calls.map(([message]) => message).find((message) => message?.type === "gate:clear");
     expect(clear, "the passed Binding Gate posts its edge").toMatchObject({ type: "gate:clear", personaRoot: edge.personaRootDid });
@@ -116,21 +117,21 @@ describe("the island proves the face to its vessel", () => {
   });
 
   test("a stale edge posts the Binding Gate refusal and halts", async () => {
-    const { post, run } = island({ epoch: 1 });
+    const { post, run } = await island({ epoch: 1 });
     await expect(run()).rejects.toThrow(/Binding Gate/);
     expect(post.mock.calls.map(([message]) => message).find((message) => message?.type === "gate:refused"))
       .toMatchObject({ type: "gate:refused", cause: expect.any(String) });
   });
 
   test("a set-aside device posts a refusal and halts", async () => {
-    const { post, run } = island({ epoch: 0, dyad: "aside" });
+    const { post, run } = await island({ epoch: 0, dyad: "aside" });
     await expect(run()).rejects.toThrow(/SET ASIDE/);
     expect(post.mock.calls.map(([message]) => message).find((message) => message?.type === "gate:refused"))
       .toMatchObject({ type: "gate:refused", cause: expect.any(String) });
   });
 
   test("control: a faceless boot posts no gate message", async () => {
-    const { post, run } = island({ floor: true });
+    const { post, run } = await island({ floor: true });
     await run();
     expect(post).not.toHaveBeenCalled();
   });

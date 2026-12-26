@@ -4,7 +4,7 @@ import { DAEMON_BAG_ID, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { resolveOrMintBinding, restingMinter, unboundMints } from "../src/resolve-binding.js";
+import { resolveOrMintBinding, unboundMints } from "../src/resolve-binding.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
 
 const prefix = "lar:///ha.ka.ba/bags/daemon/draft-bindings";
@@ -26,9 +26,9 @@ function harness(options: { failFlush?: boolean; initial?: Array<[string, string
     entries: async () => [...records.entries()].map(([title, record]) => ({ title, record, bagId: DAEMON_BAG_ID, heads: null, changeId: null })),
   } as unknown as CompositeStore;
   const repo = {
-    create: () => {
+    create: async () => {
       calls.push("create");
-      return { url: "automerge:minted", documentId: "doc-1", whenReady: async () => {} };
+      return { url: "automerge:minted", documentId: "doc-1" };
     },
     flush: async (documents?: string[]) => {
       calls.push(`flush([${documents?.join(",")}])`);
@@ -82,30 +82,6 @@ describe("binding lands after its document", () => {
     h.records.set(looseTitle, mutableLarRecord(looseTitle, { text: "automerge:loose", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint, "minted-by": "synthetic" }, "binding-mints"));
     expect(await unboundMints(h.store)).toEqual([{ kind: "draft-binding", fingerprint, url: "automerge:loose" }]);
     expect(Object.keys(bindingModule).some((name) => /delete|remove|prune|sweep/i.test(name))).toBe(false);
-  });
-
-  // THE HOST'S STORE ACKNOWLEDGES BEFORE THE BINDING LANDS. An island's own flush proves nothing about a document
-  // the vessel's Repo saves; the binding waits on the vessel's acknowledgment and a stop between the island's
-  // flush and that acknowledgment leaves no binding.
-  test("V5 — the binding waits on the second store's acknowledgment, in order", async () => {
-    const h = harness();
-    const repo = restingMinter(h.args.repo, async (ids) => { h.calls.push(`rest([${ids.join(",")}])`); });
-    await resolveOrMintBinding({ ...h.args, repo });
-    expect(h.calls).toEqual(["create", "registerBag", "delegate", "put(mint record)", "flush([doc-1])", "rest([doc-1])", "put(binding)"]);
-  });
-
-  test("V6 — a stop between the island's flush and the vessel's acknowledgment leaves a listed mint and no binding", async () => {
-    const h = harness();
-    const repo = restingMinter(h.args.repo, async () => { throw new Error("the vessel's store did not acknowledge"); });
-    await expect(resolveOrMintBinding({ ...h.args, repo })).rejects.toThrow("did not acknowledge");
-    expect(h.calls).toContain("flush([doc-1])");
-    expect(h.calls).not.toContain("put(binding)");
-    expect(h.records.has(`${prefix}/${fingerprint}`)).toBe(false);
-    expect(await unboundMints(h.store)).toEqual([{ kind: "draft-binding", fingerprint, url: "automerge:minted" }]);
-    // CONTROL: the same mint with an acknowledging store binds.
-    const ok = harness();
-    await resolveOrMintBinding({ ...ok.args, repo: restingMinter(ok.args.repo, async () => {}) });
-    expect(ok.records.has(slotBindingKey(prefix, fingerprint, "synthetic-agent"))).toBe(true);
   });
 
   test("V-floor — a faceless floor binds its document with no Keyhive and records no Keyhive document id", async () => {

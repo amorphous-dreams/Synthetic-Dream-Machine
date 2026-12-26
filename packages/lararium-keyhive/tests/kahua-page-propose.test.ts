@@ -9,6 +9,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -18,7 +19,6 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/me
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentEntryRecordsOfGroup, readIntentEntry } from "@lararium/mesh/intent-entry";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { proposeDraftsToKahua, KahuaProposeRefused } from "../src/kahua-page-propose.js";
 
@@ -28,14 +28,14 @@ const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 
 async function stand() {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const seed = new Uint8Array(32).fill(41);
   const atom = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const plane = repo.create<LarDoc>(emptyLarDoc());
+  const plane = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
-  const stage = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), KAHUA_BAG);
-  const top = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), TOP);
-  composite.addLayer({ bagId: FLOOR_BAG, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), FLOOR_BAG), writable: false, defaultWritable: false });
+  const stage = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), KAHUA_BAG);
+  const top = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), TOP);
+  composite.addLayer({ bagId: FLOOR_BAG, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), FLOOR_BAG), writable: false, defaultWritable: false });
   composite.addLayer({ bagId: KAHUA_BAG, store: stage, writable: false, defaultWritable: false });
   composite.addLayer({ bagId: TOP, store: top, writable: true, defaultWritable: true });
   await stage.put(rec("Item", "kahua-item"), origin);

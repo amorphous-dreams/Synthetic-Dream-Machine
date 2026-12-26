@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { memoryRepo } from "./memory-repo.js";
 import { getAllChanges } from "@automerge/automerge";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -32,7 +32,7 @@ test("cap event custody refuses by name when no secret store stands", async () =
 });
 
 test("RED: the events one keyhive operation fires land in the secret home as one change, each once", async () => {
-  const handle = makeIslandRepo({ docsPort: new MessageChannel().port1 }).create<LarDoc>(emptyLarDoc());
+  const handle = await memoryRepo().create<LarDoc>(emptyLarDoc());
   const store = new DaemonEventStore({ secretStore: new AutomergeDocStore(handle, SECRET_HOME_ID), secretRest: { assertSealed: async () => true }, face: "face-a" });
   const changes = (): number => getAllChanges(handle.doc()!).length;
   const event = (n: number) => ({ hash: `event-${n}`, variant: "DELEGATED", bytes: new Uint8Array([n]) });

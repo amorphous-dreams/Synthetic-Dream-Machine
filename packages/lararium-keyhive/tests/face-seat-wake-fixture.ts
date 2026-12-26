@@ -13,7 +13,8 @@ import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -49,9 +50,9 @@ type Options = (manifest: never, extra: never) => { verifierFactory?: (ctx: neve
 export async function standJoineeSeat(input: {
   readonly operatorDaemonOptions: Options;
   /** The shore's dyad reading: the vessel-side reader every island asks (`dyadReading`). */
-  readonly extra: (stood: { repo: ReturnType<typeof makeIslandRepo>; root: string; joinee: string; lineage: unknown }) => Promise<Record<string, unknown>> | Record<string, unknown>;
+  readonly extra: (stood: { repo: Repo; root: string; joinee: string; lineage: unknown }) => Promise<Record<string, unknown>> | Record<string, unknown>;
   readonly seedByte: number;
-  /** The board stands nowhere at boot: it is founded later on a peer Repo synced to the island's, with the founder clear. */
+  /** The board stands nowhere at boot: it is founded later on a peer Repo over the island's backend, with the founder clear. */
   readonly boardArrivesLater?: boolean;
 }) {
   const rootSeed = new Uint8Array(32).fill(input.seedByte);
@@ -59,9 +60,9 @@ export async function standJoineeSeat(input: {
   const founder = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(input.seedByte + 1));
   const joinee = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(input.seedByte + 2));
   const group = `group-${input.seedByte}`;
-  const channel = new MessageChannel();
-  const repo = makeIslandRepo({ docsPort: channel.port1 });
-  const peer = input.boardArrivesLater ? makeIslandRepo({ docsPort: channel.port2 }) : null;
+  const backend = new MemoryBackend();
+  const repo = openRepo({ backend });
+  const peer = input.boardArrivesLater ? openRepo({ backend }) : null;
   const fx = await fleetFixture(rootSeed);
   const signer = [{ signer: root, sign: ed25519SignerFromSeed(rootSeed) }];
   const edgeId = deviceEdgeId(root, founder);
@@ -78,21 +79,21 @@ export async function standJoineeSeat(input: {
   }
 
   // The face's persona plane holds the joinee's grant record; the catalog maps the plane's bag to it.
-  const plane = repo.create<LarDoc>(emptyLarDoc());
+  const plane = await repo.create<LarDoc>(emptyLarDoc());
   const grantTitle = `${FACE_GRANT_PREFIX}${group}/${joinee}`;
   const record = { sig: `grant-${input.seedByte}`, capEvents: [], founderEdge: { deviceVerifyingKey: founder } };
   plane.change((d) => { d.tiddlers[grantTitle] = storedLarRecord(grantTitle, { text: JSON.stringify(record) }, "test"); });
-  const catalog = repo.create<LarDoc>(emptyLarDoc());
+  const catalog = await repo.create<LarDoc>(emptyLarDoc());
   const planeBag = personaBagIdFor(group);
   catalog.change((d) => { d.tiddlers[planeBag] = storedLarRecord(planeBag, { text: plane.url }, "test"); });
 
   const composite = new CompositeStore();
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
   daemonStore.markSyncComplete();
   const working = wikiSlotUri("daemon", "working");
-  composite.addLayer({ bagId: working, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), working), writable: true, defaultWritable: true });
+  composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true, defaultWritable: true });
   const ctx = { composite, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: () => {}, catalogUrl: catalog.url, faceCatalogUrl: null };
   const daemonAuth = {
     placeVerifyingKey: joinee, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
@@ -104,7 +105,7 @@ export async function standJoineeSeat(input: {
   const options = input.operatorDaemonOptions({ daemonAuth } as never, extra as never);
   return {
     repo, ctx, root, founder, joinee, group,
-    /** The founding reaches the island: the peer founds the board (no raise: the founder stands clear) and sync carries it. */
+    /** The founding reaches the island: the peer founds the board (no raise: the founder stands clear) into the backend both read. */
     arrive: async () => {
       const founded = await materializeSharedLarDoc(peer!, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       await fx.found(founded);

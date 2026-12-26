@@ -10,8 +10,8 @@
  *   V4 — a replayed lift moves nothing
  *   V5 — a title the working layer already holds otherwise stays at the floor and gets named; a replay still moves nothing
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog-view";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
@@ -41,9 +41,9 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(5), eventStore: noopStore });
   const group = await kh.createGroup();
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
-  const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = memoryRepo();
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test"); });
   const daemon = opts.daemon ?? new CompositeStore();
   if (!opts.daemon) daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
@@ -71,8 +71,8 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
     workingLayerDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:working-layer") });
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
-  const write = async (url: string, title: string, text: string) => { const h = await repo.find<LarDoc>(url as never); await h.whenReady(); h.change((doc) => { doc.tiddlers[title] = mutableLarRecord(title, { text }, "test"); }); };
-  const read = async (url: string, title: string) => { const h = await repo.find<LarDoc>(url as never); await h.whenReady(); const r = h.doc()?.tiddlers[title]; return r ? tiddlerText(r) : null; };
+  const write = async (url: string, title: string, text: string) => { const h = await repo.find<LarDoc>(url as never); await h.change((doc) => { doc.tiddlers[title] = mutableLarRecord(title, { text }, "test"); }); };
+  const read = async (url: string, title: string) => { const h = await repo.find<LarDoc>(url as never); const r = h.doc()?.tiddlers[title]; return r ? tiddlerText(r) : null; };
   const done = async () => { await kh.dispose(); await repo.shutdown(); };
   return { kh, group, repo, control, daemon, ledger, floor, faced, pinned, trace, fingerprint, order, write, read, done, catalogHandle, lifted };
 }
@@ -228,7 +228,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
   test("RED V8 — a wiki the veil minted: its CANON stays where it stands (same URL), its entry's mark leaves, its seal's release gets named once; draft and personal still resolve", async () => {
     const h = await house();
     // THE VEIL'S MINT (`init-wiki` at the floor): a canon document, its marked catalog entry, and the control entry that files it.
-    const canon = h.repo.create<LarDoc>(emptyLarDoc());
+    const canon = await h.repo.create<LarDoc>(emptyLarDoc());
     const key = wikiBagUri("tabs");
     const mark = { "face-reach": "vessel-only", "minted-by": VERIFYING_KEY };
     h.catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[key] = mutableLarRecord(key, { text: canon.url, kind: "registry", "mirror-root": "wikis/tabs", ...mark }, "test"); });
@@ -253,7 +253,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(h.kh.docIdOfBag(key), "the face holds the canon bag's cap").not.toBeNull();
     // THE ENTRY LIFTS WITH THE SAME URL (`liftFaceCatalogEntries`): it now classes to the face's half.
     expect(catalogEntryHalf(key, entry as never)).toBe("face");
-    const faceCatalog = h.repo.create<LarDoc>(emptyLarDoc());
+    const faceCatalog = await h.repo.create<LarDoc>(emptyLarDoc());
     expect(await liftFaceCatalogEntries(h.catalogHandle as never, faceCatalog as never)).toContain(key);
     expect(tiddlerText(faceCatalog.doc()!.tiddlers[key]!)).toBe(canon.url);
     // THE SEAL'S RE-FILE GETS NAMED ONCE, after the control entry left.

@@ -7,10 +7,10 @@
  *        (`meshCabalSentinelUriFor`), so this reads whether the atom that generates each cabal names it apart.
  *   P0b  CONTROL: one face over one place founds one cabal, under the hearth's own sentinel seed.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { DAEMON_BAG_ID, MESH_CABAL_SENTINEL_URI, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { foundTheFace, foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -27,9 +27,9 @@ const key = (seed: Uint8Array): string => groupSecretOpenerFromSeed(seed).device
 const HEARTH = "aid-of-one-hearth";
 
 async function place() {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const placeSeed = new Uint8Array(32).fill(91);
-  const stood = withMemorySecretHome(await foundThePlace({ repo }), repo);
+  const stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = (n: number) => foundTheFace({
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
     secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
