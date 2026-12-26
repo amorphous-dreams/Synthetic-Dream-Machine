@@ -71,12 +71,6 @@ export { VerbTable };
 export type { VerbTable as BrowserVerbTable };
 export type { VerbReactor } from "@lararium/tw5";
 
-/** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB database stands under
- *  (`<prefix>:sealed-store:<atom>`), the name those shelves have always carried. The face's edge ledger rests in the vessel's
- *  Repo, so no ledger database stands under the prefix. */
-export { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
-import { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
-
 export interface BrowserVerbPlacementRequest {
   verb:         string;
   args:         Record<string, unknown>;
@@ -151,9 +145,6 @@ export async function openBrowserDaemonVm(
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
-    // THE ISLAND'S REST GRANT, apart from every document: the daemon island owns none, so the daemon document rests once, in
-    // this vessel's replica, and reaches the island by seed and sync; the grant reaches the holder's shelves alone.
-    rest: { type: "idb" as const, prefix: BROWSER_ISLAND_REST_PREFIX },
     // THE PLACE'S FLOOR ACCEPT for the daemon recipe (one shape with the node host): the host reads it before the open; none
     // names genesis, and the island reads its genesis seed's floor.
     ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),

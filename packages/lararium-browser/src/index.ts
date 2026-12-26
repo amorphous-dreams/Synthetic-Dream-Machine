@@ -82,7 +82,7 @@ export {
   genesisCidFromBytes,
 } from "./browser-genesis.js";
 
-export { openBrowserDaemonVm, BROWSER_ISLAND_REST_PREFIX, VerbTable } from "./open-browser-daemon-vm.js";
+export { openBrowserDaemonVm, VerbTable } from "./open-browser-daemon-vm.js";
 export type {
   BrowserDaemonVmOptions,
   BrowserVerbTable, VerbReactor, BrowserVerbPlacementRequest,
