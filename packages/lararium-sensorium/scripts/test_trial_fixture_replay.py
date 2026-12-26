@@ -63,3 +63,15 @@ def test_fixture_tamper_refuses_before_creating_state(tmp_path):
     with pytest.raises(ValueError, match="hash, length or record count"):
         replay_fixture(manifest, trial, source_host="fixture-test")
     assert not trial.exists()
+
+
+def test_fixture_passes_the_arm_spawn_meta(tmp_path):
+    manifest = fixture(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["sources"][1]["agent_meta"] = {"toolUseId": "invented-call"}
+    manifest.write_text(json.dumps(data))
+    trial = tmp_path / "trial"
+    replay_fixture(manifest, trial, source_host="fixture-test")
+    with sqlite3.connect(trial / "state/trial-intake-v2.sqlite3") as conn:
+        found = [json.loads(row[0]) for row in conn.execute("SELECT manifest_json FROM source_manifest")]
+    assert found[1]["agent_meta"] == {"toolUseId": "invented-call"}

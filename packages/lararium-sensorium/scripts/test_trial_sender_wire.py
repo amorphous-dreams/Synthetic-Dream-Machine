@@ -205,14 +205,55 @@ def test_an_unresolved_spawn_link_reads_unstated_and_never_the_operator(tmp_path
     assert receipt["sender"]["spawn_link"]["basis"] == "unstated"
 
 
-def test_a_second_reading_with_new_link_evidence_refuses_aloud(tmp_path):
-    arm = [said("u-1", agent="arm-a", parentUuid=None, isSidechain=True)]
+def test_a_second_reading_with_new_link_evidence_replaces_the_view(tmp_path):
+    arm = [said("u-1", agent="arm-a", parentUuid=None, isSidechain=True),
+           queued("q-1", agent="arm-a", origin={"kind": "unclassified"},
+                  forwardedIntent={"source": "unattributed", "lineage": "m-1"}),
+           said("u-2", agent="arm-a", parentUuid="u-1", isSidechain=True)]
     how = {"agent": "arm-a", "agent_meta": {"toolUseId": "call-1"}}
     first, _blocks = land(tmp_path, "arm", arm, **how)
     assert first["sender"]["spawn_link"]["reason"] == "parent-not-held"
-    land(tmp_path, "main", [spawn_call()])
-    with pytest.raises(ValueError, match="different sender reading"):
-        land(tmp_path, "arm-again", arm, **how)
+    land(tmp_path, "main", [spawn_call(), said("m-1", origin={"kind": "human"})])
+    second, blocks = land(tmp_path, "arm-again", arm, **how)
+    assert second["status"] == "landed"
+    assert seat(blocks[0][1]) == ("agent", "parent", "linked")
+    assert second["sender"]["spawn_link"]["basis"] == "linked"
+    assert first["revision_sha256"] == second["revision_sha256"]
+    assert seat(blocks[1][1]) == ("operator", "", "linked")
+    change = second["reading"]["changes"][0]
+    assert change["basis"] == "link-evidence-at-observation"
+    assert change["previous"] != change["current"]
+    assert project_observation(tmp_path / "state", first["observation_id"]) == first
+    assert project_observation(tmp_path / "state", second["observation_id"]) == second
+    with sqlite3.connect(tmp_path / "state" / "trial-intake-v2.sqlite3") as conn:
+        assert conn.execute("SELECT count(*) FROM revision").fetchone()[0] == 2
+        original = conn.execute("SELECT evidence FROM revision WHERE sha256=?",
+                                (first["revision_sha256"],)).fetchone()[0]
+        assert [json.loads(line) for line in original.splitlines()] == arm
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_queued_user_twins_fold_without_deleting_ground(tmp_path):
+    entries = [queued("q-1", source_uuid="u-1", origin={"kind": "human"}),
+               said("u-1", text="invented queued words", origin={"kind": "human"})]
+    receipt, blocks = land(tmp_path, "main", entries)
+    assert receipt["typed_blocks"] == 1
+    assert len(blocks) == 1
+    assert blocks[0][0] == "invented queued words"
+    assert receipt["folded_twins"] == 1
+    with sqlite3.connect(tmp_path / "state" / "trial-intake-v2.sqlite3") as conn:
+        assert conn.execute("SELECT count(*) FROM revision").fetchone()[0] == 1
+        raw = conn.execute("SELECT evidence FROM revision").fetchone()[0]
+        assert [json.loads(line) for line in raw.splitlines()] == entries
+
+
+def test_twins_fold_when_user_precedes_queue_but_ambiguous_claims_remain(tmp_path):
+    entries = [said("u-1", text="invented queued words"), queued("q-1", source_uuid="u-1"),
+               said("u-2", text="invented queued words"), queued("q-2", source_uuid="u-2"),
+               queued("q-3", source_uuid="u-2"), queued("q-4", source_uuid="absent")]
+    receipt, blocks = land(tmp_path, "main", entries)
+    assert receipt["folded_twins"] == 1
+    assert [meta["lar_native_uuid"] for _, meta in blocks] == ["u-1", "u-2", "q-2", "q-3", "q-4"]
 
 
 def test_the_hookless_parser_reads_as_it_did_for_every_other_caller():
