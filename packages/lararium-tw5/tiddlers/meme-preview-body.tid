@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/templates/meme/preview-body
+type: text/vnd.tiddlywiki
+
+<!-- THE PREVIEW BESIDE A MEME'S BOX: the draft's own words, and no frame of their own. The marks above the box already name the
+     carrier's boundaries (`meme/edit-mark`), and a frame drawn here would read them off the draft's title. Each call to a
+     section draws through `ahu/preview`. -->
+<div class="lar-meme-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div>
