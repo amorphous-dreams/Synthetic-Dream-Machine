@@ -18,7 +18,7 @@ uri-path  = "library.index.writes"
 
 `lares library index` with no shelf named tends every shelf the realm holds: it scans each shelf under `shelves/<custody>/<content>/` and each index carrier off the disk, pins each line to the commit carrying its bytes, commits each body its line names and no commit holds, names drift, strays, orphans and each body it committed, and commits the realm once where a byte moved. Each vessel stand walks the same tend.
 
-`lares library index <custody>/<content> [manifest=<json>] [out=<path>]` writes one shelf's index: a catalogue at `catalogues/<custody>/<content>.json` in the library realm, one TiddlyWiki plugin holding one small tiddler per body (size · `ni:///sha-256` anchor · rests · source · licence, and the shelf's title as a tag), and a short page in the realm's bag folder that names the catalogue by its anchor and lists its bodies through a filter. A shelf whose page still holds a table turns into a catalogue here, every line kept. The bodies never move.
+`lares library index <custody>/<content> [manifest=<json>] [out=<path>]` writes one shelf's index: a catalogue at `catalogues/<custody>/<content>.json` in the library realm, one TiddlyWiki plugin holding one small tiddler per body (size · digest · rests · source · licence, and the shelf's title as a tag; an image spells its SHA-256 digest once as `textCid`, any other body once as its `ni:///sha-256` `anchor`), and a short page in the realm's bag folder that names the catalogue by its anchor and lists its bodies through a filter. A shelf whose page still holds a table turns into a catalogue here, every line kept. The bodies never move.
 
 Each body's address takes the last three facts it has, out of custody, content, artist and name: `lar:///oracles.e-jing.hexagram-01`, `lar:///game-icons.lorc.quill`. No catalogue carries a version; its content address names its bytes.
 
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SfaguhWzjWmi781ggMrJ83XVyDYSz4ZNTIE3asCdQEg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pse_MaZGUhrIQWgQa0HEkcARkePh3pDJWKdN_X5GIJk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

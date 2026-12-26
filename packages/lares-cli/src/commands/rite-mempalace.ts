@@ -301,7 +301,7 @@ const unstood = (e: GuestEntry): boolean => e.id !== "hooks" && (e.state === "re
 
 /**
  * `fresh=true`: move `~/.mempalace` aside and stand it again. Once the new guest stands, one aside stays: the newest, and
- * every older one leaves. A fresh that fails removes what it stood and moves the old guest back, asides untouched.
+ * every older one leaves. A fresh that fails removes what it stood and returns the set-aside guest, asides untouched.
  */
 export async function freshGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
   const before = readGuest(p);
