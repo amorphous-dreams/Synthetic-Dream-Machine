@@ -98,8 +98,8 @@ test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order
     assert.ok(below, "the panel stands beneath its mark");
     await panel.locator(".tc-tab-buttons button", { hasText: "Fields" }).first().click();
     const shown = await page.evaluate((t) => Object.keys((window as unknown as Tw).$tw.wiki.getTiddler(t).fields).filter((f) => f !== "text"), title);
-    const rows = await panel.locator(".tc-view-field-name").allInnerTexts();
-    assert.deepEqual([...rows].map((r) => r.trim()).sort(), [...shown].sort(), "the Fields tab draws that tiddler's own fields");
+    const drawnFields = await panel.locator(".tc-view-field-name").allInnerTexts();
+    assert.deepEqual(drawnFields.map((field) => field.trim()).sort(), [...shown].sort(), "the Fields tab draws that tiddler's own fields");
     await page.mouse.move(0, 0);
     await word.scrollIntoViewIfNeeded();
     await shot(page, name);
