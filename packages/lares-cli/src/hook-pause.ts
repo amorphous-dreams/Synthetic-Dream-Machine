@@ -19,9 +19,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { larRuntimeHome } from "@lararium/node";
 
-/** The absolute path of the hook-pause marker — one spelling, which a capture hook reads as `$LAR_ROOT/run/hooks.paused`. */
-export function hookPauseMarkerPath(): string {
-  return join(larRuntimeHome(), "hooks.paused");
+/** The absolute path of the hook-pause marker — one spelling, which a capture hook reads as `<root>/run/hooks.paused`. A host verb
+ *  that reads the shim's house names its `root`; the rest read `LAR_ROOT`. */
+export function hookPauseMarkerPath(root?: string): string {
+  return join(root === undefined ? larRuntimeHome() : join(root, "run"), "hooks.paused");
 }
 
 export interface HookPauseState {
@@ -33,8 +34,8 @@ export interface HookPauseState {
 }
 
 /** Read the current pause state, parsing the marker's recorded reason/timestamp. */
-export function hookPauseState(): HookPauseState {
-  const marker = hookPauseMarkerPath();
+export function hookPauseState(root?: string): HookPauseState {
+  const marker = hookPauseMarkerPath(root);
   if (!existsSync(marker)) return { paused: false, marker };
   let since: string | undefined;
   let reason: string | undefined;
@@ -47,8 +48,8 @@ export function hookPauseState(): HookPauseState {
 }
 
 /** Write the pause marker (idempotent — re-pausing refreshes the reason/timestamp). */
-export function pauseHooks(reason = "manual"): HookPauseState {
-  const marker = hookPauseMarkerPath();
+export function pauseHooks(reason = "manual", root?: string): HookPauseState {
+  const marker = hookPauseMarkerPath(root);
   mkdirSync(dirname(marker), { recursive: true });
   const since = new Date().toISOString();
   writeFileSync(marker, JSON.stringify({ since, reason }) + "\n", "utf8");
@@ -56,8 +57,8 @@ export function pauseHooks(reason = "manual"): HookPauseState {
 }
 
 /** Remove the pause marker (idempotent — a clean no-op when already resumed). */
-export function resumeHooks(): HookPauseState {
-  const marker = hookPauseMarkerPath();
+export function resumeHooks(root?: string): HookPauseState {
+  const marker = hookPauseMarkerPath(root);
   rmSync(marker, { force: true });
   return { paused: false, marker };
 }

@@ -266,7 +266,7 @@ export async function quiescePalace(opts: {
     ? scopedDrain(opts.palaceScope, opts.includeSpawners === true)
     : drainable;
 
-  const marker = manageHooks ? pauseHooks("quiesce").marker : hookPauseState().marker;
+  const marker = manageHooks ? pauseHooks("quiesce").marker : "";
   const { drained } = await drainHolders({ select });
   const holdersLeft = snapshot().filter(select);
   const quiet = holdersLeft.length === 0;

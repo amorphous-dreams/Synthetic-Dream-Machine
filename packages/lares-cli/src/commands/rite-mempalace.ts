@@ -22,7 +22,7 @@ import { repoRoot } from "@lararium/mesh/node";
 import { EXIT, Ledger, read, tend, type Item, type Entry } from "../reality-tunnel/engine.js";
 import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
-import { homeLedgerDir } from "../reality-tunnel/places.js";
+import { homeLedgerDir, hostHouseRoot } from "../reality-tunnel/places.js";
 import { quiescePalace } from "./mempalace.js";
 import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
 import { emit } from "../render.js";
@@ -259,10 +259,12 @@ export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEnt
 
 /** The live hold: the hook lever first, so nothing mints a holder, then every holder of the guest drained. A lever another hand
  *  already raised stays raised. */
-async function liveQuiet(home: string): Promise<{ release: () => void } | { held: string }> {
-  const was = hookPauseState().paused;
-  if (!was) pauseHooks("rite-mempalace");
-  const release = (): void => { if (!was) resumeHooks(); };
+export async function liveQuiet(home: string): Promise<{ release: () => void } | { held: string }> {
+  // The host's house root: LAR_ROOT, else the shim's LARES_HOUSE, as the hook wrappers read it.
+  const root = hostHouseRoot();
+  const was = hookPauseState(root).paused;
+  if (!was) pauseHooks("rite-mempalace", root);
+  const release = (): void => { if (!was) resumeHooks(root); };
   const r = await quiescePalace({ palaceScope: guestDir(home), manageHooks: false });
   if (r.quiet) return { release };
   release();

@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
 
@@ -194,6 +194,20 @@ describe("the dry read", () => {
     expect(guestPendingLine(() => ports({ exe: join(scratch, "absent") }))).toBeNull();
     expect(guestPendingLine(() => { throw new Error("no house"); })).toBeNull();
     expect(existsSync(join(home, ".mempalace"))).toBe(false);
+  });
+
+  test("RMP8: the live hold raises and lowers the lever under the shim's house where LAR_ROOT stands unnamed", async () => {
+    const house = join(scratch, "house"), saved = { LAR_ROOT: process.env["LAR_ROOT"], LARES_HOUSE: process.env["LARES_HOUSE"] };
+    delete process.env["LAR_ROOT"];
+    process.env["LARES_HOUSE"] = house;
+    try {
+      const hold = await liveQuiet(home);
+      expect(existsSync(join(house, "run", "hooks.paused"))).toBe(true);
+      if ("release" in hold) hold.release();
+      expect(existsSync(join(house, "run", "hooks.paused"))).toBe(false);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
   });
 
   test("RMP4: the hook core drops the same variables", () => {
