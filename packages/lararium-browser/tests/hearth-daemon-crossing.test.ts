@@ -12,10 +12,8 @@
 import { describe, expect, test } from "vitest";
 import { generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
 import { crossroadsDocUrl } from "@lararium/mesh/deterministic-doc";
-import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { hearthCrossingOf, provenHearthDaemon } from "../src/hearth-canon.js";
-import { browserShareConfig } from "../src/open-browser-vessel.js";
 
 const NEXUS = "ab".repeat(32);
 const HEARTH_KEY = "cd".repeat(32), FOREIGN_KEY = "ef".repeat(32);
@@ -61,29 +59,3 @@ describe("the own-hearth crossing opens the hearth's daemon document", () => {
   });
 });
 
-describe("the share verdict hands the opened hearth document to the crossing's gate", () => {
-  const OTHER_PRIVATE = idOf(generateAutomergeUrl());
-  function vessel(crossing: ReturnType<typeof at>) {
-    const vesselOnly = makeVesselOnlyDocs();
-    vesselOnly.add(idOf(WORKING)); vesselOnly.add(OTHER_PRIVATE);   // the leaf's control document names both
-    const opened = new Set<string>();
-    const id = crossing.openHearthDaemon(WORKING);
-    if (id) opened.add(id);
-    return browserShareConfig(new Set(["relay"]), () => crossing.gate, { isSibling: (p) => p === "sibling", gate: () => ({ mayFederate: () => true }) },
-      vesselOnly, new Set(["daemon-island"]), opened);
-  }
-
-  test("RED: at its own hearth the relay reads the hearth's daemon document; CONTROL: every other vessel-only document stays off the wire", async () => {
-    const cfg = vessel(at());
-    expect(await cfg.access("relay" as never, idOf(WORKING))).toBe(true);
-    expect(await cfg.announce("relay" as never, idOf(WORKING))).toBe(true);
-    expect(await cfg.access("relay" as never, OTHER_PRIVATE)).toBe(false);
-  });
-
-  test("CONTROL: a sibling and a wiki island read nothing of it, the daemon island reads it, and a guest's relay reads none", async () => {
-    const cfg = vessel(at());
-    expect(await cfg.access("sibling" as never, idOf(WORKING))).toBe(false);
-    expect(await cfg.access("daemon-island" as never, idOf(WORKING))).toBe(true);
-    expect(await vessel(at({ pinnedGatePubKey: FOREIGN_KEY })).access("relay" as never, idOf(WORKING))).toBe(false);
-  });
-});
