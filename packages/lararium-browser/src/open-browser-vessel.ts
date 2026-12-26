@@ -75,7 +75,7 @@ import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-a
 import type { HatIslands } from "@lararium/tw5";
 import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { sha256HexBytesSync, hex } from "@lararium/mesh/crypto";
+import { sha256HexBytesSync, hex, hexToBytes } from "@lararium/mesh/crypto";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
 import {
   materializeSharedLarDoc,
@@ -89,7 +89,6 @@ import {
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import type { BookedSession } from "@lararium/mesh/session-sign-book";
-import { drainPlans } from "@lararium/mesh/face-lifecycle";
 import type { SessionOwnChain } from "@lararium/mesh/island-protocol";
 import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { deriveRegisterBags, catalogNamedBags, catalogFaceSlotBags, wornFaceWikiBags } from "@lararium/mesh/register-bags";
@@ -2575,7 +2574,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const atomKey = bareAtom(entry.atom.key);
               const prior = siblingSeats.get(group);
               if (prior && prior.atomKey === atomKey) return;
-              if (prior) { siblingSeats.delete(group); prior.close(); }
+              if (prior) { siblingSeats.delete(group); prior.close(); await hives.darken(prior.atomKey); }
+              await hives.light(atomKey, {
+                seed: async () => hexToBytes(entry.atom.seed),
+                circle: circleOf(group),
+                rests: await openHiveIdb(await hiveName(atomKey)),
+              });
+              if (!live()) { await hives.darken(atomKey); return; }
               const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
               if ("refusal" in minted) {
                 console.log(`[sealed-rest] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): its saves wait in memory, never clear`);
@@ -2591,12 +2596,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               reverdict();
               void sealedRest.rebook(session).catch((e: unknown) => console.log(`[sealed-rest] a sibling's waiting save stays in memory: ${e instanceof Error ? e.message : String(e)}`));
             },
-            drain: async (group, ordinal) => {
-              const seat = siblingSeats.get(group);
-              if (!seat || seat.subject === null) return;
-              const docs = [...new Set([...Object.keys(repo.handles), ...sealedRest.store.waitingDocuments()])].filter((id) => sealedBagOf(id)?.face === seat.subject);
-              await drainPlans(ordinal, [{ session: seat.session, docs }], { drain: (session, ids) => sealedRest.drain(session, ids), waiting: (id) => sealedRest.store.waiting(id) });
-            },
+            drain: async () => { await repo.flush(); },
             unseat: (group, why) => {
               const seat = siblingSeats.get(group);
               if (!seat) return;
