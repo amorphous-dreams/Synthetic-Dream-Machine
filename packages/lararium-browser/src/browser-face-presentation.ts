@@ -35,7 +35,7 @@ import { openJoinedFaceSession } from "@lararium/mesh/session-face";
 import { parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
 import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
 import { sessionBinding, SessionTable, type SessionBinding } from "@lararium/mesh/session-contract";
-import { type FacePresentation } from "@lararium/mesh/lar-ws-client-adapter";
+import { type FacePresentation } from "@lararium/mesh/gate-dial";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { browserVesselFaceKeyCustody, dialRecord, faceKeyRecord, type KeptFleetJoinDial } from "./browser-fleet-join.js";
 import { FaceCustodyRefused } from "./browser-face-custody.js";

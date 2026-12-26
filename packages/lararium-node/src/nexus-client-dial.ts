@@ -1,7 +1,7 @@
 /**
  * nexus-client-dial — the vessel's CLIENT dial-out leg (Socket A, cleartext CRDT). A node answers sync on its
  * sovereign face gates (`ListeningWSServerAdapter` over `gate-sync-server`); when a peer sync URL rides the config,
- * the live vessel mounts a `LarWSClientAdapter` — presenting the mounted face at the peer's PINNED gate — onto its
+ * the live vessel mounts a `GateDial` — presenting the mounted face at the peer's PINNED gate — onto its
  * running Automerge `Repo`, so it DIALS a peer node's `/ws` and syncs. The dial socket is the `ws` client
  * (`nodeDialSocket`), which holds the payload cap on the wire. This is the SAME-OPERATOR device path: a second device whose key sits in
  * the founder's PersonaGroup dials in, the peer's gate vouches it `same-operator`, and full private sync
@@ -33,19 +33,19 @@
 
 import type { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
+import { GateDial } from "@lararium/mesh/gate-dial";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { nodeDialSocket } from "./node-dial-socket.js";
-import type { LarWSClientOptions } from "@lararium/mesh/lar-ws-client-adapter";
+import type { GateDialOptions } from "@lararium/mesh/gate-dial";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 
 /** What a dial presents: the face's certificate, the session's signer, at most one arm and the withdrawal history. */
-export type DialFacePresentation = LarWSClientOptions["presentation"];
+export type DialFacePresentation = GateDialOptions["presentation"];
 
 /** A mounted client dial — the adapter it mounted (for assertion) + a clean stop. */
 export interface NexusClientDial {
   /** The mounted client adapter — carries `.anergized` (the peer's refusal, or null). */
-  readonly adapter: LarWSClientAdapter;
+  readonly adapter: GateDial;
   /** Disconnect the client adapter + stand down its reconnect loop (idempotent). */
   stop(): void;
 }
@@ -57,7 +57,7 @@ export interface NexusClientDialConfig {
   /** The peer node's `/ws` URL (`ws://…/ws` or `wss://…/ws`) this vessel dials. */
   readonly syncUrl:    string;
   /** The pair index the dial reads its pin from, injected (hearth-gate-pins): the dial keeps no global. */
-  readonly pins:       LarWSClientOptions["pins"];
+  readonly pins:       GateDialOptions["pins"];
   /** The hearth the dial reaches, by its true name, and the Nexus it stands at (hex of the AID's bytes). */
   readonly hearth:     string;
   readonly nexus:      string;
@@ -76,10 +76,10 @@ export interface NexusClientDialConfig {
   readonly onReconnect?: () => Promise<void> | void;
   /** THE ARRIVAL'S SEAT (road `P26`): hears the adapter BEFORE it joins the Repo's network, so a `peer-candidate` listener the
    *  caller attaches here marks the dialed peer's arrival ahead of the subsystem's `peer` event (`peerArrivals`). */
-  readonly beforeJoin?: (adapter: LarWSClientAdapter) => void;
+  readonly beforeJoin?: (adapter: GateDial) => void;
   /** THE LEG'S SEAT (`wire-identity`, `leg`): seats the adapter for the face this dial presents at the Nexus it dials,
    *  before it joins the Repo, so the dialed hearth reads that pair's alias and never the composition's own ids. */
-  readonly leg?: (adapter: LarWSClientAdapter) => LarWSClientAdapter;
+  readonly leg?: (adapter: GateDial) => GateDial;
 }
 
 /** The adapter shape the re-arm reads — its own `peer-candidate` event and nothing else. Named as a
@@ -144,14 +144,14 @@ export function armDialReconnect(input: {
 }
 
 /**
- * Mount the client dial-out onto the running Repo. Adds a `LarWSClientAdapter` to the repo's network
+ * Mount the client dial-out onto the running Repo. Adds a `GateDial` to the repo's network
  * subsystem (the adapter dials the pinned gate on connect), then — when a `docUrl` rides the
  * config — kicks a `repo.find()` to pull the peer's doc across the crossed socket. Returns the mounted
  * dial; `stop()` disconnects it cleanly.
  */
 export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDial {
   const log = cfg.onLog ?? ((): void => { /* quiet */ });
-  const adapter = new LarWSClientAdapter({
+  const adapter = new GateDial({
     url: cfg.syncUrl, pins: cfg.pins, hearth: cfg.hearth, nexus: cfg.nexus,
     presentation: cfg.presentation, audience: cfg.aud ?? DAEMON_BAG_ID,
     dialSocket: () => nodeDialSocket(cfg.syncUrl), onLog: (line) => console.warn(line),
@@ -198,7 +198,7 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
 export interface NexusClientDialInput {
   readonly repo:        Repo;
   readonly syncUrl?:    string | null;
-  readonly pins:        LarWSClientOptions["pins"];
+  readonly pins:        GateDialOptions["pins"];
   readonly hearth?:     string | null;
   readonly nexus?:      string | null;
   /** Null where this vessel holds nothing to present: the dial stands inert and says so. */
@@ -207,8 +207,8 @@ export interface NexusClientDialInput {
   readonly docUrl?:     string | null;
   readonly onLog?:      (line: string) => void;
   readonly onReconnect?: () => Promise<void> | void;
-  readonly beforeJoin?: (adapter: LarWSClientAdapter) => void;
-  readonly leg?: (adapter: LarWSClientAdapter) => LarWSClientAdapter;
+  readonly beforeJoin?: (adapter: GateDial) => void;
+  readonly leg?: (adapter: GateDial) => GateDial;
 }
 
 /**

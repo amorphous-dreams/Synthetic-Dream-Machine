@@ -26,9 +26,8 @@
  */
 
 export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads, automergeView } from "./automerge.js";
-export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, shareWithEveryPeer, stringifyAutomergeUrl } from "./automerge-repo.js";
+export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
 export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl } from "./automerge.js";
-export type { DocStorage, DocStorageChunk, DocStorageKey, RepoOpening } from "./automerge-repo.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
 export * from "./stored-record.js";
@@ -149,7 +148,7 @@ export * from "./oracle-record.js";
 export * from "./door-band.js";
 export * from "./epoch-lease.js";
 export { VESSEL_LOCKED, PLACE_FACELESS, VesselUnavailable, vesselLockedRefusal, placeFacelessRefusal, vesselStandingOf, answerStore, isAnswerTitle, AnswerTitleForeign, ANSWER_STORE_RING, answerRingOf, makeAnswerRing, ANSWER_RING_COUNT, ANSWER_RING_BYTES, type AnswerRing, type VesselRefusal } from "./answer-home.js";
-export { vesselOnlyBook, repoReverdict, vesselOnlyDocIds, floorOnlyDocIds, makeVesselOnlyDocs } from "./vessel-only-book.js";
+export { vesselOnlyDocIds, floorOnlyDocIds, makeVesselOnlyDocs } from "./vessel-only-book.js";
 export * from "./lar-did.js";
 export * from "./device-delegation.js";
 export * from "./authority-verdict.js";
@@ -215,9 +214,7 @@ export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, island
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";
-export { LOAD_BILL, loadBillBook, loadBillFact, loadBillVerb, hermPut, type BillLand, type BillPlace, type DaemonAsk, type LoadBillBook } from "./load-bill.js";
-export * from "./leaf-peer-proof.js";
-export * from "./sibling-channel.js";
+export { hermPut, type DaemonAsk } from "./load-bill.js";
 export * from "./persona-group-secret.js";
 export * from "./persona-kel-drop.js";
 export type { FederationGate, SiblingShare, ShadowConsult } from "./federation-gate.js";
@@ -332,14 +329,10 @@ export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet
 export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";
 export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";
-export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
 export type { CapabilityRecord, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
 export { answerDyad, answerSessionSign, answerRestAsk, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, RECORD_ASKS } from "./capability-record.js";
 export { SessionSignBook, standingSessionSeat, type BookedSession, type BookedSessionSigner, type FaceFold } from "./session-sign-book.js";
-export { GatedSyncLeg, oneWayDocumentsGate, carriesPrototypeKeyReason } from "./gated-sync-leg.js";
 export { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey, docPrototypeKeyFault, assertNoPrototypeKeys, type PrototypeKeyRefusal } from "./prototype-key-shore.js";
-export type { SyncLegGate, LegRefusal } from "./gated-sync-leg.js";
-export type { IslandRepoConfig, DocumentLoadReading } from "./island-repo.js";
 export { assembleVessel, mountWikiSlot } from "./open-vessel-core.js";
 export type { VesselKeel, VesselBootstrap, VesselCoreAssembly, MountManifest, MountEntry } from "./open-vessel-core.js";
 export { awaitIslandMsg } from "./vessel-host.js";
@@ -374,8 +367,9 @@ export {
 export type { CarryOutcome } from "./walk-carry.js";
 export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
 export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
-export { LarWSClientAdapter } from "./lar-ws-client-adapter.js";
-export type { LarWSClientOptions, LarLeafSession, FacePresentation } from "./lar-ws-client-adapter.js";
+export { GateDial } from "./gate-dial.js";
+export { linkOverGate, HIVE_KEY_SESSION_KIND, type GateLink, type GateLinkPorts, type LinkBackend } from "./gate-link.js";
+export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation } from "./gate-dial.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";
 export * from "./doc-census.js";
@@ -629,7 +623,7 @@ export * from "./pack-provenance.js";
 
 // One boot-time doc resolver for both vessels — races local readiness, then MERGES a late remote
 // into the fallback rather than dropping it.
-export { waitHandle, nameDocumentFor, nameDerivedDocument, seatSealedRest, sealedLoadEnding, type SealedRestDoor, type SealedSettlement, type SealedLoadEnding } from "./wait-handle.js";
+export { waitHandle } from "./wait-handle.js";
 export { waitForHouse } from "./house-wait.js";
 
 // The registered bag set, derived from the persona BINDING — founded stays private, admitted carries the fleet's.
@@ -697,21 +691,11 @@ export * from "./vessel-journal.js";
 // ── The sealed store's records, lineage, lockboxes, rest and content-key holder ────────────────────────
 // Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store. The key shore (`@lararium/keyhive`) and the node's
 // seal producer consume them.
-export * from "./sealed-records.js";
-export * from "./content-key-lineage.js";
-export * from "./sealed-store-rest.js";
-export * from "./lockbox-wrap.js";
-export * from "./content-key-holder.js";
-export * from "./sealed-doc-store.js";
 export * from "./history-census.js";
-export * from "./sealed-rest.js";
-export * from "./compacting-storage.js";
-export * from "./rest-door.js";
-export * from "./relay-release.js";
 export * from "./thread-share.js";
 export * from "./call-touches.js";
 export * from "./call-inner-verb.js";
-export { deviceDaemonDocs, FLOOR_LIFTED_ROOT, floorLiftedTitle, vesselHeldBagOf, daemonSlotTitle, daemonCanonTitle, DAEMON_SLOT_TITLE_ROOT, DAEMON_CANON_TITLE_ROOT, hearthDaemonOf, DAEMON_SLOT_PREFIX, FLOOR_REGISTRY_ROOT, FLOOR_SLOT_ROOT, FLOOR_DAEMON_SLOT_ROOT, floorSlotTitle, floorDaemonSlotTitle, isFloorRegistryTitle, floorSlotOf, type DeviceDaemonDocs, type LitDeviceFace, type LitDeviceFaces } from "./device-daemon-docs.js";
+export { deviceDaemonDocs, FLOOR_LIFTED_ROOT, floorLiftedTitle, daemonSlotTitle, daemonCanonTitle, DAEMON_SLOT_TITLE_ROOT, DAEMON_CANON_TITLE_ROOT, hearthDaemonOf, DAEMON_SLOT_PREFIX, FLOOR_REGISTRY_ROOT, FLOOR_SLOT_ROOT, FLOOR_DAEMON_SLOT_ROOT, floorSlotTitle, floorDaemonSlotTitle, isFloorRegistryTitle, floorSlotOf, type DeviceDaemonDocs, type LitDeviceFace, type LitDeviceFaces } from "./device-daemon-docs.js";
 export * from "./published-bag-key.js";
 export * from "./held-rest-key.js";
 export { floorRegistryOf, floorRefusalOf, FloorUnavailable, FLOOR_UNAVAILABLE, FLOOR_UNKEYED, type FloorRegistry, type FloorKeyRefusal } from "./floor-registry.js";
@@ -754,10 +738,8 @@ export * from "./engine-serving.js";
 // These doors keep each public subpath aligned with the barrel.
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
-export * from "./fate-storage-door.js";
 export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
-export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { casPackHeader, casPackIndex } from "./cas-pack.js";

@@ -18,12 +18,12 @@
 import { checkVesselChain, foldWithdrawals } from "@lararium/mesh/face-authority-door";
 import { openJoinedFaceSession, prepareJoinedFace, type JoinedFaceTarget } from "@lararium/mesh/session-face";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
-import { type LarWSClientOptions } from "@lararium/mesh/lar-ws-client-adapter";
+import { type GateDialOptions } from "@lararium/mesh/gate-dial";
 import { type PresentationArm } from "@lararium/mesh/gate-exchange-door";
 import { readFounderFaceProof, type FounderCertificateDoors } from "./founder-self-certificate.js";
 import { readJoinedFaceProof } from "./joined-face-proof.js";
 
-export type NodeFacePresentation = LarWSClientOptions["presentation"];
+export type NodeFacePresentation = GateDialOptions["presentation"];
 type OpenArgs = Parameters<typeof openJoinedFaceSession>[0];
 
 /** Why no presentation stands: the proof is absent, the history does not fold, or the session stayed shut. */

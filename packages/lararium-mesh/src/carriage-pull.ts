@@ -22,7 +22,7 @@ import type { DialPinKey } from "./admit-gate-pin.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import type { DialSocket } from "./face-dial.js";
 import type { GateBundlePin } from "./gate-bundle.js";
-import type { FacePresentation } from "./lar-ws-client-adapter.js";
+import type { FacePresentation } from "./gate-dial.js";
 import {
   FLOW_SOCKET_ROUTE, pullAndVerifyFlow,
   type FlowPullResult, type PlaceFlowPresentation,

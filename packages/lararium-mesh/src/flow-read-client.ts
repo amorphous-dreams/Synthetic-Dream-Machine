@@ -34,7 +34,7 @@ import { dialFaceGate, dialPlaceGate } from "./face-dial.js";
 import type { GateBundlePin } from "./gate-bundle.js";
 import type { PlaceArm } from "./gate-exchange.js";
 import { dialedChannel, type GateSessionChannel } from "./gate-session-channel.js";
-import type { FacePresentation } from "./lar-ws-client-adapter.js";
+import type { FacePresentation } from "./gate-dial.js";
 import { wsDialSocket } from "./ws-dial-socket.js";
 import { docPrototypeKeyFault } from "./prototype-key-shore.js";
 

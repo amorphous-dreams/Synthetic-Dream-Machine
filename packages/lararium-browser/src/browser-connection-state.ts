@@ -21,7 +21,7 @@ export interface BrowserConnectionState {
   setWikiDocUrl(url: string): void;
 }
 
-/** The small adapter surface needed to observe the existing LarWSClientAdapter lifecycle. */
+/** The small adapter surface needed to observe the existing GateDial lifecycle. */
 export interface RelayConnectionAdapter {
   session: { readonly gatePubKey: string } | null;
   anergized: string | null;

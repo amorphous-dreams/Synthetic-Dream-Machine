@@ -2772,7 +2772,7 @@ async function prepareNodeBootOn(
   if (hermShore) console.log(`[carriage] fetch door open — the herm shore · cid/ ${cidDir}`);
 
   // ── The CLIENT dial-out (Socket A, cleartext CRDT) — INERT until a peer sync URL + gate key ride the config ──
-  // When configured, the vessel mounts a `LarWSClientAdapter` carrying the operator's OWN leaf identity onto the
+  // When configured, the vessel mounts a `GateDial` carrying the operator's OWN leaf identity onto the
   // running Repo and DIALS the peer node's `/ws`, so a same-operator second device syncs the private planes both
   // ways (the peer's gate vouches it `same-operator`; `selfSlotShareDecision` opens full sync). The dial rides the
   // Automerge `/ws` relay (Socket A) — the SAME transport the server adapter answers on, SEPARATE from the herm

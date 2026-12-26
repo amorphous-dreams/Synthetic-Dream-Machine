@@ -148,10 +148,6 @@
       "import": "./dist/content-handle.js",
       "types": "./dist/content-handle.d.ts"
     },
-    "./cascade": {
-      "import": "./dist/cascade.js",
-      "types": "./dist/cascade.d.ts"
-    },
     "./keyslot-door": {
       "import": "./dist/keyslot-door.js",
       "types": "./dist/keyslot-door.d.ts"
@@ -948,9 +944,21 @@
       "import": "./dist/lar-vessel.js",
       "types": "./dist/lar-vessel.d.ts"
     },
-    "./lar-ws-client-adapter": {
-      "import": "./dist/lar-ws-client-adapter.js",
-      "types": "./dist/lar-ws-client-adapter.d.ts"
+    "./gate-dial": {
+      "import": "./dist/gate-dial.js",
+      "types": "./dist/gate-dial.d.ts"
+    },
+    "./gate-link": {
+      "import": "./dist/gate-link.js",
+      "types": "./dist/gate-link.d.ts"
+    },
+    "./gate-session-channel": {
+      "import": "./dist/gate-session-channel.js",
+      "types": "./dist/gate-session-channel.d.ts"
+    },
+    "./sealed-carriage": {
+      "import": "./dist/sealed-carriage.js",
+      "types": "./dist/sealed-carriage.d.ts"
     },
     "./lararium-vessel": {
       "import": "./dist/lararium-vessel.js",
@@ -1248,10 +1256,6 @@
       "import": "./dist/realm-steward-map.js",
       "types": "./dist/realm-steward-map.d.ts"
     },
-    "./receipt-with-heads": {
-      "import": "./dist/receipt-with-heads.js",
-      "types": "./dist/receipt-with-heads.d.ts"
-    },
     "./recipe": {
       "import": "./dist/recipe.js",
       "types": "./dist/recipe.d.ts"
@@ -1307,18 +1311,6 @@
     "./call-touches": {
       "import": "./dist/call-touches.js",
       "types": "./dist/call-touches.d.ts"
-    },
-    "./fate-storage": {
-      "import": "./dist/fate-storage-door.js",
-      "types": "./dist/fate-storage-door.d.ts"
-    },
-    "./sealed-store-rest": {
-      "import": "./dist/sealed-store-rest.js",
-      "types": "./dist/sealed-store-rest.d.ts"
-    },
-    "./veil-rest": {
-      "import": "./dist/veil-rest.js",
-      "types": "./dist/veil-rest.d.ts"
     },
     "./sealed-writer": {
       "import": "./dist/sealed-writer.js",

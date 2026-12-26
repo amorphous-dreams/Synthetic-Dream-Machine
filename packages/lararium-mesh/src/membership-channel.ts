@@ -4,7 +4,7 @@
  * The membership ceremony (contact-card exchange · join-request · admit · invite) is
  * bidirectional; the transport under it is swappable. This interface is the trunk both live impls ride:
  *   · Impl-1 — file/POST (FileMembershipChannel, node-side): the Herm's ceremony carriage over a shared dir.
- *   · Impl-2 — live-WS (over lar-ws-client-adapter): the same carriage over live sockets, behind THIS SAME
+ *   · Impl-2 — live-WS (over gate-dial): the same carriage over live sockets, behind THIS SAME
  *     interface — chosen by deployment, not a migration. The shore is why either transport costs nothing above it.
  *
  * The channel carries OPAQUE ceremony envelopes — it never interprets the payload (a

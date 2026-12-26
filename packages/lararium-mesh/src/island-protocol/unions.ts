@@ -9,7 +9,6 @@ import type { SlotAsk, SlotAnswer } from "./slot-wire.js";
 
 import { LAR_CONTROL_EVENT, LAR_CONTROL_RESULT, LAR_FRAME, LAR_RESEND, LAR_SERVICE, readLarControlEvent, readLarControlResult, readLarFrame, readLarResend, readLarService, type LarMsg_ControlEvent, type LarMsg_ControlResult, type LarMsg_Frame, type LarMsg_Resend, type LarMsg_Service } from "../lar-camera.js";
 import { isPortKind, readPortIslandMsg, readPortVesselMsg, type PortIslandToVesselMsg, type PortVesselToIslandMsg } from "../record-port.js";
-import type { DocStoreMsg_Answering, DocStoreMsg_Live, DocStoreMsg_Opened, DocStoreMsg_Sealed, DocStoreMsg_Silent, DocStoreMsg_Slot } from "../sealed-rest.js";
 import { readShoreLogPlacement } from "../shore-log.js";
 import type { IslandMsg_CasArrived, IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_PluginsAsk, IslandMsg_PluginsRead, IslandMsg_RestAnswer, IslandMsg_RestAsk } from "./cas-wire.js";
 import type { IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_SessionSign, IslandMsg_SessionSigned } from "./custody-wire.js";
@@ -107,13 +106,7 @@ export type IslandToVesselMsg =
   | IslandMsg_ViewSettle
   | LarIslandToVesselMsg
   | PortIslandToVesselMsg
-  // The document store's door (sealed-rest): the island's answers to a seal and an open, and its ask for a live document.
-  | DocStoreMsg_Sealed
-  | DocStoreMsg_Opened
-  | DocStoreMsg_Live
-  | DocStoreMsg_Slot
-  | DocStoreMsg_Answering
-  | DocStoreMsg_Silent;
+  // The document store's door (sealed-rest): the island's answers to a seal and an open, and its ask for a live document.;
 
 // ── Type guards ────────────────────────────────────────────────────────────
 

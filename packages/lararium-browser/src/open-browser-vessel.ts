@@ -62,7 +62,7 @@ import {
 import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { GatedSyncLeg, oneWayDocumentsGate } from "@lararium/mesh/gated-sync-leg-door";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
+import { GateDial } from "@lararium/mesh/gate-dial";
 import {
   standSiblingChannel,
   siblingRefusalLine,
@@ -475,7 +475,7 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** Base URL the genesis static host serves (seed + cas/ live under it). */
   genesisCasBaseUrl?:   string;
   /** Relay gate URL (ws://host:port/ws) to dial for the node↔browser spore crossing. When set (and
-   *  a founding card is cached), the vessel composes the gate-dial transport (LarWSClientAdapter) and
+   *  a founding card is cached), the vessel composes the gate-dial transport (GateDial) and
    *  adds it to the Repo — the browser's outbound crossing. */
   relayUrl?:       string;
   /**
@@ -1688,7 +1688,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
 
   // ── The spore crossing — the outbound leaf transport (opt-in via relayUrl) ─────────────────
   // When a relay URL is given AND a founding card is cached, compose the platform-blind
-  // LarWSClientAdapter and add it to the Repo: the browser dials the node's gate, runs the gate's
+  // GateDial and add it to the Repo: the browser dials the node's gate, runs the gate's
   // Noise exchange on the socket, and — on a passing verdict — syncs shared docs (the second spore).
   // FLOW ⊥ AUTHORITY: this is pure authority+sync; the nalu servo / ea-backpressure is not composed here.
   // THE SEALED CROSSING. The dial knocks only under the full sovereign pin the joined face's fleet join carried (filed
@@ -1696,7 +1696,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the pin's signing key. A device with no face joined dials no sovereign gate: it stands at the floor and reads what
   // the floor offers (`readFloor`). A hearth resting at its floor stands no sovereign gate, so its dial meets silence
   // and re-dials until a person unlocks it.
-  let relayAdapter: LarWSClientAdapter | null = null;
+  let relayAdapter: GateDial | null = null;
   // THE WALKER ROUTE IS SHUT BY NAME (`walker-route-shut`): the sealed adapter presents a face, not a walk, so the walk
   // is neither presented nor kept here, and `carryAtHearth` / `fetchFromHearth` answer null. The record the walk
   // store holds is read and never spent.
@@ -1710,7 +1710,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // THE LEG'S SEAT (`seatDialLeg`, the door the node's client dial calls too): the dialed hearth reads the alias of the
     // worn face at the Nexus this relay names, and its own store id rests here under that pair's scope. The face settled
     // above, so the seat names it outright; every listener and wrapper below stands on the seated adapter.
-    const adapter = seatDialLeg(wire, new LarWSClientAdapter({
+    const adapter = seatDialLeg(wire, new GateDial({
       url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus,
       presentation: facePresentation, audience: DAEMON_BAG_ID,
     }), { face: social.personaGroupId ?? null, nexus: sovereignNexus });

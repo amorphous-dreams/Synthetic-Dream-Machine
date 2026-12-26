@@ -28,7 +28,7 @@
  *
  * Platform-blind: a node and a browser both dial through it, each over its own socket.
  * Called by the node's sovereign dial (`open-node-vessel`, `nexus-client-dial`), the browser adapter
- * (`lar-ws-client-adapter`), the oracle reader and the carriage pull; the package barrel names it.
+ * (`gate-dial`), the oracle reader and the carriage pull; the package barrel names it.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange
  */

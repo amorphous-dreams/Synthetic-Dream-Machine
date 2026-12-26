@@ -14,7 +14,7 @@
  * cuts once the whole frame has landed.
  *
  * Pure of clocks: a socket that never opens leaves `open` pending, until transport failure or its owner calls `close()`.
- * Called by the leaf's sync dial (`LarWSClientAdapter`), the oracle's read client and the carriage pull, and through the
+ * Called by the leaf's sync dial (`GateDial`), the oracle's read client and the carriage pull, and through the
  * package barrel by the node vessel's own factory.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-browser-envelope

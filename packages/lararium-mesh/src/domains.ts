@@ -342,31 +342,16 @@ export const SEALED_LOCKBOX_DOMAIN = mint("sealed-lockbox");
 /** A CHAINED LOCKBOX PAYLOAD's image (cabal-realm#/the-working-layer, Keyhive's Envelope idea): a lockbox payload, then each
  *  earlier key of the same span the version's history declared shareable, so a late reader needs one box for the span. */
 export const SEALED_LOCKBOX_CHAIN_DOMAIN = mint("sealed-lockbox-chain");
-/** A LOCKBOX as it rests and travels: its clear part (locator, key version id, wrap) and its box. */
-export const SEALED_LOCKBOX_RECORD_DOMAIN = mint("sealed-lockbox-record");
 /** A lockbox's BOX: the wrap document's id and the Keyhive ciphertext, and nothing else. */
 export const SEALED_LOCKBOX_BOX_DOMAIN = mint("sealed-lockbox-box");
 /** The CONTENT REFERENCE a wrap hands Keyhive for one lockbox: it cites no predecessor and names nothing. */
 export const SEALED_LOCKBOX_REF_INFO = mint("sealed-lockbox-ref");
-/** A signed RECORD as it rests and travels: its kind, its clear part and its sealed part. */
-export const SEALED_RECORD_REST_DOMAIN = mint("sealed-record-rest");
-/** One RECORD of the chunk index as it rests. */
-export const SEALED_INDEX_ENTRY_DOMAIN = mint("sealed-index-record");
 /** A HAND-OVER RECORD: its clear part hashes to the record id under this name. */
 export const SEALED_HAND_OVER_DOMAIN = mint("sealed-hand-over");
 /** A PER-NEXUS KEY HAND-OVER: a face's key at one Nexus hands its standing on to a fresh key; both keys sign. */
 export const NEXUS_KEY_HAND_OVER_DOMAIN = mint("nexus-key-hand-over");
 /** A KEY PARCEL: one lockbox, its key version record and the wrap's public operations, for one reader. */
 export const SEALED_KEY_PARCEL_DOMAIN = mint("sealed-key-parcel");
-/** An OUTBOX PARCEL'S SEAL: the image a parcel and its reader ride in under the outbox key, and the AAD it binds. */
-export const SEALED_OUTBOX_PARCEL_DOMAIN = mint("sealed-outbox-parcel");
-/** The AEAD key an OUTBOX KEY derives for its parcels' seals (HKDF `info`). */
-export const SEALED_OUTBOX_KEY_INFO = mint("sealed-outbox-key");
-/** A FACE'S VEIL ARCHIVE AT ITS ISLAND'S REST: the image its Archive rides in under the island's veil rest key, and the AAD it
- *  binds (`veil-rest`). */
-export const VEIL_REST_SEAL_DOMAIN = mint("veil-rest-seal");
-/** The AEAD key a face's atom seed derives, inside its island, for that face's veil archive at rest (HKDF `info`). */
-export const VEIL_REST_KEY_INFO = mint("veil-rest-key");
 /** A MEMORY-IMPORT RECORD: its clear part hashes to the record id under this name. */
 export const SEALED_MEMORY_IMPORT_DOMAIN = mint("sealed-memory-import");
 /** A RE-SEAL RECORD: one replacement a roll's successor re-sealed; its clear part hashes to the record id under this name. */

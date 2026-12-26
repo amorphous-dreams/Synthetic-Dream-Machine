@@ -8,7 +8,7 @@
  *     kind `HEARTH_FLOOR_PINS_SESSION_KIND` whose body is `{ pins }` (and, beside it, the hearth's floor pin CLAIMS and the
  *     place KEL entries they name): the floor pins it stands at the dialed Nexus. The crossing is the authenticated relation (the
  *     dialer pinned that gate's keys), so the dialer files the set in its pair index under the hearth it dialed, at floor tier,
- *     one per route (`LarWSClientAdapter`). The first claim over the crossing adopts the place AID as the anchor (an
+ *     one per route (`GateDial`). The first claim over the crossing adopts the place AID as the anchor (an
  *     authenticated admit's anchor); every later claim must descend from it, so a rotated hearth's successor re-files live.
  *   · THE FLEET-JOIN ANSWER. The answer carries the same set inside the PersonaGroup root's signature (`fleet-join`), so a
  *     joinee holds the flow's pin before its first crossing.

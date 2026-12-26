@@ -51,7 +51,7 @@ describe("the one-handshake funnel", () => {
   test("the mesh helper holds the real dialer, a real gate and the rig", () => {
     for (const name of ["dialGate", "gateOver", "dialSocketTo", "faceGateRig"] as const) expect(typeof helper[name], name).toBe("function");
     const mesh = readFileSync(path.join(REPO, HELPERS[0]), "utf8");
-    expect(mesh).toMatch(/export function dialGate\(options: LarWSClientOptions\): LarWSClientAdapter \{\n\s+return new LarWSClientAdapter\(options\);/);
+    expect(mesh).toMatch(/export function dialGate\(options: GateDialOptions\): GateDial \{\n\s+return new GateDial\(options\);/);
   });
 
   test("the node helper is the mesh helper, re-exported", () => {

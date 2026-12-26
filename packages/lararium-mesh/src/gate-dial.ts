@@ -1,0 +1,230 @@
+/**
+ * gate-dial: one vessel's call to another's gate, and the link that rides it. Node and browser run this one class.
+ *
+ * It dials the pinned gate through `dialFaceGate` (a Noise IK flight, a sealed presentation of the face's chain, a signed finish and
+ * the gate's signed verdict). On `verified` it opens the gate's channel and links this vessel's backend over it (`gate-link`).
+ *
+ * THE PIN. A dial reaches only the gate it pinned. The caller injects the pair index (`pins`, a `hearthPinIndex`) and the hearth and
+ * Nexus the dial stands at; the dial reads the pin at each call and keeps no global. A pin the index does not hold dials nothing.
+ *
+ * WHAT A DIAL ANSWERS. Silence reads as a wire that carried nothing: a gate that refuses says nothing, so a dial never learns why.
+ * A signed answer the gate named (`unconfirmed`, `withdrawn`, `incomplete`, `forked`) and a refusal on this side ANERGIZE the dial
+ * under that name, and `answer` holds the gate's unread events for the caller to fold. An anergized dial stays down until
+ * `represent` hands it something new.
+ *
+ * IT CALLS ON AN EDGE, never on a timer: a new presentation, a network change, or a person's next act calls `represent` or
+ * `connect`. An edge that comes mid-call makes one more call after it.
+ *
+ * EVERY TURN SAYS ITSELF. `onState` hears each state once: `connecting`, `connected`, `disconnected`, `refused`.
+ *
+ * Called by the node's Nexus dial (`nexus-client-dial`) and the browser vessel's relay dial.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/gate-dial
+ */
+import { SOVEREIGN_SYNC_ROUTE, type DialPinKey } from "./admit-gate-pin.js";
+import type { LarSessionMsg } from "./leaf-presentation.js";
+import { HEARTH_FLOOR_PINS_SESSION_KIND, type ClaimDoor, fileSessionClaims, readHearthFloorPinsBody, readHearthFloorProofBody } from "./hearth-floor-pins.js";
+import { hex } from "./crypto.js";
+import type { WithdrawalMemory } from "./face-authority.js";
+import { dialFaceGate, type DialSocket, type FaceDialOutcome } from "./face-dial.js";
+import type { FaceWithdrawal, VesselFaceCertificate } from "./face-proof-subjects.js";
+import type { PresentationArm } from "./gate-exchange.js";
+import type { GateBundlePin, GateTier } from "./gate-bundle.js";
+import { linkOverGate, type GateLink, type LinkBackend } from "./gate-link.js";
+import { dialedChannel } from "./gate-session-channel.js";
+import type { WireKey } from "./proven-wire.js";
+import type { SessionSigner } from "./session-signer.js";
+import { wsDialSocket } from "./ws-dial-socket.js";
+
+/** The authenticated session a verified crossing holds: this exchange's handshake hash and the pinned gate's signing key. */
+export interface LarLeafSession {
+  readonly handshakeHash: string;
+  readonly gatePubKey:    string;
+}
+
+/** What the leaf presents at a dial: its chain's certificate, its session's signer, at most one arm, and its withdrawal history. */
+export interface FacePresentation {
+  readonly certificate: VesselFaceCertificate;
+  readonly signer:      SessionSigner;
+  readonly arm:         PresentationArm | null;
+  readonly history:     WithdrawalMemory;
+  readonly carry?:      readonly FaceWithdrawal[];
+}
+
+export interface GateDialOptions {
+  /** ws:// or wss:// URL of the gate's route (`…/ws`). The knock the pin derives is appended as the last path segment. */
+  url:        string;
+  /**
+   * The pair index, injected: the dial reads the pin for (hearth, nexus, route, tier) from it at each connect. Where it
+   * takes `put`, the hearth's floor pin set that arrives over the verified crossing files into it (`hearth/floor-pins`).
+   */
+  pins:       { get(key: DialPinKey): GateBundlePin | null; put?(hearth: string, pin: unknown): boolean } & Partial<ClaimDoor>;
+  /** The hearth the dial reaches, by its true name (the index's first key part). */
+  hearth:     string;
+  /** The Nexus the dial stands at, as the pin carries it (hex of the AID's bytes). */
+  nexus:      string;
+  /** The route and tier; the sovereign sync route and tier where none is named. */
+  route?:     string;
+  tier?:      GateTier;
+  /** What the leaf presents. */
+  presentation: FacePresentation;
+  /** The target the dial names (the presentation's audience). */
+  audience:   string;
+  /** A fresh dial socket per connect. A WebSocket to `url` with the knock and flight in its upgrade where none is named. */
+  dialSocket?: () => DialSocket;
+  /** This vessel's own wire key, and the one backend its links feed (`gate-link`). */
+  key:        WireKey;
+  backend:    LinkBackend;
+  /** Where the leaf says a silence; `console.warn` where none is named. A hearer that throws changes nothing. */
+  onLog?: (line: string) => void;
+  /** A hearer or the backend threw; the dial stands on. */
+  fault?: (where: string, error: unknown) => void;
+}
+
+/** The floor's word, said beside a silence: why a hearth's gate may stand nowhere. */
+const FLOOR_REST = "a gate answers nothing on a knock it does not stand; a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares wear`)";
+
+/** What the gate named, unread. */
+export type GateDialAnswer = Extract<FaceDialOutcome, { state: "unconfirmed" | "withdrawn" | "incomplete" | "forked" }> | null;
+
+/** Where the dial stands. `connected` names the vessel key the far end proved. */
+export type GateDialState =
+  | { readonly state: "idle" | "connecting" | "disconnected" }
+  | { readonly state: "connected"; readonly peer: string; readonly gatePubKey: string }
+  | { readonly state: "refused"; readonly reason: string };
+
+/** One call: its socket, then the link over it. */
+interface Call { cut(): void; live: boolean; link: GateLink | null }
+
+export class GateDial {
+  readonly #opts: GateDialOptions;
+  #presentation: FacePresentation;
+  #state: GateDialState = { state: "idle" };
+  #answer: GateDialAnswer = null;
+  #session: LarLeafSession | null = null;
+  #call: Call | null = null;
+  /** An edge came mid-call. */
+  #again = false;
+  #stopped = true;
+  readonly #stateHearers = new Set<(state: GateDialState) => void>();
+  readonly #sessionHearers = new Set<(msg: LarSessionMsg) => void>();
+
+  constructor(opts: GateDialOptions) { this.#opts = opts; this.#presentation = opts.presentation; }
+
+  get state(): GateDialState { return this.#state; }
+  /** The authenticated session the open crossing holds, or null. */
+  get session(): LarLeafSession | null { return this.#session; }
+  /** Why the dial stays down until something changes, or null. */
+  get anergized(): string | null { return this.#state.state === "refused" ? this.#state.reason : null; }
+  /** What the gate named, unread; the caller folds each event before it believes one. */
+  get answer(): GateDialAnswer { return this.#answer; }
+  /** What the next call presents. */
+  get presentation(): FacePresentation { return this.#presentation; }
+
+  /** Hear each state from here on. Returns the way to stop. */
+  onState(hearer: (state: GateDialState) => void): () => void { this.#stateHearers.add(hearer); return () => { this.#stateHearers.delete(hearer); }; }
+  /** Hear session messages the gate's side sends. Returns the way to stop. */
+  onSession(hearer: (msg: LarSessionMsg) => void): () => void { this.#sessionHearers.add(hearer); return () => { this.#sessionHearers.delete(hearer); }; }
+  /** Send one session message. False, and nothing sent, while no channel stands. */
+  sendSession(kind: string, body: unknown): boolean { return this.#call?.link?.say(kind, body) ?? false; }
+
+  /** Call the gate, unless a call stands or runs, or the dial anergized. */
+  connect(): void {
+    if (this.#state.state === "refused") return;
+    this.#stopped = false;
+    if (this.#call !== null) return;
+    const call: Call = { cut: () => {}, live: true, link: null };
+    this.#call = call;
+    this.#turn({ state: "connecting" });
+    void this.#run(call).catch((): GateDialState => { call.cut(); return this.#silent(); }).then((ended) => { this.#end(call, ended); });
+  }
+
+  /** Present anew: the caller's answer to a change in what it holds, or to a network edge. A dial the caller stopped keeps its rest. */
+  represent(presentation: FacePresentation): void {
+    this.#presentation = presentation;
+    if (this.#stopped) return;
+    this.#answer = null;
+    if (this.#call !== null) { this.#again = true; this.#drop(this.#call); return; }
+    this.#state = { state: "idle" };
+    this.connect();
+  }
+
+  disconnect(): void {
+    this.#stopped = true;
+    this.#again = false;
+    if (this.#call !== null) this.#drop(this.#call);
+  }
+
+  #drop(call: Call): void { call.live = false; if (call.link) call.link.close(); else call.cut(); }
+  #end(call: Call, ended: GateDialState): void {
+    if (this.#call !== call) return;
+    this.#call = null; this.#session = null;
+    this.#turn(call.live ? ended : { state: "disconnected" });
+    if (this.#again) { this.#again = false; this.#state = { state: "idle" }; this.connect(); }
+  }
+  #turn(state: GateDialState): void {
+    this.#state = state;
+    for (const hearer of [...this.#stateHearers]) this.#tell(() => { hearer(state); });
+  }
+  /** One hearer never silences another, nor moves the dial. */
+  #tell(run: () => void): void { try { run(); } catch (error) { this.#opts.fault?.("gate-dial", error); } }
+
+  #silent(): GateDialState {
+    this.#tell(() => { (this.#opts.onLog ?? console.warn)(`[gate-dial] disconnected · calls again on the next use — ${this.#opts.url}; ${FLOOR_REST}`); });
+    return { state: "disconnected" };
+  }
+
+  /** One call, from the pin to the end of its link. Answers the state it leaves. */
+  async #run(call: Call): Promise<GateDialState> {
+    const { pins, hearth, nexus } = this.#opts, tier = this.#opts.tier ?? "sovereign", route = this.#opts.route ?? SOVEREIGN_SYNC_ROUTE;
+    let pin: GateBundlePin | null;
+    try { pin = pins.get({ hearth, nexus, route, tier }); } catch { return { state: "refused", reason: "pin-unreadable" }; }
+    if (pin === null) return { state: "refused", reason: "pin-absent" };
+    const { certificate, signer, arm, history, carry } = this.#presentation;
+    const socket = this.#opts.dialSocket?.() ?? wsDialSocket(this.#opts.url);
+    call.cut = () => { try { socket.close(); } catch { /* already gone */ } };
+    const outcome = await dialFaceGate({ pin, tier, socket, audience: this.#opts.audience, certificate, signer, arm, history, ...(carry ? { carry } : {}) });
+    if (!call.live) { call.cut(); return { state: "disconnected" }; }
+    switch (outcome.state) {
+      case "closed": call.cut(); return this.#silent();
+      case "refused": return { state: "refused", reason: `refused:${outcome.refusal}` };
+      case "unconfirmed": case "withdrawn": case "incomplete": case "forked": this.#answer = outcome; return { state: "refused", reason: outcome.state };
+      case "verified": break;
+    }
+    const gatePubKey = pin.signingKey.toLowerCase();
+    this.#session = { handshakeHash: hex(outcome.transport.handshakeHash), gatePubKey };
+    const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => { socket.send(f); }, recv: () => socket.recv(), cut: call.cut } });
+    call.link = linkOverGate(channel, "caller", {
+      key: this.#opts.key, backend: this.#opts.backend,
+      stood: (peer) => { if (call.live) this.#turn({ state: "connected", peer, gatePubKey }); },
+      onSession: (msg) => {
+        if (!call.live) return;
+        if (msg.kind === HEARTH_FLOOR_PINS_SESSION_KIND) this.#fileFloorPins(msg.body);
+        for (const hearer of [...this.#sessionHearers]) this.#tell(() => { hearer(msg); });
+      },
+      fault: (where, error) => { this.#opts.fault?.(where, error); },
+    });
+    await call.link.ended;
+    return this.#silent();
+  }
+
+  /**
+   * THE FLOOR PIN SET (house ruling "The admit's gate pin": a floor route takes its pin through an authenticated relation
+   * or a carried signed pin set): the verified sovereign crossing is the authenticated
+   * relation, so a set at the dialed Nexus files under the dialed hearth, at floor tier, one per route. A set that reads
+   * as none files nothing; an index that takes no `put` files nothing.
+   */
+  #fileFloorPins(body: unknown): void {
+    const { pins, hearth, nexus } = this.#opts;
+    if ((this.#opts.tier ?? "sovereign") !== "sovereign" || typeof pins.put !== "function") return;
+    const set = readHearthFloorPinsBody(body, nexus);
+    if (set === null) return;
+    // THE CLAIMS FIRST: a rotated hearth's pin moves by its claim's descent, so a pin that rides a claim files through the
+    // index's claim door and the bare put that follows only matches what the claims serve.
+    const proof = readHearthFloorProofBody(body);
+    if (proof !== null && typeof pins.fileClaim === "function" && typeof pins.noteKelFork === "function" && typeof pins.standingOf === "function") {
+      try { fileSessionClaims(pins as ClaimDoor, hearth, nexus, proof); } catch { /* an index that refuses keeps what it held */ }
+    }
+    for (const pin of set) { try { pins.put(hearth, pin); } catch { /* an index that refuses keeps what it held */ } }
+  }
+}

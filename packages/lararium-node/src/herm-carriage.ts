@@ -39,7 +39,7 @@ import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { deriveGateBundle, floorGateRoot, floorRoute, type FloorKeyDoor, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type DialSocket } from "@lararium/mesh/face-dial";
-import { type FacePresentation } from "@lararium/mesh/lar-ws-client-adapter";
+import { type FacePresentation } from "@lararium/mesh/gate-dial";
 import { type HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
