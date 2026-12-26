@@ -51,6 +51,7 @@ import { LIBRARY_VERBS } from "../door-verbs.js";
 import { houseAsk, type HouseAsk } from "../house-door.js";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { readVerbOutcome } from "../verb-result.js";
+import { askIsland, askSettle } from "../shore-core.js";
 
 class LibraryUsageError extends Error {}
 
@@ -319,24 +320,25 @@ async function publishCataloguePage(ask: HouseAsk, kind: string, previous: strin
   const entries = listShelf(kind);
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
   const moved = await landLibraryPage(ask, kind, page, previous, fields);
-  await waitForPageProjection(kind);
+  await waitForPageProjection(ask, kind);
   commitProjectedPage(kind);
   return moved;
 }
 
-/** Wait for the projector to draw the catalogue anchor from the landed record. */
-async function waitForPageProjection(kind: string): Promise<void> {
-  const catalogue = libraryCataloguePath(kind), page = libraryIndexPath(kind);
+/** Follow the shore's settle word until the landed page projects. */
+async function waitForPageProjection(ask: HouseAsk, kind: string): Promise<void> {
+  const catalogue = libraryCataloguePath(kind), page = libraryIndexPath(kind), title = libraryIndexTitle(kind);
   const expected = sha256HexBytesSync(readFileSync(catalogue));
-  const deadline = Date.now() + 15_000;
-  for (;;) {
-    if (existsSync(page) && catalogueCidOf(readFileSync(page, "utf8")) === expected) {
-      if (sha256HexBytesSync(readFileSync(catalogue)) !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed while its page projected; read it again`);
-      return;
-    }
-    if (Date.now() >= deadline) throw new LibraryRefusal("library-projection-pending", `${kind}: the page record landed, and its projected file has not yet named the catalogue; run index again once the projector catches up`);
-    await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  const projected = (): boolean => existsSync(page) && catalogueCidOf(readFileSync(page, "utf8")) === expected;
+  if (!projected()) {
+    const read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title, meme: true, aperture: "arc" }));
+    const hash = (read.output["meme"] as { canonicalHash?: unknown } | undefined)?.canonicalHash;
+    if (!read.ok || typeof hash !== "string" || hash === "") throw new LibraryRefusal("library-projection-unread", `${title}: the record's rendered hash did not answer`);
+    const settle = await askSettle((args) => askIsland("wiki:library", args, "", (verb, params) => ask(verb, params)), LIBRARY_BAG, [{ uri: title, records: hash }]);
+    if (!settle.settled || !settle.shore || !settle.mirrored || settle.settledCount !== 1) throw new LibraryRefusal("library-projection-pending", `${title}: the projector did not settle this page: ${settle.why ?? settle.refusal ?? "no settled page"}`);
   }
+  if (sha256HexBytesSync(readFileSync(catalogue)) !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed while its page projected; read it again`);
+  if (!projected()) throw new LibraryRefusal("library-projection-differs", `${kind}: the projected page does not name the catalogue`);
 }
 
 /** Commit only the projected page and its catalogue once the projection answers. */
@@ -385,7 +387,7 @@ async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const entries = listShelf(kind);
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
   const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous, fields);
-  if (page !== null) { await waitForPageProjection(kind); commitProjectedPage(kind); }
+  if (page !== null) { await waitForPageProjection(ask, kind); commitProjectedPage(kind); }
   emit(args, {
     ok: true, data: { kind, path, entries: entries.length, ...(moved === null ? {} : { page: moved }) },
     human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),

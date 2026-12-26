@@ -67,12 +67,12 @@ beforeAll(async () => {
     await stand();
     await vessel.homeWikiSettled();
   })).release;
-}, 180_000);
+});
 
 afterAll(async () => {
   try { if (front && vessel) await down(); }
   finally { release(); rmSync(root, { recursive: true, force: true }); }
-}, 60_000);
+});
 
 test("an acquire lands body, catalogue and page once with no draft", async () => {
   const source = join(root, "incoming.txt"), kind = "scratch/books", title = `lar:///ha.ka.ba/lares/library/${kind}`;
@@ -100,4 +100,4 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
   expect(execFileSync("git", ["-C", realm, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(head);
   const verify = await command(["library", "verify", kind]);
   expect(verify.code, `${verify.err}\n${verify.out}`).toBe(0);
-}, 180_000);
+});

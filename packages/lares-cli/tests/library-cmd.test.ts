@@ -113,13 +113,19 @@ describe("lares library reads the realm", () => {
     const source = join(root, "in", "b.txt");
     writeFileSync(source, "body");
     let bag: Record<string, string> | null = null, working: Record<string, string> | null = null, sourceAtProjection = false, commitsAtProjection = "";
+    let projectionDone = (): void => {};
+    const projected = new Promise<void>((resolve) => { projectionDone = resolve; });
     vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
       let output: Record<string, unknown> = {};
       if (verb === "tiddler-get" && args["bag"] !== undefined) {
         const fields = String(args["bag"]).endsWith("/working") ? working : bag;
         output = { tiddler: fields === null ? null : { fields } };
-      } else if (verb === "tiddler-put") { working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }; output = { decision: "put" }; }
-      else if (verb === "wiki-act" && working !== null) {
+      } else if (verb === "tiddler-get" && args["meme"] === true) { output = { meme: { canonicalHash: "sha256:fixture" } }; }
+      else if (verb === "tiddler-put") { working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }; output = { decision: "put" }; }
+      else if (verb === "wiki-act" && args["verb"] === "shore") {
+        await projected;
+        output = { ok: true, mirrored: true, settledCount: 1 };
+      } else if (verb === "wiki-act" && working !== null) {
         bag = working; working = null;
         const text = bag["text"] ?? "";
         setTimeout(() => {
@@ -128,6 +134,7 @@ describe("lares library reads the realm", () => {
           const page = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem");
           mkdirSync(join(page, ".."), { recursive: true });
           writeFileSync(page, text);
+          projectionDone();
         }, 75);
       }
       return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
