@@ -15,7 +15,7 @@ import { heldCharter } from "../../../lararium-mesh/tests/charter-fixture.js";
 import { direct } from "../direct-store.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, readNexusDoc, writeNexusDoc,
-  carriedCharterHome, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
+  carriedCharterHome, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
 import { loadVesselVerifyingKey } from "../../dist/src/node-vessel-identity.js";
 import { loadFaceAtomKey } from "../../dist/src/face-atom-store.js";
 import { noteVesselRealm } from "../../dist/src/edge-board.js";
@@ -23,8 +23,10 @@ import { askIslandVerb } from "../../dist/src/island-verb-ask.js";
 import { seatedCustody } from "../../dist/src/custody-seat.js";
 import { openVesselSecretHome } from "../../dist/src/secret-home-store.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
+import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 // A root act this suite drives with no ward route asks its "person", who answers the same test route (seat-harness#/the-ward).
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 const root = mkdtempSync(join(tmpdir(), "nexus-rekey-boot-"));

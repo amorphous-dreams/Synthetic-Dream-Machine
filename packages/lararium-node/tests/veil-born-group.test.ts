@@ -18,6 +18,10 @@ import { vesselDyads } from "@lararium/mesh/dyad";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, MEMORY_SEALED } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const pubOf = async (seed: Uint8Array): Promise<string> => hex(await ed25519.getPublicKeyAsync(seed));
 const FOUNDER_SEED = new Uint8Array(32).fill(7);
@@ -31,7 +35,7 @@ async function found() {
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED },
+    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName:       "",
     nexusPubkey:          verifyingKey,
   });

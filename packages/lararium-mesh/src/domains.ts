@@ -91,10 +91,6 @@ export const DYAD_ID_DOMAIN = mint("dyad-id");
 export const DYAD_BINDING_DOMAIN = mint("dyad-binding");
 /** The per-handle dyad VEIL derivation off the DEVICE tree: the veil derives from the vessel's
  *  own seed, scoped by PersonaGroup — never from the persona seed (persona-circle#the-vault). */
-/** The founder's SELF-RECOVERY leaf off the PERSONA tree: a 1-of-1 recovery key derived from the
- *  persona seed, pre-committed at inception so no prefix ever incepts unarmed — the multitude-of-one,
- *  NAMED, until a real recovery contact set grafts in (the seal-reserve founding rhyme). */
-export const PERSONA_SELF_RECOVERY_INFO = mint("persona-self-recovery");
 /** The Fork-B registration handshake — DELIBERATELY apart from CUSTODIAN_CONFIRM_DOMAIN: a bearer
  *  SHARE and a public REGISTRATION must never speak one phrase (the IdenTrust wrong-object cure). */
 export const RECOVERY_CONTACT_REGISTRATION_DOMAIN = mint("recovery-contact-registration");

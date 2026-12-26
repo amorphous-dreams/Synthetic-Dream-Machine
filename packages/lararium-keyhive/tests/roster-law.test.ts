@@ -7,6 +7,10 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { foundTheFace, foundThePlace, InMemoryEventStore, KeyhiveProvider, runApplyAdmitPayload, runDeviceAdmitEdge } from "../src/index.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const rootSeed = new Uint8Array(32).fill(71);
 const founderVesselSeed = new Uint8Array(32).fill(72);
@@ -35,7 +39,7 @@ describe("THE_ROSTER_LAW", () => {
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
-      binding: { mode: "self-stood", signerSeed: rootSeed },
+      binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),
       atomSeed: founderAtomSeed,
@@ -106,7 +110,7 @@ describe("THE_ROSTER_LAW", () => {
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
-      binding: { mode: "self-stood", signerSeed: rootSeed },
+      binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),
       atomSeed: founderAtomSeed,

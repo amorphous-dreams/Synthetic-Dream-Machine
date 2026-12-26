@@ -10,13 +10,13 @@
 import { describe, expect, test } from "vitest";
 import { buildDeviceDelegation, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { buildOutcome } from "@lararium/mesh/intent-issue";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { intentId } from "@lararium/mesh/intent-entry";
 import { mintPersonaInception } from "@lararium/mesh/persona-kel";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { composeSeatRequest, verifyCarriedSeatGrant, type FleetSeatGrant, type FleetSeatRequest } from "../src/carried-seat.js";
 import { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { testFaceCard } from "./test-face-card.js";
 
 const ROOT_SEED = new Uint8Array(32).fill(7), FOUNDER_SEED = new Uint8Array(32).fill(21), FORGER_SEED = new Uint8Array(32).fill(23);
 const seed = (n: number) => new Uint8Array(32).fill(n);
@@ -25,7 +25,7 @@ const GROUP = "ab".repeat(16);
 async function ground() {
   const edge = await buildDeviceDelegation({ personaRootSeed: ROOT_SEED, atomSeed: FOUNDER_SEED, hearthTrueName: "bafkreift7cvcpxxqusdb4lkxsxnt3mzv5uip6tpytinrh7ibgrvu7ceqwa", boundEpoch: 0 });
   const rootDid = `0x${await ed25519VerifyingKeyFromSeed(ROOT_SEED)}`;
-  const selfRecovery = await deriveSelfRecoveryKey(ROOT_SEED);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(rootDid, sealKeySetHash([selfRecovery.verifyingKey], 1));
   return { edge, personaKel: { prefix: inception.prefix, chain: [inception] } };
 }

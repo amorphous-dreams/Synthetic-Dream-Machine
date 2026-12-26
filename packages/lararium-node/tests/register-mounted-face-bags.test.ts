@@ -27,6 +27,10 @@ import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 const capture = vi.hoisted(() => ({
   registerBags: [] as string[][],
 }));
@@ -84,7 +88,7 @@ async function founderForSecondFace() {
     daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
     placeVerifyingKey: founderKey,
     vesselDisplayName: "founder B",
-    binding: { mode: "self-stood", signerSeed },
+    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName,
     nexusPubkey: founderKey,
     atomSeed,

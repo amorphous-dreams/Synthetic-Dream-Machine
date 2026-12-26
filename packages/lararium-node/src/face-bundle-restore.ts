@@ -70,9 +70,7 @@ import {
   type FaceBundleHolding,
 } from "@lararium/mesh/face-bundle";
 import { canonicalJsonBytes } from "@lararium/mesh/crypto";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { recoveryContactCompartmentCheck } from "@lararium/mesh/recovery-keel-core";
-import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { sealMemorySecret } from "@lararium/mesh/memory-section";
 import { faceStands, runFoundTheFace } from "./commands/init.js";
 import type { BackupDoor } from "./face-bundle-cut.js";
@@ -156,8 +154,9 @@ export function openRestoreBody(sealedBody: Uint8Array, bundleKey: Uint8Array): 
 
 /**
  * THE BODY AGREES WITH ITSELF: the root's public key derives from its seed, the roster line names that key, the
- * signer's name and the prefix read as the root itself derives them, and the carried log verifies whole from the
- * inception that root derives. Answers that inception's recovery commitment, which the head check reads.
+ * signer's name reads as the root derives it, and the carried log verifies whole from an inception that seats that root under
+ * the prefix the anchors name. Answers the recovery commitment that inception carries, which the head check reads: the
+ * recovery key itself rests on the face's card, and no byte of a bundle reaches it.
  */
 async function consistent(body: FaceBundleBody): Promise<{ readonly signerDid: string; readonly recoveryCommit: string }> {
   const inconsistent = (why: string): never => refuse("bundle-inconsistent", `the bundle's own parts disagree (${why}). Nothing moved.`);
@@ -165,12 +164,11 @@ async function consistent(body: FaceBundleBody): Promise<{ readonly signerDid: s
   if (body.rosterLine.verifyingKey !== body.root.verifyingKey) inconsistent("the roster line names another key than the root");
   if (bare(body.anchors.signerDid) !== body.root.verifyingKey) inconsistent("the signer's name differs from the root's key");
   const signerDid = `0x${body.root.verifyingKey}`;
-  const seed = Uint8Array.from(Buffer.from(body.root.signingKey, "hex"));
-  let recoveryCommit: string;
-  try { recoveryCommit = sealKeySetHash([(await deriveSelfRecoveryKey(seed)).verifyingKey], 1); } finally { seed.fill(0); }
+  const recoveryCommit = body.kel[0]?.recoverySetHash;
+  if (!recoveryCommit) return inconsistent("the carried key history holds no inception commitment");
   const inception = mintPersonaInception(signerDid, recoveryCommit);
-  if (inception.prefix !== body.anchors.personaKelPrefix) inconsistent("the prefix differs from the one the root derives");
-  if (body.kel.length === 0 || body.kel[0]!.eventCid !== inception.eventCid) inconsistent("the carried key history does not begin at the root's own inception");
+  if (inception.prefix !== body.anchors.personaKelPrefix) inconsistent("the prefix differs from the carried inception");
+  if (body.kel[0]!.eventCid !== inception.eventCid) inconsistent("the carried key history does not begin at the root's own inception");
   if (body.kel.some((e) => e.prefix !== inception.prefix)) inconsistent("the carried key history names another prefix");
   const verified = await verifyPersonaKelFull(body.kel);
   if (!verified.ok) inconsistent(`the carried key history fails to verify: ${verified.reason ?? "unverified"}`);
@@ -415,7 +413,7 @@ export async function restoreFaceBody(args: {
     const carried = pending.body.addressSecret ? Uint8Array.from(Buffer.from(pending.body.addressSecret, "hex")) : null;
     let lit: Awaited<ReturnType<typeof runFoundTheFace>>;
     try {
-      lit = await runFoundTheFace({ repo, handleIndex: pending.target, addressSecret: carried, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
+      lit = await runFoundTheFace({ repo, recoverySetHash: pending.body.kel[0]!.recoverySetHash, handleIndex: pending.target, addressSecret: carried, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
     } finally { carried?.fill(0); }
     if (!lit.alreadyStood && lit.personaKelPrefix !== pending.body.anchors.personaKelPrefix) {
       throw new Error(`face-bundle-restore: the face lit under prefix ${lit.personaKelPrefix}, and the bundle carried ${pending.body.anchors.personaKelPrefix}; the pending record stays for a person to read`);

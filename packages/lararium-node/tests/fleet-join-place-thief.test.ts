@@ -15,6 +15,10 @@ import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
 import type { FleetJoinRefusal } from "@lararium/mesh/fleet-join";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const isRefusal = (v: unknown): v is FleetJoinRefusal => typeof v === "object" && v !== null && Object.hasOwn(v, "refusal");
 const seed = (n: number) => new Uint8Array(32).fill(n);
@@ -29,7 +33,7 @@ describe("fleet-join request uses the selected face", () => {
     const repo = new Repo();
     const founded = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
       repo, atomSeed, placeVerifyingKey: placeKey, vesselDisplayName: "requester",
-      binding: { mode: "self-stood", signerSeed: placeSeed }, hearthTrueName: "",
+      binding: { mode: "self-stood", signerSeed: placeSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "",
       nexusPubkey: placeKey,
     });
     const offer = fleetJoinOffer({

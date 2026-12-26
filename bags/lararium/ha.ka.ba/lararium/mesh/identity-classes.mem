@@ -490,16 +490,16 @@ multisig machinery and heavier recovery contact onboarding (B)''.
 The forks answered different layers all along, and the ruling seats each where its shape fits:
 
 * ''The NAME (the KEL prefix): FORK B'' — attest-then-rotate under the fixed identifier. ENACTED: no
-  prefix incepts unarmed — every self-stood founding pre-commits the founder's 1-of-1 SELF-RECOVERY
-  digest (`deriveSelfRecoveryKey`, a domain-separated leaf off the persona seed: the multitude-of-one,
-  NAMED), and the self-rotation stands witnessed end-to-end (lose the device, hold the seed, rotate
-  under the same name — `inception-armed.test.ts`).
+  prefix incepts unarmed — every self-stood founding pre-commits the 1-of-1 digest of the
+  recovery key the person's card grew (`faceFromCard`: one cold seed on one card grows each face's root,
+  recovery, circle and name), and the rotation stands witnessed end-to-end (lose the device, hold the card,
+  rotate under the same name — `inception-armed.test.ts`). The root grows no recovery key, so a thief of the root rotates nothing.
 * ''The MEMORY (the root seed / HD tree): FORK A as OPT-IN SELF-CUSTODY only'' — cards the human keeps
   or knowingly hands out. Never a default, never custodial, never the Nexus; every provisioning SAYS
   ALOUD `SHARES ARE KEYS`. The silent-impersonation evil lives in DISTRIBUTING shares to other
   hands; self-escrow holds a quorum of one — the field's own courierability property, kept where it
   belongs.
-  every founding splits each face's root by default (`found`), with no option to skip it.
+  A founding prints one card and splits no root.
 * ''The CONTEST: FORK C, ON THE CHAIN'' — a recovery rotation enters the prefix's OWN KEL as
   PROVISIONAL and hardens causally. NEVER a pending entry on any board — a board of pending recoveries
   makes a compiled registry of the vulnerable (the registry filter,
@@ -702,6 +702,6 @@ Three walls hold this design, and each stays named:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cayb9j__U5EPu_6uRni_DkQ878q-7IKxzOzDWXa0_jQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSYyhZdju0G1lbavmfkMKUfywHbFHh1UpX3l5TaEzKM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

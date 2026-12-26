@@ -22,10 +22,8 @@ import { Repo, interpretAsDocumentId, type DocumentId, type PeerId } from "@auto
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { mintPersonaInception, personaRotationSigningBytes, mintPersonaRotation, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
-import { hexToBytes } from "@lararium/mesh/crypto";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import {
   faceGrantTitle, signFaceGrantRecord, assemblePersonaGroupRing, FACE_GRANT_PREFIX, type FaceGrantRecord,
@@ -33,6 +31,7 @@ import {
 import { provenVesselKeyOf } from "@lararium/mesh/persona-group-ring";
 
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { testFaceCard } from "./support/test-face-card.js";
 
 // ── The face + its founder, mirroring the keyhive grant recipe ──────────────────────────────────────────
 const ROOT_SEED     = new Uint8Array(32).fill(7);
@@ -65,13 +64,13 @@ async function validGrant(opKeySeed = ROOT_SEED): Promise<FaceGrantRecord> {
  */
 async function personaKel(rotateTo: Uint8Array | null = null): Promise<{ prefix: string; chain: PersonaKelEvent[] }> {
   const rootDid = `0x${await ed25519VerifyingKeyFromSeed(ROOT_SEED)}`;
-  const selfRecovery = await deriveSelfRecoveryKey(ROOT_SEED);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(rootDid, sealKeySetHash([selfRecovery.verifyingKey], 1));
   const chain: PersonaKelEvent[] = [inception];
   if (rotateTo) {
     const freshOpKeyDid = `0x${await ed25519VerifyingKeyFromSeed(rotateTo)}`;
     const bytes = personaRotationSigningBytes(inception, freshOpKeyDid);
-    const sig = await ed25519SignerFromSeed(hexToBytes(selfRecovery.signingKey))(bytes);
+    const sig = await ed25519SignerFromSeed(selfRecovery.seed)(bytes);
     const rotated = await mintPersonaRotation({
       head: inception, freshOpKeyDid, recoveryRoster: [selfRecovery.verifyingKey], recoveryThreshold: 1,
       rotationSigs: [{ signer: selfRecovery.verifyingKey, sig }],

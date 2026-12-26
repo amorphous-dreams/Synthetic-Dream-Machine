@@ -11,8 +11,8 @@
  * body still SEALED and the bundle key; the vessel opens the body behind its own door, so the face's root reaches
  * no receipt, outcome, argument digest or log line. With no vessel standing the same act runs in this process.
  *
- * THE ROOT CARDS (`cards=true`). The card reader rebuilds the root and builds the face's body in this process; the body
- * crosses sealed under a fresh bundle key, through the same `bundle.restore` act, so the cards' seed never rides an
+ * THE FACE CARD (`cards=true`). The card reader grows the named face and builds its body in this process; the body
+ * crosses sealed under a fresh bundle key, through the same `bundle.restore` act, so the card's seed never rides an
  * argument in the clear and the restore runs every check a bundle's body passes.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
@@ -22,7 +22,7 @@ import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
 import { mintBundleKey, openBundleKey, readFaceBundle, sealFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
-import { CardRestoreRefused, buildCardBody, type FaceNamed, type PresentedCard } from "@lararium/node";
+import { CardRestoreRefused, buildCardBody, type FaceNamed } from "@lararium/node";
 import { SEALED_BYTES_LINE } from "./vault-backup.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -97,19 +97,19 @@ function landedOf(result: Record<string, unknown>, via: "vessel" | "direct"): Re
 }
 
 /**
- * Rebuild a face's root from its split cards and run its restore at `as`. Refuses by name: the card reader's own
- * refusals (too few cards, one custodian, a malformed or repeated card, no face named, another root), then
+ * Grow the named face from its card and run its restore at `as`. Refuses by name: the card reader's own refusals (a
+ * malformed card, no face named, a card that grows no such face), then
  * whatever the vessel's own act refuses. The face lands with no names, proof keys, handle-book or memory: paper
  * restores a root, never memory.
  */
-export async function restoreFromCards(args: {
-  readonly cards: readonly PresentedCard[];
+export async function restoreFromCard(args: {
+  readonly code:  string;
   readonly face:  FaceNamed;
   readonly as:    number;
   readonly run:   RunAct;
 }): Promise<RestoreLanded | RestoreRefusal> {
   let plain: Uint8Array;
-  try { plain = canonicalJsonBytes(await buildCardBody({ cards: args.cards, face: args.face, as: args.as })); }
+  try { plain = canonicalJsonBytes(await buildCardBody({ code: args.code, face: args.face, as: args.as })); }
   catch (err) { if (err instanceof CardRestoreRefused) return { ok: false, reason: err.reason, message: err.message }; throw err; }
   const bundleKey = mintBundleKey();
   try {

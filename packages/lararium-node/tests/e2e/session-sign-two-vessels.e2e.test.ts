@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
 import { WebSocketServer } from "isomorphic-ws";
 import type { CapabilityRecord } from "@lararium/mesh/capability-record";
+import { houseFaceCard } from "../support/test-face-card.js";
 
 const captured: CapabilityRecord[] = [];
 const seen = vi.hoisted(() => ({
@@ -56,12 +57,13 @@ vi.mock("../../dist/src/vessel-island-pool.js", async (importOriginal) => {
   return { ...actual, VesselIslandPool: CapturingPool };
 });
 
-const { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, openNodeHerm, seatFaceRoute, seatWardGatherer } = await import("../../dist/src/index.js");
+const { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, openNodeHerm, seatFaceCard, seatFaceRoute, seatWardGatherer } = await import("../../dist/src/index.js");
 const { mountHttpFaceDispatcher } = await import("../../dist/src/http-face-dispatcher.js");
 const { withLarRoot } = await import("../../../../tests/harness/with-lar-root.js");
 const { direct } = await import("../direct-store.js");
 const { TEST_CUSTODY, TEST_SLOT } = await import("../found-route.js");
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 // A root act this suite drives with no ward route asks its "person", who answers the same test route (seat-harness#/the-ward).
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 

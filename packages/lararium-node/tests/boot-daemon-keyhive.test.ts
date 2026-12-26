@@ -34,6 +34,10 @@ import {
   type BootDaemonKeyhiveInput } from "@lararium/keyhive";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const SEED = new Uint8Array(32).fill(7);
 const ATOM_SEED = new Uint8Array(32).fill(8);
@@ -61,7 +65,7 @@ beforeAll(async () => {
   const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: ATOM_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Test Operator",
-    binding: { mode: "self-stood", signerSeed: SEED },          // self-signed (signerDid == deviceDid) for the test founder
+    binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY },          // self-signed (signerDid == deviceDid) for the test founder
     hearthTrueName: "",         // hearth-agnostic in the unit test
     nexusPubkey: verifyingKey,  // this vessel's own gate key IS its Nexus key
   });

@@ -20,8 +20,8 @@ import type { ParsedArgs } from "./parse-args.js";
 import { readBackStandsIn } from "./sealed-records.js";
 import { canPromptSecret, promptSecret } from "./prompt-secret.js";
 
-/** One chair's cold next key, minted in this process. Its card prints once; its seed zero-fills once read back. */
-export interface ColdCard { readonly chair: string; readonly seed: Uint8Array; readonly digest: string }
+/** One cold key, minted in this process: a chair's next key, unless `purpose` names another. Its card prints once; its seed zero-fills once read back. */
+export interface ColdCard { readonly chair: string; readonly purpose?: string; readonly seed: Uint8Array; readonly digest: string }
 
 /** A read-back that refused: no terminal, a JSON run, or a card that never read back. Nothing was written. */
 export class CardReadBackRefused extends Error {
@@ -39,7 +39,7 @@ const LINE_CHARACTERS = CODE_CHARACTERS / CARD_LINES;
  * lines, on an empty line, or on a line that cannot be one card entry (24 characters), so a wrong line never waits for
  * more. The input stays hidden, so each further line names how many characters it still needs.
  */
-async function readCardLines(chair: string): Promise<string> {
+export async function readCardLines(chair: string): Promise<string> {
   let code = "";
   for (let line = 0; line < CARD_LINES; line++) {
     const label = line === 0
@@ -107,7 +107,7 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
       try {
         if (!json) {
           say(`── cold-key card · ${card.chair} ──`);
-          for (const line of coldKeyCardLines(card.seed, { purpose: "the next key of one chair; it rolls the charter once", chairLabel: card.chair, generation, charterFingerprint }, fields)) say(`  ${line}`);
+          for (const line of coldKeyCardLines(card.seed, { purpose: card.purpose ?? "the next key of one chair; it rolls the charter once", chairLabel: card.chair, generation, charterFingerprint }, fields)) say(`  ${line}`);
         }
         if (standIn) continue;
         for (let tries = 0; ; tries++) {

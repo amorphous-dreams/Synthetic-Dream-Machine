@@ -126,7 +126,7 @@ test("CP2 RED each ask kind names itself on its button, and no two kinds share a
     labels.set(kind, doc.querySelector<HTMLElement>(".ceremony-ask button.ceremony-open")!.textContent ?? "");
   }
   expect(new Set(labels.values()).size, `every kind carries its own label: ${JSON.stringify([...labels])}`).toBe(KINDS.length);
-  expect(labels.get("card")).toContain("place card");
+  expect(labels.get("card")).toContain("card");
   expect(labels.get("bind-first")).toContain("first passphrase");
   // CONTROL: the unlock keeps the words a returning person knows.
   expect(labels.get("unlock")).toBe("open the unlock ceremony");
@@ -137,7 +137,7 @@ test("CP3 RED a standing ask turns the boot status line to the person, a second 
   const card = askOf("card", 1), bind = askOf("bind-first", 2);
   paintCeremonyAsk(doc, card, doors(standing()));
   expect(status.textContent, "the line says the boot waits on the person").toMatch(/^waiting on you/);
-  expect(status.textContent).toContain("place card");
+  expect(status.textContent).toContain("your card");
   expect([...status.classList], "no verdict class rides a waiting line").toEqual(["v", "ask"]);
   const first = status.textContent;
   settleCeremonyAsk(doc, card.askId);

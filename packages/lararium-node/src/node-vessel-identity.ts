@@ -744,7 +744,7 @@ async function commitRoot(handleIndex: number, keypair: PersistedKeypair, ward: 
 }
 
 /**
- * LAND A CARRIED ROOT at `handleIndex` and record the roster line that commits it (a restore). Nothing standing
+ * LAND A ROOT at `handleIndex` and record the roster line that commits it (a founding, off the card; a restore). Nothing standing
  * takes the root; the same root standing changes nothing; any other root record or roster line at the index refuses
  * `names-another-key` with its bytes untouched. The keypair's public half must derive from its seed.
  */
@@ -927,6 +927,11 @@ export async function loadPersonaGroupRootVerifyingKey(
 export async function personaRootExists(handleIndex: number): Promise<boolean> {
   assertHandleIndex(handleIndex);
   return (await readRosterLine(handleIndex)) !== null;
+}
+
+/** Whether any root record stands at `handleIndex` among the open faces, on the roster or as an orphan: only its own card grows it again. */
+export async function personaRootStands(handleIndex: number): Promise<boolean> {
+  return (await readRoster()).some((l) => l.handleIndex === handleIndex) || (await orphanPersonaRoots()).includes(handleIndex);
 }
 
 /** The persona ROSTER — every handle-index this vessel HOLDS a root for, ascending, from the explicit

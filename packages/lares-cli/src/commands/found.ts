@@ -25,14 +25,15 @@
  *                    vessel's tree, so a person stands here) and seals face N's own tree and ward under that same route, then
  *                    the face founds whole (its root, group and planes) and, under a pūlama, the keeper lights it and admits the
  *                    image for it by that one route. `persona new N name=P` then names and pours it on the standing vessel.
+ *   card=true       (with hearth=true) Persona zero grows from a face card the person already keeps, typed here, in place of a new one.
  *   restore=FILE   (with hearth=true) A RESTORE AS PERSONA ZERO: the act lands the face a backup bundle carries as
  *                    persona zero, at a fresh seed charter and a fresh chair, instead of minting a fresh root. The
  *                    bundle's own route reads on a terminal; name= may stay off (the bundle's pet-name lands).
  *
- * EVERY FACE'S ROOT SPLITS AT ITS FOUNDING (operator ruling 2026-12-11), by default and with no option: persona zero, each face
- * `faces=` names, and a later `face=N` split 2-of-3 {device, recorded-code, escrow-carrier} inside the one route. The two off-device
- * shares print to the person here (the recorded code to keep, the escrow carrier to relay) before the device share seals into the
- * identity home. A face whose split stands splits nothing again.
+ * ONE CARD GROWS EVERY FACE (`face-card`). Persona zero's founding draws a fresh cold seed, prints it on one card beside the
+ * chair's and the place's, and reads it back before any key of the face lands; `card=true` types a card the person already
+ * keeps in its place. Each face `faces=` names grows from that same card in the same act. A later `face=N`, and a founding that
+ * stopped after its root landed, ask for the card. A device's root reaches neither the card nor the recovery key.
  *
  * ONE ROUTE, EVERY STEP (operator ruling 2026-12-09). The route reads ONCE and seals the vessel's tree, persona zero's and each
  * face `faces=` names; each tree keeps its own wrapped key, salt and slot ids, so the pūlama's `rekey` moves one alone. Under a
@@ -55,16 +56,16 @@ import { nativeKdf } from "@lararium/mesh/node";
 import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
-  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, armRecoveryAtFounding, wardCredential,
+  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
 import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "../custody-prompt.js";
-import { gatherWard } from "../ward-door.js";
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
+import { dropFaceCard, seatFaceCardPrompt } from "../face-card-prompt.js";
 import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -166,6 +167,9 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
   // The card printer loads at the act, so its refusal reads by name here.
   if (err instanceof Error && err.name === "CardReadBackRefused") {
     return { name: "CardReadBackRefused", advice: "the seed charter waits on its card's read-back; nothing of the charter or the face was written." };
+  }
+  if (err instanceof Error && err.name === "FaceCardUnread") {
+    return { name: "FaceCardUnread", advice: "nothing of the face was written; run the same founding again with your face card in hand." };
   }
   if (err instanceof NameTooLong) {
     return { name: "NameTooLong", advice: "the store path is too deep for a Unix socket name (about 108 bytes); found under a shorter LAR_ROOT." };
@@ -299,6 +303,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     if (refusal.advice) console.error(`  ${refusal.advice}`);
     return 1;
   } finally {
+    dropFaceCard();
     noteFoundingRoute(null);
   }
   return 0;
@@ -317,43 +322,13 @@ function routeCredentials(slots: readonly SlotSpec[]): Credential[] {
   return credentials;
 }
 
-/** What a face's founding left of its root split: `armed` (this act split the root), `standing` (a split stood already). */
-export type RootSplitReading = "armed" | "standing";
-
-/**
- * THE ROOT SPLIT RIDES EVERY FOUNDING (operator ruling 2026-12-11; a route prompt survives only at found, pulama light and pulama
- * rekey). Inside the founding's own store act, once face `handleIndex` stands: its persona root splits 2-of-3 under the route this founding
- * read, so nothing asks again. THE PERSON HOLDS BOTH OFF-DEVICE SHARES BEFORE THE DEVICE SHARE RESTS: they print here first, and a
- * run that stops between the two leaves no device share, so the same founding splits afresh.
- */
-async function splitRootAtFounding(storageDir: string, handleIndex: number, petname: string, slots: readonly SlotSpec[], json: boolean): Promise<RootSplitReading> {
-  // The shares reach the person on the terminal either way; under json=true they ride stderr, so stdout carries the answer alone.
-  const show = (line: string): void => { if (json) console.error(line); else console.log(line); };
-  // The route this founding read; where it carries no passphrase (a paper route alone), the split asks the face's ward here, at the
-  // founding's own terminal, the one seat where a route prompt stands.
-  const credentials = routeCredentials(slots);
-  const ward = credentials.length > 0 ? wardCredential(credentials) : await gatherWard(`lares found (the root split of ${faceWho(handleIndex, petname)} reads its root)`, handleIndex);
-  const armed = await armRecoveryAtFounding(storageDir, handleIndex, ({ recordedCode, escrowCarrier }) => {
-    show(`[lares found] 2-of-3 memory split for ${faceWho(handleIndex, petname)} — write both carriers down NOW; the device share seals next.`);
-    show("  SHARES ARE KEYS: any two of the three rebuild this persona's root.");
-    show("  Keep both carriers yourself, apart from this device and apart from each other. Handing one to another person makes that person plus this device able to rebuild the root.");
-    show(`  recorded-code   ${recordedCode}   (yours to keep)`);
-    show(`  escrow-carrier  ${escrowCarrier}   (relay it to its keeper)`);
-  }, ward);
-  return armed.minted ? "armed" : "standing";
-}
-
 async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesisDir: string; handleIndex: number; petname: string }): Promise<number> {
-  let rootSplit: RootSplitReading = "standing";
-  const face = await ownedStore(at.storageDir, async (repo) => {
-    const founded = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex });
-    rootSplit = await splitRootAtFounding(at.storageDir, at.handleIndex, at.petname, [], args.flags["json"] === true);
-    return founded;
-  });
+  seatFaceCardPrompt("lares found", args);
+  const face = await ownedStore(at.storageDir, (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex }));
   const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
   emit(args, {
     ok: true,
-    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled, rootSplit }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
+    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
     human: () => {
       console.log(`[lares found face=${at.handleIndex}] ${faceWho(at.handleIndex, at.petname)} ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
       console.log(`  next:         \`lares persona new ${at.handleIndex} name=${at.petname}\` names and pours it on the standing vessel; no route gets asked there`);
@@ -405,32 +380,31 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
   // module graph (which a test's setup file loads before the test's own mocks) stays as light as the bare road's.
   const { readBack } = await import("../cold-card-readback.js");
   let printed: Array<Record<string, string>> = [];
+  const faceCards: Array<Record<string, string>> = [];
+  seatFaceCardPrompt("lares found", args, faceCards);
   let founded: Awaited<ReturnType<typeof runFoundHearth>>;
   /** Each face `faces=` named, as it stood once this act settled. */
-  const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean; readonly rootSplit: RootSplitReading }> = [];
-  let rootSplit: RootSplitReading = "standing";
+  const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean }> = [];
   try {
     founded = await ownedStore(at.storageDir, async (repo) => { const zero = await runFoundHearth({
       repo, storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
       ...(args.flags["force"] ? { force: true } : {}),
       name, ...(chair ? { chair } : {}), ...(restore ? { restore } : {}),
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
-        if (args.flags["json"] !== true) process.stdout.write(`2 cold-key cards print next: first PLACE (this hearth's own card), then the chair ${chair || "you named"}.\n`
-          + "Write each card's three code lines on paper before you type them back; the card backs up that chair's next key, and nothing keeps it for you.\n"
+        if (args.flags["json"] !== true) process.stdout.write(`Cold-key cards print next: first PLACE (this hearth's own card), then your face card, which grows every face of yours, then the chair ${chair || "you named"}.\n`
+          + "Write each card's three code lines on paper before you type them back; nothing keeps a card for you.\n"
           + "The confirm words let two people check they hold the same card; never type them here.\n");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
     });
-    // PERSONA ZERO'S ROOT SPLITS inside this same store act, under the route it already read.
-    rootSplit = await splitRootAtFounding(at.storageDir, 0, name, at.slots, args.flags["json"] === true);
     // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
     // EACH FACE ANSWERS BY ITS NAME: its pet-name seals in its own record, as persona zero's does, so a door's `target=` finds it.
     for (const [i, petname] of at.faces.entries()) {
       const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1, petname });
       if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
-      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood, rootSplit: await splitRootAtFounding(at.storageDir, i + 1, petname, at.slots, args.flags["json"] === true) });
+      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood });
     }
     return zero; });
   } finally { restore?.bundleKey.fill(0); }
@@ -439,8 +413,8 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
     ok: true,
     data: {
       nexusAid: founded.nexusAid, seatKey: founded.seatKey, seatFingerprint: founded.seatKey ? seatFingerprint(founded.seatKey) : null,
-      nextDigest: founded.nextDigest, charterSeated: founded.charterSeated, posture: "private", cards: printed,
-      personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood, rootSplit,
+      nextDigest: founded.nextDigest, charterSeated: founded.charterSeated, posture: "private", cards: [...printed, ...faceCards],
+      personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood,
       // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: every lit face pours at the first `up`, whose step
       // (`lares wear pour=true`) reads each pour's own outcome and answers non-zero where one did not land whole.
       // A FRESH HOUSE READS ITS CANON OFF ITS OWN FLOOR (floor-design §1): the vessel cuts the checkout's canon at each boot, so a
@@ -460,7 +434,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         return;
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
-      console.log(`  root split    ${rootSplit === "armed" ? "2-of-3 armed: the device share sealed into the identity home" : "its device share stood already; no second split ran"}`);
+      if (faceCards.length > 0) console.log("  face card     printed and read back once: every face of yours grows from it, and nothing here keeps it");
       for (const f of beside) console.log(`  face=${f.handleIndex}        "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
       console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, then every lit face pours once and names itself, and the vessel rests on face 0");
       console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` by itself; live edits rest above it");

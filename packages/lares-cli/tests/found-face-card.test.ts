@@ -6,10 +6,11 @@ vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cmdPersona } from "../src/commands/persona.js";
 import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { makeNodePersonaDeclarationStore } from "@lararium/node";
+import { listPersonaRosterLines, seatFaceCard } from "@lararium/node";
+import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
+import { faceFromCard } from "@lararium/mesh/face-card";
 
 
 const saved: Record<string, string | undefined> = {};
@@ -21,12 +22,12 @@ const env = (key: string, value: string | undefined): void => {
 const found = (flags: Record<string, boolean>, options: Record<string, string> = { name: "veil-one" }): ParsedArgs =>
   ({ command: "found", positional: [], options, flags: { json: true, ...flags } });
 
-describe("the root split runs at every founding (one route, no option)", () => {
+describe("one card grows every face a founding names", () => {
   let root: string;
   const outputs: string[] = [];
   const wire: string[] = [];
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "lares-split-opt-in-"));
+    root = mkdtempSync(join(tmpdir(), "lares-face-card-"));
     env("LAR_ROOT", root);
     outputs.length = 0; wire.length = 0;
     vi.spyOn(console, "log").mockImplementation((line) => { outputs.push(String(line)); });
@@ -35,6 +36,8 @@ describe("the root split runs at every founding (one route, no option)", () => {
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     // A STAGED root (the card's read-back stands in).
     writeFileSync(join(root, ".lar-test-scratch"), "");
+    // The command seats its own ceremony here, in place of the suites' house card.
+    seatFaceCard(null);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -42,25 +45,12 @@ describe("the root split runs at every founding (one route, no option)", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("every founding splits persona zero's root under its own route (operator ruling 2026-12-11): both off-device shares print, the device share seals", async () => {
-    expect(await cmdFound(found({ hearth: true }))).toBe(0);
-    expect(wire.join("\n")).toContain('"rootSplit":"armed"');
-    expect(outputs.join("\n")).toContain("SHARES ARE KEYS");
-    expect(outputs.some((line) => line.includes("recorded-code"))).toBe(true);
-    expect(outputs.some((line) => line.includes("escrow-carrier"))).toBe(true);
-  });
-
-  test("each face `faces=` names splits too, and a founding run again splits nothing twice", async () => {
+  test("persona zero's founding prints one card, and every face it names grows from that card", async () => {
     expect(await cmdFound(found({ hearth: true }, { name: "veil-one", faces: "veil-two" }))).toBe(0);
-    expect(outputs.filter((line) => line.includes("recorded-code")).length).toBe(2);
-    expect(wire.join("\n")).toMatch(/"rootSplit":"armed"[\s\S]*"rootSplit":"armed"/);
-  });
-
-  test("persona new carries no root split: a Handle and a seat land, and its answer names no split", async () => {
-    expect(await cmdFound(found({ hearth: true }))).toBe(0);
-    wire.length = 0;
-    expect(await cmdPersona({ command: "persona", positional: ["new", "0"], options: { name: "veil-one", handle: "outward", chair: "first-chair" }, flags: { json: true, seat: true } })).toBe(0);
-    expect(await (await makeNodePersonaDeclarationStore()).get(0)).toMatchObject({ handle: "outward", seat: true, chair: "first-chair" });
-    expect(wire.join("\n")).not.toContain("rootSplit");
+    const cards = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ chair: string; code: string }> } }).data.cards.filter((c) => c.chair === "your face card");
+    expect(cards).toHaveLength(1);
+    const seed = coldKeySeedFromCode(cards[0]!.code);
+    const roster = await listPersonaRosterLines();
+    expect(roster.map((l) => l.verifyingKey)).toEqual([(await faceFromCard(seed, 0)).root.verifyingKey, (await faceFromCard(seed, 1)).root.verifyingKey]);
   });
 });

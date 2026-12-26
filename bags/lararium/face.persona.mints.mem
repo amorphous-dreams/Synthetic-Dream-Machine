@@ -16,7 +16,7 @@ uri-path  = "face.persona.mints"
 
 ! face.persona.mints ~ a persona root at one handle index
 
-`lares persona new <index> name='<petname>'` mints a persona root at that handle index, or loads the one standing there, and keeps its private label. `handle='<Handle>'` declares its outward name apart from the label; `seat=true [chair=<label>]` stands it for a Kahu chair on this node, with a private chair label and no Handle needed. Each face's 2-of-3 recovery split runs at its founding, by default (`lares found`), inside its one route. The index reads within the derivation's range and this vessel's slot ceiling (`$:/config/lares/persona/slots`); a herm mints no root, and a place with no face yet founds one first.
+`lares persona new <index> name='<petname>'` mints a persona root at that handle index, or loads the one standing there, and keeps its private label. `handle='<Handle>'` declares its outward name apart from the label; `seat=true [chair=<label>]` stands it for a Kahu chair on this node, with a private chair label and no Handle needed. Each face grows from the person's one face card: its founding prints the card or asks for it. The index reads within the derivation's range and this vessel's slot ceiling (`$:/config/lares/persona/slots`); a herm mints no root, and a place with no face yet founds one first.
 
 <<~/ahu>>
 
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9fN-ps_rENLpKdeYxAffQZtNLJDaEEmRiVVKbMouOfY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YfEl3VDssJV2Ynzc_5GTVrDRjblH_W2LU2gjuIiHu2s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -11,7 +11,7 @@
  *              [handle=<Handle>]     declare the public Handle this persona answers to (an intent, not a
  *                                      publish — only an announce binds a persona to a glamour)
  *              [seat=true [chair=<label>]] stand this persona for a Kahu chair on THIS node
- *   (each face's 2-of-3 root split runs at its founding, by default: `lares found`, never here)
+ *   (each face grows from the person's one face card: `lares found` prints it, and a later face asks for it)
  *   list                               the private multitude-view — held indices, labels, Handles, each open face's PersonaGroup
  *
  * The pet-name stays PRIVATE (persona-petname: rests sealed, fleet-syncs among the human's own vessels over a
@@ -42,6 +42,8 @@ import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
 import { requireTty } from "../custody-prompt.js";
 import { handExistingFaceRouteToVessel, handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { promptSecret } from "../prompt-secret.js";
+import { dropFaceCard, readFaceCard, seatFaceCardPrompt } from "../face-card-prompt.js";
+import { findFaceOnCard } from "@lararium/mesh/face-card";
 import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
@@ -321,7 +323,8 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
     if (!Number.isFinite(threshold)) throw new UsageError("`persona recovery-contact enrol` reads threshold= as a number; the rule asks for two");
     const offers = args.positional.slice(3);
     if (offers.length === 0) throw new UsageError("`persona recovery-contact enrol` takes the three recovery contacts' offer lines");
-    const r = await sealedAct("persona.recovery-contact.enrol", { handleIndex: index, offers: offers.join(" "), threshold, ward: await gatherWardRoute(`lares persona recovery-contact enrol ${index}`, index) });
+    const recoveryKey = await ownRecoveryKey(index);
+    const r = await sealedAct("persona.recovery-contact.enrol", { handleIndex: index, offers: offers.join(" "), threshold, recoveryKey, ward: await gatherWardRoute(`lares persona recovery-contact enrol ${index}`, index) });
     emit(args, {
       ok: true,
       data: r,
@@ -356,6 +359,23 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
     return 0;
   }
   return refuseUsage(args, "persona recovery-contact", helpLines("persona recovery-contact"), verb ? `unknown sub-verb "${verb}"` : undefined);
+}
+
+/** The face card, read hidden on a terminal; a test installs its own. */
+let readOwnFaceCard: () => Promise<Uint8Array> = () => readFaceCard("lares persona recovery-contact enrol");
+export function setFaceCardPrompt(read: () => Promise<Uint8Array>): void { readOwnFaceCard = read; }
+
+/**
+ * The public half of the face's own recovery key, off its card. The face's prefix proves the card: the inception that prefix
+ * names commits this key, so another person's card, or a card of another face, refuses here.
+ */
+async function ownRecoveryKey(index: number): Promise<string> {
+  const prefix = String((await sealedAct("persona.recovery-contact.show", { handleIndex: index }))["prefix"]);
+  const cardSeed = await readOwnFaceCard();
+  const face = await findFaceOnCard(cardSeed, { prefix }).finally(() => cardSeed.fill(0));
+  if (face === null) throw new UsageError(`card-another-face: this card grew another face than ${faceWho(index)}; nothing moved`);
+  for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+  return face.recovery.verifyingKey;
 }
 
 /** The recovery contact's card, read hidden on a terminal; a test installs its own. */
@@ -404,6 +424,11 @@ export async function routeForPersonaNew(index: number, standing: VesselStanding
 
 async function personaNew(args: ParsedArgs): Promise<number> {
   seatNewFaceRoute();
+  seatFaceCardPrompt("lares persona new", args);
+  try { return await mintPersona(args); } finally { dropFaceCard(); }
+}
+
+async function mintPersona(args: ParsedArgs): Promise<number> {
   const index = parseIndex(args.positional[1]);
   const name = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
   if (name.length === 0) throw new UsageError("`persona new` needs a private label: name='<petname>'");

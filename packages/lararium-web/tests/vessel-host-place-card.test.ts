@@ -77,7 +77,7 @@ test("PC2 RED — a mis-typed card asks again by its fault; five misses refuse a
   const miss = ceremony([typo, typo, typo, typo, typo]);
   const refused = await readBackOf(miss.door).catch((e: unknown) => e);
   expect(refused).toBeInstanceOf(PlaceCardRefused);
-  expect((refused as PlaceCardRefused).message).toMatch(/nothing was written/);
+  expect((refused as PlaceCardRefused).message).toMatch(/nothing landed/);
   expect((refused as PlaceCardRefused).message).toMatch(/SPENT/);
   expect(miss.asks).toHaveLength(5);
   expect(miss.asks[2]!.words).not.toMatch(/CAREFUL|LAST TRY/);

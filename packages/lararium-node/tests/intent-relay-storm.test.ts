@@ -22,7 +22,6 @@ import { Repo } from '@automerge/automerge-repo';
 import { afterEach, expect, test, vi } from 'vitest';
 import { actCid } from '@lararium/mesh/signed-act';
 import { buildAgentIntent, buildDelegation, buildDelegationRevoke } from '@lararium/mesh/intent-issue';
-import { deriveSelfRecoveryKey } from '@lararium/mesh/persona-identity';
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from '@lararium/mesh/ed25519-door';
 import { fixtureIntentVerbs } from '@lararium/mesh/intent-verbs';
 import { intentEntryCid, intentEntryRecordsOfGroup, writeIntentEntry } from '@lararium/mesh/intent-entry';
@@ -36,13 +35,14 @@ import { intentAdmissionCid, intentAdmissionRecordsOfGroup, signIntentAdmission,
 import { admitAgentEntry, makeFaceIntentDoor, makeFaceIntentReader } from '../../lararium-keyhive/src/face-intent-door.js';
 import { intentRelayKeyOrMint, signAsIntentRelay } from '../src/intent-relay-key-store.js';
 import { seatScratchCustody } from './custody-seat-fixture.js';
+import { testFaceCard } from './support/test-face-card.js';
 
 const who = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 async function fixture() {
   const seat = await seatScratchCustody('storm');
   const relay = { key: (await intentRelayKeyOrMint()).key, sign: signAsIntentRelay };
   const root = await who(9), device = await who(1), agent = await who(3), relay2 = await who(5), group = 'face-a';
-  const recovery = await deriveSelfRecoveryKey(new Uint8Array(32).fill(9));
+  const recovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(`0x${root.key}`, sealKeySetHash([recovery.verifyingKey], 1));
   const log = [] as Awaited<ReturnType<typeof signPersonaAct>>[];
   for (const [act, fields] of [['founding', { personaKelPrefix: inception.prefix, rootCommitment: 'root' }], ['admission', await taggedAdmission(1, group, device.key)]] as const) {

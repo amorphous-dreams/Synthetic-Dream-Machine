@@ -14,6 +14,7 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { sealOwnerFace } from "./handle-owner-fixture.js";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD, FIXTURE_WARD_PASSPHRASE, watchByteBuffers } from "./browser-custody-fixture.js";
 import { vesselOptions } from "./vessel-options.js";
+import { testCardAsk } from "./test-face-card.js";
 
 let created = 0;
 const opened = new Set<string>();
@@ -67,7 +68,7 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
     const watch = watchByteBuffers();
     try {
       // The founder face's first bind asks once; its route binds the face's tree and its ward alike.
-      await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
+      await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
         onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } }))).rejects.toBeInstanceOf(BootHalted);
     } finally { watch.stop(); }
     const seed = await loadBrowserPersonaRootSeed(idbName, 0, FIXTURE_WARD);

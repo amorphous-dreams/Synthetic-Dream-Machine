@@ -32,7 +32,8 @@ import { type PersonaDeclaration, type PersonaDeclarationStore } from "@lararium
 import { type OwnPublicHandleStore, type PersonaPublicHandleRecord } from "@lararium/mesh/persona-glamour";
 import { armPlaceInception, PlaceFoundingCardUnread, type PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { verifyPlaceKel, foldPlaceKel, acceptPlaceHead, type PlaceKelEvent, type PlaceKelReading } from "@lararium/mesh/vessel-kel";
-import { type RandomProvider } from "@lararium/mesh/crypto";
+import { hex, type RandomProvider } from "@lararium/mesh/crypto";
+import type { FaceCardKey } from "@lararium/mesh/face-card";
 import type { SeedWrapRecord } from "./seed-wrap-prf.js";
 
 import { assertCanMint } from "./secure-context-gate.js";
@@ -581,6 +582,20 @@ export async function generateOrLoadBrowserPersonaRoot(idbName = "lares:vessel",
   const fresh = await browserKeypairCrypto.generate();
   const kept = await mintBrowserWardedRoot(idbName, tree, ward, fresh);
   return { verifyingKey: kept.verifyingKey, created: kept.verifyingKey === fresh.verifyingKey };
+}
+
+/**
+ * LAND the root a face's card grew (`face-card`) at `handleIndex`, under the ward this face is born under: the founding's one road
+ * to a root. The same root standing changes nothing; another root there refuses, and its bytes stay.
+ */
+export async function landBrowserPersonaRoot(idbName: string, handleIndex: number, root: FaceCardKey, ward: WardRoute, face?: string): Promise<void> {
+  assertHandleIndex(handleIndex);
+  refuseOtherHandle(idbName, handleIndex);
+  const custody = await readBrowserCustody(idbName);
+  if (custody.reading !== "sealed") throw new BrowserCustodyRefused("no-custody-slot", idbName, `persona-root-h${handleIndex}`);
+  const tree = await refuseUnwornFace(idbName, handleIndex, face);
+  const kept = await mintBrowserWardedRoot(idbName, tree, ward, { verifyingKey: root.verifyingKey, signingKey: hex(root.seed) });
+  if (kept.verifyingKey !== root.verifyingKey) throw new BrowserWardRefused("ward-root-names-another-key", "an earlier founding landed another card's root for this face; type that card");
 }
 
 /**

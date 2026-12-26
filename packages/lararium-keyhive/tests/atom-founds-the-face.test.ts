@@ -6,6 +6,10 @@ import { groupSecretOpenerFromSeed, sealGroupSecret, personaGroupSecret } from "
 import { verifyDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const vesselSeed = new Uint8Array(32).fill(41);
 const rootSeed = new Uint8Array(32).fill(42);
@@ -18,7 +22,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
     expect(face.founderEdge.deviceVerifyingKey).toBe(atom.key);
@@ -46,7 +50,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     const input = { vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, vesselSeed, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed };
     // The face seats no pin in the daemon document: its checkpoint lands first in the secret home, then the seal and
     // dyad land beside it, so the cut falls between those two secret-home writes and re-entry reads the checkpoint.
@@ -74,7 +78,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atomKey = faceAtomKeyFromSeed(atomSeed, "founding").key;
     const checkpointsIn = (doc: { tiddlers: Record<string, unknown> } | undefined) => Object.keys(doc?.tiddlers ?? {}).filter((title) => title.includes("face-founding-checkpoint/"));

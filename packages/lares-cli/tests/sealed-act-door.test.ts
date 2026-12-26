@@ -12,8 +12,7 @@
  *       `CustodyRecordUnavailable`, `SealedActRefused`), and the frame a command sends holds `op`, `act` and `args`
  *       alone.
  *   D4  RED: another command holding the store for one act answers no custody door: the act refuses and opens nothing.
- *   D5  no act of the door answers a share: the 2-of-3 root split rides the founding alone (`found`, by default),
- *       inside its one route, and never a door.
+ *   D5  no act of the door answers a share or a card.
  *   D6  RED: THE FLEET MIRROR SENDS NO VERB. A pet-name set and a Handle declared through the fleet-mirroring stores
  *       beside a standing vessel reach it as act frames alone, and the carry frames hold a face's index and which
  *       name, never the name. No source file of the command line names a verb that takes or answers a face's own
@@ -240,7 +239,7 @@ describe("a command beside a standing vessel", () => {
     expect(seatedCustody()?.isUnlocked() ?? false).toBe(false);
   });
 
-  test("D5 — no act of the door answers a share: the root split rides the founding alone", () => {
+  test("D5 — no act of the door answers a share", () => {
     expect(SEALED_ACT_NAMES.filter((n) => /recover(?!y-contact\.)|share|split/i.test(n))).toEqual([]);
   });
 
@@ -468,7 +467,7 @@ describe("a command beside a standing vessel", () => {
     await stage();
     const FACE_ACTS: Record<string, Record<string, unknown>> = {
       "crossing.sign": { handleIndex: 1 }, "crossing.witness": { handleIndex: 1, note: "seen" },
-      "carriage.accept": { handleIndex: 1 }, "persona.recovery-contact.enrol": { handleIndex: 1, offers: "a b", threshold: 1 },
+      "carriage.accept": { handleIndex: 1 }, "persona.recovery-contact.enrol": { handleIndex: 1, offers: "a b", threshold: 1, recoveryKey: "k" },
       "persona.confirm": { handleIndex: 1, view: "v" }, "selves.carry": { handleIndex: 1, name: "petname" },
       "selves.clear": { handleIndex: 1, name: "petname" },
     };

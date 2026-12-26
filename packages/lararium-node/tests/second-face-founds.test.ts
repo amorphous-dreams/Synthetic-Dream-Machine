@@ -22,6 +22,10 @@ import { personaMembershipEntries, readPersonaPlanes, type PlaneEntry } from "@l
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const VESSEL_SEED = new Uint8Array(32).fill(9);
 // The two persona ROOTS — each face its own sovereign signing key (distinct from the vessel and each other).
@@ -54,7 +58,7 @@ async function foundFace(
     daemonHandle, ...secretOf(repo),
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Multitude Shrine",
-    binding:            { mode: "self-stood", signerSeed },
+    binding:            { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName:     "",
     nexusPubkey:        verifyingKey,
   });

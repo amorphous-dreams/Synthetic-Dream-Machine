@@ -2,9 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { signIntentEntry, intentEntryCid, intentEntryRecordsOfGroup, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
 import { actCid } from "@lararium/mesh/signed-act";
 import { buildAgentIntent, buildDelegation, buildDelegationRevoke, buildIntent } from "@lararium/mesh/intent-issue";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
-import { hexToBytes } from "@lararium/mesh/crypto";
 import { mintPersonaRotation, personaRotationSigningBytes, mintPersonaInception } from "@lararium/mesh/persona-kel";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { fixtureIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -16,6 +14,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { intentAdmissionCid, intentAdmissionRecordsOfGroup, writeIntentAdmission } from "../../lararium-mesh/src/intent-admission.js";
 import { admitAgentEntry, makeFaceIntentDoor, makeFaceIntentReader, witnessedStandings } from "../src/face-intent-door.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
 
 const who = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = () => {
@@ -25,7 +24,7 @@ const plane = () => {
 };
 const fixture = async () => {
   const root = await who(9), d1 = await who(1), d2 = await who(2), agent = await who(3), relay = await who(4), relay2 = await who(5), group = "face-a";
-  const recovery = await deriveSelfRecoveryKey(new Uint8Array(32).fill(9));
+  const recovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(`0x${root.key}`, sealKeySetHash([recovery.verifyingKey], 1)), log = [] as Awaited<ReturnType<typeof signPersonaAct>>[];
   for (const [act, fields] of [["founding", { personaKelPrefix: inception.prefix, rootCommitment: "root" }], ["admission", { ...(await taggedAdmission(10, group, d1.key)) }], ["admission", { ...(await taggedAdmission(11, group, d2.key)) }]] as const) {
     const head = log.at(-1);
@@ -176,7 +175,7 @@ test.each(["roster", "rotation"] as const)("RED: signing gap refreshes %s author
   const grant = kind === "roster" ? await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, bound: { until: { roster: actCid(closing.body) } }, nonce: "closing" }) : f.grant;
   const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: f.verbs });
   const freshKey = `0x${(await who(10)).key}`;
-  const sig = await ed25519SignerFromSeed(hexToBytes(f.recovery.signingKey))(personaRotationSigningBytes(f.inception, freshKey));
+  const sig = await ed25519SignerFromSeed(f.recovery.seed)(personaRotationSigningBytes(f.inception, freshKey));
   const rotation = await mintPersonaRotation({ head: f.inception, freshOpKeyDid: freshKey, recoveryRoster: [f.recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: f.recovery.verifyingKey, sig }] });
   if (!rotation.ok) throw Error(rotation.reason);
   f.shared.handle.change(d => writeIntentEntry(d, grant)); f.shared.change.mockClear();
@@ -255,7 +254,7 @@ test("RED: the relay ring flips off during the final standing read, so no receip
 test("RED: a valid rotation merged while the final read awaits standing re-reads the chain and refuses; CONTROL: no rotation admits", async () => {
   const f = await fixture();
   const freshKey = `0x${(await who(10)).key}`;
-  const sig = await ed25519SignerFromSeed(hexToBytes(f.recovery.signingKey))(personaRotationSigningBytes(f.inception, freshKey));
+  const sig = await ed25519SignerFromSeed(f.recovery.seed)(personaRotationSigningBytes(f.inception, freshKey));
   const rotation = await mintPersonaRotation({ head: f.inception, freshOpKeyDid: freshKey, recoveryRoster: [f.recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: f.recovery.verifyingKey, sig }] });
   if (!rotation.ok) throw Error(rotation.reason);
   const run = async (arrives: boolean) => {
@@ -332,7 +331,7 @@ test("RED: a planted copy under the issuer's id that the fold refuses poisons no
 test("RED: a rotation merged while the ring answers reaches the commit turn through the live chain; CONTROL: no rotation admits", async () => {
   const f = await fixture();
   const freshKey = `0x${(await who(10)).key}`;
-  const sig = await ed25519SignerFromSeed(hexToBytes(f.recovery.signingKey))(personaRotationSigningBytes(f.inception, freshKey));
+  const sig = await ed25519SignerFromSeed(f.recovery.seed)(personaRotationSigningBytes(f.inception, freshKey));
   const rotation = await mintPersonaRotation({ head: f.inception, freshOpKeyDid: freshKey, recoveryRoster: [f.recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: f.recovery.verifyingKey, sig }] });
   if (!rotation.ok) throw Error(rotation.reason);
   const run = async (arrives: boolean) => {

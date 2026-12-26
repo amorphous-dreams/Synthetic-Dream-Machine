@@ -5,6 +5,7 @@
  * route, asked once through the ward door; a face not yet founded founds at the pūlama, never through the vessel.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { houseFaceCard } from "./support/test-face-card.js";
 
 let prompts: string[] = [];
 vi.mock("../src/prompt-secret.js", () => {
@@ -54,6 +55,7 @@ beforeEach(() => {
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   node.seatFaceRoute(null);
   seatNewFaceRoute();
+  node.seatFaceCard(houseFaceCard);
 });
 
 describe("RED a roster that fails to read stops nothing", () => {

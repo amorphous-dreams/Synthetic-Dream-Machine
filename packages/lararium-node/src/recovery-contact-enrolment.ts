@@ -26,7 +26,6 @@ import { randomBytes } from "node:crypto";
 import type { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
 import { coldKeyCode } from "@lararium/mesh/cold-key-card";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import {
   enrolRecoveryContacts,
   recoveryContactPossessionBytes,
@@ -148,6 +147,8 @@ export async function runRecoveryContactEnrolment(input: {
   readonly handleIndex: number;
   readonly offers:      readonly string[];
   readonly threshold:   number;
+  /** The public half of the face's own recovery key, off its card (`face-card`): it counts as none of the three. */
+  readonly recoveryKey: string;
   /** The face's ward route: an enrolment moves the face's recovery authority, a ward act (seat-harness#/the-ward). */
   readonly ward?:       WardCredential;
 }): Promise<RecoveryContactEnrolled> {
@@ -168,7 +169,7 @@ export async function runRecoveryContactEnrolment(input: {
     const result = await enrolRecoveryContacts({
       head, recoveryContacts: offers, threshold,
       heldByOtherFaces: await recoveryContactKeysOfOtherFaces(handleIndex),
-      selfRecoveryKey: (await deriveSelfRecoveryKey(seed)).verifyingKey,
+      selfRecoveryKey: input.recoveryKey,
       sign: async (bytes) => hex(await ed.signAsync(bytes, seed)),
     });
     if (!result.ok) return refuse(result.refusal, result.reason);

@@ -8,7 +8,6 @@
     "lararium-node": 125,
     "lararium-sensorium": 46,
     "lararium-tw5": 12,
-    "lararium-web": 1,
     "lares-cli": 53
   },
   "auxiliary": {
@@ -16,10 +15,10 @@
     "lararium-keyhive": 8,
     "lararium-memetic-frame": 1,
     "lararium-mesh": 39,
-    "lararium-node": 47,
+    "lararium-node": 46,
     "lararium-sensorium": 12,
     "lararium-tw5": 31,
-    "lararium-web": 3,
+    "lararium-web": 1,
     "lares-cli": 23
   },
   "silent": [

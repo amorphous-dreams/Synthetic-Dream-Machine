@@ -7,6 +7,10 @@ import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom"
 import { hex } from "@lararium/mesh/crypto";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const SEED = new Uint8Array(32).fill(9);
 const pubOf = async (s: Uint8Array): Promise<string> => hex(await ed25519.getPublicKeyAsync(s));
@@ -15,7 +19,7 @@ async function lightAFace(repo: Repo, verifyingKey: string, atomSeed: Uint8Array
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
     atomSeed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Repave Shrine",
-    binding: { mode: "self-stood", signerSeed: SEED }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   return faceAtomKeyFromSeed(atomSeed, face.personaGroupId).key;
 }

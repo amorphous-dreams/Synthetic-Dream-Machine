@@ -180,7 +180,7 @@ Walk the founding runbook's one walk, <<~ loulou uri=`lar:///ha.ka.ba/lararium/m
 lares found hearth=true name='<your-pet-name>' chair='<your-chair>'
 ```
 
-Add `faces='<pet>,<pet>'` to seal further faces under the same route. The act reads your passphrase once (typed twice), prints the 2-of-3 shares and two cold-key cards for paper (the paper law above), and lights the pūlama by that route, so no later step of the walk asks it again. Then the runbook's `up` and the read-back follow, each with its ''See'': `up` names and pours every face the founding sealed, off the pet-names the act sealed, and rests on face 0. A public Handle rides its own act later (`persona new N name='<the same pet-name>' handle='<Your Handle>'` on the standing vessel); a face with none skips it.
+Add `faces='<pet>,<pet>'` to seal further faces under the same route. The act reads your passphrase once (typed twice), prints three cold-key cards for paper, the face card among them (the paper law above), and lights the pūlama by that route, so no later step of the walk asks it again. Then the runbook's `up` and the read-back follow, each with its ''See'': `up` names and pours every face the founding sealed, off the pet-names the act sealed, and rests on face 0. A public Handle rides its own act later (`persona new N name='<the same pet-name>' handle='<Your Handle>'` on the standing vessel); a face with none skips it.
 
 ''A card or sheet that reached any other surface'' (a paste, a photo, a chat): stop here. Clear the hearth (`tools/lares-container.sh reset`, then type `re-found`) and found again: the burned identity leaves whole, a new one mints, and nothing landed yet, so nothing gets lost.
 
@@ -254,6 +254,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0gTpxS6G0HZ26Eg30P2MaZeCoUecYZQeRSZfIrqhvO0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JfqA-jnNz57Pi5CWywbiN6eaHwqgNm5MI1BJpcdn38E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

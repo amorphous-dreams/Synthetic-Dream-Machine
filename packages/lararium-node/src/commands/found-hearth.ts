@@ -37,7 +37,9 @@
  * names the Nexus AID and the AID never names it, so its later inception moves no byte this act writes.
  */
 import { wardCredentialOfRoute, type WardCredential } from "../ward-credential.js";
-import { ensureFaceCustodyAtHandle } from "../face-route.js";
+import { ensureFaceCustodyAtHandle, faceCardSeated, gatherFaceCard } from "../face-route.js";
+import { FaceCardMissing } from "@lararium/mesh/face-card";
+import { hex } from "@lararium/mesh/crypto";
 import { charterInceptionBytes, charterInceptionImage, genesisOfInception, sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import {
   emptyFoundingCharterDoc,
@@ -54,7 +56,7 @@ import { RestoreRefused, openRestoreBody, restoreFaceBody, restorePendingRoot, t
 import { heldSeatKey } from "../seat-key-store.js";
 import { nexusCharterStands, readNexusDoc, writeNexusDoc } from "../nexus-doc.js";
 import {
-  generateOrLoadPersonaGroupRoot, listPersonaRosterLines, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
+  landPersonaRoot, listPersonaRosterLines, personaRootStands, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../node-vessel-identity.js";
 import { armGenesis, retireSeats, signLicensedInception } from "../seal-ceremony.js";
 import { larSealHome, larHouseRoot } from "../vessel-paths.js";
@@ -160,10 +162,15 @@ export async function foundSeedCharter(opts: {
     return { nexusAid: standingAid, seatKey: seated[0] ?? "", nextDigest: head.nextKeyDigests[0] ?? "", seated: false };
   }
 
-  // Persona zero's root, its private label, and its claim on the one chair: the roster line lands with the root.
+  // Persona zero's root off the person's card, its private label, and its claim on the one chair: the roster line lands with the
+  // root. A root already standing (a restore landed it, or an earlier run) serves as it stands.
   const ward = opts.ward ?? {};
+  const card0 = (await listPersonaRosterLines()).some((l) => l.handleIndex === 0) ? null : await gatherFaceCard({ index: 0, stands: await personaRootStands(0) });
   await ensureFaceCustodyAtHandle(0, "h0", (slots) => { ward.value ??= wardCredentialOfRoute(slots) ?? undefined; });
-  await generateOrLoadPersonaGroupRoot(0, ward.value!);
+  if (card0) {
+    try { await landPersonaRoot(0, { signingKey: hex(card0.root.seed), verifyingKey: card0.root.verifyingKey }, ward.value); }
+    finally { card0.root.seed.fill(0); }
+  }
   if (opts.name.length > 0) await renameOwnPersona(await makeNodePersonaPetnameStore(), 0, opts.name);
   const chair = opts.chair?.trim();
   await standForKahuSeat(await makeNodePersonaDeclarationStore(), 0, true, chair && chair.length > 0 ? chair : undefined);
@@ -215,6 +222,8 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   if (label.length === 0 && !opts.restore) {
     throw new HearthFoundingRefused("persona zero needs a private label (name='<label>'); nothing was written");
   }
+  // A founding that could ask nobody for persona zero's card stands nothing at all; a restore carries its own root.
+  if (!opts.restore && !faceCardSeated()) throw new FaceCardMissing();
   const { name: _name, chair, readBack, restore, ...init } = opts;
   await runInit({ ...init, placeFoundingCard: opts.placeFoundingCard ?? {
     readBack: async (card, fingerprint) => readBack([{ chair: "place", seed: card.seed, digest: card.digest }], fingerprint),

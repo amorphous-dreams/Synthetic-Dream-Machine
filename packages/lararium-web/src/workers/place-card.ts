@@ -44,27 +44,40 @@ function faultOf(typed: string): string | null {
   } finally { back?.fill(0); }
 }
 
-/** The founding's read-back over one session's ceremony door: the card shows once per attempt, `ATTEMPT_BUDGET` (five) attempts at most. */
-export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Credential | KeeperRoute | null> }): PlaceFoundingCard {
+/** The door a card's ask rides: one session's ceremony door. */
+export type CardDoor = { ask(spec: CeremonyAskSpec): Promise<Credential | KeeperRoute | null> };
+
+/** Ask for one typed card, `ATTEMPT_BUDGET` (five) attempts at most, until `accepts` takes its seed. Declines and misses refuse by name. */
+export async function askCard(door: CardDoor, o: {
+  readonly act: string; readonly serves: string; readonly lines: readonly string[]; readonly name: string;
+  readonly declined: string; readonly unread: string; readonly accepts: (seed: Uint8Array) => boolean;
+}): Promise<Uint8Array> {
+  let note = "";
+  for (let tries = 0; tries < TRIES; tries++) {
+    const answer = await door.ask({ kind: "card", act: o.act, face: null, card: o.lines,
+      words: `${o.serves}${note ? ` Attempt ${tries + 1} of ${TRIES}: the last one read ${note}. ${attemptWarning(TRIES - tries, "read-back", TRIES)}` : ""}` });
+    // A card ask decodes on this thread, so its answer holds the typed code itself, never a ticket.
+    if (answer === null || answer.kind !== "passphrase" || !("passphrase" in answer)) throw new PlaceCardRefused("card-declined", `${o.name} never read back, so nothing landed. ${o.declined}`);
+    const fault = faultOf(answer.passphrase);
+    if (fault !== null) { note = fault; continue; }
+    const back = coldKeySeedFromCode(answer.passphrase);
+    if (o.accepts(back)) return back;
+    back.fill(0);
+    note = "as another card";
+  }
+  throw new PlaceCardRefused("card-unread", `${o.name}: ${note}; ${TRIES} attempts never matched, so nothing landed. ${o.unread} ${attemptWarning(0, "read-back", TRIES)}`);
+}
+
+/** Whether a typed card's seed reads as the one printed. */
+export const sameSeed = (seed: Uint8Array) => (back: Uint8Array): boolean => back.length === seed.length && back.every((b, i) => b === seed[i]);
+const REPRINTS = "Opening this page again prints a new card: discard this one";
+
+/** The founding's read-back over one session's ceremony door: the card shows once per attempt. */
+export function ceremonyPlaceCard(door: CardDoor): PlaceFoundingCard {
   return {
     async readBack(card, fingerprint, generation) {
       const lines = coldKeyCardLines(card.seed, { purpose: "the next key of this browser's place; it rotates the place once", chairLabel: "place", generation, charterFingerprint: fingerprint });
-      let note = "";
-      for (let tries = 0; tries < TRIES; tries++) {
-        const answer = await door.ask({ kind: "card", act: "found this browser's place", face: null, card: lines,
-          words: `${SERVES}${note ? ` Attempt ${tries + 1} of ${TRIES}: the last one read ${note}. ${attemptWarning(TRIES - tries, "read-back", TRIES)}` : ""}` });
-        // A card ask decodes on this thread (it printed the card), so its answer holds the typed code itself, never a ticket.
-        if (answer === null || answer.kind !== "passphrase" || !("passphrase" in answer)) throw new PlaceCardRefused("card-declined", "the place card was not read back; nothing was written. Opening this page again prints a new card: discard this one");
-        const fault = faultOf(answer.passphrase);
-        if (fault === null) {
-          const back = coldKeySeedFromCode(answer.passphrase);
-          try {
-            if (back.length === card.seed.length && back.every((b, i) => b === card.seed[i])) return;
-          } finally { back.fill(0); }
-          note = "as another card";
-        } else note = fault;
-      }
-      throw new PlaceCardRefused("card-unread", `the place card: ${note}; ${TRIES} attempts never matched, and nothing was written. Opening this page again prints a new card: discard this one and write down the new one. ${attemptWarning(0, "read-back", TRIES)}`);
+      (await askCard(door, { act: "found this browser's place", serves: SERVES, lines, name: "the place card", declined: REPRINTS, unread: `${REPRINTS} and write down the new one.`, accepts: sameSeed(card.seed) })).fill(0);
     },
   };
 }

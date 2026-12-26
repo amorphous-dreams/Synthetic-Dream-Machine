@@ -25,6 +25,7 @@ import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { bindSyntheticBrowserCustodySlot, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { vesselOptions } from "./vessel-options.js";
+import { testCardAsk } from "./test-face-card.js";
 
 const seen = vi.hoisted(() => ({ foundings: [] as Array<{ repo: unknown; result: Record<string, unknown> }> }));
 vi.mock("@lararium/keyhive", async (importOriginal) => {
@@ -44,7 +45,7 @@ describe("a browser founding ends with the kahua stage's plane act", () => {
     const idbName = `browser-kahua-found-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     let read: { pin: string | null; pins: number; founded: boolean; fork: unknown; first: string | null; group: string } | null = null;
-    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
       if (phase !== "bootstrap-kept") return;
       const founding = seen.foundings[0];
       if (!founding) throw new Error("the browser boot ran no founding");

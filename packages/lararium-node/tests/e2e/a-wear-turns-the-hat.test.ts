@@ -37,7 +37,7 @@ import { makeCatalogAccessor } from "@lararium/tw5";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, loadIdentityAnchors, openNodeVessel, larBootstrapPath,
-  larSealHome, readNexusDoc, writeNexusDoc, seatWardGatherer, seatFaceRoute,
+  larSealHome, readNexusDoc, writeNexusDoc, seatWardGatherer, seatFaceCard, seatFaceRoute,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
 import { mountHttpFaceDispatcher } from "../../dist/src/http-face-dispatcher.js";
@@ -52,8 +52,10 @@ import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
 const ROOT = mkdtempSync(join(tmpdir(), "a-wear-turns-the-hat-"));
