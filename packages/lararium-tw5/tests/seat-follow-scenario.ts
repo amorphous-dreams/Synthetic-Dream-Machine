@@ -50,7 +50,7 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
   const after = await first.ask("garden");
   const opened = await first.ask("notes");
   // The cap holds two: a third wiki sends off the oldest, unless a page has it open.
-  first.pool.placePort("garden", "page", { type: "port:open", portId: "p", wikiUri: "garden", actor: "page", width: "full", maxRecordBytes: 4096, maxBatchBytes: 8192 });
+  first.pool.placePort("garden", "page", { type: "port:open", portId: "p", wikiUri: "garden", actor: "page", width: "full", maxBatchBytes: 8192 });
   await first.ask("orchard");
   // Which wikis stand, sorted: they wake side by side, so the pool's own order names no winner.
   const underAPage = first.pool.keptWikis().filter((id) => first.pool.has(id)).sort();

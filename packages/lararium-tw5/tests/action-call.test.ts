@@ -62,6 +62,22 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(field("$:/temp/cured", "cure")).toBe("<<~ lares get=`<title>`>>");
   });
 
+  test("RED: `$fields` names a tiddler whose `arg.` fields ride as params, `$door` a wiki beside whose door runs the call", async () => {
+    const asked: Array<{ word: string; params: Record<string, unknown> }> = [];
+    lares().call = () => Promise.reject(new Error("the face's door never hears it"));
+    const tw = e.$tw as unknown as { lares: { wikis?: unknown } };
+    tw.lares.wikis = { get: (word: string) => (word === "herm" ? { wiki: { callDoor: async (w: string, params: Record<string, unknown>) => { asked.push({ word: w, params }); return { human: "from the herm" }; } } } : null) };
+    e.wiki.addTiddler({ title: "$:/temp/typed", "arg.pet": "tern", "arg.mu": "", other: "no" });
+    fire(`<$action-call $word="face.spirit.wakes" $door="herm" $fields="$:/temp/typed" $result="$:/temp/woke"/>`);
+    await settled();
+    expect(asked).toEqual([{ word: "face.spirit.wakes", params: { pet: "tern" } }]);
+    expect(field("$:/temp/woke", "text")).toBe("from the herm");
+    fire(`<$action-call $word="get" $door="camp" $result="$:/temp/shut"/>`);
+    await settled();
+    expect(field("$:/temp/shut", "refused")).toBe("wiki-not-open");
+    delete tw.lares.wikis;
+  });
+
   test("the ~lares sigil renders a button for one act key, prose for emote, and refuses two act keys", () => {
     const html = (text: string): string => renderWikitext(e, text);
     expect(html("<<~ lares get=`Room 4`>>")).toContain("lar-lares-call");

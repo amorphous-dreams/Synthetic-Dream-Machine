@@ -75,6 +75,19 @@ test("a word past the store's quota rests nowhere and takes the title's earlier 
   expect(b.local.size).toBe(0);
 });
 
+test("a refused edit past the store's quota keeps a small entry with its code and weight and no words; every wiki's entries read as left", async () => {
+  const b = browser(), session = new Map<string, string>(), small = { local: () => storeOver(b.local, 160) };
+  const unsent = await standUnsentWrites(b.tab(session, small).env);
+  const text = "w".repeat(400);
+  unsent("herm").keep({ title: "Note", fields: { text }, refused: "too-many-fields", beside: ["Other"] });
+  const next = await standUnsentWrites(b.tab(session).env);
+  const [entry] = next("herm").read();
+  expect(entry).toMatchObject({ title: "Note", fields: {}, refused: "too-many-fields", beside: ["Other"] });
+  expect(entry!.lost).toBeGreaterThanOrEqual(400);
+  next("camp").keep({ title: "Room 5", fields: { text: "short" } });
+  expect(next.left()).toEqual([{ wiki: "herm", title: "Note", refused: "too-many-fields" }, { wiki: "camp", title: "Room 5" }]);
+});
+
 test("a browser that withholds its storage answers a journal that keeps nothing; one without locks sends its own tab's writes alone", async () => {
   const withheld = (await standUnsentWrites({ local: () => { throw new Error("SecurityError"); }, session: () => { throw new Error("SecurityError"); }, locks: undefined, mint: () => "t" }))("herm");
   withheld.keep({ title: "Note", fields: { text: "words" } });

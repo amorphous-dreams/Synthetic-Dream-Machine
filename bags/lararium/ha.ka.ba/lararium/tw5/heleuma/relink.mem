@@ -9,7 +9,7 @@ heleuma       = "ka"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"
 role          = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
 source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts"
-source-sha256 = "sha256:a8bb99a7636159ac22e10392192a271350979546c9681e2ea572de2c28d3b82e"
+source-sha256 = "sha256:3a3ef3521ad194650bf3eb63c37d4895c8eadef9a5e75f3c86b9332cf0a5d9b7"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
@@ -24,6 +24,8 @@ The rename door hands references to TiddlyWiki's own `relinkTiddler`, and the Re
 * `relink/relink-memetic` (`relinktext`) hands the carrier type `text/memetic-wikitext+tiddlywiki` Relink's wikitext handler, honouring `lar:///ha.ka.ba/config/memetic-rules-except` through a `\rules except` line.
 * `relink/relink-sigil` (`relinkwikitextrule`) gives the `lar-sigil` and `lar-declaration` rules a report and a relink: a named value holding a `lar:///` local URI that names the moved record, or a slot of it, follows the rename; a container pair's body walks on as wikitext.
 * `relink/relink-address` (`relinkwikitextrule`) carries a bare `lar:///` address in prose, which the `lar-address` rule draws as a link. An address with a fragment follows its section or the record over it, and a new title that cannot stand bare takes link brackets.
+
+A section answers by its whole name: rename one alone and each sigil, link and transclusion naming it follows. The fields `about`, `caused-by`, `prev`, `forward-to` and `note-of` follow too, and so do `$lar-wiki`, `$action-meme-place` and `$edit-lar-text`; each stands as one settings tiddler under `$:/config/flibbles/relink/`. A file renamed on disk takes the same road: `rename-beside` lends the engine a small wiki holding the records that name it, and the wave lands as one change.
 
 All three stand inert where Relink stands absent: only Relink reads their module types. The research record adopt-relink, in the memory stage, holds why the house took Relink.
 
@@ -66,6 +68,6 @@ All three stand inert where Relink stands absent: only Relink reads their module
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UtrpQU8GgCUygtzz9LHECUqdaXDFnsBbiCGgIl8f1mQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c4ADIkJcCFdip-DW4-7PPN2pgJfd8_1ewa_MMUXULkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
