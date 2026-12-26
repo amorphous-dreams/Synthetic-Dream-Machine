@@ -120,6 +120,8 @@ export const SEAT_NEXT_KEY_DOMAIN = mint("seat-next-key");
 export const COLD_KEY_CARD_DOMAIN = mint("cold-key-card");
 /** The branch under a card's seed where every face's own keys grow. */
 export const FACE_CARD_INFO = mint("face-card");
+/** The key a hive's one archive rests under, derived from the hive's own seed. */
+export const HIVE_REST_INFO = mint("hive-rest");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
  *  digest, the charter law and the release manifest's addresses), and the OFFER FINGERPRINT that digests it. It
  *  signs nothing. Its own name: an offer's fingerprint never reads as a charter's. */

@@ -92,6 +92,10 @@
       "import": "./dist/family.js",
       "types": "./dist/family.d.ts"
     },
+    "./hive-rest": {
+      "import": "./dist/hive-rest.js",
+      "types": "./dist/hive-rest.d.ts"
+    },
     "./face-card": {
       "import": "./dist/face-card.js",
       "types": "./dist/face-card.d.ts"

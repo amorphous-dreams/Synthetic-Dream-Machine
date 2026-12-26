@@ -20,14 +20,22 @@
  * So a stolen device takes nothing over. The cold key wakes from its seed alone to end a seat, and the guests of that seat fall
  * with it, except those it vouches for by name first.
  *
+ * WHAT RESTS AND WHAT TRAVELS BOTH NAME THEIR FORMAT. The archive holds secrets, so it rests sealed under a key grown from the
+ * hive's own seed. The archive and every sealed word open on one format byte; a hive that meets a byte it does not know refuses
+ * it by name and changes nothing, so a later build can carry an older rest forward.
+ *
+ * A WORD'S REFERENCE SAYS NOTHING OF THE WORD. It stands in clear beside the ciphertext, so the hive draws it at random: a
+ * reference hashed from the word would let a relay test its guesses.
+ *
  * PEERS TRADE WHAT THEY SHARE. `eventsFor` answers what one peer may hold; `hear` takes such a bundle in any order, twice or
  * late, and answers how many events still wait on another.
  */
 import * as KH from "@keyhive/keyhive/slim";
-import { hex, hexToBytes, utf8Bytes, webDigest } from "@lararium/mesh/crypto";
+import { hex, hexToBytes } from "@lararium/mesh/crypto";
+import { hiveFramed, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { ensureKeyhiveWasm } from "./keyhive-wasm.js";
 
-/** Where the one archive rests. `swap` writes the new one whole, then points at it: a stop between leaves the prior one. It answers once durable. */
+/** Where the one archive rests, sealed. `swap` writes the new one whole, then points at it: a stop between leaves the prior one. It answers once durable. */
 export interface HiveRest {
   read(): Promise<Uint8Array | null>;
   swap(archive: Uint8Array): Promise<void>;
@@ -52,21 +60,21 @@ export class Hive {
   #gate: Promise<void> = Promise.resolve();
   #shut = false;
 
-  private constructor(private readonly kh: KH.Keyhive, private readonly rest: HiveRest, private readonly heard: { moved: boolean }) {}
+  private constructor(private readonly kh: KH.Keyhive, private readonly rest: HiveRest, private readonly key: Uint8Array, private readonly heard: { moved: boolean }) {}
 
   static async open(ports: HivePorts): Promise<Hive> {
     ensureKeyhiveWasm();
     const seed = Uint8Array.from(await ports.seed());
     const heard = { moved: false };
+    const key = hiveRestKey(seed), rested = await ports.rest.read();
     let kh: KH.Keyhive;
     try {
       const signer = KH.Signer.memorySignerFromBytes(seed), store = KH.CiphertextStore.newInMemory(), onEvent = (): void => { heard.moved = true; };
-      const archive = await ports.rest.read();
-      kh = archive === null ? await KH.Keyhive.init(signer, store, onEvent) : await new KH.Archive(archive).tryToKeyhive(store, signer, onEvent);
+      kh = rested === null ? await KH.Keyhive.init(signer, store, onEvent) : await new KH.Archive(openHiveArchive(key, rested)).tryToKeyhive(store, signer, onEvent);
     } finally { seed.fill(0); }
-    const hive = new Hive(kh, ports.rest, heard);
+    const hive = new Hive(kh, ports.rest, key, heard);
     // A first hive rests before it answers: the card it hands out holds a secret that lives in the archive alone.
-    if (await ports.rest.read() === null) await hive.#act(async () => { await kh.contactCard(); heard.moved = true; });
+    if (rested === null) await hive.#act(async () => { await kh.contactCard(); heard.moved = true; });
     return hive;
   }
 
@@ -77,7 +85,7 @@ export class Hive {
     const turn = this.#gate.then(async () => {
       if (this.#shut) throw new Error("hive-shut: this hive closed; open it again from its rest");
       const answer = await run();
-      if (this.heard.moved) { await this.rest.swap((await this.kh.toArchive()).toBytes()); this.heard.moved = false; }
+      if (this.heard.moved) { await this.rest.swap(sealHiveArchive(this.key, (await this.kh.toArchive()).toBytes())); this.heard.moved = false; }
       return answer;
     });
     this.#gate = turn.then(() => {}, () => {});
@@ -129,17 +137,18 @@ export class Hive {
   seal(store: string, plain: Uint8Array, after: readonly Sealed[] = []): Promise<Sealed> {
     return this.#act(async () => {
       const doc = this.#doc(store), at = (sealed: Sealed): KH.ChangeId => new KH.ChangeId(hexToBytes(sealed.ref));
-      for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(prior.bytes));
-      const ref = await webDigest("SHA-256", new Uint8Array([...utf8Bytes(`${store}\n${after.map((prior) => prior.ref).join("\n")}\n`), ...plain]));
+      for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(hiveUnframed(prior.bytes, "a sealed word")));
+      const ref = crypto.getRandomValues(new Uint8Array(32));
       const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), plain);
-      return { ref: hex(ref), bytes: out.encryptedContent().toBytes() };
+      return { ref: hex(ref), bytes: hiveFramed(out.encryptedContent().toBytes()) };
     });
   }
   /** The word, or null where this hive holds no key for it. */
   open(store: string, sealed: Uint8Array): Promise<Uint8Array | null> {
     return this.#act(async () => {
+      const word = hiveUnframed(sealed, "a sealed word");
       if (!(await this.kh.hasDocument(this.#doc(store)))) return null;
-      try { return await this.kh.tryDecrypt(this.#doc(store), KH.Encrypted.fromBytes(sealed)); }
+      try { return await this.kh.tryDecrypt(this.#doc(store), KH.Encrypted.fromBytes(word)); }
       catch (error) { if (/key not found/i.test(String((error as Error)?.message ?? error))) return null; throw error; }
     });
   }
@@ -156,6 +165,7 @@ export class Hive {
     await this.#gate;
     if (this.#shut) return;
     this.#shut = true;
+    this.key.fill(0);
     this.kh.free();
   }
 

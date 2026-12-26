@@ -1,5 +1,6 @@
 /** One hive across stops: what its archive alone brings back, and what each kind of member opens. */
 import { expect, test } from "vitest";
+import { HiveRefused } from "@lararium/mesh/hive-rest";
 import { Hive, type HiveRest } from "../src/hive.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -104,4 +105,22 @@ test("standing again and handing out the card swaps nothing and grows nothing", 
   const { size, swaps } = mine;
   for (let n = 0; n < 4; n += 1) { const again = await mine.stand(); await again.card(); await again.close(); }
   expect([mine.size, mine.swaps]).toEqual([size, swaps]);
+});
+
+test("the archive rests sealed, and an unknown format, another seed or an altered byte refuses by name and leaves the rest alone", async () => {
+  let rest: Uint8Array | null = null, swaps = 0;
+  const port: HiveRest = { read: async () => rest, swap: async (next) => { rest = Uint8Array.from(next); swaps += 1; } };
+  const stand = (n: number): Promise<Hive> => Hive.open({ seed: async () => new Uint8Array(32).fill(n), rest: port });
+  const mine = await stand(30), store = await mine.storeBorn(), first = await mine.seal(store, bytes("same")), again = await mine.seal(store, bytes("same"));
+  expect(first.ref, "one word sealed twice shows two references").not.toBe(again.ref);
+  await expect(mine.open(store, first.bytes.with(0, 2))).rejects.toThrow(/hive-format-unknown: a sealed word opens on format 2/);
+  await mine.close();
+  const held = rest!, stood = swaps;
+  await expect(stand(31)).rejects.toThrow(HiveRefused);
+  rest = held.with(0, 2); await expect(stand(30)).rejects.toThrow(/hive-format-unknown: the archive/);
+  rest = held.with(40, held[40]! ^ 1); await expect(stand(30)).rejects.toThrow(/hive-rest-unopened/);
+  expect(swaps, "a refused rest gets no new archive written over it").toBe(stood);
+  rest = held;
+  const back = await stand(30);
+  expect(words(await back.open(store, first.bytes))).toBe("same");
 });

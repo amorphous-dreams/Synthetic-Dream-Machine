@@ -573,6 +573,7 @@ export * from "./cadence-offer.js";
 export * from "./cofound.js";
 export * from "./cold-key-card.js";
 export * from "./face-card.js";
+export * from "./hive-rest.js";
 export * from "./persona-kel.js";
 // The Handle's SIBLING chain — burn · rotate · attest under an owner-bound prefix (identity-classes#the-handle-chain).
 export * from "./handle-kel.js";
