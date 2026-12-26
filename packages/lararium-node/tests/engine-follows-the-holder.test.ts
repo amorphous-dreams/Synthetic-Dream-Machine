@@ -19,7 +19,7 @@ import { LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } fr
 import { floorMountSet } from "@lararium/mesh/surface-recipe-door";
 import { restFloor } from "../../lararium-mesh/tests/floor-cut-fixture.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { resolveNodeIslandPluginCids } from "../src/node-plugin-resolution.js";
+import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { nodeEngineServing, seedFloorOf } from "../src/seed-follow.js";
 
 const scratch: string[] = [];
@@ -130,8 +130,8 @@ describe("the first boot onto the followed core (engine.follows.the-holder)", ()
     if ("why" in seed) throw new Error(seed.why);
     await followSeedFloor(h.ports(null), seed);
     const b = await boot(h);
-    const forge = (islandBlobs: typeof b.blobs) => resolveNodeIslandPluginCids({ floorCid: b.floorCid, islandBlobs,
-      recipe: { wikiSlug: "forge", floorPlugins: [LARES_LARARIUM_FORGE_PLUGIN_URI] }, lookup: () => undefined, readBytes: (cid) => readVerifiedCasBlobFromFs(cid, h.casDir) });
+    const forge = (islandBlobs: typeof b.blobs) => islandPluginReader({ floorCid: async () => b.floorCid, islandBlobs: () => islandBlobs,
+      board: () => undefined, readBytes: (cid) => readVerifiedCasBlobFromFs(cid, h.casDir) })({ wikiSlug: "forge", floorPlugins: [LARES_LARARIUM_FORGE_PLUGIN_URI] });
     expect(await forge(b.blobs)).toMatchObject({ ok: true, pluginCids: [G2.sha256, FORGE.sha256], floor: { source: "floor" } });
     // CONTROL: the founding record's own blobs fall back to the founding set, which holds no such plugin.
     const warned = vi.spyOn(console, "warn").mockImplementation(() => {});

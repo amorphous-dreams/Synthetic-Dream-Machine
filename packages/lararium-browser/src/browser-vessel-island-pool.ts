@@ -62,7 +62,7 @@ export interface BrowserVesselIslandPoolOptions {
    *  boot-set floor UNION its verified, byte-checked offering selection). REQUIRED: no flat
    *  vessel-wide `pluginCids` floor stands — `VesselIslandPoolCore` itself refuses to
    *  construct without this, so the browser can supply no blanket list even by omission. See
-   *  `resolveBrowserIslandPluginCids` in `open-browser-vessel.ts`. */
+   *  `@lararium/mesh` `island-plugins`. */
   resolvePluginCids: (recipe: WikiRecipe) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }

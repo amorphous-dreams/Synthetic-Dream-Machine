@@ -44,9 +44,6 @@ import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
-import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
-import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
-import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
@@ -179,7 +176,6 @@ import { islandFaultPhase, type LarOpenPhase } from "@lararium/mesh/lararium-ves
 import { FaceCardMissing, type FaceCardAsk } from "@lararium/mesh/face-card";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { readFaceMount } from "@lararium/mesh/persona-vault";
-import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
   generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed,
@@ -217,6 +213,7 @@ import {
 }                                            from "./open-browser-daemon-vm.js";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
+import { islandPluginReader } from "@lararium/mesh/island-plugins";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
@@ -690,55 +687,6 @@ export function warnDroppedBrowserAlert(
     `[lararium-browser] wiki-alert DROPPED (${reason}) for "${wikiSlug}" — no durable browser mailbox: ` +
     `${message}${cause ? ` (cause: ${cause})` : ""}`,
   );
-}
-
-/**
- * R4 — "plugins load by recipe" (browser). Resolves ONE island's final manifest `pluginCids`:
- * the fixed boot-set floor (grammar + boot shadows, read off the island/oracle doc's own blobs)
- * UNION this wiki's own recipe's verified, byte-checked offering selection. The browser's exact
- * mirror of node's `resolveNodeIslandPluginCids` — same selector, same CAS-bytes codes — over the
- * ONE substrate divergence: the byte check reads OPFS (`readCasBlobFromOpfs`, inherently async),
- * so this resolver verifies through `verifyCasBytesAsync` rather than node's sync form.
- *
- * Fail-closed throughout, in order: an offering this lookup cannot find, a lying lookup, a
- * boot-set-collision or cross-offering duplicate claim, or any `verifyPluginOffering` code
- * (`selectPluginBlobs`) refuses first; only THEN does a selected CID's bytes get checked against
- * the local OPFS CAS — missing or corrupt bytes refuse by name, never silently as an empty or
- * trimmed set. The daemon VM and the island pool both resolve THROUGH this function (M6).
- */
-/** A named floor that did not serve its plugin set: said once per floor and reason, never per mount. */
-const floorFallbacksSaid = new Set<string>();
-function logFloorFallback(wiki: string, reading: FloorMountReading): void {
-  if (reading.source !== "island") return;
-  const key = `${reading.manifest}\n${reading.why}`;
-  if (floorFallbacksSaid.has(key)) return;
-  floorFallbacksSaid.add(key);
-  console.warn(`[floor] ${wiki}: the floor ${reading.manifest?.slice(0, 12)}… did not serve its plugin set (${reading.why}); the founding record's boot set serves`);
-}
-
-export async function resolveBrowserIslandPluginCids(opts: {
-  readonly islandBlobs: Record<string, { readonly id?: string; readonly sha256?: string; readonly mimeType?: string }> | undefined;
-  readonly recipe: WikiRecipe;
-  readonly promoted?: (wiki: string) => Promise<readonly string[]>;
-  readonly onPromotedVoided?: (wiki: string, digests: readonly string[]) => void;
-  readonly lookup: OfferingLookup;
-  /** The floor this mount loads its set from (`vesselMountFloorCid`); absent or null, the founding record's boot set serves. */
-  readonly floorCid?: string | null;
-}): Promise<{ readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string }> {
-  // The selection itself stands in mesh (`resolveRecipePluginCids`), the one function the node door and the
-  // surface mount's resolver read too; this door hands it the browser's own inputs: the island document's
-  // blobs, the Crossroads lookup and the origin's OPFS content store.
-  return resolveRecipePluginCids(opts.recipe, { islandBlobs: opts.islandBlobs, lookup: opts.lookup, readBytes: readCasBlobFromOpfs, ...(opts.promoted ? { promoted: opts.promoted } : {}), ...(opts.onPromotedVoided ? { onPromotedVoided: opts.onPromotedVoided } : {}),
-    ...(opts.floorCid !== undefined ? { floorCid: opts.floorCid } : {}), onFloorFallback: logFloorFallback });
-}
-
-/** Build the browser's offering lookup over the Nexus's publication board (R4): a verified selection re-verifies
- *  every offering it resolves (`selectPluginBlobs` → `verifyPluginOffering`), so this lookup
- *  stays a shape-only projection (`offeringAnnouncesFromDoc`) — never a second, redundant certify
- *  pass. The exact mirror of node's `nodeOfferingLookup`. */
-export function browserOfferingLookup(publicationDoc: LarDoc | undefined | null): OfferingLookup {
-  const byOfferingCid = new Map(offeringAnnouncesFromDoc(publicationDoc).map((a) => [a.offeringCid, a.offering]));
-  return (cid) => byOfferingCid.get(cid);
 }
 
 export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<BrowserVesselResult> {
@@ -2594,19 +2542,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const floorOf = async (slug: string) => (await readTaken(), seedFollow.over(await vesselFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc()))) ?? genesisFloorCidOf(assembly.islandHandle.doc()));
       // The engine this boot serves settles under the daemon's floor before any island boots (`engine-serving`).
       await serving.settle(assembly.coreHash, await floorOf("daemon"));
-      recipePlugins = async (recipe) => {
-        const floorCid = await floorOf(recipe.wikiSlug);
-        return resolveBrowserIslandPluginCids({
-          floorCid,
-          islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-          recipe,
-          lookup: browserOfferingLookup(board.doc()),
-          promoted: promotedFor,
-          onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-        });
-      };
+      recipePlugins = islandPluginReader({
+        floorCid: floorOf,
+        islandBlobs: () => serving.blobs(assembly.islandHandle.doc()?.blobs),
+        board: () => board.doc(),
+        readBytes: readCasBlobFromOpfs,
+        promoted: promotedFor,
+      });
       // R4 — TWO WIKIS IN ONE VESSEL: each mount resolves its OWN recipe's plugin-offerings
-      // through the selector + OPFS CAS (`resolveBrowserIslandPluginCids`), never one vessel-wide
+      // through the selector + OPFS CAS (`island-plugins`), never one vessel-wide
       // floor. The Crossroads board materializes once (lazily,
       // shared with the daemon VM's own resolution above) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({

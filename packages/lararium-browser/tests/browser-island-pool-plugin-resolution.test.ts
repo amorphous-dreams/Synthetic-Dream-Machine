@@ -7,7 +7,10 @@ import { signPluginOffering, pluginOfferingCid } from "@lararium/mesh/plugin-off
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import type { CasBlobLike } from "@lararium/mesh/cas";
 import { writeBlobsToCasOpfs } from "../src/browser-genesis.js";
-import { resolveBrowserIslandPluginCids } from "../src/open-browser-vessel.js";
+import { islandPluginReader } from "@lararium/mesh/island-plugins";
+import { offeringAnnounceKey, pluginOfferingAnnounceOf } from "@lararium/mesh/offering-announce";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { readCasBlobFromOpfs } from "../src/browser-genesis.js";
 
 const SEED = new Uint8Array(32).fill(21), bytes = (words: string) => new TextEncoder().encode(words);
 const blobOf = (id: string, words = id) => ({ id, sha256: sha256HexBytesSync(bytes(id)), mimeType: "application/json", blob: bytes(words) }) satisfies CasBlobLike;
@@ -25,8 +28,10 @@ test.each<[string, string, string | null, (own: string) => unknown]>([
   await writeBlobsToCasOpfs({ grammar, shadows, ...(written === null ? {} : { own }) });
   const blob = { id, version: "0.9.0", sha256: own.sha256, provenance: { source: "https://example.test", commit: "c", path: "p", licence: "BSD-3-Clause", author: "a" } };
   const offering = await signPluginOffering({ offeror: hex(await ed.getPublicKeyAsync(SEED)), pluginsCid: computePluginsCid([blob]), blobs: [blob] }, async (b) => hex(await ed.signAsync(b, SEED)));
-  const cid = pluginOfferingCid(offering), lookup = (asked: string) => (asked === cid ? offering : undefined);
-  const resolve = async (pluginOfferings?: string[]) => { const said = await resolveBrowserIslandPluginCids({ islandBlobs, recipe: { wikiSlug: "w", ...(pluginOfferings ? { pluginOfferings } : {}) }, lookup }).catch((err: Error) => ({ ok: false as const, error: err.message })); return said.ok ? { ...said, pluginCids: [...said.pluginCids].sort() } : said; };
+  const cid = pluginOfferingCid(offering);
+  const board = { tiddlers: { [offeringAnnounceKey(cid)]: { tiddler: { text: JSON.stringify(pluginOfferingAnnounceOf(offering)) } } } } as unknown as LarDoc;
+  const reader = islandPluginReader({ islandBlobs: () => islandBlobs, board: () => board, readBytes: readCasBlobFromOpfs, floorCid: async () => undefined });
+  const resolve = async (pluginOfferings?: string[]) => { const said = await reader({ wikiSlug: "w", ...(pluginOfferings ? { pluginOfferings } : {}) }).catch((err: Error) => ({ ok: false as const, error: err.message })); return said.ok ? { ...said, pluginCids: [...said.pluginCids].sort() } : said; };
   expect(await resolve([cid])).toMatchObject(answers(own.sha256) as object);
   expect(await resolve(), "a recipe that names none draws the floor alone").toMatchObject({ ok: true, pluginCids: [...floor].sort() });
   expect(await resolve([`sha256:${"ff".repeat(32)}`]), "an offering nobody holds refuses").toMatchObject({ ok: false });

@@ -1060,6 +1060,10 @@
       "import": "./dist/null-harness.js",
       "types": "./dist/null-harness.d.ts"
     },
+    "./island-plugins": {
+      "import": "./dist/island-plugins.js",
+      "types": "./dist/island-plugins.d.ts"
+    },
     "./offering-announce": {
       "import": "./dist/offering-announce.js",
       "types": "./dist/offering-announce.d.ts"

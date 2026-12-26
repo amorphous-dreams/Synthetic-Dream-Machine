@@ -155,7 +155,7 @@ import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
 import { promoteBoardRecords, landPromoteAct } from "@lararium/mesh/promote-board";
-import { resolveNodeIslandPluginCids, nodeOfferingLookup, logFloorFallback } from "./node-plugin-resolution.js";
+import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { registerStoreDoorReactors } from "./store-door-registry.js";
 import { makeDurableMailbox, type DurableMailbox } from "./vessel-mailbox.js";
 import { makeRealmPlane, type RealmPlanesHolder } from "./realm-plane.js";
@@ -2939,22 +2939,14 @@ async function prepareNodeBootOn(
     const board = publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
     const floorOf = (slug: string) => followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc())));
     await serving.settle(assembly.coreHash, await floorOf(DAEMON_WIKI_SLUG));
-    recipePlugins = async (recipe) => {
-      const floorCid = await floorOf(recipe.wikiSlug);
-      const daemon = recipe.wikiSlug === DAEMON_WIKI_SLUG;
-      return resolveNodeIslandPluginCids({
-        floorCid,
-        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-        recipe,
-        ...(daemon ? { onFloorReading: (reading) => { daemonFloorReading = reading; } } : {}),
-        onFloorFallback: logFloorFallback,
-        // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
-        lookup: nodeOfferingLookup(board.doc()),
-        readBytes: floorBytes,
-        promoted: promotedFor,
-        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-      });
-    };
+    recipePlugins = islandPluginReader({
+      floorCid: floorOf,
+      islandBlobs: () => serving.blobs(assembly.islandHandle.doc()?.blobs),
+      board: () => board.doc(),
+      readBytes: floorBytes,
+      promoted: promotedFor,
+      onFloorReading: (wikiSlug, reading) => { if (wikiSlug === DAEMON_WIKI_SLUG) daemonFloorReading = reading; },
+    });
   };
 
   /** DRESS THE WORN HAT over the standing composition: its papers, its proof, its dial, its sessions, its light watch, the island's

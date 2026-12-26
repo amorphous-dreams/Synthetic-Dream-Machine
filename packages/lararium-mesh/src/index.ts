@@ -158,6 +158,7 @@ export * from "./flow-read-client.js";
 export * from "./plugin-offering.js";
 export * from "./plugin-offering-selector.js";
 export * from "./offering-announce.js";
+export { islandPluginReader, offeringLookup, logFloorFallback, type IslandPluginPorts, type IslandPluginVerdict } from "./island-plugins.js";
 export * from "./offering-antigen.js";
 export * from "./offering-inspection.js";
 export * from "./mesh-palace.js";
