@@ -52,7 +52,7 @@ import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
-import { browserHomeDials } from "./browser-home-dials.js";
+import { browserHomeDials, circleSeeks } from "./browser-home-dials.js";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
@@ -1801,7 +1801,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         });
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         if (social.contactCard && facePresentation !== null) {
-          const dial = homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: hives.face(wornAtom.key)!.backend, presentation: facePresentation });
+          const home = hives.face(wornAtom.key)!;
+          const dial = homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: home.backend, presentation: facePresentation, seeks: () => circleSeeks(home.hive, circleOf(wornGroup)) });
           if (dial) { followRelay(dial); dial.connect(); }
         }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
@@ -2318,7 +2319,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
                 if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
                 else if (live()) {
                   const seed = hexToBytes(entry.atom.seed);
-                  homeDials.stand(atomKey, { seed, backend: hives.face(atomKey)!.backend, presentation: shown.presentation })?.connect();
+                  const home = hives.face(atomKey)!;
+                  homeDials.stand(atomKey, { seed, backend: home.backend, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
                   seed.fill(0);
                 }
               }

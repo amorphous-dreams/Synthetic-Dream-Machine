@@ -14,13 +14,20 @@ import type { LinkBackend } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
 
 /** The one gate every home dials. */
-export type HomeGate = Omit<GateDialOptions, "presentation" | "key" | "backend">;
+export type HomeGate = Omit<GateDialOptions, "presentation" | "key" | "backend" | "seeks">;
 
 export interface HomeDialled {
   /** The home's 32-byte seed. The dial reads its wire key from it at once; the caller keeps and wipes its own copy. */
   readonly seed: Uint8Array;
   readonly backend: LinkBackend;
   readonly presentation: DialPresentation;
+  /** Whom this home seeks at the far end, read at each call. */
+  readonly seeks?: GateDialOptions["seeks"];
+}
+
+/** The other devices a face's own hive seats on its circle. A circle the hive cannot read yet names nobody. */
+export async function circleSeeks(hive: { readonly id: string; seats(on: string): Promise<ReadonlyMap<string, unknown>> }, circle: string): Promise<readonly string[]> {
+  try { return [...(await hive.seats(circle)).keys()].filter((seat) => seat !== hive.id); } catch { return []; }
 }
 
 export interface HomeDials {
@@ -42,11 +49,11 @@ export function browserHomeDials(hives: { darken(key: string): Promise<void> }, 
     await dial?.disconnect();
   };
   return {
-    stand(home, { seed, backend, presentation }) {
+    stand(home, { seed, backend, presentation, seeks }) {
       if (gate === null) return null;
       let dial = standing.get(home);
       if (!dial) {
-        dial = new GateDial({ ...gate, key: wireKey(seed), backend, presentation });
+        dial = new GateDial({ ...gate, key: wireKey(seed), backend, presentation, ...(seeks ? { seeks } : {}) });
         standing.set(home, dial);
       }
       return dial;
