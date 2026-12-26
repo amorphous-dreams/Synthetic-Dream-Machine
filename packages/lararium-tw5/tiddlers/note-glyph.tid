@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/templates/note/glyph
+type: text/vnd.tiddlywiki
+
+<!-- THE GLYPH A NOTE'S BADGE DRAWS, picked on the reader's own screen. A note naming its signer's digest (`signer-digest`) draws
+     a neutral glyph grown from it; every other note draws the quill. Each glyph stands as one tiddler under
+     `lar:///ha.ka.ba/lararium/glyphs/`, so replacing that tiddler replaces the drawing. The page prints no digest. -->
+\whitespace trim
+<span class="lar-glyph" aria-hidden="true">
+<$let digest={{{ [<note>get[signer-digest]] }}}>
+<%if [<digest>is[blank]] %>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/glyphs/quill" $mode="inline"/>
+<%else%>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/glyphs/grown" $mode="inline"/>
+<%endif%>
+</$let>
+</span>
