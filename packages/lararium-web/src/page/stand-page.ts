@@ -6,7 +6,7 @@
  * the CID the vessel named and boots ONE stock TiddlyWiki engine from exactly that (`@lararium/tw5/page`). The page reads no
  * store of its own.
  */
-import { glassPortOpen, makeBootHandoff, standStockPage, type GlassBootNames, type GlassTransport } from "@lararium/tw5/page";
+import { glassPortOpen, makeBootHandoff, standStockPage, type GlassBootNames, type GlassJournal, type GlassTransport } from "@lararium/tw5/page";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 
 /** How many times a boot asks afresh when the island answers an open with a reset, before it names the reason. */
@@ -30,6 +30,8 @@ export interface StandPageOptions {
   readonly localTitles?: readonly string[];
   /** The handoff arrived whole and the engine starts to boot over the document. */
   readonly booting?: () => void;
+  /** Where this wiki's unanswered writes rest for a later page (`unsent-writes.ts`). */
+  readonly journal?: GlassJournal;
 }
 
 type Message = Parameters<Parameters<GlassTransport["onMessage"]>[0]>[0];
@@ -90,7 +92,7 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
     options.booting?.();
     try {
       return await standStockPage({ inputs: hand.inputs(), opened: { records: hand.records() }, ...(options.pageWiki ? { pageWiki: options.pageWiki } : {}),
-        port: { transport: facade, portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", ...local } });
+        port: { transport: facade, portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", ...local, ...(options.journal ? { journal: options.journal } : {}) } });
     } catch (error) { throw quit(error instanceof Error ? error.message : String(error)); }
   }
 }

@@ -9,7 +9,7 @@
  * The adaptor on each road opens its own lost port again, so every message reaches it as it came.
  */
 import type { PortPlacement } from "@lararium/mesh/port-lease";
-import type { BesidePort } from "@lararium/tw5/page";
+import type { BesidePort, GlassJournal } from "@lararium/tw5/page";
 import { makePortTransport } from "../port-transport.js";
 
 /** The vessel doors a wiki's port needs: the three the face's transport already uses, and the wake. */
@@ -25,6 +25,8 @@ export interface WikiPortsOptions {
   readonly vessel: () => WikiPortVessel | null;
   /** Who writes (the worn face's did). */
   readonly actor: () => string;
+  /** Where a wiki's unanswered writes rest for a later page (`unsent-writes.ts`); absent, or where it answers nothing, they rest in memory alone. */
+  readonly journal?: (word: string) => GlassJournal | undefined;
   readonly mint?: () => string;
 }
 
@@ -43,8 +45,9 @@ export function makeWikiPorts(opts: WikiPortsOptions) {
     });
     roads.set(word, road);
     const portId = mint();
+    const journal = opts.journal?.(word);
     return {
-      portId, wikiUri: word, actor: opts.actor(), width: "full",
+      portId, wikiUri: word, actor: opts.actor(), width: "full", ...(journal ? { journal } : {}),
       transport: {
         send: (message) => road.send(message),
         onMessage: (listener) => road.onMessage((message) => listener(message as never)),
