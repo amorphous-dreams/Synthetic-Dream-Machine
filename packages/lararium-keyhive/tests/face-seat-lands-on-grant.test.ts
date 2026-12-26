@@ -342,7 +342,7 @@ describe("the seat speaks its states", () => {
     await f.seat.run(); f.arrive(); await f.seat.run();
     const taken = f.logs.filter(l => l.includes("grant record taken"));
     expect(taken).toHaveLength(1);
-    expect(taken[0]).toMatch(/grant record taken from the PersonaGroup plane \(0 cap events, 0 chunks re-sealed\) — face SEATED/);
+    expect(taken[0]).toMatch(/grant record taken from the PersonaGroup plane \(0 cap events\) — face SEATED/);
     await f.seat.run();
     expect(f.logs.filter(l => l.includes("grant record taken"))).toHaveLength(1);
   });

@@ -92,7 +92,7 @@ export async function fakeAdmitResult(input?: { readonly atomSeed?: Uint8Array; 
     ...(input?.payload?.deviceEdge ? { deviceEdge: input.payload.deviceEdge } : {}),
     identitiesUrl: generateAutomergeUrl(), circlesUrl: generateAutomergeUrl(), sessionsUrl: generateAutomergeUrl(), intentsUrl: generateAutomergeUrl(),
     daemonUrl: generateAutomergeUrl(), personaUrl: generateAutomergeUrl(), personaBagId: "persona-wire-rig",
-    contactCardJson: "{\"wire\":\"rig\"}", hearthDaemonUrl: null,
+    contactCardB64: btoa("wire rig"), hearthDaemonUrl: null,
     archive,
   };
 }

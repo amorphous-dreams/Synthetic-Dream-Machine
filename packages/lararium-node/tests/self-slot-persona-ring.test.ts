@@ -52,7 +52,7 @@ async function validGrant(opKeySeed = ROOT_SEED): Promise<FaceGrantRecord> {
   const edge = await founderEdge(opKeySeed);
   return signFaceGrantRecord({
     kind: "face-join-grant", groupId: GROUP, joineeAgentIdHex: `0x${JOINEE_KEY}`,
-    founderCard: '{"founder":"card"}', capEvents: ["AQID"], reKeyed: true, serial: 1, reSealed: [],
+    founderCard: Buffer.from("founder card").toString("base64"), capEvents: ["AQID"], reKeyed: true, serial: 1, 
     founderEdge: edge,
   }, ed25519SignerFromSeed(FOUNDER_SEED));
 }

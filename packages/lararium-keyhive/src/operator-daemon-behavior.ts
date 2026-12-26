@@ -198,8 +198,6 @@ export interface SealedStoreShore {
   /** The cleartext-local tier: a staged body by its plaintext address, and the landing of a body this vessel
    *  opened. It answers the plaintext's own address. */
   readonly staged: { read(cid: string): Uint8Array | null | Promise<Uint8Array | null>; write(plaintext: Uint8Array): string | Promise<string> };
-  /** Durable rest for the Keyhive chunks each identity tracks per bag: ciphertext under opaque shelf names. */
-  readonly chunks?: ProviderChunkRest;
   /** Every sealed value's address this rest holds (names alone, no byte opened): the held set the vessel's re-share names. */
   readonly held?: () => readonly string[] | Promise<readonly string[]>;
 }
@@ -228,8 +226,6 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
   }
   return reader;
 }
-import { CleanHiveRefused } from "./clean-hive.js";
-import { idsNamed, restingTexts, trialHive } from "./hive-trial.js";
 import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landRecard, recardCommand, recardFloorThrew, type BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
 import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
 import { persistArchiveFloor } from "./archive-floor-write.js";
@@ -285,7 +281,6 @@ import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
 import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
-import type { ProviderChunkRest } from "./capability-provider.js";
 import { seatContentKeys, type ContentKeySeat } from "./content-key-seat.js";
 import { faceSeatTable, standSiblingEntry, type FaceSeat } from "./face-seat-table.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
@@ -553,7 +548,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
       ...await (async () => { const archive = await readVeilAtRest(face.atom.seed, face.personaGroupId, handle); return archive ? { veilArchiveBytes: archive } : {}; })(),
-      ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
       ...(face.recard ? { recard: true as const } : {}),
     }));
@@ -1611,7 +1605,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const archive = await readVeilAtRest(daemonAuth.atom!.seed, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn");
             return archive ? { veilArchiveBytes: archive } : {};
           })() : {}),
-          ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
           ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
         }));
       } catch (error) {
@@ -2385,8 +2378,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               verifyGroupMembership:    (a: string, g: string) => veil.verifyGroupMembership(a, g),
               addGroupMember:           (a: string, g: string) => veil.addGroupMember(a, g),
               revokeGroupSeat:          (a: string, g: string) => veil.revokeGroupSeat(a, g),
-              // The provider holding each bag re-seals its standing chunks for the new seat.
-              reSealBag:                (bagUrl: string) => veil.reSealBag(bagUrl),
               eventsForPeer:            (peer: string) => veil.eventsForPeer(peer),
               contactCard:              () => veil.contactCard(),
             };
@@ -2415,8 +2406,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
                 personaGroupId:         faceGroup(),
                 leaseEpoch:             lease.n,
                 dyad:                   () => joineeDyad,
-                // Re-seal the standing chunks of registered bags for the new seat.
-                reseal: daemonAuth.registerBags,
               },
               founderEdge: ownEdge, signGrant: faceAtom().sign, atomSeed: meshHexToBytes(daemonAuth.atom!.seed),
               founderProof: { personaKel: founderKel, dyad: (key) => key.toLowerCase() === ownEdge.deviceVerifyingKey.toLowerCase() ? founderDyad : "unknown" },
@@ -2499,29 +2488,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (!sealedStore) throw new SealedStoreUnavailable("sealed-held");
         return { verb: "sealed-held", cids: [...(await sealedStore.held?.() ?? [])] };
       }, { summary: "Name every sealed value's address the island's rest holds (names alone).", surfaces: [VERB_SURFACE.agent] });
-      registry.register("hive-trial", async (args) => {
-        if (!sealedStore) throw new SealedStoreUnavailable("hive-trial");
-        const asked = typeof args["face"] === "string" ? args["face"].replace(/^h/, "") : null;
-        const wornAtom = daemonAuth.atom, faces = [
-          ...(wornAtom && daemonAuth.personaGroupId && kh ? [{ handle: daemonAuth.handleIndex, group: daemonAuth.personaGroupId, seed: wornAtom.seed, hive: kh }] : []),
-          ...[...litSiblings].flatMap(([key, face]) => { const hive = providers.get(key)?.provider; return hive ? [{ handle: face.handleIndex, group: face.personaGroupId, seed: face.atom.seed, hive: hive as KeyhiveProvider }] : []; }),
-        ].filter((face) => asked === null || String(face.handle) === asked);
-        if (faces.length === 0) throw new VerbRefusal("face-dark", `hive-trial: no lit face stands under ${asked === null ? "this vessel" : `h${asked}`}; light it, then ask again`);
-        const named = idsNamed(restingTexts(ctx.repo));
-        const boxes = (await new SealedStore(sealedStore.rest).lockboxes()).map((record) => ({ name: record.keyVersion, box: record.box }));
-        const trials: Record<string, unknown>[] = [];
-        for (const face of faces) {
-          const seed = meshHexToBytes(face.seed), who = `h${face.handle ?? "?"}`;
-          try {
-            const events = (await secretEvents(ctx, face.group).list()).map((event) => event.bytes);
-            trials.push({ face: who, ...await trialHive({ old: face.hive, seed, events, named, groups: [face.group], boxes }) });
-          } catch (error) {
-            if (!(error instanceof CleanHiveRefused)) throw error;
-            trials.push({ face: who, refused: error.why });
-          } finally { seed.fill(0); }
-        }
-        return { verb: "hive-trial", trials };
-      }, { summary: "Read what each lit face's key hive would keep if it stood again from its living documents alone (`face` narrows to one handle, such as `h1`): documents, events, archive sizes, and every seal at rest the clean hive fails to open. Nothing lands.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("sealed-reading", async (args, context) => {
         holderFor("sealed-reading");
         await sessionOf("sealed-reading", context);

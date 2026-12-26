@@ -1,7 +1,7 @@
 /**
  * face-chain-substrate — THE PROBE THAT SCOPES THE FACE PROOF'S PRIVATE AUTHORITY.
  *
- * The question, exactly: can a Keyhive 0.3.0-alpha.1 group carry the face → vessel delegation and its
+ * The question, exactly: can a Keyhive 0.11.0 group carry the face → vessel delegation and its
  * withdrawal so that a GATE outside the group reads both, or does the house keep its own signed chain?
  * A gate may hold the denials it needs and never a member directory, every signature it accepts passes
  * the house's one strict door, and two faces of one vessel share no identifier.
@@ -12,7 +12,7 @@
  *   3. THE DIRECTORY. What else does an outsider learn once it holds enough history to hold the revocation?
  *   4. THE SHARED NAME. Does one instance wear one identifier inside two groups?
  *
- * A probe measures; it does not wish. Each expectation below records what the 0.3.0-alpha.1 line answered,
+ * A probe measures; it does not wish. Each expectation below records what the 0.11.0 line answered,
  * and stands as the alarm that rings when an upstream move changes the answer.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/owed
@@ -40,17 +40,17 @@ async function introduce(host: Peer, stranger: Peer): Promise<KH.Identifier> {
 async function memberHexes(p: Peer, groupId: KH.GroupId): Promise<string[] | null> {
   const group = await p.kh.getGroup(groupId);
   if (!group) return null;
-  return (await group.members()).map((cap) => hexOf(cap.who.id.toBytes())).sort();
+  return (await group.members()).map((cap) => hexOf(cap.who.toBytes())).sort();
 }
 
-describe("Keyhive 0.3 as the face chain's substrate", () => {
+describe("Keyhive 0.11 as the face chain's substrate", () => {
   beforeAll(() => { ensureKeyhiveWasm(); });
 
   test("READING 1: a delegation exposes a signature and a key, and no signed bytes for the house's door", async () => {
     const root = await peer(0x51);
     const vessel = await peer(0x52);
     const face = await root.kh.generateGroup([]);
-    const delegation = await root.kh.addMember(await introduce(root, vessel), KH.MemberedId.group(face), KH.Access.read(), []);
+    const delegation = await root.kh.addMember(await introduce(root, vessel), KH.MemberedId.group(face), KH.Power.read());
 
     expect(delegation.signature.length).toBe(64);
     expect(delegation.verifyingKey.length).toBe(32);
@@ -73,8 +73,8 @@ describe("Keyhive 0.3 as the face chain's substrate", () => {
     const membered = KH.MemberedId.group(face);
     const keptId = await introduce(root, kept);
     const removedId = await introduce(root, removed);
-    await root.kh.addMember(keptId, membered, KH.Access.read(), []);
-    await root.kh.addMember(removedId, membered, KH.Access.read(), []);
+    await root.kh.addMember(keptId, membered, KH.Power.read());
+    await root.kh.addMember(removedId, membered, KH.Power.read());
 
     const before = root.events.length;
     const revocations = await root.kh.revokeMember(removedId, true, membered);
@@ -82,19 +82,17 @@ describe("Keyhive 0.3 as the face chain's substrate", () => {
     const revocationEvents = root.events.slice(before);
     expect(revocationEvents.length).toBeGreaterThan(0);                 // the setup took: the act emitted events
 
-    // READING 2. The gate receives the revocation's own events and nothing else. `ingestEventsBytes`
-    // answers with the events it could not apply.
-    const unapplied = await gate.kh.ingestEventsBytes(revocationEvents);
-    expect(unapplied.length).toBeGreaterThan(0);                         // a denial came back unapplied
+    // READING 2. The gate receives the revocation's own events and nothing else. `ingestEventsBytes` answers none pending,
+    // so a caller reads no sign there that the denial took hold nowhere.
+    expect(await gate.kh.ingestEventsBytes(revocationEvents)).toEqual([]);
     expect(await gate.kh.hasGroup(face)).toBe(false);                    // and the gate holds no group to ask
 
-    // READING 3. The least history that lets the revocation land: every event the root emitted, AND the
-    // events Keyhive routes for the root. Either alone leaves the delegations unapplied.
-    const rootAgent = await root.kh.getAgent(root.kh.id.toIdentifier());
+    // READING 3. A history that lets the revocation land: every event the root emitted.
+    const rootAgent = await root.kh.getPrincipal(root.kh.id.toIdentifier());
     const routed = [...(await root.kh.eventsForAgent(rootAgent!)).values()] as Uint8Array[];
-    expect((await gate.kh.ingestEventsBytes(root.events)).length).toBeGreaterThan(0);   // the emitted events alone: still unapplied
-    expect(await gate.kh.hasGroup(face)).toBe(false);
-    expect(await gate.kh.ingestEventsBytes(routed)).toEqual([]);                        // with the routed history: everything lands
+    const emitted = await gate.kh.ingestEventsBytes(root.events);
+    expect([emitted.length, await gate.kh.hasGroup(face)]).toEqual([0, true]);          // every event the root emitted: all of it lands
+    expect(await gate.kh.ingestEventsBytes(routed)).toEqual([]);                        // and what Keyhive routes adds nothing pending
     const members = await memberHexes(gate, face);
     expect(members).not.toBeNull();
     const keptHex = hexOf(keptId.toBytes());
@@ -113,11 +111,11 @@ describe("Keyhive 0.3 as the face chain's substrate", () => {
 
     const faceA = await rootA.kh.generateGroup([]);
     const faceB = await rootB.kh.generateGroup([]);
-    const underA = await rootA.kh.addMember(await introduce(rootA, vessel), KH.MemberedId.group(faceA), KH.Access.read(), []);
-    const underB = await rootB.kh.addMember(await introduce(rootB, vessel), KH.MemberedId.group(faceB), KH.Access.read(), []);
+    const underA = await rootA.kh.addMember(await introduce(rootA, vessel), KH.MemberedId.group(faceA), KH.Power.read());
+    const underB = await rootB.kh.addMember(await introduce(rootB, vessel), KH.MemberedId.group(faceB), KH.Power.read());
 
-    const delegateA = hexOf(underA.delegation.delegate.id.toBytes());
-    const delegateB = hexOf(underB.delegation.delegate.id.toBytes());
+    const delegateA = hexOf(underA.delegation!.delegate.toBytes());
+    const delegateB = hexOf(underB.delegation!.delegate.toBytes());
     // The same vessel stands as the same delegate under two unrelated faces: a reader of both links them.
     expect(delegateA).toBe(delegateB);
     expect(delegateA).toBe(hexOf(vessel.kh.id.toBytes()));

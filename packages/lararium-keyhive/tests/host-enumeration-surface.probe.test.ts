@@ -20,13 +20,9 @@ async function vessel(fill: number): Promise<KeyhiveProvider> {
 }
 const strip = (id: string): string => id.replace(/^0x/, "").toLowerCase();
 
-// MEASURED 2026-09-08: memberIdInCleartext FALSE · creatorIdInCleartext TRUE · groupDocId FALSE
-// (7 events, 983 bytes). THE CREATOR'S IDENTIFIER RIDES EVERY CARRIED EVENT IN CLEARTEXT — the
-// byte-level cross-group correlator is the EVENT LOG a host holds, not the CGKA roster a member
-// reads. The veil-born design covers the true surface exactly: the veil becomes the creator, and a
-// per-group veil in cleartext correlates nothing. (Nuance kept: the admitted member's id stayed out
-// of THIS bystander stream — group-scoped ops may only ship to group peers; the creator leaked
-// through what ships to ANYONE.)
+// MEASURED 2026-12-20 (Keyhive 0.11.0): memberIdInCleartext FALSE · creatorIdInCleartext FALSE. Keyhive 0.3 spelled the
+// CREATOR's identifier in events shipped to anyone; 0.11 ships a bystander neither id. This reads the stream of a party the
+// group never seated: what a seated member reads stands wider (`face-chain-substrate.probe.test.ts` READINGS 2 and 3).
 describe("what a carrier can read", () => {
   test("★ THE BYTES ANSWER — do peer-shared events carry member identifiers in cleartext? ★", async () => {
     const creator = await vessel(0x51);
@@ -46,12 +42,9 @@ describe("what a carrier can read", () => {
     // disk image) can grep with no keys at all.
     const streamHex = events.map((e) => Array.from(e).map((b) => b.toString(16).padStart(2, "0")).join("")).join("|");
 
-    // CANARY (measured 2026-09-08): the CREATOR's id rides carried events in cleartext — the leak
-    // the veil-born design covers (a per-group veil in cleartext correlates nothing). An upstream
-    // that ciphers the creator out of the log shifts the design's cost, and this alarm says so.
-    // The admitted member's id stays out of a bystander stream (also pinned).
+    // CANARY (measured 2026-12-20): a bystander's stream spells neither the creator nor the admitted member.
     expect(events.length).toBeGreaterThan(0);
-    expect(streamHex.includes(creatorId), "the creator still spells in carried events (upstream)").toBe(true);
+    expect(streamHex.includes(creatorId), "the creator's id stays out of a bystander stream").toBe(false);
     expect(streamHex.includes(memberId), "a member's id stays out of a bystander stream").toBe(false);
     void docIdHex;
   });

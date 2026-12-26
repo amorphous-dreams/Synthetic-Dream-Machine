@@ -33,7 +33,6 @@ import { randomBytes } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { isRestKind, isRestName, restNameHolds, type RestKind, type SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
-import type { ProviderChunkRest } from "@lararium/keyhive";
 
 /** The sealed store's own directory under a vessel's storage directory. */
 export function sealedStoreDir(storageDir: string): string {
@@ -160,37 +159,3 @@ export function fsSealedStoreRest(dir: string): SealedStoreRest {
   };
 }
 
-const HEX = /^[0-9a-f]{1,128}$/;
-/**
- * The rest for the Keyhive chunks a provider tracks per bag (`@lararium/keyhive` `ProviderChunkRest`): one
- * directory per shelf, one file per content reference, each ciphertext under an opaque name. A shelf reads as
- * a digest of a bag URL and its document, so no URL forms a path here. Writes land whole, by the same rename.
- */
-export function fsProviderChunkRest(dir: string): ProviderChunkRest {
-  const bare = (id: string): string => {
-    const name = id.toLowerCase().replace(/^0x/, "");
-    if (!HEX.test(name)) throw new TypeError("sealed-store-fs: a chunk shelf and a content reference read as hex alone");
-    return name;
-  };
-  return {
-    async put(shelf, refHex, ciphertext) {
-      const home = join(dir, bare(shelf));
-      makeDir(home);
-      const temp = join(home, `TMP-${randomBytes(12).toString("hex")}`);
-      const fd = openSync(temp, "wx", 0o600);
-      try { writeWhole(fd, ciphertext); fsyncSync(fd); }
-      catch (err) { closeSync(fd); rmSync(temp, { force: true }); throw err; }
-      closeSync(fd);
-      try { renameSync(temp, join(home, bare(refHex))); } catch (err) { rmSync(temp, { force: true }); throw err; }
-      syncDir(home);
-    },
-    async list(shelf) {
-      const home = join(dir, bare(shelf));
-      let names: string[];
-      try { names = readdirSync(home); }
-      catch (err) { if ((err as NodeJS.ErrnoException).code === "ENOENT") return []; throw err; }
-      return names.filter((name) => HEX.test(name)).sort().map((name) => ({ refHex: `0x${name}`, ciphertext: Uint8Array.from(readFileSync(join(home, name))) }));
-    },
-    async drop(shelf) { rmSync(join(dir, bare(shelf)), { recursive: true, force: true }); },
-  };
-}

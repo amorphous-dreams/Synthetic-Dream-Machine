@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import * as KH from "@keyhive/keyhive/slim";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -64,8 +65,7 @@ describe("atom admit re-entry", () => {
     expect(slots).toHaveLength(1);
     expect(slots[0]!.ref.deviceDid).toBe("0x" + key(joineeAtomSeed));
     expect(slots[0]!.edge).toHaveProperty("atomSignature");
-    const card = JSON.parse(first.contactCardJson) as { Rotate: { issuer: number[] } };
-    expect(Buffer.from(card.Rotate.issuer).toString("hex")).toBe(key(joineeAtomSeed));
+    expect(KH.ContactCard.fromBytes(new Uint8Array(Buffer.from(first.contactCardB64, "base64"))).id.toBytes()).toEqual(new Uint8Array(Buffer.from(key(joineeAtomSeed), "hex")));
 
     // A checkpoint answers only the payload it was cut for: a different admit to the same atom lands its own edge.
     const other = await runDeviceAdmitEdge({ signerSeed: rootSeed, edgeFrontier: await frontierFromFoundingSeed(rootSeed), joineeVerifyingKey: key(joineeAtomSeed),

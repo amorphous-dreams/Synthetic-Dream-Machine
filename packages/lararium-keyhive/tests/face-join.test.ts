@@ -25,6 +25,7 @@ const JOINEE_SEED  = hexToBytes("9d61b19deffd5a60ba844af492ec2cc44449c5697b32691
 const HEARTH       = "bafkreift7cvcpxxqusdb4lkxsxnt3mzv5uip6tpytinrh7ibgrvu7ceqwa";
 
 /** The identifier a card derives ends in the raw verifying key — the relationship the Binding Gate leans on. */
+const FOUNDER_CARD = new TextEncoder().encode("founder card");
 const cardIdFor = (key: string) => `0x${key}`;
 
 async function edgeFor(opts: { seed?: Uint8Array; hearth?: string } = {}) {
@@ -36,18 +37,17 @@ async function edgeFor(opts: { seed?: Uint8Array; hearth?: string } = {}) {
   });
 }
 
-interface Calls { received: number; added: string[]; events: number; resealed: string[] }
+interface Calls { received: number; added: string[]; events: number }
 
 function fakeProvider(opts: { seated?: boolean; cardId?: string } = {}): FaceJoinProvider & { calls: Calls } {
-  const calls: Calls = { received: 0, added: [], events: 0, resealed: [] };
+  const calls: Calls = { received: 0, added: [], events: 0 };
   return {
     calls,
     async receiveContactCard() { calls.received++; return { id: opts.cardId ?? cardIdFor(JOINEE_KEY) }; },
     async verifyGroupMembership() { return opts.seated ? { ok: true } : { ok: false, reason: "no access" }; },
     async addGroupMember(member, group) { calls.added.push(`${member}@${group}`); },
-    async reSealBag(bagUrl) { calls.resealed.push(bagUrl); return [{ contentRef: new Uint8Array([7]), ciphertext: new Uint8Array([8, 9]) }]; },
     async eventsForPeer() { calls.events++; return [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5])]; },
-    async contactCard() { return new TextEncoder().encode('{"founder":"card"}'); },
+    async contactCard() { return FOUNDER_CARD; },
   };
 }
 
@@ -62,7 +62,7 @@ async function ctxFor(): Promise<FaceJoinContext> {
 }
 
 const summons = (deviceEdge: Awaited<ReturnType<typeof edgeFor>>, force?: boolean) =>
-  ({ kind: "face-join" as const, contactCard: '{"joinee":"card"}', deviceEdge, ...(force !== undefined ? { force } : {}) });
+  ({ kind: "face-join" as const, contactCard: Buffer.from("joinee card").toString("base64"), deviceEdge, ...(force !== undefined ? { force } : {}) });
 
 describe("the gate — a signature, never a list", () => {
   test("a healthy second device joins through the founded fleet board", async () => {
@@ -89,7 +89,7 @@ describe("the gate — a signature, never a list", () => {
     expect(out.ok).toBe(true);
     if (!out.ok) return;
     expect(out.grant.capEvents).toHaveLength(2);
-    expect(out.grant.founderCard).toBe('{"founder":"card"}');
+    expect(out.grant.founderCard).toBe(Buffer.from(FOUNDER_CARD).toString("base64"));
     expect(out.grant.reKeyed).toBe(true);
   });
 
@@ -163,43 +163,6 @@ describe("the gate — a signature, never a list", () => {
   });
 });
 
-describe("the re-seal — a seat that reaches what the group already held", () => {
-  test("a fresh seat re-seals the named bags' standing chunks, AFTER the add, and the grant carries them", async () => {
-    const ctx = { ...(await ctxFor()), reseal: ["lar:///ha.ka.ba/bags/catalog", "lar:///ha.ka.ba/bags/persona"] };
-    const p   = fakeProvider();
-    const out = await runFaceJoin(p, summons(await edgeFor()), ctx);
-    expect(out.ok).toBe(true);
-    expect(p.calls.added).toHaveLength(1);
-    expect(p.calls.resealed).toEqual(["lar:///ha.ka.ba/bags/catalog", "lar:///ha.ka.ba/bags/persona"]);
-    if (out.ok) expect(out.grant.reSealed.map((c) => c.bagUrl)).toEqual(["lar:///ha.ka.ba/bags/catalog", "lar:///ha.ka.ba/bags/persona"]);
-  });
-
-  test("a seat with NO bag named to re-seal carries no chunk — the earlier span stays unreached, visibly", async () => {
-    // The group carries the seat into every bag it reaches, forward; what stood sealed before stays keyed to an
-    // epoch the member stands outside of, and only an empty `reSealed` says so.
-    const ctx = await ctxFor();                     // no `reseal` — the daemon named no standing bags
-    const out = await runFaceJoin(fakeProvider(), summons(await edgeFor()), ctx);
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.grant.reKeyed).toBe(true);
-    expect(out.grant.reSealed).toEqual([]);
-  });
-
-  test("an already-seated device re-seals NOTHING — no seat moved, no epoch moved", async () => {
-    const ctx = { ...(await ctxFor()), reseal: ["lar:///ha.ka.ba/bags/catalog"] };
-    const p   = fakeProvider({ seated: true });
-    await runFaceJoin(p, summons(await edgeFor()), ctx);
-    expect(p.calls.resealed).toEqual([]);
-  });
-
-  test("a REFUSED summons re-seals nothing", async () => {
-    const ctx = { ...(await ctxFor()), reseal: ["lar:///ha.ka.ba/bags/catalog"] };
-    const p   = fakeProvider();
-    await runFaceJoin(p, summons(await edgeFor({ seed: OTHER_SEED })), ctx);
-    expect(p.calls.resealed).toEqual([]);
-  });
-});
-
 describe("the repeat — membership lives founder-side", () => {
   test("an already-seated device gets its events back with NO re-key", async () => {
     const ctx = await ctxFor();
@@ -266,15 +229,11 @@ describe("the Binding Gate reads the dyad's shadow", () => {
     await runFaceJoin(fakeProvider(), summons(await edgeFor()), { ...base, dyad: (key) => { seen.push(key); return "clear"; } });
     expect(seen).toContain(JOINEE_KEY);
   });
-  test("a returned device receives a fresh seat without resealing old bags", async () => {
-    const base = await ctxFor(), ctx = { ...base, dyad: () => "returned" as const, reseal: ["bag"] };
+  test("a returned device receives a fresh seat", async () => {
+    const base = await ctxFor(), ctx = { ...base, dyad: () => "returned" as const };
     const p = fakeProvider();
     const result = await runFaceJoin(p, summons(await edgeFor()), ctx);
-    expect(result.ok).toBe(true); expect(p.calls.added).toHaveLength(1); expect(p.calls.resealed).toEqual([]);
-    if (result.ok) expect(result.grant.reSealed).toEqual([]);
-    const control = fakeProvider();
-    await runFaceJoin(control, summons(await edgeFor()), { ...base, dyad: () => "clear", reseal: ["bag"] });
-    expect(control.calls.resealed).toEqual(["bag"]);
+    expect(result.ok).toBe(true); expect(p.calls.added).toHaveLength(1);
   });
 });
 
@@ -319,12 +278,11 @@ describe("a device that returns takes a fresh seat, and an earlier seat leaves f
     expect(p.calls.added).toEqual([]);
   });
 
-  test("an owing device with no seat left takes a fresh seat and no re-seal", async () => {
+  test("an owing device with no seat left takes a fresh seat", async () => {
     const base = await ctxFor(), p = rolling("revoked", false);
-    const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "owing", reseal: ["bag"] });
+    const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "owing" });
     expect(out.ok).toBe(true);
     expect(p.revoked).toEqual([]);
     expect(p.calls.added).toHaveLength(1);
-    expect(p.calls.resealed).toEqual([]);
   });
 });

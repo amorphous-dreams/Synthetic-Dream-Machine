@@ -1,10 +1,10 @@
 /**
- * A post-mutation Keyhive throw must not strand a founder's owed roll (train W, walk step two; kapae#/keys).
+ * A founder's removal must not empty the group it founded (kapae#/keys).
  *
- * Keyhive 0.3.0-alpha.1 throws on the founder's own departure while it seated others, and the seat leaves anyway
- * (`persona-group-substrate.test.ts` G8). So the key shore tells a throw AFTER the group moved from a refusal
- * BEFORE it by reading the seat again: a seat that left answers `revoked`, and the roll reaches its subscribers
- * and the ledger marks the raise; a seat that still stands lets the throw ride out, and nothing gets marked.
+ * Keyhive 0.11 hangs a group from its founder's seat: revoking that seat drops everybody, the revoker included, and
+ * nobody may seat again (`persona-group-substrate.test.ts` G3, G8). So the key shore reads the seats first and answers
+ * `no-authority` with the group unmoved; the roll still reaches its subscribers under that word, and the content key
+ * rolls past the founder by name. A refusal on a group nobody holds still rides out, and nothing gets marked.
  */
 import { describe, expect, test } from "vitest";
 import type { SeatDuty, SeatRoll } from "@lararium/mesh/seat-duties";
@@ -28,18 +28,21 @@ describe("PersonaGroup founder removal", () => {
     expect(result[0]?.marks).toEqual(["raise-founder"]);
   });
 
-  test("FOUNDER_REMOVAL_DELIVERS_KEY_ROLL: the founder's departure throws after the group moved, and the roll still lands and marks", async () => {
+  test("FOUNDER_REMOVAL_DELIVERS_KEY_ROLL: the founder's seat stays, the group stands whole, and the roll still lands", async () => {
     const f = await stand(0xc1), a = await stand(0xc2);
     await f.receiveContactCard(await a.contactCard());
     await a.receiveContactCard(await f.contactCard());
     const { groupId } = await f.createGroup();
     const [fid, aid] = [await f.vesselIdentifierHex(), await a.vesselIdentifierHex()];
     await f.addGroupMember(aid, groupId);
-    const rolls: SeatRoll[] = [];
-    const result = await runSeatDuties(keyhiveSeatShore(f), [dutyFor(groupId, fid)], (roll) => { rolls.push(roll); });
-    expect(await f.groupMembers(groupId)).not.toContain(fid);              // the group moved
-    expect(rolls).toEqual([expect.objectContaining({ how: "revoked", raiseCids: ["raise-founder"] })]);
-    expect(result[0]).toMatchObject({ did: "revoked", marks: ["raise-founder"] });
+    await a.ingestPeerEvents(await f.eventsForPeer(aid));
+    for (const hand of [f, a]) {
+      const rolls: SeatRoll[] = [];
+      const result = await runSeatDuties(keyhiveSeatShore(hand), [dutyFor(groupId, fid)], (roll) => { rolls.push(roll); });
+      expect(new Set(await hand.groupMembers(groupId))).toEqual(new Set([fid, aid]));   // nothing moved
+      expect(rolls).toEqual([expect.objectContaining({ how: "no-authority", raiseCids: ["raise-founder"] })]);
+      expect(result[0]).toMatchObject({ did: "no-authority" });
+    }
   });
 
   test("CONTROL: a refusal before the group moves rides out, and nothing gets delivered or marked", async () => {

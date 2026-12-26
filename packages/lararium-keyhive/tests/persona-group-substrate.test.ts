@@ -7,22 +7,21 @@
  * production caller rides:
  *
  *   G1  a group's id names its agent: one value serves as membership target and as a bag's audience.
- *   G2  revoke authority follows the seating lineage: the seating hand revokes, a peer beside holds none, and a
- *       second ask finds the seat gone.
- *   G3  a junior never revokes the founder.
+ *   G2  any admin revokes any seat, a peer beside the seating hand included; a second ask finds the seat gone.
+ *   G3  nobody revokes the founder: every seat hangs from its root, so the shore refuses where the group would empty.
  *   G4  THE ROLL: a revocation rolls the key of a bag the group reaches, forward only (G9 its control).
- *   G5  a seat reaches a bag the group already held with no re-delegation; only the chunks before it stay shut.
+ *   G5  a seat reaches a bag the group already held with no re-delegation, the chunks sealed BEFORE it included.
  *   G6  the members the group reaches, and a revoked party gone from them.
  *   G7  an id that names no group refuses by name, never as an empty answer.
- *   G8  CANARY: the founder's own departure while it seated others throws, and its seat leaves anyway; the shore
- *       reads the seat again and answers `revoked`.
- *   G10 a Document's read on a group id answers "no access" in silence: the reason the group surface stands apart.
+ *   G8  CANARY: what Keyhive itself does when a founder's seat goes, read past the shore: the group stands empty.
+ *   G10 a Document's read answers for a group id too.
  *   G11 a party that reaches the group only through a member group holds no seat here: its revoke reads `gone`
  *       and moves nothing, while the member group's own seat revokes.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
  */
 import { describe, test, expect } from "vitest";
+import * as KH from "@keyhive/keyhive/slim";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -81,18 +80,17 @@ describe("the PersonaGroup as a Keyhive group", () => {
     expect(await f.knowsAgent(groupId)).toBe(true);
   });
 
-  test("G2: revoke authority follows the seating lineage", async () => {
-    const { f, a, b, groupId, ids } = await lineage(0x20);
-    expect((await b.verifyGroupMembership(ids.c, groupId)).ok).toBe(true);      // b sees the seat it cannot touch
-    expect(await b.revokeGroupSeat(ids.c, groupId)).toEqual({ how: "no-authority" });
-    expect((await b.verifyGroupMembership(ids.c, groupId)).ok).toBe(true);      // the refusal moved nothing
-    expect(await a.revokeGroupSeat(ids.c, groupId)).toEqual({ how: "revoked" });
-    await ship(a, f);
+  test("G2: any admin revokes a seat, a peer beside the seating hand included", async () => {
+    const { f, b, groupId, ids } = await lineage(0x20);
+    expect((await b.verifyGroupMembership(ids.c, groupId)).ok).toBe(true);      // CONTROL: `a` seated c, and b sees it
+    expect(await b.revokeGroupSeat(ids.c, groupId)).toEqual({ how: "revoked" });
+    await ship(b, f);
     expect(await f.revokeGroupSeat(ids.c, groupId)).toEqual({ how: "gone" });   // a second ask finds the seat gone
     expect(await f.revokeGroupSeat(ids.d, groupId)).toEqual({ how: "gone" });   // a stranger never sat
+    expect(new Set(await f.groupMembers(groupId))).toEqual(new Set([ids.f, ids.a, ids.b]));
   });
 
-  test("G3: a junior never revokes the founder", async () => {
+  test("G3: a junior revokes the founder never, for the group would empty with it", async () => {
     const { a, groupId, ids } = await lineage(0x30);
     expect(await a.revokeGroupSeat(ids.f, groupId)).toEqual({ how: "no-authority" });
     expect((await a.verifyGroupMembership(ids.f, groupId)).ok).toBe(true);
@@ -128,7 +126,7 @@ describe("the PersonaGroup as a Keyhive group", () => {
     expect(await opens(d, after)).toBe(true);
   });
 
-  test("G5: a seat reaches a bag the group already held with no re-delegation; the chunks before it stay shut", async () => {
+  test("G5: a seat reaches a bag the group already held with no re-delegation; the chunks before it open too", async () => {
     const w = await found(0x50);
     const { f, d, groupId, ids } = w;
     const { sync } = await bagUnderGroup(w);
@@ -137,7 +135,7 @@ describe("the PersonaGroup as a Keyhive group", () => {
     const after = await f.encryptContent(BAG, enc("sealed after d sat"));
     await sync(d);
     expect(await opens(d, after)).toBe(true);
-    expect(await opens(d, before)).toBe(false);                                 // only a re-seal carries these across
+    expect(await opens(d, before)).toBe(true);                                  // each add hands the earlier keys along
   });
 
   test("G6: the members a group reaches, its founder included, and a revoked party gone from them", async () => {
@@ -162,25 +160,25 @@ describe("the PersonaGroup as a Keyhive group", () => {
     }
   });
 
-  test("G8 CANARY (a measurement of Keyhive 0.3.0-alpha.1): the founder's own departure throws, and its seat leaves", async () => {
-    const { f, groupId, ids } = await found(0x80);
+  test("G8 CANARY (a measurement of Keyhive 0.11.0): a founder's seat revoked past the shore empties the group for good", async () => {
+    const { f, a, groupId, ids } = await found(0x80);
     await f.addGroupMember(ids.a, groupId);
-    // The measurement watches Keyhive's own revoke, under the shore that reads the seat again after a throw.
-    const kh = (f as unknown as { requireKh(): { revokeMember: (...args: unknown[]) => Promise<unknown> } }).requireKh();
-    const own = kh.revokeMember.bind(kh);
-    const faults: unknown[] = [];
-    kh.revokeMember = (...args) => own(...args).catch((err: unknown) => { faults.push(err); throw err; });
-    expect(await f.revokeGroupSeat(ids.f, groupId)).toEqual({ how: "revoked" });
-    expect(faults.map((e) => (e instanceof Error ? e.message : String(e)))).toEqual([expect.stringMatching(/redel/i)]);
-    expect(await f.groupMembers(groupId)).not.toContain(ids.f);
-    expect(await f.groupMembers(groupId)).toContain(ids.a);
+    await ship(f, a);
+    for (const hand of [f, a]) expect(await hand.revokeGroupSeat(ids.f, groupId)).toEqual({ how: "no-authority" });   // the shore refuses
+    expect(new Set(await a.groupMembers(groupId))).toEqual(new Set([ids.f, ids.a]));
+    // The same act on Keyhive's own surface, its other members asked to stay.
+    const bytes = (hex: string) => new Uint8Array(Buffer.from(hex.slice(2), "hex"));
+    const kh = (a as unknown as { requireKh(): KH.Keyhive }).requireKh();
+    await kh.revokeMember(new KH.Identifier(bytes(ids.f)), true, KH.MemberedId.group(new KH.GroupId(bytes(groupId))));
+    expect(await a.groupMembers(groupId)).toEqual([]);
+    await expect(a.addGroupMember(ids.b, groupId)).rejects.toThrow(/no standing/);
   });
 
-  test("G10: a Document's read on a group id answers no access in silence, where the group read answers the seat", async () => {
+  test("G10: a Document's read on a group id answers the seat, as the group read does", async () => {
     const { f, groupId, ids } = await found(0xa0);
     await f.addGroupMember(ids.a, groupId);
     expect((await f.verifyGroupMembership(ids.a, groupId)).ok).toBe(true);
-    expect((await f.verifySentinelMembership(ids.a, groupId)).ok).toBe(false);  // the silent zero the surface avoids
+    expect((await f.verifySentinelMembership(ids.a, groupId)).ok).toBe(true);
   });
 
   test("G11: a party reaching the group only through a member group reads gone, and the member group's seat revokes", async () => {

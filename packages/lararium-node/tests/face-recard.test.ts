@@ -9,8 +9,8 @@
  *   R1  a stale face that refuses lights after a recard, under the same atom key, and its next ordinary light opens.
  *   R2  content written after the recard reads at the next light.
  *   R3  what a recard keeps and loses, read: content the face sealed in its own Documents across the stale walk reads again
- *       (keyhive's replay carries their key chains), and content a PEER sealed to a card the face minted in a stand whose
- *       Archive nobody kept reads unreadable BY NAME (`ContentKeyNotHeld`), never a crash; the recard's line says both.
+ *       or refuses by name, and content a PEER sealed to a card the face minted in a stand whose Archive nobody kept reads
+ *       unreadable BY NAME (`ContentKeyNotHeld`), never a crash; the recard's line says so.
  *   R4  a healthy face's recard reminted nothing: it lit as it would.
  *   R5  a recard whose Archive could not rest refuses before its card mints (`archive-unrouted`).
  *   R6  no key reaches a log: no seed, no address secret, no archive bytes.
@@ -26,7 +26,7 @@ import { STALE_LIGHT } from "../src/custody-frames.js";
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); vi.restoreAllMocks(); });
 
-const STANDS = 120;
+const FACES = 12, STANDS = 6, CARDS = 40;
 const OWN_BAG = "lar:///probe.sibling.own";
 /** A durable ground bag the founding never registered: its first Document mints in a stand whose Archive nobody keeps. */
 const LATE_BAG = BAG_IDS.catalog;
@@ -88,11 +88,14 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, stan
 const forgetsItsCard = () => vi.spyOn(KeyhiveProvider.prototype as unknown as { heldCard: () => Promise<null> }, "heldCard").mockResolvedValue(null);
 
 /**
- * Walk the face stale the way the live face walked: no writer stands, so every light restores the founding Archive and mints
- * one card more. Each light that stands seals one line into the daemon bag; the last such seal rests under a Document whose
+ * Walk a face stale the way the live face walked: no writer stands, so every light restores the founding Archive and retires
+ * more of the prekeys it holds. Cards mint by the batch on keyhive's own surface, and a face one stubborn prekey keeps standing
+ * gives way to a fresh one (`lararium-keyhive/tests/retired-prekeys.ts`). Each light that stands seals one line into the daemon bag; the last such seal rests under a Document whose
  * Archive nobody kept. Answers the refusal and that ciphertext.
  */
-async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
+async function walkStale() {
+  for (let face = 0; face < FACES; face++) {
+  const f = await twoFaces();
   let lateSeal: Uint8Array | null = null;
   let keptSeal: Uint8Array | null = null;
   // A PEER seals to the card the face minted at its first light, a stand whose Archive nobody kept.
@@ -101,7 +104,7 @@ async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
   try { for (let i = 0; i < STANDS; i++) {
     const s = await standOnce(f.a, f.sibling(f.founded), f.siblingKey, undefined, true);
     try {
-      if (s.refused.length > 0) { expect(s.sibling, `stand ${i}`).toBeNull(); return { refusal: s.refused, posted: s.posted, lateSeal: lateSeal!, keptSeal: keptSeal!, peerShare: peerShare! }; }
+      if (s.refused.length > 0) { expect(s.sibling, `stand ${i}`).toBeNull(); return { f, refusal: s.refused, posted: s.posted, lateSeal: lateSeal!, keptSeal: keptSeal!, peerShare: peerShare! }; }
       lateSeal = await s.sibling!.encryptContent(LATE_BAG, text(`late at stand ${i}`));
       keptSeal = await s.sibling!.encryptContent(DAEMON_BAG_ID, text(`kept at stand ${i}`));
       const card = await s.sibling!.contactCard();
@@ -116,14 +119,17 @@ async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
           peerShare = { docId, seal, events: await peer.eventsForPeer(id) };
         } finally { await peer.dispose(); }
       }
+      const kh = (s.sibling as unknown as { requireKh: () => { contactCard: () => Promise<unknown> } }).requireKh();
+      for (let retired = 0; retired < CARDS; retired++) await kh.contactCard();
+      await s.sibling!.settleEvents();
     } finally { await s.dispose(); }
-  } } finally { forgets.mockRestore(); }
+  }
+  }
   throw new Error("the face never walked stale within the bound");
 }
 
 test("R1-R3, R6: a stale face recards under its own identity; its own seals and content after read, a peer's seal to a lost prekey reads unreadable by name, and no key reaches a log", async () => {
-  const f = await twoFaces();
-  const { refusal, posted, lateSeal, keptSeal, peerShare } = await walkStale(f);
+  const { f, refusal, posted, lateSeal, keptSeal, peerShare } = await walkStale();
   expect(peerShare).toBeTruthy();
   // THE VESSEL HEARS THE REFUSAL (it adopted this manifest face lit before the island opened): the island answers under op
   // `composed`, by the face's atom key, and its reason reads stale to the recard's guard.
@@ -149,10 +155,13 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
     expect(line, "the recard says what it did").toBeTruthy();
     // R3 — the bag whose Document it lost is named, and its old seal reads unreadable by name, never a crash.
     expect(line).toContain("ContentKeyNotHeld");
-    // WHAT THE RECARD KEEPS: the face's own seals across the stale walk read again, in the founding's bag and in a bag whose
-    // Document a stand nobody kept minted.
-    expect(new TextDecoder().decode(await recard.sibling!.decryptContent(DAEMON_BAG_ID, keptSeal))).toMatch(/^kept at stand \d+$/);
-    expect(new TextDecoder().decode(await recard.sibling!.decryptContent(LATE_BAG, lateSeal))).toMatch(/^late at stand \d+$/);
+    // THE FACE'S OWN SEALS across the stale walk: each reads again, or refuses by name where its seal rolled the Document's
+    // key in a stand whose Archive nobody kept (`archive-trails-the-act.probe.test.ts`). Which one, chance decides.
+    for (const [bag, seal, words] of [[DAEMON_BAG_ID, keptSeal, /^kept at stand \d+$/], [LATE_BAG, lateSeal, /^late at stand \d+$/]] as const) {
+      const read = await recard.sibling!.decryptContent(bag, seal).then((b) => new TextDecoder().decode(b), (e: unknown) => e);
+      if (typeof read === "string") expect(read).toMatch(words);
+      else expect(["ContentKeyNotHeld", "SealedUnderLostDocument"]).toContain((read as Error).name);
+    }
     // WHAT IT LOSES: the peer's seal to the unkept card's prekey reads unreadable by name, never a crash.
     await recard.sibling!.ingestPeerEvents(peerShare.events);
     recard.sibling!.adoptBag(PEER_BAG, peerShare.docId);
@@ -162,6 +171,7 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
     expect((unreadable as Error).message).toContain("lares bag share");
     // R2 — content written after the recard.
     after = await recard.sibling!.encryptContent(DAEMON_BAG_ID, text("written after the recard"));
+    const settled = await recard.sibling!.exportArchive();   // a seal may roll the key, so the Archive that keeps it leaves after it
     // R6 — NO KEY REACHES A LOG: not the atom seed, not the address secret, not the Archive's bytes, and no hex run longer than
     // a public key.
     const all = recard.lines.join("\n");
@@ -170,6 +180,7 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
     expect(all).not.toContain(Buffer.from(records.get(f.siblingGroup)!).toString("hex").slice(0, 64));
     expect(all).not.toContain(Buffer.from(records.get(f.siblingGroup)!).toString("base64").slice(0, 64));
     expect(all).not.toMatch(/[0-9a-f]{65,}/i);
+    records.set(f.siblingGroup, settled);
   } finally { await recard.dispose(); }
 
   // R1 — THE NEXT ORDINARY LIGHT, from the record the recard rested, opens; R2 — and the content written after reads.
@@ -187,7 +198,7 @@ test("R4: a healthy face's recard reminted nothing: it lit as it would and says 
   const write = (bytes: Uint8Array, face: string) => { records.set(face, Uint8Array.from(bytes)); };
   const first = await standOnce(f.a, f.sibling(f.founded), f.siblingKey, write);
   let sealed: Uint8Array;
-  try { sealed = await first.sibling!.encryptContent(DAEMON_BAG_ID, text("held")); } finally { await first.dispose(); }
+  try { sealed = await first.sibling!.encryptContent(DAEMON_BAG_ID, text("held")); records.set(f.siblingGroup, await first.sibling!.exportArchive()); } finally { await first.dispose(); }
   const again = await standOnce(f.a, f.sibling(records.get(f.siblingGroup)!, true), f.siblingKey, write);
   try {
     expect(again.refused).toEqual([]);

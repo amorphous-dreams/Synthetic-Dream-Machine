@@ -293,7 +293,7 @@ interface BrowserBootstrap extends VesselBootstrap {
   personaKelPrefix?:      string;
   /** This vessel's self-signed device-delegation edge — the public binding the Binding Gate verifies. */
   deviceEdge?:            DeviceDelegationTiddler;
-  /** Cached self-certifying ContactCard JSON (founding) — the leaf identity a sealed crossing presents. */
+  /** Cached self-certifying ContactCard, base64 (founding) — the leaf identity a sealed crossing presents. */
   contactCard?:          string;
   /** The HEARTH's daemon url — the door this vessel knocks on for its seat. Null/absent when it founded
    *  its own face; such a vessel IS the hearth. Persisted at admission, re-read on every later boot. */
@@ -1450,7 +1450,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // leaf presents a binding it could not have written for itself, and that is the whole difference
       // between joining a group and declaring one. The gate walks the KEL prefix to the current head.
       signerDid: admit.signerDid, personaKelPrefix: admit.personaKelPrefix, deviceEdge: a.deviceEdge,
-      contactCard: a.contactCardJson,
+      contactCard: a.contactCardB64,
       hearthDaemonUrl: a.hearthDaemonUrl,
       hearthGatePubKey: admit.hearthGatePubKey ?? null,
       hearthGatePin: admit.hearthGatePin ?? null,
@@ -1566,7 +1566,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       personaPlanes: [{ personaGroupId: f.personaGroupId, url: f.personaUrl }],
       personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex,
       signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge,
-      contactCard: f.contactCardJson,
+      contactCard: f.contactCardB64,
       hearthDaemonUrl: null,   // a vessel that founded its own face IS the hearth
     });
     bootKeyWrites.bootstrap = bootstrap;

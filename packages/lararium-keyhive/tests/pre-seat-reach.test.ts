@@ -1,10 +1,13 @@
 /**
- * pre-seat-reach — a binding minted while the vessel stood ALONE must reach the member seated AFTER it.
+ * pre-seat-reach — a binding minted while the vessel stood ALONE reaches the member seated AFTER it.
  *
- * The hazard: a bag delegated and SEALED before a face took its seat looks healthy from every angle — the seat
- * lands, the group carries it into the bag's key agreement — yet the member reads `Key not found`. keyhive
- * reads FORWARD-ONLY, so a seat moves no already-sealed chunk. Reach needs the holder to RE-SEAL each pre-seat
- * chunk at the current epoch; the grant carries the fresh ciphertext out.
+ * The hazard: a bag delegated and SEALED before a face took its seat could look healthy from every angle and still answer
+ * the newcomer `Key not found`. Keyhive 0.11 closes it: every add hands the document's earlier keys to the newcomer, so
+ * the seat's own events open the original ciphertext, and the house re-seals nothing.
+ *
+ * THE SAME REACH RUNS PAST A REMOVAL. A device seated again after a lift opens what was sealed in the span it missed, as
+ * long as that content rides the bag's own Document. Content that must stay shut to it rides a content key wrapped per
+ * reader (`keyhive-lockbox.ts`), where `kapae#/re-admission` holds.
  *
  * The provider is the REAL KeyhiveProvider — the crypto answers, never a stub. The direct pattern (a leaf holds
  * its own PersonaGroup, seals, then seats) mirrors leaf-fleet-admit, where the seat holds the group itself.
@@ -37,127 +40,83 @@ async function leafEdge(rootSeed: Uint8Array, joinee: KeyhiveProvider) {
   });
 }
 
-async function faceOf(hearth: KeyhiveProvider, uri: string) {
-  void uri;
-  return hearth.createGroup();   // the founding identity stands seated in the group it founds
-}
-
-const ctxFor = (rootDid: string, pg: { groupId: string }, reseal?: readonly string[]): FaceJoinContext => ({
+const ctxFor = (rootDid: string, pg: { groupId: string }): FaceJoinContext => ({
   personaRootDid: rootDid,
   hearthTrueName: "",
   personaGroupId: pg.groupId,
   dyad: () => "clear", leaseEpoch: 0,
-  ...(reseal ? { reseal } : {}),
 });
 
 const summonsFor = async (joinee: KeyhiveProvider, edge: Awaited<ReturnType<typeof leafEdge>>) => ({
   kind: "face-join" as const,
-  contactCard: new TextDecoder().decode(await joinee.contactCard()),
+  contactCard: Buffer.from(await joinee.contactCard()).toString("base64"),
   deviceEdge: edge,
 });
 
 /** What a seated member's boot does with the grant it reads back: become known, ingest the reach, adopt the bag. */
 async function absorb(joinee: KeyhiveProvider, grant: FaceJoinGrant, bag: { bagUrl: string; docIdHex: string }) {
-  await joinee.receiveContactCard(new TextEncoder().encode(grant.founderCard));
+  await joinee.receiveContactCard(new Uint8Array(Buffer.from(grant.founderCard, "base64")));
   await joinee.ingestPeerEvents(grant.capEvents.map(b64));
   joinee.adoptBag(bag.bagUrl, bag.docIdHex);
 }
 
+const BAG = "lar:///ha.ka.ba/bags/catalog/pre-seat-note";
+const text = (s: string) => new TextEncoder().encode(s);
+const reads = async (p: KeyhiveProvider, sealed: Uint8Array) => new TextDecoder().decode(await p.decryptContent(BAG, sealed));
+
+/** A vessel that stands alone, holds one bag under its group, and sealed into it before anybody sat. */
+async function vesselWithABag(fill: number) {
+  const phone = await leaf(fill);
+  const pg = await phone.createGroup();   // the founding identity stands seated in the group it founds
+  const { docId } = await phone.registerBag(BAG);
+  await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
+  return { phone, pg, docId, before: await phone.encryptContent(BAG, text("held before the seat")) };
+}
+
 describe("a binding minted vessel-only, before the seat", () => {
-  test("the pre-seat sealed bag reaches the member — the grant carries the re-sealed chunk", async () => {
-    const phone = await leaf(81);           // the vessel — it stands ALONE and seals a bag
-    const ROOT = seedOf(230);
-    const pg = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-pre-seat");
-
-    const BAG = "lar:///ha.ka.ba/bags/catalog/pre-seat-note";
-    const { docId } = await phone.registerBag(BAG);
-    await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const preSeatSealed = await phone.encryptContent(BAG, new TextEncoder().encode("held before the seat"));
-
-    // NOW a face joins and takes its seat, naming the pre-seat bag to re-seal.
-    const laptop = await leaf(82);
-    const edge = await leafEdge(ROOT, laptop);
-    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg, [BAG]));
+  test("the pre-seat sealed bytes open for the member the seat brings in, and for nobody whose seat never came", async () => {
+    const { phone, pg, docId, before } = await vesselWithABag(81);
+    const laptop = await leaf(82), stranger = await leaf(89);
+    const edge = await leafEdge(seedOf(230), laptop);
+    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg));
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-
-    expect(out.grant.reSealed).toHaveLength(1);             // the standing chunk re-sealed — the reach
-    expect(out.grant.reSealed[0]!.bagUrl).toBe(BAG);
-
     await absorb(laptop, out.grant, { bagUrl: BAG, docIdHex: docId });
+    expect(await reads(laptop, before)).toBe("held before the seat");
+    // CONTROL: the same events in a hand the group never seated open nothing.
+    await absorb(stranger, out.grant, { bagUrl: BAG, docIdHex: docId });
+    await expect(stranger.decryptContent(BAG, before)).rejects.toThrow(/key not found/i);
+  }, 60_000);
 
-    // The member reaches the pre-seat content through the RE-SEALED ciphertext the grant carried.
-    const fresh = b64(out.grant.reSealed[0]!.ciphertextB64);
-    expect(new TextDecoder().decode(await laptop.decryptContent(BAG, fresh))).toBe("held before the seat");
-
-    // WHY the re-seal is needed: the ORIGINAL pre-seat bytes stay keyed to an epoch the member is outside of.
-    await expect(laptop.decryptContent(BAG, preSeatSealed)).rejects.toThrow(/key not found/i);
-  });
-
-  test("a device that returns after a lift takes a fresh seat and opens nothing sealed before it", async () => {
-    const phone = await leaf(87), ROOT = seedOf(234);
-    const pg = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-returned");
-    const BAG = "lar:///ha.ka.ba/bags/catalog/returned";
-    const { docId } = await phone.registerBag(BAG); await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const preSeat = await phone.encryptContent(BAG, new TextEncoder().encode("before lift"));
-    const laptop = await leaf(88), edge = await leafEdge(ROOT, laptop);
-    const ctx = { ...ctxFor(edge.personaRootDid, pg, [BAG]), dyad: () => "returned" as const };
-    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctx); expect(out.ok).toBe(true); if (!out.ok) return;
-    expect(out.grant.reSealed).toEqual([]); await absorb(laptop, out.grant, { bagUrl: BAG, docIdHex: docId });
-    await expect(laptop.decryptContent(BAG, preSeat)).rejects.toThrow(/key not found/i);
-    const postSeat = await phone.encryptContent(BAG, new TextEncoder().encode("after seat"));
-    await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex)); laptop.adoptBag(BAG, docId);
-    expect(new TextDecoder().decode(await laptop.decryptContent(BAG, postSeat))).toBe("after seat");
-  });
-
-  test("REGRESSION GUARD — a pre-seat bag left OUT of the re-seal reaches nothing, visibly", async () => {
-    // The gap this whole file exists for: the seat lands and reaches the bag forward, but the pre-seat chunk was
-    // never named to re-seal. `reSealed` is empty and the member reads Key not found.
-    const phone = await leaf(85);
-    const ROOT = seedOf(233);
-    const pg = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-pre-seat-omitted");
-
-    const BAG = "lar:///ha.ka.ba/bags/catalog/pre-seat-omitted";
-    const { docId } = await phone.registerBag(BAG);
-    await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const preSeatSealed = await phone.encryptContent(BAG, new TextEncoder().encode("held before the seat"));
-
-    const laptop = await leaf(86);
-    const edge = await leafEdge(ROOT, laptop);
-    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg)); // no re-seal
+  test("content sealed after the seat opens as well", async () => {
+    const { phone, pg, docId } = await vesselWithABag(83);
+    const laptop = await leaf(84), edge = await leafEdge(seedOf(231), laptop);
+    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg));
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.grant.reSealed).toEqual([]);
-
+    const after = await phone.encryptContent(BAG, text("sealed after the seat"));
     await absorb(laptop, out.grant, { bagUrl: BAG, docIdHex: docId });
-    await expect(laptop.decryptContent(BAG, preSeatSealed)).rejects.toThrow(/key not found/i);
-  });
-
-  test("CONTROL — content sealed AFTER the seat reaches the member with NO re-seal", async () => {
-    // Proves the fix targets the BACKWARD-propagation gap only: a chunk keyed at or after the seat is reachable
-    // by the forward-only read on its own, so a blanket re-seal would be masking, never fixing, this path.
-    const phone = await leaf(83);
-    const ROOT = seedOf(231);
-    const pg = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-post-seat");
-
-    const laptop = await leaf(84);
-    const edge = await leafEdge(ROOT, laptop);
-    const out = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg)); // no re-seal
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.grant.reSealed).toEqual([]);                 // nothing stood sealed at seat time
-
-    await laptop.receiveContactCard(new TextEncoder().encode(out.grant.founderCard));
-    await laptop.ingestPeerEvents(out.grant.capEvents.map(b64));
-
-    // Seal AFTER the seat — the chunk keys to an epoch the member is already inside.
-    const BAG = "lar:///ha.ka.ba/bags/catalog/post-seat-note";
-    const { docId } = await phone.registerBag(BAG);
-    await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const postSeatSealed = await phone.encryptContent(BAG, new TextEncoder().encode("sealed after the seat"));
-
     await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex));
-    laptop.adoptBag(BAG, docId);
-    expect(new TextDecoder().decode(await laptop.decryptContent(BAG, postSeatSealed))).toBe("sealed after the seat");
-  });
+    expect(await reads(laptop, after)).toBe("sealed after the seat");
+  }, 60_000);
+
+  test("a device set aside reads nothing sealed while it stood out, and its fresh seat hands that span over", async () => {
+    const { phone, pg, docId, before } = await vesselWithABag(87);
+    const laptop = await leaf(88), edge = await leafEdge(seedOf(234), laptop);
+    const first = await runFaceJoin(phone, await summonsFor(laptop, edge), ctxFor(edge.personaRootDid, pg));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    await absorb(laptop, first.grant, { bagUrl: BAG, docIdHex: docId });
+    expect(await reads(laptop, before)).toBe("held before the seat");
+    expect(await phone.revokeGroupSeat(first.grant.joineeAgentIdHex, pg.groupId)).toEqual({ how: "revoked" });
+    const missed = await phone.encryptContent(BAG, text("sealed while it stood out"));
+    await laptop.ingestPeerEvents(await phone.eventsForPeer(first.grant.joineeAgentIdHex));
+    await expect(laptop.decryptContent(BAG, missed)).rejects.toThrow(/key not found/i);
+    const again = await runFaceJoin(phone, await summonsFor(laptop, edge), { ...ctxFor(edge.personaRootDid, pg), dyad: () => "returned" });
+    expect(again.ok).toBe(true);
+    if (!again.ok) return;
+    await absorb(laptop, again.grant, { bagUrl: BAG, docIdHex: docId });
+    // CANARY (measured on 0.11.0): an upstream that shuts this span again lets a bag's own Document hold the house law.
+    expect(await reads(laptop, missed)).toBe("sealed while it stood out");
+  }, 60_000);
 });

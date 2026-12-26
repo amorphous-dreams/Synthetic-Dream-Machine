@@ -370,7 +370,7 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
             // presents the very card whose prekey secret that archive holds, and this thread opens no archive.
             const card = await readFaceVeilCard(group);
             if (!card) throw new IntentRefused("veil-card-absent: the face's island has rested no card yet; raise the vessel so its island lights the face, then ask again");
-            const contactCard = new TextDecoder().decode(card);
+            const contactCard = Buffer.from(card).toString("base64");
             args = { summons: { contactCard, deviceEdge: anchors.deviceEdge } };
           }
           nonce ??= faceJoinNonce(atom.key, audience);

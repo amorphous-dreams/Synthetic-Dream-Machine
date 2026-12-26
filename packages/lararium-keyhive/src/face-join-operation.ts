@@ -1,7 +1,7 @@
 /**
  * face-join-operation — one face-join, issued once and published once, however many times a crash re-enters it.
  *
- * The act has two halves. Issuing seats the joinee, re-seals the standing chunks and signs the grant record. Publishing
+ * The act has two halves. Issuing seats the joinee and signs the grant record. Publishing
  * lays that record on the face's PersonaGroup plane. Between them the issued bytes rest as an operation record sealed
  * under the acting face's atom seed on the same plane, keyed by the content id of the signed summons, so a crash after
  * the issue re-enters to the very record it issued, and a crash after the publish returns the outcome it published.
@@ -104,7 +104,7 @@ async function runOne(input: FaceJoinOperationInput): Promise<Record<string, unk
 
   const prior = await readFaceOperation<JoinOperation>(operationStore, atomSeed, signedInput);
   if (prior?.state === "complete") return prior.output;
-  // THE FOUNDER STANDS BEFORE ANYTHING MOVES: no seat, no re-seal, no record and no publish under a founder whose own
+  // THE FOUNDER STANDS BEFORE ANYTHING MOVES: no seat, no record and no publish under a founder whose own
   // lineage or dyad this vessel cannot prove, or whose dyad reads set aside. A completed operation only answers its record.
   const authority = await verifyFounderAuthority(founderEdge, { personaRootDid: ctx.personaRootDid, ...input.founderProof });
   if (!authority.ok) throw new Error(`face-join: founder authority refused: ${authority.reason}`);

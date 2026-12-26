@@ -66,7 +66,7 @@ describe("a joined, unseated leaf summons its own seat", () => {
     expect(entry.body.verb).toBe("face-join");
     expect(entry.body.issuer.toLowerCase()).toBe(f.atom.key.toLowerCase());
     expect(entry.body.audience).toEqual({ mode: "pinned", atom: HEARTH_KEY });
-    expect(entry.body.args.summons.contactCard).toBe('{"card":"j"}');
+    expect(entry.body.args.summons.contactCard).toBe(Buffer.from('{"card":"j"}').toString("base64"));
     // A second pass over the same plane (and a second boot, which reads the same plane) finds the summons standing.
     expect(await f.summons.summon()).toBe("standing");
     expect(f.entries()).toHaveLength(1);

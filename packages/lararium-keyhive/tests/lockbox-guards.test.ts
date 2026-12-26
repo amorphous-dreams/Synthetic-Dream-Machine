@@ -12,7 +12,7 @@ import { encodeKeyParcel, openLockbox, readKeyParcel, wrapLockbox, type KeyParce
 import { encodeLockboxRecord } from "@lararium/mesh/sealed-store-rest";
 import { hex } from "@lararium/mesh/crypto";
 import { keyVersionIdOf, mintContentKey, type KeyVersionId } from "@lararium/mesh/sealed-chunk-door";
-import { InMemoryEventStore, KeyhiveProvider, encodeLockboxBox, keyhiveLockboxShore, memoryProviderChunkRest, readLockboxBox, type LockboxProvider } from "../src/index.js";
+import { InMemoryEventStore, KeyhiveProvider, encodeLockboxBox, keyhiveLockboxShore, readLockboxBox, type LockboxProvider } from "../src/index.js";
 import { sessionSignatureImage } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
 
@@ -224,30 +224,5 @@ describe("a key parcel binds its lockbox to its record", () => {
     expect(readKeyParcel(new Uint8Array([...encodeKeyParcel(parcel), 0]))).toBeNull();
     expect(readKeyParcel(new Uint8Array([1, 2, 3]))).toBeNull();
     expect(readKeyParcel("text")).toBeNull();
-  });
-});
-
-describe("a reminted bag leaves its chunk shelf behind", () => {
-  test("`remintBag` drops the shelf of the document that leaves, in the rest and in memory", async () => {
-    const inner = memoryProviderChunkRest();
-    const dropped: string[] = [], put: string[] = [];
-    const rest = {
-      put: async (shelf: string, refHex: string, ciphertext: Uint8Array) => { put.push(shelf); await inner.put(shelf, refHex, ciphertext); },
-      list: (shelf: string) => inner.list(shelf),
-      drop: async (shelf: string) => { dropped.push(shelf); await inner.drop(shelf); },
-    };
-    const p = new KeyhiveProvider();
-    await p.init({ seed: new Uint8Array(32).fill(0xe1), eventStore: new InMemoryEventStore(), chunkRest: rest });
-    const bag = "lar:///ha.ka.ba/@test/bags/reminted";
-    await p.registerBag(bag);
-    await p.encryptContent(bag, new TextEncoder().encode("tracked"));
-    expect(put.length).toBe(1);
-    expect((await inner.list(put[0]!)).length).toBe(1);
-    await p.remintBag(bag);
-    expect(dropped).toEqual([put[0]]);                               // the departing document's shelf, and no other
-    expect(await inner.list(put[0]!)).toEqual([]);
-    expect(await p.reSealBag(bag)).toEqual([]);
-    await p.encryptContent(bag, new TextEncoder().encode("tracked again"));
-    expect(put[1]).not.toBe(put[0]);                                 // the fresh document takes a shelf of its own
   });
 });

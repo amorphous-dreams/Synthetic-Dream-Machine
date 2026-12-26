@@ -25,6 +25,6 @@ export async function loadLeafIdentity(face: { handleIndex: number; personaGroup
     const card = await readFaceVeilCard(face.personaGroupId, storageDir);
     if (!card) throw new Error("this face's island has rested no card yet; raise the vessel so its island lights the face");
     const atom = faceAtomKeyFromSeed(seed, face.personaGroupId);
-    return { arm: "face", contactCard: new TextDecoder().decode(card), peerPubKey: atom.key, sign: atom.sign };
+    return { arm: "face", contactCard: Buffer.from(card).toString("base64"), peerPubKey: atom.key, sign: atom.sign };
   } finally { seed.fill(0); }
 }

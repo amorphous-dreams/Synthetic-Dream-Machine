@@ -5,8 +5,8 @@
  *
  * THE SHAPE. The founder's `face-join` verb seats a joinee in the group and, instead of handing the grant back to
  * its caller alone, WRITES it as a record the joinee already syncs (the PersonaGroup plane crosses by membership).
- * The record carries the grant (`face-join-grant` — the joinee's agent id, the founder's card, the cap events,
- * the re-seals), the founder's OWN device edge (root-signed, so a joinee that pinned the root at admit can verify
+ * The record carries the grant (`face-join-grant` — the joinee's agent id, the founder's card, the cap
+ * events), the founder's OWN device edge (root-signed, so a joinee that pinned the root at admit can verify
  * it offline), and a signature under the founder's device key over the canonical bytes of everything else.
  *
  * THE PUBLISHED SEAL. The joinee verifies four things, all offline: the founder's edge chains to the persona
@@ -41,13 +41,13 @@ export interface FaceGrantRecord {
   readonly groupId: string;
   /** The joinee's agent id (its card-derived identifier — ends in its vessel verifying key). */
   readonly joineeAgentIdHex: string;
+  /** base64 of the founder's ContactCard. */
   readonly founderCard: string;
   readonly capEvents: readonly string[];
   readonly reKeyed: boolean;
   /** The grant's order at its title: one more than the serial standing there when the issue was made. A fresh issue
    *  supersedes the standing grant; a replay of an older issue never rolls a later one back. */
   readonly serial: number;
-  readonly reSealed: readonly { bagUrl: string; contentRefB64: string; ciphertextB64: string }[];
   /** The founder's OWN device-delegation edge — root-signed; the joinee verifies it under the root it pinned. */
   readonly founderEdge: DeviceDelegationTiddler;
   /** Hex Ed25519 signature under `founderEdge.deviceVerifyingKey` over `signedBytes(record)`. */

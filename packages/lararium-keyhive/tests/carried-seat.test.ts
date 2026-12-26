@@ -18,7 +18,7 @@ const seed = (n: number) => new Uint8Array(32).fill(n);
 /** A document handle over plain memory: `change` runs the draft, `doc` reads it. */
 const memoryDoc = (): DocHandle<LarDoc> => { const doc = { tiddlers: {} } as unknown as LarDoc; return { change: (fn: (d: LarDoc) => void) => fn(doc), doc: () => doc } as unknown as DocHandle<LarDoc>; };
 const grantFor = (device: string, group = GROUP) => ({ kind: "fleet-seat-grant", personaGroup: group, title: faceGrantTitle(group, device),
-  record: { kind: "face-join-grant", groupId: group, joineeAgentIdHex: device, founderCard: "{}", capEvents: ["AAAA"], reKeyed: true, serial: 1, reSealed: [], founderEdge: {} as DeviceDelegationTiddler, sig: "ab".repeat(64) } satisfies FaceGrantRecord });
+  record: { kind: "face-join-grant", groupId: group, joineeAgentIdHex: device, founderCard: "{}", capEvents: ["AAAA"], reKeyed: true, serial: 1, founderEdge: {} as DeviceDelegationTiddler, sig: "ab".repeat(64) } satisfies FaceGrantRecord });
 
 describe("the carried seat's files", () => {
   test("RED: a seat request carries the joined leaf's own signed face-join intent, pinned to the hearth, and lands on a plane as a synced one would", async () => {

@@ -323,3 +323,32 @@ An Archive and an event carry no format tag: bytes `@keyhive/keyhive@0.1.0-alpha
 ## An Archive against later acts (`tests/archive-trails-the-act.probe.test.ts`)
 
 A creator restored from an Archive taken BEFORE it created a document, with the cap events replayed, opens and seals that document: 24 of 24 stands. The same replay with no Archive leaves the document known and its CGKA empty (`Cgka is not initialized`). A contact card minted between the Archive and the document changes the reading: with one `contactCard()` between, 12 of 24 stands refused `Key not found`; with four, 24 of 24 refused. `contactCard()` mints a prekey the earlier Archive never held, and a later document may key its creator to it. An Archive therefore serves every act up to the next card its holder mints; `KeyhiveProvider.holdsHand(bagUrl)` reads which side of that line a document fell on, and it answered false in every refusing stand.
+
+---
+
+# Probe readings — @keyhive/keyhive 0.11.0 (2026-12-20)
+
+The four probes named in the 0.3.0-alpha.1 section run again on 0.11.0 and answer alike, with one move each way:
+
+- `prekey-persist-reboot`, READING 1: the rebooted identity with no import now resolves no document at all, where
+  0.3 resolved it and refused the key. Q3: after the import, `getExistingContactCard()` re-exposes the original card.
+- `cross-peer-decrypt`: the order add-then-encrypt no longer decides the read. A newcomer opens what was sealed before
+  its add, and a party seated again opens the span it missed (`tests/pre-seat-reach.test.ts`,
+  `tests/seat-roll-substrate.probe.test.ts` PROBE 5).
+
+What moved under the seats, each with its test: any admin revokes any seat (PROBE 1, 6); a founder's seat carries the
+group, which falls with it (`tests/persona-group-substrate.test.ts` G3, G8); a sentinel Document's revocation rolls the
+keys beneath it (PROBE 8).
+
+A seal can roll a document's key, and the cap events carry no secret for the new one, so the sealer opens that seal again
+only from an Archive taken after it. Measured through the provider, 30 lineages of 5 lights, each light carding, resting its
+Archive and then sealing once:
+
+| the document | 0.3.0-alpha.1 | 0.11.0 |
+|---|---|---|
+| its creator alone | 0 of 300 later reads lost | 74 of 300 lost; 47 of 150 seals rolled the key |
+| a reader beside it, sealed once before the first Archive | 0 of 300 | 0 of 300 |
+| a reader beside it, nothing sealed before the Archive | 120 of 120 lost, and 120 of 150 seals refused | 300 of 300 lost; every seal rolled the key |
+
+No production caller keeps such a ciphertext as its only copy today: a lockbox rests its Archive after the wrap, and the
+persona crossing hands its ciphertext straight to the joinee.

@@ -35,7 +35,7 @@ describe("catalog-registry crossing — the human's second vessel reads its Pers
     const deviceAgentId = await introduce(founder, device);
 
     const { docId } = await founder.registerBag(BAG);
-    // ADD the reader BEFORE encrypting — forward-only read demands it.
+    // ADD the reader before encrypting: the plain case.
     await founder.delegate({ bagUrl: BAG, audience: deviceAgentId, access: "read" });
     // ENCRYPT after the add — the fresh PCS op keys the content to the device's leaf.
     const PLAINTEXT = new TextEncoder().encode("a note only the human's own vessels may read");
@@ -91,7 +91,7 @@ describe("catalog-registry crossing — the human's second vessel reads its Pers
     const device  = await makeVessel(103);
     const deviceAgentId = await introduce(founder, device);
 
-    // The PersonaGroup as a sentinel Document; add the device vessel to it BEFORE any encrypt (forward-only).
+    // The PersonaGroup as a sentinel Document; add the device vessel to it before any encrypt.
     const pg = await founder.createGroup();
     await founder.addGroupMember(deviceAgentId, pg.groupId);
 
@@ -241,7 +241,7 @@ describe("catalog-registry crossing — the human's second vessel reads its Pers
     await expect(vessel.decryptContent(BAG, postBurn)).rejects.toThrow();
   });
 
-  test("forward-only boundary: content encrypted BEFORE the add stays unreadable (route A owes a re-encrypt)", async () => {
+  test("content encrypted BEFORE the add opens for the reader the add brings in", async () => {
     const founder = await makeVessel(2);
     const device  = await makeVessel(101);
     const deviceAgentId = await introduce(founder, device);
@@ -254,7 +254,6 @@ describe("catalog-registry crossing — the human's second vessel reads its Pers
 
     device.adoptBag(BAG, docId);
     await device.ingestPeerEvents(events);
-    // The device joined AFTER the encrypt — keyhive keeps pre-join content secret from it.
-    await expect(device.decryptContent(BAG, ciphertext)).rejects.toThrow();
+    expect(new TextDecoder().decode(await device.decryptContent(BAG, ciphertext))).toBe("pre-join secret");
   });
 });

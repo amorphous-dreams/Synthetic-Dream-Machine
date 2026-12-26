@@ -16,7 +16,7 @@ import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavio
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); vi.restoreAllMocks(); });
 
-const STANDS = 120;
+const FACES = 12, STANDS = 6, CARDS = 40;
 const OWN_BAG = "lar:///probe.sibling.own";
 
 async function twoFaces() {
@@ -37,12 +37,10 @@ async function twoFaces() {
   return { a, b, sibling, siblingKey: atom.key, siblingGroup: personaGroupId, founded: b.veil.archive, freshRest, rested };
 }
 
-/** The prekey a contact card presents (its rotation's new key), as hex. */
+/** The prekey a contact card presents, as hex: a rotation card spells its header and issuer (37 bytes), the key it retires, then this one. */
 function cardPrekeyHex(card: Uint8Array): string {
-  const op = JSON.parse(new TextDecoder().decode(card)) as { Rotate?: { payload: { new: number[] } }; Add?: { payload: { share_key: number[] } } };
-  const key = op.Rotate?.payload.new ?? op.Add?.payload.share_key;
-  if (!key) throw new Error("the card presents no prekey");
-  return Buffer.from(key).toString("hex");
+  if (card.length !== 165) throw new Error("the card carries no prekey rotation");
+  return Buffer.from(card.slice(69, 101)).toString("hex");
 }
 
 /** Whether a stand holds the secret behind a prekey: its exported prekey secrets carry the public key beside each secret. */
@@ -95,19 +93,27 @@ test("a lit sibling rests its Archive after its card, and a face that cards at e
 });
 
 test("a sibling whose Archive lags its log refuses by name: the face, and the cause, never a raw GenerateDocError", async () => {
-  const { a, sibling, siblingKey, freshRest } = await twoFaces();
-  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and mints one card more, until
-  // the face's live prekeys walk past every secret that Archive holds (measured within 11..32 stands for a fresh identity).
-  let refused: string[] = [];
-  const forgets = forgetsItsCard();
-  try { for (let i = 0; i < STANDS && refused.length === 0; i++) {
+  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and retires more of the prekeys
+  // it holds, until none stays live. Keyhive keys a Document to any live prekey the stand holds, so the cards mint by the batch on its own
+  // surface, and a face one stubborn prekey keeps standing gives way to a fresh one (`lararium-keyhive/tests/retired-prekeys.ts`).
+  let refused: string[] = [], siblingKey = "";
+  for (let face = 0; face < FACES && refused.length === 0; face++) {
+  const { a, sibling, siblingKey: key, freshRest } = await twoFaces();
+  siblingKey = key;
+  for (let i = 0; i < STANDS && refused.length === 0; i++) {
     const { sibling: lit, providers, warns } = await standOnce(a, sibling, siblingKey, await freshRest());
     try {
       refused = warns.filter((w) => w.toLowerCase().includes("refused"));
-      if (refused.length === 0) { expect(lit, `stand ${i}`).not.toBeNull(); await lit!.contactCard(); }
+      if (refused.length === 0) {
+        expect(lit, `stand ${i}`).not.toBeNull();
+        const kh = (lit as unknown as { requireKh: () => { contactCard: () => Promise<unknown> } }).requireKh();
+        for (let card = 0; card < CARDS; card++) await kh.contactCard();
+        await lit!.settleEvents();
+      }
       else expect(lit, `stand ${i}`).toBeNull();
     } finally { await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
-  } } finally { forgets.mockRestore(); }
+  }
+  }
   expect(refused).toHaveLength(1);
   expect(refused[0]).toContain(`face ${siblingKey}`);
   expect(refused[0]).toContain("holds no prekey secret: its Archive stood absent or older than its latest card");

@@ -32,7 +32,7 @@ function secretHome() {
   return { handle, store, titles: () => Object.keys(doc.tiddlers) };
 }
 const grant: FleetSeatGrant = { kind: "fleet-seat-grant", personaGroup: GROUP, title: faceGrantTitle(GROUP, DEVICE),
-  record: { kind: "face-join-grant", groupId: GROUP, joineeAgentIdHex: DEVICE, founderCard: "{}", capEvents: ["AAAA"], reKeyed: true, serial: 1, reSealed: [],
+  record: { kind: "face-join-grant", groupId: GROUP, joineeAgentIdHex: DEVICE, founderCard: "{}", capEvents: ["AAAA"], reKeyed: true, serial: 1, 
     founderEdge: { deviceVerifyingKey: FOUNDER } as DeviceDelegationTiddler, sig: "ab".repeat(64) } satisfies FaceGrantRecord };
 
 /** One boot of the joined leaf's seat: the daemon's composition, its plane unreachable, its verifier passing a founder that stands. */
