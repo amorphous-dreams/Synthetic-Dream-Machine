@@ -352,6 +352,18 @@
       "import": "./dist/automerge-repo.js",
       "types": "./dist/automerge-repo.d.ts"
     },
+    "./document-backend": {
+      "import": "./dist/document-backend.js",
+      "types": "./dist/document-backend.d.ts"
+    },
+    "./backend-port": {
+      "import": "./dist/backend-port.js",
+      "types": "./dist/backend-port.d.ts"
+    },
+    "./record-session": {
+      "import": "./dist/record-session.js",
+      "types": "./dist/record-session.d.ts"
+    },
     "./bag-home": {
       "import": "./dist/bag-home.js",
       "types": "./dist/bag-home.d.ts"
@@ -495,14 +507,6 @@
     "./conformance-verb-breathing": {
       "import": "./dist/conformance-verb-breathing.js",
       "types": "./dist/conformance-verb-breathing.d.ts"
-    },
-    "./content-key-holder": {
-      "import": "./dist/content-key-holder.js",
-      "types": "./dist/content-key-holder.d.ts"
-    },
-    "./content-key-lineage": {
-      "import": "./dist/content-key-lineage.js",
-      "types": "./dist/content-key-lineage.d.ts"
     },
     "./answer-home": {
       "import": "./dist/answer-home.js",
@@ -772,10 +776,6 @@
       "import": "./dist/frontier-carry.js",
       "types": "./dist/frontier-carry.d.ts"
     },
-    "./gate-session-channel": {
-      "import": "./dist/gate-session-channel.js",
-      "types": "./dist/gate-session-channel.d.ts"
-    },
     "./gate-sweep": {
       "import": "./dist/gate-sweep.js",
       "types": "./dist/gate-sweep.d.ts"
@@ -972,10 +972,6 @@
       "import": "./dist/lineage-rank.js",
       "types": "./dist/lineage-rank.d.ts"
     },
-    "./lockbox-wrap": {
-      "import": "./dist/lockbox-wrap.js",
-      "types": "./dist/lockbox-wrap.d.ts"
-    },
     "./me-circle": {
       "import": "./dist/me-circle.js",
       "types": "./dist/me-circle.d.ts"
@@ -1063,10 +1059,6 @@
     "./parallel-drafts": {
       "import": "./dist/parallel-drafts.js",
       "types": "./dist/parallel-drafts.d.ts"
-    },
-    "./peer-arrivals": {
-      "import": "./dist/peer-arrivals.js",
-      "types": "./dist/peer-arrivals.d.ts"
     },
     "./persistence-keel": {
       "import": "./dist/persistence-keel.js",
@@ -1308,18 +1300,6 @@
       "import": "./dist/sealed-box.js",
       "types": "./dist/sealed-box.d.ts"
     },
-    "./sealed-carriage": {
-      "import": "./dist/sealed-carriage.js",
-      "types": "./dist/sealed-carriage.d.ts"
-    },
-    "./sealed-doc-store": {
-      "import": "./dist/sealed-doc-store.js",
-      "types": "./dist/sealed-doc-store.d.ts"
-    },
-    "./sealed-records": {
-      "import": "./dist/sealed-records.js",
-      "types": "./dist/sealed-records.d.ts"
-    },
     "./call-inner-verb": {
       "import": "./dist/call-inner-verb.js",
       "types": "./dist/call-inner-verb.d.ts"
@@ -1328,25 +1308,9 @@
       "import": "./dist/call-touches.js",
       "types": "./dist/call-touches.d.ts"
     },
-    "./compacting-storage": {
-      "import": "./dist/compacting-storage.js",
-      "types": "./dist/compacting-storage.d.ts"
-    },
-    "./rest-door": {
-      "import": "./dist/rest-door.js",
-      "types": "./dist/rest-door.d.ts"
-    },
-    "./relay-release": {
-      "import": "./dist/relay-release.js",
-      "types": "./dist/relay-release.d.ts"
-    },
     "./fate-storage": {
       "import": "./dist/fate-storage-door.js",
       "types": "./dist/fate-storage-door.d.ts"
-    },
-    "./sealed-rest": {
-      "import": "./dist/sealed-rest.js",
-      "types": "./dist/sealed-rest.d.ts"
     },
     "./sealed-store-rest": {
       "import": "./dist/sealed-store-rest.js",
@@ -1415,10 +1379,6 @@
     "./shore-log": {
       "import": "./dist/shore-log.js",
       "types": "./dist/shore-log.d.ts"
-    },
-    "./sibling-channel": {
-      "import": "./dist/sibling-channel.js",
-      "types": "./dist/sibling-channel.d.ts"
     },
     "./sibling-plane-mount": {
       "import": "./dist/sibling-plane-mount.js",
@@ -1628,10 +1588,6 @@
       "import": "./dist/gate-withdrawal-store-door.js",
       "types": "./dist/gate-withdrawal-store-door.d.ts"
     },
-    "./gated-sync-leg-door": {
-      "import": "./dist/gated-sync-leg-door.js",
-      "types": "./dist/gated-sync-leg-door.d.ts"
-    },
     "./island-repo-door": {
       "import": "./dist/island-repo-door.js",
       "types": "./dist/island-repo-door.d.ts"
@@ -1701,9 +1657,7 @@
   },
   "dependencies": {
     "@automerge/automerge": "3.6.0",
-    "@automerge/automerge-repo": "2.6.0-alpha.5",
-    "@automerge/automerge-repo-network-messagechannel": "2.6.0-alpha.5",
-    "@automerge/automerge-repo-network-websocket": "2.6.0-alpha.5",
+    "@automerge/automerge-repo": "3.0.0",
     "@noble/ciphers": "2.5.0",
     "@noble/curves": "2.5.1",
     "@noble/ed25519": "3.3.0",

@@ -10,8 +10,7 @@
     "test:live": "LAR_TARGET=live vitest run"
   },
   "devDependencies": {
-    "@automerge/automerge-repo": "2.6.0-alpha.5",
-    "@automerge/automerge-repo-storage-nodefs": "2.6.0-alpha.5",
+    "@automerge/automerge-repo": "3.0.0",
     "vitest": "5.1.2"
   }
 }

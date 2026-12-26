@@ -26,12 +26,11 @@
  *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
-import { BackendError, copyRecord, sedimentreeId, type RecordBatch, type SedimentreeBackend, type SedimentreeId, type SedimentreeRecord, type SedimentreeSession } from "automerge-repo-3/sedimentree";
+import { BackendError, copyRecord, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
-import { Automerge } from "automerge-repo-3/slim";
 import type { Hive, Sealed } from "./hive.js";
-import { RecordSession as Session } from "./record-session.js";
+import { RecordSession as Session } from "@lararium/mesh/record-session";
 
 /** One fold: the pieces it holds by name, and the changes it holds by hash, as this vessel read them out of it. */
 export interface Fold { readonly name: string; readonly over: readonly string[]; readonly holds: readonly string[] }
@@ -49,19 +48,19 @@ export interface HiveBackendPorts {
 }
 
 /** A record as sealed: its header's length, the header, the blob. */
-function packed(record: SedimentreeRecord): Uint8Array {
+function packed(record: DocumentRecord): Uint8Array {
   const { blob, ...head } = record, said = utf8Bytes(JSON.stringify(head)), out = new Uint8Array(4 + said.length + blob.length);
   new DataView(out.buffer).setUint32(0, said.length); out.set(said, 4); out.set(blob, 4 + said.length);
   return out;
 }
-function unpacked(plain: Uint8Array): SedimentreeRecord {
+function unpacked(plain: Uint8Array): DocumentRecord {
   const end = 4 + new DataView(plain.buffer, plain.byteOffset, plain.byteLength).getUint32(0);
-  return copyRecord({ ...JSON.parse(new TextDecoder().decode(plain.subarray(4, end))) as object, blob: plain.subarray(end) } as SedimentreeRecord);
+  return copyRecord({ ...JSON.parse(new TextDecoder().decode(plain.subarray(4, end))) as object, blob: plain.subarray(end) } as DocumentRecord);
 }
 /** One name per exact record, so the same record stored twice rests once. */
-const markOf = (record: SedimentreeRecord): string => sha256HexBytesSync(packed(record));
-const headOf = (record: SedimentreeRecord): string => record.kind === "commit" ? record.id : record.head;
-const priorsOf = (record: SedimentreeRecord): readonly string[] => record.kind === "commit" ? record.parents : record.boundary;
+const markOf = (record: DocumentRecord): string => sha256HexBytesSync(packed(record));
+const headOf = (record: DocumentRecord): string => record.kind === "commit" ? record.id : record.head;
+const priorsOf = (record: DocumentRecord): readonly string[] => record.kind === "commit" ? record.parents : record.boundary;
 
 const newsOf = (events: readonly Uint8Array[]): Uint8Array => {
   const out = new Uint8Array(events.reduce((sum, event) => sum + 4 + event.length, 0)), view = new DataView(out.buffer);
@@ -75,10 +74,10 @@ const eventsOf = (news: Uint8Array): Uint8Array[] => {
   return out;
 };
 
-interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: SedimentreeRecord | null }
+interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: DocumentRecord | null }
 
 /** A word whose record just came to count. */
-interface Counted { readonly word: Word; readonly record: SedimentreeRecord }
+interface Counted { readonly word: Word; readonly record: DocumentRecord }
 
 /** What one open store holds in memory: which word stands for which record, never the bytes of a record already handed over. */
 class Shelf {
@@ -122,7 +121,7 @@ class Shelf {
   }
 }
 
-export class HiveBackend implements SedimentreeBackend {
+export class HiveBackend implements DocumentBackend {
   readonly trade: PieceTrade;
   readonly #shelves = new Map<string, Promise<Shelf>>();
   readonly #turns = new Map<string, Promise<unknown>>();
@@ -167,7 +166,7 @@ export class HiveBackend implements SedimentreeBackend {
     for (const peer of this.trade.peers) { const news = await this.#newsFor(peer); if (news) this.trade.tell(peer, news); }
   }
 
-  async create(records: RecordBatch, options: { documentId?: SedimentreeId } = {}): Promise<SedimentreeId> {
+  async create(records: RecordBatch, options: { documentId?: DocumentAddress } = {}): Promise<DocumentAddress> {
     this.#standing("create");
     if (options.documentId !== undefined) throw new BackendError("create", "unsupported", "a document takes its key document's id as its address");
     if (records.length === 0) throw new BackendError("create", "invalid-record", "Initial history is empty");
@@ -177,7 +176,7 @@ export class HiveBackend implements SedimentreeBackend {
     return id;
   }
 
-  open(id: SedimentreeId): SedimentreeSession {
+  open(id: DocumentAddress): DocumentSession {
     this.#standing("open");
     const session = new Session((ended) => { void this.#shelves.get(id)?.then((shelf) => shelf.sessions.delete(ended)); });
     void this.#turn(id, async () => {
@@ -198,7 +197,7 @@ export class HiveBackend implements SedimentreeBackend {
     return session;
   }
 
-  store(id: SedimentreeId, batch: RecordBatch): Promise<void> {
+  store(id: DocumentAddress, batch: RecordBatch): Promise<void> {
     try { this.#standing("store"); } catch (error) { return Promise.reject(error as Error); }
     const own = batch.map(copyRecord);
     return this.#turn(id, async () => {
@@ -218,13 +217,13 @@ export class HiveBackend implements SedimentreeBackend {
     });
   }
 
-  async flush(ids?: readonly SedimentreeId[]): Promise<void> {
+  async flush(ids?: readonly DocumentAddress[]): Promise<void> {
     this.#standing("flush");
     const ends = await Promise.allSettled(ids ? ids.map((id) => this.#turns.get(id)) : [...this.#turns.values()]);
     const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
     if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
   }
-  deleteLocal(id: SedimentreeId): Promise<void> {
+  deleteLocal(id: DocumentAddress): Promise<void> {
     try { this.#standing("delete"); } catch (error) { return Promise.reject(error as Error); }
     return this.#turn(id, async () => {
       const shelf = await this.#shelves.get(id);
@@ -263,7 +262,7 @@ export class HiveBackend implements SedimentreeBackend {
     const grown = new Set<string>();
     for (const { word, record } of counted) {
       if (record.kind !== "fragment" || shelf.covered.has(word.name) || shelf.folds.has(word.name)) continue;
-      const holds = new Set(Automerge.readBundle(record.blob).changes.map((change) => change.hash)), over = new Set<string>();
+      const holds = new Set(readBundle(record.blob).changes.map((change) => change.hash)), over = new Set<string>();
       for (const id of holds) for (const ref of shelf.byHead.get(id) ?? []) { const { name } = shelf.words.get(ref)!; if (name !== word.name && !shelf.folds.has(name)) over.add(name); }
       for (const [name, fold] of shelf.folds) if ([...fold.holds].every((id) => holds.has(id))) { over.add(name); shelf.folds.delete(name); grown.delete(name); }
       shelf.folds.set(word.name, { holds, over }); grown.add(word.name);

@@ -1,10 +1,10 @@
 /** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
 import { expect, test } from "vitest";
-import { Repo, type DocHandle, type AutomergeUrl } from "automerge-repo-3";
+import { openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
-import { portBackend, serveBackend } from "../src/backend-port.js";
+import { portBackend, serveBackend } from "@lararium/mesh/backend-port";
 
 type Note = { words: Record<string, string> };
 
@@ -26,7 +26,7 @@ class Vessel {
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
     this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
-    this.repo = new Repo({ backend: this.backend });
+    this.repo = openRepo({ backend: this.backend });
     return this;
   }
 }
@@ -200,7 +200,7 @@ test("two workers write one document through ports over the vessel's one backend
   const worker = (): { repo: Repo; fall(): void } => {
     const { port1, port2 } = new MessageChannel();
     serveBackend(laptop.backend, port1, (act, id) => act === "create" || act !== "delete" && reach.has(id!));
-    return { repo: new Repo({ backend: portBackend(port2) }), fall: () => { port1.close(); } };
+    return { repo: openRepo({ backend: portBackend(port2) }), fall: () => { port1.close(); } };
   };
   const daemon = worker(), wiki = worker();
   const made = await daemon.repo.create<Note>({ words: {} }), store = [...laptop.pieces.keys()][0]!;

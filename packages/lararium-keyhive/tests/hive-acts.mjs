@@ -2,7 +2,7 @@
  * What one vessel under test can do, over whatever shelf and wire its home gives it: files and sockets for a process, IndexedDB and
  * message ports for a browser's worker. A wire keeps frames whole and in order: `{ send(bytes), hear(frame), closed(then), close() }`.
  */
-import { Repo } from "automerge-repo-3";
+import { openRepo } from "@lararium/mesh/automerge-repo";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ProvenWire, wireKey } from "@lararium/mesh/proven-wire";
 import { Hive } from "../dist/src/hive.js";
@@ -15,7 +15,7 @@ export async function standVessel(seed, rest, weigh = async () => null) {
   if (key.id !== hive.id) throw new Error("the wire and the hive name this vessel apart");
   let circle = await rest.circle.read();
   const backend = new HiveBackend({ hive, get circle() { return circle; }, rest: rest.pieces, folds: rest.folds, fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`) });
-  const repo = new Repo({ backend }), docs = new Map();
+  const repo = openRepo({ backend }), docs = new Map();
 
   /** The proven wire says who speaks. */
   const wired = (channel, called) => {

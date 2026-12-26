@@ -10,7 +10,7 @@
  * A PORT THAT CLOSES ENDS ITS OWN PART: the vessel shuts what that worker had open, and the worker's waiting acts refuse `closed`.
  * Nobody else's session moves.
  */
-import { BackendError, sedimentreeId, type BackendOperation, type RecordBatch, type SedimentreeBackend, type SedimentreeEvent, type SedimentreeId } from "automerge-repo-3/sedimentree";
+import { BackendError, sedimentreeId, type BackendOperation, type RecordBatch, type DocumentBackend, type DocumentEvent, type DocumentAddress } from "./document-backend.js";
 import { RecordSession } from "./record-session.js";
 
 /** What an act asks of the vessel. `create` names no document yet. */
@@ -18,7 +18,7 @@ export type PortAct = "create" | "open" | "store" | "flush" | "delete";
 type Said = { readonly operation: BackendOperation; readonly code: BackendError["code"]; readonly message: string };
 type Ask = { readonly docs: "ask"; readonly n: number; readonly act: PortAct | "shut"; readonly id?: string; readonly ids?: readonly string[]; readonly records?: RecordBatch };
 type Answer = { readonly docs: "answer"; readonly n: number; readonly id?: string; readonly fault?: Said };
-type Heard = { readonly docs: "event"; readonly n: number; readonly event: SedimentreeEvent | { readonly type: "failure"; readonly sequence: number; readonly fault: Said } };
+type Heard = { readonly docs: "event"; readonly n: number; readonly event: DocumentEvent | { readonly type: "failure"; readonly sequence: number; readonly fault: Said } };
 
 const said = (operation: BackendOperation, error: unknown): Said => error instanceof BackendError
   ? { operation: error.operation, code: error.code, message: error.message } : { operation, code: "io", message: error instanceof Error ? error.message : String(error) };
@@ -35,14 +35,14 @@ export function readsAsAsk(raw: unknown): raw is Ask {
 }
 
 /** Answer one worker's asks over the vessel's backend. Answers its stop. */
-export function serveBackend(backend: SedimentreeBackend, port: MessagePort, may: (act: PortAct, id: string | null) => boolean): () => void {
+export function serveBackend(backend: DocumentBackend, port: MessagePort, may: (act: PortAct, id: string | null) => boolean): () => void {
   const open = new Map<number, { close(): Promise<void> }>();
   const post = (message: Answer | Heard): void => { port.postMessage(message); };
   /** A document this worker made stays in its reach, whatever `may` knew before it stood. */
   const made = new Set<string>();
   /** Every document this worker used, so its flush waits on its own acts alone. */
-  const used = new Set<SedimentreeId>();
-  const reaches = (act: PortAct, id: string): SedimentreeId => {
+  const used = new Set<DocumentAddress>();
+  const reaches = (act: PortAct, id: string): DocumentAddress => {
     if (!made.has(id) && !may(act, id)) throw new BackendError(act, "unsupported", `this port does not reach ${id}`);
     const at = sedimentreeId(id);
     used.add(at);
@@ -89,7 +89,7 @@ export function serveBackend(backend: SedimentreeBackend, port: MessagePort, may
 }
 
 /** The worker's side: a Repo's backend whose every act runs at the vessel. */
-export function portBackend(port: MessagePort): SedimentreeBackend {
+export function portBackend(port: MessagePort): DocumentBackend {
   const waiting = new Map<number, { done(id: string | undefined): void; refuse(error: BackendError): void }>();
   const sessions = new Map<number, RecordSession>();
   let next = 0, closed = false;
