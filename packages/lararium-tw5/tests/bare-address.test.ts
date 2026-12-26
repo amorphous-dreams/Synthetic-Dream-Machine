@@ -2,7 +2,6 @@
  * bare-address — a local `lar:///` address standing bare in prose reads as a link: the core counts it, Relink carries it through a
  * rename, and words once said keep the old name.
  */
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import { nextBareAddress, writeAddress } from "../src/bare-address.js";
 import { DAEMON, rig, type Rig } from "./door-rig.js";
