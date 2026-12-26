@@ -14,7 +14,7 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 describe("a place carries no Keyhive identity", () => {
   it("seeds only the daemon and hearth name; a real face founding mints its own identity", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const placeSeed = new Uint8Array(32).fill(51);
     const rootSeed = new Uint8Array(32).fill(52);
     const atomSeed = mintFaceAtomSeed();
@@ -48,7 +48,7 @@ describe("a place carries no Keyhive identity", () => {
   });
 
   it("refuses a missing or aliased secret handle before founding a face", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     const bare = { repo, daemonHandle: place.daemonHandle } as Parameters<typeof foundTheFace>[0];
     await expect(foundTheFace(bare)).rejects.toThrow("secret-home-unavailable");

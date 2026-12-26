@@ -25,7 +25,7 @@ const hostileBytes = (): Uint8Array => {
   return save(applyChanges(init<Doc>(), [new Uint8Array(b)])[0]);
 };
 const cleanBytes = (): Uint8Array => save(change(init<Doc>(), (d) => { d.tiddlers = { other: { tiddler: { title: "o" } } }; }));
-const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 
 describe("mergeGuarded", () => {
   test("RED: a hostile source refuses by name before the merge and the target stays untouched", () => {

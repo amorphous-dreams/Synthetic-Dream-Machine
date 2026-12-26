@@ -30,7 +30,7 @@ const FLOOR = /waking floor|persona new 0/i;
 /** A faceless place's daemon island: its answer store stands in memory, and `floorKey` reads the vessel's grant. */
 function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefined) {
   const answers = answerStore();
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const catalog = repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });

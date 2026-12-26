@@ -22,7 +22,7 @@ const atomSeed = new Uint8Array(32).fill(54);
 const joineeVesselSeed = new Uint8Array(32).fill(55);
 const joineeAtomSeed = new Uint8Array(32).fill(56);
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 
 describe("atom admit re-entry", () => {
   it("the joinee completes the root half and re-entry lands one atom seat", async () => {

@@ -81,7 +81,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const oracle = repo.create<LarDoc>({ tiddlers: { [DAEMON_BAG_ID]: { tiddler: { title: DAEMON_BAG_ID, text: daemonUrl } } } } as unknown as LarDoc);
   const catalog = repo.create<LarDoc>({ tiddlers: { [wikiBagUri("daemon")]: { tiddler: { title: wikiBagUri("daemon"), text: daemonUrl } } } } as unknown as LarDoc);
   const { port1, port2 } = new MessageChannel();
-  const islandRepo = makeIslandRepo({ syncPort: port1 as never });
+  const islandRepo = makeIslandRepo({ docsPort: port1 as never });
   const detach = attachMessageChannelSync(repo, port2 as never);
   const daemonHandle = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
   const composite = new CompositeStore();

@@ -13,7 +13,7 @@ import { seatNodeCallScope } from "./node-call-scope.js";
 seatNodeCallScope();
 import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import { islandPluginsAsker } from "@lararium/mesh/capability-record";
-import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
+import { runSovereignWorker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { mountDiskProjection, mountedDiskProjector } from "./island-behaviors.js";
 import { answerWornShore } from "./shore-verb.js";
@@ -43,9 +43,6 @@ createEngineMeter({ isolate: "daemon island", log: (line) => console.warn(`[daem
 // THE VEIL ARCHIVE RESTS IN THIS ISLAND'S OWN CUSTODY (custody follows the keys): keyhive seals each face's Archive under
 // the key its atom seed derives here and rests it beneath the island's rest grant (`sealedStore`), so no Archive crosses
 // to the vessel and none crosses back.
-// THE RECEIPT CAPABILITY: this island's Repo keeps no store for the slot documents it mints, so each mint asks the
-// vessel for a durability receipt over the new document and records its binding only on the vessel's acknowledgment.
-const receiptFromVessel = parentPort ? vesselReceiptAsker(parentPort) : null;
 // The vessel keeps the live fleet reading on its main thread and answers the daemon through its dyad capability.
 // THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own map name it, sealed or clear (`SealedDocumentStore.namesDocument`)?
 const mapAtVessel = parentPort
@@ -95,7 +92,6 @@ runSovereignWorker((manifest) => {
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
     realmLabels:    houseRealmLabels,
-    ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
     ...(pluginsOnVessel ? { recipePlugins: pluginsOnVessel } : {}),
     ...(mapAtVessel ? { restsAtVessel: mapAtVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),

@@ -94,7 +94,7 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
     // THE ISLAND SYNC: the shore stands on both legs (`attachMessageChannelSync` · `makeIslandRepo`).
     const isle = new MessageChannel();
     attachMessageChannelSync(house, isle.port1);
-    const island = makeIslandRepo({ syncPort: isle.port2, peerId: "island" });
+    const island = makeIslandRepo({ docsPort: isle.port2, peerId: "island" });
     try {
       const islandHandle = await island.find<LarDoc>(handle.url);
       const islandStore = new AutomergeDocStore(islandHandle);
@@ -132,7 +132,7 @@ describe("RED: a MISSING `constructor` title reads absent through every reader, 
     await store.put({ tiddler: { title: "lar:///narrow/real", text: "x" } }, ORIGIN);
     const isle = new MessageChannel();
     attachMessageChannelSync(house, isle.port1);
-    const island = makeIslandRepo({ syncPort: isle.port2, peerId: "island" });
+    const island = makeIslandRepo({ docsPort: isle.port2, peerId: "island" });
     try {
       for (const missing of ["constructor", "prototype", "toString", "hasOwnProperty"]) {
         expect(await store.get(missing), missing).toBeNull();

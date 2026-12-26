@@ -7,7 +7,7 @@
  *
  * One shape here, per the grounded read/command rule:
  *  - READS (where · resolve · list-wikis) — read the worker's OWN synced replica
- *    (ctx.composite over syncPort); zero round-trip to main.
+ *    (ctx.composite over docsPort); zero round-trip to main.
  * Runtime-only reads (residency `stats`) stay at the resource (main) — no askMain.
  */
 

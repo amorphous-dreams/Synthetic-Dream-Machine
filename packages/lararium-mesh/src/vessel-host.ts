@@ -35,13 +35,6 @@ export interface VesselWorkerHandle {
    */
   onExit?(cb: (why: string) => void): () => void;
   terminate(): void;
-  /**
-   * What the island's BOUND RECORD grants, read at ask time (a lift may stand a member late and drop it at teardown).
-   * The pool answers a `receipt:request` from its main Repo only where this reads `receipt: true`; a handle that
-   * declares none grants none. Where the record lacks `receipt` the pool stays silent and the island's own worker
-   * answers with its named refusal: exactly one party answers each requestId.
-   */
-  readonly grants?: () => { readonly receipt: boolean };
 }
 
 // ── VesselIslandHost — the pool's platform shore ──────────────────────────────
@@ -60,8 +53,8 @@ export interface VesselIslandHost {
    * the wiki it runs, so the platform's own thread list tells one island from another.
    */
   spawnWorker(opts?: { readonly session?: boolean; readonly name?: string }): VesselWorkerHandle;
-  /** Create a sync channel; the pool keeps mainPort, transfers syncPort. */
-  newSyncChannel(): { mainPort: MessagePort; syncPort: MessagePort };
+  /** Create a sync channel; the pool keeps mainPort, transfers docsPort. */
+  newDocsChannel(): { mainPort: MessagePort; docsPort: MessagePort };
   /** Browser ES-module workers signal "ready" before manifest; node omits. */
   awaitReady?: boolean;
 }

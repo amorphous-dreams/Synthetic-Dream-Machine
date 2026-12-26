@@ -74,8 +74,8 @@ export interface WikiEngineDeps {
   readonly wear?: FaceActorDoor;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
-  /** The island's receipt asker: the engine's puts rest once the vessel's store answers for their documents (`face-engine`). */
-  readonly askReceipt?: (documentIds: readonly string[]) => Promise<void>;
+  /** The island's Repo flush: the engine's puts rest through it (`face-engine`). */
+  readonly flush?: (documentIds: readonly string[]) => Promise<void>;
 }
 
 /** A named wiki's engine source: the face engine's source, and the bag a read gates on where no write layer stands. */
@@ -172,7 +172,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
     ...(deps.hearth ? { hearth: deps.hearth } : {}),
-    ...(deps.askReceipt ? { askReceipt: deps.askReceipt } : {}),
+    ...(deps.flush ? { flush: deps.flush } : {}),
     seat: write,
   };
 }

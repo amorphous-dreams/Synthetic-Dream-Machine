@@ -13,7 +13,7 @@
  *   Entry file orchestration pattern (all vessels):
  *     1. `await handler.bootTw5(wikiUri, coreBlob, pluginTiddlers)` — boots TW5, wires verse events,
  *         starts the in-wiki nalu applier ($tw.lares.applyNalu)
- *     2. entry file: wire Repo with syncPort, await Repo ready
+ *     2. entry file: wire Repo with docsPort, await Repo ready
  *     3. lay → seed → boot → mount — composite layers + IslandAdaptor projection +
  *         the shore queue door ($tw.lares.enqueueNalu) + seed replay through that queue,
  *         checkpointed when it empties
@@ -32,7 +32,7 @@
  *   I/O binding     — parentPort / self: stays in vessel entrypoints.
  *   Automerge WASM  — never loaded in this thread. Island-side Repo lives in the entry file.
  *   CryptoKey       — stays in vessel (GP-4).
- *   syncPort        — MessagePort for Repo sync; consumed by the entry file.
+ *   docsPort        — MessagePort for Repo sync; consumed by the entry file.
  *   nalu apply      — lives inside the wiki; the shore owns queue order and pacing.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/island-kernel

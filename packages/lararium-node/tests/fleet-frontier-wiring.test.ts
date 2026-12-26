@@ -15,7 +15,7 @@ const seed = new Uint8Array(32).fill(111);
 async function fixture() {
   const fleetRoot = await ed25519VerifyingKeyFromSeed(seed);
   const vesselKey = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(112));
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
   const lineage = makeHandLineage([{ epoch: 0, signers: [fleetRoot], threshold: 1 }])!;
   const ring = makeEdgeShadowRing({ repo, vesselKey: () => vesselKey, sealHome: "",

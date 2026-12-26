@@ -60,8 +60,8 @@ export async function standJoineeSeat(input: {
   const joinee = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(input.seedByte + 2));
   const group = `group-${input.seedByte}`;
   const channel = new MessageChannel();
-  const repo = makeIslandRepo({ syncPort: channel.port1 });
-  const peer = input.boardArrivesLater ? makeIslandRepo({ syncPort: channel.port2 }) : null;
+  const repo = makeIslandRepo({ docsPort: channel.port1 });
+  const peer = input.boardArrivesLater ? makeIslandRepo({ docsPort: channel.port2 }) : null;
   const fx = await fleetFixture(rootSeed);
   const signer = [{ signer: root, sign: ed25519SignerFromSeed(rootSeed) }];
   const edgeId = deviceEdgeId(root, founder);

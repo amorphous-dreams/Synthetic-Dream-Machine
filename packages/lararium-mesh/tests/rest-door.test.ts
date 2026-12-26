@@ -133,7 +133,7 @@ async function standIsland(vessel: Vessel): Promise<{ repo: Repo; close(): void;
   const toVessel: string[] = [];
   channel.port1.addEventListener("message", (e) => { const m = e.data as { type?: string; documentId?: string }; if ((m?.type === "sync" || m?.type === "request") && m.documentId) toVessel.push(m.documentId); });
   attachMessageChannelSync(vessel.repo, channel.port1);
-  const repo = makeIslandRepo({ syncPort: channel.port2, restDoor: true });
+  const repo = makeIslandRepo({ docsPort: channel.port2, restDoor: true });
   const close = (): void => { channel.port2.close(); channel.port1.close(); };
   closing.push(close);
   await until("the island met the vessel", () => repo.peers.length === 1 && vessel.repo.peers.includes(repo.peerId));
@@ -647,7 +647,7 @@ describe("the vessel asks the holders, and only a living holder vouches for head
   async function standMute(vessel: Vessel): Promise<void> {
     const channel = new MessageChannel();
     attachMessageChannelSync(vessel.repo, channel.port1);
-    const mute = makeIslandRepo({ syncPort: channel.port2 });
+    const mute = makeIslandRepo({ docsPort: channel.port2 });
     closing.push(() => { channel.port2.close(); channel.port1.close(); });
     await until("the mute island met the vessel", () => vessel.repo.peers.includes(mute.peerId));
   }
@@ -783,7 +783,7 @@ const WRITING_ISLAND = `
 const { parentPort } = require("node:worker_threads");
 import(${JSON.stringify(BUILT)}).then(({ makeIslandRepo }) => {
   parentPort.once("message", ({ port }) => {
-    const repo = makeIslandRepo({ syncPort: port, restDoor: true });
+    const repo = makeIslandRepo({ docsPort: port, restDoor: true });
     const handle = repo.create({ notes: {} });
     parentPort.postMessage({ type: "test:doc", documentId: handle.documentId, peerId: repo.peerId });
     let n = 0;

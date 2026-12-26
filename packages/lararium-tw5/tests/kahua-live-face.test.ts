@@ -49,7 +49,7 @@ async function island(opts: { readonly board: boolean }) {
     recoveryContactSigners: await Promise.all([signer(seeds.g1), signer(seeds.g2)]),
   });
   if (!rot.ok) throw new Error("fixture rotation refused");
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const board = repo.create<LarDoc>(emptyLarDoc());
   board.change((d) => writePersonaKelEvent(d, prov.inception));
   const stage = await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");

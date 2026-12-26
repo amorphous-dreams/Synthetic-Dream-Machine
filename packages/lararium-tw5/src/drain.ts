@@ -18,9 +18,6 @@
  * An act's removal rides a dependency edge (`markAfter`): it stays parked until the target's receipts cover the act's own generation,
  * then rides as an ordinary owed title. A removal behind a refused target reads that refusal as its own terminal outcome.
  *
- * `whenSubmitted()` answers once a closed drain will ask nothing more: no write submits, no owed title can fly, and no removal waits on
- * a target whose receipt has yet to answer. Every receipt still out at that moment has asked; the teardown then tells the vessel so.
- *
  * Memory stays bounded by titles: one slot per owed title, at most two live waiters per title (the generation in flight and the latest; a newer mark settles a displaced generation `superseded`, a non-ack; a request for a generation the flight carries waits on the flight's waiter), and a slot leaves once its receipts cover it.
  * The pump is FAIR by generation: among the owed titles the oldest owed generation flies first, so a title re-marked during every one of its flights never starves another.
  * Writes stay idempotent by (title, generation): a retry after an ambiguous failure writes the title's latest state again.
@@ -114,7 +111,6 @@ export class Drain {
   #flight: Promise<void> | null = null;
   #scheduled = false;
   /** Callers awaiting the closed drain's last ask. */
-  readonly #submitted = new Set<() => void>();
   #generation = 0;
   #closeGeneration: number | null = null;
   #abandonedFrom = 0;
@@ -185,26 +181,6 @@ export class Drain {
   close(): Promise<DrainOutcome> {
     if (this.#closeGeneration === null) this.#closeGeneration = this.#generation;
     return this.#wait(null, this.#closeGeneration, true);
-  }
-
-  /**
-   * Resolves once a closed drain will ask nothing more: no store write submits, no owed title can fly, and no removal waits on a target
-   * whose receipt still has to answer (a target refused or forgotten frees its removal without a write). An open drain never answers.
-   */
-  whenSubmitted(): Promise<void> {
-    if (this.submittedNow()) return Promise.resolve();
-    return new Promise<void>((resolve) => { this.#submitted.add(resolve); });
-  }
-
-  /** True when the drain is closed and every owed write it will make has submitted. */
-  submittedNow(): boolean {
-    if (this.#closeGeneration === null || this.#flight !== null || this.#pick() !== null) return false;
-    for (const slot of this.#slots.values()) {
-      if (slot.after === null || this.#edgeMet(slot.after)) continue;
-      const target = this.#slots.get(slot.after.target);
-      if (target && target.blocked === null && target.flying !== 0) return false;
-    }
-    return true;
   }
 
   /**
@@ -429,11 +405,6 @@ export class Drain {
     for (const [key, waiter] of this.#waiters) {
       const outcome = this.#outcome(waiter);
       if (outcome) { this.#waiters.delete(key); waiter.resolve(outcome); }
-    }
-    if (this.#submitted.size > 0 && this.submittedNow()) {
-      const answer = [...this.#submitted];
-      this.#submitted.clear();
-      for (const resolve of answer) resolve();
     }
   }
 }

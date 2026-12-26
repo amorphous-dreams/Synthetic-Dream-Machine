@@ -3,9 +3,6 @@
  * composer the node composes through (`islandFloorStack`, `islandLiftStack`, `larVesselOf`, @lararium/mesh lar-vessel):
  * this file builds only what the browser hands those stacks.
  *
- *   THE FLOOR'S RECEIPT (`browserIslandReceipt`): a receipt resolves once every named document rests in the vessel's
- *   own Repo. The floor carries it beside `cas` (the origin's OPFS content plane) and the `dyad` member
- *   (`browser-dyad-door.ts`): the vessel keeps the face's edge ledger in its own Repo, and the island asks it.
  *   THE LIFT (`browserSessionLift`): one unlocked session's `sessionSign` door through a book (`SessionSignBook`), and
  *   the drop its lock runs. The session meets the worn face at a Nexus (a joined face's presentation) or at this browser's
  *   own place (a self-founded face, its atom presented to the place KEL this browser armed at its founding). The island's ask signs only through a call a session of this vessel booked, under the
@@ -14,23 +11,10 @@
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slices 5a, 5b) · lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
-import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { SessionSignBook, type BookedSession, type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
-import { type ReceiptIssuer } from "@lararium/mesh/capability-record";
 import { type IslandLift } from "@lararium/mesh/lar-vessel";
-import { type Repo } from "@lararium/mesh/automerge";
 import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
 import { faceProofSubjectRef, placeProofSubjectRef } from "@lararium/mesh/face-proof-subjects";
-
-/**
- * The floor's receipt over the vessel's own Repo, through the ONE helper the node's vessel calls (`receiptInStore`): it waits
- * for the daemon island's sync leg (`leg.ready` answers the island's peer), re-finds each named document so a derived id the
- * vessel cached unavailable still comes to hold the heads the island names, and reads the island's channel closing as a
- * stall rather than waiting on a handle that never moves. `leg.onClose` ends a wait when the vessel stands down.
- */
-export function browserIslandReceipt(repo: Repo, leg?: { readonly ready: Promise<unknown>; readonly onClose: (fn: () => void) => () => void }, rest?: Parameters<typeof receiptInStore>[4]): ReceiptIssuer {
-  return (documentIds, heads) => receiptInStore(repo, documentIds, leg, heads, rest);
-}
 
 /** The unlocked session a lift stands on: its signer, and the vessel's own chain at the session's anchor. A joined face's
  *  presentation meets the face at a Nexus (`scope`); a self-founded face meets it at this browser's own place (`place`, the

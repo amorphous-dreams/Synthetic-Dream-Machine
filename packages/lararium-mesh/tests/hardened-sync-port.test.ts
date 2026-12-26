@@ -36,7 +36,7 @@ describe("a broad sync port drops what does not read as a sync message", () => {
       if (dropped.length === 8) eighth.arrive();
       if (dropped.length === 9) ninth.arrive();
     });
-    const island = makeIslandRepo({ syncPort: port2 });
+    const island = makeIslandRepo({ docsPort: port2 });
     try {
       const before = owner.create<{ n: number }>({ n: 1 });
       expect((await (await island.find<{ n: number }>(before.url)).doc())!.n).toBe(1);        // control: the leg syncs

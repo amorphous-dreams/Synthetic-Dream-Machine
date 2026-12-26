@@ -4,7 +4,7 @@
  * A vessel hands every island it constructs ONE capability record (`CapabilityRecord`). The node and the browser compose
  * it alike, as two stacks over the same composer:
  *
- *   THE FLOOR (`islandFloorStack`): the members a vessel stands with no face lifted ~ `receipt`, `cas`, `dyad` where the
+ *   THE FLOOR (`islandFloorStack`): the members a vessel stands with no face lifted ~ `cas`, `dyad` where the
  *   vessel reads a fleet board, the document store door and the sealed-rest reading. A floor carries no `sessionSign`, so an island's `session:sign` ask answers `signer-unavailable` by name, as a herm's does.
  *   THE LIFT (`islandLiftStack`): one face's `sessionSign`, composed as a nested stack over the floor's
  *   record (the nesting `composeVerbPlane` already rides). Its `dispose` IS the lock: the lift's member leaves the record
@@ -28,7 +28,7 @@ export const ISLAND_RECORD_CAP = "island-record";
 export const ISLAND_LIFT_CAP = "island-lift";
 
 /** What a vessel's floor hands its record: every member a vessel stands with no face lifted. */
-export type IslandFloor = Pick<CapabilityRecord, "receipt" | "cas" | "dyad" | "docStore" | "restsSealed" | "restsNamed" | "restsAt" | "rested" | "plugins">;
+export type IslandFloor = Pick<CapabilityRecord, "cas" | "dyad" | "docStore" | "restsSealed" | "restsNamed" | "plugins">;
 
 /** One face's lift: the members it seats, and the drop its lock runs once (the session's signer, the face's own hold). */
 export interface IslandLift {
@@ -53,7 +53,7 @@ export interface LarVessel {
 interface LiftSeat { lift: IslandLift | null }
 const seats = new WeakMap<LarVessel, { record: CapabilityRecord; seat: LiftSeat }>();
 
-const FLOOR_MEMBERS = ["receipt", "cas", "dyad", "docStore", "restsSealed", "restsNamed", "restsAt", "rested", "plugins"] as const;
+const FLOOR_MEMBERS = ["cas", "dyad", "docStore", "restsSealed", "restsNamed", "plugins"] as const;
 
 /** Compose a vessel's floor: one cap that builds the record its islands read, carrying the floor's members alone. */
 export function islandFloorStack(floor: IslandFloor): CapModule[] {

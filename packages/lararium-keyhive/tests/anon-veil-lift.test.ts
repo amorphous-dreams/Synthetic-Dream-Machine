@@ -48,7 +48,7 @@ interface Vessel { repo: Repo; daemon: CompositeStore; kh: KeyhiveProvider; cata
 async function vessel(): Promise<Vessel> {
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {

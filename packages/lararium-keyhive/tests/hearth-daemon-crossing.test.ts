@@ -21,7 +21,7 @@ const HEARTH = "automerge:2ARFJdpz2HKbLsTDVVSnPkKjTpWD";
 const entry = (kind: string) => `${VESSEL_STATE_HOME}/daemon-slot/${kind}/face`;
 
 function rig(hearthWorking?: () => string | null) {
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const control = new CompositeStore();
   control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
   const events: string[] = [];

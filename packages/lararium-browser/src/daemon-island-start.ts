@@ -2,7 +2,7 @@ import { runBrowserSovereignWorker, type BrowserIslandScope } from "./browser-so
 import { islandSessionDoor, makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
-import { islandDyadAsker, islandPluginsAsker, islandReceiptAsker } from "@lararium/mesh/capability-record";
+import { islandDyadAsker, islandPluginsAsker } from "@lararium/mesh/capability-record";
 import { islandLiveDocDoor, vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import { faceRealmsOfLabels, type FaceLabel } from "@lararium/mesh/face-label";
 import { readBrowserFaceLabels } from "./browser-face-labels.js";
@@ -31,11 +31,6 @@ const liveOnVessel = islandLiveDocDoor(docStorePort, { idPrefix: `docstore-live-
 // own Repo and folds the fleet board into it, so this island keeps no ledger and asks the vessel for each device's standing
 // through its capability record's `dyad` member.
 const dyadOnVessel = islandDyadAsker(port, { idPrefix: `dyad-${crypto.randomUUID()}` });
-// THE RECEIPT CAPABILITY (the node island's `vesselReceiptAsker`, isomorphic by intent): this island's Repo keeps no store for
-// a slot document it mints, so each binding mint asks the vessel worker for a durability receipt and records its binding only
-// on that acknowledgment. Without it a face's draft and personal documents lived in this island's memory alone, and the first
-// plain reload after a fleet join found their bindings naming documents no store held.
-const receiptFromVessel = islandReceiptAsker(port, { idPrefix: `receipt-${crypto.randomUUID()}` });
 const pluginsOnVessel = islandPluginsAsker(port, { idPrefix: `plugins-${crypto.randomUUID()}` });
 // THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT (the node island's `mapAtVessel`): does the vessel worker's own map name
 // it, sealed or clear (`restsNamed`)? A visit to another lit face's named wiki opens its working layer only where the map names it.
@@ -59,7 +54,6 @@ runBrowserSovereignWorker((manifest) => {
   return makeOperatorDaemonBehavior(manifest, {
     // The vessel answers each gate's dyad ask off the fleet board it folds; the island reads no edge ledger of its own.
     dyadReading: dyadOnVessel,
-    askReceipt: receiptFromVessel,
     recipePlugins: pluginsOnVessel,
     restsAtVessel: mapAtVessel,
     faceRealms: (faces) => { rereadLabels(); return faceRealmsOfLabels(labels, faces); },
@@ -79,5 +73,5 @@ runBrowserSovereignWorker((manifest) => {
     // passes HULLS_TS_ONLY → it seeds crystal alone, and it mounts no story camera.
     runnableHulls: HULLS_TS_ONLY,
   });
-}, scope, { caps: { receipt: true } });
+}, scope);
 }

@@ -26,7 +26,7 @@ describe("the island's fleet board dyad reader", () => {
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(62));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(63));
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
@@ -56,7 +56,7 @@ describe("the island's fleet board dyad reader", () => {
     const own = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(72));
     const peer = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(73));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(74));
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const ledger = repo.create(emptyLarDoc());
@@ -89,7 +89,7 @@ describe("the island's fleet board dyad reader", () => {
     const own = await ed25519VerifyingKeyFromSeed(ownSeed);
     const peer = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(83));
     const scope = "ab".repeat(32);
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
@@ -119,7 +119,7 @@ describe("the island's fleet board dyad reader", () => {
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(32));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(33));
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);
@@ -155,7 +155,7 @@ describe("the intent door's standings fold the island's own replicas under a wit
     const root = await ed25519VerifyingKeyFromSeed(rootSeed);
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(92));
     const other = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(93));
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(rootSeed);

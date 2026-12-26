@@ -6,7 +6,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  * skeleton from open-daemon-vm.ts (node) ⇆ open-browser-daemon-vm.ts (browser):
  * composite wiring, MessageChannel sync, ea-promise + breath watchdog, the delegation
  * loop, manifest delivery, placeVerb/mountMainVerbs/dispose. The platform
- * divergence remains as a three-member host shore (spawnWorker + newSyncChannel + awaitReady);
+ * divergence remains as a three-member host shore (spawnWorker + newDocsChannel + awaitReady);
  * the resolved daemon doc handle is passed in by the caller (the two platforms
  * resolve it with genuinely different strategies — node merge-on-late-arrival,
  * browser find-or-create — so that stays a wrapper concern, not the core's).
@@ -125,12 +125,12 @@ export interface DaemonWorldlineTrajectoryResult {
 }
 
 /** The MessagePort type, borrowed through the mesh manifest (no DOM-lib dep). */
-type VesselMessagePort = IslandMsg_Manifest["syncPort"];
+type VesselMessagePort = IslandMsg_Manifest["docsPort"];
 
 /** The two-member daemon-VM host shore — platform divergence as composition. */
 export interface DaemonVmHost {
   spawnWorker(scriptUrl: URL): VesselWorkerHandle;
-  newSyncChannel(): { mainPort: VesselMessagePort; syncPort: VesselMessagePort };
+  newDocsChannel(): { mainPort: VesselMessagePort; docsPort: VesselMessagePort };
   /** Browser workers register their inbound shore before signaling ready; Node omits the handshake. */
   awaitReady?: boolean;
 }
@@ -446,7 +446,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const personaPlane = personaHandle && personaBagId ? { bagId: personaBagId, handle: personaHandle } : null;
 
   // ── MessageChannel — island ↔ vessel Repo sync (wiring owned by mesh) ───────
-  const { mainPort, syncPort } = host.newSyncChannel();
+  const { mainPort, docsPort } = host.newDocsChannel();
   // The leg the island runs on stands when the vessel's Repo meets its peer.
   let onLegPeer!: (peerId: string) => void;
   const currentLeg = new Promise<string>((resolve) => { onLegPeer = resolve; });
@@ -839,7 +839,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     detachPrimary();
   };
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
-    const msg = mkManifest(DAEMON_BAG_ID, syncPort, daemonWikiRecipe, grants, coreHash, {
+    const msg = mkManifest(DAEMON_BAG_ID, docsPort, daemonWikiRecipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
       ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
@@ -849,7 +849,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // mounts the accepted floor as each wiki island does, so its read doors answer the release the vessel accepted.
       ...((): { floorCid?: string } => { const cid = typeof opts.floorCid === "function" ? opts.floorCid() : opts.floorCid; return cid ? { floorCid: cid } : {}; })(),
     });
-    return { msg, transfer: [syncPort] };
+    return { msg, transfer: [docsPort] };
   };
   const initialPost = makeManifestPost();
   const manifestGate = host.awaitReady

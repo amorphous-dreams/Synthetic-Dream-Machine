@@ -28,7 +28,7 @@ describe("the board mounts from the verified pin alone", () => {
   });
 
   test("RED: a pinned face stands the board doc in the repo and answers its url; an unpinned face stands nothing and answers null", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     expect(await adoptPromoteBoard({ repo, group: GROUP, projection: { planes: {} } })).toBeNull();
     expect(heldDocOf(repo, promoteBoardDocUrl(GROUP))).toBeUndefined();
     expect(await adoptPromoteBoard({ repo, group: GROUP, projection: pinned })).toBe(promoteBoardDocUrl(GROUP));

@@ -38,7 +38,7 @@ let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
-  repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const probe = new KeyhiveProvider();
   await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");

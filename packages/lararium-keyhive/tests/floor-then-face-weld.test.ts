@@ -43,7 +43,7 @@ const firstCall = (text: string, name: string): number => {
 
 describe("the floor stands first and a face lands over it, on every host", () => {
   test("W1 the floor record names a place and no face", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const place = await foundThePlace({ repo: repo as never });
     expect(place.daemonUrl).toBe(place.daemonHandle.url);
     const titles = Object.keys((place.daemonHandle.doc() as LarDoc | undefined)?.tiddlers ?? {});
@@ -96,7 +96,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const kh = new KeyhiveProvider();
     await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: { put: async () => {}, list: async () => [] } });
     const group = await kh.createGroup();
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
     const daemon = new CompositeStore();
     daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });

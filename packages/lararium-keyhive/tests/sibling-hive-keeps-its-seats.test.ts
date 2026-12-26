@@ -104,7 +104,7 @@ describe("a lit sibling's own hive knows its own seats", () => {
 
     // The realm's working layer, with h1's page in it, rests in a real Repo.
     const channel = new MessageChannel();
-    const repo = makeIslandRepo({ syncPort: channel.port1 as never });
+    const repo = makeIslandRepo({ docsPort: channel.port1 as never });
     const url = realmWorkingLayerDocUrl(landed.realmId, "notes");
     const layer = await materializeSharedLarDoc(repo, url, "board:working-layer");
     layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });

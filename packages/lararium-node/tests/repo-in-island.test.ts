@@ -8,7 +8,7 @@
  * Test structure (from TALK-STORY-NEXT #active-sprint):
  *   1. vessel Repo with real doc
  *   2. VesselIslandPool({ mainRepo })
- *   3. mountWiki → syncPort transferred → island wires its own Repo
+ *   3. mountWiki → docsPort transferred → island wires its own Repo
  *   4. vessel changes the doc
  *   5. CRDT sync fires handle.on("change") in the island
  *   6. island emits event(repo:change) observable via onWorkerEvent
@@ -118,7 +118,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     repo = null;
   });
 
-  test("doc change on vessel reaches island via syncPort without routeChangeset", async () => {
+  test("doc change on vessel reaches island via docsPort without routeChangeset", async () => {
     const all     = eventCollector();           // all events — used to await repo:synced
     const changes = eventCollector("repo:change"); // filtered — the assertion target
 

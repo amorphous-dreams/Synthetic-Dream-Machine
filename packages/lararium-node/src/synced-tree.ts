@@ -109,7 +109,7 @@ export function syncedTreeDir(projectionDir: string): string {
 }
 
 /** One base: where the agreement stood, and the state both sides held there. */
-/** The vessel's reading of a document's heads at rest (`@lararium/mesh/sealed-rest`, `headsRestAt`). */
+/** The vessel's reading of a document's heads at rest (the island's own flush). */
 export type HeadsRestReading = "rested" | "waiting" | "unread";
 
 export interface SyncedBase {
@@ -295,17 +295,12 @@ export class SyncedTree {
     /** The directory the tree rests in. Null holds the bases in memory for this instance's life and persists nothing. */
     private dirPath: string | null,
     opts: {
-      /** The vessel's reading of a document's heads at rest (`headsRestAt`, `@lararium/mesh/sealed-rest`). Present, an entry
+      /** The vessel's reading of a document's heads at rest (the island's own flush). Present, an entry
        *  that names a document and its heads waits pending until they rest. */
       readonly rests?: (doc: string, heads: readonly string[]) => Promise<HeadsRestReading>;
-      /** The vessel's word that a document's saves rested (`rest:rested`): each pending pin of that document asks again. */
-      readonly rested?: (listener: (doc: string) => void) => () => void;
     } = {},
   ) {
     this.rests = opts.rests ?? null;
-    this.unhearRested = this.rests !== null && opts.rested ? opts.rested((doc) => {
-      for (const [id, pin] of [...this.pendingEntries]) if (pin.entry.base.doc === doc) void this.landSealed(id, pin);
-    }) : null;
     if (dirPath === null) return;
     // A file standing at the directory's own path leaves this tree nowhere to rest: it holds its bases in memory.
     let isFile = false;
@@ -423,10 +418,9 @@ export class SyncedTree {
   /** How many pins stand in memory waiting on their seal. */
   get pending(): number { return this.pendingEntries.size; }
 
-  /** The tree's projector stopped: it stops hearing the vessel's rested word, and every pin still waiting leaves with it
+  /** The tree's projector stopped: every pin still waiting leaves with it
    *  (an ask in flight lands nothing). The entries this instance read stay readable; the directory holds what sealed. */
-  dispose(): void { this.unhearRested?.(); this.unhearRested = null; this.pendingEntries.clear(); }
-  private unhearRested: (() => void) | null;
+  dispose(): void { this.pendingEntries.clear(); }
 
   /** Whether this tree rests in a directory: a tree held in memory persists nothing, and no island owns its entries. */
   get persists(): boolean { return this.dirPath !== null; }

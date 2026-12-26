@@ -34,7 +34,7 @@ const WORKING = wikiSlotUri("daemon", "working");
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
 
 function stand() {
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const control = new CompositeStore();
   control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
   const slots = litFaceSlotDocs({
@@ -47,7 +47,7 @@ function stand() {
 describe("every lit face resolves its own slots", () => {
   test("L0 — a face that holds no writer's seat in a wiki's working layer writes its own personal layer, and its mount hears so", async () => {
     // The binding entries rest in the daemon document: this rig lays that bag beside the control home.
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const home = new CompositeStore();
     home.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: false });
     home.addLayer({ bagId: bagUri("daemon"), store: new MemoryTiddlerStore(bagUri("daemon")), writable: true, defaultWritable: true });

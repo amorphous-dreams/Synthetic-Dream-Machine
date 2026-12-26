@@ -5,8 +5,6 @@
 
 import { Worker, MessageChannel } from "worker_threads";
 import {
-  answerReceipt,
-  receiptSettlement,
   answerDyad,
   answerSessionSign,
   answerRestAsk,
@@ -21,8 +19,6 @@ import {
   type IslandMsg_CasArrived,
   type IslandMsg_DyadAsk,
   type IslandMsg_DyadRead,
-  type IslandMsg_ReceiptRequest,
-  type IslandMsg_ReceiptIssued,
   type IslandMsg_SessionSign,
   type IslandMsg_SessionSigned,
 } from "@lararium/mesh/island-protocol";
@@ -32,7 +28,7 @@ import { rollIsland } from "./engine-meter.js";
 import { awaitCasBody } from "./node-cas.js";
 
 // The answers stand once on the mesh floor (`capability-record.ts`), so the node and the browser answer one ask alike.
-export { answerReceipt, answerDyad, answerSessionSign };
+export { answerDyad, answerSessionSign };
 
 // THE CAPABILITY RECORD, vessel side (`CapabilityRecord`, mesh). The vessel hands each island ONE record at its spawn;
 // every answer below reads the member it needs FROM THAT RECORD at ask time, so a vessel may stand a member after the
@@ -77,22 +73,6 @@ function attachCas(w: Worker, caps: CapabilityRecord): void {
     const cas = caps.cas;
     if (!cas) { answer(null); return; }
     cas(cid).then(answer, () => answer(null));   // a faulting fetch reads as a miss, never a worker fault
-  });
-}
-
-function attachReceipt(w: Worker, caps: CapabilityRecord): void {
-  const settlement = receiptSettlement(() => { try { w.postMessage({ type: "receipt:close" }); } catch { /* the worker already left */ } });
-  hear(w, (raw: unknown) => {
-    const m = raw as Partial<IslandMsg_ReceiptRequest> | null;
-    // The island's word reads whole, as at every island door: a type with any other key is no asks-done.
-    if ((raw as { type?: unknown } | null)?.type === "receipt:asks-done") { if (Object.keys(raw as object).length === 1) settlement.asksDone(); return; }
-    if (!m || m.type !== "receipt:request" || typeof m.requestId !== "string" || !Array.isArray(m.documentIds)) return;
-    if (!m.documentIds.every((id) => typeof id === "string")) return;
-    void settlement.answering(answerReceipt(caps, { requestId: m.requestId, documentIds: m.documentIds, ...(m.heads && typeof m.heads === "object" ? { heads: m.heads } : {}) }).then((reply) => {
-      try { w.postMessage(reply); } catch { /* the worker went away — nothing to answer */ }
-    }, () => {
-      try { w.postMessage({ type: "receipt:issued", requestId: m.requestId, issued: false }); } catch { /* the worker already left */ }
-    }));
   });
 }
 
@@ -161,16 +141,6 @@ function attachRefusals(w: Worker, caps: CapabilityRecord, island: "wiki" | "ses
       once("CasRefused", "the cas capability");
       const miss: IslandMsg_CasBlock = { type: "cas:block", requestId: m.requestId, bytes: null };
       reply(miss);
-    } else if (m.type === "receipt:request") {
-      // ONE ANSWERER: where the record grants `receipt`, the pool answers this ask from its main Repo (the handle's
-      // `grants` below), so this worker stays silent. It refuses only when ITS record lacks the capability.
-      if (caps.receipt) return;
-      once("ReceiptRefused", "the receipt capability");
-      const refused: IslandMsg_ReceiptIssued = {
-        type: "receipt:issued", requestId: m.requestId, issued: false,
-        why: "ReceiptRefused: this island's record carries no receipt capability",
-      };
-      reply(refused);
     } else if (m.type === "session:sign") {
       once("SessionSignDoorRefused", "the session sign door");
       const refused: IslandMsg_SessionSigned = { type: "session:signed", requestId: m.requestId, refusal: "signer-unavailable" };
@@ -208,18 +178,6 @@ function attachPluginsAsk(w: Worker, caps: CapabilityRecord): void {
   });
 }
 
-// THE HEADS-REST ASK, vessel side (the base pins what sealed): every island that mounts a disk shore, the daemon island and
-// each wiki island alike, asks before a Synced base's pin reaches its tree's directory, and the vessel answers off its Repo
-// and its sealed rest (`restsAt`, read at ask time).
-function attachHeadsAsk(w: Worker, caps: CapabilityRecord): void {
-  answerHeadsAsks({ post: (msg) => { w.postMessage(msg); }, listen: (cb) => hear(w, cb) }, () => caps.restsAt);
-  // THE SAVE BOOK'S REST, TOLD: each document whose saves rested reaches the island, and its pending pins ask again.
-  const unhear = caps.rested?.((documentId) => {
-    try { w.postMessage({ type: "rest:rested", documentId } satisfies RestMsg_Rested); } catch { /* the worker went away */ }
-  });
-  if (unhear) w.once("exit", unhear);
-}
-
 /**
  * Wrap a worker as a handle, binding the capability record its vessel handed it and attaching the answers its class
  * owns ({@link IslandClass}). No record handed reads as an empty one: every ask answers absent.
@@ -230,15 +188,12 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
   if (opts.island === "daemon") {
     attachCas(w, caps);
     attachDyad(w, caps);
-    attachReceipt(w, caps);
     attachSessionSignDoor(w, caps);
     attachDocStore(w, caps);
     attachRestAsk(w, caps);
     attachPluginsAsk(w, caps);
-    attachHeadsAsk(w, caps);
   } else if (opts.island === "wiki") {
     attachCas(w, caps);
-    attachHeadsAsk(w, caps);
     attachRefusals(w, caps);
   } else {
     attachRefusals(w, {}, "session");
@@ -263,17 +218,15 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
       w.on("exit", fn); return () => { w.off("exit", fn); };
     },
     terminate: () => { void w.terminate(); },
-    // The record the island holds, read at ask time: the pool answers a wiki island's receipt ask only where it grants one.
-    grants:    () => ({ receipt: opts.island === "wiki" && caps.receipt !== undefined }),
   };
 }
 
 /** The node island-host parts shared by the daemon VM and the pool: a worker_threads
  *  MessageChannel port pair (the host shore types ports as the global MessagePort), and a
  *  worker_threads Worker spawned + wrapped as a VesselWorkerHandle. */
-export function nodeNewSyncChannel(): { mainPort: MessagePort; syncPort: MessagePort } {
+export function nodeNewDocsChannel(): { mainPort: MessagePort; docsPort: MessagePort } {
   const { port1, port2 } = new MessageChannel();
-  return { mainPort: port1 as unknown as MessagePort, syncPort: port2 as unknown as MessagePort };
+  return { mainPort: port1 as unknown as MessagePort, docsPort: port2 as unknown as MessagePort };
 }
 
 /** Spawn the vessel's DAEMON island: the one worker that reaches every member of its vessel's capability record. */
@@ -281,7 +234,7 @@ export function nodeSpawnDaemonWorker(url: string | URL, caps: CapabilityRecord,
   return nodeWorkerHandle(new Worker(url, { name: "daemon", ...(workerData !== undefined ? { workerData } : {}) }), { island: "daemon", caps });
 }
 
-/** Spawn a WIKI island: a worker that reaches its record's `cas` and its `restsAt` alone. */
+/** Spawn a WIKI island: a worker that reaches its record's `cas` alone. */
 export function nodeSpawnWikiWorker(url: string | URL, caps: CapabilityRecord, workerData?: unknown, name = "wiki"): VesselWorkerHandle {
   return nodeWorkerHandle(new Worker(url, { name, ...(workerData !== undefined ? { workerData } : {}) }), { island: "wiki", caps });
 }

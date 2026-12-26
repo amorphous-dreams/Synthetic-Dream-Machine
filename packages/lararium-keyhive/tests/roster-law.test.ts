@@ -18,7 +18,7 @@ const founderAtomSeed = new Uint8Array(32).fill(73);
 const joineeVesselSeed = new Uint8Array(32).fill(74);
 const joineeAtomSeed = new Uint8Array(32).fill(75);
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 
 async function withArchive(seed: Uint8Array, archiveBytes: Uint8Array): Promise<KeyhiveProvider> {
   const provider = new KeyhiveProvider();

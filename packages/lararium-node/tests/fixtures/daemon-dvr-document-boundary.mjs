@@ -21,7 +21,7 @@ function event(payload) {
 
 async function open(msg) {
   wikiUri = msg.wikiUri;
-  repo = new Repo({ network: [new MessageChannelNetworkAdapter(msg.syncPort)] });
+  repo = new Repo({ network: [new MessageChannelNetworkAdapter(msg.docsPort)] });
   try {
     const ordinary = await repo.findWithProgress(msg.grants.islandUrl).whenReady();
     const pinned = await repo.findWithProgress(msg.grants.wikiUrl).whenReady();

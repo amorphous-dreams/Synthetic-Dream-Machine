@@ -32,22 +32,6 @@ export interface IslandMsg_CasArrived {
 }
 
 /**
- * Island → vessel: THE RECEIPT CAPABILITY's ask. An island mints a document its own Repo holds no store for; the
- * vessel's Repo alone saves it. Before the island records any pointer to that document it asks the vessel for a
- * durability receipt over the named documents, and waits for `receipt:issued` on the same `requestId`.
- */
-export interface IslandMsg_ReceiptRequest {
-  type: "receipt:request";
-  requestId: string;
-  documentIds: string[];
-  /**
-   * The heads the island holds of each named document, keyed by document id. A wiki island that lays its own bag
-   * documents asks with them: the vessel answers only once its own Repo holds every head, then flushes.
-   */
-  heads?: Record<string, string[]>;
-}
-
-/**
  * Island → vessel: THE REST ASK (sealed-store#/owed, V2). The daemon island asks whether the vessel's rest holds a document
  * sealed before each secret act on it (`vesselRestAsker`); no island keeps a store, so every document reaches rest by sync,
  * in the vessel's store.
@@ -87,14 +71,3 @@ export type IslandMsg_RestAnswer =
   | { type: "rest:answer"; requestId: string; named: boolean }
   | { type: "rest:answer"; requestId: string; refused: RestAskRefusalName };
 
-/** Vessel → island: the receipt — every named document rests in the vessel's store (`issued`), or `why` it does not. */
-export interface IslandMsg_ReceiptIssued {
-  type: "receipt:issued";
-  requestId: string;
-  issued: boolean;
-  /** The vessel names the documents it finished flushing before this receipt. */
-  proof?: { documentIds: string[] };
-  /** True when the vessel's copy changed `RECEIPT_STALL_ROUNDS` times and still lacked the island's heads: a named stall, never a silent hang. */
-  stalled?: boolean;
-  why?: string;
-}

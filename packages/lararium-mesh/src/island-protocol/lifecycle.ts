@@ -108,7 +108,7 @@ export interface IslandMsg_Fault {
 /**
  * Worker readiness signal — the island's message handler is registered and the Worker
  * is ready to receive the manifest. The vessel MUST NOT send the manifest (with
- * transferred syncPort) until it receives this signal.
+ * transferred docsPort) until it receives this signal.
  *
  * This is required for ES module Workers that load WASM at startup (top-level await).
  * Messages sent before the listener is registered are dropped in browser Workers.
@@ -137,8 +137,8 @@ export function mkTeardownAck(): IslandMsg_TeardownAck {
 /**
  * Build a manifest delivery message — the courier packet the vessel sends to a causal island.
  *
- * TRANSFER: caller MUST include `syncPort` in the `postMessage` transfer list:
- *   `worker.postMessage(msg, [msg.syncPort])`
+ * TRANSFER: caller MUST include `docsPort` in the `postMessage` transfer list:
+ *   `worker.postMessage(msg, [msg.docsPort])`
  *
  * The manifest carries the WikiRecipe (slot structure) + IslandGrants (typed
  * structural capabilities). The island wires granted slots to doc handles and
@@ -149,7 +149,7 @@ export function mkTeardownAck(): IslandMsg_TeardownAck {
  */
 export function mkManifest(
   wikiUri:  string,
-  syncPort: MessagePort,
+  docsPort: MessagePort,
   recipe:   import("../wiki-recipe.js").WikiRecipe,
   grants:   IslandGrants,
   coreHash: string | null = null,
@@ -170,7 +170,7 @@ export function mkManifest(
     coreHash,
     recipe,
     grants,
-    syncPort,
+    docsPort,
   };
   if (opts?.rest)                msg.rest        = opts.rest;
   if (opts?.diskMirrors?.length) msg.diskMirrors = opts.diskMirrors;

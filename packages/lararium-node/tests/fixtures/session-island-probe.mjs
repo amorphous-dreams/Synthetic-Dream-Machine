@@ -44,7 +44,7 @@ parentPort.on("message", async (msg) => {
       diskMirrors: msg.diskMirrors ?? null,
     };
     repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(msg.syncPort)],
+      network: [new MessageChannelNetworkAdapter(msg.docsPort)],
       ...(msg.view ? { peerId: msg.view.peerId } : {}),
     });
     post({ type: "ea", wikiUri: msg.wikiUri });

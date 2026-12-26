@@ -23,7 +23,7 @@ import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import type { PortPolicy } from "@lararium/mesh/port-lease";
-import { browserNewSyncChannel, browserSpawnWorker } from "./worker-handle.js";
+import { browserNewDocsChannel, browserSpawnWorker } from "./worker-handle.js";
 import { refuseBrowserDyadAsks } from "./browser-dyad-refusal.js";
 import { readCasBlobFromOpfs } from "./browser-genesis.js";
 
@@ -98,7 +98,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
           // one, since the page carries no record a worker could refuse from. A pool built with no Repo grants none.
           return { ...handle, terminate: () => { detach(); handle.terminate(); }, grants: () => ({ receipt: opts.mainRepo != null }) };
         },
-        newSyncChannel: browserNewSyncChannel,
+        newDocsChannel: browserNewDocsChannel,
         awaitReady: true,
       },
       mainRepo: opts.mainRepo ?? null,

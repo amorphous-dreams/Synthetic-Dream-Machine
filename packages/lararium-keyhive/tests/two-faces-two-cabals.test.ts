@@ -27,7 +27,7 @@ const key = (seed: Uint8Array): string => groupSecretOpenerFromSeed(seed).device
 const HEARTH = "aid-of-one-hearth";
 
 async function place() {
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const placeSeed = new Uint8Array(32).fill(91);
   const stood = withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = (n: number) => foundTheFace({

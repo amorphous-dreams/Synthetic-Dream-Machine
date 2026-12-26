@@ -28,7 +28,7 @@ import { testFaceCard } from "./test-face-card.js";
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 
 type Act = { body: { seq: number } };
 

@@ -2,7 +2,7 @@
  * repo-in-island-echo.mjs — Repo-in-island gate fixture.
  *
  * Proves the CRDT sync path without TW5:
- *   manifest (syncPort transferred) → wire island-side Repo → ea
+ *   manifest (docsPort transferred) → wire island-side Repo → ea
  *   [doc arrives via CRDT sync]    → handle.on("change") → event(repo:change)
  *   teardown                       → teardown:ack
  *
@@ -24,11 +24,11 @@ parentPort.on("message", (msg) => {
 
   if (msg.type === "manifest") {
     wikiUri = msg.wikiUri;
-    const syncPort = msg.syncPort;
+    const docsPort = msg.docsPort;
 
-    if (syncPort) {
+    if (docsPort) {
       const repo = new Repo({
-        network: [new MessageChannelNetworkAdapter(syncPort)],
+        network: [new MessageChannelNetworkAdapter(docsPort)],
         sharePolicy: async () => true,
       });
 

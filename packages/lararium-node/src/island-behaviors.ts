@@ -12,7 +12,6 @@
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { decodeHeads } from "@lararium/mesh/automerge-repo";
-import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import { mkWikiVerbResult } from "@lararium/mesh/island-protocol";
@@ -189,10 +188,9 @@ export function mountDiskProjection(
   // never a meme surface, never inside bags/; the ingest gate reads the
   // same file. mirrorRoot shape under the full-path-inside-bag ruling:
   // <root>/bags/<scope> → up two.
-  // THE BASE PINS ONLY WHAT SEALED: inside an island thread, each pin that names a document and its heads waits pending
-  // until the vessel answers that those heads rest in its sealed rest (`rest:heads`).
-  const heads = islandHeadsAsker();
-  const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), heads === null ? {} : { rests: heads.rests, rested: heads.rested });   // runtime → <root>/hearth/checkpoints
+  // THE BASE PINS ONLY WHAT RESTS: a pin that names a document and its heads waits until this island's flush of that document ends;
+  // a refused flush leaves it pending, and the projector's next settle asks again.
+  const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), { rests: async (doc) => { await ctx.repo.flush([doc as never]); return "rested"; } });   // runtime → <root>/hearth/checkpoints
   // THE WIKI WAKES: the bases name the heads each document last stood at here, so a delete that arrived while no island stood gives back
   // the words it never saw. This reads before the projector's first pass forgets the dropped carriers' bases.
   const bases = syncedTree.entries();

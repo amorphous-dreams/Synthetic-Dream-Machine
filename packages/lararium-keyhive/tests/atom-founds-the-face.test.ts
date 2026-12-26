@@ -17,7 +17,7 @@ const key = async (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKe
 
 describe("one random atom founds the face", () => {
   it("delegates, seals, and seats the atom; the place seed cannot reproduce its relation", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
@@ -45,7 +45,7 @@ describe("one random atom founds the face", () => {
   });
 
   it("re-enters the same planes after a cut between secret-home writes", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
@@ -73,7 +73,7 @@ describe("one random atom founds the face", () => {
   });
 
   it("A5: its write-ahead checkpoint rests in the secret home (never the daemon document), named opaquely, and retires there at commit", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = withMemorySecretHome(await foundThePlace({ repo }), repo);

@@ -66,7 +66,7 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
       resolveByCid: async (cid) => shore.get(cid) ?? null,
       post: (message: IslandToVesselMsg) => { if (message.type === "ea") ready(); if (message.type === "fault") fault(new Error(message.error)); },
     }, { onEa: (ctx: IslandContext) => { ctx.floorFollow!((_floor, why) => { refused.push(why); }); }, onSignal: () => false, onHooAnu: () => {} });
-    deliver(mkManifest("lar:///test.kernel.arrives/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["syncPort"], { wikiSlug: "herm" }, { islandUrl: "automerge:oracle", workingUrl: "automerge:working" }, sha(CORE), { pluginCids: [sha(PLUGIN)] }));
+    deliver(mkManifest("lar:///test.kernel.arrives/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "herm" }, { islandUrl: "automerge:oracle", workingUrl: "automerge:working" }, sha(CORE), { pluginCids: [sha(PLUGIN)] }));
   });
 
   const hold = fake.hold as FloorHold;
@@ -104,7 +104,7 @@ test("a face's canon stands at its unworn wiki's first answer, and waits past it
         post: (message: IslandToVesselMsg) => { if (message.type === "fault") fault(new Error(message.error)); },
       // The first answer itself, before whatever joins behind it.
       }, { onEa: () => { laid = fake.ready.map(({ slot }) => slot); ready(); }, onSignal: () => false, onHooAnu: () => {} });
-      const manifest = mkManifest("lar:///test.kernel.hat/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["syncPort"], { wikiSlug: "daemon", canonBag } as IslandMsg_Manifest["recipe"], { islandUrl: "automerge:oracle", workingUrl: "automerge:working", canonUrl: "automerge:canon" }, sha(CORE), { pluginCids: [sha(PLUGIN)] });
+      const manifest = mkManifest("lar:///test.kernel.hat/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "daemon", canonBag } as IslandMsg_Manifest["recipe"], { islandUrl: "automerge:oracle", workingUrl: "automerge:working", canonUrl: "automerge:canon" }, sha(CORE), { pluginCids: [sha(PLUGIN)] });
       deliver(daemonAuth === undefined ? manifest : { ...manifest, daemonAuth });
     });
     return laid;

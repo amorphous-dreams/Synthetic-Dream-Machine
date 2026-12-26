@@ -43,10 +43,10 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
       onExit: (h: (why: string) => void): (() => void) => { exits.add(h); return () => { exits.delete(h); }; },
       terminate: () => {},
     }),
-    newSyncChannel: () => {
+    newDocsChannel: () => {
       const { port1, port2 } = new MessageChannel();
       ports.push(port1, port2);
-      return { mainPort: port1 as unknown as IslandMsg_Manifest["syncPort"], syncPort: port2 as unknown as IslandMsg_Manifest["syncPort"] };
+      return { mainPort: port1 as unknown as IslandMsg_Manifest["docsPort"], docsPort: port2 as unknown as IslandMsg_Manifest["docsPort"] };
     },
   };
   const core = openDaemonVmCore(host, {

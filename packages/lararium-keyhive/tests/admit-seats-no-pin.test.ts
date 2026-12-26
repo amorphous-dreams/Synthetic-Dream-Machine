@@ -23,7 +23,7 @@ const BURNED_PINS = [
   `${DAEMON_BAG_ID}/hearth/daemon-url`,
 ];
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 
 async function admitInput() {
   const founderRepo = repo();

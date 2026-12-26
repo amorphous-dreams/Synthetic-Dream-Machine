@@ -14,7 +14,7 @@ import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { promoteWikiItems } from "../src/promote-wiki-items.js";
 
 async function world(edit?: (working: Record<string, unknown>) => void) {
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const urlOf = () => generateAutomergeUrl();
   const [canonUrl, workingUrl, otherUrl] = [urlOf(), urlOf(), urlOf()];
   const canon = await materializeSharedLarDoc(repo, canonUrl, "t:canon");

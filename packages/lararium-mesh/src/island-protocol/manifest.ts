@@ -17,8 +17,8 @@ import type { IslandGrants, IslandRestGrant, IslandViewStanding } from "./storag
  * Deliver the materials a sovereign causal island needs to establish itself (boot TW5 + Repo-in-island).
  *
  * Island Sovereignty Law:
- *   - `syncPort` MUST be transferred (not cloned): `postMessage(msg, [msg.syncPort])`.
- *   - The island creates its own Automerge Repo with `MessageChannelNetworkAdapter(syncPort)`.
+ *   - `docsPort` MUST be transferred (not cloned): `postMessage(msg, [msg.docsPort])`.
+ *   - The island creates its own Automerge Repo with `MessageChannelNetworkAdapter(docsPort)`.
  *   - The island calls `repo.find(docUrl)` and awaits `handle.whenReady()` before declaring `ea`.
  *   - If `docUrl` is null the island creates a fresh empty doc (cold boot).
  *   - `coreHash` carries a SHA-256 hex of the TW5 core blob stored in `LarDoc.blobs[ENGINE_CORE_ID]` on the lararium CRDT doc; null = pre-content-addressed trust-on-delivery.
@@ -97,7 +97,7 @@ export interface IslandMsg_Manifest {
    */
   rest?: IslandRestGrant;
   /** MessagePort for island-side Repo ↔ vessel Repo sync. MUST be transferred. */
-  syncPort: MessagePort;
+  docsPort: MessagePort;
   /**
    * A SESSION ISLAND's standing under its scoped document view (session-contract#/the-document-view). Present:
    * the island's Repo announces `peerId` and no other (the view's leg admits that ID alone), holds no durable

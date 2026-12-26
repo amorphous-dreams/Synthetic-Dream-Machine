@@ -23,7 +23,7 @@ import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { floorShadowFileStore } from "./floor-shadow-file.js";
 import type { PortPolicy } from "@lararium/mesh/port-lease";
-import { nodeNewSyncChannel, nodeSpawnSessionWorker, nodeSpawnWikiWorker } from "./worker-handle.js";
+import { nodeNewDocsChannel, nodeSpawnSessionWorker, nodeSpawnWikiWorker } from "./worker-handle.js";
 import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
 import { breathDirFromEnv } from "./island-breath.js";
 
@@ -110,7 +110,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
           const detach = answerWikiIslandAsks(handle, spawn?.session ? null : options.mainRepo ?? null);
           return { ...handle, terminate: () => { detach(); handle.terminate(); } };
         },
-        newSyncChannel: nodeNewSyncChannel,
+        newDocsChannel: nodeNewDocsChannel,
       },
       mainRepo: options.mainRepo ?? null,
       readContent: nodeContentReader(options.cidDir ?? null, options.caps),

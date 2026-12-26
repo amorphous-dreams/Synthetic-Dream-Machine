@@ -1380,20 +1380,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /**
-   * `submitted` fires once the shore will ask the vessel for no further receipt: every owed write has submitted, every removal behind a
-   * target has followed its target's receipt, and every act's receipt ask has left. The kernel then sends `receipt:asks-done`.
    * Resolves with the titles that never reached durable storage (a refused write or receipt), by name; an empty list means every
    * owed title rests.
    */
-  async stop(submitted?: () => void): Promise<string[]> {
+  async stop(): Promise<string[]> {
     await this.landing?.stop();
     // An act whose dispatch end never reached the shore rests with the drain like any other: its receipt asks before the door shuts.
     if (this.actHolds.length > 0) this.dispatchEnded();
     // The drain closes: every owed title leaves, a title refused before the close tries once more, and a failure answers by name rather
-    // than hanging. A demanded title whose receipt refuses after `receipt:asks-done` writes again but can ask nothing (the vessel has
-    // closed its receipts): it ends owed and unsaved by name.
+    // than hanging.
     const closing = this._drainNow(true);
-    if (submitted) void this._whenSubmitted().then(submitted);
     await closing;
     await Promise.allSettled([...this.surfacings]);
     for (const [title, error] of this.failedAtTeardown) console.warn(`[island-adaptor] teardown write for "${title}" failed: ${String(error)}`);
@@ -1427,15 +1423,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this._unsubscribe?.();
     this._unsubscribe = null;
     return unsaved;
-  }
-
-  /** The closed drain's last write has submitted and no act's receipt ask waits to leave; a receipt answer that frees new work asks again. */
-  private async _whenSubmitted(): Promise<void> {
-    for (;;) {
-      await this.drain.whenSubmitted();
-      await this.caps.receipt?.asked();
-      if (this.drain.submittedNow()) return;
-    }
   }
 
   private readonly failedAtTeardown = new Map<string, unknown>();

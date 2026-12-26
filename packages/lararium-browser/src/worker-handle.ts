@@ -43,9 +43,9 @@ export function browserWorkerHandle(w: Worker): VesselWorkerHandle {
 
 /** The browser island-host parts shared by the daemon VM and the pool: a global MessageChannel
  *  port pair, and a module-Worker spawned + wrapped as a VesselWorkerHandle. */
-export function browserNewSyncChannel(): { mainPort: MessagePort; syncPort: MessagePort } {
+export function browserNewDocsChannel(): { mainPort: MessagePort; docsPort: MessagePort } {
   const { port1, port2 } = new MessageChannel();
-  return { mainPort: port1, syncPort: port2 };
+  return { mainPort: port1, docsPort: port2 };
 }
 
 export function browserSpawnWorker(url: string | URL, name?: string): VesselWorkerHandle {

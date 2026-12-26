@@ -22,7 +22,7 @@ async function world(opts: { boardPinned?: boolean } = {}) {
   const root = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(1)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(1)) };
   // This device's atom: the ledger's owner the ward bytes bind (road L23).
   const atom = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(2)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(2)) };
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const board = await materializeSharedLarDoc(repo, promoteBoardDocUrl(GROUP), "promote:board");
   const stage = await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");
   const lift = await signKahuaLift({ group: GROUP, epoch: 0, title: RITE.title, text: RITE.text, fields: { ...RITE.fields }, parent: null, origin: { seat: root.key, device: root.key, session: "s" }, taint: [], sources: [{ title: "d", revision: "r" }] }, root);

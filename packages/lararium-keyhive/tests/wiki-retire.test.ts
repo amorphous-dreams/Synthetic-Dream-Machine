@@ -79,7 +79,7 @@ const live = (h: { doc(): LarDoc | undefined }): number => Object.keys(h.doc()?.
 
 /** One vessel: one floor catalog, one ledger, one repo; each face its own catalog half, hive and draft/personal documents. */
 async function vessel() {
-  const repo: Repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo: Repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const floor = repo.create<LarDoc>(emptyLarDoc());
   const ledger = memLedger();
   const shareEntries: string[] = [];

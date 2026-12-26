@@ -53,10 +53,10 @@ describe("an island wedged alive ends by a person's hand", () => {
     const host: DaemonVmHost = {
       ...(awaitReady ? { awaitReady } : {}),
       spawnWorker: () => island.handle,
-      newSyncChannel: () => {
+      newDocsChannel: () => {
         const { port1, port2 } = new MessageChannel();
         ports.push(port1, port2);
-        return { mainPort: port1 as unknown as IslandMsg_Manifest["syncPort"], syncPort: port2 as unknown as IslandMsg_Manifest["syncPort"] };
+        return { mainPort: port1 as unknown as IslandMsg_Manifest["docsPort"], docsPort: port2 as unknown as IslandMsg_Manifest["docsPort"] };
       },
     };
     const core = openDaemonVmCore(host, {
