@@ -126,8 +126,11 @@ export interface DaemonBehaviorOptions {
    * summons carried: the channel decides authority, never the unsigned `requestedBy` claim.
    */
   presenterOf?: (invocation: Verb, local: boolean) => string;
-  /** The lineage name of the lit face a presenter's key belongs to (its persona KEL's prefix), or null where it names none. */
-  lineageOf?: (presenter: string) => string | null;
+  /**
+   * The lineage name of the lit face a presenter's key belongs to (its persona KEL's prefix), or null where it names none.
+   * `bound` reads true where the vessel's door bound a session to that face; without one the mounted face alone speaks.
+   */
+  lineageOf?: (presenter: string, bound: boolean) => string | null;
   /**
    * Resolve (or mint+delegate) the personal/draft binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
@@ -289,9 +292,12 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         surfaceOf: (inv: Verb) => localAsks.isSurface(inv),
         askerOf: (inv: Verb) => localAsks.askerOf(inv),
         choreOf: (inv: Verb) => localAsks.choreOf(inv),
-        wornOf: (inv: Verb) => {
-          const worn = localAsks.wornOf(inv), lineage = worn ? opts.lineageOf?.(worn.presenter) ?? null : null;
-          return worn && lineage !== null ? { ...worn, lineage } : worn;
+        wornOf: (inv: Verb) => localAsks.wornOf(inv),
+        // A synced ask names no speaker: its `requestedBy` stands unsigned.
+        lineageOf: (inv: Verb) => {
+          if (!localAsks.has(inv)) return undefined;
+          const worn = localAsks.wornOf(inv);
+          return opts.lineageOf?.(worn?.presenter ?? opts.presenterOf?.(inv, true) ?? inv.requestedBy, worn !== undefined) ?? undefined;
         },
         // A local id serves its own invocation alone: it retires once the verb concludes.
         onConcluded: (requestId) => localAsks.retire(requestId),
