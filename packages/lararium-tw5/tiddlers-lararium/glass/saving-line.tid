@@ -7,7 +7,7 @@ role: One small line at the page's foot: how many writes travel to the house, ho
 
 <!-- The port adaptor stands one tiddler per unanswered write, `$:/temp/lares/saving/<title>` (`SAVING_PREFIX`,
      glass-port-adaptor.ts): `saving-title`, `act`, `state` (saving, replaying, refused) and a refused one's `code`. Each button sets
-     `ask` on that tiddler, and the adaptor answers the press. A refusal that names a whole batch draws one row per title. -->
+     `ask` on that tiddler, and the adaptor answers the press. A refusal that names a whole batch draws one line per title. -->
 \whitespace trim
 \procedure saving-in(state) [all[tiddlers]prefix[$:/temp/lares/saving/]] :filter[get[state]match<state>]
 <$list filter="[all[tiddlers]prefix[$:/temp/lares/saving/]limit[1]]" variable="-">

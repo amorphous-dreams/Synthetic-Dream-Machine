@@ -470,7 +470,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
 
   /**
    * A REFUSED EDIT LET GO: its entry leaves the journal, and the page shows the house's own copy, or nothing where the house holds none. A
-   * delete refused beside a save goes with the last such save: alone, a rename's delete would take the old title and leave no new one.
+   * delete refused beside a save goes with the last such save: alone, a rename's delete would take the source title while its target rests nowhere.
    */
   const release = (title: string, house?: PortWireRecord): void => {
     const down = turnedDown.get(title);
