@@ -700,7 +700,7 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
 export async function loadFoundedCatalogOrWarn<T>(
   repo: Repo,
   url: string,
-  refound: () => DocHandle<T>,
+  refound: () => Promise<DocHandle<T>>,
   onLoud: (msg: string) => void = (m) => console.error(m),
 ): Promise<DocHandle<T>> {
   try {
@@ -1741,9 +1741,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
-  const blankCatalog = (): DocHandle<LarDoc> => {
-    const h = repo.create<LarDoc>(emptyLarDoc());
-    nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "browser-boot");
+  const blankCatalog = async (): Promise<DocHandle<LarDoc>> => {
+    const h = await repo.create<LarDoc>(emptyLarDoc());
+    await nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "browser-boot");
     return h;
   };
   let catalogHandle: DocHandle<LarDoc>;
@@ -1752,7 +1752,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // (never a silent blank re-founding). See loadFoundedCatalogOrWarn.
     catalogHandle = await loadFoundedCatalogOrWarn<LarDoc>(repo, bootKeys.catalogUrl, blankCatalog);
   } else {
-    catalogHandle = blankCatalog();
+    catalogHandle = await blankCatalog();
     bootKeyWrites.catalogUrl = catalogHandle.url;
   }
   emit("catalog-ready");
