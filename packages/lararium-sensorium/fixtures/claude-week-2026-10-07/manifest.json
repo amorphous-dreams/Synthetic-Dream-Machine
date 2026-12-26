@@ -27,6 +27,7 @@
     },
     {
       "role": "subagent",
+      "agent_meta": {"toolUseId": "toolu_01VfBhgZa44dRH74hiWgUJ6x"},
       "path": "sources/claude/7bdba225-5131-4cfb-a258-6d3e7da875f9/subagents/agent-a876d2adbe9a4390a.jsonl",
       "scope": "whole source",
       "bytes": 512903,

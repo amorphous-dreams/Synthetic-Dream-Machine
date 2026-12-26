@@ -192,6 +192,21 @@ def project_observation(state_root: Path | str, observation_id: int,
                                          sender_hook=sender_hook)
             if stats.get("invalid_json", 0) or stats.get("non_object_entries", 0):
                 raise ValueError("committed evidence contains malformed or non-object entries")
+            # source_uuid names the user entry that received a queued command. Fold
+            # only unambiguous pairs; unmatched or multiply claimed entries stay visible.
+            users = {}
+            claims = {}
+            for item in parsed:
+                if item["kind"] == "user" and item["uuid"]:
+                    users.setdefault(item["uuid"], set()).add(item["source_entry"])
+                if item["kind"] == "queued_command" and item["twin"]:
+                    claims.setdefault(item["twin"], set()).add(item["source_entry"])
+            folded = {key for key in claims if len(claims[key]) == 1
+                      and len(users.get(key, ())) == 1}
+            retained = [(index, item) for index, item in enumerate(parsed)
+                        if not (item["kind"] == "queued_command" and item["twin"] in folded)]
+            source_indexes = [index for index, _item in retained]
+            parsed = [item for _index, item in retained]
             extra = {"lar_surface": "claude"}
             if agent_id:
                 extra.update({"lar_sidechain": 1, "lar_agent": agent_id})
@@ -211,8 +226,9 @@ def project_observation(state_root: Path | str, observation_id: int,
         kept: list[tuple[str, str, str]] = []
         seats: dict[str, int] = {}
         bases: dict[str, int] = {}
+        changed_readings = []
         for index, (_old_cid, text, metadata) in enumerate(blocks):
-            cid = _block_cid(source_key, revision, index)
+            source_index = source_indexes[index]
             native = parsed[index]
             metadata.update({"lar_source_entry": native["source_entry"],
                              "lar_source_byte_start": native["byte_start"],
@@ -233,19 +249,43 @@ def project_observation(state_root: Path | str, observation_id: int,
             seats[sender["seat"]] = seats.get(sender["seat"], 0) + 1
             bases[sender["basis"]] = bases.get(sender["basis"], 0) + 1
             meta_json = _canonical(metadata)
+            old = conn.execute(
+                "SELECT cid,text,metadata_json FROM typed_content WHERE source_key=? "
+                "AND revision_sha256=? AND parser_version=? AND block_index=? ORDER BY rowid DESC",
+                (source_key, revision, PARSER_VERSION, source_index)).fetchall()
+            same = next((row for row in old if row[1:] == (text, meta_json)), None)
+            if old and any(row[1] != text for row in old):
+                raise ValueError("typed block address already holds different content")
+            if same:
+                cid = same[0]
+            elif old:
+                before = json.loads(old[0][2])
+                mutable = {"lar_speaker", "lar_function", "lar_seat", "lar_which", "lar_basis",
+                           "lar_reason", "lar_witness", "lar_conflict", "lar_envelope",
+                           "lar_sender_reader", "lar_channel", "lar_volume", "chunk_index",
+                           "lar_turn_key", "lar_block_key", "lar_chain"}
+                if {k: v for k, v in before.items() if k not in mutable} != {
+                        k: v for k, v in metadata.items() if k not in mutable}:
+                    raise ValueError("typed block address already holds different non-sender metadata")
+                cid = hashlib.sha256(_canonical({"address": _block_cid(source_key, revision, source_index),
+                                                  "metadata": meta_json}).encode()).hexdigest()
+                changed_fields = sorted(k for k in mutable if before.get(k) != metadata.get(k))
+                sender_fields = {"lar_seat", "lar_which", "lar_basis", "lar_reason", "lar_witness",
+                                 "lar_conflict", "lar_envelope", "lar_sender_reader"}
+                changed_readings.append({"block_index": source_index, "previous": old[0][0],
+                                         "current": cid, "changed_fields": changed_fields,
+                                         "basis": ("link-evidence-at-observation" if sender_fields.intersection(changed_fields)
+                                                   else "derived-projection-context")})
+            else:
+                cid = _block_cid(source_key, revision, source_index)
             expected = (cid, text, meta_json)
             conn.execute("INSERT OR IGNORE INTO typed_content "
                          "(cid,source_key,revision_sha256,parser_version,block_index,text,metadata_json) "
                          "VALUES (?,?,?,?,?,?,?)",
-                         (cid, source_key, revision, PARSER_VERSION, index, text, meta_json))
+                         (cid, source_key, revision, PARSER_VERSION, source_index, text, meta_json))
             held = conn.execute("SELECT cid,text,metadata_json FROM typed_content WHERE cid=?",
                                 (cid,)).fetchone()
             if held != expected:
-                if held is not None and held[:2] == expected[:2]:
-                    # The same bytes read twice with different link evidence in reach (a parent
-                    # that landed in between). The first reading stands; this one refuses aloud.
-                    raise ValueError("typed block address already holds a different sender reading; "
-                                     "the link evidence in reach changed since this revision landed")
                 raise ValueError("typed block address already holds different content")
             conn.execute("INSERT INTO projection_block VALUES (?,?,?)", (observation_id, index, cid))
             kept.append(expected)
@@ -261,9 +301,12 @@ def project_observation(state_root: Path | str, observation_id: int,
                    "eligible_entries": stats.get("eligible_entries", 0),
                    "unprojected_eligible_entries": stats.get("unprojected_eligible_entries", 0),
                    "unprojected_shapes": stats.get("unprojected_shapes", {}),
+                   "folded_twins": len(folded),
                    "content_sha256": _content_digest(kept),
                    "sender": {**sender_note, "reader": SENDER_READER_VERSION,
                               "seats": seats, "bases": bases},
+                   "reading": {"changes": changed_readings,
+                               "basis": "evidence-and-twins-at-observation"},
                    "status": "landed"}
         conn.execute("INSERT INTO projection_receipt VALUES (?,?)",
                      (observation_id, _canonical(receipt)))

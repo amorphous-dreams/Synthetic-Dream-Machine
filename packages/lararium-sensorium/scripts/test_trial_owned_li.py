@@ -121,11 +121,16 @@ def test_li_basis_replay_and_drift(tmp_path):
     assert project_owned_li(state, ids[:1])["basis_sha256"] != first["basis_sha256"]
     with sqlite3.connect(state / DB_NAME) as conn:
         assert conn.execute("SELECT count(*) FROM li_basis").fetchone()[0] == 2
-        entries = conn.execute("SELECT occurrence_id,shape_sha256,tree_json FROM li_shape "
-                            "WHERE basis_sha256=?", (first["basis_sha256"],)).fetchall()
+        entries = conn.execute("SELECT s.occurrence_id,s.shape_sha256,s.tree_json,t.text FROM li_shape s "
+                            "JOIN typed_content t ON t.cid=s.occurrence_id "
+                            "WHERE s.basis_sha256=?", (first["basis_sha256"],)).fetchall()
         assert len({entry[0] for entry in entries}) == 3
         # Equal text may share Shape; each native occurrence still keeps its join.
-        assert entries[0][1] == entries[1][1]
+        shapes_by_text = {}
+        for _occurrence, shape, _tree, text in entries:
+            shapes_by_text.setdefault(text, []).append(shape)
+        duplicate_shapes, = (shapes for shapes in shapes_by_text.values() if len(shapes) == 2)
+        assert duplicate_shapes[0] == duplicate_shapes[1]
         assert len({entry[0] for entry in conn.execute("SELECT occurrence_id FROM li_idiom "
                                                  "WHERE basis_sha256=?", (first["basis_sha256"],))}) == 3
         conn.execute("UPDATE li_idiom SET membership_json='[999]' WHERE basis_sha256=? "
