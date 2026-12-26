@@ -30,9 +30,10 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  FsCustodyIo, foundCustody, generateOrLoadPersonaGroupRoot, listSeatKeys, makeCustodyHolder, makeNodePersonaDeclarationStore,
+  FsCustodyIo, foundCustody, listSeatKeys, makeCustodyHolder, makeNodePersonaDeclarationStore,
   makeNodePersonaPetnameStore, nexusCharterDocPath, readNexusDoc, seatCustody, seatReadBackStandIn, unseatCustody, vesselCustodyHomes,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { coldKeyCode, mintColdKey } from "@lararium/mesh/cold-key-card";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { seatedKahuKeys } from "@lararium/mesh/nexus-seal-seed";
@@ -76,7 +77,7 @@ describe("lares nexus seal cold rehearse", () => {
   });
   async function stand(): Promise<void> {
     const petnames = await makeNodePersonaPetnameStore(); const declarations = await makeNodePersonaDeclarationStore();
-    for (let i = 0; i < 3; i++) { await generateOrLoadPersonaGroupRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true, `Chair ${i}`); }
+    for (let i = 0; i < 3; i++) { await landTestRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true, `Chair ${i}`); }
   }
 
   test("R1 — each card the head committed names its chair, and nothing moves", async () => {

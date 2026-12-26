@@ -9,7 +9,7 @@
  *     in "Operator O delegates to Device D AT PLACE P".
  *
  * Runs the exact subsequence `lares found` executes (commands/init.ts: generateOrLoadVesselIdentity →
- * generateOrLoadPersonaGroupRoot → loadPersonaGroupRootSeed → buildDeviceDelegation) over a temp house
+ * landTestRoot → loadPersonaGroupRootSeed → buildDeviceDelegation) over a temp house
  * root — no founding, no daemon, no ceremony repo. The browser twin lives at
  * browser/tests/browser-persona-vault.test.ts; this closes the node side.
  */
@@ -24,12 +24,12 @@ import { buildDeviceDelegation, verifyDeviceDelegation } from "@lararium/mesh/de
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import {
   generateOrLoadVesselIdentity,
-  generateOrLoadPersonaGroupRoot,
   loadPersonaGroupRootSeed,
   loadPersonaGroupRootVerifyingKey,
   loadVesselVerifyingKey,
   vesselPlaceSignerDoor,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 
 const saved: Record<string, string | undefined> = {};
 const setEnv = (k: string, v: string | undefined): void => {
@@ -55,7 +55,7 @@ describe("the True Name Model — vessel, persona root, and the edge that binds 
   test("founding mints TWO distinct keys — the place's and the human's", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const vesselKey = await loadVesselVerifyingKey();
-    const personaRoot = await generateOrLoadPersonaGroupRoot();
+    const personaRoot = await landTestRoot();
 
     expect(personaRoot.created).toBe(true);
     // The two never share bytes — the persona root derives from its own CSPRNG draw, never the vessel seed.
@@ -69,7 +69,7 @@ describe("the True Name Model — vessel, persona root, and the edge that binds 
     // Before any root stands, the accessor READS nothing — a read never stands a sovereign key up.
     expect(await loadPersonaGroupRootVerifyingKey()).toBeUndefined();
 
-    const minted = await generateOrLoadPersonaGroupRoot();
+    const minted = await landTestRoot();
     expect(await loadPersonaGroupRootVerifyingKey()).toBe(minted.verifyingKey);
     // A second handle-index still holds nothing — the accessor never widens custody by being called.
     expect(await loadPersonaGroupRootVerifyingKey(1)).toBeUndefined();
@@ -78,7 +78,7 @@ describe("the True Name Model — vessel, persona root, and the edge that binds 
   test("the persona root SIGNS the edge that binds the vessel to the hearth's True Name", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const vesselKey   = await loadVesselVerifyingKey();
-    const personaRoot = await generateOrLoadPersonaGroupRoot();
+    const personaRoot = await landTestRoot();
     const signerSeed  = await loadPersonaGroupRootSeed();
 
     const atomSeed = mintFaceAtomSeed();
@@ -106,7 +106,7 @@ describe("the True Name Model — vessel, persona root, and the edge that binds 
   test("pinning the VESSEL key REFUSES the edge — the two names never substitute", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const vesselKey  = await loadVesselVerifyingKey();
-    await generateOrLoadPersonaGroupRoot();
+    await landTestRoot();
     const signerSeed = await loadPersonaGroupRootSeed();
 
     const edge = await buildDeviceDelegation({
@@ -125,8 +125,8 @@ describe("the True Name Model — vessel, persona root, and the edge that binds 
     const again = await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     expect(again.verifyingKey).toBe(first.verifyingKey);
     // The persona root is idempotent per index the same way — a second call loads, never mints.
-    const minted = await generateOrLoadPersonaGroupRoot();
-    const loaded = await generateOrLoadPersonaGroupRoot();
+    const minted = await landTestRoot();
+    const loaded = await landTestRoot();
     expect(minted.created).toBe(true);
     expect(loaded.created).toBe(false);
     expect(loaded.verifyingKey).toBe(minted.verifyingKey);

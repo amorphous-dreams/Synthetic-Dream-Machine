@@ -11,10 +11,11 @@ import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody
 import { describe, test, expect, afterEach } from "vitest";
 import { personaMultitudeView, renameOwnPersona, type PersonaMultitudeEntry } from "@lararium/mesh/persona-petname";
 import {
-  generateOrLoadBrowserPersonaRoot, wearBrowserPersona,
+  wearBrowserPersona,
   listBrowserPersonaRoots, loadBrowserActivePersona,
   makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore,
 } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { personaPanelStateArgs } from "../src/persona-panel-state.js";
 
 let created = 0;
@@ -33,7 +34,7 @@ async function mintNext(name: string): Promise<number> {
   const roster = await listBrowserPersonaRoots(name);
   const nextIndex = roster.length ? Math.max(...roster) + 1 : 0;
   await bindSyntheticBrowserCustodySlot(name);
-  await generateOrLoadBrowserPersonaRoot(name, nextIndex, FIXTURE_WARD);
+  await landTestBrowserRoot(name, nextIndex, FIXTURE_WARD);
   await renameOwnPersona(await makeBrowserPersonaPetnameStore(name), nextIndex, "gecko");
   return nextIndex;
 }

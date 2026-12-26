@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
-import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, nexusCharterDocPath, readNexusDoc, signAsSeat, writeNexusDoc } from "@lararium/node";
+import { makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, nexusCharterDocPath, readNexusDoc, signAsSeat, writeNexusDoc } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { charterInceptionBytes, charterInceptionImage, genesisOfInception, type SealEpoch } from "@lararium/mesh/wax-stamp";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
@@ -58,7 +59,7 @@ describe("seal rotate refusal codes", () => {
   beforeEach(() => { rite = sealRite(); });
   async function roster(): Promise<string[]> {
     const petnames = await makeNodePersonaPetnameStore(); const declarations = await makeNodePersonaDeclarationStore(); const keys: string[] = [];
-    for (let i = 0; i < 3; i++) { const face = await generateOrLoadPersonaGroupRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true); keys.push(face.verifyingKey); }
+    for (let i = 0; i < 3; i++) { const face = await landTestRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true); keys.push(face.verifyingKey); }
     return keys;
   }
   test("an unarmed head and a head this vessel cannot reveal refuse by name, and preserve bytes", async () => {

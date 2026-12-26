@@ -18,7 +18,8 @@ import { assembleQuorum, reconstructFromQuorum, decodeShareBytes, type RecoveryS
 import { custodianShareFromCard } from "@lararium/mesh/custodian-card";
 import { personaPrefixOf } from "@lararium/mesh/persona-kel";
 import { splitRootAtFounding, reconstructAndReadmit, provisionRecoveryAtFounding, provisionRecoveryCardsAtFounding } from "../src/recovery-keel.js";
-import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { loadRecoveryDeviceShare } from "../src/recovery-share-store.js";
 import { fixtureWard } from "./custody-seat-fixture.js";
 
@@ -171,7 +172,7 @@ describe("recovery-keel — founding provision against the real identity store",
 
   test("provision at founding: split the minted root, seal the device-share, recover from {code, escrow}", async () => {
     const dataDir = root;   // identityDir ignores it — the store resolves under the house root
-    await generateOrLoadPersonaGroupRoot();                    // the founding mint
+    await landTestRoot();                    // the founding mint
     const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(dataDir, seededRng(11), 1, 0, undefined, fixtureWard());
 
     // The device-share landed sealed in the identity home; the two off-device carriers came back.
@@ -201,7 +202,7 @@ describe("recovery-keel — identity recovery issues the SHARED custodian cards 
   });
 
   test("founding: split the minted root into mine + custodian-A/B cards, seal 'mine', recover from the two custodians", async () => {
-    await generateOrLoadPersonaGroupRoot();                       // the founding mint
+    await landTestRoot();                       // the founding mint
     const { cards, mineSealed } = await provisionRecoveryCardsAtFounding(dir, "Ola", "Kai", seededRng(11), 1, 0, fixtureWard());
 
     // The SAME card shape the charter reserve issues: three slots, three distinct custodians, human labels.
@@ -226,7 +227,7 @@ describe("recovery-keel — identity recovery issues the SHARED custodian cards 
   });
 
   test("ONE custodian card alone cannot recover — below threshold (fail closed)", async () => {
-    await generateOrLoadPersonaGroupRoot();
+    await landTestRoot();
     const { cards } = await provisionRecoveryCardsAtFounding(dir, "Ola", "Kai", seededRng(11), 1, 0, fixtureWard());
     const one = [custodianShareFromCard(cards.find((c) => c.slot === "custodian-a")!, 1)];
     await expect(reconstructAndReadmit(one, readmitFields(freshDeviceKey()))).rejects.toThrow(/below threshold/);

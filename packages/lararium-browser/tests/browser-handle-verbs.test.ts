@@ -12,7 +12,7 @@ import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody
 import { describe, test, expect, afterEach } from "vitest";
 import { currentOwnerSet, isBurned, headHandleKey, verifyAttestation, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { generateOrLoadBrowserPersonaRoot } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { sealOwnerFace } from "./handle-owner-fixture.js";
 import { publishHandleBrowser } from "../src/browser-handle-publish.js";
 import { burnFaceBrowser, attestFaceBrowser, resolveOwnerBurnHandBrowser } from "../src/browser-handle-verbs.js";
@@ -94,7 +94,7 @@ describe("the browser burn twin — a phone vessel closes its own name", () => {
   test("no published face at the index refuses — publish first", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     await expect(burnFaceBrowser({ board: makeFakeBoard() as never, handleIndex: 0, idbName: name, ward: FIXTURE_WARD }))
       .rejects.toThrow(/no published face/i);
   });

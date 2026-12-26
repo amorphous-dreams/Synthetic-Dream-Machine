@@ -45,8 +45,9 @@ import { keepFaceAtom } from "../src/face-atom-store.js";
 import { IslandVerbRefused } from "../src/island-verb-ask.js";
 import { saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
-  generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
+  loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import * as carriers from "../src/vault-carriers.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { FsCustodyIo } from "../src/custody-io.js";
@@ -76,8 +77,8 @@ const GROUP1 = "1b".repeat(32);
 let keys: { face0: string; face1: string };
 let kel0: PersonaKelEvent[];
 const house = keepHouse("lares-bundle-cut-", async () => {
-  const r0 = await generateOrLoadPersonaGroupRoot(0);
-  const r1 = await generateOrLoadPersonaGroupRoot(1);
+  const r0 = await landTestRoot(0);
+  const r1 = await landTestRoot(1);
   keys = { face0: r0.verifyingKey, face1: r1.verifyingKey };
   kel0 = [mintPersonaInception(`0x${keys.face0}`, "ab".repeat(32))];
   const kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];

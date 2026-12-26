@@ -5,8 +5,8 @@
  * A charter is public by construction: seated keys, threshold and epoch lineage are the material a
  * joining operator verifies a quorum signature against, so it must travel before she can consent.
  *
- * What it carries today is PersonaGroup ROOTS. `seal seat` seats `generateOrLoadPersonaGroupRoot(…)
- * .verifyingKey`, and a founding seat "draws every key from ONE vault … three seated chairs at genesis
+ * What it carries today is PersonaGroup ROOTS. `seal seat` seats a face's PersonaGroup
+ * root key, and a founding seat "draws every key from ONE vault … three seated chairs at genesis
  * are therefore three faces of one operator". So the artifact designed to travel publishes three roots
  * of one human's own device-overlay, CORRELATED by standing together in one charter.
  *

@@ -9,7 +9,7 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { generateOrLoadPersonaGroupRoot } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { runNexusPublishPlugins, ownedStore } from "@lararium/node";
 import { larDataDir } from "@lararium/node";
 
@@ -52,7 +52,7 @@ async function stand(): Promise<void> {
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
   writeFileSync(join(root, ".lar-test-scratch"), "");   // a staged root: the place card's read-back stands in
   await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
 }
 
 describe("lares nexus offering inspect — CLI boundary", () => {

@@ -25,7 +25,8 @@ import { emptyFoundingCharterDoc, nexusAidOf, type NexusDoc } from "@lararium/me
 import { signCarriageContract } from "@lararium/mesh/carriage-registry";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { type SealEpoch } from "@lararium/mesh/wax-stamp";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { renderNexusDoc, writeNexusDoc, nexusCharterDocPath, parseNexusDoc } from "../src/nexus-doc.js";
 import {
   importCarriedCharter, readCarriedCharters, readConsent, writeConsent, carriedSet, carriedReadings,
@@ -110,7 +111,7 @@ function genesisOnlyCharter(keys: string[], threshold: number): NexusDoc {
 /** This vessel's own founding: three held seat keys, filed under held persona-roots. */
 async function standFounding(): Promise<string[]> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+  await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
   const keys = [...(await seatChairs([0, 1, 2])).keys];
   writeNexusDoc(sealHome(), genesisCharter(keys).doc);
   return keys;
@@ -119,7 +120,7 @@ async function standFounding(): Promise<string[]> {
 /** A vessel that founded nothing and holds one persona to consent with. */
 async function standJoiner(): Promise<void> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
 }
 
 describe("the carried set — one contract-in per Nexus", () => {
@@ -221,7 +222,7 @@ describe("CONTROLS — what stays out of the set, and what refuses to land", () 
 
   it("CONTROL — a genuine consent signed by this vessel's own ROOT stays excluded", async () => {
     const { aid, head } = await oneCarried();
-    const rootKey = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey.toLowerCase();
+    const rootKey = (await landTestRoot(0)).verifyingKey.toLowerCase();
     const q = await signCarriageContract(rootKey, head, ed25519SignerFromSeed(await loadPersonaGroupRootSeed(0)));
     writeConsent(sealHome(), aid, { nym: rootKey, sealEpochCid: head, contractSig: q.sig });
     expect(await hasContractedInto(sealHome(), aid)).toBe(false);

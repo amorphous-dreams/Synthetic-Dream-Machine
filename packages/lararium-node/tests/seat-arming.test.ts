@@ -55,7 +55,8 @@ import { FsCustodyIo } from "../src/custody-io.js";
 import { seatCustody, unseatCustody, updateColdCustodyRecord } from "../src/custody-seat.js";
 import { foundCustody } from "../src/custody-session.js";
 import { nexusCharterDocPath, readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore } from "../src/node-vessel-identity.js";
+import { makeNodePersonaDeclarationStore } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { listSeatKeys, seatKeyFile, seatKeysOfFace, signAsSeat } from "../src/seat-key-store.js";
 import { SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { vesselCustodyHomes } from "../src/vault-carriers.js";
@@ -86,7 +87,7 @@ async function stand(faces: readonly number[]): Promise<string[]> {
   const store = await makeNodePersonaDeclarationStore();
   const roots: string[] = [];
   for (const face of faces) {
-    roots.push((await generateOrLoadPersonaGroupRoot(face)).verifyingKey.toLowerCase());
+    roots.push((await landTestRoot(face)).verifyingKey.toLowerCase());
     await store.set(face, { seat: true, chair: `Chair ${face}` });
   }
   return roots;

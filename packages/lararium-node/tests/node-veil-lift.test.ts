@@ -13,7 +13,8 @@ import { beforeEach, describe, expect } from "vitest";
 import { canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { ed25519VerifyHex } from "@lararium/mesh/ed25519-door";
 import { verifyVeilLift } from "@lararium/mesh/veil-lift";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { keepNodeVeilLift, readNodeVeilLift, veilLiftGroupFile } from "../src/node-veil-lift.js";
 import { carrierTable } from "../src/vault-carriers.js";
 import { seedFaceAtom, atomSeedOf } from "./atom-fixture.js";
@@ -22,7 +23,7 @@ import { keepHouse } from "./support/kept-house.js";
 
 const house = keepHouse("lares-node-veil-lift-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot();
+  await landTestRoot();
 });
 beforeEach(() => house.into(root, scratchHome));
 

@@ -64,7 +64,7 @@ import {
   type KeypairCrypto,
   type PersistedKeypair,
 } from "@lararium/mesh/vessel-identity-core";
-import { assertHandleIndex, type PersonaVault, type ActivePersonaStore, type PersonaRoot } from "@lararium/mesh/persona-vault";
+import { assertHandleIndex, type PersonaVault, type ActivePersonaStore } from "@lararium/mesh/persona-vault";
 import { type OwnPersonaPetnameStore } from "@lararium/mesh/persona-petname";
 import { type PersonaDeclaration, type PersonaDeclarationStore } from "@lararium/mesh/persona-declare";
 import { type OwnPublicHandleStore, type PersonaPublicHandleRecord } from "@lararium/mesh/persona-glamour";
@@ -584,7 +584,7 @@ export async function vesselFloorKeyDoor(): Promise<FloorKeyDoor> {
 //     to verify those edges offline at the Binding Gate. A vessel joins the PersonaGroup by holding a signed
 //     edge from this root — membership is a capability the stack #has, not a plane.
 //
-// ROOT-ON-FOUNDER: `generateOrLoadPersonaGroupRoot` mints founder-side only; a joinee holds the founder's public
+// ROOT-ON-FOUNDER: a root lands founder-side only (`landPersonaRoot`); a joinee holds the founder's public
 // DID + a signed edge at admit, so its roster reads empty. UNIFORM KEYING — every persona-root spells `-h${N}`.
 //
 // ── AT REST: FIVE RECORDS, ONE CUSTODY BOUNDARY ───────────────────────────────────────────────────
@@ -863,35 +863,6 @@ export async function makeNodeFsPersonaVault(ward?: WardCredential): Promise<Per
   };
 }
 
-/** A persona-root's public face + whether THIS call minted it (the mesh core's PersonaRoot). */
-export type PersonaGroupRoot = PersonaRoot;
-
-/**
- * Generate or load the PersonaGroup-root keypair at `handleIndex` (the operator-root delegation capability).
- * FOUNDER-ONLY — a joining vessel receives the founder's public DID + a signed delegation edge at admit instead.
- *
- * A HELD root (the roster names it) loads: its record opens to the key the roster records, or the act refuses by
- * name. With no roster line, the root record decides under one custody holder: nothing standing takes a fresh
- * keypair, and a root already standing (an orphan an earlier act left, or another process's mint a moment ago)
- * gets adopted and named. The roster line lands last and commits it.
- */
-export async function generateOrLoadPersonaGroupRoot(handleIndex = 0, ward?: WardCredential): Promise<PersonaGroupRoot> {
-  assertHandleIndex(handleIndex);
-  const line = await readRosterLine(handleIndex) ?? undefined;
-  if (line) {
-    await openCommittedRoot(line, ward);
-    console.log(`[vessel-identity] loaded PersonaGroup root (persona h${handleIndex})`);
-    return { verifyingKey: line.verifyingKey, created: false };
-  }
-  const kept = await commitRoot(handleIndex, await nodeKeypairCrypto.generate(), ward);
-  if (kept.wrote) {
-    console.log(`[vessel-identity] minted PersonaGroup root (persona h${handleIndex})`);
-  } else {
-    console.log(`[vessel-identity] persona root h${handleIndex} stood with no roster line (an act stopped between its two writes); the roster now records it`);
-  }
-  return { verifyingKey: kept.root.verifyingKey, created: kept.wrote };
-}
-
 /**
  * Load the PersonaGroup-root 32-byte Ed25519 SIGNING seed at `handleIndex` (founder-only). SECURITY: the
  * returned bytes ARE the operator-root private key — the most sensitive secret on the vessel. The root record opens
@@ -948,7 +919,8 @@ export async function listPersonaRosterLines(): Promise<readonly PersonaRosterLi
 /**
  * The ORPHAN roots: every handle-index whose root record stands in the identity home while the roster holds no line
  * for it. An act that stopped between the root's write and the roster's line leaves one; no reader holds it, and
- * `generateOrLoadPersonaGroupRoot` at that index adopts it. Reads the roster and the directory's names, never a
+ * a landing of the same key at that index
+ * adopts it. Reads the roster and the directory's names, never a
  * root record.
  */
 export async function orphanPersonaRoots(): Promise<number[]> {

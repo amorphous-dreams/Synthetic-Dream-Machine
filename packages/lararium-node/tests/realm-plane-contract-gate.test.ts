@@ -11,7 +11,8 @@ import { namedCharter, seatedCharter } from "../../lararium-mesh/tests/charter-f
 import { makeRealmPlane } from "../src/realm-plane.js";
 import { contractedInto, hasContractedInto, importCarriedCharter, readCarriedCharters } from "../src/carried-set.js";
 import { renderNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
 
 seatSuiteWard();
@@ -22,7 +23,7 @@ describe("carried realm contract gate", () => {
   async function carriedPlane() {
     const sealHome = join(scratchRoot, "state", "nexus");
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const charter = await seatedCharter({ seats: 1, threshold: 1 });
     const { aid } = importCarriedCharter(sealHome, renderNexusDoc(charter.doc()));
     const repo = new Repo({});

@@ -23,7 +23,8 @@ import { signFoundingLog, signPersonaAct, writePersonaAct } from "@lararium/mesh
 import { actCid } from "@lararium/mesh/signed-act";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { verifyDeviceDelegation } from "@lararium/mesh/device-delegation";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "../src/face-anchor-store.js";
@@ -46,7 +47,7 @@ async function edgeAlreadyStale(epoch = 1): Promise<void> {
 
 async function setup(withFleet: boolean, plane: "bare" | "none" = "bare") {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   if (withFleet) await seedFleet(0);
   await ownedStore(larDataDir(), async (repo) => {

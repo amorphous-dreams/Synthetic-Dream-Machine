@@ -23,8 +23,9 @@ import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { readRealmFrontier } from "@lararium/mesh/realm-frontier";
 import { rollAnchorsFromBoard } from "@lararium/mesh/carriage-board";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
+  generateOrLoadVesselIdentity,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome, larBootstrapPath } from "../src/vessel-paths.js";
 import { writeNexusDoc, readNexusDoc } from "../src/nexus-doc.js";
 import { ownedStore } from "../src/owned-store.js";
@@ -57,7 +58,7 @@ const chairs = (keys: readonly string[]) => keys.map((_, i) => `Kahu ${i}`);
 
 /** A charter seated over faces 0-2 at two of three, armed with faces 4-6, and the roll that reveals them. */
 async function seatCharter() {
-  await Promise.all([0, 1, 2, 4, 5, 6].map((i) => generateOrLoadPersonaGroupRoot(i)));
+  await Promise.all([0, 1, 2, 4, 5, 6].map((i) => landTestRoot(i)));
   await Promise.all([0, 1, 2, 4, 5, 6].map((i) => seedFaceAtom(i)));
   const old = await seatChairs([0, 1, 2]);
   const next = await seatChairs([4, 5, 6], { generation: 1 });
@@ -73,7 +74,7 @@ async function seatCharter() {
 
 const house = keepHouse("lares-edge-reach-doors-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await ownedStore(larDataDir(), async (repo) => {
     const handle = await seedFoundedDaemonDoc(repo);
@@ -152,7 +153,7 @@ describe("the quorum hand — the seats of the charter act on a realm's edges", 
     // No charter at all: nothing to sign with, nothing written.
     await expect(direct(runEdgeKapae)({ face: 0, member: joiner, realm: REALM, raised: true, hand: "quorum" })).rejects.toBeInstanceOf(EdgeKapaeError);
     // A charter that seats ONE held seat key beside two foreign keys, at two of three: this vessel holds one seat.
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await seedFaceAtom(0);
     const held = (await seatChairs([0])).keys[0]!;
     const keys = [held, await nymOf(21), await nymOf(22)];

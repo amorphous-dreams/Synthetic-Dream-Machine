@@ -12,7 +12,8 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { beforeEach, describe, expect } from "vitest";
 import type { KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { selectHeldQuorumSigners } from "../src/held-quorum.js";
 import { seatChairs } from "./seat-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
@@ -31,7 +32,7 @@ const rosterOf = (keys: string[], threshold: number): KahuQuorumSeats => ({ keys
 
 describe("selectHeldQuorumSigners — one selector, each door's own refusal", () => {
   it("selects exactly threshold distinct held seat keys seated in the roster", async () => {
-    await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+    await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
     const { keys: [a, b] = [] } = await seatChairs([0, 1]);
     await seatChairs([2]);   // held, never seated — must not be picked
 
@@ -41,14 +42,14 @@ describe("selectHeldQuorumSigners — one selector, each door's own refusal", ()
   });
 
   it("a sub-quorum throws the DOOR's refusal, handed the held count and the threshold", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const a = (await seatChairs([0])).keys[0]!;
     await expect(selectHeldQuorumSigners(rosterOf([a, "e".repeat(64)], 2), refuse))
       .rejects.toThrow(new DoorRefusal("door: 1 of 2"));
   });
 
   it("CONTROL: a roster seating none of the held seats refuses at zero held", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await expect(selectHeldQuorumSigners(rosterOf(["d".repeat(64)], 1), refuse))
       .rejects.toBeInstanceOf(DoorRefusal);
   });

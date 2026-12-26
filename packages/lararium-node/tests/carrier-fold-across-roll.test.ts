@@ -26,7 +26,8 @@ import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { rollAnchorKey, rollAnchorsFromBoard } from "@lararium/mesh/carriage-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { runNexusCarryFor, runNexusContract, runNexusRollAnchor } from "../src/commands/nexus-contract.js";
 import { liveBoardOpener, readCarriedNexuses } from "../src/nexus-carriage.js";
@@ -86,7 +87,7 @@ async function stage(roll: "none" | "anchored" | "anchor-taken"): Promise<{ carr
   at(roots.hearth);
   await sealTestCustody();
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  for (const face of [0, 1, 2]) await generateOrLoadPersonaGroupRoot(face);
+  for (const face of [0, 1, 2]) await landTestRoot(face);
   const seats = await seatChairs([0, 1, 2]);
   const next = await seatChairs([0, 1, 2], { generation: 1 });
   const genesis = heldCharter({ keys: seats.keys, threshold: 2, successors: { keys: next.keys, threshold: 2 } });
@@ -177,7 +178,7 @@ async function carryCycle(rollBetween: boolean): Promise<Carry> {
   at(roots.hearth);
   await sealTestCustody();
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  for (const face of [0, 1, 2]) await generateOrLoadPersonaGroupRoot(face);
+  for (const face of [0, 1, 2]) await landTestRoot(face);
   const seats = await seatChairs([0, 1, 2]);
   const next = await seatChairs([0, 1, 2], { generation: 1 });
   const genesis = heldCharter({ keys: seats.keys, threshold: 2, successors: { keys: next.keys, threshold: 2 } });

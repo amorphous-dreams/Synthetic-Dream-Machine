@@ -7,7 +7,8 @@ import { describe, expect, test } from "vitest";
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { lockBrowserCustody, readBrowserCustody, sealBrowserKeystore } from "../src/browser-custody.js";
 import { bindFirstFaceSlot, faceCustodyHeld, lockFaceCustody } from "../src/browser-face-custody.js";
-import { generateOrLoadBrowserPersonaRoot, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { runWardAct } from "../src/ward-core.js";
 import { browserWardSign, BrowserWardRefused, type WardWorkerSpawn } from "../src/browser-ward.js";
 import entrySource from "../src/ward.worker.ts?raw";
@@ -40,7 +41,7 @@ async function wardedBrowser() {
   await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
   await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: PASS });
   wearFaceOfVessel(idbName, face);
-  const root = await generateOrLoadBrowserPersonaRoot(idbName, 0, PASS);
+  const root = await landTestBrowserRoot(idbName, 0, PASS);
   lockBrowserCustody(idbName);
   lockFaceCustody(idbName, face);
   return { idbName, face, rootKey: root.verifyingKey };

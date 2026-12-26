@@ -16,10 +16,10 @@ import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import {
-  generateOrLoadPersonaGroupRoot,
   loadPersonaGroupRootSeed,
   generateOrLoadVesselIdentity,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { faceRecordNames } from "./face-paths.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
 
@@ -48,7 +48,7 @@ describe("PersonaGroup-root custody (operator-root capability)", () => {
   it("mints a fresh root into the identity dir — a sibling of the substrate, never inside it", async () => {
     const dataDir = freshDataDir();
     try {
-      const root = await generateOrLoadPersonaGroupRoot();
+      const root = await landTestRoot();
       expect(root.created, "first call mints").toBe(true);
       expect(root.verifyingKey).toMatch(/^[0-9a-f]{64}$/);
 
@@ -64,8 +64,8 @@ describe("PersonaGroup-root custody (operator-root capability)", () => {
   it("loads idempotently — a second call returns the SAME key, created:false", async () => {
     const dataDir = freshDataDir();
     try {
-      const first  = await generateOrLoadPersonaGroupRoot();
-      const second = await generateOrLoadPersonaGroupRoot();
+      const first  = await landTestRoot();
+      const second = await landTestRoot();
       expect(second.created).toBe(false);
       expect(second.verifyingKey).toBe(first.verifyingKey);
     } finally {
@@ -77,7 +77,7 @@ describe("PersonaGroup-root custody (operator-root capability)", () => {
     const dataDir = freshDataDir();
     try {
       const vessel = await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-      const root   = await generateOrLoadPersonaGroupRoot();
+      const root   = await landTestRoot();
       expect(root.verifyingKey).not.toBe(vessel.verifyingKey); // the split actually splits
     } finally {
       rmSync(dirname(dataDir), { recursive: true, force: true });
@@ -88,7 +88,7 @@ describe("PersonaGroup-root custody (operator-root capability)", () => {
     const dataDir = freshDataDir();
     try {
       await expect(loadPersonaGroupRootSeed()).rejects.toThrow(/no persona-root/);
-      await generateOrLoadPersonaGroupRoot();
+      await landTestRoot();
       const seed = await loadPersonaGroupRootSeed();
       expect(seed).toBeInstanceOf(Uint8Array);
       expect(seed.length).toBe(32);

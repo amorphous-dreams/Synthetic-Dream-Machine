@@ -14,7 +14,8 @@ import { join } from "node:path";
 import type { RandomProvider } from "@lararium/mesh/crypto";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundDirect } from "./found-route.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesselIdentity } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
 import { faceRecordNames } from "./face-paths.js";
 
@@ -49,9 +50,9 @@ describe("custody names read no login", () => {
     const r = root();
     await withLarRoot(r, () => underEmail(r, "a@x.invalid", async (flip) => {
       await foundDirect({ ...at(r), entropy: entropy(1), placeFoundingCard: { readBack: async () => {} } });
-      const first = await generateOrLoadPersonaGroupRoot(0);
+      const first = await landTestRoot(0);
       flip("b@x.invalid");
-      const again = await generateOrLoadPersonaGroupRoot(0);
+      const again = await landTestRoot(0);
       expect(again.verifyingKey, "the same root answers").toBe(first.verifyingKey);
       expect(again.created, "nothing mints").toBe(false);
       expect(rootRecords(), "one root record stands").toHaveLength(1);
@@ -62,8 +63,8 @@ describe("custody names read no login", () => {
     const r = root();
     await withLarRoot(r, () => underEmail(r, "a@x.invalid", async () => {
       await foundDirect({ ...at(r), entropy: entropy(1), placeFoundingCard: { readBack: async () => {} } });
-      const first = await generateOrLoadPersonaGroupRoot(0);
-      const again = await generateOrLoadPersonaGroupRoot(0);
+      const first = await landTestRoot(0);
+      const again = await landTestRoot(0);
       expect(again).toEqual({ verifyingKey: first.verifyingKey, created: false });
       expect(rootRecords()).toHaveLength(1);
     }));

@@ -20,9 +20,10 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc,
+  makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc,
   type ReserveTransition,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { sealLineageHead } from "@lararium/mesh/nexus-seal-seed";
@@ -74,7 +75,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
     const keys: string[] = [];
     for (let i = 0; i < names.length; i++) {
       const idx = startAt + i;
-      const rt = await generateOrLoadPersonaGroupRoot(idx);
+      const rt = await landTestRoot(idx);
       await renameOwnPersona(petnames, idx, `compartment-${idx}`);
       await declarePersonaHandle(declarations, idx, names[i]!);
       await standForKahuSeat(declarations, idx, true);
@@ -88,7 +89,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
     await stand(KAHU);
     expect((await rite.seat()).code).toBe(0);
     // Arm the succession: the four-key set, pre-committed an epoch ahead.
-    await generateOrLoadPersonaGroupRoot(3);
+    await landTestRoot(3);
     expect((await rite.rotate()).code).toBe(0);
     const fromHead = sealLineageHead(readNexusDoc(larSealHome()))!;
 

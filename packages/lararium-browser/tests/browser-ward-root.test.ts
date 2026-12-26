@@ -20,7 +20,8 @@ import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import {
   lockBrowserCustody, readKeystoreRecord, sealBrowserKeystore, unlockBrowserCustody, withCustodyRecords, writeKeystoreRecord,
 } from "../src/browser-custody.js";
-import { generateOrLoadBrowserPersonaRoot, idbGet, idbPut, listBrowserPersonaRoots, openVesselIdb, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { idbGet, idbPut, listBrowserPersonaRoots, openVesselIdb, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { bindFirstFaceSlot } from "../src/browser-face-custody.js";
 import { standFounderFace } from "../src/browser-boot-custody.js";
 import { runWardAct } from "../src/ward-core.js";
@@ -79,7 +80,7 @@ async function wardedVessel(tag: string) {
   const idbName = fresh(tag);
   await sealBrowserKeystore(idbName, CUSTODY);
   await bindSyntheticBrowserCustodySlot(idbName);   // the founder face, worn, its tree standing (the ward mint's face gate)
-  const root = await generateOrLoadBrowserPersonaRoot(idbName, 0, WARD);
+  const root = await landTestBrowserRoot(idbName, 0, WARD);
   return { idbName, rootKey: root.verifyingKey };
 }
 
@@ -109,7 +110,7 @@ describe("r2 · one fresh route, one ward act", () => {
     const idbName = fresh("r2"), SAME = "one passphrase for custody and ward";
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: SAME });
     await bindSyntheticBrowserCustodySlot(idbName);
-    const rootKey = (await generateOrLoadBrowserPersonaRoot(idbName, 0, { kind: "passphrase", passphrase: SAME })).verifyingKey;
+    const rootKey = (await landTestBrowserRoot(idbName, 0, { kind: "passphrase", passphrase: SAME })).verifyingKey;
     lockBrowserCustody(idbName);
     expect((await unlockBrowserCustody(idbName, [{ kind: "passphrase", passphrase: SAME }])).reading).toBe("opens");
     const watched: Uint8Array[] = [];
@@ -135,7 +136,7 @@ describe("r3 · a passkey never opens or binds the ward", () => {
     await sealBrowserKeystore(bare, CUSTODY);
     await bindSyntheticBrowserCustodySlot(bare);
     const before = await keystoreKeys(bare);
-    expect(readingOf(await settle(generateOrLoadBrowserPersonaRoot(bare, 0, PASSKEY)))).toBe("ward-passkey-refused");
+    expect(readingOf(await settle(landTestBrowserRoot(bare, 0, PASSKEY)))).toBe("ward-passkey-refused");
     expect(await keystoreKeys(bare)).toEqual(before);
     expect(await listBrowserPersonaRoots(idbName)).toEqual([0]);
     // A hand-edited ward tree that carries a passkey pin refuses before any derivation.
@@ -204,7 +205,7 @@ describe("r5 · the walk's possession check reads no seed", () => {
     await sealBrowserKeystore(idbName, CUSTODY);
     await bindFirstFaceSlot(idbName, FACE, CUSTODY);
     wearFaceOfVessel(idbName, FACE);
-    await generateOrLoadBrowserPersonaRoot(idbName, 0, WARD);
+    await landTestBrowserRoot(idbName, 0, WARD);
     const AID = "nexus-" + "a".repeat(64);
     const leaf = await browserWalkLeaf(idbName, AID, FACE);
     expect(leaf.seed).toHaveLength(32);

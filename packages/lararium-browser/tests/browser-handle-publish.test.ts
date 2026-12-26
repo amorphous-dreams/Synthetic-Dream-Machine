@@ -10,7 +10,7 @@ import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody
 import { describe, test, expect, afterEach } from "vitest";
 import { currentOwnerSet, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { generateOrLoadBrowserPersonaRoot } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { sealOwnerFace, stableBoard } from "./handle-owner-fixture.js";
 import { publishHandleBrowser } from "../src/browser-handle-publish.js";
 
@@ -57,7 +57,7 @@ describe("the browser publish surface — a phone vessel names itself", () => {
   test("★ FAIL-CLOSED CONTROLS — no sealed anchor, or no chain on the KEL board, refuses; a browser face never self-owns ★", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);   // a root, but no sealed anchor
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);   // a root, but no sealed anchor
     await expect(publishHandleBrowser({
       board: makeFakeBoard() as never, kelBoard: emptyKelBoard() as never, handleIndex: 0, glamour: "Guru-Josh", idbName: name, ward: FIXTURE_WARD,
     })).rejects.toThrow(/sealed anchor|belongs to its persona/i);

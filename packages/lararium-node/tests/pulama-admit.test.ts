@@ -23,7 +23,8 @@ import { PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { kukuluGate, pulamaSignerOf, vouchSignerOf } from "../src/kukulu-gate.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
-import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import * as admitModule from "../src/pulama-admit.js";
 import { pulamaAdmissions, pulamaAdmitTesseraTitle, pulamaAdmittedTitle, pulamaReservedPrefix, type SignedPulamaAdmit } from "../src/pulama-admit.js";
@@ -58,7 +59,7 @@ async function stand() {
   }));
   const face = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
-  const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
+  const root = await landTestRoot(0, fixtureWard());
   const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a hand store control")).sign(bytes) };
   const lei: SignedHandStoreAct = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hand);
   const vouch = async (img = IMAGE) => signKukuluVouch({ group: GROUP, branch: BRANCH, head: HEAD, tree: TREE, image: img }, await vouchSignerOf(fx!.local));

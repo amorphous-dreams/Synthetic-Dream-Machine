@@ -12,9 +12,10 @@ import { renameOwnPersona, clearOwnPersonaPetname, ownPersonaPetname, personaMul
 import { publishPersonaGlamour, publicHandleViewOf } from "@lararium/mesh/persona-glamour";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import {
-  generateOrLoadBrowserPersonaRoot, makeBrowserIdbPersonaVault,
+  makeBrowserIdbPersonaVault,
   makeBrowserPersonaPetnameStore, makeBrowserPublicHandleStore,
 } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
 
 let created = 0;
@@ -53,7 +54,7 @@ describe("the browser pet-name stores over IndexedDB (#64 stage 4)", () => {
   test("the MULTITUDE-VIEW over the real IDB vault: held roots + private labels + the one federated glamour", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const petnames = await makeBrowserPersonaPetnameStore(name);
     const publicStore = await makeBrowserPublicHandleStore(name);
     await renameOwnPersona(petnames, 0, "work");

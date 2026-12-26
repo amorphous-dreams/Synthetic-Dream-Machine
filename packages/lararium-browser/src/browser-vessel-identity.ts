@@ -24,7 +24,6 @@ import {
   personaRootExists as corePersonaRootExists,
   listPersonaRoots as coreListPersonaRoots,
   type PersonaVault,
-  type PersonaRoot,
   type ActivePersonaStore,
 } from "@lararium/mesh/persona-vault";
 import { type OwnPersonaPetnameStore } from "@lararium/mesh/persona-petname";
@@ -557,33 +556,6 @@ export async function makeBrowserIdbPersonaVault(idbName = "lares:vessel", ward?
   };
 }
 
-/** A persona-root's public face + whether THIS call minted it (the mesh core's PersonaRoot). */
-export type BrowserPersonaRoot = PersonaRoot;
-
-/**
- * Generate or load the PersonaGroup-root at `handleIndex` (the operator-root delegation capability),
- * over WebCrypto + IDB. FOUNDER-ONLY — a joining vessel receives the founder's public DID + a signed
- * delegation edge at admit instead. The browser twin of node's generateOrLoadPersonaGroupRoot.
- *
- * A HELD root answers its public key off the roster and opens nothing. A mint needs the keystore sealed and unlocked (the
- * roster rests under its tree), the face this vessel wears (`face`, when given, names it: another refuses `face-not-worn`) with its
- * own tree standing and open on this thread, and the ward route this face is born under: the root lands under a fresh ward bound
- * over it.
- */
-export async function generateOrLoadBrowserPersonaRoot(idbName = "lares:vessel", handleIndex = 0, ward?: WardRoute, face?: string): Promise<BrowserPersonaRoot> {
-  assertHandleIndex(handleIndex);
-  refuseOtherHandle(idbName, handleIndex);
-  const custody = await readBrowserCustody(idbName);
-  if (custody.reading !== "sealed") throw new BrowserCustodyRefused("no-custody-slot", idbName, `persona-root-h${handleIndex}`);
-  const tree = await refuseUnwornFace(idbName, handleIndex, face);
-  const line = await wornRosterLine(idbName);
-  if (line) return { verifyingKey: line.verifyingKey, created: false };
-  if (ward === undefined) throw new BrowserWardRefused("ward-needs-fresh-unlock", "a root mints only under a ward bound over the route given for it");
-  const fresh = await browserKeypairCrypto.generate();
-  const kept = await mintBrowserWardedRoot(idbName, tree, ward, fresh);
-  return { verifyingKey: kept.verifyingKey, created: kept.verifyingKey === fresh.verifyingKey };
-}
-
 /**
  * LAND the root a face's card grew (`face-card`) at `handleIndex`, under the ward this face is born under: the founding's one road
  * to a root. The same root standing changes nothing; another root there refuses, and its bytes stay.
@@ -599,9 +571,8 @@ export async function landBrowserPersonaRoot(idbName: string, handleIndex: numbe
 }
 
 /**
- * READ the public key of the root this vessel holds at `handleIndex`, never minting one: the roster's line, under the same
- * custody, worn-face and ward checks the minting door reads. Null where the roster names none. A reader (the fleet root's door,
- * its face listing) asks here, so only the founding doors call the minting function (persona-root-writers).
+ * READ the public key of the root this vessel holds at `handleIndex`: the roster's line, under the custody and worn-face checks
+ * the landing reads. Null where the roster names none. A reader (the fleet root's door, its face listing) asks here.
  */
 export async function readBrowserPersonaRootKey(idbName = "lares:vessel", handleIndex = 0, face?: string): Promise<string | null> {
   assertHandleIndex(handleIndex);

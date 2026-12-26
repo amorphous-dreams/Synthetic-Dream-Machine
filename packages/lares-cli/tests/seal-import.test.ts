@@ -30,9 +30,10 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, storeSeatKey, renderNexusDoc, writeNexusDoc, nexusCharterDocPath, carriedCharterHome, readConsent,
+  storeSeatKey, renderNexusDoc, writeNexusDoc, nexusCharterDocPath, carriedCharterHome, readConsent,
   parseNexusDoc,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { hex } from "@lararium/mesh/crypto";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { heldCharter } from "./seal-rite-fixture.js";
@@ -163,7 +164,7 @@ describe("lares nexus seal import carry=<file> · accept-carriage --nexus · sea
       // Each chair holds a seat key of its own, filed under a face this vessel holds a root for.
       const keys: string[] = [];
       // A one-byte seed per chair, so the charter fixture signs the genesis's inception as each seat.
-      for (const i of [0, 1, 2]) { await generateOrLoadPersonaGroupRoot(i); keys.push((await storeSeatKey(i, new Uint8Array(32).fill(150 + i))).toLowerCase()); }
+      for (const i of [0, 1, 2]) { await landTestRoot(i); keys.push((await storeSeatKey(i, new Uint8Array(32).fill(150 + i))).toLowerCase()); }
       writeNexusDoc(larSealHome(), (await charter(keys)));
       const dir = mkdtempSync(join(tmpdir(), "lares-carry-snapshot-"));
       cpSync(root, dir, { recursive: true });

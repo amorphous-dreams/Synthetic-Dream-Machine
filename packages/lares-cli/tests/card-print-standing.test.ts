@@ -29,7 +29,8 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import { cmdVessel } from "../src/commands/vessel.js";
 import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, setMountedFace } from "@lararium/node";
+import { makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, setMountedFace } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
@@ -129,7 +130,7 @@ describe("every cold-key card verb prints its card on the terminal road (staged 
   test("charter: `seal seat` prints three chairs' cards, `seal rotate` the rolled three, `seal cold rehearse` none", async () => {
     custody = await seatScratchCustody();
     const petnames = await makeNodePersonaPetnameStore(); const declarations = await makeNodePersonaDeclarationStore();
-    for (let i = 0; i < 3; i++) { await generateOrLoadPersonaGroupRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true, `Chair ${i}`); }
+    for (let i = 0; i < 3; i++) { await landTestRoot(i); await renameOwnPersona(petnames, i, `veil-${i}`); await standForKahuSeat(declarations, i, true, `Chair ${i}`); }
     const seated = await show(() => cmdNexus(seal(["seat"])));
     const seatCodes = expectCardStands(seated, true, "seal seat");
     expect(seatCodes).toHaveLength(3);

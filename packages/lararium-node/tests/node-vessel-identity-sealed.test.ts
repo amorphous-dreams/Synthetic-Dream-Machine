@@ -40,13 +40,14 @@ import { readSCarrier } from "@lararium/mesh/s-envelope";
 import { mintPlaceInception, verifyPlaceKel } from "@lararium/mesh/vessel-kel";
 import { GATE_FLOOR_BUNDLE_INFO } from "@lararium/mesh/domains";
 import {
-  generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey,
+  loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey,
   listPersonaRoots, listPersonaRosterLines, personaRootExists, orphanPersonaRoots,
   makeNodeFsPersonaVault, setMountedFace, sovereignStands,
   makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, makeNodePublicHandleStore,
   generateOrLoadVesselIdentity, VesselKeyMintRefused, VesselInceptionRefused,
   loadVesselIdentity, loadVesselVerifyingKey, vesselPlaceSignerDoor, vesselFloorKeyDoor,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { resolveFace } from "../src/face-selector.js";
 import { CustodyLocked, CustodyRecordUnavailable, WardNeedsFreshUnlock, makeCustodyHolder } from "../src/custody-holder.js";
 import { seatCustody, withWardKeyCustody } from "../src/custody-seat.js";
@@ -110,7 +111,7 @@ afterEach(async () => {
 
 describe("sealed vessel identity family", () => {
   test("V1 roster commits roots and public readers never open a root record", async () => {
-    const minted = await generateOrLoadPersonaGroupRoot(0);
+    const minted = await landTestRoot(0);
     expect(minted.created).toBe(true);
     expect(existsSync(at(rosterFile(0)))).toBe(true);
     expect(read(rosterFile(0)).length).toBeGreaterThan(0);
@@ -127,8 +128,8 @@ describe("sealed vessel identity family", () => {
     expect(Buffer.from(await seedPublic(seed), "base64url").toString("hex")).toBe(minted.verifyingKey);
   });
 
-  test("V2 an unrostered standing root has no readers and adoption preserves its bytes", async () => {
-    const first = await generateOrLoadPersonaGroupRoot(2);
+  test("V2 an unrostered standing root has no readers, and a landing of the same card adopts it, preserving its bytes", async () => {
+    const first = await landTestRoot(2);
     const roster = read(rosterFile(2));
     await c.holder.updateRecord("identity", rosterFile(2), () => ({ plaintext: enc({ roots: [] }), value: undefined }));
     const orphan = read(rootFile(2));
@@ -137,37 +138,37 @@ describe("sealed vessel identity family", () => {
     expect(await loadPersonaGroupRootVerifyingKey(2)).toBeUndefined();
     expect(await orphanPersonaRoots()).toEqual([2]);
     await expect(loadPersonaGroupRootSeed(2)).rejects.toThrow(/no persona-root at h/);
-    const adopted = await generateOrLoadPersonaGroupRoot(2);
-    expect(adopted).toEqual({ verifyingKey: first.verifyingKey, created: false });
+    const adopted = await landTestRoot(2);
+    expect(adopted.verifyingKey).toBe(first.verifyingKey);
     expect(read(rootFile(2)).equals(orphan)).toBe(true);
     expect((await listPersonaRosterLines())[0]).toEqual({ handleIndex: 2, verifyingKey: first.verifyingKey });
     expect(roster.equals(read(rosterFile(2)))).toBe(false);
   });
 
   test("V3 missing and differently named committed roots refuse without minting", async () => {
-    const minted = await generateOrLoadPersonaGroupRoot(0);
+    const minted = await landTestRoot(0);
     const rootBytes = read(rootFile(0));
     rmSync(at(rootFile(0)));
     const roster = read(rosterFile(0));
     await expect(loadPersonaGroupRootSeed(0)).rejects.toThrow(CustodyRecordUnavailable);
     await expect(loadPersonaGroupRootSeed(0)).rejects.toThrow(/reads absent/);
-    await expect(generateOrLoadPersonaGroupRoot(0)).rejects.toThrow(/reads absent/);
+    await expect(landTestRoot(0)).rejects.toThrow(/reads absent/);
     expect(existsSync(at(rootFile(0)))).toBe(false);
     expect(read(rosterFile(0)).equals(roster)).toBe(true);
     // control: the sealed bytes back at the path, the committed root opens again
     writeFileSync(at(rootFile(0)), rootBytes);
     expect(await loadPersonaGroupRootSeed(0)).toHaveLength(32);
-    const other = await generateOrLoadPersonaGroupRoot(1);
+    const other = await landTestRoot(1);
     const kp = await wardCold<{ verifyingKey: string; signingKey: string }>(rootFile(1));
     const wrong = { verifyingKey: kp.verifyingKey, signingKey: kp.signingKey };
     await wardWrite(rootFile(0), enc(wrong));
     await expect(loadPersonaGroupRootSeed(0)).rejects.toThrow(/reads names-another-key/);
-    await expect(generateOrLoadPersonaGroupRoot(0)).rejects.toThrow(/reads names-another-key/);
+    await expect(landTestRoot(0)).rejects.toThrow(/reads names-another-key/);
     expect(other.verifyingKey).not.toBe(minted.verifyingKey);
   });
 
   test("V3b unlocked custody never reaches the face root record; the ward route opens it", async () => {
-    const minted = await generateOrLoadPersonaGroupRoot(0);
+    const minted = await landTestRoot(0);
     await expect(cold(rootFile(0))).rejects.toBeInstanceOf(WardNeedsFreshUnlock);
     await expect(c.holder.readRecord("identity", rootFile(0))).rejects.toBeInstanceOf(WardNeedsFreshUnlock);
     await expect(c.holder.writeRecord("identity", rootFile(0), enc({}))).rejects.toBeInstanceOf(WardNeedsFreshUnlock);
@@ -185,15 +186,15 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V5 all standing records refuse tampered, truncated, and bare bytes at every door", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const pets = await makeNodePersonaPetnameStore(); const decl = await makeNodePersonaDeclarationStore(); const handles = await makeNodePublicHandleStore();
     await pets.set(0, "private-label"); await decl.set(0, { handle: "declared" }); await handles.save({ handleIndex: 0, contextIndex: 0, nym: "public-nym", glamour: "G", heads: [] });
     const records = [
-      [rosterFile(0), () => listPersonaRoots(), () => generateOrLoadPersonaGroupRoot(0)],
+      [rosterFile(0), () => listPersonaRoots(), () => landTestRoot(0)],
       [petFile(0), () => pets.get(0), () => pets.set(0, "replacement")],
       [declarationFile(0), () => decl.get(0), () => decl.set(0, {})],
       [publicFile(0), () => handles.load(0), () => handles.save({ handleIndex: 0, contextIndex: 0, nym: "replacement", glamour: "G", heads: [] })],
-      [rootFile(0), () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0)],
+      [rootFile(0), () => loadPersonaGroupRootSeed(0), () => landTestRoot(0)],
     ] as Array<[string, () => unknown, () => unknown]>;
     for (const [file, readDoor, writeDoor] of records) {
       const intact = read(file);
@@ -220,14 +221,14 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V6 every alternate shape refuses reads and writes", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const pets = await makeNodePersonaPetnameStore(); const decl = await makeNodePersonaDeclarationStore(); const handles = await makeNodePublicHandleStore();
     const cases: Array<[string, unknown[], () => unknown, () => unknown]> = [
-      [rosterFile(0), ["not json", { roots: [0] }, { roots: [{ handleIndex: 0, verifyingKey: "a".repeat(63) }] }, { roots: [{ handleIndex: 0, verifyingKey: "a".repeat(64) }, { handleIndex: 0, verifyingKey: "b".repeat(64) }] }], () => listPersonaRoots(), () => generateOrLoadPersonaGroupRoot(0)],
+      [rosterFile(0), ["not json", { roots: [0] }, { roots: [{ handleIndex: 0, verifyingKey: "a".repeat(63) }] }, { roots: [{ handleIndex: 0, verifyingKey: "a".repeat(64) }, { handleIndex: 0, verifyingKey: "b".repeat(64) }] }], () => listPersonaRoots(), () => landTestRoot(0)],
       [petFile(0), [{ names: [] }, { names: { x: "a" } }, { names: { 0: 7 } }], () => pets.get(0), () => pets.set(0, "x")],
       [declarationFile(0), [{ declarations: { 0: "s" } }, { declarations: { 0: { seat: "yes" } } }, { declarations: { 0: { handle: 7 } } }], () => decl.get(0), () => decl.set(0, {})],
       [publicFile(0), [{ handles: { 0: { nym: "n" } } }, { handles: { 0: { nym: "n", heads: [] } } }, { handles: { 0: { handleIndex: 1, contextIndex: 0, nym: "n", glamour: "G", heads: [] } } }], () => handles.load(0), () => handles.save({ handleIndex: 0, contextIndex: 0, nym: "n", glamour: "G", heads: [] })],
-      [rootFile(0), [{ verifyingKey: "zz", signingKey: "00" }, { verifyingKey: "ab".repeat(32), signingKey: "cd".repeat(32) }], () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0)],
+      [rootFile(0), [{ verifyingKey: "zz", signingKey: "00" }, { verifyingKey: "ab".repeat(32), signingKey: "cd".repeat(32) }], () => loadPersonaGroupRootSeed(0), () => landTestRoot(0)],
     ];
     for (const [file, shapes, readDoor, writeDoor] of cases) {
       // What stood before this record's cases returns after them, so each record's refusal names that record alone.
@@ -249,7 +250,7 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V7 the custody floor closes every identity door", async () => {
-    const doors: Array<() => Promise<unknown>> = [() => listPersonaRoots(), () => listPersonaRosterLines(), () => personaRootExists(0), () => loadPersonaGroupRootVerifyingKey(0), () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0), () => resolveFace(), async () => (await makeNodePersonaPetnameStore()).entries(), async () => (await makeNodePersonaDeclarationStore()).entries(), async () => (await makeNodePublicHandleStore()).list()];
+    const doors: Array<() => Promise<unknown>> = [() => listPersonaRoots(), () => listPersonaRosterLines(), () => personaRootExists(0), () => loadPersonaGroupRootVerifyingKey(0), () => loadPersonaGroupRootSeed(0), () => landTestRoot(0), () => resolveFace(), async () => (await makeNodePersonaPetnameStore()).entries(), async () => (await makeNodePersonaDeclarationStore()).entries(), async () => (await makeNodePublicHandleStore()).list()];
     await c.holder.lock();
     for (const door of doors) await expect(Promise.resolve().then(door)).rejects.toThrow(CustodyLocked);
     await expect(mintVessel()).rejects.toThrow(VesselKeyMintRefused);
@@ -280,14 +281,14 @@ describe("sealed vessel identity family", () => {
 
   test("V9 a mount requires a committed persona root", async () => {
     const mounted = async () => (await makeNodeFsPersonaVault()).selector.load();
-    await generateOrLoadPersonaGroupRoot(5);
+    await landTestRoot(5);
     setMountedFace(4);                                 // no root held at h4: the composition does not stand
     expect(sovereignStands()).toBe(false);
     await expect(loadPersonaGroupRootSeed(4)).rejects.toThrow(/no persona-root at h4/);   // a root must be held to sign as it
     expect(await loadPersonaGroupRootSeed(5)).toHaveLength(32);                            // CONTROL: the held root signs
     expect(existsSync(at(".active-persona.json"))).toBe(false);
     setMountedFace(undefined);
-    await generateOrLoadPersonaGroupRoot(4);
+    await landTestRoot(4);
     setMountedFace(5);
     expect(await mounted()).toBe(5);
     expect(sovereignStands()).toBe(true);
@@ -321,7 +322,7 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V11 S key rotation leaves face records sealed under their own keys and the sole open face still resolves", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const pets = await makeNodePersonaPetnameStore(); await pets.set(0, "private");
     const faceFiles = [rootFile(0), rosterFile(0), petFile(0)];
     const faceBefore = faceFiles.map(read);
@@ -351,15 +352,15 @@ describe("sealed vessel identity family", () => {
     await Promise.all([viaOther(3), viaOther(4), viaOther(5)]);
     expect((await pets.entries()).map(([i]) => i)).toEqual([0, 1, 2, 3, 4, 5]);
     for (const i of [0, 1, 2, 3, 4, 5]) expect(await pets.get(i)).toBe(`p${i}`);
-    const minted = await Promise.all([generateOrLoadPersonaGroupRoot(4), generateOrLoadPersonaGroupRoot(4)]);
-    expect(new Set(minted.map((r) => r.verifyingKey)).size).toBe(1); expect(minted.filter((r) => r.created)).toHaveLength(1);
+    const minted = await Promise.all([landTestRoot(4), landTestRoot(4)]);
+    expect(new Set(minted.map((r) => r.verifyingKey)).size).toBe(1);
     expect((await wardCold<{ verifyingKey: string }>(rootFile(4))).verifyingKey).toBe(minted[0]!.verifyingKey);
     expect(await listPersonaRosterLines()).toEqual([{ handleIndex: 4, verifyingKey: minted[0]!.verifyingKey }]);
     await other.lock();
   });
 
   test("V13 opening face one never moves face zero", async () => {
-    await generateOrLoadPersonaGroupRoot(0); await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0); await landTestRoot(1);
     const h0 = read(rootFile(0)); const seed0 = await loadPersonaGroupRootSeed(0); const seed1 = await loadPersonaGroupRootSeed(1);
     expect(h0.equals(read(rootFile(0)))).toBe(true); expect(Buffer.from(seed0).equals(Buffer.from(seed1))).toBe(false);
     const damaged = Buffer.from(h0); damaged[damaged.length - 8]! ^= 1; expect(damaged.equals(h0)).toBe(false); writeFileSync(at(rootFile(0)), damaged);
@@ -368,8 +369,8 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V14 repeating a root mint writes no bytes", async () => {
-    const first = await generateOrLoadPersonaGroupRoot(0); const roster = read(rosterFile(0)); const root = read(rootFile(0));
-    expect((await generateOrLoadPersonaGroupRoot(0)).created).toBe(false);
+    const first = await landTestRoot(0); const roster = read(rosterFile(0)); const root = read(rootFile(0));
+    expect((await landTestRoot(0)).created).toBe(false);
     expect(read(rosterFile(0)).equals(roster)).toBe(true); expect(read(rootFile(0)).equals(root)).toBe(true);
     expect(first.created).toBe(true);
   });
@@ -453,7 +454,7 @@ describe("sealed vessel identity family", () => {
   });
 
   test("V16 an orphan root reads by its canonical name alone", async () => {
-    const minted = await generateOrLoadPersonaGroupRoot(1);
+    const minted = await landTestRoot(1);
     const sealedRoot = read(rootFile(1));
     await c.holder.updateRecord("identity", rosterFile(1), () => ({ plaintext: enc({ roots: [] }), value: undefined }));
     writeFileSync(at(".persona-group-root-h01.json"), sealedRoot);

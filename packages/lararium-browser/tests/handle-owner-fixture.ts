@@ -9,7 +9,8 @@ import { mintPersonaInception, type PersonaKelEvent } from "@lararium/mesh/perso
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed, makeBrowserIdbPersonaVault, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { loadBrowserPersonaRootSeed, makeBrowserIdbPersonaVault, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { bindSyntheticFace } from "./browser-custody-fixture.js";
 import { keepBrowserFaceAnchor } from "../src/browser-face-anchor.js";
 
@@ -36,7 +37,7 @@ export async function sealOwnerFace(
   // The root rests under its own face's tree: the face binds, the vessel wears it, and only then the root mints.
   await bindSyntheticFace(idbName, group);
   wearFaceOfVessel(idbName, group);
-  await generateOrLoadBrowserPersonaRoot(idbName, handleIndex, FIXTURE_WARD);
+  await landTestBrowserRoot(idbName, handleIndex, FIXTURE_WARD);
   const did = "0x" + hexOf(await ed25519.getPublicKeyAsync(await loadBrowserPersonaRootSeed(idbName, handleIndex, FIXTURE_WARD)));
   const inception = mintPersonaInception(did, "recovery-" + handleIndex.toString(16).padStart(2, "0").repeat(30));
   const vault = await makeBrowserIdbPersonaVault(idbName);

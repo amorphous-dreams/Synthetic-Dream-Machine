@@ -29,7 +29,8 @@ import { carriageDocUrl, hostingDocUrl, materializeSharedLarDoc } from "@larariu
 import { hostingActsFromBoard, hostingActCid, decodeInvite, tokenVerifiesAt, redeemClaim, claimDigest } from "@lararium/mesh/hosting";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { restEvery, restingRepo } from "./resting-repo.js";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldNexusLeaves, mintNexusLeaf, mintFaceNexusLeaf, nexusLeafFor } from "../src/nexus-leaf.js";
@@ -55,7 +56,7 @@ afterEach(async () => {
 /** Seat a charter whose founding kahu are this vessel's held seat keys — so the vessel carries it. */
 async function seatOwnCharter(): Promise<{ aid: string; doc: NexusDoc }> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+  await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
   const keys = (await seatChairs([0, 1, 2])).keys;
   const doc: NexusDoc = heldCharter({ keys, threshold: 2 }).doc({ labels: keys.map((_, i) => `Kahu ${i}`) });
   writeNexusDoc(sealHome(), doc);

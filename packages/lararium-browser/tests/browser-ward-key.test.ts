@@ -21,7 +21,8 @@ import { signingSeedFromHex } from "@lararium/mesh/vessel-identity-core";
 import { wardAnswerImage, wardKeyPopHolds, wardKeyPopImage, wardPublicKeyOf } from "@lararium/mesh/ward-answer";
 import { browserKeystoreCustodyIo, isCustodyRecord, readKeystoreRecord, sealBrowserKeystore, withCustodyRecords } from "../src/browser-custody.js";
 import { browserVesselFaceTagDoor } from "../src/browser-face-atom.js";
-import { generateOrLoadBrowserPersonaRoot, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { runWardAct } from "../src/ward-core.js";
 import { keyed } from "../../lararium-mesh/tests/ward-cosign-table.js";
 
@@ -129,7 +130,7 @@ test("CONTROL: the face root's S2b ward records stand byte for byte across the w
   // The face's own tree binds before its first record (its tag secret rests there).
   await bindFirstFaceSlot(idbName, G, { kind: "passphrase", passphrase: PASS });
   wearFaceOfVessel(idbName, G);   // the face whose tree stands, worn (the ward mint's face gate)
-  await generateOrLoadBrowserPersonaRoot(idbName, 0, PASS);
+  await landTestBrowserRoot(idbName, 0, PASS);
   const io = browserKeystoreCustodyIo(idbName);
   const rootTree = (await faceTreeIdOf(idbName, G))!;
   const rootRecords = ["slots", "persona-root", "public-key"].map((r) => `ward/root/${rootTree}/${r}`);
