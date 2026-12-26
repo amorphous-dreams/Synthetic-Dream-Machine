@@ -1,0 +1,13 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-note-this
+command-palette-name: Note this · lay a note on the selected words
+command-palette-type: actionString
+role: Command palette command: the margin's Note this, on the words selected in a page
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+\import lar:///ha.ka.ba/lararium/templates/note/margin
+<$list filter="[[$:/temp/lares/palette/noted]get[state]addsuffix[/cut]get[text]jsonget[text]!is[blank]]" variable="-" emptyMessage="""<$action-createtiddler $basetitle="$:/temp/lares/alert/palette/note-this" tags="$:/tags/Alert" component="lararium" text="Select words in a page, then choose Note this."/>""">
+<$let lar-note-select={{$:/temp/lares/palette/noted!!state}} currentTiddler={{$:/temp/lares/palette/noted!!of}}>
+<<lar-note-make>>
+</$let>
+</$list>

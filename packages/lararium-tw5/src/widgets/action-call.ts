@@ -23,7 +23,9 @@ module-type: widget
  * `text` (the answer's human line, else its JSON), `answer` (the whole answer as JSON), `word`, `params` and `request-id`.
  * Before the reply the record stands at band `owed`, so a view of it shows the press in flight. A refusal lands band
  * `void` with its code in `refused` and, where the door named one, its runnable cure in `cure` (a view offers it as the next
- * press). `$request` pins the request id (a duplicate press rides the same record).
+ * press). `$request` pins the request id (a duplicate press rides the same record). `$fields` names a tiddler whose `arg.<name>`
+ * fields ride as params `<name>` (words a person typed into a form); `$door` names a wiki beside the face, whose door runs the call
+ * while the record lands here (refused `wiki-not-open` where the page holds it no longer).
  *
  * ── UNDER A CARRIER'S ACT ───────────────────────────────────────────────────────────────────────
  * The call first rises as a message (`tm-lares-call`: the word in `param`, the params in `paramObject`). A carrier's act door
@@ -34,6 +36,9 @@ module-type: widget
 
 import type { TW5Wiki } from "../types/tiddlywiki.js";
 import { mintRandomId } from "@lararium/mesh/entropy-door";
+import { besideDoor, fireCall, type CallFace } from "../call-fire.js";
+
+export { answerFields } from "../call-fire.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
@@ -62,8 +67,6 @@ interface ActionCall extends WidgetBase {
   refresh(changedTiddlers: unknown): boolean;
 }
 
-type CallFace = (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
-
 // TW5's evalGlobal injects $tw beside require; the call face rides on it (modules/call's startup publishes it).
 declare const $tw: { lares?: { call?: CallFace } } | undefined;
 
@@ -87,10 +90,10 @@ export function callParamsOf(attributes: Readonly<Record<string, string>>): Reco
   return params;
 }
 
-/** The fields one answer lands with: the human line as text, the whole answer as JSON. */
-export function answerFields(answer: Record<string, unknown>): Record<string, string> {
-  const human = typeof answer["human"] === "string" ? answer["human"] : "";
-  return { band: typeof answer["band"] === "string" ? answer["band"] : "answered", text: human || JSON.stringify(answer, null, 2), answer: JSON.stringify(answer) };
+/** The params a person typed: each `arg.<name>` field of the tiddler `$fields` names, a blank one left out. */
+function typedParams(wiki: TW5Wiki, title: string): Record<string, string> {
+  const fields = title === "" ? undefined : (wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields;
+  return Object.fromEntries(Object.entries(fields ?? {}).filter(([key, value]) => key.startsWith("arg.") && String(value) !== "").map(([key, value]) => [key.slice(4), String(value)]));
 }
 
 const Widget = hostRequire("$:/core/modules/widgets/widget.js")["widget"]!;
@@ -120,24 +123,14 @@ ActionCallWidget.prototype.invokeAction = function (this: ActionCall): boolean {
   if (word === "") return true;
   const request = this.getAttribute("$request", "") || nextRequest();
   const title = this.getAttribute("$result", "") || `$:/state/lares/call/${request}`;
-  const params = callParamsOf(this.attributes);
+  const params = { ...callParamsOf(this.attributes), ...typedParams(this.wiki, this.getAttribute("$fields", "")) };
   if (this.dispatchEvent({ type: CALL_MESSAGE, param: word, paramObject: params }) === false) return true;
-  const base = { title, word, params: JSON.stringify(params), "request-id": request };
-  const wiki = this.wiki;
-  const call = (wiki as unknown as { callDoor?: CallFace }).callDoor ?? callFaceOf();
-  if (call === undefined) {
-    wiki.addTiddler({ ...base, band: "void", refused: "call-face-absent", text: "this wiki carries no call face ($tw.lares.call)" });
-    return true;
-  }
-  wiki.addTiddler({ ...base, band: "owed", text: "" });
-  void call(word, params).then(
-    (answer) => { wiki.addTiddler({ ...base, ...answerFields(answer) }); },
-    (error: unknown) => {
-      const reason = (error as { reason?: unknown })?.reason;
-      const code = typeof reason === "string" ? reason : "call-unavailable";
-      const cure = (error as { cure?: unknown })?.cure;
-      wiki.addTiddler({ ...base, band: "void", refused: code, text: error instanceof Error ? error.message : code, ...(typeof cure === "string" && cure !== "" ? { cure } : {}) });
-    });
+  const door = this.getAttribute("$door", "").trim();
+  const call = door !== ""
+    ? besideDoor(typeof $tw === "undefined" ? undefined : $tw?.lares, door)
+    : (this.wiki as unknown as { callDoor?: CallFace }).callDoor ?? callFaceOf();
+  fireCall(this.wiki as unknown as { addTiddler(fields: never): void }, call, { title, word, params, request,
+    ...(door !== "" ? { absent: { refused: "wiki-not-open", text: `this page holds no wiki ${door} open` } } : {}) });
   return true; // Action was invoked
 };
 

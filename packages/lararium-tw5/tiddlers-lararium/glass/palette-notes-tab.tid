@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-notes-tab
+command-palette-name: Notes tab · every note this wiki holds
+command-palette-type: actionString
+role: Command palette command: turn the sidebar to the Notes tab
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+<$action-setfield $tiddler="$:/state/sidebar" text="yes"/><$action-setfield $tiddler="$:/state/tab/sidebar--595412856" text="$:/core/ui/SideBar/More"/><$action-setfield $tiddler="$:/state/tab/moresidebar-1850697562" text="lar:///ha.ka.ba/lararium/templates/note/shelf"/>
