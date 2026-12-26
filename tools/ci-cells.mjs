@@ -55,8 +55,9 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
 /**
  * THE BROWSER CELLS STAND DIM IN CI (operator, 2026-11-20: "disable all browser tests for now, while we move quickly to settle
  * the road"). The whole browser side gets a deep Mu from scratch later,
- * and its CI reds had been flaking. One walk opens the built page in Chromium as a step of `web-tw5` (`lit` below); no cell's suites launch a browser: the `web-tw5` and `cli-mesh` matrix vectors in ci.yml name
- * no engines and no Playwright container, and the browser vitest projects stand out of the package configs. The test FILES
+ * and its CI reds had been flaking. One walk opens the built page in Chromium as a step of `web-tw5` (`lit` below), inside the pinned
+ * Playwright image; no cell's suites launch a browser: every test cell stands on the bare runner, and the browser vitest projects
+ * stand out of the package configs. The test FILES
  * all stay in the tree, untouched, for the browser Mu to relight.
  *
  * What still runs from the browser packages is the node-environment slice (isomorphic-by-intent code needs no real browser):
@@ -82,14 +83,14 @@ export const BROWSER_DIM = Object.freeze({
       "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
     ]),
   }),
-  lit: "packages/lararium-web/tests/e2e/page-stands.e2e.test.ts alone, on Chromium, as a step of the web-tw5 cell: the built page opens",
+  lit: "packages/lararium-web/tests/e2e/page-stands.e2e.test.ts alone, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
-    "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files",
-    ".github/workflows/ci.yml: the Chromium pull, and the `engines` and `container` of the web-tw5 and cli-mesh matrix vectors",
+    "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",
+    ".github/workflows/ci.yml: the Chromium pull, and the browser suites of the web-tw5 and cli-mesh cells",
     "tools/held-out-cells.mjs: the browser-weld driver",
   ]),
-  relightCi: "restore the `engines` and `container` of the two matrix vectors and the dropped quick-job steps in ci.yml, and the browser-weld driver in held-out-cells.mjs",
+  relightCi: "give each relit browser suite a step of its own in ci.yml that enters the image through tools/pw-container.sh, as `Open the built page` does, restore the dropped quick-job steps the same way, and the browser-weld driver in held-out-cells.mjs",
 });
 export const TEST_CELLS = Object.freeze([
   { cell: "node-a", packages: [dealt("@lararium/node", "packages/lararium-node", 1, 2)] },
