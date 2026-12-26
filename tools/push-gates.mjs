@@ -25,6 +25,7 @@ const vitestFile = (pkg, file) => ["pnpm", ["--filter", pkg, "exec", "vitest", "
 export const GATES = [
   ["speech", "a copula in a line the system speaks", ...witness("speech-ward-witness")],
   ["evergreen", "a retired word in a test, a comment that narrates history", ...witness("evergreen-boundary-witness")],
+  ["row-blur", "a database word standing for a tiddler, a record or an entry", ...witness("row-blur-witness")],
   ["image", "an image COPY naming a path the tree lacks", ...witness("image-copies-witness")],
   ["seal", "a carrier whose block check misses its body", ...witness("bcc-witness")],
   ["typecheck", "a type error in package source", ...witness("typecheck-witness")],
