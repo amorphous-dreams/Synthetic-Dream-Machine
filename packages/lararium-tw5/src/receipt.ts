@@ -43,6 +43,12 @@ export class ReceiptCapabilityUnavailable extends Error {
   constructor() { super("ReceiptCapabilityUnavailable: required durable acknowledgement has no receipt capability"); }
 }
 
+/** The store's own reasons, once each. A flush over several documents gathers them under one word that names none. */
+function reasonsOf(error: unknown): string[] {
+  const inner = error instanceof AggregateError ? error.errors : error instanceof Error && error.cause instanceof Error ? [error.cause] : [];
+  return inner.length > 0 ? [...new Set(inner.flatMap(reasonsOf))] : [error instanceof Error ? error.message : String(error)];
+}
+
 export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapability {
   const waiting = new Map<Promise<boolean>, (ok: boolean) => void>();
   const unrested = new Set<string>();
@@ -55,7 +61,7 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
       if (!handle) throw new Error(`this island holds no document for ${slot}`);
       ids.add(handle.documentId);
     }
-    if (ids.size > 0) await deps.flush([...ids]);
+    if (ids.size > 0) await deps.flush([...ids]).catch((error: unknown) => { throw new Error(reasonsOf(error).join("; "), { cause: error }); });
   };
   return {
     begin() {

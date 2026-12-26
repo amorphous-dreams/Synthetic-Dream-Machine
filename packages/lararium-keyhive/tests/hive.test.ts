@@ -151,3 +151,24 @@ test("what counts: no reader's planted word, and of a removed writer only what a
   await a.close(); a = await mine.stand();
   for (const hive of [a, reader]) expect(await counts(hive)).toEqual(["first", "honest", "onward"]);
 });
+
+test("a hive stood again and again writes nothing, and each card it ever handed out still seats it", async () => {
+  const home = vessel(0x6e), first = await home.stand(), { id } = first, cards = [await first.card()];
+  await first.close();
+  const { swaps, size } = home;
+  // A stand hands out whichever of its standing prekeys comes first, so two stands may show two cards of one person.
+  for (let stand = 0; stand < 4; stand++) {
+    const again = await home.stand();
+    cards.push(await again.card());
+    await again.close();
+  }
+  expect([home.swaps, home.size], "a start keeps the archive as it lay").toEqual([swaps, size]);
+  const mine = await home.stand();
+  for (const [i, card] of cards.entries()) {
+    const owner = await vessel(0x70 + i).stand(), store = await owner.storeBorn(), past = await owner.seal(store, bytes("before"));
+    expect(await owner.meet(card)).toBe(id);
+    await owner.seat(store, id, "read");
+    await mine.meet(await owner.card()); await hand(owner, mine);
+    expect(words(await mine.open(store, past.bytes))).toBe("before");
+  }
+});
