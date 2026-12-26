@@ -100,17 +100,21 @@ span.lar-mark-word {
 	display: block;
 }
 
-/* lar-mark-pencil — a section's way to its draft: small and dim beside the mark, clear under the hand. */
-.lar-marks .lar-mark-pencil {
+/* lar-mark-pencil, lar-mark-go — a section's way to its draft, and a preview's link to the section: small and dim beside the mark, clear under the hand. */
+.lar-marks .lar-mark-pencil,
+.lar-marks .lar-mark-go {
 	opacity: 0.4;
 }
 
 .lar-marks:hover .lar-mark-pencil,
+.lar-marks:hover .lar-mark-go,
+.lar-marks .lar-mark-go:focus,
 .lar-marks .lar-mark-pencil:focus {
 	opacity: 1;
 }
 
-.lar-marks .lar-mark-pencil svg {
+.lar-marks .lar-mark-pencil svg,
+.lar-marks .lar-mark-go svg {
 	width: 0.9em;
 	height: 0.9em;
 	fill: currentcolor;

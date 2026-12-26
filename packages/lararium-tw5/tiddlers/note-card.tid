@@ -1,0 +1,23 @@
+title: lar:///ha.ka.ba/lararium/templates/note/card
+type: text/vnd.tiddlywiki
+
+<!-- A NOTE BEING WRITTEN, beside its words: one box, Save, Let go. The note stands as a draft (`draft.of`), so a reload finds it
+     and no placed light takes it early. `lar-note-at` holds where the selection stood, "(x,y,width,height)" from the margin's
+     corner; `lar-note-flow` sets the card in the page's flow instead. Save runs the core's own `tm-save-tiddler`. -->
+\whitespace trim
+\procedure lar-note-save()
+<$action-deletefield $tiddler=<<draft>> $field="lar-note-card"/>
+<$action-deletefield $tiddler=<<draft>> $field="lar-note-at"/>
+<$action-sendmessage $message="tm-save-tiddler" $param=<<draft>>/>
+\end
+<$let at={{{ [<lar-note-flow>is[blank]then<draft>get[lar-note-at]removeprefix[(]removesuffix[)]] }}}>
+<$let x={{{ [<at>split[,]nth[1]] }}} y={{{ [<at>split[,]nth[2]] }}} h={{{ [<at>split[,]nth[4]] }}}>
+<div class={{{ [<at>is[blank]then[lar-note-card lar-note-card-flow]else[lar-note-card]] }}} data-lar-note=<<draft>> style.top={{{ [<at>!is[blank]then<y>add<h>add[6]addsuffix[px]] }}} style.left={{{ [<at>!is[blank]then<x>addprefix[min(]addsuffix[px, max(0px, 100% - 22em))]] }}}>
+<$edit-text tiddler=<<draft>> field="text" tag="textarea" class="lar-note-box" placeholder="Write a note" focus="yes"/>
+<div class="lar-note-foot">
+<$button class="lar-note-save" actions=<<lar-note-save>>>Save</$button>
+<$button class="lar-note-drop"><$action-deletetiddler $tiddler=<<draft>>/>Let go</$button>
+</div>
+</div>
+</$let>
+</$let>

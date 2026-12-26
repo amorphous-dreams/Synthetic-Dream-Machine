@@ -3,10 +3,16 @@ type: text/vnd.tiddlywiki
 
 <!-- What the core's selection tracker runs when a selection rests inside a margin (`data-selection-actions-title`). It cuts the
      fields a note on those words takes (`lar.note.cut`) and opens the margin's popup beside the selection. The bare popup act first
-     closes a popup that already stands, so a widened selection opens it again. -->
+     closes a popup that already stands, so a widened selection opens it again. A selection with no words (a caret in a card's box)
+     opens nothing. A selection across two margins belongs to `modules/note-crossing`. -->
 \whitespace trim
+<%if [<selection>jsonget[chunks],[0],[text]trim[]!is[blank]] %>
+<%if [[$:/temp/lares/note/crossing]get[text]match[yes]] %>
+<%else%>
 <$let lar-note-state=<<dom-data-lar-note-state>>>
 <$action-popup/>
-<$action-setfield $tiddler={{{ [<lar-note-state>addsuffix[/cut]] }}} text={{{ [<selection>lar.note.cut[]] }}}/>
+<$action-setfield $tiddler={{{ [<lar-note-state>addsuffix[/cut]] }}} text={{{ [<selection>lar.note.cut[]] }}} at=<<tv-selection-coords>>/>
 <$action-popup $state=<<lar-note-state>> $coords=<<tv-selection-coords>>/>
 </$let>
+<%endif%>
+<%endif%>

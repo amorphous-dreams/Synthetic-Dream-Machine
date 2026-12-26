@@ -99,7 +99,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, and the words it points at
-  "filters/notes",
+  "filters/notes", "modules/note-crossing",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`

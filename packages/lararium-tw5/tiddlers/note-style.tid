@@ -35,3 +35,35 @@ tags: $:/tags/Stylesheet
 	font-size: 0.9em;
 	color: <<colour muted-foreground>>;
 }
+
+.lar-note-card {
+	position: absolute;
+	z-index: 500;
+	box-sizing: border-box;
+	width: 22em;
+	max-width: 100%;
+	padding: 0.5em;
+	background: <<colour tiddler-background>>;
+	border: 1px solid rgba(220, 160, 40, 0.8);
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.lar-note-card-flow {
+	position: static;
+	margin: 0.75em 0;
+}
+
+.lar-note-box {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 4em;
+	color: <<colour foreground>>;
+	background: <<colour tiddler-background>>;
+}
+
+.lar-note-moved {
+	font-size: 0.9em;
+	font-style: italic;
+	color: <<colour muted-foreground>>;
+}
