@@ -20,7 +20,7 @@
  *   acquire <file> to=<shelf>     take a body in (MOVES by default — moving is the point; keep=true copies)
  *   acquire <folder> to=<shelf>   take a folder in as one wave: `a/b.svg` lands as `a-b.svg`; `manifest=<json>` names the bodies
  *                                 that enter, each with its own origin and licence
- *   move <shelf> to=<shelf>       carry a shelf (or `body=<name>` alone) to another custody, every byte and cid as it stood
+ *   move <shelf> [to=<shelf>] [body=<name> as=<new-name>]  move a shelf or rename one body
  *   verify [<shelf>]              re-digest the BYTES against each index line
  *   index [<shelf>] [out=<p>]     tend every shelf the realm holds (no kind): pin each line a commit carries, name the rest;
  *                                 with a kind, write that shelf's catalogue and page from its own lines (a standing table turns
@@ -172,10 +172,12 @@ function acquireFolder(args: ParsedArgs, folder: string, manifest: string | unde
 
 function libraryMove(args: ParsedArgs): number {
   const from = kindArg(args, "move");
-  const to = (args.options["to"] ?? "").trim().toLowerCase();
-  if (!to) throw new LibraryUsageError("move wants a shelf to move to: to=<custody>/<content>");
   const body = args.options["body"];
-  const out = moveShelf(from, to, body ? [body] : undefined);
+  const as = args.options["as"];
+  const to = (args.options["to"] ?? "").trim().toLowerCase() || (as !== undefined && body ? from : "");
+  if (!to) throw new LibraryUsageError("move wants to=<custody>/<content>, or body=<name> as=<new-name>");
+  if (as !== undefined && !body) throw new LibraryUsageError("as=<new-name> wants body=<name>");
+  const out = moveShelf(from, to, body ? [body] : undefined, as);
   emit(args, {
     ok: true, data: { ...out, ref: libraryRef(to) },
     human: () => console.log(`MOVED ${out.bodies.length} ${out.bodies.length === 1 ? "body" : "bodies"} ${libraryRef(from)} → ${libraryRef(to)}; commits ${out.commits.map((c) => c.slice(0, 12)).join(", ")}`),
