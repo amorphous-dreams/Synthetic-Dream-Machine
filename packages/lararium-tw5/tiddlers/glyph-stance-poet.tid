@@ -1,0 +1,12 @@
+title: lar:///house.stance.poet
+glyph-name: Poet
+character: 🌊
+meaning: How far the likeness rings: analogical resonance.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/stance
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: stance poet
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M2 8c3.300-4 6.700-4 10 0s6.700 4 10 0M2 13c3.300-4 6.700-4 10 0s6.700 4 10 0M2 18c3.300-4 6.700-4 10 0s6.700 4 10 0"/></svg>

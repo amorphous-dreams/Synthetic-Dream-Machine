@@ -1,0 +1,78 @@
+title: lar:///ha.ka.ba/lararium/templates/glyph
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- GLYPH ~ THE ONE ROAD THAT DRAWS A GLYPH, by address or as a plain character (lar:///ha.ka.ba/course/glyphs-within-easy-reach).
+
+       of       what to draw: a character (`⏿`), or an address (`lar:///game-icons.lorc.quill`; `lar://herm/…` draws this wiki's
+                own copy). A thing's own glyph rests in its `glyph` field: of={{!!glyph}}
+       size     any CSS length; `1em` draws as tall as the words beside it
+       fg bg    the colours of the drawing and of the shape behind it; blank takes the text's colour, and no ground.
+                `var(--tpc-primary)` names a palette colour, so a recipe follows a palette's change
+       shape    none, or a word the shapes table holds (`lar:///ha.ka.ba/lararium/templates/glyph/shapes`)
+       frame    the colour of a line around the shape
+
+     A RECIPE stands as a tiddler naming an `icon` (a character or an address), with `fg`, `bg`, `shape`, `frame` as it likes; its
+     address draws through this same road, and a parameter the caller names wins over the recipe's own.
+
+     A SEAM SHOWS. A glyph this wiki lacks, or one whose drawing has yet to arrive, draws a dashed box with its name; the hover says
+     which. A shape the table lacks draws as a dashed square, and the hover names it. A ground or a frame with no shape takes a square. -->
+\function lar.glyph.elsewhere() "^(?:[a-z0-9-]+:)?lar://[^/]*/"
+\function lar.glyph.at(of) [<of>trim[]search-replace::regexp<lar.glyph.elsewhere>,[lar:///]]
+\function lar.glyph.addressed(at) [<at>prefix[lar:///]] ~[<at>prefix[$:/]]
+\function lar.glyph.path(shape) [[lar:///ha.ka.ba/lararium/templates/glyph/shapes]getindex<shape>]
+\function lar.glyph.said(at) [<at>get[glyph-name]] ~[<at>split[/]last[]split[.]last[]]
+\function lar.glyph.credit(at) [<at>get[artist]addprefix[by ]] [<at>get[licence]] +[join[, ]]
+\function lar.glyph.hover() [<_address>!is[blank]then<_at>] :map[lar.glyph.said<currentTiddler>] [lar.glyph.credit<_icon>] [<_shape>!match[none]then<_path>is[blank]then<_shape>addprefix[no shape stands under the name ]] +[!is[blank]join[ ~ ]]
+\function lar.glyph.lack() [<_icon>is[missing]!is[shadow]addsuffix[ ~ this wiki holds no such glyph]] ~[<_icon>addsuffix[ ~ its drawing has yet to arrive]]
+
+\procedure lar-glyph-body(size)
+\whitespace trim
+<%if [<_address>is[blank]] %>
+<span class="lar-glyph-character" style.font-size=<<size>>><$text text=<<_icon>>/></span>
+<%elseif [<_picture>match[yes]] %>
+<$transclude $variable="_drawing" $mode="inline"/>
+<%else%>
+<$transclude $tiddler=<<_icon>> $mode="inline" size=<<size>>/>
+<%endif%>
+\end
+
+\procedure lar-glyph-shaped()
+\whitespace trim
+<svg width=<<size>> height=<<size>> viewBox="0 0 512 512">
+<path d={{{ [<_path>!is[blank]else[M24 24h464v464H24z]] }}} fill={{{ [<_bg>!is[blank]else[none]] }}} stroke={{{ [<_frame>!is[blank]] ~[<_path>is[blank]then[currentColor]] ~[[none]] }}} stroke-width="20" stroke-dasharray={{{ [<_path>is[blank]then[40 24]else[none]] }}}/>
+<%if [<_address>is[blank]] %>
+<text x="256" y="256" dy="0.36em" text-anchor="middle" font-size="290" fill="currentColor"><$text text=<<_icon>>/></text>
+<%else%>
+<g transform="translate(106 106)"><$transclude $variable="lar-glyph-body" size="300"/></g>
+<%endif%>
+</svg>
+\end
+
+\procedure glyph(of:"" size:"1em" fg:"" bg:"" shape:"" frame:"")
+\whitespace trim
+<$let _at={{{ [lar.glyph.at<of>] }}}
+	_recipe={{{ [lar.glyph.addressed<_at>has[icon]] }}}
+	_icon={{{ [<_recipe>get[icon]] ~[<_at>] :map[lar.glyph.at<currentTiddler>] }}}
+	_address={{{ [lar.glyph.addressed<_icon>] }}}
+	_fg={{{ [<fg>!is[blank]] ~[<_recipe>get[fg]] }}}
+	_bg={{{ [<bg>!is[blank]] ~[<_recipe>get[bg]] }}}
+	_frame={{{ [<frame>!is[blank]] ~[<_recipe>get[frame]] }}}
+	_asked={{{ [<shape>!is[blank]] ~[<_recipe>get[shape]] ~[[none]] }}}
+	_shape={{{ [<_asked>!match[none]] ~[<_bg>!is[blank]then[square]] ~[<_frame>!is[blank]then[square]] ~[[none]] }}}
+	_path={{{ [lar.glyph.path<_shape>] }}}
+	_picture={{{ [<_icon>get[type]match[image/svg+xml]then[yes]] }}}
+	_length={{{ [<_shape>match[none]then<size>else[300]] }}}
+	_drawing={{{ [<_picture>match[yes]then<_icon>lar.glyph.svg<_length>] }}}
+	_stands={{{ [<_address>is[blank]then[yes]] ~[<_picture>match[yes]then<_drawing>] ~[<_picture>!match[yes]then<_icon>get[text]] +[!is[blank]then[yes]] }}}>
+<%if [<_at>!is[blank]] %>
+<%if [<_stands>match[yes]] %>
+<span class={{{ lar-glyph [<_shape>!match[none]then[lar-glyph-shaped]] +[join[ ]] }}} style.color=<<_fg>> title=<<lar.glyph.hover>>>
+<%if [<_shape>match[none]] %><$transclude $variable="lar-glyph-body" size=<<size>>/><%else%><<lar-glyph-shaped>><%endif%>
+</span>
+<%else%>
+<span class="lar-glyph lar-glyph-lacking" title=<<lar.glyph.lack>>><span class="lar-glyph-lacks"><$text text={{{ [lar.glyph.said<_icon>] }}}/></span></span>
+<%endif%>
+<%endif%>
+</$let>
+\end

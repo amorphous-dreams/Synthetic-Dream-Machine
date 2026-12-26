@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import {
   type Verb,
   type VerbTargetResult,
@@ -100,6 +101,14 @@ export interface SessionWorn { readonly ordinal: number; readonly presenter: str
 
 /** What a granted ask with no session wears: a face's own fence, or, where no face stands, the place's actor (`group: null`). */
 export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
+
+/**
+ * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the key-id of the face the session door verified, or nothing where no face
+ * speaks. The dispatcher lays it over the call's params, so no caller names another's. An ask with no session presents its
+ * place's key, which joins every face there, and never reads as a speaker.
+ */
+export const speakerOf = (ctx: Pick<VerbContext, "worn">): { readonly "speaker-key": string } =>
+  ({ "speaker-key": ctx.worn?.presenter === undefined ? "" : hearthName(ctx.worn.presenter) });
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
@@ -359,7 +368,7 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables: { ...variables, ...more } }, ctx);
+  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
   return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 

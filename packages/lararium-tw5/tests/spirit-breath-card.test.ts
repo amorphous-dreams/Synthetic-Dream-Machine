@@ -7,14 +7,14 @@ import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const CARD = "lar:///face.spirit.breathes", SHRINE = "lar:///ha.ka.ba/shrine/spirit/pueo", OWN = `${SHRINE}/owl.reads.night`, FAR = `${SHRINE}/owl.crosses.water`;
-let c: CallRig, forge: Rig;
+let c: CallRig, forge: Rig, herm: Rig;
 const breathe = (title: string, words = "landed"): Promise<Answer> => c.on("cli", CARD, { title, words });
 const pageOf = (stream: string, words: string): string => ahTitleOf(stream, sha256HexSync(ahBirthLine({ stream, breath: "ah", words })).slice(0, 8));
 
 describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   beforeAll(async () => {
     forge = await rig({ as: "forge" });
-    const herm = await rig({ as: "herm" });
+    herm = await rig({ as: "herm" });
     c = await callRig({ cards: [CARD], wikis: { forge, herm } });
     await c.seatCanon(herm, CARD);
     for (const [title, fields] of [[SHRINE, { text: "the shrine" }], [FAR, { breath: "om", text: "the brief" }]] as const) forge.wiki.addTiddler({ title, ...fields });
@@ -62,6 +62,31 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
     expect(forge.fields(FAR)).toMatchObject({ breath: "hum" });
     expect(c.fields(FAR)?.["breath"]).toBeUndefined();
     expect(await refusalOf(c.on("cli", CARD, { title: FAR, words: "typed", recipe: "forge" }))).toMatchObject({ reason: "param-unknown" });
+  });
+
+  test("a person's note stands on the trail of the face that speaks, whole, and no caller names the key", async () => {
+    const TRAIL = "lar:///ha.ka.ba/shrine/daemon", atom = `0x${"ab".repeat(32)}`, by = { worn: { ordinal: 1, presenter: atom } };
+    const passage = { "note-of": "Room 4", "annotate-text": " the  tide ", "annotate-prefix": "before ", "annotate-suffix": " after" };
+    const ask = { title: TRAIL, words: "why here?", ...passage };
+    const first = await c.on("cli", CARD, ask, by), at = first["wrote"][0] as string;
+    expect(first["wrote"]).toHaveLength(1);
+    expect(at).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/daemon\/abababababab\/ah\/[0-9a-f]{8}$/);
+    const fields = c.wiki.getTiddler(at)!.fields;
+    expect(fields).toMatchObject({ text: "why here?", breath: "ah", ...passage });
+    expect("bearing" in fields).toBe(false);
+    expect((await c.on("cli", CARD, ask, by))["wrote"]).toEqual([]);
+    const beside = await c.on("cli", CARD, { ...ask, "annotate-suffix": " later" }, by);
+    expect(beside["wrote"]).toHaveLength(1);
+    expect(beside["wrote"][0]).not.toBe(at);
+    const plain = await c.on("cli", CARD, { title: TRAIL, words: "no passage" }, by);
+    expect(Object.keys(c.wiki.getTiddler(plain["wrote"][0])!.fields).filter((f) => /^(note-of|annotate-|bearing)/.test(f))).toEqual([]);
+    const far = await c.on("cli", CARD, { ...ask, title: `lar://herm/${TRAIL.slice(7)}` }, by);
+    expect(far["wrote"]).toHaveLength(1);
+    expect(herm.fields(at)).toMatchObject({ text: "why here?" });
+    const trail = (): string[] => c.wiki.filterTiddlers(`[all[tiddlers]prefix[${TRAIL}/]]`), before = trail();
+    expect(await refusalOf(c.on("cli", CARD, ask))).toMatchObject({ reason: "speaker-unknown" });
+    expect(await refusalOf(c.on("cli", CARD, { ...ask, "speaker-key": "cdcdcdcdcdcd" }, by))).toMatchObject({ reason: "param-unknown" });
+    expect(trail()).toEqual(before);
   });
 
   test("a stream that rests elsewhere hears its siblings at home, and lands nothing there", async () => {

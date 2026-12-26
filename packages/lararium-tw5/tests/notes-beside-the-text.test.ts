@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   const rail = (title = SECTION): string => /<div class="lar-note-rail"[\s\S]*$/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", title))?.[0].split('<div class="lar-note-popup"')[0] ?? "";
   /** Unfold a note as a press on its badge does. */
   const unfold = (title: string, of = SECTION): void => { e.setTiddler({ title: /data-lar-note-open="([^"]+)"/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", of))![1]!, text: "", list: `[[${title}]]` }); };
-  const glyph = (rest: string): string => `lar:///ha.ka.ba/lararium/glyphs/${rest}`;
+  const glyph = (rest: string): string => `lar:///house.${rest}`;
 
   test("a placed note rests as one badge in the margin, folded; unfolded, it shows its words and a way to let it go", () => {
     expect(rail()).not.toContain("lar-note-badge");
@@ -186,14 +186,14 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
 
   test("one replaced glyph tiddler changes the badge that draws it, and no other", () => {
     note(SECTION, { text: "holds a stone" });
-    e.setTiddler({ title: glyph("quill"), text: "<b>my own quill</b>" });
+    e.setTiddler({ title: glyph("mark.quill"), text: "<b>my own quill</b>" });
     expect(rail()).toContain("my own quill");
   });
 
   test("every house Persona holds one glyph tiddler, its initial in the rubric's circle", () => {
     const roles = ["gatekeeper", "lorekeeper", "scryer", "council", "muse", "artificer", "advocate", "diplomat", "pedagogue", "hierophant", "triage", "stranger", "liminal"];
-    expect(ask(`[all[shadows+tiddlers]prefix[${glyph("persona/")}]removeprefix[${glyph("persona/")}]]`).sort()).toEqual([...roles].sort());
-    const drawn = roles.map((role) => draw(glyph(`persona/${role}`), PAGE));
+    expect(ask(`[all[shadows+tiddlers]prefix[${glyph("persona.")}]removeprefix[${glyph("persona.")}]]`).sort()).toEqual([...roles].sort());
+    const drawn = roles.map((role) => draw(glyph(`persona.${role}`), PAGE));
     for (const [i, role] of roles.entries()) expect(drawn[i]).toMatch(new RegExp(`lar-glyph-persona[\\s\\S]*<text[^>]*>${role[0]!.toUpperCase()}`));
     expect(new Set(drawn).size, "two Personas sharing an initial still read apart").toBe(roles.length);
   });

@@ -1,0 +1,12 @@
+title: lar:///house.tool.arcana
+glyph-name: Arcana
+character: 🜍
+meaning: Orichalcum, the empty hand: reset. It unasks the question.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/mu-five-tools
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: tool arcana orichalcum
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M12 2l7.500 12h-15zM12 14v8.500M8 18.500h8"/></svg>

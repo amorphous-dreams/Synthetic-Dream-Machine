@@ -1,0 +1,12 @@
+title: lar:///ha.ka.ba/lararium/templates/glyph/view
+type: text/vnd.tiddlywiki
+
+<!-- A GLYPH'S OWN PAGE: the drawing, what it says here, and whose hand drew it. -->
+\whitespace trim
+<div class="lar-glyph-view">
+<div><$transclude $variable="glyph" of=<<currentTiddler>> size="8em"/></div>
+<$list filter="[<currentTiddler>get[character]]" variable="said"><div>Character:&#32;<$text text=<<said>>/></div></$list>
+<$list filter="[<currentTiddler>get[meaning]] [<currentTiddler>get[site-description]]" variable="said"><div><$text text=<<said>>/></div></$list>
+<$list filter="[<currentTiddler>get[law]]" variable="law"><div>Its law:&#32;<$link to=<<law>>><$text text=<<law>>/></$link></div></$list>
+<$list filter="[lar.glyph.credit<currentTiddler>!is[blank]]" variable="said"><div>Drawn&#32;<$text text=<<said>>/><$list filter="[<currentTiddler>get[source]prefix[https://]]" variable="source">&#32;(<a href=<<source>> target="_blank" rel="noopener noreferrer">source</a>)</$list></div></$list>
+</div>

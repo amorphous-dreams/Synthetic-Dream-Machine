@@ -99,12 +99,6 @@ tags: $:/tags/Stylesheet
 	cursor: default;
 }
 
-.lar-glyph {
-	display: inline-block;
-	line-height: 0;
-	vertical-align: middle;
-}
-
 .lar-note-badge .lar-glyph,
 .lar-note-badge .lar-glyph svg,
 .lar-note-badge .lar-glyph img {
@@ -113,29 +107,17 @@ tags: $:/tags/Stylesheet
 	height: 100%;
 }
 
-.lar-glyph svg {
-	fill: currentcolor;
-}
-
+/* The rubric's own red where the palette holds one. */
 .lar-glyph-voice {
 	margin-right: 0.35em;
+	color: <<colour muted-foreground>>;
+	color: <<colour lar-rubric>>;
 }
 
 .lar-glyph-voice svg,
 .lar-glyph-voice img {
 	width: 1.4em;
 	height: 1.4em;
-}
-
-/* The rubric's own red where the palette holds one. */
-.lar-glyph-persona {
-	color: <<colour muted-foreground>>;
-	color: <<colour lar-rubric>>;
-}
-
-.lar-glyph-persona text {
-	fill: <<colour tiddler-background>>;
-	font: bold 13px sans-serif;
 }
 
 .lar-note-aside {

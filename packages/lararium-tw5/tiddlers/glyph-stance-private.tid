@@ -1,0 +1,12 @@
+title: lar:///house.stance.private
+glyph-name: Private
+character: 🔮
+meaning: How much stays held inside: presence and inward access.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/stance
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: stance private
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M12 2.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 1 1 0-15zM8.500 9a4 4 0 0 1 3-3"/><path d="M6 18.500h12l1.500 3.500h-15z"/></svg>

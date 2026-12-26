@@ -1,0 +1,12 @@
+title: lar:///house.stance.philosopher
+glyph-name: Philosopher
+character: 🏛️
+meaning: How far the claim holds: propositional support.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/stance
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: stance philosopher
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l10 5.500v1.500H2V7.500zM4 10.500h2.500v7.500H4zM8.500 10.500H11v7.500H8.500zM13 10.500h2.500v7.500H13zM17.500 10.500H20v7.500h-2.500zM2 19.500h20V22H2z"/></svg>

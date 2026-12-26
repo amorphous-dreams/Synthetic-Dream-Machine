@@ -141,7 +141,7 @@ import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, typ
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { CALL_MESSAGE, wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
+import { CALL_MESSAGE, wornOrigin, callHostNow, speakerOf, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
@@ -3008,7 +3008,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   const actions = `${pragmas}\n\n${templateOf(held) ?? held}`;
   const raw = args["params"];
   const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-  const variables = Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
+  const variables = { ...Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])), ...speakerOf(ctx) };
   const dry = dryOf(args);
   const face = wornOrigin(ctx.worn).face;
   const crossing = `${act}#${ctx.invocation.requestId}`;
