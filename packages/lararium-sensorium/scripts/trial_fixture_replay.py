@@ -62,9 +62,8 @@ def replay_fixture(manifest_path: Path, trial_root: Path, *, source_host: str) -
             target.write(raw)
             target.flush()
             os.fsync(target.fileno())
-        freeze = {"schema": "lararium.sensorium.trial-freeze.claude-fixture.v1",
+        freeze = {"schema": "lararium.sensorium.trial-freeze.claude-fixture.v2",
                   "fixture_id": fixture_id, "fixture_source": entry["path"],
-                  "window": manifest["window"], "scope": entry["scope"],
                   "entries_by_type": entry["entries_by_type"],
                   "entries_without_event_time": 0, "invalid_json": 0,
                   "evidence": entry["path"], "evidence_bytes": entry["bytes"],

@@ -25,14 +25,12 @@ def fixture(tmp_path):
             record["agentId"] = agent
         raw = (json.dumps(record) + "\n").encode()
         path.write_bytes(raw)
-        entries.append({"role": role, "path": relative, "scope": "whole source",
+        entries.append({"role": role, "path": relative,
                         "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                         "records": 1, "entries_by_type": {"user": 1}})
     manifest = root / "manifest.json"
     manifest.write_text(json.dumps({
         "schema": "lararium.sensorium.fixture.claude-week.v1",
-        "window": {"start_inclusive": "2026-10-07T00:00:00-07:00",
-                   "end_exclusive": "2026-10-14T00:00:00-07:00"},
         "sources": entries,
     }))
     return manifest
