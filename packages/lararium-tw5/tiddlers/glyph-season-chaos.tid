@@ -1,0 +1,12 @@
+title: lar:///house.season.chaos
+glyph-name: Chaos
+character: ✶
+meaning: The first season: everything stands open, and the loop observes.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/law-of-5s
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: season chaos observe
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.500l2.300 6.500 6.800-1.200L16.600 12l4.500 5.200-6.800-1.200L12 22.500l-2.300-6.500-6.800 1.200L7.400 12 2.900 6.800l6.800 1.200z"/></svg>

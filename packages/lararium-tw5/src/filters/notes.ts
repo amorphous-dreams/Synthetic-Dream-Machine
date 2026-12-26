@@ -21,7 +21,7 @@ module-type: filteroperator
  *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes; `twin`
  *                                         rides where the words stand more than once
- *   [[Note 1]lar.note.voiced[]]           the note's text, a glyph's transclusion ahead of each house Persona's line; nothing where none speaks
+ *   [[Note 1]lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
  *   [<digest>lar.note.cells[]]            the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *
  * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
@@ -184,7 +184,7 @@ function cut(source: Source, _operator: Operator, options: Options): string[] {
 }
 
 /** One replaceable tiddler per house Persona, named by its role. */
-const PERSONA_GLYPH = "lar:///ha.ka.ba/lararium/glyphs/persona/";
+const PERSONA_GLYPH = "lar:///house.persona.";
 
 /** The glyph a captured Persona header leads with, by the role it names; a role no glyph stands for leads with none. */
 function glyphOf(wiki: Wiki, header: string): string | null {
@@ -203,7 +203,7 @@ function voiced(source: Source, _operator: Operator, options: Options): string[]
       if (glyph === null) continue;
       // A Persona's line inside a running paragraph takes a line of its own.
       const runsOn = /\S[ \t]*\r?\n[ \t]*$/.test(text.slice(0, mark.start));
-      said += `${text.slice(from, mark.start)}${runsOn ? "<br/>" : ""}<span class="lar-glyph lar-glyph-voice"><$transclude $tiddler="${glyph}" $mode="inline"/></span>`;
+      said += `${text.slice(from, mark.start)}${runsOn ? "<br/>" : ""}<span class="lar-glyph-voice"><$transclude $variable="glyph" of="${glyph}" size="1.4em"/></span>`;
       from = mark.start;
     }
     if (from > 0 || said !== "") out.push(said + text.slice(from));

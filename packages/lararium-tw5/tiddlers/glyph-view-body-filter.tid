@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/glyph
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: $:/config/ViewTemplateBodyFilters/testcase
+type: text/vnd.tiddlywiki
+
+[has[glyph-name]then[lar:///ha.ka.ba/lararium/templates/glyph/view]]

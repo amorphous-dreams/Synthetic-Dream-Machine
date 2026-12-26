@@ -1,0 +1,13 @@
+title: lar:///ha.ka.ba/lararium/templates/glyph/thing
+type: text/vnd.tiddlywiki
+
+<!-- THE GLYPH THE CURRENT TIDDLER WEARS beside its title and in its tag pill: the one its `glyph` field names; else its recipe,
+     whatever its title spells; else itself, where it stands as a glyph. -->
+\whitespace trim
+<%if [<currentTiddler>get[glyph]!is[blank]] %>
+<$transclude $variable="glyph" of={{!!glyph}}/>
+<%elseif [<currentTiddler>get[icon]!is[blank]] %>
+<$transclude $variable="glyph" of={{!!icon}} fg={{!!fg}} bg={{!!bg}} shape={{!!shape}} frame={{!!frame}}/>
+<%else%>
+<$transclude $variable="glyph" of=<<currentTiddler>>/>
+<%endif%>

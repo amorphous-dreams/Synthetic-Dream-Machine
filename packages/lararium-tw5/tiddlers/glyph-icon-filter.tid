@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/TiddlerIconFilters/glyph
+tags: $:/tags/TiddlerIconFilter
+list-before: $:/config/TiddlerIconFilters/icon-field
+type: text/vnd.tiddlywiki
+
+[has[glyph]] [has[glyph-name]] [has[icon]has[shape]] [has[icon]has[fg]] [has[icon]has[bg]] [has[icon]has[frame]] +[limit[1]then[lar:///ha.ka.ba/lararium/templates/glyph/thing]]
