@@ -5,7 +5,7 @@
  * before a single read.
  */
 import { describe, expect, test } from "vitest";
-import { askOf, mirrorNameOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
+import { askOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
 
 interface Rig { ports: WorkPorts; gits: string[][] }
 function rig(opts: { mirror?: string | null; answers?: Record<string, string> } = {}): Rig {
@@ -37,7 +37,7 @@ describe("the ask reads only read-shaped args", () => {
   });
   test("an arg the door does not take refuses unknown, and the takes list names the read args", () => {
     expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", color: "red" })).toThrow(/work-door-arg-unknown/);
-    expect([...WORK_ARGS].sort()).toEqual(["against", "branch", "max-bytes", "path"]);
+    expect([...WORK_ARGS].sort()).toEqual(["against", "branch", "max-bytes", "path", "repo"]);
   });
   test("a seat names no subject: the branch alone does", () => {
     expect(() => askOf({})).toThrow(/work-door-subject-unnamed/);
@@ -87,15 +87,5 @@ describe("the door writes nothing", () => {
     expect(a.truncated).toBe(true);
     expect(a.text.length).toBe(100);
     expect(a.bytes).toBe(500);
-  });
-});
-
-describe("the mirror's name follows the forge's own rule", () => {
-  test("owner and repo, as tools/forge-launch.mjs mirrorNameOf spells it", () => {
-    expect(mirrorNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine.git")).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
-    // every spelling of one repo names one mirror; another owner of the same repo name keeps its own
-    for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine/"])
-      expect(mirrorNameOf(spelling)).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
-    expect(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git")).toBe("another-owner-Synthetic-Dream-Machine.git");
   });
 });
