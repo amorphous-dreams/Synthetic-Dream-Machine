@@ -14,7 +14,7 @@
  * function the carrier adds beyond the house set rides beside them. A filter that names a `lares.` operator nothing resolves
  * (no house function, no function the carrier adds, no filter operator module the wiki itself registers) refuses by name,
  * never falling through to TiddlyWiki's field operator. The operator modules count only as the wiki's module registry holds
- * them (`registeredHouseOperatorsOf`): a wiki booted on a house skin cut before `filters/stream` holds no `lares.heads`, and
+ * them (`registeredHouseOperatorsOf`): a wiki booted on a house skin cut before `filters/stream` holds no `lares.inbox`, and
  * names no list declares stand in for the module.
  *
  * Meme: lar:///ha.ka.ba/lares/api/filters
@@ -34,7 +34,7 @@ export const HOUSE_FUNCTION_STEM = "lares.";
  * reads before any function of the same name. A layer re-seats one by seating a module tiddler at its title. This list only
  * names the cure: a filter reaches one where the wiki registers it (`registeredHouseOperatorsOf`), never by this list.
  */
-export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox", "lares.clues", "lares.living-lanes", "lares.owed"];
+export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.inbox", "lares.clues", "lares.living-lanes", "lares.owed"];
 
 /** The module that ships each house operator module, for the refusal's words. */
 const HOUSE_OPERATOR_MODULE = "lar:///ha.ka.ba/lararium/tw5/filters/stream";

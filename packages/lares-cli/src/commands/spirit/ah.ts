@@ -257,7 +257,7 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
 }
 
 /** The fields a stream entry's listing reads in one filter call per page: the log graph's edges, its note, its tags. */
-const STREAM_FIELDS = ["title", "stream", "prev", "caused-by", "to", "note", "tags"] as const;
+const STREAM_FIELDS = ["title", "stream", "caused-by", "to", "note", "tags"] as const;
 /** The most pages a stream listing walks; a graph past it reads partial, and a partial graph folds nothing. */
 const STREAM_PAGES = 256;
 /** The slot settled entries fold into where `slot=` names none: the shrine's `#/kulana`, where every distill lands. */
@@ -273,7 +273,7 @@ async function streamEntries(args: ParsedArgs): Promise<Entry[]> {
     after = typeof listed["next"] === "string" && listed["next"] !== "" ? listed["next"] : null;
     if (after === null) return out;
   }
-  throw new SpiritRefusal("spirit-streams-unread", `spirit-streams-unread: the stream stage ran past ${STREAM_PAGES} pages, and a graph read in part misreads its heads and what stands seen, so nothing folded; read it: \`lares get filter='[prefix[${STREAM_STAGE}]has[note]count[]]'\``, 4);
+  throw new SpiritRefusal("spirit-streams-unread", `spirit-streams-unread: the stream stage ran past ${STREAM_PAGES} pages, and a graph read in part misreads what stands seen, so nothing folded; read it: \`lares get filter='[prefix[${STREAM_STAGE}]has[note]count[]]'\``, 4);
 }
 
 

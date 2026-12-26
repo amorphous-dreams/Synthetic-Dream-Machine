@@ -28,7 +28,7 @@ const STAGE: Array<Record<string, string>> = [
   { title: `${M}misc/from-memory`, text: "a ~/.claude memory file names me" },
   { title: `${M}stream/skein`, stream: "skein", text: "" },
   { title: `${M}stream/skein-aaaaaaaa-first`, stream: "skein", note: "first", text: "" },
-  { title: `${M}stream/skein-bbbbbbbb-second`, stream: "skein", note: "second", prev: `${M}stream/skein-aaaaaaaa-first`, text: "" },
+  { title: `${M}stream/skein-bbbbbbbb-second`, stream: "skein", note: "second", text: "" },
 ];
 
 describe("the pointer rule and the scan record", () => {
@@ -83,12 +83,12 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     e.setTiddler({ ...(face as Record<string, string>), title: PROFILE, "frontier-policy": "declared", ...fields, text: `${String(face["text"])}\n${extra}` });
   };
 
-  test("RED 3: live roots, their reach and family slots stay pinned; a landed lane, an orphan and a stream's earlier entry do not", () => {
+  test("RED 3: live roots, their reach and family slots stay pinned; a landed lane and an orphan do not", () => {
     const all = pins();
     for (const title of [`${M}state/course`, `${M}stream/skein`, `${M}forge/lane-a`, `${M}forge/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}forge/lane-b`, `${M}stream/skein-bbbbbbbb-second`]) {
       expect(all).toContain(title);
     }
-    for (const title of [`${M}forge/lane-done`, `${M}misc/orphan`, `${M}stream/skein-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
+    for (const title of [`${M}forge/lane-done`, `${M}misc/orphan`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
     const reasons = pins("reasons");
     expect(reasons).toContain(`${M}misc/reached · reach:${M}forge/lane-a`);
     expect(reasons).toContain(`${M}forge/lane-a#/plan · family:${M}forge/lane-a`);

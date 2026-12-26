@@ -27,7 +27,7 @@ vi.mock("../src/verb-call.js", async () => {
   // carrier's head mark founds a family whose root reads its fields off the carrier's own meta, a field beside it refuses, the
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
-  const { entryOf, headsOf, streamRootOf, noteLineOf } = await import("@lararium/tw5/msg-log");
+  const { streamRootOf, noteLineOf } = await import("@lararium/tw5/msg-log");
   const { readStream } = await import("@lararium/tw5/breath-grammar");
   const { shrineMsgTitle, shrineOf } = await import("@lararium/tw5/msg-wire");
   const { stringifyList } = await import("@lararium/mesh/field-form");
@@ -92,36 +92,28 @@ vi.mock("../src/verb-call.js", async () => {
     }
     if (verb === "msg") {
       // THE MSG DOOR, IN SMALL (its proof stands in `@lararium/tw5` `tests/door-msg.test.ts`): the entry lands under its
-      // stream's root, `prev` the stream's one head, a refusal named in `h.msgRefuse` answering as the door's own words.
+      // stream's title head, a refusal named in `h.msgRefuse` answering as the door's own words.
       if (h.msgRefuse !== null) return { refused: h.msgRefuse };
       const stream = String(args["stream"]);
-      const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
-      const prev = headsOf(graph.filter((e) => e.stream === stream), graph, stream)[0] ?? null;
       const re = (args["re"] ?? []) as string[];
       const entry = `${streamRootOf(stream)}-${String(++h.msgs).padStart(8, "0")}-${String(args["slug"] ?? "msg")}`;
       // A MSG CARRIES WHOLE WORDS: an entry `to=` lands its words whole in its text, its note the one line a log reads.
       const said = String(args["note"]);
       const whole = typeof args["to"] === "string" && (said.includes("\n") || [...said].length > 300);
       const fields: Record<string, string> = { stream, note: whole ? noteLineOf(said) : said, ...(whole ? { text: said } : {}) };
-      if (prev !== null) fields["prev"] = prev;
       if (re.length > 0) fields["re"] = stringifyList(re);
       for (const key of ["to", "about", "bearing", "breath"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
       Object.assign(fields, (args["launch"] ?? {}) as Record<string, string>);
       h.store.set(entry, { fields, rev: 1 });
       // THE ONE ROAD, IN SMALL: the wire pass lands the one msg shape at the addressee's shrine off the entry, and the door names it.
       const to = typeof args["to"] === "string" && readStream(args["to"]) !== null ? args["to"] : null;
-      if (to === null) return { ...faced, title: entry, stream, prev, decision: "put" };
+      if (to === null) return { ...faced, title: entry, stream, decision: "put" };
       const from = typeof args["from"] === "string" ? args["from"] : shrineOf(stream);
       const delivers = shrineMsgTitle(to, from, entry);
       h.store.set(delivers, { fields: { "msg-from": from, "msg-to": shrineOf(to), "caused-by": entry, listenable: "msg", subscribable: "hear", note: fields["note"]!, ...(fields["about"] ? { about: fields["about"] } : {}) }, rev: 1 });
-      return { ...faced, title: entry, stream, prev, decision: "put", delivers };
+      return { ...faced, title: entry, stream, decision: "put", delivers };
     }
     if (verb === "wiki-filter" && String(args["filter"]).includes("ha.ka.ba/lararium/place/")) return { ...faced, titles: PLACES.map((p) => p.title), entries: PLACES };
-    if (verb === "wiki-filter" && /^\[lares\.heads\[/.test(String(args["filter"]))) {
-      const stream = /^\[lares\.heads\[([^\]]+)\]\]$/.exec(String(args["filter"]))![1]!;
-      const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
-      return { ...faced, titles: headsOf(graph, graph, stream) };
-    }
     if (verb === "wiki-filter" && args["filter"] === "[all[shadows+tiddlers]prefix[$:/config/lares/forge/]field:kind[forge]]") {
       return { ...faced, titles: [...h.store].filter(([t, r]) => t.startsWith("$:/config/lares/forge/") && r.fields["kind"] === "forge").map(([t]) => t) };
     }

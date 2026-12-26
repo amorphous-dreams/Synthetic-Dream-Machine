@@ -1998,12 +1998,12 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
-  // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern keeps its own entry.
+  // lares-alpha: a (folded before), b, c (asks tern), d (a thought); tern keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
     entry(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
-    entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),
-    entry(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", prev: `${S}lares-alpha-bbbbbbbb-b`, to: "tern", note: "asked tern" }),
-    entry(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", prev: `${S}lares-alpha-cccccccc-c`, note: "the head" }),
+    entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", note: "built the leaf" }),
+    entry(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", to: "tern", note: "asked tern" }),
+    entry(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", note: "the last thought" }),
     entry(`${S}tern-t`, { stream: "tern", note: "tern's own" }),
     ...more,
   ];
@@ -2013,29 +2013,29 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
     stage({ entries: graph() });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
-    // b settles; a stands marked already, c waits on tern, d leads its stream, and tern's entry belongs to another entity.
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`]);
+    // b and d settle; a stands marked already, c waits on tern, and tern's entry belongs to another entity.
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-dddddddd-d`]);
     expect(slotPuts()).toHaveLength(1);
     expect(slotPuts()[0]!.args["title"]).toBe(`${URI}#/kulana`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 1 folded through [[${S}lares-alpha-bbbbbbbb-b]] · built the leaf`);
-    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-bbbbbbbb-b`, fields: { folded: `${URI}#/kulana` }, tagsAdd: ["ash-ready"] }]);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 2 folded through [[${S}lares-alpha-dddddddd-d]] · the last thought`);
+    expect(marks().map((c) => c.args)).toEqual(["b", "d"].map((x) => ({ recipe: "default", title: `${S}lares-alpha-${x.repeat(8)}-${x}`, fields: { folded: `${URI}#/kulana` }, tagsAdd: ["ash-ready"] })));
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     // The fold lands ahead of the marks: a mark never names a line the slot does not hold.
     const mark = new Set(marks());
-    expect(h.calls.map((c) => (isSlotPut(c.verb, c.args) ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean)).toEqual(["slot", "mark"]);
+    expect(h.calls.map((c) => (isSlotPut(c.verb, c.args) ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean)).toEqual(["slot", "mark", "mark"]);
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, "caused-by": `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
+    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", "caused-by": `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
     const r = await run(humStreams({ slot: "#/intent" }));
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`, `${S}lares-alpha-dddddddd-d`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/intent`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 2 folded through [[${S}lares-alpha-cccccccc-c]] · asked tern`);
-    expect(marks()).toHaveLength(2);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 3 folded through [[${S}lares-alpha-dddddddd-d]] · the last thought`);
+    expect(marks()).toHaveLength(3);
   });
 
   test("RED: nothing settled folds nothing and marks nothing", async () => {
-    stage({ entries: graph().slice(2, 4) });
+    stage({ entries: graph().slice(2, 3) });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     expect(fd(r)["folded"]).toEqual([]);

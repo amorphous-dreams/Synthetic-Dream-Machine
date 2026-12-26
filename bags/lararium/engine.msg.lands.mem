@@ -22,23 +22,23 @@ A msg that names `work` wakes a mind instead, on the bearing `to` names: lar:///
 
 A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. With no `to` it lands on the caller's own stream; with `to` it addresses a Spirit by its pet, one stream by its pet and bearing (`<pet>/<ha.ka.ba>`, or the name a session's title wears, `<pet>:familiar/<ha.ka.ba>`; kept as that stream's address), a place by its `lar:` address, or a repository's branch. The entry carries `from` (the stream the msg leaves) wherever a sender names it, `to` or none, so a shrine reads a reply as that stream's answer (weave#/hearing). With `to`, the door writes one tiddler at the addressee's shrine (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `<shrine>/msg/hear/<slug>`, its whole words beside `msg-to`, `msg-from`, `listenable` `msg` and `subscribable` `hear`. The answer's `delivers` names where it landed.
 
-''The address names the wiki.'' A `to` in another wiki you reach (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`) lands the msg there, whole, so an answer in the herm rests beside the note it answers. There `note-of`, `caused-by` and `prev` name records of that wiki by their plain titles, and a sender's bare address takes its realm (`<face>:lar:///…`), so a reader finds the way back. A press on a page lands in the wiki the page stands in. A `to` in another face's realm, or in a wiki this vessel holds no door to, lands the entry here carrying `place`, and the courier carries its whole words and passage; kilo's `wire` pass fires the one noi verb to the space the island book binds that word to, laying `fired`, then `crossed` once the far space answers, and the answer names `place` beside `delivers`.
+''The address names the wiki.'' A `to` in another wiki you reach (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`) lands the msg there, whole, so an answer in the herm rests beside the note it answers. There `note-of` and `caused-by` name records of that wiki by their plain titles, and a sender's bare address takes its realm (`<face>:lar:///…`), so a reader finds the way back. A press on a page lands in the wiki the page stands in. A `to` in another face's realm, or in a wiki this vessel holds no door to, lands the entry here carrying `place`, and the courier carries its whole words and passage; kilo's `wire` pass fires the one noi verb to the space the island book binds that word to, laying `fired`, then `crossed` once the far space answers, and the answer names `place` beside `delivers`.
 
 ''A person writes too.'' `stream=daemon` names the stream of the person who speaks: the door reads their key and writes as `daemon-<key>`, leaving from their own trail (`lar:///ha.ka.ba/shrine/daemon/<key>`). Each face holds a stream of its own, so nobody withdraws another's answer, and where no face speaks the door refuses `speaker-unknown`.
 
-''The one key.'' A msg keys by (from, `caused-by` in canonical order, to, the whole words): its entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of the SHA-256 over that key, and the addressee's msg keys by that entry. A sprite's rerun writes the same words and meets the entry standing (`exists`); a mind's follow-up writes new words and lands a new msg; a braid lands ONE msg whatever order its causes were named in. An edit of the note keeps the title.
+''The one key.'' A msg keys by (from, `caused-by` in canonical order, to, the whole words): `h8` the first eight hex of the SHA-256 over that key names its entry (`lar:///ha.ka.ba/memory/stream/<pet>-<h8>-<slug>` where the msg rests on its writer's side), and the addressee's msg keys by that entry. A sprite's rerun writes the same words and meets the entry standing (`exists`); a mind's follow-up writes new words and lands a new msg; a braid lands ONE msg whatever order its causes were named in. An edit of the note keeps the title.
 
 ''One rule in the vessel.'' Every door hands the raw `LARES_SUMMONED` word (`<pet>@<stream address>`) as `summoned`; where no summons stands, the terminal hands the stream a familiar's session title names, in the same shape, and the vessel reads it once: a msg naming no stream writes as the summoned pet; on its own stream it leaves from the summoned stream's address (`from`). A value the call names wins. No writer field and no seat cursor ride a msg: the ewer pours each msg once, and an entry naming it in `caused-by` answers it. The vessel reads `to` through the island book its own label records hold (`lar:///ha.ka.ba/lararium/islands/…`), and a word the book binds no space to refuses `address-out-of-reach` before any entry lands. No door defaults a key.
 
-The first msg founds the stream's root at `lar:///ha.ka.ba/memory/stream/<pet>`, naming the stream's seat, face and model. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call.
+''One thread.'' `caused-by` alone says what answers what. A msg follows no other, and a stream keeps no root and no head, so several streams of one Spirit write side by side.
 
-`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream's Spirit that no entry of the stream names directly in `caused-by`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, whose address names the wiki it rests in, else the stream's one head) while the view shows no record naming it in `caused-by` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>]]'`.
+`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream's Spirit that no entry of the stream names directly in `caused-by`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, whose address names the wiki it rests in) while the view shows no record naming it in `caused-by`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. Its inbox reads `lares get filter='[lares.inbox[<pet>]]'`.
 
-''The card draws its own answer'' (`#/draws`). An inbox prints as letters: the newest from each writer first, since `prev` orders one stream and no record orders two; five letters and five clues, then the count that waits and the line that lists them. A landing and a withdrawal print in plain sentences. A preview draws no page: the door answers its fields as they would land. `json=true` answers the fields beside the page.
+''The card draws its own answer'' (`#/draws`). An inbox prints as letters: the newest from each writer first, by the moment each landed; five letters and five clues, then the count that waits and the line that lists them. A landing and a withdrawal print in plain sentences. A preview draws no page: the door answers its fields as they would land. `json=true` answers the fields beside the page.
 
 The clues stand as a view over the entries, never as a ledger of their own. An entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `caused-by` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `caused-by`, and that entry's words carry the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about`, every stream's clues pointing at that title. The filter reads each state: `[lares.clues[open]]`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand and an `about` title as the third.
 
-Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.
+Every write rides the put law: the entry lands through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.
 
 <<~/ahu>>
 
@@ -53,14 +53,14 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`example` name=`a-turn` params=`stream/skein to/tern mode/draft carry/*! stance/[[poet humorist]] aperture/[[16/arc]] ooda-ha/[[closed 1↺]] drift-ward/[[the floor never ran it]] note/<whole words> ~ the turn's chiasmus keys ride beside its whole words`>>
 <<has entity=`example` name=`the-inbox` params=`stream/lares-alpha mu/?0 ~ the inbox as has lines, unseen entries alone`>>
 <<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>
-<<has entity=`example` name=`a-retract` params=`stream/lares-alpha mu/00 ~ the stream's head leaves while no reply names it`>>
+<<has entity=`example` name=`a-retract` params=`stream/lares-alpha mu/00 title/<title> ~ that entry leaves while no reply names it`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · recipe · bag · note-of · annotate-text · annotate-prefix · annotate-suffix · mu
+!! takes ~ stream · note · to · from · caused-by · about · slug · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · title · recipe · bag · note-of · annotate-text · annotate-prefix · annotate-suffix · mu
 
 
 ```memetic-wikitext
@@ -68,7 +68,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in caused-by, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>
 <<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in caused-by`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>
-<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>
+<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the bag and layer, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the stream the msg writes as, its Spirit's pet, or daemon for the person who speaks; the vessel fills it from summoned where the call names none, and a msg naming neither refuses stream-unnamed`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ the msg's whole words, multi-line and uncapped; a landing needs them`>>
@@ -77,7 +77,6 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`caused-by` params=`takes/list ~ what the msg answers: one entry, or a braid's several, any stream, as TiddlyWiki writes a list; the key reads it in canonical order`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
-<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
 <<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the turn's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>
 <<has entity=`arg` name=`mode` params=`takes/words ~ the turn's set panel: the form the exchange takes`>>
 <<has entity=`arg` name=`mood` params=`takes/words ~ the turn's set panel: the weather`>>
@@ -86,11 +85,9 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`ooda-ha` params=`takes/band ~ the turn's set panel: the loop's band or tally`>>
 <<has entity=`arg` name=`drift-ward` params=`takes/words ~ the turn's set panel: the ward, in prose`>>
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the raw LARES_SUMMONED word (<pet>@<stream address>) a door hands on whole; the vessel fills stream and from off it`>>
-<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>
-<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address, in to= for a landing and in title= for a retract`>>
 <<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside your own wiki's stack; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
-<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn, by its address where another wiki holds it; absent, the stream's one head`>>
+<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn, by its address where another wiki holds it; absent, the call refuses msg-absent`>>
 <<has entity=`arg` name=`note-of` params=`takes/words ~ the text the msg stands beside, as a margin note does; it follows the text's renames, where about pins a title at its hash`>>
 <<has entity=`arg` name=`annotate-text` params=`takes/words ~ the words of that text the msg points at`>>
 <<has entity=`arg` name=`annotate-prefix` params=`takes/words ~ a few words before them, edge spaces and all`>>
@@ -113,24 +110,21 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ recipe-unspoken · speaker-unknown · stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
+!! refuses ~ recipe-unspoken · speaker-unknown · stream-unnamed · stream-malformed  · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered  · wiki-not-anchored
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`~ the address names the wiki, in to= or title=; nothing landed, and the refusal carries the same call without the word`>>
 <<has entity=`refusal` name=`speaker-unknown` params=`~ stream=daemon with no face speaking, so no key opens a person's stream; wear a face and send the words again`>>
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a msg names the stream it writes as, or carries the summoned word that names it`>>
 <<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a stream reads its Spirit's pet by the pet-name grammar: lowercase letters, digits and hyphens, never a # (a # carries the slot)`>>
-<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>
-<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>
 <<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a landing carries words`>>
 <<has entity=`refusal` name=`to-malformed` params=`~ to names a Spirit by its pet, a stream by <pet>/<ha.ka.ba>, a place by its lar: address, or a repository's branch`>>
 <<has entity=`refusal` name=`from-malformed` params=`cure/[[engine.msg.lands stream/<pet> from/<lar-address> note/<words>]] ~ from names the stream the msg leaves as a lar: address`>>
 <<has entity=`refusal` name=`address-out-of-reach` params=`~ to names an island this wiki's island book binds no space to; name an island the book binds, or a Spirit by its pet`>>
 <<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>
-<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>
+<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry, or none this view holds`>>
 <<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>
 <<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in caused-by, so it stands in the history; a reply corrects it`>>
-<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>
 <<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>
 ```
 
@@ -138,15 +132,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ landed · founded · inbox · retracted · exists · dry
+!! answers ~ landed · inbox · retracted · exists · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>
-<<has entity=`band` name=`founded` params=`exit/0 fields/[[founded root]] ~ the first msg of a stream founded its root beside the entry`>>
+<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>
 <<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>
 <<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ the same key (from, caused-by, to, words) already landed this msg; nothing moved`>>
-<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs founds]] ~ a dry landing: what the entry's put would land; nothing landed`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs]] ~ a dry landing: what the entry's put would land; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -172,7 +165,7 @@ Testimony: the door checks; this slot grants nothing.
 \end
 \procedure inbox()
 \whitespace trim
-<$let me={{{ [<answer>jsonget[stream]] }}} total={{{ [<answer>jsonget[total]] }}} letters={{{ [<answer>jsonindexes[inbox]] :map[<answer>jsonget[inbox],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} open={{{ [<answer>jsonindexes[clues]] :map[<answer>jsonget[clues],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} braid={{{ [lares.heads[]lares.chain[]] +[format:titlelist[]join[ ]] }}} sorted={{{ [enlist<braid>] :intersection[enlist<letters>] +[format:titlelist[]join[ ]] }}} firsts={{{ [enlist<sorted>get[stream]unique[]] :map[function[newest],<currentTiddler>] +[format:titlelist[]join[ ]] }}} page={{{ [enlist<firsts>] =[enlist<sorted>] +[unique[]first[5]format:titlelist[]join[ ]] }}} doubts={{{ [enlist<open>count[]] }}} thing={{{ [<about>function[unpinned]] }}} by-thing=`,[],[$(thing)$]` by-me=`,[$(me)$]` narrow={{{ [<thing>!is[blank]then<by-thing>] :else[<by-me>] }}}>
+<$let me={{{ [<answer>jsonget[stream]] }}} total={{{ [<answer>jsonget[total]] }}} letters={{{ [<answer>jsonindexes[inbox]] :map[<answer>jsonget[inbox],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} open={{{ [<answer>jsonindexes[clues]] :map[<answer>jsonget[clues],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} braid={{{ [all[tiddlers]has[stream]has[note]!sort[created]format:titlelist[]join[ ]] }}} sorted={{{ [enlist<braid>] :intersection[enlist<letters>] +[format:titlelist[]join[ ]] }}} firsts={{{ [enlist<sorted>get[stream]unique[]] :map[function[newest],<currentTiddler>] +[format:titlelist[]join[ ]] }}} page={{{ [enlist<firsts>] =[enlist<sorted>] +[unique[]first[5]format:titlelist[]join[ ]] }}} doubts={{{ [enlist<open>count[]] }}} thing={{{ [<about>function[unpinned]] }}} by-thing=`,[],[$(thing)$]` by-me=`,[$(me)$]` narrow={{{ [<thing>!is[blank]then<by-thing>] :else[<by-me>] }}}>
 <$list filter="[<total>match[0]]" variable="-"><$text text=`No letter waits for $(me)$.$(nl)$`/></$list>
 <$list filter="[<total>!match[0]]" variable="-">
 <$text text=`$(total)$ ${ [<total>match[1]then[letter waits]] :else[[letters wait]] }$ for $(me)$${ [<total>!match[1]then[, the newest from each writer first]] }$.$(nl)$`/>
@@ -197,13 +190,11 @@ Testimony: the door checks; this slot grants nothing.
 \end
 \procedure landing()
 \whitespace trim
-<$let title={{{ [<answer>jsonget[title]] }}} decision={{{ [<answer>jsonget[decision]] }}} me={{{ [<answer>jsonget[stream]] }}} at={{{ [<answer>jsonget[delivers]] }}} place={{{ [<answer>jsonget[place]] }}} root={{{ [<answer>jsonget[root]] }}} prev={{{ [<answer>jsonget[prev]] }}}>
+<$let title={{{ [<answer>jsonget[title]] }}} decision={{{ [<answer>jsonget[decision]] }}} me={{{ [<answer>jsonget[stream]] }}} at={{{ [<answer>jsonget[delivers]] }}} place={{{ [<answer>jsonget[place]] }}}>
 <$text text={{{ [<decision>match[put]then[Landed]] :else[<decision>match[exists]then[Already landed, so nothing new landed]] :else[<decision>addprefix[Not landed (]addsuffix[)]] }}}/><$text text={{{ [<to>!is[blank]addprefix[, a letter to ]] :else[<me>addprefix[, a thought on the stream of ]] }}}/><$text text=`:$(nl)$`/>
 <$transclude $variable="words" of={{{ [<note>trim[]] }}}/>
 <$text text=`  It stands at $(title)$$(nl)$`/>
 <$list filter="[<at>!is[blank]]" variable="-"><$text text=`  It reaches its reader at $(at)$${ [<place>!is[blank]addprefix[ on ]] }$$(nl)$`/></$list>
-<$list filter="[<prev>!is[blank]!match[null]]" variable="-"><$text text=`  It follows $(prev)$$(nl)$`/></$list>
-<$list filter="[<answer>jsonget[founded]match[true]]" variable="-"><$text text=`  It opens a new stream, $(root)$$(nl)$`/></$list>
 <$list filter="[<answer>jsonget[rested]match[false]]" variable="-"><$text text=`  It rests on no disk yet, so a stop may drop it: ${ [<answer>jsonget[restWhy]] }$$(nl)$`/></$list>
 </$let>
 \end
@@ -223,7 +214,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`reads/lar:///engine.msg.lands#/draws spells/[[lares msg]] by/prev default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.msg.lands#/draws spells/[[lares msg]] by/caused-by default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
 ```
 
 <<~/ahu>>
@@ -243,7 +234,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`console` params=`reads/lar:///engine.msg.lands#/draws spells/msg by/prev default/true ~ the one call; msg lands one turn as one msg`>>
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.msg.lands#/draws spells/msg by/caused-by default/true ~ the one call; msg lands one turn as one msg`>>
 ```
 
 <<~/ahu>>
@@ -254,8 +245,6 @@ Testimony: the door checks; this slot grants nothing.
 
 !! edges ~ affordance · engine.record.puts · filters · comms-ux
 
-The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.
-
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///engine.msg.wakes`>>
 <<~ loulou uri=`lar:///engine.record.puts`>>
@@ -263,6 +252,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zd2bW_7tUTEU3bWymHMgIbyM2IG4uCX67Jy6MS2H2QA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lo5l-8wd0bdWuE7iBRxuS7WmmIQBzcfO26hQvXPw6zo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

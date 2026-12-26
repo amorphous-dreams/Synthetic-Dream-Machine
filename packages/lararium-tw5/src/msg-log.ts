@@ -1,28 +1,23 @@
 /**
- * msg-log — THE MSG DOOR'S LOG GRAPH (carrier lar:///engine.msg.lands): ONE ENTITY, MANY WRITERS, ONE LOG. `lares msg` lands
+ * msg-log — THE MSG DOOR'S LOG GRAPH (carrier lar:///engine.msg.lands): ONE ENTITY, MANY WRITERS, ONE THREAD. `lares msg` lands
  * each entry here, and kilo's wire pass delivers it as the one msg shape at the addressee's shrine (`msg-wire.ts`). A stream's
  * own breaths land elsewhere: each lands as its own entry `<stream>/ah/<h8>` under the shrine.
  * The grammar every breath keeps reads in `breath-grammar`.
  *
- * A stream holds one Spirit's log, named by its pet alone (`lares-alpha`): every stream of a Spirit writes the Spirit's one
- * stream and acts as the Spirit, and what tells two writers apart rides each entry's `bearing` field (the ha.ka.ba bearing the
- * writer takes), never a counter (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol: `#` marks a slot, never an instance).
- * Every parser here refuses `#` in a stream name. Its root record stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names the
- * stream's face; each entry lands as one record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256
- * over the entry's birth fields and never recomputes, so an edit of its note keeps its title. Every title holds four path
- * segments past the root (`memory/stream/<x>`), the seed's URI anatomy, and reads as a two-segment stage path
- * (`stream/<x>`), the stage meme law.
+ * A stream holds one Spirit's entries, named by its pet alone (`lares-alpha`): every stream of a Spirit writes as the Spirit, and
+ * what tells two writers apart rides each entry's `from` address. Every parser here refuses `#` in a stream name. An entry
+ * resting on its writer's side (a thought, a letter to a branch or a place out of reach) lands at
+ * `lar:///ha.ka.ba/memory/stream/<pet>-<h8>-<slug>`, `h8` the first eight hex of the SHA-256 over its birth fields.
  *
- * TWO EDGES, NEVER ONE. `prev` names the one entry before it in its own stream; `caused-by` names zero or more entries it
- * answers or braids, in any stream, as a TW5 list (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model). A stream's HEAD reads as an entry no other entry of that stream names as `prev`: no clock and no
- * `modified` sort decides it, so two writers on one stream leave two heads, a fork the next writer names.
+ * ONE EDGE. `caused-by` names zero or more entries an entry answers or braids, in any stream, as a TW5 list
+ * (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model).
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. An entry addressed to a stream counts as seen once an entry of the reading stream names it
  * directly in `caused-by` (direct, never transitive). `to` names a Spirit (`lares-alpha`), a place by its `lar:` address (here,
  * another island's space, or a realm-prefixed crossing: msg.names.another-island) or a repository's branch. The inbox reads
  * over the reader's view alone, so an entry behind another face's wall never counts.
  *
- * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.heads[]]`, `[lares.inbox[]]`)
+ * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.clues[]]`, `[lares.inbox[]]`)
  * and the msg door (`msg-verbs`) read the same law here.
  *
  * Meme: lar:///engine.msg.lands
@@ -35,7 +30,7 @@ import { NOTE_MAX, isRepoAddress, pointerOf, readStream, type Pointer } from "./
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
 
-/** A stream's root record title: `lar:///ha.ka.ba/memory/stream/<pet>`. */
+/** The title head a stream's own entries share: `lar:///ha.ka.ba/memory/stream/<pet>`. */
 export function streamRootOf(stream: string): string {
   const read = readStream(stream);
   if (read === null) throw new Error(`stream-malformed: "${stream}" reads no pet name (lowercase, hyphen-joined, no #)`);
@@ -64,7 +59,6 @@ export function noteLineOf(words: string): string {
 export interface StreamEntry {
   readonly title: string;
   readonly stream: string;
-  readonly prev: string | null;
   readonly causedBy: readonly string[];
   readonly to: string | null;
 }
@@ -79,9 +73,8 @@ export function entryOf(title: string, fields: Readonly<Record<string, unknown>>
   if (fields === undefined) return null;
   const stream = fieldText(fields["stream"]).trim();
   if (stream === "" || fieldText(fields["note"]).trim() === "") return null;
-  const prev = fieldText(fields["prev"]).trim();
   const to = fieldText(fields["to"]).trim();
-  return { title, stream, prev: prev === "" ? null : prev, causedBy: causedByOf(fields), to: to === "" ? null : to };
+  return { title, stream, causedBy: causedByOf(fields), to: to === "" ? null : to };
 }
 
 /** The field a record names what it answers in: a TW5 list (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model). */
@@ -93,31 +86,6 @@ export const causedByOf = (fields: Readonly<Record<string, unknown>> | undefined
 
 /** A cause list in its canonical order: each title once, sorted, so a braid keys by its causes and never by the order a hand named them. */
 export const canonicalCauses = (titles: readonly string[]): string[] => [...new Set(titles.map((t) => t.trim()).filter((t) => t !== ""))].sort();
-
-/**
- * THE HEADS: each entry of `candidates` that no entry of its own stream (among `all`) names as `prev`, ordered by stream, then
- * title. `stream` narrows to one stream's heads; absent, every stream's.
- */
-export function headsOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], stream?: string | null): string[] {
-  const named = new Set<string>();
-  for (const entry of all) if (entry.prev !== null) named.add(`${entry.stream}\u0000${entry.prev}`);
-  return candidates
-    .filter((entry) => (stream ? entry.stream === stream : true) && !named.has(`${entry.stream}\u0000${entry.title}`))
-    .sort((a, b) => (a.stream === b.stream ? (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) : a.stream < b.stream ? -1 : 1))
-    .map((entry) => entry.title);
-}
-
-/**
- * THE CHAIN (comms-ux-enacts landing 18, the stream view): a head, then the entry its `prev` names, and on back, until a `prev`
- * names nothing the wiki holds. A cycle stops at the first title it would repeat, so a hand-made loop renders once and never
- * hangs. Flat, never recursive: a long stream walks no deeper than a short one.
- */
-export function chainOf(head: string, prevOf: (title: string) => string | null): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (let at: string | null = head; at !== null && !seen.has(at); at = prevOf(at)) { seen.add(at); out.push(at); }
-  return out;
-}
 
 /** A Spirit's shrine, where its msgs rest and under which each of its streams takes one more segment. */
 const SHRINE_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
@@ -161,14 +129,12 @@ function seenBy(entry: StreamEntry, all: readonly StreamEntry[]): boolean {
 
 /**
  * THE SETTLED ENTRIES (`hum`'s fold, comms-ux-enacts landing 17): each entry of `candidates` that a stream written as `me`
- * holds, that stands as no head of its stream, that its addressee has seen (an entry with no `to` needs no reader), and that no
- * unseen entry still answers (names it in `caused-by`). A head stays out: the stream's next entry follows it. Ordered by title. No clock
- * decides; the same records answer the same set.
+ * holds, that its addressee has seen (an entry with no `to` needs no reader), and that no unseen entry still answers (names it in
+ * `caused-by`). Ordered by title. No clock decides; the same records answer the same set.
  */
 export function settledOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
-  const heads = new Set(headsOf(all, all));
   return candidates
-    .filter((entry) => writesAs(entry.stream, me) && !heads.has(entry.title) && seenBy(entry, all))
+    .filter((entry) => writesAs(entry.stream, me) && seenBy(entry, all))
     .filter((entry) => !all.some((other) => other.causedBy.includes(entry.title) && !seenBy(other, all)))
     .map((entry) => entry.title)
     .sort();

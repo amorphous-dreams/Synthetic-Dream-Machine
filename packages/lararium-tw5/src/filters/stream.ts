@@ -4,10 +4,8 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * stream — THE LOG GRAPH'S TWO READS, as filter operators in the wiki VM:
+ * stream — THE MSG GRAPH'S READS, as filter operators in the wiki VM:
  *
- *   [lares.heads[]]                    each stream's heads: an entry no other entry of its stream names as `prev`
- *   [lares.heads[lares-alpha]]         one stream's heads (a stream reads its Spirit's pet, never a `#`); two read a fork
  *   [lares.inbox[lares-alpha]]         entries addressed to that Spirit that no entry of its stream names in `caused-by`
  *   [lares.clues[open]]                entries carrying `drift-ward` and `about` that no entry names in `caused-by`, the pin still standing
  *   [lares.clues[contacted]]           clues some entry names in `caused-by` (that entry's note carries the result)
@@ -16,13 +14,12 @@ module-type: filteroperator
  *   [lares.clues[open],[],[<title>]]   the open clues whose `about` names that title, any stream
  *   [lares.living-lanes[]]             the input titles whose stream's lane lives: an open seat, or no landed `lane-head/<lane>` fact
  *                                      (`living-lanes`); a landed lane whose seat stands closed drops its streams from the profile's root
- *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *   [lares.owed[<reader>]]             the msgs the reader's shrine holds for it (a stream address, or a pet) that no entry its
  *                                      stream wrote answers in `caused-by` (weave#/hearing; `shrine-hearing`)
  *   [lares.owed[<reader>],[findings]]  of those, the partner findings a return answers first (weave#/close)
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
- * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `caused-by` that names a candidate. At
+ * as the graph, so a narrowed input (`[prefix[…]lares.inbox[…]]`) still reads every `caused-by` that names a candidate. At
  * the tiddler door the wiki holds the caller's view alone, so an entry behind another face's wall names nothing and counts for
  * nothing. `!` answers the input the operator would drop. No clock and no `modified` sort decides an answer
  * (`msg-log`, the leaf the msg door reads too).
@@ -33,7 +30,7 @@ module-type: filteroperator
  * Meme: lar:///engine.msg.lands
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
-import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../msg-log.js";
+import { CLUE_STATES, clueOf, cluesOf, entryOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../msg-log.js";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 import { owedOf, readerOf } from "../shrine-hearing.js";
@@ -65,12 +62,6 @@ const answered = (operator: TW5FilterOperator, titles: readonly string[], picked
   const held = new Set(picked);
   return titles.filter((title) => !held.has(title));
 };
-
-function heads(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const { titles, entries } = inputOf(source, options.wiki);
-  const stream = (operator.operand || "").trim();
-  return answered(operator, titles, headsOf(entries, graphOf(options.wiki), stream === "" ? null : stream));
-}
 
 function inbox(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const { titles, entries } = inputOf(source, options.wiki);
@@ -112,16 +103,6 @@ function clues(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
 }
 
 
-function chain(source: TW5FilterSource, _operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const prevOf = (title: string): string | null => {
-    const prev = options.wiki.getTiddler(title)?.fields["prev"];
-    return typeof prev === "string" && prev.trim() !== "" && options.wiki.getTiddler(prev.trim()) !== undefined ? prev.trim() : null;
-  };
-  const out: string[] = [];
-  source((_tiddler, title) => { if (options.wiki.getTiddler(title) !== undefined) out.push(...chainOf(title, prevOf)); });
-  return out;
-}
-
 /** The input titles whose stream's lane lives; `!` answers the input the operator would drop. */
 function livingLanes(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const wiki = options.wiki;
@@ -158,4 +139,4 @@ function owed(source: TW5FilterSource, operator: TW5FilterOperator, options: { w
   return pickedFrom(source, owedOf(records, reader, { findings: operandAt(operator, 1) === "findings" }));
 }
 
-export { owed as "lares.owed", heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+export { owed as "lares.owed", inbox as "lares.inbox", clues as "lares.clues", livingLanes as "lares.living-lanes" };

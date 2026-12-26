@@ -1,6 +1,5 @@
 /** AN INBOX READS AS LETTERS: the msg card draws its own answers, so a person reads who wrote, what they said, and where to read it whole. */
 import { beforeEach, describe, expect, test } from "vitest";
-import { STREAM_STAGE } from "../src/msg-log.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { callRig, type Answer, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -56,15 +55,15 @@ describe.skipIf(wikiSkip)(`the msg card${skipNote}`, () => {
     const unkept = "\n  It rests on no disk yet, so a stop may drop it: no shore stands over this engine: the record stands in engine memory alone";
     const line = { stream: "tern", to: "alpha", note: "the tide $(to)$ turns\nbring rope" }, first = await msg(line);
     const said = `, a letter to alpha:\n    the tide $(to)$ turns\n    bring rope\n  It stands at ${first["title"]}\n`;
-    expect(first["human"]).toBe(`Landed${said}  It reaches its reader at ${first["delivers"]}\n  It opens a new stream, ${STREAM_STAGE}tern${unkept}`);
+    expect(first["human"]).toBe(`Landed${said}  It reaches its reader at ${first["delivers"]}${unkept}`);
     expect((await msg(line))["human"]).toContain(`Already landed, so nothing new landed${said.trimEnd()}`);
     const thought = await msg({ stream: "tern", note: "a thought" });
-    expect(thought["human"]).toBe(`Landed, a thought on the stream of tern:\n    a thought\n  It stands at ${thought["title"]}\n  It follows ${first["title"]}${unkept}`);
+    expect(thought["human"]).toBe(`Landed, a thought on the stream of tern:\n    a thought\n  It stands at ${thought["title"]}${unkept}`);
   });
 
   test("a withdrawal names what left, and a preview keeps the fields it would land", async () => {
     const at = await send("tern", "never mind");
-    expect((await msg({ stream: "tern", mu: "00" }))["human"]).toBe(`Withdrawn: ${at}`);
+    expect((await msg({ stream: "tern", mu: "00", title: at }))["human"]).toBe(`Withdrawn: ${at}`);
     expect(c.stands(at)).toBe(false);
     const dry = await msg({ stream: "tern", note: "a preview", mu: "_!" });
     expect([dry["page"], dry["dry"], c.stands(dry["title"])]).toEqual([undefined, "diff", false]);

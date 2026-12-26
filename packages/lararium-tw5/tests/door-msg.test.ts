@@ -33,14 +33,14 @@ const FERRY = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
 describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
   beforeEach(async () => { r = await msgRig(); });
 
-  test("founds its stream once and follows the last; its words land whole, its note their first line", async () => {
+  test("its words land whole, its note their first line, and it follows no other", async () => {
     const words = ["carry the ewer whole", "b".repeat(900)].join("\n");
-    const first = await msg({ stream: "skein", note: words, seat: "claude-code", carry: "*!", "drift-ward": "nobody ran it" });
-    expect(first).toMatchObject({ decision: "put", prev: null, founded: true, root: `${STREAM_STAGE}skein` });
+    const first = await msg({ stream: "skein", note: words, carry: "*!", "drift-ward": "nobody ran it" });
+    expect(first["decision"]).toBe("put");
     expect(r.fields(first["title"])).toMatchObject({ stream: "skein", text: words, note: "carry the ewer whole …", mu: "*!", "drift-ward": "nobody ran it", created: expect.stringMatching(/^\d{17}$/) });
-    expect(r.fields(`${STREAM_STAGE}skein`)).toMatchObject({ stream: "skein", seat: "claude-code" });
     await r.put({ title: first["title"], fields: { note: "edited" } });
-    expect(await msg({ stream: "skein", note: "one line" })).toMatchObject({ prev: first["title"], founded: false });
+    expect(r.fields((await msg({ stream: "skein", note: "one line" }))["title"])!["prev"]).toBeUndefined();
+    expect(await stage()).not.toContain(`${STREAM_STAGE}skein`);
     const long = r.fields(await send("skein", "d".repeat(2000)))!;
     expect([long["text"].length, [...long["note"]].length]).toEqual([2000, 300]);
   });
@@ -99,8 +99,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     const at = String(sent["title"]).replace(/^(?:herm:lar:|lar:\/\/herm)\/*/, "lar:///");
     expect(herm.fields(at)).toMatchObject({ text: words, stream: `daemon-${mine}`, "msg-from": `${trail}/${mine}`, "msg-to": `${trail}/${theirs}`, "caused-by": note, ...passage });
     expect(herm.fields(at)!["place"]).toBeUndefined();
-    expect(herm.fields(`${STREAM_STAGE}daemon-${mine}`)).toMatchObject({ stream: `daemon-${mine}` });
-    expect(herm.fields(`${STREAM_STAGE}daemon-${mine}`)!["face"]).toBeUndefined();
+    expect(herm.fields(`${STREAM_STAGE}daemon-${mine}`)).toBeUndefined();
     expect(await stage()).toEqual([]);
     const leave = { stream: "daemon", mu: "00", title: `lar://herm${at.slice("lar://".length)}` };
     await expect(msg(leave, other)).rejects.toMatchObject({ reason: "msg-not-yours" });
@@ -136,24 +135,11 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
   test("one it cannot place refuses by name before anything lands, its stream's root included", async () => {
     for (const [params, reason] of [
       [{ stream: "skein" }, "note-needed"], [{ note: "x" }, "stream-unnamed"], [{ stream: "weave#1", note: "x" }, "stream-malformed"], [{ stream: "skein", to: "Lares Alpha", note: "x" }, "to-malformed"], [{ stream: "skein", to: "github.com/o/r", note: "x" }, "to-malformed"],
-      [{ stream: "skein", from: "not an address", to: "tern", note: "x" }, "from-malformed"], [{ stream: "skein", to: "lar://nowhere/ha.ka.ba/shrine/spirit/tern", note: "x" }, "address-out-of-reach"], [{ stream: "skein", prev: "lar:///nowhere", note: "x" }, "prev-unknown"],
+      [{ stream: "skein", from: "not an address", to: "tern", note: "x" }, "from-malformed"], [{ stream: "skein", to: "lar://nowhere/ha.ka.ba/shrine/spirit/tern", note: "x" }, "address-out-of-reach"], [{ stream: "skein", prev: "lar:///nowhere", note: "x" }, "param-unknown"],
       [{ stream: "skein", topic: "x", note: "x" }, "param-unknown"], [{ summoned: `ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act`, note: "x" }, "stream-unnamed"],
     ] as const) await expect(msg(params), JSON.stringify(params)).rejects.toMatchObject({ reason });
-    expect(await msg({ stream: "skein", note: "a preview", mu: "_" })).toMatchObject({ dry: "summary", decision: "put", founds: true, founded: false });
+    expect(await msg({ stream: "skein", note: "a preview", mu: "_" })).toMatchObject({ dry: "summary", decision: "put" });
     expect(await stage()).toEqual([]);
-  });
-
-  test("a forked stream asks which head to follow, and mends by an order the caller states", async () => {
-    const a = await send("skein", "the fork point"), b = await send("skein", "one branch"), c = await send("skein", "another branch", { prev: a });
-    expect(await titles("[lares.heads[skein]]")).toEqual([b, c].sort());
-    const forked = await refusalOf(msg({ stream: "skein", note: "which one" }));
-    expect(forked.reason).toBe("stream-forked");
-    for (const head of [b, c]) expect(forked.cure).toContain(`prev=\`${head}\``);
-    const mend = (order?: unknown): Promise<Answer> => r.table.get("msg")!({ recipe: "default", stream: "skein", mend: true, ...(order ? { order } : {}) }, { cap: async () => ({ ok: true }), invocation: { requestId: "m" } } as never) as Promise<Answer>;
-    for (const order of [undefined, b]) await expect(mend(order)).rejects.toMatchObject({ reason: "mend-order-unproven" });
-    expect(await mend([b, c])).toMatchObject({ decision: "mended" });
-    await r.landed();
-    expect([await titles("[lares.heads[skein]]"), r.fields(c)!["prev"]]).toEqual([[c], b]);
   });
 
   test("rests in its reader's inbox until they answer; an answer this face cannot read never counts", async () => {
@@ -174,7 +160,8 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     const refused = await refusalOf(msg({ stream: "skein", mu: "00", title: answered }));
     expect([refused.reason, refused.cure]).toEqual(["msg-answered", `<<~ lares act=\`msg\` stream=\`skein\` caused-by=\`${answered}\` note=\`<the correction>\`>>`]);
     await expect(msg({ stream: "alpha", mu: "00", title: spare })).rejects.toMatchObject({ reason: "msg-not-yours" });
-    expect(await msg({ stream: "skein", mu: "00" })).toMatchObject({ decision: "retracted", title: spare });
+    await expect(msg({ stream: "skein", mu: "00" })).rejects.toMatchObject({ reason: "msg-absent" });
+    expect(await msg({ stream: "skein", mu: "00", title: spare })).toMatchObject({ decision: "retracted", title: spare });
     expect([r.stands(spare), r.stands(answered)]).toEqual([false, true]);
   });
 
@@ -192,11 +179,6 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect((await msg({ stream: "skein", mu: "?0" }))["clues"]).toEqual([]);
   });
 
-  test("deleting an entry moves no other", async () => {
-    const [a, b, c] = [await send("skein", "first"), await send("skein", "second"), await send("skein", "third")];
-    await r.del({ title: b });
-    expect([r.stands(b), r.stands(a), r.fields(c)!["prev"]]).toEqual([false, true, b]);
-  });
 });
 
 describe.skipIf(wikiSkip)(`a summoned msg${skipNote}`, () => {

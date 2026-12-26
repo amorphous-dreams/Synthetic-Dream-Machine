@@ -156,7 +156,7 @@ function makeView(wiki: ViewedWiki, at: { reach: Reach }, house: { text: string;
     // under the widget that carrier's text builds (house-filters), never under the wiki's `$:/tags/Global` imports.
     let widget: unknown;
     // The operator modules count as the wiki's own registry holds them, never as a list declares them (a house skin cut
-    // before `filters/stream` registers no `lares.heads`, and the filter then refuses by name rather than read as a field).
+    // before `filters/stream` registers no `lares.inbox`, and the filter then refuses by name rather than read as a field).
     const known = houseNamesOf(house.text, registeredHouseOperatorsOf(wiki as never));
     const run = (wiki as unknown as Record<string, unknown>)["filterTiddlers"] as (this: unknown, filter: string, widget?: unknown, source?: unknown) => string[];
     view["filterTiddlers"] = (filter: string, given?: unknown, source?: unknown): string[] => {
