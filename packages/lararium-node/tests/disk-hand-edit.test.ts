@@ -276,6 +276,8 @@ describe("the door between the file and the records", () => {
     h.hand("<<broken");
     await h.look();
     expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["<<broken"]]);
+    const [draft] = [...h.wiki.values()].filter((f) => f["draft.of"] !== undefined);
+    expect(String(draft!["lar-conflict-why"])).not.toBe("");
     await h.down();
   });
 

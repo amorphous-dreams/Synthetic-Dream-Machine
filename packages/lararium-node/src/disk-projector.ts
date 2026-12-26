@@ -322,8 +322,8 @@ export class LarDiskProjector {
   }
 
   /** THE ISLAND PINS ONLY AN AGREEMENT IT READS ITSELF (the shore's `base` act; `agreement.ts` names each answer). */
-  pinAgreement(bagId: string, uri: string, file: string, from?: string): Promise<"unprojected" | "outside-mirror" | "unread" | "differs" | "waiting" | "kept" | "recorded"> {
-    return agreement.pinAgreement(core(this), bagId, uri, file, from);
+  pinAgreement(bagId: string, uri: string, file: string, from?: string, refused?: boolean): Promise<"unprojected" | "outside-mirror" | "unread" | "differs" | "waiting" | "kept" | "recorded"> {
+    return agreement.pinAgreement(core(this), bagId, uri, file, from, refused);
   }
 
   /** Ask the rest again for every pin that waits, and land each whose heads now rest (`SyncedTree.settle`). */

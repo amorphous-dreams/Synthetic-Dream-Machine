@@ -263,6 +263,13 @@ export function underItsAddress<R>(uri: string, records: readonly R[]): readonly
   });
 }
 
+/** Why words draw no text under `uri`: their own title names another page, or they hold nothing to draw. The gate and the capture door say it alike. */
+export function drawsNothing(uri: string, records: readonly unknown[]): string {
+  const said = String((records[0] as { readonly title?: unknown } | undefined)?.title ?? uri);
+  return said === uri ? "the words render no canonical text"
+    : `the title inside names ${said}, and another page already stands here; write this page's own title inside, or rename the page`;
+}
+
 export interface IngestGateInput {
   /** The carrier-root lar: URI this disk path projects. */
   readonly uri: string;
@@ -345,9 +352,7 @@ export function decideIngest<R = TiddlerFields>(
   }
   const canonicalText = congruence.render(uri, records);
   if (canonicalText === "") {
-    const said = String((records[0] as { readonly title?: unknown } | undefined)?.title ?? uri);
-    const why = said === uri ? "shore produced no canonical render" : `the title inside names ${said}, and another page already stands here; write this page's own title inside, or rename the page`;
-    return { kind: "refuse", warnings: [`${uri}: ${why}`], diagnostics };
+    return { kind: "refuse", warnings: [`${uri}: ${drawsNothing(uri, records)}`], diagnostics };
   }
 
   // 3 — canonical-equivalence gate: the edit changed framing only.

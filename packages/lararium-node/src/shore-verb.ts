@@ -32,7 +32,7 @@
  *                  `shore-flush` frame), so a hand's flush reaches every island the teardown reaches
  *   base           pin, in the Synced tree this island's projector owns, each agreement a wave names and THIS ISLAND READS
  *                  ITSELF (`pinAgreement`, `disk-projector.ts`). The wave names the bag (`bag`) and, for each carrier it
- *                  landed, the carrier and its file (`bases`: `{ uri, file, from? }`), and nothing else: no hash, no heads and
+ *                  landed, the carrier and its file (`bases`: `{ uri, file, from?, refused? }`), and nothing else: no hash, no heads and
  *                  no document a caller sends ever lands. The island hashes the file, renders its own records, and pins only
  *                  where the two agree, under its own document and heads, waiting on its seal. ONE OWNER OF PENDING STATE:
  *                  an agreement a pin already names waits with that pin. An island whose projector holds no mirror of the
@@ -655,11 +655,11 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     // document and the heads come from this projector. The rest gets asked once before the answer leaves, so a pin whose
     // heads already rest stands in the directory by the time the wave reads it.
     const paths = basePathsNamed(args["bases"]);
-    if (bag === null || paths === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "base names the bag the wave landed in (`bag`) and each carrier with its file (`bases`: `{ uri, file, from? }`)" };
+    if (bag === null || paths === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "base names the bag the wave landed in (`bag`) and each carrier with its file (`bases`: `{ uri, file, from?, refused? }`)" };
     if (!projector.projects(bag)) return { ok: false, op, bag, refusal: "bag-unprojected", why: `this island's projector holds no mirror of ${bag}: the island that projects it pins its bases` };
     const tally = { recorded: 0, kept: 0, waiting: 0, unread: 0, differs: 0, outsideMirror: 0 };
     for (const path of paths) {
-      const read = await projector.pinAgreement(bag, path.uri, path.file, path.from);
+      const read = await projector.pinAgreement(bag, path.uri, path.file, path.from, path.refused);
       if (read === "outside-mirror") tally.outsideMirror += 1;
       else if (read !== "unprojected") tally[read] += 1;
     }

@@ -140,7 +140,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const raw = carrier.binary || pointerBodyAt(path, carrier);
   const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body, moved.base === null) : deps.landNative(uri, ext, carrier.body, carrier.meta);
   if (landed === null || "why" in landed) {
-    const fields: Record<string, unknown> = { title: uri, text: carrier.body, type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
+    const fields: Record<string, unknown> = { title: uri, text: carrier.body, "lar-conflict-why": landed === null ? "the file holds bytes the house reads no words in" : landed.why.replace(`${uri}: `, ""), type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
     const drafts = await standDrafts(deps, from, (title) => deps.wiki.get(title), [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };

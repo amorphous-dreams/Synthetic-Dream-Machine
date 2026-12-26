@@ -55,9 +55,10 @@ export async function recordsRenderOf(core: ProjectorCore, bagId: string, uri: s
  *   recorded     the pin set
  *
  * `from` names the vanished source of a rename the island confirmed: once the moved carrier's agreement stands, the
- * source gives up each base of those same bytes whose own file stands no more.
+ * source gives up each base of those same bytes whose own file stands no more. `refused` says the wave turned the file down: no record
+ * moved to wake the gate, so where the two differ this marks the carrier, and the capture door takes the file's words in as a draft.
  */
-export async function pinAgreement(core: ProjectorCore, bagId: string, uri: string, file: string, from?: string): Promise<"unprojected" | "outside-mirror" | "unread" | "differs" | "waiting" | "kept" | "recorded"> {
+export async function pinAgreement(core: ProjectorCore, bagId: string, uri: string, file: string, from?: string, refused?: boolean): Promise<"unprojected" | "outside-mirror" | "unread" | "differs" | "waiting" | "kept" | "recorded"> {
   if (!core.projects(bagId)) return "unprojected";
   // A file outside every ordinary mirror of the bag stands beyond this island's reach: no pin lands there. The check reads
   // the roots as `confineMirrorWrite` reads them (the widened bags-dir grant included), over real paths on both sides, so a
@@ -78,7 +79,10 @@ export async function pinAgreement(core: ProjectorCore, bagId: string, uri: stri
   if (onDisk === null) return "unread";
   if (render === null) return "differs";
   const disk = carrierHash(onDisk.body, onDisk.meta);
-  if (!digestsEqual(disk, render.hash)) return "differs";
+  if (!digestsEqual(disk, render.hash)) {
+    if (refused === true && core.gate !== null && !core.stopping) core.gate.mark(uri);
+    return "differs";
+  }
   const key = syncedTreeKey(bagId, uri);
   const standing = core.syncedTree.baseAt(key, file);
   if (otherDocument(core, bagId, standing)) return "differs";
