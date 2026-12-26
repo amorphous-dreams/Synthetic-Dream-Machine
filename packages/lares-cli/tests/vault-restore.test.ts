@@ -9,10 +9,10 @@
  *   V3  a refusal the vessel answers keeps its own name.
  *   V4  the lines a restore prints say that the face took a NEW seat, name the head the key history check read and
  *       where it read it, and say the sealed bytes must survive elsewhere; an import prints one line per version.
- *   C1  `--cards`: the split's two off-device cards build the face's body in this process; the act carries it SEALED
+ *   C1  `cards=true`: the person's card builds the face's body in this process; the act carries it SEALED
  *       under a fresh key, beside that key and the index, and no card code rides the act. The body names the root
- *       the cards rebuild, at the index, with no names, proof key, handle-book record or memory entry.
- *   C2  the card reader's refusals keep their names and send no act: one card, no face named, another face's root.
+ *       the card grows, at the index, with no names, proof key, handle-book record or memory entry.
+ *   C2  the card reader's refusals keep their names and send no act: a malformed code, no face named, another face's root.
  *
  * Synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
  */
@@ -20,8 +20,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { webcrypto } from "node:crypto";
-import * as ed from "@noble/ed25519";
 import {
   bindBundleRoutes,
   encodeFaceBundle,
@@ -31,9 +29,10 @@ import {
   sealFaceBundleBody,
 } from "@lararium/mesh/face-bundle";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
-import { splitRootAtFounding } from "@lararium/mesh/recovery-keel-core";
+import { coldKeyCode } from "@lararium/mesh/cold-key-card";
+import { testFaceCard } from "./support/test-face-card.js";
 import { SEALED_BYTES_LINE } from "../src/vault-backup.js";
-import { importLines, restoreFromBundle, restoreFromCards, restoreLines, type RestoreLanded, type RunAct } from "../src/vault-restore.js";
+import { importLines, restoreFromBundle, restoreFromCard, restoreLines, type RestoreLanded, type RunAct } from "../src/vault-restore.js";
 import { nativeKdf } from "@lararium/mesh/node";
 
 const ROUTE = "the-bundle-route-for-a-restore-test";
@@ -136,23 +135,21 @@ describe("a restore hands the vessel a sealed body and the bundle's own key", ()
   });
 });
 
-describe("a root split's cards restore a root through the same act", () => {
-  const seed = Uint8Array.from({ length: 32 }, (_, i) => (i * 13 + 5) & 0xff);
-  const split = splitRootAtFounding(seed, webcrypto as never);
-  const cards = [{ code: split.recordedCode, custodian: "recorded-code" as const }, { code: split.escrowCarrier, custodian: "escrow-peer" as const }];
+describe("one card restores a face through the same act", () => {
+  const code = coldKeyCode(new Uint8Array(32).fill(5));
 
-  it("C1 — the cards build the body here, and the act carries it sealed beside a fresh key; no code rides it", async () => {
-    const rootKey = hex(await ed.getPublicKeyAsync(seed));
+  it("C1 — the card builds the body here, and the act carries it sealed beside a fresh key; no code rides it", async () => {
+    const { root } = await testFaceCard(5, 1), rootKey = root.verifyingKey;
     const d = door(RESTORED);
-    const out = await restoreFromCards({ cards, face: { verifyingKey: `0x${rootKey}` }, as: 2, run: d.run });
+    const out = await restoreFromCard({ code, face: { verifyingKey: `0x${rootKey}` }, as: 2, run: d.run });
     expect(out).toMatchObject({ ok: true, kind: "restore", face: FACE });
     expect(d.acts).toHaveLength(1);
     expect(d.acts[0]!.act).toBe("bundle.restore");
     expect(Object.keys(d.acts[0]!.args).sort()).toEqual(["as", "body", "key"]);
     expect(d.acts[0]!.args["as"]).toBe(2);
     const said = JSON.stringify(d.acts);
-    for (const c of cards) expect(said).not.toContain(c.code);
-    expect(said).not.toContain(hex(seed));
+    expect(said).not.toContain(code);
+    expect(said).not.toContain(hex(root.seed));
     const plain = openFaceBundleBody(Uint8Array.from(Buffer.from(String(d.acts[0]!.args["body"]), "base64")), hexToBytes(String(d.acts[0]!.args["key"])))!;
     const body = readFaceBundleBody(plain)!;
     expect(body.root.verifyingKey).toBe(rootKey);
@@ -162,10 +159,10 @@ describe("a root split's cards restore a root through the same act", () => {
 
   it("C2 — the card reader's refusals keep their names and send no act", async () => {
     const d = door(RESTORED);
-    const other = hex(await ed.getPublicKeyAsync(new Uint8Array(32).fill(9)));
-    expect(await restoreFromCards({ cards: [cards[0]!], face: { verifyingKey: other }, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "cards-too-few" });
-    expect(await restoreFromCards({ cards, face: {}, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "face-unnamed" });
-    expect(await restoreFromCards({ cards, face: { verifyingKey: other }, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "cards-another-root" });
+    const other = (await testFaceCard(9)).root.verifyingKey;
+    expect(await restoreFromCard({ code: code.slice(0, 20), face: { verifyingKey: other }, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "card-malformed" });
+    expect(await restoreFromCard({ code, face: {}, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "face-unnamed" });
+    expect(await restoreFromCard({ code, face: { verifyingKey: other }, as: 1, run: d.run })).toMatchObject({ ok: false, reason: "card-another-face" });
     expect(d.acts).toHaveLength(0);
   });
 });

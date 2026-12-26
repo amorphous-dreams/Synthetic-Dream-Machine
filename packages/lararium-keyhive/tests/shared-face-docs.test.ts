@@ -21,6 +21,10 @@ import { foundTheFace, foundThePlace, runApplyAdmitPayload, runDeviceAdmitEdge }
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
 const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
@@ -32,7 +36,7 @@ async function founderAndJoinee() {
   const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
-    binding: { mode: "self-stood", signerSeed }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
+    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderSeed)), "board:persona-kel");
   const chain = personaKelChainForPrefix(board.doc(), face.personaKelPrefix)!;

@@ -7,6 +7,10 @@ import { foundTheFace, foundThePlace, replayCapEvents, runApplyAdmitPayload, run
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 describe("a place carries no Keyhive identity", () => {
   it("seeds only the daemon and hearth name; a real face founding mints its own identity", async () => {
@@ -27,7 +31,7 @@ describe("a place carries no Keyhive identity", () => {
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(placeKey);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
       placeVerifyingKey: placeKey, vesselDisplayName: "place",
-      binding: { mode: "self-stood", signerSeed: rootSeed },
+      binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth", nexusPubkey: placeKey, atomSeed });
     expect(face.veilArchive.byteLength).toBeGreaterThan(0);
     expect(init).toHaveBeenCalled(); // control: the same spy sees face founding initialize Keyhive

@@ -9,11 +9,12 @@ import { openVesselIdb, idbKeys } from "../src/browser-vessel-identity.js";
 import { browserFaceAtom, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { landBrowserCeremonyVeil, openBrowserCeremonyVeil } from "../src/browser-keyhive-archive.js";
 import { vesselOptions } from "./vessel-options.js";
+import { testCardAsk } from "./test-face-card.js";
 
 async function foundHalted(): Promise<{ idbName: string; group: string }> {
   const idbName = `browser-archive-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } })))
+  await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } })))
     .rejects.toBeInstanceOf(BootHalted);
   return { idbName, group: await foundedGroupOf(idbName) };
 }

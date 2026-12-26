@@ -37,6 +37,7 @@ import { readLocalPersonaKelEvents } from "../src/local-persona-kel.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
+import { houseFaceCard } from "./support/test-face-card.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
@@ -70,8 +71,10 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-const enrol = (handleIndex: number, offers: readonly string[], threshold: number) =>
-  withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex, offers, threshold }));
+const enrol = async (handleIndex: number, offers: readonly string[], threshold: number) => {
+  const recoveryKey = (await houseFaceCard({ index: handleIndex, stands: true })).recovery.verifyingKey;
+  return withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex, offers, threshold, recoveryKey }));
+};
 const refusalOf = async (p: Promise<unknown>): Promise<string> => {
   try { await p; return "LANDED"; } catch (err) { return err instanceof RecoveryContactEnrolmentRefused ? err.refusal : `THREW ${String(err)}`; }
 };

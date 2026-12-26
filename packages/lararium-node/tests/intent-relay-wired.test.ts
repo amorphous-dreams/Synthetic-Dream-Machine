@@ -7,8 +7,6 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildAgentIntent } from "@lararium/mesh/intent-issue";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
-import { hexToBytes } from "@lararium/mesh/crypto";
 import { mintPersonaRotation, personaRotationSigningBytes } from "@lararium/mesh/persona-kel";
 import { personaKelChainForPrefix, writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -19,7 +17,6 @@ import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { intentAdmissionCid, intentAdmissionRecordsOfGroup } from "../../lararium-mesh/src/intent-admission.js";
 import { admitAgentEntry, makeFaceIntentDoor } from "../../lararium-keyhive/src/face-intent-door.js";
-import { loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
 import { runFoundTheFace } from "../src/index.js";
 import { nodeFateStorage } from "../src/vessel-fate-storage.js";
 // The vessel dir rests by fate (custody/, replica/): a test repo over it opens the same router, every fresh save to replica.
@@ -37,6 +34,7 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
+import { grownFace } from "./support/test-face-card.js";
 
 const source = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
 const scan = (text: string, pattern: RegExp) => pattern.test(text);
@@ -245,10 +243,9 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
           const prefix = loaded.anchors.personaKelPrefix!;
           const board = Object.values(repo.handles).find((h) => h.isReady() && personaKelChainForPrefix(h.doc() as LarDoc, prefix) !== null)!;
           const head = personaKelChainForPrefix(board.doc() as LarDoc, prefix)!.at(-1)!;
-          const rootSeed = await loadPersonaGroupRootSeed(loaded.index);
-          const recovery = await deriveSelfRecoveryKey(rootSeed);
+          const { recovery } = grownFace(loaded.anchors.signerDid!.replace(/^0x/, ""));
           const fresh = `0x${await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(85))}`;
-          const sig = await ed25519SignerFromSeed(hexToBytes(recovery.signingKey))(personaRotationSigningBytes(head, fresh));
+          const sig = await ed25519SignerFromSeed(recovery.seed)(personaRotationSigningBytes(head, fresh));
           const rotated = await mintPersonaRotation({ head, freshOpKeyDid: fresh, recoveryRoster: [recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: recovery.verifyingKey, sig }] });
           if (!rotated.ok) throw Error(rotated.reason);
           board.change((d: unknown) => writePersonaKelEvent(d as LarDoc, rotated.event));

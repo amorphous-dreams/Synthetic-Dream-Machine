@@ -98,6 +98,7 @@ import {
   type BrowserCustodyRefusalReading, type ConfirmDoor,
 } from "../src/browser-custody.js";
 import { vesselOptions } from "./vessel-options.js";
+import { testCardAsk } from "./test-face-card.js";
 
 const STORE = "keystore";
 const MAGIC = new TextEncoder().encode("lares-s-seal");
@@ -191,7 +192,7 @@ async function foundHalted(): Promise<string> {
   await generateOrLoadBrowserVesselIdentity(idbName);
   await bindSyntheticBrowserCustodySlot(idbName);
   const opts = vesselOptions({
-    idbName, askWardRoute: fixtureWardDialog, foundFace: true, faceName: "gecko",
+    idbName, askWardRoute: fixtureWardDialog, foundFace: true, faceCard: testCardAsk, faceName: "gecko",
     onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); },
   });
   await expect(openBrowserVessel(opts)).rejects.toBeInstanceOf(BootHalted);
@@ -686,7 +687,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await bindSyntheticBrowserCustodySlot(idbName);
     const phases: string[] = [];
     const reboot = await settleOf(openBrowserVessel(vesselOptions({
-      idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { phases.push(p); if (p === "catalog-ready") throw new BootHalted(); },
+      idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { phases.push(p); if (p === "catalog-ready") throw new BootHalted(); },
     })));
     expect(reboot, String(reboot)).toBeInstanceOf(BootHalted);
     const after = await wardCensus(idbName);
@@ -713,7 +714,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await pageLetsGo(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
     const reboot = await settleOf(openBrowserVessel(vesselOptions({
-      idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { if (p === "catalog-ready") throw new BootHalted(); },
+      idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { if (p === "catalog-ready") throw new BootHalted(); },
     })));
     expect(reboot, String(reboot)).toBeInstanceOf(BootHalted);
     const trees = [...new Set(Object.keys(await wardCensus(idbName)).map(wardRootTreeOf).filter((t) => t !== null))];

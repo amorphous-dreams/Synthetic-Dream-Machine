@@ -32,6 +32,10 @@ import type { LarDid } from "@lararium/mesh/lar-did";
 import { readFaceMount } from "@lararium/mesh/persona-vault";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 let created = 0;
 const freshIdb = (): string => `lares:test-persona:${Date.now()}:${created++}`;
@@ -123,7 +127,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
       repo,
       placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Test Operator",
-      binding: { mode: "self-stood", signerSeed },
+      binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "",
       nexusPubkey: device.verifyingKey,
     });
@@ -153,7 +157,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     await wearBrowserPersona(name, 0);
     await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
       repo, placeVerifyingKey: device.verifyingKey,
-      vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0 }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
+      vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
     });
 
     // ONE ROOT PER FACE: a second root names a second face, which founds through its own founding; the worn root stays h0.

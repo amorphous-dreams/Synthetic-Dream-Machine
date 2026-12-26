@@ -24,6 +24,10 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const FOUNDER_SEED = new Uint8Array(32).fill(7);
 const pubOf = async (seed: Uint8Array): Promise<string> => hex(await ed25519.getPublicKeyAsync(seed));
@@ -35,7 +39,7 @@ describe("the founder's veil seat survives the night", () => {
     const verifyingKey = await pubOf(FOUNDER_SEED);
     const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: verifyingKey,
       vesselDisplayName: "Reboot Shrine",
-      binding: { mode: "self-stood", signerSeed: FOUNDER_SEED },
+      binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "", nexusPubkey: verifyingKey,
     });
     const handle = await repo.find(f.daemonUrl as AutomergeUrl);

@@ -57,7 +57,6 @@ import {
   mintVeto,
   type PersonaKelEvent,
 } from "@lararium/mesh/persona-kel";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { mintBundleKey, openFaceBundleBody, readFaceBundleBody, sealFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
@@ -98,6 +97,7 @@ import { openFaceTree } from "../src/face-custody.js";
 import { FIXTURE_PASSPHRASE, seatScratchCustody } from "./custody-seat-fixture.js";
 import { nodeSessionDoor } from "../src/uds-session-door.js";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
+import { grownFace } from "./support/test-face-card.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
@@ -204,7 +204,7 @@ async function cutOnDestroyedVessel(label: string, faceLabel = "the gardener", p
   if (recoveryContacts > 0) {
     const early = await cutHere();
     const offers = await Promise.all(Array.from({ length: recoveryContacts }, () => recoveryContactOffer(anchors.personaKelPrefix!)));
-    await withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 0, offers: offers.map((o) => o.offer), threshold: 2 }));
+    await withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 0, offers: offers.map((o) => o.offer), threshold: 2, recoveryKey: grownFace(rootKey).recovery.verifyingKey }));
     enrolled = {
       early, recoveryContacts: offers.map((o) => ({ code: o.code, recoveryPubKey: o.recoveryPubKey })),
       kel: await withRepo((repo) => readLocalPersonaKelChain(repo, anchors.personaKelPrefix!)),
@@ -438,12 +438,11 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
   test("R5 — a root the face's key history superseded refuses `root-superseded`: in the carried log, and on this vessel's own board", async () => {
     const a = await cutOnDestroyedVessel("a");
     // The face's own recovery key rotates a fresh operating key in beneath the fixed prefix.
-    const seed = Uint8Array.from(Buffer.from(a.body.root.signingKey, "hex"));
-    const recovery = await deriveSelfRecoveryKey(seed);
+    const recovery = grownFace(a.rootKey).recovery;
     const fresh = secretOf(41);
     const rotated = await attestAndRotate({
       head: a.body.kel[0]!, freshOpKeyDid: `0x${await publicOf(fresh)}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
     });
     if (!rotated.ok) throw new Error(`setup: the rotation refused: ${rotated.reason}`);
     const newer: PersonaKelEvent[] = [...a.body.kel, rotated.event];
@@ -464,7 +463,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // key set. The root no longer satisfies the face's current recovery commitment, and the restore refuses.
     const grafted = await attestAndRotate({
       head: a.body.kel[0]!, freshOpKeyDid: `0x${a.rootKey}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
       next: { recoveryContacts: [recoveryContactRegistrationCard("contact-a", await publicOf(secretOf(51)), "a recovery contact")], threshold: 1 },
     });
     if (!grafted.ok) throw new Error(`setup: the graft refused: ${grafted.reason}`);
@@ -475,7 +474,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // seat, so its lineage still heads at the inception; the restore refuses the forked history all the same.
     const rival = await attestAndRotate({
       head: a.body.kel[0]!, freshOpKeyDid: `0x${await publicOf(secretOf(47))}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
     });
     if (!rival.ok) throw new Error(`setup: the rival rotation refused: ${rival.reason}`);
     await foundVessel("forked");
@@ -575,11 +574,11 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
   test("R9 — a history that holds more than its inception seats whole on the fresh vessel's board: a contested rotation the face vetoed stays vetoed", async () => {
     const a = await cutOnDestroyedVessel("a");
     const seed = Uint8Array.from(Buffer.from(a.body.root.signingKey, "hex"));
-    const recovery = await deriveSelfRecoveryKey(seed);
+    const recovery = grownFace(a.rootKey).recovery;
     // A rotation lands provisional, open to contest; the standing operating key (the root) vetoes it.
     const contested = await attestAndRotate({
       head: a.body.kel[0]!, freshOpKeyDid: `0x${await publicOf(secretOf(43))}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
       provisional: true,
     });
     if (!contested.ok) throw new Error(`setup: the provisional rotation refused: ${contested.reason}`);
@@ -620,11 +619,10 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(pendingStands()).toBe(true);
     // ANOTHER CUT of the same face that carries a newer head refuses the resume: the check reads the handed
     // bundle's log beside the record's own.
-    const seed = Uint8Array.from(Buffer.from(a.body.root.signingKey, "hex"));
-    const recovery = await deriveSelfRecoveryKey(seed);
+    const recovery = grownFace(a.rootKey).recovery;
     const rotated = await attestAndRotate({
       head: a.body.kel[0]!, freshOpKeyDid: `0x${await publicOf(secretOf(53))}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
     });
     if (!rotated.ok) throw new Error(`setup: the rotation refused: ${rotated.reason}`);
     expect(await refusalOf(restoreFaceBundle({ ...sealed({ ...a.body, kel: [...a.body.kel, rotated.event] }), withRepo }))).toBe("root-superseded");
@@ -765,9 +763,9 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
       const e = await p.then(() => null, (err: unknown) => err);
       return e instanceof FaceProvisional ? `provisional:${e.act}` : e instanceof SealedActRefused ? `sealed:${e.reason}` : `other:${String(e)}`;
     };
-    expect(await provisionalOf(withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 1, offers: [offer], threshold: 1 })))).toBe("provisional:recovery contact enrolment");
+    expect(await provisionalOf(withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 1, offers: [offer], threshold: 1, recoveryKey: "ab".repeat(32) })))).toBe("provisional:recovery contact enrolment");
     const ctx = { kelHead: null, personaSelves: null, walk: null, hosting: { withRepo } } as unknown as Parameters<typeof runSealedAct>[2];
-    expect(await provisionalOf(runSealedAct("persona.recovery-contact.enrol", { handleIndex: 1, offers: offer, threshold: 1 }, ctx))).toBe("sealed:face-provisional");
+    expect(await provisionalOf(runSealedAct("persona.recovery-contact.enrol", { handleIndex: 1, offers: offer, threshold: 1, recoveryKey: "ab".repeat(32) }, ctx))).toBe("sealed:face-provisional");
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, a.prefix))).length).toBe(2);
     expect(await runSealedAct("persona.provisional", { handleIndex: 1 }, ctx)).toMatchObject({ provisional: true, head, from: "bundle" });
 

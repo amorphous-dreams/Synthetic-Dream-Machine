@@ -14,7 +14,6 @@ import { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
 import { buildDeviceDelegationRootHalf } from "@lararium/mesh/device-delegation";
 import { hex } from "@lararium/mesh/crypto";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { sealGroupSecret, groupSecretSealTitle, groupSecretOpenerFromSeed, personaGroupSecret } from "@lararium/mesh/persona-group-secret";
 import { provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-keel-core";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
@@ -29,6 +28,10 @@ import { testVesselTag, testVesselTagDoor } from "../../lararium-mesh/tests/vess
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
 import { groupSecretSealOf } from "./fixtures/group-secret-seal.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const OPERATOR_SEED = new Uint8Array(32).fill(11);   // the CONTRACTING operator's persona root
 const HERM_SEED     = new Uint8Array(32).fill(22);   // the face atom the operator delegates to
@@ -47,7 +50,7 @@ async function bundleFor(deviceVerifyingKey: string, hearthTrueName = HEARTH) {
   });
   // NO PREFIX INCEPTS UNARMED — the carried chain arms exactly as a self-stood founding does: the
   // contracting operator's own 1-of-1 self-recovery digest, pre-committed at inception.
-  const selfRecovery = await deriveSelfRecoveryKey(OPERATOR_SEED);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception: PersonaKelEvent = provisionThresholdRecoveryAtFounding({
     foundingOpKeyDid: edge.personaRootDid,
     recoveryContacts: [recoveryContactRegistrationCard("mine", selfRecovery.verifyingKey, null)],
@@ -94,7 +97,7 @@ describe("a contracted founding carries its binding instead of signing it", () =
     const deviceKey = await pubOf(HERM_SEED);
     const carried   = await bundleFor(deviceKey);
 
-    const self = await found({ mode: "self-stood", signerSeed: OPERATOR_SEED }, deviceKey);
+    const self = await found({ mode: "self-stood", signerSeed: OPERATOR_SEED, recoveryVerifyingKey: RECOVERY_KEY }, deviceKey);
     expect(self.signerDid).toBe(carried.edge.personaRootDid);
     expect(self.personaKelPrefix).toBe(carried.personaKelPrefix);   // one root, one identifier
 

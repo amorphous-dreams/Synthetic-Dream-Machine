@@ -4,6 +4,7 @@
  * same gatherer still offers the sheet.
  */
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { houseFaceCard } from "./support/test-face-card.js";
 
 const lines: string[] = [];
 const asked: string[] = [];
@@ -32,6 +33,7 @@ beforeEach(() => {
   vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => { said.push(String(chunk)); return true; });
   node.seatFaceRoute(null);
   face.seatNewFaceRoute();
+  node.seatFaceCard(houseFaceCard);
 });
 
 describe("RED a standing vessel's new face binds a passphrase with no menu and no sheet", () => {

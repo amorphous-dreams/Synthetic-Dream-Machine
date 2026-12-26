@@ -28,6 +28,7 @@ import { makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.j
 import { readBrowserFaceLabels } from "../src/browser-face-labels.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
+import { testCardAsk } from "./test-face-card.js";
 
 const PATH = "lar:///two.faces.visit/b-alone";
 const ADDRESS = "lar://birch@/two.faces.visit/b-alone";
@@ -74,10 +75,10 @@ let heads: { held: number; moved: string[]; arrived: string[]; arrivedOfB: strin
 beforeAll(async () => {
   const idbName = `two-faces-visit-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel(halted({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
+  await expect(openBrowserVessel(halted({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
   const a = await foundedGroupOf(idbName);
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel(halted({ idbName, foundFace: { beside: [a] }, faceName: "moth", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
+  await expect(openBrowserVessel(halted({ idbName, foundFace: { beside: [a] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
   const b = await foundedGroupOf(idbName);
   for (const group of [a, b]) await bindSyntheticFace(idbName, group);
   const A: Face = { key: (await browserFaceAtom(idbName, a)).key, ordinal: 0 };

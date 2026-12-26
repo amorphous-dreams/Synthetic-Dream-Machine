@@ -26,6 +26,8 @@ import { custodyTreeStands, foundCustody } from "../../src/custody-session.js";
 import { makeCustodyHolder, seatFaceAutoFounder, type CustodyHolder } from "../../src/custody-holder.js";
 import { seatCustodyWhenNeeded } from "../../src/custody-seat.js";
 import { seatWardGatherer } from "../../src/ward-credential.js";
+import { seatFaceCard } from "../../src/face-route.js";
+import { houseFaceCard } from "./test-face-card.js";
 import { vesselCustodyHomes } from "../../src/vault-carriers.js";
 
 // The suites read no person's git config: the vessel's display name reads the global user.name, and a person's own
@@ -39,6 +41,9 @@ export const SCRATCH_PASSPHRASE = "fixture-custody-passphrase";
 // A write to a face the floor index does not name founds that face under the scratch route, in every suite: the product
 // founds each face by its own act and seats no such policy.
 seatFaceAutoFounder(() => [{ t: 1, pins: [{ kind: "passphrase", passphrase: SCRATCH_PASSPHRASE }] }]);
+
+// Every face a suite founds grows from its scratch house's own card.
+seatFaceCard(houseFaceCard);
 
 /** The route the faces of a standing custody open by: the scratch route, or the one a harness seated for its own face foundings. */
 let faceRoute = SCRATCH_PASSPHRASE;

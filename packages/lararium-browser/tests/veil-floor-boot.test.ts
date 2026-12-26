@@ -26,6 +26,7 @@ import { verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
 import { keepBrowserVeilLift, readBrowserVeilLift } from "../src/browser-veil-lift.js";
 import { readBrowserFaceAtom, standBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
+import { testCardAsk } from "./test-face-card.js";
 
 const met: Array<{ group: string; daemonUrl: string }> = [];
 vi.mock("@lararium/keyhive", async (orig) => {
@@ -84,7 +85,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     await bindSyntheticBrowserCustodySlot(idbName);
     expect((await keystoreRecords(idbName))).toContain("sealed/floor-rest");
     expect(await keystoreRecords(idbName)).not.toContain("sealed/secret-home");
-    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog });
     // THE FACE MINTS ITS SECRET HOME: the address lands under the seal. (The clear read of the daemon document burned 2026-11-28:
     // the floor's documents rest sealed under the floor-rest key, and the control document retires.)
     expect(await keystoreRecords(idbName)).toContain("sealed/secret-home");
@@ -103,19 +104,19 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     await boot({ idbName });
     const floor = await recordOf(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog });
     const one = await recordOf(idbName);
     const first = one!.personaGroupId!;
     const wardsOf = async () => (await keystoreRecords(idbName)).filter((r) => r.startsWith("ward/root/"));
     const firstWard = await wardsOf();
     expect(firstWard.length, "CONTROL: the first face's root rests under one ward").toBe(3);
     // A FACE FOUNDED AGAIN COLLIDES WITH NOTHING: the same ask over the record it already founded reads that record back.
-    await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog });
     expect(await recordOf(idbName), "the first founding's ask, run again, founds nothing").toEqual(one);
     expect(await wardsOf()).toEqual(firstWard);
     // THE SECOND FACE: the door's ask names the faces the person saw standing, and the founding lays a second overlay beside them.
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: { beside: [first] }, faceName: "moth", askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: { beside: [first] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog });
     const two = await recordOf(idbName);
     const second = two!.personaGroupId!;
     expect(second).not.toBe(first);
@@ -137,7 +138,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(JSON.stringify(atomTwo)).not.toBe(JSON.stringify(atomOne));
     // THE SAME ASK RUN AGAIN names a set of faces that no longer matches what stands, so it founds nothing more.
     await bindSyntheticBrowserCustodySlot(idbName);
-    await boot({ idbName, foundFace: { beside: [first] }, faceName: "moth", askWardRoute: fixtureWardDialog });
+    await boot({ idbName, foundFace: { beside: [first] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog });
     expect(Object.keys((await recordOf(idbName))?.faces ?? {}).sort(), "the second founding's ask, run again, founds no third face").toEqual([first, second].sort());
     expect((await wardsOf()).length).toBe(6);
   });

@@ -24,7 +24,7 @@ import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
-  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
   casDirForStorage,
 } from "../../dist/src/index.js";
@@ -53,8 +53,10 @@ import { computeEngineCid, computePluginsCid } from "@lararium/mesh/genesis-doc"
 import { LARES_LARARIUM_FORGE_PLUGIN_URI, recipeUri } from "@lararium/mesh/lar-uris";
 import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { pluginOfferingCid, signPluginOffering } from "@lararium/mesh/plugin-offering";
+import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
 const SEAT = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" };

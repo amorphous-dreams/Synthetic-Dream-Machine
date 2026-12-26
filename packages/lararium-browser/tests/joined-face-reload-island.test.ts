@@ -30,6 +30,7 @@ import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mintPersonaInception } from "@lararium/mesh/persona-kel";
 import { personaKelChainForPrefix, writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
+import { testCardAsk } from "./test-face-card.js";
 
 /** What the faked seams saw: the island each landing's ceremony seeded, and the island each boot's crossing decision read. */
 const seen = vi.hoisted(() => ({ landed: [] as string[], islands: [] as string[], seat: null as null | ((repo: unknown, island: string) => Promise<void>) }));
@@ -122,7 +123,7 @@ describe("a joined face's island rests with its overlay", () => {
     watched = null;
     await boot({ idbName });
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog });
     expect(founding.island).toBe(await ownKeyOf(idbName));
     watched = (await recordOf(idbName))!.personaKelPrefix!;
     const reload = await boot({ idbName });
@@ -136,7 +137,7 @@ describe("a joined face's island rests with its overlay", () => {
     const { island, group } = await joined(idbName);
     const own = await ownKeyOf(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: { beside: [group] }, faceName: "moth", askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: { beside: [group] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog });
     expect(founding.island, "the founding seats its chain on this vessel's own island, never on the joined face's").toBe(own);
     const founded = (await recordOf(idbName))!;
     expect(founded.personaGroupId).not.toBe(group);

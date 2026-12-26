@@ -212,7 +212,6 @@
     "tests/founder-certificate-race.test.ts": 7,
     "tests/founder-self-certificate.test.ts": 24,
     "tests/founding-cross-ask.test.ts": 6,
-    "tests/founding-device-share.test.ts": 9,
     "tests/founding-seed-by-ask.test.ts": 3,
     "tests/founding-seed-crash.test.ts": 6,
     "tests/founding-seed-sweep.test.ts": 8,

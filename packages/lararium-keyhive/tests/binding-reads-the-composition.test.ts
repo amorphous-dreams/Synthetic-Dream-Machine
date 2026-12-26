@@ -33,6 +33,10 @@ import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wir
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const seed = new Uint8Array(32).fill(37);
 
@@ -54,7 +58,7 @@ beforeAll(async () => {
   secretHandle = repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
     repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
-    binding: { mode: "self-stood", signerSeed: seed }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
   const chain = personaKelChainForPrefix(board.doc(), ceremony.personaKelPrefix);

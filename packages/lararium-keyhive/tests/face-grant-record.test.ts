@@ -14,8 +14,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildDeviceDelegation, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { hexToBytes } from "@lararium/mesh/crypto";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import {
   mintPersonaInception,
@@ -27,6 +25,7 @@ import {
 } from "@lararium/mesh/persona-kel";
 import { DEVICE_DELEGATION_DOMAIN, DEVICE_ATOM_COUNTERSIGN_DOMAIN } from "@lararium/mesh/domains";
 import { faceGrantTitle, faceGrantRecordCid, signFaceGrantRecord, verifyFaceGrantRecord, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { testFaceCard } from "./test-face-card.js";
 
 const ROOT_SEED    = new Uint8Array(32).fill(7);
 const OTHER_ROOT   = new Uint8Array(32).fill(9);
@@ -54,13 +53,13 @@ async function founderEdge(rootSeed = ROOT_SEED, boundEpoch = 0) {
  *  ceremony mints it), optionally rotated to a FRESH op-key by the self-recovery signer. */
 async function personaKel(rotateTo: Uint8Array | null): Promise<{ prefix: string; chain: PersonaKelEvent[] }> {
   const rootDid = `0x${await ed25519VerifyingKeyFromSeed(ROOT_SEED)}`;
-  const selfRecovery = await deriveSelfRecoveryKey(ROOT_SEED);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(rootDid, sealKeySetHash([selfRecovery.verifyingKey], 1));
   const chain = [inception];
   if (rotateTo) {
     const freshOpKeyDid = `0x${await ed25519VerifyingKeyFromSeed(rotateTo)}`;
     const bytes = personaRotationSigningBytes(inception, freshOpKeyDid);
-    const sig = await ed25519SignerFromSeed(hexToBytes(selfRecovery.signingKey))(bytes);
+    const sig = await ed25519SignerFromSeed(selfRecovery.seed)(bytes);
     const rotated = await mintPersonaRotation({
       head: inception, freshOpKeyDid, recoveryRoster: [selfRecovery.verifyingKey], recoveryThreshold: 1,
       rotationSigs: [{ signer: selfRecovery.verifyingKey, sig }],
@@ -80,12 +79,12 @@ async function proofOf(personaRootDid: string, extra: Record<string, unknown> = 
 /** Two rotations from one inception, each signed by the self-recovery key to a DIFFERENT fresh op-key: duplicity. */
 async function forkedKel(): Promise<{ prefix: string; chain: PersonaKelEvent[] }> {
   const rootDid = `0x${await ed25519VerifyingKeyFromSeed(ROOT_SEED)}`;
-  const selfRecovery = await deriveSelfRecoveryKey(ROOT_SEED);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(rootDid, sealKeySetHash([selfRecovery.verifyingKey], 1));
   const chain: PersonaKelEvent[] = [inception];
   for (const seed of [new Uint8Array(32).fill(31), new Uint8Array(32).fill(32)]) {
     const freshOpKeyDid = `0x${await ed25519VerifyingKeyFromSeed(seed)}`;
-    const sig = await ed25519SignerFromSeed(hexToBytes(selfRecovery.signingKey))(personaRotationSigningBytes(inception, freshOpKeyDid));
+    const sig = await ed25519SignerFromSeed(selfRecovery.seed)(personaRotationSigningBytes(inception, freshOpKeyDid));
     const rotated = await mintPersonaRotation({
       head: inception, freshOpKeyDid, recoveryRoster: [selfRecovery.verifyingKey], recoveryThreshold: 1,
       rotationSigs: [{ signer: selfRecovery.verifyingKey, sig }],

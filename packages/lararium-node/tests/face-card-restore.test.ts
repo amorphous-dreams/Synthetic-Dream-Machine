@@ -1,21 +1,15 @@
 /**
- * face-card-restore — the root cards re-land a face's lineage and root, and open no memory, on the real doors.
+ * face-card-restore — one card re-lands a face's lineage and root, and opens no memory, on the real doors.
  *
- * Vessel A founds a hearth, lights a face, splits its root 2-of-3 by the real founding split
- * (`armRecoveryAtFounding`, the split every `found` runs), and gets destroyed: the device share dies with
- * it. The person holds the recorded code and the escrow carrier. Vessel B founds fresh and the reader restores.
+ * Vessel A founds a hearth and a second face from one card and gets destroyed; the person keeps the paper. Vessel B founds fresh,
+ * from a card of its own, and the reader restores.
  *
- *   C1  two cards from distinct custodians restore the face onto B at a free index: the same root, the same fixed
- *       prefix, a NEW seat (another key group, another veil, a device edge for B's own key). The face holds no
- *       content key, no memory entry, no proof key, no name and no handle-book record; the pending record leaves.
- *   C2  too few cards, one custodian, a repeated card and a malformed card each refuse by name before any write.
- *       control: the same two honest cards land.
- *   C3  cards of two different faces refuse `cards-another-root`; so do honest cards over a face named wrongly,
- *       and a face unnamed refuses `face-unnamed`. controls: the cards of each face land under that face's own name.
- *   C4  a board that holds a rotation away from the root refuses `root-superseded`, with the restore's own name
- *       passing through and no record moved.   control: a board that holds the inception alone lands.
- *   C5  paper opens no memory: the built body's memory section holds nothing, and the reader keeps no secret half
- *       for it; the custodian-card split restores through the same reader.
+ *   C1  the card restores the face at a free index: the same root, the same fixed prefix, a NEW seat (another key group, another
+ *       veil, a device edge for B's own key). The face holds no memory entry, proof key, name or handle-book record.
+ *   C2  a malformed code, no face named, a wrong name and another person's card each refuse by name before any write.
+ *       controls: the honest card lands each face under its own name, by key and by prefix.
+ *   C3  a board that holds a rotation away from the root refuses `root-superseded` and moves nothing.
+ *       control: a board that holds the inception alone lands.
  *
  * Scratch roots, synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
  */
@@ -28,17 +22,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { CUSTODIAN_SLOT_TAG, splitToCustodianCards } from "@lararium/mesh/custodian-card";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { hex, type RandomProvider } from "@lararium/mesh/crypto";
+import { hex } from "@lararium/mesh/crypto";
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import * as init from "../src/commands/init.js";
-import { armRecoveryAtFounding } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import {
-  CARD_REFUSALS, CardRestoreRefused, buildCardBody, restoreFaceFromCards, type FaceNamed, type PresentedCard,
+  CARD_REFUSALS, CardRestoreRefused, buildCardBody, restoreFaceFromCard, type FaceNamed,
 } from "../src/face-card-restore.js";
 import { FACE_PROOF_KEY_FILE } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
@@ -55,9 +46,10 @@ import { ownedStore } from "../src/owned-store.js";
 import { readLocalPersonaKelChain, seatLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
 import { larDataDir, larIdentityDir } from "../src/vessel-paths.js";
-import { fixtureWard } from "./custody-seat-fixture.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
+import { grownFace, houseCardCode, testFaceCard } from "./support/test-face-card.js";
+import { coldKeyCode } from "@lararium/mesh/cold-key-card";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
@@ -89,32 +81,24 @@ afterEach(async () => {
 });
 
 interface Faces {
-  /** The recorded code and escrow carrier each face's founding split handed the person, by handle-index. */
-  readonly cards: ReadonlyMap<number, { readonly recordedCode: string; readonly escrowCarrier: string }>;
+  /** The card the person keeps, as they type it. */
+  readonly code:  string;
   readonly keys:  ReadonlyMap<number, { readonly rootKey: string; readonly prefix: string; readonly group: string; readonly atomKey: string }>;
   readonly vesselKey: string;
 }
-const paper = (f: Faces, index: number): PresentedCard[] => [
-  { code: f.cards.get(index)!.recordedCode, custodian: "recorded-code" },
-  { code: f.cards.get(index)!.escrowCarrier, custodian: "escrow-peer" },
-];
 const named = (f: Faces, index: number): FaceNamed => ({ verifyingKey: f.keys.get(index)!.rootKey });
 
 /**
- * Found vessel A, light persona zero and a second face, split each root by the real founding split, give the first
- * face names and a handle-book, and DESTROY A: nothing of it survives but the cards in hand.
+ * Found vessel A, light persona zero and a second face, give the first face names, and DESTROY A: nothing of it survives but
+ * the card in hand.
  */
-async function splitOnDestroyedVessel(label: string): Promise<Faces> {
+async function cardOfDestroyedVessel(label: string): Promise<Faces> {
   const root = await foundVessel(label);
   await foundFace({ genesisDir: join(root, "genesis"), handleIndex: 1 });
   await (await makeNodePersonaPetnameStore()).set(0, "the gardener");
   await (await makeNodePersonaDeclarationStore()).set(0, { handle: "the-gardener-handle" });
-  const cards = new Map<number, { recordedCode: string; escrowCarrier: string }>();
   const keys = new Map<number, { rootKey: string; prefix: string; group: string; atomKey: string }>();
   for (const index of [0, 1]) {
-    const armed = await armRecoveryAtFounding(larDataDir(), index, undefined, fixtureWard());
-    expect(armed.minted, `setup: the split of h${index} armed`).toBe(true);
-    cards.set(index, { recordedCode: armed.recordedCode, escrowCarrier: armed.escrowCarrier });
     const anchors = (await loadIdentityAnchors(index))!;
     keys.set(index, {
       rootKey: (await listPersonaRosterLines()).find((l) => l.handleIndex === index)!.verifyingKey,
@@ -122,7 +106,7 @@ async function splitOnDestroyedVessel(label: string): Promise<Faces> {
       atomKey: faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key,
     });
   }
-  const out: Faces = { cards, keys, vesselKey: await loadVesselVerifyingKey() };
+  const out: Faces = { code: houseCardCode(), keys, vesselKey: await loadVesselVerifyingKey() };
   await leave();
   rmSync(root, { recursive: true, force: true });
   expect(existsSync(root)).toBe(false);
@@ -153,9 +137,9 @@ function homeTree(): string {
 const identityNames = (): string[] => [...readdirSync(larIdentityDir()), ...faceRecordNames()].sort();
 const pendingStands = (): boolean => faceRecordNames().some((n) => RESTORE_PENDING_FILE.test(n));
 
-describe("the root cards re-land a face's lineage and root, and open no memory", () => {
-  test("C1 — two cards restore the face onto a fresh hearth at a free index, under a new seat, holding no key and no memory", async () => {
-    const a = await splitOnDestroyedVessel("a");
+describe("one card re-lands a face's lineage and root, and open no memory", () => {
+  test("C1 — the card restores the face onto a fresh hearth at a free index, under a new seat, holding no key and no memory", async () => {
+    const a = await cardOfDestroyedVessel("a");
     await foundVessel("b");
     const own = (await listPersonaRosterLines())[0]!;
     const heldBefore = identityNames();
@@ -163,7 +147,7 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     expect(await loadIdentityAnchors(1)).toBeNull();
     const face = a.keys.get(0)!;
 
-    const restored = await restoreFaceFromCards({ cards: paper(a, 0), face: named(a, 0), as: 1, withRepo });
+    const restored = await restoreFaceFromCard({ code: a.code, face: named(a, 0), as: 1, withRepo });
     expect(restored.face).toEqual({ handleIndex: 1, verifyingKey: face.rootKey });
     expect(restored.prefix).toBe(face.prefix);
     expect(restored.resumed).toBe(false);
@@ -190,7 +174,7 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(here.toLowerCase());
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(face.atomKey.toLowerCase());
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(a.vesselKey.toLowerCase());
-    // The board holds the inception alone: the cards carry the root's own first event and no later one.
+    // The board holds the inception alone: the card grows the root's own first event and no later one.
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, face.prefix))).map((e) => e.seq)).toEqual([0]);
     expect(pendingStands(), "the pending record leaves once the face stands lit").toBe(false);
     // THE NEW FILES ARE THE FACE'S OWN RECORDS: the root, its roster line, its anchors and its veil; no record of a key bag.
@@ -200,91 +184,56 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
 
     // A second restore over it refuses, and moves nothing.
     const before = homeTree();
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: named(a, 0), as: 2, withRepo }))).toBe("face-already-held");
+    expect(await refusalOf(restoreFaceFromCard({ code: a.code, face: named(a, 0), as: 2, withRepo }))).toBe("face-already-held");
     expect(homeTree()).toBe(before);
   });
 
-  test("C2 — too few cards, one custodian, a repeated card and a malformed card each refuse by name before any write", async () => {
-    const a = await splitOnDestroyedVessel("a");
+  test("C2 — a malformed code, no name, a wrong name and another card each refuse before any write; each face lands under its own name", async () => {
+    const a = await cardOfDestroyedVessel("a");
     await foundVessel("b");
     const before = homeTree();
-    const [recorded, escrow] = paper(a, 0) as [PresentedCard, PresentedCard];
-    const refusing = (cards: PresentedCard[], as = 1): Promise<string> => refusalOf(restoreFaceFromCards({ cards, face: named(a, 0), as, withRepo }));
-
-    expect(await refusing([])).toBe("cards-too-few");
-    expect(await refusing([recorded])).toBe("cards-too-few");
-    expect(await refusing([escrow])).toBe("cards-too-few");
-    // Two cards labelled as one custodian: no solo quorum.
-    expect(await refusing([recorded, { ...escrow, custodian: "recorded-code" }])).toBe("cards-one-custodian");
-    // One card twice.
-    expect(await refusing([recorded, { ...recorded, custodian: "escrow-peer" }])).toBe("cards-repeat");
-    // A malformed card: a slipped character (the checksum catches it), a short code, a stranger's text, a custodian no split holds.
-    const slipped = recorded.code.slice(0, 10) + (recorded.code[10] === "0" ? "1" : "0") + recorded.code.slice(11);
-    expect(slipped).not.toBe(recorded.code);
-    expect(await refusing([{ ...recorded, code: slipped }, escrow])).toBe("card-malformed");
-    expect(await refusing([{ ...recorded, code: recorded.code.slice(0, 6) }, escrow])).toBe("card-malformed");
-    expect(await refusing([{ ...recorded, code: "not a card" }, escrow])).toBe("card-malformed");
-    expect(await refusing([{ ...recorded, custodian: "neighbour" as never }, escrow])).toBe("card-malformed");
-    // A target index that reads as no index.
-    expect(await refusing([recorded, escrow], -1)).toBe("face-unnamed");
-    expect(homeTree()).toBe(before);
-    expect(pendingStands()).toBe(false);
-    expect([...CARD_REFUSALS]).toEqual(["cards-too-few", "cards-one-custodian", "card-malformed", "cards-repeat", "face-unnamed", "cards-another-root"]);
-
-    // CONTROL: the same two honest cards, with a stray space and capitals a transcription adds, land.
-    expect(await refusing([{ ...recorded, code: ` ${recorded.code.toUpperCase()} ` }, escrow])).toBe("LANDED");
-  });
-
-  test("C3 — cards of two faces, a wrong name and no name each refuse before any write; each face lands under its own name", async () => {
-    const a = await splitOnDestroyedVessel("a");
-    await foundVessel("b");
-    const before = homeTree();
-    const mixed: PresentedCard[] = [
-      { code: a.cards.get(0)!.recordedCode, custodian: "recorded-code" },
-      { code: a.cards.get(1)!.escrowCarrier, custodian: "escrow-peer" },
-    ];
-    // CONTROL FOR THE FIXTURE: the two faces carry different roots, so the mixed pair rebuilds neither.
-    expect(a.keys.get(0)!.rootKey).not.toBe(a.keys.get(1)!.rootKey);
-    expect(await refusalOf(restoreFaceFromCards({ cards: mixed, face: named(a, 0), as: 1, withRepo }))).toBe("cards-another-root");
-    expect(await refusalOf(restoreFaceFromCards({ cards: mixed, face: named(a, 1), as: 1, withRepo }))).toBe("cards-another-root");
-    expect(await refusalOf(restoreFaceFromCards({ cards: mixed, face: { prefix: a.keys.get(0)!.prefix }, as: 1, withRepo }))).toBe("cards-another-root");
-    // Honest cards over the other face's name.
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: named(a, 1), as: 1, withRepo }))).toBe("cards-another-root");
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: { prefix: a.keys.get(1)!.prefix }, as: 1, withRepo }))).toBe("cards-another-root");
+    const restore = (code: string, face: FaceNamed, as = 1): Promise<string> => refusalOf(restoreFaceFromCard({ code, face, as, withRepo }));
+    const [zero, one] = [a.keys.get(0)!, a.keys.get(1)!];
+    // A slipped character: the checksum catches it.
+    const slipped = (a.code[0] === "0" ? "1" : "0") + a.code.slice(1);
+    expect(await restore(slipped, named(a, 0))).toBe("card-malformed");
+    expect(await restore("not a card", named(a, 0))).toBe("card-malformed");
+    expect(await restore(a.code, {})).toBe("face-unnamed");
+    expect(await restore(a.code, named(a, 0), -1)).toBe("face-unnamed");
+    expect(await restore(coldKeyCode(new Uint8Array(32).fill(3)), named(a, 0))).toBe("card-another-face");
+    expect(await restore(a.code, { verifyingKey: (await testFaceCard(3)).root.verifyingKey })).toBe("card-another-face");
     // A name with a prefix of one face and a key of the other.
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: { verifyingKey: a.keys.get(0)!.rootKey, prefix: a.keys.get(1)!.prefix }, as: 1, withRepo }))).toBe("cards-another-root");
-    // No name at all: a code carries no root to check against.
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: {}, as: 1, withRepo }))).toBe("face-unnamed");
+    expect(await restore(a.code, { verifyingKey: zero.rootKey, prefix: one.prefix })).toBe("card-another-face");
     expect(homeTree()).toBe(before);
     expect(pendingStands()).toBe(false);
+    expect([...CARD_REFUSALS]).toEqual(["card-malformed", "face-unnamed", "card-another-face"]);
 
-    // CONTROLS: each face lands under its own name, by key (with the 0x spelling) and by prefix.
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: { verifyingKey: `0x${a.keys.get(0)!.rootKey.toUpperCase()}` }, as: 1, withRepo }))).toBe("LANDED");
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 1), face: { prefix: a.keys.get(1)!.prefix }, as: 2, withRepo }))).toBe("LANDED");
-    expect((await loadIdentityAnchors(1))?.personaKelPrefix).toBe(a.keys.get(0)!.prefix);
-    expect((await loadIdentityAnchors(2))?.personaKelPrefix).toBe(a.keys.get(1)!.prefix);
+    // CONTROLS: by key (with the 0x spelling and the capitals a transcription adds), and by prefix.
+    expect(await restore(` ${a.code.toUpperCase()} `, { verifyingKey: `0x${zero.rootKey.toUpperCase()}` })).toBe("LANDED");
+    expect(await restore(a.code, { prefix: one.prefix }, 2)).toBe("LANDED");
+    expect((await loadIdentityAnchors(1))?.personaKelPrefix).toBe(zero.prefix);
+    expect((await loadIdentityAnchors(2))?.personaKelPrefix).toBe(one.prefix);
   });
 
-  test("C4 — a board that holds a rotation away from the root refuses `root-superseded` and moves nothing", async () => {
-    const a = await splitOnDestroyedVessel("a");
+  test("C3 — a board that holds a rotation away from the root refuses `root-superseded` and moves nothing", async () => {
+    const a = await cardOfDestroyedVessel("a");
     const face = a.keys.get(0)!;
-    // The face's own recovery key (the root derives it) rotates a fresh operating key in beneath the fixed prefix.
+    // The face's own recovery key (off the same card) rotates a fresh operating key in beneath the fixed prefix.
     await foundVessel("b");
-    const body = await buildCardBody({ cards: paper(a, 0), face: named(a, 0), as: 1 });
-    const seed = Uint8Array.from(Buffer.from(body.root.signingKey, "hex"));
-    const recovery = await deriveSelfRecoveryKey(seed);
+    const body = await buildCardBody({ code: a.code, face: named(a, 0), as: 1 });
+    const { recovery } = grownFace(face.rootKey);
     const fresh = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 41) & 0xff);
     const rotated = await attestAndRotate({
       head: body.kel[0]!, freshOpKeyDid: `0x${hex(await ed.getPublicKeyAsync(fresh))}`, recoveryContactKeys: [recovery.verifyingKey], recoveryThreshold: 1,
-      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, Buffer.from(recovery.signingKey, "hex")).then(hex) }],
+      recoveryContactSigners: [{ signer: recovery.verifyingKey, sign: (bytes) => ed.signAsync(bytes, recovery.seed).then(hex) }],
     });
     if (!rotated.ok) throw new Error(`setup: the rotation refused: ${rotated.reason}`);
     const newer: PersonaKelEvent[] = [body.kel[0]!, rotated.event];
-    expect(newer[1]!.prefix, "setup: the rotation stands under the cards' own prefix").toBe(face.prefix);
+    expect(newer[1]!.prefix, "setup: the rotation stands under the card's own prefix").toBe(face.prefix);
 
     await withRepo((repo) => seatLocalPersonaKelChain(repo, newer));
     const boarded = homeTree();
-    expect(await refusalOf(restoreFaceFromCards({ cards: paper(a, 0), face: named(a, 0), as: 1, withRepo }))).toBe("root-superseded");
+    expect(await refusalOf(restoreFaceFromCard({ code: a.code, face: named(a, 0), as: 1, withRepo }))).toBe("root-superseded");
     expect(homeTree()).toBe(boarded);
     expect(pendingStands()).toBe(false);
     expect((await listPersonaRosterLines()).length).toBe(1);
@@ -293,36 +242,7 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     // CONTROL: a board that holds the inception alone lands, and says its head came off the board.
     await foundVessel("c");
     await withRepo((repo) => seatLocalPersonaKelChain(repo, [body.kel[0]!]));
-    const landed = await restoreFaceFromCards({ cards: paper(a, 0), face: named(a, 0), as: 1, withRepo });
+    const landed = await restoreFaceFromCard({ code: a.code, face: named(a, 0), as: 1, withRepo });
     expect(landed.checked).toEqual({ seq: 0, from: "board" });
-  });
-
-  test("C5 — paper opens no memory: the built body holds an empty section and no key, and a custodian-card split restores through the same reader", async () => {
-    const a = await splitOnDestroyedVessel("a");
-    await foundVessel("b");
-    const body = await buildCardBody({ cards: paper(a, 0), face: named(a, 0), as: 1 });
-    expect(body.memory.holds).toEqual([]);
-    expect(body.faceProofKeys).toEqual([]);
-    expect(body.handleBook.records).toEqual([]);
-    expect(body.names).toEqual({});
-    expect(body.recoveryContactSet).toBeNull();
-    expect(body.kel).toHaveLength(1);
-    expect(body.rosterLine).toEqual({ handleIndex: 1, verifyingKey: a.keys.get(0)!.rootKey });
-    // The section reads as base64 of a sealed box, and two builds seal to two throwaway keys: no pair the bundle key
-    // or the root derives opens it.
-    const again = await buildCardBody({ cards: paper(a, 0), face: named(a, 0), as: 1 });
-    expect(body.memory.section).toMatch(/^[A-Za-z0-9+/]+=*$/);
-    expect(again.memory.section).not.toBe(body.memory.section);
-
-    // A CUSTODIAN-CARD SPLIT of the same root (mine, custodian-A, custodian-B) rebuilds it from any two cards.
-    const rng: RandomProvider = { getRandomValues: (b) => globalThis.crypto.getRandomValues(b), randomUUID: () => globalThis.crypto.randomUUID() };
-    const seed = Uint8Array.from(Buffer.from(body.root.signingKey, "hex"));
-    const split = splitToCustodianCards(seed, "Ana", "Bo", 1, rng);
-    const custodians = split.cards.filter((c) => c.slot !== "mine").map((c): PresentedCard => ({ code: c.shareCode, custodian: CUSTODIAN_SLOT_TAG[c.slot] }));
-    expect(custodians.map((c) => c.custodian)).toEqual(["custodian", "escrow-peer"]);
-    expect(await refusalOf(restoreFaceFromCards({ cards: custodians.slice(0, 1), face: named(a, 0), as: 1, withRepo }))).toBe("cards-too-few");
-    const landed = await restoreFaceFromCards({ cards: custodians, face: named(a, 0), as: 1, withRepo });
-    expect(landed.face).toEqual({ handleIndex: 1, verifyingKey: a.keys.get(0)!.rootKey });
-    expect(landed.holds).toEqual([]);
   });
 });

@@ -15,6 +15,10 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { foundTheFace, foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 /** The singular face titles pin step 6 burned: no face landing writes any into the daemon document. */
 const FACE_PINS = [`${PERSONA_NAMESPACE}/persona-group/group-id`, `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`,
@@ -29,7 +33,7 @@ async function place() {
   const face = (n: number) => foundTheFace({
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
     secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
-    binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(92 + 2 * n) }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),
+    binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(92 + 2 * n), recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),
     atomSeed: new Uint8Array(32).fill(93 + 2 * n),
   });
   const records = (): Record<string, string> =>

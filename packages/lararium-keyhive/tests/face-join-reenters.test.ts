@@ -8,6 +8,7 @@ import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { InMemoryEventStore, KeyhiveProvider, faceOperationTitle, readFaceOperation, runFaceJoin, runFaceJoinOperation } from "../src/index.js";
 import type { FaceJoinContext } from "../src/index.js";
+import { testFaceCard } from "./test-face-card.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const ROOT = seedOf(200);
@@ -37,10 +38,9 @@ function memoryStore() {
 /** The founder's anchor-pinned persona lineage: an inception under ROOT's op-key (1-of-1 self-recovery). */
 async function founderLineage() {
   const { ed25519VerifyingKeyFromSeed } = await import("@lararium/mesh/ed25519-door");
-  const { deriveSelfRecoveryKey } = await import("@lararium/mesh/persona-identity");
   const { mintPersonaInception } = await import("@lararium/mesh/persona-kel");
   const { sealKeySetHash } = await import("@lararium/mesh/wax-stamp");
-  const selfRecovery = await deriveSelfRecoveryKey(ROOT);
+  const selfRecovery = (await testFaceCard(200)).recovery;
   const inception = mintPersonaInception(`0x${await ed25519VerifyingKeyFromSeed(ROOT)}`, sealKeySetHash([selfRecovery.verifyingKey], 1));
   return { prefix: inception.prefix, chain: [inception] };
 }
@@ -92,10 +92,9 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     } });
     const otherRoot = await (async () => {
       const { ed25519VerifyingKeyFromSeed } = await import("@lararium/mesh/ed25519-door");
-      const { deriveSelfRecoveryKey } = await import("@lararium/mesh/persona-identity");
       const { mintPersonaInception } = await import("@lararium/mesh/persona-kel");
       const { sealKeySetHash } = await import("@lararium/mesh/wax-stamp");
-      const r = await deriveSelfRecoveryKey(seedOf(201));
+      const r = (await testFaceCard(200)).recovery;
       const inception = mintPersonaInception(`0x${await ed25519VerifyingKeyFromSeed(seedOf(201))}`, sealKeySetHash([r.verifyingKey], 1));
       return { prefix: inception.prefix, chain: [inception] };
     })();

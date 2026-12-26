@@ -4,6 +4,7 @@
  * The test drives the seated gatherer and the real passphrase prompt on a faked terminal; no readWardPassphrase mock.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { houseFaceCard } from "./support/test-face-card.js";
 
 vi.mock("../src/custody-door.js", async (real) => ({
   ...(await real<typeof import("../src/custody-door.js")>()),
@@ -11,11 +12,12 @@ vi.mock("../src/custody-door.js", async (real) => ({
 }));
 
 let seatWardGatherer: typeof import("@lararium/node").seatWardGatherer;
+let seatFaceCard: typeof import("@lararium/node").seatFaceCard;
 let seatTtyWardGatherer: typeof import("../src/ward-door.js").seatTtyWardGatherer;
 let handExistingFaceRouteToVessel: typeof import("../src/face-route-prompt.js").handExistingFaceRouteToVessel;
 beforeAll(async () => {
   vi.resetModules();
-  ({ seatWardGatherer } = await import("@lararium/node"));
+  ({ seatFaceCard, seatWardGatherer } = await import("@lararium/node"));
   ({ seatTtyWardGatherer } = await import("../src/ward-door.js"));
   ({ handExistingFaceRouteToVessel } = await import("../src/face-route-prompt.js"));
 });
@@ -26,6 +28,7 @@ let restore: Array<() => void> = [];
 beforeEach(() => {
   written.length = 0;
   seatWardGatherer(null);
+  seatFaceCard(houseFaceCard);
   const stdin = process.stdin as unknown as Record<string, unknown>;
   for (const key of ["isTTY", "setRawMode"]) {
     const had = Object.getOwnPropertyDescriptor(stdin, key);

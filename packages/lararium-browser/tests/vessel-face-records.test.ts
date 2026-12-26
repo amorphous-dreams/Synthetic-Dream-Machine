@@ -29,6 +29,7 @@ import { readBrowserFaceAtom } from "../src/browser-face-atom.js";
 import { readFaceRecord, writeFaceRecord } from "../src/browser-face-custody.js";
 import { standVesselHouse, type LitVessel } from "../src/vessel-sessions.js";
 import { BootHalted } from "./wire-vessel-rig.js";
+import { testCardAsk } from "./test-face-card.js";
 
 const ROUTE = { kind: "passphrase", passphrase: "the founder face keeps its own fire" } as const;
 const OTHER = { kind: "passphrase", passphrase: "a second face keeps another fire" } as const;
@@ -46,7 +47,7 @@ async function foundHalted(tag: string): Promise<{ idbName: string; group: strin
   const idbName = `face-records-${tag}-${crypto.randomUUID()}`;
   const asked: string[] = [];
   const opts = {
-    idbName, foundFace: true, faceName: "gecko",
+    idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko",
     askCustody: async (q: { readonly kind: string }) => { asked.push(q.kind); return ROUTE; },
     onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); },
   };
@@ -106,7 +107,7 @@ describe("a face record never rests under the place tree", () => {
     // A persona root keyed by its handle index beside the place seed, under the place tree.
     const db = await openVesselIdb(idbName);
     try { await idbPut(db, "keystore", "sealed/persona-root-h0", new Uint8Array([1, 2, 3])); } finally { db.close(); }
-    const refused = await openBrowserVessel({ idbName, foundFace: true, faceName: "gecko", askCustody: async () => ROUTE } as unknown as BrowserVesselOptions).catch((e: unknown) => e);
+    const refused = await openBrowserVessel({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askCustody: async () => ROUTE } as unknown as BrowserVesselOptions).catch((e: unknown) => e);
     expect(String(refused)).toMatch(/face-record-shared/);
     expect((refused as { reading?: unknown }).reading).toBe("face-record-shared");
     await expect(readKeystoreRecord(idbName, "nexus-key/h0/aid")).rejects.toMatchObject({ reading: "face-names-a-handle" });

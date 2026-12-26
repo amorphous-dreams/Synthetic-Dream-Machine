@@ -38,6 +38,10 @@ import * as ed25519 from "@noble/ed25519";
 import { carryPersonaKelUpTheGradient, makePersonaKelRingHolder } from "../src/persona-kel-ring.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const pubOf = async (s: Uint8Array): Promise<string> => hex(await ed25519.getPublicKeyAsync(s));
 const seed  = (n: number): Uint8Array => new Uint8Array(32).fill(n);
@@ -61,7 +65,7 @@ async function foundAtOwnIsland(vesselSeed: Uint8Array) {
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
   const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
-    binding: { mode: "self-stood", signerSeed: vesselSeed }, hearthTrueName: "",
+    binding: { mode: "self-stood", signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });
   return { repo, ownKey, cer };

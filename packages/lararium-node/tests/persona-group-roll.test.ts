@@ -24,6 +24,10 @@ import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, MEMORY_SEALED } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testFaceCard } from "./support/test-face-card.js";
+
+/** The next key the test face's inception commits, off a card no test signs with. */
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const FOUNDER_SEED = new Uint8Array(32).fill(0x37);
 const DEVICE_SEED  = new Uint8Array(32).fill(0x38);
@@ -37,7 +41,7 @@ async function foundAndSeat() {
   const verifyingKey = hex(await ed25519.getPublicKeyAsync(FOUNDER_SEED));
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
     repo, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   await repo.find(f.daemonUrl as AutomergeUrl);
   const veil = new KeyhiveProvider();

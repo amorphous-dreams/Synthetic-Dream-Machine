@@ -27,6 +27,7 @@ import { seatWardWorkerSpawn } from "../src/testing.js";
 import { runWardAct } from "../src/ward-core.js";
 import { bindSyntheticBrowserCustodySlot, fixtureWardDialog, FIXTURE_WARD_PASSPHRASE } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
+import { testCardAsk } from "./test-face-card.js";
 
 seatWardWorkerSpawn(() => ({
   postMessage(_m: unknown, transfer: Transferable[]) { const port = transfer[0] as MessagePort; port.onmessage = async (m) => { port.postMessage(await runWardAct(m.data)); }; },
@@ -56,7 +57,7 @@ async function foundFace(): Promise<Founder> {
   const idbName = `browser-fleet-root-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
   const before = seen.foundings.length;
-  await expect(openBrowserVessel({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+  await expect(openBrowserVessel({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
     if (phase === "bootstrap-kept") throw new BootHalted();
   } } as unknown as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
   const founding = seen.foundings[before];
