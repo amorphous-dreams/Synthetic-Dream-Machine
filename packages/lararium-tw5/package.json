@@ -64,6 +64,10 @@
       "import": "./dist/carrier-canonical.js",
       "types": "./dist/carrier-canonical.d.ts"
     },
+    "./captured-marks": {
+      "import": "./dist/captured-marks.js",
+      "types": "./dist/captured-marks.d.ts"
+    },
     "./meme-ast": {
       "import": "./dist/meme-ast/index.js",
       "types": "./dist/meme-ast/index.d.ts"
