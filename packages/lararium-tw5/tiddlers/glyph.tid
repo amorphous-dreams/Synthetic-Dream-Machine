@@ -16,7 +16,7 @@ type: text/vnd.tiddlywiki
      address draws through this same road, and a parameter the caller names wins over the recipe's own.
 
      A SEAM SHOWS. A glyph this wiki lacks, or one whose drawing has yet to arrive, draws a dashed box with its name; the hover says
-     which. A shape the table lacks draws as a dashed square, and the hover names it. A ground or a frame with no shape takes a square. -->
+     which. A shape the table lacks draws as a dashed square, and the hover names it. A ground or a frame with no shape takes a square. A shape with neither ground nor frame outlines itself in the text's colour. -->
 \function lar.glyph.elsewhere() "^(?:[a-z0-9-]+:)?lar://[^/]*/"
 \function lar.glyph.at(of) [<of>trim[]search-replace::regexp<lar.glyph.elsewhere>,[lar:///]]
 \function lar.glyph.addressed(at) [<at>prefix[lar:///]] ~[<at>prefix[$:/]]
@@ -40,7 +40,7 @@ type: text/vnd.tiddlywiki
 \procedure lar-glyph-shaped()
 \whitespace trim
 <svg width=<<size>> height=<<size>> viewBox="0 0 512 512">
-<path d={{{ [<_path>!is[blank]else[M24 24h464v464H24z]] }}} fill={{{ [<_bg>!is[blank]else[none]] }}} stroke={{{ [<_frame>!is[blank]] ~[<_path>is[blank]then[currentColor]] ~[[none]] }}} stroke-width="20" stroke-dasharray={{{ [<_path>is[blank]then[40 24]else[none]] }}}/>
+<path d={{{ [<_path>!is[blank]else[M24 24h464v464H24z]] }}} fill={{{ [<_bg>!is[blank]else[none]] }}} stroke={{{ [<_frame>!is[blank]] ~[<_path>is[blank]then[currentColor]] ~[<_bg>is[blank]then[currentColor]] ~[[none]] }}} stroke-width="20" stroke-dasharray={{{ [<_path>is[blank]then[40 24]else[none]] }}}/>
 <%if [<_address>is[blank]] %>
 <text x="256" y="256" dy="0.36em" text-anchor="middle" font-size="290" fill="currentColor"><$text text=<<_icon>>/></text>
 <%else%>

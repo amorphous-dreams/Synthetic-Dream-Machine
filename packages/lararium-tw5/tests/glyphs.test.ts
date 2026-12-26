@@ -54,6 +54,11 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
       expect(draw('<<glyph of:"⏿" shape:"circle">>')).toMatch(/<text[^>]*>⏿<\/text>/);
     });
 
+    test("a shape with neither ground nor frame outlines itself in the text's colour; a ground alone draws no outline", () => {
+      expect(draw(`<<glyph of:"${WAND}" shape:"shield">>`)).toMatch(/<path[^>]*stroke="currentColor"/);
+      expect(draw(`<<glyph of:"${WAND}" bg:"gold" shape:"shield">>`)).toMatch(/<path[^>]*stroke="none"/);
+    });
+
     test("a recipe draws through the same road, and the caller's own colour wins", () => {
       e.setTiddler({ title: "lar:///mine.recipes.ember", icon: WAND, fg: "white", bg: "maroon", shape: "hex", "glyph-name": "Ember" });
       const html = draw('<<glyph of:"lar:///mine.recipes.ember">>');
