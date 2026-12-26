@@ -2,7 +2,6 @@
  * What one vessel under test can do, over whatever shelf and wire its home gives it: files and sockets for a process, IndexedDB and
  * message ports for a browser's worker. A wire keeps frames whole and in order: `{ send(bytes), hear(frame), closed(then), close() }`.
  */
-import { randomBytes } from "node:crypto";
 import { ImmutableString } from "@automerge/automerge";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
@@ -49,7 +48,7 @@ export async function standVessel(seed, rest, weigh = async () => null) {
     /** Save one text over and over, each time in new random words, the way a tiddler's text rests. */
     rewrite: async (url, times, size) => {
       const at = await doc(url);
-      for (let n = 0; n < times; n += 1) await at.change((d) => { d.text = new ImmutableString(`${n} ${randomBytes(size / 2).toString("hex")}`); });
+      for (let n = 0; n < times; n += 1) await at.change((d) => { d.text = new ImmutableString(`${n} ${hex(crypto.getRandomValues(new Uint8Array(Math.min(size / 2, 65536))))}`); });
       await repo.flush();
       return at.heads().join();
     },
