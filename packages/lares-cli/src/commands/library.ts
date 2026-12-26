@@ -35,10 +35,13 @@
 
 import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
-  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary,
+  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath,
 } from "@lararium/node";
-import { LIBRARY_REF_PREFIX, libraryIndexTitle, libraryRef } from "@lararium/mesh/library-tier";
-import { existsSync, statSync } from "node:fs";
+import { LIBRARY_REF_PREFIX, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
+import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -67,9 +70,10 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
         await requireLibraryDoor();
         return v === "acquire" ? libraryAcquire(args) : libraryMove(args);
       case "verify":  return libraryVerify(args);
-      case "index":
-        await requireLibraryDoor();
-        return libraryIndex(args);
+      case "index": {
+        const ask = await requireLibraryDoor();
+        return await libraryIndex(args, ask);
+      }
       case "path":    return libraryPath(args);
       default:        tableCovers(v); return usage(args, verb);
     }
@@ -82,12 +86,12 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
 }
 
 /** Ask the library wiki before any shelf or source moves; no write takes the outbox road. */
-async function requireLibraryDoor(): Promise<void> {
+async function requireLibraryDoor(): Promise<HouseAsk> {
   try {
     const ask = await houseAsk();
     if (ask !== null) {
       const read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title: "lar:///ha.ka.ba/lares/library" }));
-      if (read.ok) return;
+      if (read.ok) return ask;
       throw new LibraryRefusal("library-house-down", `the library door refused the standing check: ${read.error ?? "no answer"}`);
     }
   } catch (err) {
@@ -100,8 +104,8 @@ async function requireLibraryDoor(): Promise<void> {
 const LIBRARY_BAG = "lar:///ha.ka.ba/bags/library";
 const LIBRARY_WORKING = "lar:///ha.ka.ba/wikis/library/working";
 
-/** Put one page through the wiki and carry it into its library bag. */
-export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<"moved" | "held"> {
+/** Read and compare both layers before the catalogue or page moves. */
+async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<{ title: string; bag: string | null; working: string | null; call: (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>> }> {
   const title = libraryIndexTitle(kind);
   const call = async (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const out = readVerbOutcome(await ask(verb, args));
@@ -120,6 +124,12 @@ export async function landLibraryPage(ask: HouseAsk, kind: string, text: string,
   if (working !== null && working !== text) {
     throw new LibraryRefusal("library-page-working", `${title}: the working layer holds other words; the page stays untouched`);
   }
+  return { title, bag, working, call };
+}
+
+/** Put one page through the wiki and carry it into its library bag. */
+export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<"moved" | "held"> {
+  const { title, bag, working, call } = await checkLibraryPage(ask, kind, text, previous);
   if (bag === text && working === null) return "held";
   if (working === null) {
     const put = await call("tiddler-put", { recipe: "library", title, text, fields: { type: "text/memetic-wikitext+tiddlywiki" } });
@@ -128,8 +138,12 @@ export async function landLibraryPage(ask: HouseAsk, kind: string, text: string,
     }
   }
   await call("wiki-act", { wiki: "library", verb: "MOVE", args: { title, "from-bag": LIBRARY_WORKING, "to-bag": LIBRARY_BAG, "change-id": newChangeId() } });
-  const landed = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
-  const left = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
+  const readWords = (out: Record<string, unknown>): string | null => {
+    const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
+    return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
+  };
+  const landed = readWords(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
+  const left = readWords(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
   if (landed !== text || left !== null) throw new LibraryRefusal("library-page-unsettled", `${title}: the bag and working layer did not read back the requested move`);
   return "moved";
 }
@@ -263,14 +277,34 @@ function libraryVerify(args: ParsedArgs): number {
   return bad.length === 0 ? 0 : exitFor("error");
 }
 
-function libraryIndex(args: ParsedArgs): number {
+function pageFromCatalogue(kind: string): string | null {
+  const path = libraryCataloguePath(kind);
+  if (!existsSync(path)) return null;
+  return renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(readFileSync(path))));
+}
+
+async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   if (!(args.positional[1] ?? "").trim()) return libraryTend(args);
   const kind = kindArg(args, "index");
   const manifest = args.options["manifest"];
-  const path = writeLibraryIndex(kind, { out: args.options["out"], ...(manifest ? { manifest: readFolderManifest(manifest) } : {}) });
+  const previous = pageFromCatalogue(kind);
+  const options = { ...(manifest ? { manifest: readFolderManifest(manifest) } : {}) };
+  let expected: string | null = null;
+  if (args.options["out"] === undefined) {
+    const scratch = mkdtempSync(join(tmpdir(), "lares-library-index-"));
+    try {
+      const preview = writeLibraryIndex(kind, { ...options, out: join(scratch, "catalogue.json") });
+      expected = renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(readFileSync(preview))));
+      await checkLibraryPage(ask, kind, expected, previous);
+    } finally { rmSync(scratch, { recursive: true, force: true }); }
+  }
+  const path = writeLibraryIndex(kind, { ...options, out: args.options["out"], writePage: false });
+  const page = args.options["out"] === undefined ? pageFromCatalogue(kind) : null;
+  if (page !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed after its preview; read it again`);
+  const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous);
   emit(args, {
-    ok: true, data: { kind, path, entries: listShelf(kind).length },
-    human: () => console.log(`the ${kind} catalogue rests at ${path}`),
+    ok: true, data: { kind, path, entries: listShelf(kind).length, ...(moved === null ? {} : { page: moved }) },
+    human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),
   });
   return 0;
 }

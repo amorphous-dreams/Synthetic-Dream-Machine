@@ -35,7 +35,20 @@ let root: string;
 const savedRoot = process.env["LAR_ROOT"];
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root);
-  vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(async () => ({ status: "done", requestId: "scratch" }));
+  const bag = new Map<string, string>(), working = new Map<string, string>();
+  vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(async (verb, args) => {
+    let output: Record<string, unknown> = {};
+    const title = String(args["title"] ?? "");
+    if (verb === "tiddler-get" && args["bag"] !== undefined) {
+      const value = (String(args["bag"]).endsWith("/working") ? working : bag).get(title);
+      output = { tiddler: value === undefined ? null : { fields: { text: value } } };
+    } else if (verb === "tiddler-put") { working.set(title, String(args["text"])); output = { decision: "put" }; }
+    else if (verb === "wiki-act") {
+      const t = String((args["args"] as Record<string, unknown>)["title"]);
+      const value = working.get(t); if (value !== undefined) { bag.set(t, value); working.delete(t); }
+    }
+    return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
+  });
 });
 afterEach(() => {
   if (savedRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = savedRoot;
@@ -74,6 +87,45 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "path", `library:chants/kumulipo/${cid}`])).out).toBe(body);
     expect((await run(["library", "path", "chants/kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "chants", "kumulipo"));
     expect((await run(["library", "list"])).out).toContain("library:chants/kumulipo");
+  });
+
+  test("a named index sends its page through the door without rewriting its projection", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    expect((await run(["library", "acquire", source, "to=x/c"])).code).toBe(0);
+    const page = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem");
+    const before = readFileSync(page, "utf8");
+    const manifest = join(root, "manifest.json");
+    writeFileSync(manifest, JSON.stringify([{ name: "b.txt", licence: "CC0" }]));
+    const first = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
+    expect(first.code, first.err).toBe(0);
+    expect(JSON.parse(first.out).data.page).toBe("moved");
+    expect(readFileSync(page, "utf8")).toBe(before);
+    const second = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
+    expect(second.code, second.err).toBe(0);
+    expect(JSON.parse(second.out).data.page).toBe("held");
+  });
+
+  test("a page conflict leaves the catalogue and hand's bag words untouched", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    expect((await run(["library", "acquire", source, "to=x/c"])).code).toBe(0);
+    const catalogue = join(root, "realms", "library", "catalogues", "x", "c.json");
+    const before = readFileSync(catalogue, "utf8");
+    const manifest = join(root, "manifest.json");
+    writeFileSync(manifest, JSON.stringify([{ name: "b.txt", licence: "CC0" }]));
+    const writes: string[] = [];
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
+      if (verb !== "tiddler-get") writes.push(verb);
+      const text = args["bag"] === undefined || String(args["bag"]).endsWith("/working") ? null : "the hand's words";
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { tiddler: text === null ? null : { fields: { text } } } } } };
+    });
+    const result = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
+    expect(JSON.parse(result.out).error.code).toBe("library-page-conflict");
+    expect(readFileSync(catalogue, "utf8")).toBe(before);
+    expect(writes).toEqual([]);
   });
 
   test("★ a tampered body fails verify and path refuses it ★", async () => {

@@ -229,8 +229,10 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
     expect(readFileSync(out, "utf8")).not.toContain(root);
     expect(readFileSync(libraryIndexPath("x/c"), "utf8")).not.toContain(root);
     expect(readFileSync(libraryIndexPath("x/c"), "utf8")).toContain(renderLibraryIndexPage("x/c", listShelf("x/c")).split("\n\n").slice(1).join("\n\n"));
-    writeLibraryIndex("x/c");
-    expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", cid: sha("body") })]);
+    const pageBefore = readFileSync(libraryIndexPath("x/c"), "utf8");
+    writeLibraryIndex("x/c", { writePage: false, manifest: [{ name: "b.txt", licence: "CC0" }] });
+    expect(readFileSync(libraryIndexPath("x/c"), "utf8")).toBe(pageBefore);
+    expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", licence: "CC0", cid: sha("body") })]);
   });
 
   test("an empty realm lists nothing rather than throwing", () => {
