@@ -62,6 +62,7 @@ import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
 import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
+import { ceremonyFaceCard } from "./face-card.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
@@ -368,6 +369,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // THE FOUNDING'S PLACE CARD rides this session's ceremony door: the card shows in the ceremony document alone, and the
       // place KEL arms only once the person types it back.
       placeFoundingCard: ceremonyPlaceCard(conn.door),
+      // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
+      faceCard: ceremonyFaceCard(conn.door),
       glassWear,
       ...(keeperSeatOf(b.idbName) ? { glassHand: ofThisLight((ask: GlassHandAsk) => { void glassHand(ask); }), glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),

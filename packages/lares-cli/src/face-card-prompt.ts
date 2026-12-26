@@ -1,0 +1,80 @@
+/**
+ * face-card-prompt — THE CARD A PERSON'S FACES GROW FROM, at the terminal (`@lararium/mesh/face-card`).
+ *
+ * One cold seed on one paper card grows every face: its root, its recovery key, its circle key and its private name. A
+ * founding of persona zero draws a fresh seed, prints the card through the one cold-card printer and reads it back before any
+ * key of the face lands. Every later face asks for that card, and so does a founding that stopped after its root landed.
+ *
+ * The seed rests in this process for the length of one command and nowhere else: `dropFaceCard` zero-fills it.
+ */
+import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
+import { ColdKeyCardError, coldKeySeedFromCode, mintColdKey } from "@lararium/mesh/cold-key-card";
+import { faceFromCard, type FaceCardAsk } from "@lararium/mesh/face-card";
+import { faceCardSeated, seatFaceCard } from "@lararium/node";
+import { requireTty } from "./custody-prompt.js";
+import type { ParsedArgs } from "./parse-args.js";
+
+// The card reader loads at the ask: a test's setup file loads the founding's module graph before that test's own mocks.
+const cardReader = () => import("./cold-card-readback.js");
+
+const CARD_NAME = "your face card";
+const PURPOSE = "every face of yours grows from this card; type it back to add a face or to bring one back";
+
+/** Read the person's card code, typed hidden on a terminal. */
+export async function readFaceCardCode(verb: string): Promise<string> {
+  requireTty(verb);
+  return (await cardReader()).readCardLines(CARD_NAME);
+}
+
+/** A typed code that never read as a card: nothing was written. */
+export class FaceCardUnread extends Error {
+  override readonly name = "FaceCardUnread";
+}
+
+/** Read the person's card to its seed, up to the attempt budget. The caller zero-fills it. */
+export async function readFaceCard(verb: string): Promise<Uint8Array> {
+  for (let tries = 1; ; tries++) {
+    const code = await readFaceCardCode(verb);
+    try { return coldKeySeedFromCode(code); }
+    catch (err) {
+      if (!(err instanceof ColdKeyCardError)) throw err;
+      if (tries >= ATTEMPT_BUDGET) throw new FaceCardUnread(`${err.message}; nothing was written`);
+      process.stderr.write(`  ${err.message}. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back")}\n`);
+    }
+  }
+}
+
+/** The card this command holds, minted or typed once and serving each face the command founds. */
+let held: Uint8Array | null = null;
+/** Whether this module seated the ceremony, rather than a harness. */
+let seated = false;
+/** End the command's card: the seed zero-fills and the ceremony this module seated leaves. */
+export function dropFaceCard(): void {
+  held?.fill(0);
+  held = null;
+  if (seated) { seatFaceCard(null); seated = false; }
+}
+
+/** Mint a card, print it and read it back. The printed facts land in `printed` for the command's own answer. */
+async function showNewCard(args: ParsedArgs, printed: Array<Record<string, string>>): Promise<Uint8Array> {
+  const cold = await mintColdKey();
+  try {
+    printed.push(...await (await cardReader()).readBack(args, [{ chair: CARD_NAME, purpose: PURPOSE, seed: new Uint8Array(cold.seed), digest: cold.digest }], 0, ""));
+    return new Uint8Array(cold.seed);
+  } finally { cold.seed.fill(0); }
+}
+
+/** The ceremony one command seats: persona zero's fresh founding mints a card unless the person brings one (`card=true`). */
+export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Record<string, string>> = []): FaceCardAsk {
+  return async ({ index, stands }) => {
+    held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readFaceCard(verb);
+    return faceFromCard(held, index);
+  };
+}
+
+/** Seat the ceremony for this command, unless a harness seated its own. */
+export function seatFaceCardPrompt(verb: string, args: ParsedArgs, printed?: Array<Record<string, string>>): void {
+  if (faceCardSeated()) return;
+  seatFaceCard(faceCardAsk(verb, args, printed));
+  seated = true;
+}

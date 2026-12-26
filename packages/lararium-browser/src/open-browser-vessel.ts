@@ -206,13 +206,14 @@ import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
 import { type LarDid } from "@lararium/mesh/lar-did";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { islandFaultPhase, type LarOpenPhase } from "@lararium/mesh/lararium-vessel";
+import { FaceCardMissing, type FaceCardAsk } from "@lararium/mesh/face-card";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { readFaceMount } from "@lararium/mesh/persona-vault";
 import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
   generateOrLoadBrowserVesselIdentity,
-  browserPersonaRootHeld, generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed, wearBrowserPersona,
+  browserPersonaRootHeld, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, wearBrowserPersona,
   listBrowserPersonaRoots, loadBrowserActivePersona,
   keepBrowserFaceMount, makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore, wearFaceOfVessel,
   openVesselIdb, idbGet, idbCommit, loadBrowserPlaceKel,
@@ -421,7 +422,6 @@ async function writeBootKeys(idbName: string, writes: BootKeyWrites): Promise<vo
 // ── Options / Result ────────────────────────────────────────────────────────────
 
 export interface BrowserVesselOptions extends LarariumVesselOptions {
-  recoveryVerifyingKey?: string;
   /**
    * THE WARD'S ASK (seat-harness#/the-ward): the unlock ceremony asks the person for the face's passphrase for ONE ward act (a daemon or
    * kahua commit, a kāpae-lower, a face's founding or mint, a handle publish, burn or attest) and answers it; the passphrase goes
@@ -451,6 +451,9 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** The ceremony that reads the new place's cold card back; seated, a founding arms the place KEL (a vessel that holds a face
    *  already keeps the place it stands on), and absent the leaf founds none. */
   placeFoundingCard?: PlaceFoundingCard;
+  /** The ceremony that shows a founding face's card, or reads the person's own back (`face-card`): the face's root and recovery key
+   *  grow from it. Absent, a founding refuses `face-card-missing` before the face's tree or root stands. */
+  faceCard?: FaceCardAsk;
   /**
    * THE GLASS'S HAND (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a daemon surface summon that names a hand act
    * (`handActOf`, the one hand table) goes here instead of the island, so the host raises the keeper's ceremony window for
@@ -1469,15 +1472,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The ask reads the record as it rested when this boot began (`foundingAskOf`): the island above resolved on the same answer.
   const foundsFirst = foundingAsk === "first";
   if (foundingAsk !== null) {
-    if (!opts.recoveryVerifyingKey) throw new Error("face-card-missing: the face needs a recovery verifying key");
+    const faceCard = opts.faceCard;
+    if (!faceCard) throw new FaceCardMissing();
     const floor: BrowserBootstrap = bootstrap;
     // FOUND, BY ASK (`foundFace`). The founding act asks for a face; no host trait founds one. The floor above stands first,
     // and the face lands OVER it (`foundTheFace` on the floor's own daemon document, the composition the node's
     // `found` then `persona new 0` runs): the floor record's `daemonUrl` stays as the floor wrote it. The vessel
     // raises its own PersonaGroup and founds its FIRST persona (never the self-signed floor). The face atom seeds Keyhive; a DISTINCT PersonaGroup ROOT signs the
-    // device-delegation edge. Mint that root founder-side (root-on-
-    // founder), load its seed as the signer, and WEAR it — mirroring node's `lares found` (init.ts: mint
-    // generateOrLoadPersonaGroupRoot → loadPersonaGroupRootSeed → runFoundingCeremony{signerSeed}).
+    // device-delegation edge. That root grows from the person's card (`face-card`), lands under the face's ward, signs, and gets
+    // WORN, as node's `lares found` runs it.
     // A ROOT MINTS ONLY OVER A SLOT: a keystore with no slot asks this tab's person to bind one first, and a boot
     // with no custody door refuses `no-custody-slot` at the mint, by name (#/rulings: a browser leaf holds a
     // passphrase or paper slot before it holds a persona root).
@@ -1494,6 +1497,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
       ordinalOf: (face) => browserFaceOrdinal(idbName, face.personaGroupId),
       make: async () => {
+        // THE CARD COMES BEFORE THE FACE'S TREE AND ROOT. A root an earlier run left at this handle answers to its own card alone.
+        const index = foundsFirst ? 0 : (await readFaceIndexEntries(idbName)).length;
+        const card = await faceCard({ index, stands: await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX).catch(() => false) });
         let bornUnder: CustodyAnswer = null;
         const ask = opts.askCustody;
         const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
@@ -1502,7 +1508,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         await sweepOrphanBrowserWards(idbName);
         const founding = foundsFirst ? "found this browser's first face" : "found another face in this browser";
         const wardRoute: WardRoute = bornUnder ?? (await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX) ? await wardRouteFor(founding) : await wardBindRouteFor(founding));
-        await generateOrLoadBrowserPersonaRoot(idbName, FOUNDING_PERSONA_INDEX, wardRoute, founder);
+        try { await landBrowserPersonaRoot(idbName, FOUNDING_PERSONA_INDEX, card.root, wardRoute, founder); }
+        finally { card.root.seed.fill(0); }
         const signerSeed = await loadBrowserPersonaRootSeed(idbName, FOUNDING_PERSONA_INDEX, wardRoute);
         // THE ROOT SEED LEAVES THE ACT ZEROED: the ceremony signs once with it, and the bytes clear in the finally.
         let made: Awaited<ReturnType<typeof foundTheFace>> & { daemonUrl: string; secretUrl: string };
@@ -1526,7 +1533,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             vesselDisplayName:  displayName ?? "Browser Operator",
             // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
             // The root signer stays distinct from the place KEL seed.
-            binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: opts.recoveryVerifyingKey! },
+            binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey },
             hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
             // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
             // its own key — a private nexus of one, the same value by a different derivation.
@@ -2821,13 +2828,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         }
         // The name rests before the root mints, and a mint that fails takes it back (`foundFaceNamed`).
         // The new face is born under its own ward, bound over the route the person types for this mint.
-        const root = await foundFaceNamed({
+        const card = opts.faceCard;
+        if (!card) throw new FaceCardMissing();
+        await foundFaceNamed({
           names: await makeBrowserPersonaPetnameStore(idbName), typed: petname, act: "mint this face's root",
           slot: async () => nextIndex, ordinalOf: async () => nextIndex,
-          make: async () => generateOrLoadBrowserPersonaRoot(idbName, nextIndex, await wardBindRouteFor(`mint ${petname}'s root`)),
+          make: async () => {
+            const { root } = await card({ index: nextIndex, stands: false });
+            try { await landBrowserPersonaRoot(idbName, nextIndex, root, await wardBindRouteFor(`mint ${petname}'s root`)); }
+            finally { root.seed.fill(0); }
+          },
         });
         void pushPersonaState();
-        return { verb: "persona-mint", index: nextIndex, created: root.created };
+        return { verb: "persona-mint", index: nextIndex, created: true };
       });
 
       // custody-clear — THE CLEAR-PASSWORD ACT (`tm-clear-password`): return this browser's custody records to the clear.

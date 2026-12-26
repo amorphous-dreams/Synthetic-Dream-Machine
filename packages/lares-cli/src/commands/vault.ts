@@ -19,11 +19,12 @@ import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { openTreeKey, decodeSlotTree, type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
-import { gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
+import { gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
 import { backupLines, cutBundleAtPulama } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
-import { importLines, restoreFromBundle, restoreFromCards, restoreLines } from "../vault-restore.js";
+import { readFaceCardCode } from "../face-card-prompt.js";
+import { importLines, restoreFromBundle, restoreFromCard, restoreLines } from "../vault-restore.js";
 import { sealedActVia } from "../sealed-act-door.js";
 import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { udsAlive } from "../local-connector.js";
@@ -358,22 +359,21 @@ async function vaultRestore(args: ParsedArgs, daemonUp: boolean): Promise<number
 }
 
 /**
- * `vault restore cards=true face=<key|prefix> as=<N>`: rebuild a face's root from its split cards. The command reads
- * each card on a terminal, builds the face's body in its own process and hands it, sealed under a fresh key, to the
+ * `vault restore cards=true face=<key|prefix> as=<N>`: bring a face back from its card. The command reads
+ * the card on a terminal, builds the face's body in its own process and hands it, sealed under a fresh key, to the
  * same act a bundle rides. Paper restores a root, never memory: a bundle carries the memory (`memory=true`).
  */
 async function vaultRestoreCards(args: ParsedArgs): Promise<number> {
-  if (args.positional[1] !== undefined || args.flags["memory"] === true) throw new UsageError("cards=true reads the cards on a terminal and takes no bundle file and no memory=true: paper restores a root, never memory");
+  if (args.positional[1] !== undefined || args.flags["memory"] === true) throw new UsageError("cards=true reads the face card on a terminal and takes no bundle file and no memory=true: paper restores a root, never memory");
   const asRaw = args.options["as"];
   if (asRaw === undefined || !/^(0|[1-9]\d*)$/.test(asRaw) || !Number.isSafeInteger(Number(asRaw))) throw new UsageError("cards=true needs the free handle-index the face lands at: `lares vault restore cards=true face=<key|prefix> as=<N>`");
   const named = typeof args.options["face"] === "string" ? args.options["face"].trim() : "";
-  if (named.length === 0) throw new UsageError("cards=true needs the face the cards should rebuild, by its root's public key or its prefix: `face=<key|persona-…>`");
+  if (named.length === 0) throw new UsageError("cards=true needs the face the card should bring back, by its first root's public key or its prefix: `face=<key|persona-…>`");
   const face = named.startsWith("persona-") ? { prefix: named } : { verifyingKey: named };
-  if (!wantsJson(args)) console.log("The split's cards: for each, the custodian it came from, then its code (hidden).");
-  const cards = await gatherCards("lares vault restore cards=true");
+  const code = await readFaceCardCode("lares vault restore cards=true");
   seatNewFaceRoute();
   const daemonUp = (await sendCustodyFrame({ op: "custody" })) !== null;
-  const result = await restoreFromCards({ cards, face, as: Number(asRaw), run: async (act, actArgs) => {
+  const result = await restoreFromCard({ code, face, as: Number(asRaw), run: async (act, actArgs) => {
     const faceRouteRef = daemonUp ? await handFaceRouteToVessel(`h${asRaw}`, "bundle.restore", actArgs) : undefined;
     return sealedActVia(act, { ...actArgs, ...(faceRouteRef ? { faceRouteRef } : {}) });
   } });

@@ -56,7 +56,7 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
   // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");
   card.textContent = ask.kind === "card" ? (ask.card ?? []).join("\n") : "";
-  card.hidden = ask.kind !== "card";
+  card.hidden = card.textContent === "";
   const pass = $("ceremony-pass") as HTMLInputElement;
   const again = $("ceremony-again") as HTMLInputElement;
   pass.autocomplete = ask.kind === "bind-first" ? "new-password" : ask.kind === "card" ? "off" : "current-password";

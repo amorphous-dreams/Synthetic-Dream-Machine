@@ -154,8 +154,9 @@ export function openRestoreBody(sealedBody: Uint8Array, bundleKey: Uint8Array): 
 
 /**
  * THE BODY AGREES WITH ITSELF: the root's public key derives from its seed, the roster line names that key, the
- * signer's name and the prefix read as the root itself derives them, and the carried log verifies whole from the
- * inception that root derives. Answers that inception's recovery commitment, which the head check reads.
+ * signer's name reads as the root derives it, and the carried log verifies whole from an inception that seats that root under
+ * the prefix the anchors name. Answers the recovery commitment that inception carries, which the head check reads: the
+ * recovery key itself rests on the face's card, and no byte of a bundle reaches it.
  */
 async function consistent(body: FaceBundleBody): Promise<{ readonly signerDid: string; readonly recoveryCommit: string }> {
   const inconsistent = (why: string): never => refuse("bundle-inconsistent", `the bundle's own parts disagree (${why}). Nothing moved.`);
@@ -167,7 +168,7 @@ async function consistent(body: FaceBundleBody): Promise<{ readonly signerDid: s
   if (!recoveryCommit) return inconsistent("the carried key history holds no inception commitment");
   const inception = mintPersonaInception(signerDid, recoveryCommit);
   if (inception.prefix !== body.anchors.personaKelPrefix) inconsistent("the prefix differs from the carried inception");
-  if (body.kel.length === 0 || body.kel[0]!.eventCid !== inception.eventCid) inconsistent("the carried key history does not begin at the root's own inception");
+  if (body.kel[0]!.eventCid !== inception.eventCid) inconsistent("the carried key history does not begin at the root's own inception");
   if (body.kel.some((e) => e.prefix !== inception.prefix)) inconsistent("the carried key history names another prefix");
   const verified = await verifyPersonaKelFull(body.kel);
   if (!verified.ok) inconsistent(`the carried key history fails to verify: ${verified.reason ?? "unverified"}`);
@@ -329,7 +330,6 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
  * own Repo, or the one a command holds for the moment of its act. The caller owns `bundleKey` and zero-fills it.
  */
 export async function restoreFaceBundle(args: {
-  readonly recoveryVerifyingKey: string;
   readonly sealedBody: Uint8Array;
   readonly bundleKey:  Uint8Array;
   /** The handle-index the face lands at here; absent, the index the bundle's own roster line named. */
@@ -349,7 +349,6 @@ export async function restoreFaceBundle(args: {
  * body passes, and lands through the same one commit record.
  */
 export async function restoreFaceBody(args: {
-  readonly recoveryVerifyingKey: string;
   readonly body:     FaceBundleBody;
   /** The target face's ward route (seat-harness#/the-ward): landing a root is a ward act. Absent, the route the target face is born under. */
   readonly ward?:    WardCredential;
@@ -414,7 +413,7 @@ export async function restoreFaceBody(args: {
     const carried = pending.body.addressSecret ? Uint8Array.from(Buffer.from(pending.body.addressSecret, "hex")) : null;
     let lit: Awaited<ReturnType<typeof runFoundTheFace>>;
     try {
-      lit = await runFoundTheFace({ repo, recoveryVerifyingKey: args.recoveryVerifyingKey, handleIndex: pending.target, addressSecret: carried, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
+      lit = await runFoundTheFace({ repo, recoverySetHash: pending.body.kel[0]!.recoverySetHash, handleIndex: pending.target, addressSecret: carried, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
     } finally { carried?.fill(0); }
     if (!lit.alreadyStood && lit.personaKelPrefix !== pending.body.anchors.personaKelPrefix) {
       throw new Error(`face-bundle-restore: the face lit under prefix ${lit.personaKelPrefix}, and the bundle carried ${pending.body.anchors.personaKelPrefix}; the pending record stays for a person to read`);

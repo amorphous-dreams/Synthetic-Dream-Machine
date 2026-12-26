@@ -7,7 +7,8 @@
  * refuses by name and founds nothing. No marker file ever answers for a route.
  */
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
-import { faceRouteBindDigest, faceRouteSeated, gatherFaceRoute, seatFaceRoute } from "@lararium/node";
+import { faceRouteBindDigest, faceRouteSeated, gatherFaceCard, gatherFaceRoute, seatFaceRoute } from "@lararium/node";
+import { hex } from "@lararium/mesh/crypto";
 import { sendCustodyFrame } from "./custody-door.js";
 import { gatherFoundingRoute, requireTty } from "./custody-prompt.js";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -45,6 +46,16 @@ export async function gatherNewFaceRoute(face: { readonly label: string }): Prom
 export function seatNewFaceRoute(): void { if (!faceRouteSeated()) seatFaceRoute(gatherNewFaceRoute); }
 
 /**
+ * The card keys a founding inside the standing vessel takes, grown in this process: the card itself never crosses. Such a
+ * founding completes one that stopped, so the card that stopped run showed answers for it.
+ */
+async function cardKeysFor(index: number): Promise<{ readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string }> {
+  const { root, recovery } = await gatherFaceCard({ index, stands: true });
+  try { return { rootSeed: hex(root.seed), rootKey: root.verifyingKey, recoveryKey: recovery.verifyingKey }; }
+  finally { root.seed.fill(0); }
+}
+
+/**
  * Hand a new face's route to the vessel standing on this store, over its custody door, before a face founds inside it.
  * The route rides the custody frame alone: a verb's arguments get hashed into a receipt, so the route never rides one.
  */
@@ -58,7 +69,8 @@ export async function handFaceRouteToVessel(label: string, purpose: "persona-new
   for (const slot of slots) {
     if (slot.pins.some((pin) => pin.kind !== "passphrase")) throw new Error(STANDING_VESSEL_PASSPHRASE_ONLY);
   }
-  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args) });
+  const card = purpose === "persona-new" ? await cardKeysFor(Number(args["handleIndex"] ?? 0)) : undefined;
+  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args), ...(card ? { card } : {}) });
   if (answer === null || typeof answer["ref"] !== "string") {
     throw new Error("the standing vessel did not take the new face's route; nothing was founded");
   }
@@ -77,7 +89,7 @@ export async function handExistingFaceRouteToVessel(face: number, purpose: "pers
   const route = await gatherWardRoute(`lares persona new ${face} (completing the founding of ${faceWho(face)})`, face);
   const slots: SlotSpec[] = route.flatMap((c) => (c.kind === "passphrase" ? [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: c.passphrase }] }] : []));
   if (slots.length === 0) throw new Error(STANDING_VESSEL_PASSPHRASE_ONLY);
-  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args) });
+  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args), card: await cardKeysFor(face) });
   if (answer === null || typeof answer["ref"] !== "string") throw new Error(`the standing vessel did not take the route of ${faceWho(face)}; nothing was founded`);
   return answer["ref"] as string;
 }

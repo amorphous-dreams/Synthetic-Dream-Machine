@@ -46,18 +46,17 @@ import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requ
 import { landCeremonyVeil, openCeremonyVeil } from "../veil-island-rest.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
-import { ensureFaceCustodyOfAsk, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
+import { hex } from "@lararium/mesh/crypto";
+import { ensureFaceCustodyOfAsk, gatherFaceCard, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
 import { foundingVesselFaceTagDoor, settleFoundingVesselFaceTag } from "../vessel-face-tag-store.js";
 import { landFaceAddressSecret, mintFaceAddressSecret } from "../fleet-join-custody.js";
 import { foundingAskDigest, loadFaceAtomOfGroup, loadPendingFoundingSeed, foundingCheckpointNames, recoverFoundingGroup, recoverFoundingSeedFromGroup, standPendingFoundingSeed, keepAndRetireFoundingSeed, retirePendingFoundingSeed, sweepFoundingSeeds, type FoundingAtomAsk } from "../face-atom-store.js";
 import { readFaceIndexSync } from "../face-index.js";
 import { keepFaceAnchorOfGroup, loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { makeCustodyHolder } from "../custody-holder.js";
-import { loadRecoveryDeviceShare } from "../recovery-share-store.js";
-import { provisionRecoveryAtFounding } from "../recovery-keel.js";
 import {
   generateOrLoadVesselIdentity,
-  generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed,
+  landPersonaRoot, loadPersonaGroupRootSeed, personaRootStands,
 } from "../node-vessel-identity.js";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -435,7 +434,11 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
 // ---------------------------------------------------------------------------
 
 export interface FoundFaceOptions {
-  readonly recoveryVerifyingKey: string;
+  /**
+   * A RESTORED FACE's commitment, as its own inception carries it: the restore landed the root already, and the same prefix stands
+   * again with no card asked. Absent, the founding grows the root and the recovery key from the person's card (`gatherFaceCard`).
+   */
+  readonly recoverySetHash?: string;
   /** The face's ward route for this founding (seat-harness#/the-ward). Absent, the founding rides the route its face's custody was born under; a face that already stood names one here. */
   readonly ward?: WardCredential;
   /** The store's one holder: the standing vessel's own Repo, or the direct holder's (`ownedStore`). */
@@ -494,44 +497,6 @@ export interface FoundFaceResult {
    * reads null here, and its caller reads the relation off the face's own stage (`kahua-read`).
    */
   readonly faceRelation:         string | null;
-}
-
-/** What arming recovery at a founding hands back: whether THIS act split the root, and the two carriers
- *  that leave the device by hand. A re-light finds the share standing and carries nothing new. */
-export interface RecoveryArmed {
-  readonly minted:        boolean;
-  readonly recordedCode:  string;
-  readonly escrowCarrier: string;
-}
-
-/**
- * ARM RECOVERY AT THE FOUNDING — the device share mints in the same `persona new` act that founds the face,
- * in the operator's own process, so the two off-device shares print to the operator alone and never ride a
- * standing vessel's outcome record. Absent by choice and absent by omission read identical from outside;
- * only the mint at founding tells them apart. The root at
- * `handleIndex` splits 2-of-3 {device, recorded-code, escrow-peer} ONCE: the device share seals into the
- * identity home as a cold record under the vessel key (`recovery-share-store`), and the two off-device shares
- * return for the operator to place by hand. SHARES ARE KEYS: the recorded code and the escrow carrier together reconstruct the root.
- *
- * `handOut` receives the two off-device shares before the device share seals, so the caller shows them to the
- * person first.
- *
- * Idempotent by the carrier: a share already standing at the index is never re-split (a re-light after a
- * preserving re-pave, a re-stand, `persona new` at a standing index all read `minted: false` and carry
- * nothing). Only the device share persists here — the reserve share belongs to the seal rite.
- */
-export async function armRecoveryAtFounding(
-  storageDir: string, handleIndex: number,
-  handOut: ((off: { readonly recordedCode: string; readonly escrowCarrier: string }) => void | Promise<void>) | undefined,
-  /** The face's ward route: the split reads the root seed, a ward act (seat-harness#/the-ward). */
-  ward: WardCredential | undefined,
-): Promise<RecoveryArmed> {
-  if (await loadRecoveryDeviceShare(handleIndex)) return { minted: false, recordedCode: "", escrowCarrier: "" };
-  // THE PERSON HOLDS THE TWO OFF-DEVICE SHARES BEFORE THE DEVICE SHARE RESTS (`handOut`). A run that stops between
-  // the two leaves no device share, and the same command splits afresh; no run leaves a sealed share whose two
-  // partners nobody received.
-  const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(storageDir, globalThis.crypto, 1, handleIndex, handOut, ward);
-  return { minted: true, recordedCode, escrowCarrier };
 }
 
 /**
@@ -666,6 +631,8 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // its checkpoint with its bootstrap entry, so an orphan whose entry left reads as no resume.
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
+  // THE CARD COMES BEFORE THE FACE'S CUSTODY AND ROOT: no card refuses `face-card-missing` with nothing of the face written.
+  const card = opts.recoverySetHash === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }) : null;
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;
@@ -677,7 +644,12 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     if (parkedRoute !== null) born = wardCredentialOfRoute(parkedRoute);
   }
   const ward = opts.ward ?? born ?? undefined;
-  await generateOrLoadPersonaGroupRoot(handleIndex, ward!);
+  // THE ROOT GROWS FROM THE CARD. A root an earlier run landed off the same card stays; another card's root refuses, and nothing
+  // lands over it.
+  if (card) {
+    try { await landPersonaRoot(handleIndex, { signingKey: hex(card.root.seed), verifyingKey: card.root.verifyingKey }, ward); }
+    finally { card.root.seed.fill(0); }
+  }
   const signerSeed = await loadPersonaGroupRootSeed(handleIndex, ward);
   // THE ROOT SEED LIVES FOR THIS ONE ACT: it zero-fills when the act settles, whatever it answered (seat-harness#/the-ward).
   try {
@@ -702,7 +674,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
-    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: opts.recoveryVerifyingKey },
+    binding: { mode: "self-stood", signerSeed, ...(card ? { recoveryVerifyingKey: card.recovery.verifyingKey } : { recoverySetHash: opts.recoverySetHash! }) },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.

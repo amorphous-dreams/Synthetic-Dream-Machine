@@ -25,6 +25,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hexToBytes, utf8Bytes } from "./crypto.js";
 import { FACE_CARD_INFO } from "./domains.js";
 import { derivePersonaKeypair } from "./persona-hd.js";
+import { mintPersonaInception, type PersonaKelEvent } from "./persona-kel.js";
+import { sealKeySetHash } from "./wax-stamp.js";
 
 /** A key grown from the card: its 32-byte seed and its public key (bare lowercase hex). */
 export interface FaceCardKey { readonly seed: Uint8Array; readonly verifyingKey: string }
@@ -36,6 +38,21 @@ export interface FaceFromCard {
   readonly circle:   FaceCardKey;
   /** The private name, `0x` + 64 hex. */
   readonly name:     string;
+}
+
+/** What a face's founding takes: the root it holds, and the public half of the recovery key its log commits. */
+export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string } }
+
+/**
+ * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.
+ * `stands` says an earlier run already landed this face's root, so only the card that grew it answers.
+ */
+export type FaceCardAsk = (face: { readonly index: number; readonly stands: boolean }) => Promise<FaceFoundingKeys>;
+
+/** No ceremony stands to show or read the face's card, so the founding mints nothing. */
+export class FaceCardMissing extends Error {
+  override readonly name = "FaceCardMissing";
+  constructor() { super("face-card-missing: a face grows from its card, and no ceremony stands here to show one or read one; nothing landed"); }
 }
 
 const SEED_BYTES = 32;
@@ -67,4 +84,27 @@ export async function faceFromCard(cardSeed: Uint8Array, face: number, generatio
   const [root, recovery, circle, name] = [await grow(USE.root, turn), await grow(USE.recovery, turn), await grow(USE.circle, turn), await grow(USE.name, 0)];
   name.seed.fill(0);
   return { root, recovery, circle, name: `0x${name.verifyingKey}` };
+}
+
+/** The inception a founding mints from these keys: the root operates, and the recovery key stands committed by digest. */
+export function faceInception(keys: FaceFoundingKeys): PersonaKelEvent {
+  return mintPersonaInception(`0x${keys.root.verifyingKey}`, sealKeySetHash([keys.recovery.verifyingKey], 1));
+}
+
+/** How many of a card's faces a search grows before it answers that the card holds no such face. */
+const FACES_SEARCHED = 32;
+
+/**
+ * Find the face a person names on the card, by its first root's public key, its log's prefix, or both, and prove it by the
+ * inception it grows. Null where none of the card's first faces answers. Every seed grown for another face zero-fills here.
+ */
+export async function findFaceOnCard(cardSeed: Uint8Array, named: { readonly verifyingKey?: string; readonly prefix?: string }): Promise<FaceFromCard | null> {
+  if (named.verifyingKey === undefined && named.prefix === undefined) return null;
+  for (let index = 0; index < FACES_SEARCHED; index++) {
+    const face = await faceFromCard(cardSeed, index);
+    if ((named.verifyingKey === undefined || named.verifyingKey === face.root.verifyingKey)
+      && (named.prefix === undefined || named.prefix === faceInception(face).prefix)) return face;
+    for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+  }
+  return null;
 }

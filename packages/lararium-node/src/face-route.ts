@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes } from "node:crypto";
 import { assertFoundingRoute } from "./custody-session.js";
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
+import { FaceCardMissing, type FaceCardAsk, type FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { bindFaceAskCustody, bindFaceCustody, faceStandingCustody, foundFaceCustody, retireFaceAskCustody } from "./custody-seat.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 
@@ -21,6 +22,25 @@ let gatherer: FaceRouteGatherer | null = null;
 /** Whether a gatherer already sits (a host that seated its own keeps it). */
 export function faceRouteSeated(): boolean { return gatherer !== null; }
 export function seatFaceRoute(gather: FaceRouteGatherer | null): void { gatherer = gather; }
+
+/**
+ * THE CARD A FACE GROWS FROM (`face-card`): the founding asks here for the root and the recovery key's public half before it
+ * mints anything. A CLI seats the card ceremony, a test seats a fixed card, and a standing vessel takes the grown keys beside
+ * the parked route. With nothing seated the founding refuses `face-card-missing`.
+ */
+let cardAsk: FaceCardAsk | null = null;
+/** Seat the ceremony that answers with a face's card keys; `null` clears it. */
+export function seatFaceCard(ask: FaceCardAsk | null): void { cardAsk = ask; }
+/** Whether a ceremony already sits (a host that seated its own keeps it). */
+export function faceCardSeated(): boolean { return cardAsk !== null; }
+
+/** One face's keys off its card, or `FaceCardMissing`. The caller zero-fills the root's seed. */
+export async function gatherFaceCard(face: { readonly index: number; readonly stands: boolean }): Promise<FaceFoundingKeys> {
+  const parkedKeys = operationRoute.getStore()?.card;
+  if (parkedKeys) return parkedKeys;
+  if (cardAsk === null) throw new FaceCardMissing();
+  return cardAsk(face);
+}
 
 /** The acts a parked face route serves: a face's founding, a bundle's restore, and a joinee's request (its face custody born there). */
 export const FACE_ROUTE_PURPOSES = ["persona-new", "bundle.restore", "fleet-join-request"] as const;
@@ -43,13 +63,18 @@ export function faceRouteBindDigest(purpose: RoutePurpose, args: Readonly<Record
     ? { purpose, handleIndex }
     : { purpose, bundle, as: args["as"] ?? null })).digest("hex");
 }
-const parked = new Map<string, { slots: readonly SlotSpec[]; purpose: RoutePurpose; digest: string }>();
-const operationRoute = new AsyncLocalStorage<{ slots: readonly SlotSpec[] | null }>();
-/** Park at most four abandoned routes, each behind a fresh one-use capability. */
-export function parkFaceRoute(slots: readonly SlotSpec[], purpose: RoutePurpose, digest: string): string {
+interface ParkedRoute { slots: readonly SlotSpec[]; purpose: RoutePurpose; digest: string; card?: FaceFoundingKeys }
+const parked = new Map<string, ParkedRoute>();
+const operationRoute = new AsyncLocalStorage<{ slots: readonly SlotSpec[] | null; card?: FaceFoundingKeys }>();
+/** Park at most four abandoned routes, each behind a fresh one-use capability, with the face's card keys where the act founds. */
+export function parkFaceRoute(slots: readonly SlotSpec[], purpose: RoutePurpose, digest: string, card?: FaceFoundingKeys): string {
   const ref = randomBytes(32).toString("hex");
-  parked.set(ref, { slots, purpose, digest });
-  while (parked.size > 4) parked.delete(parked.keys().next().value!);
+  parked.set(ref, { slots, purpose, digest, ...(card ? { card } : {}) });
+  while (parked.size > 4) {
+    const oldest = parked.keys().next().value!;
+    parked.get(oldest)?.card?.root.seed.fill(0);
+    parked.delete(oldest);
+  }
   return ref;
 }
 export class FaceRouteRefused extends Error {
@@ -61,10 +86,10 @@ export async function withFaceRoute<T>(ref: string | undefined, purpose: RoutePu
   if (ref === undefined) return act();
   const entry = parked.get(ref);
   parked.delete(ref); // Every presentation spends it, including a purpose or argument mismatch.
-  if (!entry || entry.purpose !== purpose || entry.digest !== digest) throw new FaceRouteRefused();
-  const scope = { slots: entry.slots as readonly SlotSpec[] | null };
+  if (!entry || entry.purpose !== purpose || entry.digest !== digest) { entry?.card?.root.seed.fill(0); throw new FaceRouteRefused(); }
+  const scope = { slots: entry.slots as readonly SlotSpec[] | null, ...(entry.card ? { card: entry.card } : {}) };
   try { return await operationRoute.run(scope, act); }
-  finally { scope.slots = null; }
+  finally { scope.slots = null; entry.card?.root.seed.fill(0); }
 }
 
 export class FaceRouteAbsent extends Error {
