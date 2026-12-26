@@ -247,7 +247,8 @@ import {
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 
-import { seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
+import { seatSealedRest } from "@lararium/mesh/wait-handle-door";
+import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
 import { fleetJoinRecords } from "./browser-fleet-join.js";
@@ -1402,7 +1403,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // another's title. Its overlay still lands beside the first, and the floor record stays as it stood.
       const firstOverlay = facedBootstrap(bootstrap) === null;
       const standing = firstOverlay ? await repo.find<LarDoc>(bootstrap.daemonUrl as AutomergeUrl) : null;
-      if (standing) await standing.whenReady();
+      if (standing) await waitHandle(repo, standing.url);
       const place = standing ? { daemonHandle: standing as unknown as Awaited<ReturnType<typeof foundThePlace>>["daemonHandle"] } : await foundThePlace({ repo });
       a = await runApplyAdmitPayload({
         repo,
@@ -1516,7 +1517,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           const floorDaemon = foundsFirst
             ? await repo.find<LarDoc>(floor.daemonUrl as AutomergeUrl)
             : (await foundThePlace({ repo })).daemonHandle as unknown as DocHandle<LarDoc>;
-          await floorDaemon.whenReady();
+          await waitHandle(repo, floorDaemon.url);
           made = { daemonUrl: floorDaemon.url as string, secretUrl: secret.handle.url as string, ...await foundTheFace({
             repo,
             daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
@@ -1941,7 +1942,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     keel: {
       repo,
       catalogHandle,
-      waitHandle: <T>(url: AutomergeUrl, bagId: string) => waitHandle<T>(repo, url, bagId),
+      waitHandle: <T>(url: AutomergeUrl) => waitHandle<T>(repo, url),
       // THE SYSTEM CANON THE SHORE NAMES: this browser vessel reads no Kahu realm registration today, so it names none and
       // reads the floor through `@floor`; a browser that stands the node's role later names its canon here.
       systemCanon: async () => ({}),
@@ -2001,7 +2002,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // Corpus capability (parity — browser syncs corpus bags too; shared loader).
       loadCorpora: (composite) => loadCatalogCorpora({
         repo, catalogHandle,
-        mintLocalHandle: (docUrl, bagId) => waitHandle<LarDoc>(repo, docUrl, bagId),
+        mintLocalHandle: (docUrl) => waitHandle<LarDoc>(repo, docUrl),
         source: "browser-boot",
       }, composite),
 
@@ -3120,12 +3121,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       return vmManager;
     },
 
-    afterLive: ({ wikiHandle }) => {
+    afterLive: () => {
       void pushPromoteSnapshot?.().catch(console.warn);
-      // Presence — ephemeral, does not travel via CRDT. The PLACE announces itself, never a face:
-      // being-as-place costs nothing civic, so a vessel key is the right thing to be seen by here.
-      // Carried in the canonical DID form (`0x` + verifying key) so the field holds what it names.
-      wikiHandle?.broadcast({ did: `0x${vesselVerifyingKey}` });
       // No boot pin names the home wiki: the daemon surface stays always-live on its own, and a face's home
       // preference (its own record) selects its wiki at light.
     },
