@@ -41,6 +41,10 @@ test("an address bar that names a wiki beside the face hands the core that whole
   }
 });
 
+test("a page that knows no wiki word of its own hands the core a wiki-worded address whole", () => {
+  expect(rig(`#${AT_HERM}`, "").opens()).toBe(AT_HERM);
+});
+
 test("CONTROL: an address of the page's own wiki folds to the title it holds, and a plain title stands as written", () => {
   expect(rig("#lar://daemon/ha.ka.ba/notes").opens()).toBe("lar:///ha.ka.ba/notes");
   expect(rig(`#${AT_HERM}`, "herm").opens()).toBe("lar:///ha.ka.ba/notes");
