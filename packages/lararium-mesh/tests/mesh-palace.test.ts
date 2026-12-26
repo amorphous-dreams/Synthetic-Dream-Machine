@@ -13,7 +13,6 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "../src/base-doc.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 import { verifyFlowSnapshotBytes } from "../src/flow-substrate.js";
@@ -32,6 +31,8 @@ import {
   type DialEntry, type VesselCapStack, type RoutingSlot, type MeshPalaceDoc,
 } from "../src/mesh-palace.js";
 import { deriveMeshSelf, deriveMeshLeaf, meshSelfDial, meshSelfSeed } from "../src/carriage-caps.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const AUTH = "lar:///ha.ka.ba/bags/meshpalace/test";
 
@@ -157,7 +158,7 @@ describe("the public read-face (Two-Faced Substrate)", () => {
 
 describe("the live MeshPalace surface", () => {
   test("put/get round-trips through a real DocHandle; the public snapshot verifies", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
     const palace = new MeshPalace(handle, AUTH);
 

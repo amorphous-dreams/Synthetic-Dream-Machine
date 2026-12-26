@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { encodeHeads, Repo } from "@automerge/automerge-repo";
+import { encodeHeads } from "@automerge/automerge-repo";
 import { getAllChanges, getConflicts, save } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { fieldStringsOf } from "../src/carrier-form.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The document's own tiddler map at `title`, for a probe that writes or reads conflicts in place. */
 const rawTiddler = (doc: { tiddlers: object }, title: string): Record<string, unknown> =>
@@ -15,7 +17,7 @@ const TITLE = "lar:///landed/X";
 const record = (tiddler: LarTiddlerRecord["tiddler"], meta?: LarTiddlerRecord["meta"]): LarTiddlerRecord => ({ tiddler, ...(meta ? { meta } : {}) });
 
 async function newStore(bag = "bag-landed") {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   return { handle, store: new AutomergeDocStore(handle, bag) };
 }
@@ -127,7 +129,7 @@ describe("landed store laws", () => {
   });
 
   test("H-store: a based same-field write surfaces both values; a different-field write merges clean", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const ha = await repo.create<LarDoc>(emptyLarDoc());
     const hb = await repo.clone(ha);
     const a = new AutomergeDocStore(ha, "bag-h");
@@ -145,7 +147,7 @@ describe("landed store laws", () => {
     expect(a.parallelDrafts(TITLE).map((draft) => draft.tiddler.text).sort()).toEqual(["local", "remote"]);
     expect(seen.map((draft) => draft.tiddler.text).sort()).toEqual(["local", "remote"]);
 
-    const cleanRepo = new Repo({ network: [] });
+    const cleanRepo = openRepo({ backend: new MemoryBackend() });
     const cleanHa = await cleanRepo.create<LarDoc>(emptyLarDoc());
     const cleanHb = await cleanRepo.clone(cleanHa);
     const cleanA = new AutomergeDocStore(cleanHa, "bag-h-clean");
@@ -173,7 +175,7 @@ describe("landed store laws", () => {
   });
 
   test("writtenAt: a run of based writes from one hand never conflicts with itself, and an unseen remote edit stays concurrent with all of it", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const ha = await repo.create<LarDoc>(emptyLarDoc());
     const hb = await repo.clone(ha);
     const a = new AutomergeDocStore(ha, "bag-run");
@@ -202,7 +204,7 @@ describe("landed store laws", () => {
 
     // CONTROL: the same run built on the MERGED heads would have seen the remote value as its base and
     // written `caption: "base"` back over it.
-    const repo2 = new Repo({ network: [] });
+    const repo2 = openRepo({ backend: new MemoryBackend() });
     const ca = await repo2.create<LarDoc>(emptyLarDoc());
     const cb = await repo2.clone(ca);
     const c = new AutomergeDocStore(ca, "bag-run-control");
@@ -224,10 +226,10 @@ describe("landed store laws", () => {
 
   test("F1: a based edit beside a based tombstone raises no draft in either arrival order: the kāpae stands, the words rest beneath", async () => {
     async function drive(tombstoneFirst: boolean, metadataAtBase: boolean) {
-      const liveRepo = new Repo({ network: [] });
+      const liveRepo = openRepo({ backend: new MemoryBackend() });
       const liveHandle = await liveRepo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(liveHandle, "bag-f1").put(record({ title: TITLE, text: "base" }, metadataAtBase ? { changeId: "base" } : undefined), origin);
-      const goneRepo = new Repo({ network: [] });
+      const goneRepo = openRepo({ backend: new MemoryBackend() });
       const goneHandle = await goneRepo.import<LarDoc>(save(liveHandle.doc()!));
       const liveStore = new AutomergeDocStore(liveHandle, "bag-f1");
       const goneStore = new AutomergeDocStore(goneHandle, "bag-f1");

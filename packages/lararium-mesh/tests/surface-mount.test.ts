@@ -12,7 +12,7 @@
  *   · every refusal answers by name, and none reads as a narrower recipe;
  *   · a recipe that names an offering resolves its plugins, byte-checked, and a missing byte refuses;
  *   · two same-face sessions take two islands; a repeated exact mount opens one;
- *   · a recipe write reaches the next mount by sync and never changes a live mount;
+ *   · a recipe write reaches the next mount through the backend and never changes a live mount;
  *   · a surface's island rides its scoped view, holds no store and no catalog, and the wiki door's broad port
  *     hands the same adversary the other face's working layer (the known positive);
  *   · the two asked gates answer from the island's own view;
@@ -22,13 +22,15 @@
 import { describe, test, expect, afterEach } from "vitest";
 import * as ed from "@noble/ed25519";
 import * as A from "@automerge/automerge";
-import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";
+import { Repo, type AutomergeUrl, type DocHandle } from "@automerge/automerge-repo";
 import { hex, sha256HexBytesSync } from "../src/crypto.js";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { CasBlobLike } from "../src/cas.js";
 import { computePluginsCid } from "../src/genesis-doc.js";
 import { FLOOR_MANIFEST_FORMAT, GENESIS_FLOOR_TIDDLER, cutFloorBag, floorManifestBytes } from "../src/floor-manifest.js";
 import { signFloorOffering } from "../src/floor-offering.js";
+import { backendOf, openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import { makeIslandRepo } from "../src/island-repo.js";
 import { mkEa, mkFault, mkTeardownAck, type IslandMsg_Manifest } from "../src/island-protocol.js";
 import { mkLarControlEvent, mkLarFrame } from "../src/lar-camera.js";
@@ -59,6 +61,12 @@ async function tryFind(repo: Repo, url: string, ms = 1500): Promise<DocHandle<La
 }
 
 const repos: Repo[] = [];
+/** Land a fork's changes on a handle: the fork rides a scratch Repo, and the handle merges it. */
+async function land(copy: DocHandle<LarDoc>, fork: A.Doc<LarDoc>): Promise<void> {
+  const scratch = openRepo({ backend: new MemoryBackend() });
+  await copy.merge(await scratch.import<LarDoc>(A.save(fork)));
+  await scratch.shutdown();
+}
 const pools: VesselIslandPoolCore[] = [];
 afterEach(async () => {
   await Promise.all(pools.splice(0).map((p) => p.disposeAll()));
@@ -94,34 +102,34 @@ async function offering(): Promise<{ offering: PluginOffering; cid: string }> {
 }
 
 /** A vessel: its two registry planes, two faces, and the bags a table holds. */
-function vessel() {
-  const owner = new Repo({ peerId: "owner" as PeerId });
+async function vessel() {
+  const owner = openRepo({ backend: new MemoryBackend() });
   repos.push(owner);
-  const doc = (title: string): DocHandle<LarDoc> => {
-    const handle = owner.create<LarDoc>(emptyLarDoc());
-    handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
+  const doc = async (title: string): Promise<DocHandle<LarDoc>> => {
+    const handle = await owner.create<LarDoc>(emptyLarDoc());
+    await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
     return handle;
   };
-  const floor = doc("floor"), catalog = doc("catalog");
-  const canon = doc("canon"), shared = doc("shared"), referee = doc("referee"), lararium = doc("lararium"), later = doc("later");
+  const floor = await doc("floor"), catalog = await doc("catalog");
+  const canon = await doc("canon"), shared = await doc("shared"), referee = await doc("referee"), lararium = await doc("lararium"), later = await doc("later");
   const faces = {
-    player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
-    referee: { plane: doc("referee-plane"), working: doc("referee-working"), draft: doc("referee-draft"), personal: doc("referee-personal") },
+    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  draft: await doc("player-draft"),  personal: await doc("player-personal") },
+    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"), draft: await doc("referee-draft"), personal: await doc("referee-personal") },
   };
-  const point = (handle: DocHandle<LarDoc>, title: string, url: string): void => {
-    handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
+  const point = async (handle: DocHandle<LarDoc>, title: string, url: string): Promise<void> => {
+    await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
   };
-  point(catalog, wikiBagUri(SLUG), canon.url);
-  point(catalog, SHARED_BAG, shared.url);
-  point(catalog, REFEREE_BAG, referee.url);
-  point(catalog, LARARIUM_BAG, lararium.url);
-  const writeRecipe = (plane: "catalog" | "floor", recipe: WikiRecipe, into: DocHandle<LarDoc> = plane === "catalog" ? catalog : floor): void => {
+  await point(catalog, wikiBagUri(SLUG), canon.url);
+  await point(catalog, SHARED_BAG, shared.url);
+  await point(catalog, REFEREE_BAG, referee.url);
+  await point(catalog, LARARIUM_BAG, lararium.url);
+  const writeRecipe = async (plane: "catalog" | "floor", recipe: WikiRecipe, into: DocHandle<LarDoc> = plane === "catalog" ? catalog : floor): Promise<void> => {
     const title = recipeUri(plane, recipe.wikiSlug);
-    into.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
+    await into.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
   };
   return { owner, floor, catalog, canon, shared, referee, lararium, later, faces, point, writeRecipe };
 }
-type Vessel = ReturnType<typeof vessel>;
+type Vessel = Awaited<ReturnType<typeof vessel>>;
 
 function faceOf(v: Vessel, who: "player" | "referee"): SurfaceFace {
   const held = v.faces[who];
@@ -156,16 +164,16 @@ async function resolved(input: SurfaceRecipeInput): Promise<SurfaceRecipe> {
 
 describe("one function resolves a session's effective recipe at surface mount", () => {
   test("a supplied canonBag resolves as the canon", async () => {
-    const v = vessel();
+    const v = await vessel();
     const bag = "lar:///ha.ka.ba/bags/daemon-custom";
-    v.point(v.catalog, bag, v.later.url);
+    await v.point(v.catalog, bag, v.later.url);
     const result = await resolved(inputOf(v, "player", { recipe: { wikiSlug: SLUG, canonBag: bag } }));
     expect(result.slots.find(slot => slot.slot === bag)).toMatchObject({ layer: "canon", document: v.later.url });
   });
 
   test("it returns absolute ids, top first, and a revision that names them", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     expect(recipe.slots).toEqual([
       { slot: wikiSlotUri(SLUG, "temp"),     layer: "temp",     document: null },
@@ -194,7 +202,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
   });
 
   test("a named floor floor admits its manifest, record indexes, plugins offering and each offered blob through the session view", async () => {
-    const v = vessel();
+    const v = await vessel();
     const base = inputOf(v, "player");
     const withoutFloor = await resolved(base);
     expect(withoutFloor.floorCids).toEqual([]);
@@ -238,11 +246,11 @@ describe("one function resolves a session's effective recipe at surface mount", 
   });
 
   test("the vessel's own record shadows the system default, and a tombstoned one counts as nothing", async () => {
-    const v = vessel();
-    v.writeRecipe("floor", { wikiSlug: SLUG, libraryBags: [LARARIUM_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("floor", { wikiSlug: SLUG, libraryBags: [LARARIUM_BAG] });
     const byDefault = await resolved(inputOf(v, "player"));
     expect(byDefault.recipe.libraryBags).toEqual([LARARIUM_BAG]);
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const own = await resolved(inputOf(v, "player"));
     expect(own.recipe.libraryBags).toEqual([SHARED_BAG]);
     expect(own.revision).not.toBe(byDefault.revision);
@@ -251,8 +259,8 @@ describe("one function resolves a session's effective recipe at surface mount", 
   });
 
   test("a recipe narrows a view and never widens a grant", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [REFEREE_BAG, SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [REFEREE_BAG, SHARED_BAG] });
     // The referee face holds the grant: its session mounts both bags.
     const referee = await resolved(inputOf(v, "referee"));
     expect(referee.slots.map((s) => s.slot)).toContain(REFEREE_BAG);                    // control
@@ -263,15 +271,15 @@ describe("one function resolves a session's effective recipe at surface mount", 
     await resolved(inputOf(v, "referee", { mayRead: (bag) => { asked.push(bag); return true; } }));
     expect(asked.sort()).toEqual([REFEREE_BAG, SHARED_BAG, wikiBagUri(SLUG)].sort());
     // Self-blinding: a player composes a players-only recipe over bags her face may read, and it mounts.
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const player = await resolved(inputOf(v, "player"));
     expect(player.slots.map((s) => s.slot)).not.toContain(REFEREE_BAG);
     expect(facetsOfSurfaceRecipe(player).documents.map((f) => f.document)).not.toContain(v.referee.url);
   });
 
   test("every refusal answers by name", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const refusal = async (over: Partial<SurfaceRecipeInput>) => {
       const verdict = await resolveSurfaceRecipe(inputOf(v, "player", over));
       return verdict.ok ? "resolved" : verdict.refusal;
@@ -286,7 +294,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     expect(await refusal({})).toBe("recipe-malformed");
     v.catalog.change((d) => { delete (d.tiddlers[torn] as unknown as { tiddler: Record<string, unknown> }).tiddler["bag-stack"]; });
     expect(await refusal({})).toBe("recipe-malformed");                                   // a stack torn away refuses too
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     expect(whole).toBeTruthy();
     expect(await refusal({})).toBe("resolved");
     expect(await refusal({ face: { ...faceOf(v, "player"), facePlaneId: "" } })).toBe("face-malformed");
@@ -301,9 +309,9 @@ describe("one function resolves a session's effective recipe at surface mount", 
   });
 
   test("a recipe that names an offering resolves its plugins, and a missing byte refuses", async () => {
-    const v = vessel();
+    const v = await vessel();
     const gift = await offering();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, pluginOfferings: [gift.cid] });
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, pluginOfferings: [gift.cid] });
     const lookup = (cid: string): PluginOffering | undefined => (cid === gift.cid ? gift.offering : undefined);
     const base = inputOf(v, "player");
     const withGift = await resolved({ ...base, plugins: { ...base.plugins, lookup } });
@@ -313,34 +321,34 @@ describe("one function resolves a session's effective recipe at surface mount", 
     expect(await resolveSurfaceRecipe(base)).toMatchObject({ ok: false, refusal: "plugins-refused" });
     expect(await resolveSurfaceRecipe({ ...base, plugins: { ...base.plugins, lookup, readBytes: async () => null } })).toMatchObject({ ok: false, refusal: "plugins-refused" });
     // A recipe that names none takes the floor alone, under another revision.
-    v.writeRecipe("catalog", { wikiSlug: SLUG });
+    await v.writeRecipe("catalog", { wikiSlug: SLUG });
     const plain = await resolved({ ...base, plugins: { ...base.plugins, lookup } });
     expect(plain.pluginCids).toEqual([GRAMMAR_CID]);
     expect(plain.revision).not.toBe(withGift.revision);
   });
 
   test("a library no plane resolves yet stands named, and its arrival moves the revision", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [LATER_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [LATER_BAG] });
     const before = await resolved(inputOf(v, "player"));
     expect(before.unresolved).toEqual([LATER_BAG]);
     expect(before.slots.find((s) => s.slot === LATER_BAG)).toEqual({ slot: LATER_BAG, layer: "library", document: null });
-    v.point(v.catalog, LATER_BAG, v.later.url);
+    await v.point(v.catalog, LATER_BAG, v.later.url);
     const after = await resolved(inputOf(v, "player"));
     expect(after.unresolved).toEqual([]);
     expect(after.revision).not.toBe(before.revision);
     // The same NAME pointed at another document reads as another recipe: the revision names what a mount lays.
-    v.point(v.catalog, LATER_BAG, v.referee.url);
+    await v.point(v.catalog, LATER_BAG, v.referee.url);
     const moved = await resolved(inputOf(v, "referee"));
-    v.point(v.catalog, LATER_BAG, v.later.url);
+    await v.point(v.catalog, LATER_BAG, v.later.url);
     const back = await resolved(inputOf(v, "referee"));
     expect(moved.slots.map((s) => s.slot)).toEqual(back.slots.map((s) => s.slot));       // the setup took: same slots
     expect(moved.revision).not.toBe(back.revision);
   });
 
   test("two faces of one wiki resolve two recipes", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const player = await resolved(inputOf(v, "player")), referee = await resolved(inputOf(v, "referee"));
     expect(player.revision).not.toBe(referee.revision);
     expect(player.facePlaneId).not.toBe(referee.facePlaneId);
@@ -392,13 +400,15 @@ function islandHost(opts: HostOptions = {}): { host: VesselIslandHost; islands: 
   };
   return { host, islands };
 }
+/** Books that file no document under a bag and keep none for the vessel alone. */
+const BOOKS = { bagOf: () => null, vesselOnly: () => false };
 /** Every address the pool asked the vessel's content store for. */
 const storeAsked: string[] = [];
 function poolOver(v: Vessel, opts: HostOptions & { hearth?: string } = {}) {
   const { host, islands } = islandHost(opts);
   storeAsked.length = 0;
   const pool = new VesselIslandPoolCore({
-    host, mainRepo: v.owner, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
+    host, mainRepo: v.owner, docBooks: BOOKS, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
     // The store holds the offered plugin whole, holds CORRUPT bytes under the grammar's address, and lacks the core.
     readContent: (cid) => { storeAsked.push(cid); return cid === OFFERED_CID ? OFFERED_BYTES : cid === GRAMMAR_CID ? new Uint8Array([1, 2, 3]) : null; },
     diskMirrorGrant: [{ bagId: SHARED_BAG, mirrorRoot: "/nonexistent/mirror", scope: "@test" }],
@@ -408,9 +418,9 @@ function poolOver(v: Vessel, opts: HostOptions & { hearth?: string } = {}) {
   pools.push(pool);
   return { pool, islands };
 }
-/** Stand an adversary Repo where the island stands: on the manifest's own port, under the ID the manifest names. */
+/** Stand an adversary Repo where the island stands: on the manifest's own port. */
 function standIsland(island: FakeIsland): Repo {
-  const repo = makeIslandRepo({ docsPort: island.manifest.docsPort, ...(island.manifest.view ? { peerId: island.manifest.view.peerId } : {}) });
+  const repo = makeIslandRepo({ docsPort: island.manifest.docsPort });
   repos.push(repo);
   return repo;
 }
@@ -422,15 +432,14 @@ const ask = (island: FakeIsland, msg: Record<string, unknown>): Record<string, u
 
 describe("the island pool keys by the whole session key", () => {
   test("two same-face sessions take two islands, and a repeated exact mount opens one", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v);
     const first = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
     const second = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });
     expect(first).not.toBe(second);
     expect(islands.length).toBe(2);                                                      // two writers, two islands
-    expect(islands[0]!.manifest.view!.peerId).not.toBe(islands[1]!.manifest.view!.peerId);
     // The exact mount again, eight at once and once more after: still the one island.
     const again = await Promise.all(Array.from({ length: 8 }, () => pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe })));
     expect(new Set(again)).toEqual(new Set([first]));
@@ -448,7 +457,7 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("KNOWN POSITIVE: the wiki door keys by wiki alone, so two sessions' mounts of one wiki fold into one island", async () => {
-    const v = vessel();
+    const v = await vessel();
     const { pool, islands } = poolOver(v);
     const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } };
     await pool.mountWiki(WIKI, spec);                                                    // the first tab
@@ -456,25 +465,23 @@ describe("the island pool keys by the whole session key", () => {
     expect(islands.length).toBe(1);
   });
 
-  test("a recipe write reaches the next mount by sync and never changes a live mount", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+  test("a recipe write reaches the next mount through the backend and never changes a live mount", async () => {
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool, islands } = poolOver(v);
     const firstRecipe = await resolved(inputOf(v, "player"));
     const live = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: firstRecipe });
     const liveManifest = structuredClone({ ...islands[0]!.manifest, docsPort: undefined });
     const posted = islands[0]!.posted.length;
 
-    // ANOTHER vessel of the same operator writes the recipe; sync alone carries it to this owner.
-    const { port1, port2 } = new MessageChannel();
-    const { MessageChannelNetworkAdapter } = await import("@automerge/automerge-repo-network-messagechannel");
-    v.owner.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1));
-    const elsewhere = new Repo({ peerId: "elsewhere" as PeerId, network: [new MessageChannelNetworkAdapter(port2)] });
+    // ANOTHER hand writes the recipe into the backend the owner reads.
+    const elsewhere = openRepo({ backend: backendOf(v.owner) });
     repos.push(elsewhere);
     const remoteCatalog = (await tryFind(elsewhere, v.catalog.url))!;
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] }, remoteCatalog);
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] }, remoteCatalog);
+    await elsewhere.flush();
     const title = recipeUri("catalog", SLUG);
-    expect(await until(() => String(JSON.stringify(v.catalog.doc()?.tiddlers?.[title])).includes(LARARIUM_BAG))).toBe(true);   // the write arrived by sync
+    expect(await until(() => String(JSON.stringify(v.catalog.doc()?.tiddlers?.[title])).includes(LARARIUM_BAG))).toBe(true);   // the write arrived
 
     // The live island heard nothing: no message after its manifest, and its manifest reads as it did.
     await quiet();
@@ -493,14 +500,14 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a surface's island takes a resolved manifest: a view, no store, no catalog, no mirror", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { hearth: "home" });
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
     const manifest = islands[0]!.manifest;
     expect(manifest.wikiUri).toBe(WIKI);
-    expect(manifest.view).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
+    expect(manifest.view).toBe(true);
     expect(manifest.resolved).toEqual(resolvedSlotsOf(recipe));
     expect(manifest.grants).toEqual({ islandUrl: v.floor.url });
     expect(manifest.rest).toBeUndefined();
@@ -526,29 +533,27 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("the island rides its scoped view: its own layers read and write, another face's cross as no byte", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool, islands } = poolOver(v);
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await resolved(inputOf(v, "player")) });
     const island = standIsland(islands[0]!);
     const own = await tryFind(island, v.faces.player.working.url);
     expect(own).not.toBeNull();                                                          // control: its own layer reads
-    own!.change((d) => { d.tiddlers["edit"] = storedLarRecord("edit", { text: "from the island" }, "test"); });
+    await own!.change((d) => { d.tiddlers["edit"] = storedLarRecord("edit", { text: "from the island" }, "test"); });
     expect(await until(() => v.faces.player.working.doc()?.tiddlers?.["edit"] !== undefined)).toBe(true);   // and writes
     for (const beyond of [v.faces.referee.working, v.faces.referee.plane, v.referee, v.catalog]) {
       expect(await tryFind(island, beyond.url, 700)).toBeNull();
     }
     // A bag reaches the session read-only.
     const sharedCopy = (await tryFind(island, v.shared.url))!;
-    sharedCopy.change((d) => { d.tiddlers["edit"] = storedLarRecord("edit", { text: "from the island" }, "test"); });
+    await sharedCopy.change((d) => { d.tiddlers["edit"] = storedLarRecord("edit", { text: "from the island" }, "test"); }).catch(() => {});
     await quiet(300);
     expect(v.shared.doc()?.tiddlers?.["edit"]).toBeUndefined();
-    expect(pool.viewOfPeer(islands[0]!.manifest.view!.peerId)?.fetch(v.faces.referee.working.url).ok).toBe(false);
-    expect(pool.viewOfPeer("some-other-peer")).toBeNull();
   });
 
   test("KNOWN POSITIVE: the wiki door's broad port hands the same adversary another face's working layer and the catalog", async () => {
-    const v = vessel();
+    const v = await vessel();
     const { pool, islands } = poolOver(v);
     await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
     const island = standIsland(islands[0]!);
@@ -557,8 +562,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("the two asked gates answer from the island's own view", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool, islands } = poolOver(v);
     const references = (documentId: string, cid: string): boolean =>
       documentId === v.shared.documentId && (cid === OFFERED_CID || cid === "../../identity/seed");
@@ -595,8 +600,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a session's end drops its surfaces alone, and a switch fences the earlier generation", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v);
     const a0 = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -605,9 +610,6 @@ describe("the island pool keys by the whole session key", () => {
     const other = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });
     const island = standIsland(islands[0]!);
     expect(await tryFind(island, v.faces.player.working.url)).not.toBeNull();            // control: the lease stood
-    const peerId = islands[0]!.manifest.view!.peerId;
-    const view = pool.viewOfPeer(peerId)!;
-    expect(view.fetch(v.faces.player.working.url)).toEqual({ ok: true });                // control: the view stood open
     await quiet();
 
     // The switch's third step: the old generation's surfaces dispose and their scoped channels close.
@@ -616,12 +618,9 @@ describe("the island pool keys by the whole session key", () => {
     expect([pool.has(a0), pool.has(b0), pool.has(a1), pool.has(other)]).toEqual([false, false, true, true]);
     expect(pool.tier(a0)).toBeNull();                                                    // the lease dropped: nothing cools for a later reference
     expect(await pool.ensureWiki(a0)).toBe(false);
-    expect(pool.viewOfPeer(peerId)).toBeNull();
-    expect(view.closed).toBe(true);                                                      // the scoped channel closed with its island
-    expect(view.fetch(v.faces.player.working.url)).toEqual({ ok: false, refusal: "view-closed", verb: "fetch" });
-    expect(v.owner.peers).not.toContain(peerId);
+    expect(await tryFind(island, v.canon.url, 700)).toBeNull();                           // the scoped channel closed with its island
     expect(islands[0]!.terminated).toBe(true);
-    v.faces.player.working.change((d) => { d.tiddlers["after"] = storedLarRecord("after", { text: "unseen" }, "test"); });
+    await v.faces.player.working.change((d) => { d.tiddlers["after"] = storedLarRecord("after", { text: "unseen" }, "test"); });
     await quiet(300);
     expect((await tryFind(island, v.faces.player.working.url))?.doc()?.tiddlers?.["after"]).toBeUndefined();
 
@@ -641,8 +640,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a surface mounted while its island tears down waits for the teardown's answer and stands on a fresh island", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdAck: true });
     const mount = { sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe };
@@ -674,8 +673,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a surface that lands after its session ended, or switched, never stands", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdEa: true });
     const settle = async <T>(p: Promise<T>): Promise<T | Error> => p.then((value) => value, (err: Error) => err);
@@ -686,13 +685,13 @@ describe("the island pool keys by the whole session key", () => {
     // The booting island of the session about to switch already holds an attached view: its Repo stands and writes.
     const early = standIsland(islands[1]!);
     const earlyCopy = (await tryFind(early, v.faces.player.working.url))!;
-    earlyCopy.change((d) => { d.tiddlers["before-fence"] = storedLarRecord("before-fence", { text: "x" }, "test"); });
+    await earlyCopy.change((d) => { d.tiddlers["before-fence"] = storedLarRecord("before-fence", { text: "x" }, "test"); });
     expect(await until(() => v.faces.player.working.doc()?.tiddlers?.["before-fence"] !== undefined)).toBe(true);   // control: the channel stood
     // The session ends, and another switches, while their islands still boot.
     const closing = pool.closeSession("session-1");
     const fencing = pool.fenceSession("session-3", 1);
     // The fence's first step closed the view of the mount in flight: a write made now never lands.
-    earlyCopy.change((d) => { d.tiddlers["after-fence"] = storedLarRecord("after-fence", { text: "x" }, "test"); });
+    void earlyCopy.change((d) => { d.tiddlers["after-fence"] = storedLarRecord("after-fence", { text: "x" }, "test"); }).catch(() => {});
     let ended = false;
     void closing.then(() => { ended = true; });
     // Long enough for the island's Repo to send that write, were its channel still open.
@@ -712,8 +711,6 @@ describe("the island pool keys by the whole session key", () => {
     await quiet(250);
     expect(v.faces.player.working.doc()?.tiddlers?.["after-fence"]).toBeUndefined();
     expect(islands[0]!.terminated && islands[1]!.terminated).toBe(true);
-    expect(pool.viewOfPeer(islands[0]!.manifest.view!.peerId)).toBeNull();
-    expect(v.owner.peers).not.toContain(islands[0]!.manifest.view!.peerId);
     // CONTROL: the bystander's mount landed and stands.
     const stood = await bystander;
     expect(typeof stood).toBe("string");
@@ -722,8 +719,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a pool that closes takes every mount in flight down with it", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdEa: true });
     const surface = pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe }).then((k) => k, (err: Error) => err);
@@ -742,14 +739,13 @@ describe("the island pool keys by the whole session key", () => {
     await disposing;
     expect(islands.every((i) => i.terminated)).toBe(true);
     expect(pool.stats()).toEqual({ pinned: 0, wela: 0, anu: 0 });
-    expect(v.owner.peers).not.toContain(islands[0]!.manifest.view!.peerId);
     // A mount that entered while the pool closed could outlast the close behind a slow plugin resolver and land
     // with nobody left to dispose it. The door refuses at its threshold, before the resolver ever runs.
     const slow = islandHost({ holdEa: true });
     let resolverCalls = 0;
     let releaseResolver: (v: { ok: true; pluginCids: string[] }) => void = () => {};
     const slowPool = new VesselIslandPoolCore({
-      host: slow.host, mainRepo: v.owner,
+      host: slow.host, mainRepo: v.owner, docBooks: BOOKS,
       resolvePluginCids: () => { resolverCalls++; return new Promise((resolve) => { releaseResolver = resolve; }); },
     });
     const spec = (slug: string) => ({ coreHash: null, recipe: { wikiSlug: slug }, grants: { islandUrl: v.floor.url } });
@@ -773,8 +769,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a fence cuts the scoped channel before the island hears of it; a close lets the island settle first", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdAck: true });
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -814,7 +810,7 @@ describe("the island pool keys by the whole session key", () => {
     // One settle waits per island: a second ask while the first waits answers false at once and stacks no waiter.
     expect(await settleAsk(closedIsland, "s2b", { [v.faces.player.working.url]: ["ee".repeat(32)] })).toMatchObject({ settled: false });
     // The write crosses; the owner answers once it holds those heads, and holds them at the answer.
-    closedCopy.update((doc) => A.merge(doc, pending));
+    await land(closedCopy, pending);
     expect(await until(() => closedIsland.posted.some((m) => (m as { requestId?: string }).requestId === "s2"))).toBe(true);
     expect(closedIsland.posted.find((m) => (m as { requestId?: string }).requestId === "s2")).toMatchObject({ type: "view:settled", settled: true });
     expect(v.faces.player.working.doc()?.tiddlers?.["during-close"]).toBeDefined();       // read at the answer, with no wait
@@ -858,8 +854,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a settle that began before a teardown never vouches for it", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdAck: true });
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -880,7 +876,7 @@ describe("the island pool keys by the whole session key", () => {
     expect(await until(() => answerTo("fresh") !== undefined)).toBe(true);
     expect(answerTo("fresh")).toMatchObject({ settled: true });                          // control: the teardown's own ask counts
     // The island writes AGAIN after that ask; the early ask's heads then arrive and it answers true, late.
-    copy.update((doc) => A.merge(doc, unsent));
+    await land(copy, unsent);
     expect(await until(() => answerTo("early") !== undefined)).toBe(true);
     expect(answerTo("early")).toMatchObject({ settled: true });
     // A third ask, begun in this teardown, fails: the island leaves unsettled, whatever the stale ask said.
@@ -891,8 +887,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a stale settle that answers after the teardown began changes nothing", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdAck: true });
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -905,7 +901,7 @@ describe("the island pool keys by the whole session key", () => {
     const closing = pool.closeSession("session-1");
     expect(await until(() => island.posted.some((m) => (m as { type?: string }).type === "teardown"))).toBe(true);
     // The early ask's heads arrive during the teardown and it answers true; the teardown drew no ask of its own.
-    copy.update((doc) => A.merge(doc, unsent));
+    await land(copy, unsent);
     expect(await until(() => island.posted.some((m) => (m as { requestId?: string }).requestId === "early"))).toBe(true);
     expect(island.posted.find((m) => (m as { requestId?: string }).requestId === "early")).toMatchObject({ settled: true });
     island.reply(mkTeardownAck());
@@ -913,14 +909,14 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a session island's event never reaches the door that places vessel verbs", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { host, islands } = islandHost();
     const vesselDoor: Array<[string, unknown]> = [];
     const surfaceDoor: Array<[IslandKeyParts, unknown]> = [];
     const pool = new VesselIslandPoolCore({
-      host, mainRepo: v.owner, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
+      host, mainRepo: v.owner, docBooks: BOOKS, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
       onWorkerEvent: (wikiId, msg) => { vesselDoor.push([wikiId, "payload" in msg ? msg.payload : msg.type]); },
       onSurfaceEvent: (surface, msg) => { surfaceDoor.push([surface, "payload" in msg ? msg.payload : msg.type]); },
     });
@@ -949,8 +945,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a placement reaches a surface only from the session its key carries, and never an island on its way down", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdAck: true });
     const mine = await pool.mountSurface({ sessionId: "session-1", generation: 1, surfaceId: "surface-a", recipe });
@@ -991,8 +987,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("a call parked on an island rejects when its lease drops", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool } = poolOver(v);
     const recipe = await resolved(inputOf(v, "player"));
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -1010,18 +1006,15 @@ describe("the island pool keys by the whole session key", () => {
 
 
   test("failure accounting reads the whole key", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     const doomed = new Set<string>();
-    const { pool, islands } = poolOver(v, { fault: (m) => doomed.has(m.view!.peerId) || doomed.has("*") });
+    const { pool, islands } = poolOver(v, { fault: () => doomed.has("*") });
     doomed.add("*");
     const mount = { sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe };
-    const legs = v.owner.networkSubsystem.adapters.length;
     await expect(pool.mountSurface(mount)).rejects.toThrow();
     await expect(pool.mountSurface(mount)).rejects.toThrow();
-    // A failed mount closes the view it opened: no leg of a dead island stays on the owner's Repo.
-    expect(v.owner.networkSubsystem.adapters.length).toBe(legs);
     await expect(pool.mountSurface(mount)).rejects.toThrow(/mount intensity cap/);       // the cap tripped for THIS key
     const spawned = islands.length;
     doomed.clear();
@@ -1029,8 +1022,8 @@ describe("the island pool keys by the whole session key", () => {
     const other = await pool.mountSurface({ ...mount, sessionId: "session-2" });
     expect(pool.has(other)).toBe(true);
     expect(islands.length).toBe(spawned + 1);
-    // A failed surface leaves no view behind.
-    expect(pool.viewOfPeer(islands[0]!.manifest.view!.peerId)).toBeNull();
+    // A failed mount closes the view it opened: a dead island's port reaches nothing.
+    expect(await tryFind(standIsland(islands[0]!), v.faces.player.working.url, 700)).toBeNull();
   });
 
   test("the island key never collides, whatever its parts spell", () => {
@@ -1064,8 +1057,8 @@ describe("the island pool keys by the whole session key", () => {
   });
 
   test("the two doors share no slot: the wiki door refuses an id spelled as a surface key", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    const v = await vessel();
+    await v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool, islands } = poolOver(v);
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await resolved(inputOf(v, "player")) });
     const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } };

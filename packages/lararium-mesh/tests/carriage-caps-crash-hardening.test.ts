@@ -14,15 +14,16 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { CARRIAGE_CAP, carriageCap, type MeshPalaceComponent } from "../src/carriage-caps.js";
 import { emptyMeshPalaceDoc, type MeshPalaceDoc } from "../src/mesh-palace.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** A meshpalace-providing cap wired to a handle whose `.change()` throws — simulating a dead WASM
  *  module post-OOM ("Module terminated") on the very next carriage tick. */
 const deadModuleMeshpalace = async (): Promise<CapModule> => {
-  const real = await new Repo({ sharePolicy: async () => true }).create<MeshPalaceDoc>(emptyMeshPalaceDoc());
+  const real = await openRepo({ backend: new MemoryBackend() }).create<MeshPalaceDoc>(emptyMeshPalaceDoc());
   const handle = {
     doc: () => real.doc(),
     change: () => { throw new Error("Module terminated"); },
@@ -61,7 +62,7 @@ describe("carriage tick — a dead-module throw is CONTAINED, not an unhandled r
   });
 
   test("CONTROL — a healthy handle still merges + reschedules unchanged", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
     const healthy: CapModule = { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle }) as MeshPalaceComponent };
     const logs: string[] = [];

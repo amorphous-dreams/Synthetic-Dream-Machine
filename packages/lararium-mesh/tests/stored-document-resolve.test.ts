@@ -5,37 +5,30 @@
  * delivers the document, or the library answers it unavailable, and the refusal names the sources that answered.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
+import { type Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { DocumentUnavailableRefusal, findOrThrow } from "../src/find-or-throw.js";
-
-class MemoryStore implements StorageAdapterInterface {
-  readonly records = new Map<string, { key: StorageKey; data: Uint8Array }>();
-  async load(key: StorageKey) { return this.records.get(key.join("\u0000"))?.data; }
-  async save(key: StorageKey, data: Uint8Array) { this.records.set(key.join("\u0000"), { key: [...key], data }); }
-  async remove(key: StorageKey) { this.records.delete(key.join("\u0000")); }
-  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.records.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
-  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.records]) if (prefix.every((p, i) => r.key[i] === p)) this.records.delete(name); }
-}
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const repos: Repo[] = [];
 afterEach(async () => {
   for (const repo of repos.splice(0)) await repo.shutdown().catch(() => {});
 });
-const standRepo = (storage: StorageAdapterInterface): Repo => { const repo = new Repo({ storage, network: [] }); repos.push(repo); return repo; };
+const standRepo = (): Repo => { const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo); return repo; };
 
 describe("the library's own answer refuses by name", () => {
   test("a document no source holds refuses, naming each source the library asked, never 'this vessel's store'", async () => {
-    const lone = standRepo(new MemoryStore());
-    const origin = new Repo({ network: [] });
-    const absent = origin.create<LarDoc>(emptyLarDoc()).url;
+    const lone = standRepo();
+    const origin = openRepo({ backend: new MemoryBackend() });
+    const absent = (await origin.create<LarDoc>(emptyLarDoc())).url;
     await origin.shutdown();
     const refusal = await findOrThrow(lone, absent, "an absent slot").catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
     const message = (refusal as Error).message;
     expect(message).toContain("[document-unavailable] an absent slot unavailable");
     expect(message).toContain("was reported unavailable by every source this repo asked");
-    expect(message).toContain("storage: unavailable");
+    expect(message).toContain("backend: unavailable");
     expect(message).not.toContain("this vessel's store");
     expect(message).not.toMatch(/\d+ms/);
   });

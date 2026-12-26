@@ -9,17 +9,19 @@
  * touches any other field surfaces as before, stamps riding along.
  */
 import { describe, test, expect } from "vitest";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { type DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
 import type { ParallelDraftsChange } from "../src/parallel-drafts.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const door: ChangeOrigin = { kind: "lares-verb", requestId: "door" };
 const island: ChangeOrigin = { kind: "tw-local", instanceId: "island" };
 
-async function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
-  const repo = new Repo({ network: [] });
+async function twoVessels(): Promise<{ glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> }> {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const hg = await repo.create<LarDoc>(emptyLarDoc());
   const hp = await repo.clone(hg);
   return { glass: new AutomergeDocStore(hg, "working"), page: new AutomergeDocStore(hp, "working"), hg, hp };

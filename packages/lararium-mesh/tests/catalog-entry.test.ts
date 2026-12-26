@@ -1,12 +1,13 @@
 /** One hand names a document in a catalog: what a writer leaves unsaid stands, while the entry names the same document. */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { nameInCatalog } from "../src/catalog-entry.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { plainRecord } from "../src/stored-value.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/bags/garden";
-const stand = async () => await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+const stand = async () => await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
 const read = (h: Awaited<ReturnType<typeof stand>>) => plainRecord(h.doc()!.tiddlers[BAG]!).tiddler;
 
 describe("nameInCatalog", () => {

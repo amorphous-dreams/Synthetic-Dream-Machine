@@ -5,9 +5,11 @@
  * Platform-blind: node and browser run this one module over their own stores. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import { describe, expect, test } from "vitest";
 import {
-  EMPTY_KAPAE_LOCAL, EMPTY_LEDGER, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, kahuaStageDocUrl, ledgerCommit, signPromotionWard, makeIslandRepo,
+  EMPTY_KAPAE_LOCAL, EMPTY_LEDGER, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, kahuaStageDocUrl, ledgerCommit, signPromotionWard,
   materializeSharedLarDoc, promoteBoardDocUrl, promoteDigest, signKahuaLift, signPromoteKapae, writeKahuaAct, writePromoteAct,
   type KapaeLocal, type LarDoc, type PromotionLedger,
 } from "../src/index.js";
@@ -22,11 +24,11 @@ async function world(opts: { boardPinned?: boolean } = {}) {
   const root = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(1)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(1)) };
   // This device's atom: the ledger's owner the ward bytes bind (road L23).
   const atom = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(2)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(2)) };
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const board = await materializeSharedLarDoc(repo, promoteBoardDocUrl(GROUP), "promote:board");
   const stage = await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");
   const lift = await signKahuaLift({ group: GROUP, epoch: 0, title: RITE.title, text: RITE.text, fields: { ...RITE.fields }, parent: null, origin: { seat: root.key, device: root.key, session: "s" }, taint: [], sources: [{ title: "d", revision: "r" }] }, root);
-  stage.change((d: LarDoc) => writeKahuaAct(d, lift));
+  await stage.change((d: LarDoc) => writeKahuaAct(d, lift));
   const st = {
     // The daemon record carries the face root's ward signature (seat-harness#/the-ward): a bound record without one voids at boot.
     ledger: await [["daemon", RITE], [GARDEN, RITE]].reduce(async (prior, [wiki, item]) => {
@@ -55,7 +57,7 @@ describe("the daemon wiki reads the kahua stage, other wikis their own items", (
     const w = await world();
     expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     expect([...w.st.cas.keys()]).toEqual([D]);
-    w.stage.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/forged"] = { fields: { title: "rites/forged", text: "evil" } }; });
+    await w.stage.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/forged"] = { fields: { title: "rites/forged", text: "evil" } }; });
     expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     expect((await w.wiring.boot.promotedFor(GARDEN)).length).toBe(1);
   });
@@ -74,11 +76,11 @@ describe("the board watcher", () => {
     const stop = w.wiring.watch();
     const restarted = new Promise<void>((resolve) => { const t = setInterval(() => { if (w.st.restarts.length) { clearInterval(t); resolve(); } }, 5); });
     const other = await w.raise("not-loaded");
-    w.board.change((d: LarDoc) => writePromoteAct(d, other));
+    await w.board.change((d: LarDoc) => writePromoteAct(d, other));
     await w.wiring.settle();
     expect(w.st.restarts).toEqual([]);
     const act = await w.raise("daemon");
-    w.board.change((d: LarDoc) => writePromoteAct(d, act));
+    await w.board.change((d: LarDoc) => writePromoteAct(d, act));
     await restarted;
     await w.wiring.settle();
     expect(w.st.restarts).toEqual(["daemon"]);
@@ -107,7 +109,7 @@ describe("the watcher reconciles at attach (Sol #3)", () => {
     const w = await world();
     expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     const act = await w.raise("daemon");
-    w.board.change((d: LarDoc) => writePromoteAct(d, act));
+    await w.board.change((d: LarDoc) => writePromoteAct(d, act));
     const stop = w.wiring.watch();
     await w.wiring.settle();
     expect(w.st.restarts).toEqual(["daemon"]);

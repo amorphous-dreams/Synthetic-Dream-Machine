@@ -6,16 +6,17 @@
  * mounts none; a stale catalog pointer entry for the bag mounts nothing (the entry retires: no second home).
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { assembleVessel, type VesselKeel } from "../src/open-vessel-core.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import { BAG_IDS, LARARIUM_DOC_URI } from "../src/lar-uris.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 type Docs = { readonly lararium: string };
 
 async function rig(naming?: (docs: Docs) => { lararium?: string }, staleEntries = false) {
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
   const daemon = await repo.create<LarDoc>(emptyLarDoc());
   const lararium = await repo.create<LarDoc>(emptyLarDoc());
   const catalog = await repo.create<LarDoc>(emptyLarDoc());

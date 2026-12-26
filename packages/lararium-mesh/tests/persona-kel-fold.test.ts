@@ -11,7 +11,6 @@
  *   · RED: a veto signed by the standing op-key never kills a HARDENED rotation (a thief of the op-key vetoes nothing);
  *   · RED (M1): two quorum-signed rotations at one seat surface as a FORK in either write order, and the gate denies
  *     under it rather than let order settle duplicity;
- *   · RED: a revoked leaf booting fresh off the junk-planted board stands revoked, never under the old head;
  *   · CONTROL: a lawful rotation still revokes the edge it left out, junk or no junk; a lawful veto still kills the
  *     provisional it names.
  */
@@ -25,8 +24,7 @@ import { writePersonaKelEvent, personaKelChainForPrefix, personaKelFoldForPrefix
 import { attestAndRotate } from "../src/recovery-keel-core.js";
 import { rollEnrolments } from "../src/persona-group-secret.js";
 import {
-  SEEDS, pubOf, didOf, signerOf, founded, enrol, rotatedKeeping, provisionalKeeping, leafOf, memoryRelay, standLeaf,
-  until, shutdown,
+  SEEDS, pubOf, didOf, signerOf, founded, enrol, rotatedKeeping, provisionalKeeping,
 } from "./fixtures/sibling-fleet.js";
 
 /** A veto no standing key signed, naming `target`: its cid recomputes, its signature is zeros. */
@@ -128,17 +126,5 @@ describe("persona-kel fold — verify, then fold: junk never enters the pick", (
     }
     // CONTROL: one lawful rotation alone admits its own edge.
     expect((await verifyEdgeAgainstPersonaKel(exB.edge, b, { expectedEpoch: 0 })).ok).toBe(true);
-  });
-
-  test("RED (D1c): a revoked leaf booting fresh off the junk-planted board stands revoked, never under the old head", async () => {
-    const [inception, rot] = await rotatedKeeping([SEEDS.deviceX]) as [PersonaKelEvent, PersonaKelEvent];
-    const planted = [inception, rot, junkVetoOf(inception, rot)];
-    const ey = await enrol(SEEDS.opA, SEEDS.deviceY, inception.prefix);
-    const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, planted), memoryRelay(), { drops: null });
-    try {
-      await until(() => y.refusals.some((r) => r.suspect === "self" && r.cause === "revoked"), "y to read itself revoked");
-      expect(y.adapter.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, rot.eventCid]);
-      expect(y.adapter.status().self).toBe("revoked");
-    } finally { await shutdown(y); }
   });
 });

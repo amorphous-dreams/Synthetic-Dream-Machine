@@ -23,6 +23,8 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { nexusHandlesUri } from "../src/lar-uris.js";
 import { MESH_PALACE_BAG } from "../src/mesh-palace.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const NEXUS = "abcdef0123456789";
 const SUBSTRATE = "lar:///ha.ka.ba/bags/lararium";
@@ -45,7 +47,7 @@ const VESSELS: ReadonlyArray<readonly [string, (repo: Repo) => Promise<CapModule
 describe("a capability's layer never takes the working role", () => {
   for (const [name, caps, bags] of VESSELS) {
     test(`${name}: a bagless write refuses by name; a write that names a cap's bag lands`, async () => {
-      const repo = new Repo({ sharePolicy: async () => true });
+      const repo = openRepo({ backend: new MemoryBackend() });
       const composite = await assembly(repo);
       await composeVessel([substrateStub(composite), ...(await caps(repo))]);
       for (const bag of bags) expect(composite.layerIds).toContain(bag);
@@ -61,7 +63,7 @@ describe("a capability's layer never takes the working role", () => {
     });
 
     test(`${name}: CONTROL, the working layer the vessel named keeps the role when a capability composes after it`, async () => {
-      const repo = new Repo({ sharePolicy: async () => true });
+      const repo = openRepo({ backend: new MemoryBackend() });
       const composite = await assembly(repo);
       composite.addLayer({ bagId: WORKING, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING), writable: true, defaultWritable: true });
       await composeVessel([substrateStub(composite), ...(await caps(repo))]);

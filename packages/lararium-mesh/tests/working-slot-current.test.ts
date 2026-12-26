@@ -19,7 +19,7 @@ const control = (entries: Record<string, string>): LarDoc => {
 
 describe("the working slot answers its current binding", () => {
   test("a moved working slot answers the new document and drops the old", () => {
-    const docs = deviceDaemonDocs({ enrollFloor: () => {} });
+    const docs = deviceDaemonDocs();
     docs.readState(control({ [slot("g1")]: "d1" }));
     docs.readState(control({ [slot("g1")]: "d2" }));
     expect(docs.workingGroupOf("d2")).toBe("g1");
@@ -27,7 +27,7 @@ describe("the working slot answers its current binding", () => {
     expect(docs.workingOf("g1")).toBe("d2");
   });
   test("control: a slot the record never moved keeps answering", () => {
-    const docs = deviceDaemonDocs({ enrollFloor: () => {} });
+    const docs = deviceDaemonDocs();
     docs.readState(control({ [slot("g1")]: "d1", [slot("g2")]: "e1" }));
     docs.readState(control({ [slot("g1")]: "d2", [slot("g2")]: "e1" }));
     expect(docs.workingGroupOf("e1")).toBe("g2");

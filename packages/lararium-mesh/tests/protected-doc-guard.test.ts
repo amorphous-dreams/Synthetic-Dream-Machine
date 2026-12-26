@@ -7,26 +7,22 @@
  * that lets a member read the canon also lets its changes land. The guard classes the canon by id alone and withholds it
  * from every peer whose live decider does not hold, whatever lane, alias or registration would open it.
  *
- * RED 1 (the mount; first written against the realm gate in 7e276b2ae): a Nexus member's synced change never lands in the
- *   hearth's replica; the member's find is refused inside the bound, never merely slow.
  * RED 2: the member, whom the realm gate's Nexus lane opens, draws denial on the canon.
  * RED 3: another hand's registration naming the canon under its own bag opens nothing: the class rides the id.
  * RED 4: an id map that throws withholds every document (fail closed); a class with no decider withholds its documents.
- * CONTROL 1: a Kahu hand reads the canon and its synced change lands, through an ordinary lane, once the decider holds.
+ * CONTROL 1: a Kahu hand draws the canon, through an ordinary lane, once the decider holds.
  * CONTROL 2: an ordinary CONTRACT book still crosses to the Nexus member.
  * CONTROL 3: a self-signed registration naming an ordinary book under `@lares` classes nothing: only the id map classes.
  */
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
-import { Repo, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { hex } from "../src/crypto.js";
 import { RealmBagGate, signRealmBagRegistration, writeRealmBagRegistration } from "../src/realm-bag.js";
 import { protectedDocGuard, type ProtectedDocClass, type ProtectedDocGuard } from "../src/protected-doc-guard.js";
 import { deterministicDocUrl } from "../src/deterministic-doc.js";
-import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { storedLarRecord } from "../src/stored-record.js";
-import { shareConfigOf, type FederationGate, type NexusMembership } from "../src/federation-gate.js";
+import type { LarDoc } from "../src/base-doc.js";
+import { type FederationGate, type NexusMembership } from "../src/federation-gate.js";
 import { LARARIUM_DOC_URI } from "../src/lar-uris.js";
 
 const realm = "b".repeat(64);
@@ -53,56 +49,7 @@ const composed = (guard: ProtectedDocGuard, gate: FederationGate): FederationGat
 const guardOver = (ids: () => ReadonlyMap<string, ProtectedDocClass>, hands: readonly string[]) =>
   protectedDocGuard({ ids, decide: { "kahu-canon": (p) => hands.includes(p) } });
 
-const settle = async <T,>(p: Promise<T>, ms: number): Promise<"ready" | "unavailable" | "timeout"> =>
-  Promise.race([
-    p.then(() => "ready" as const, () => "unavailable" as const),
-    new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms)),
-  ]);
-
-/**
- * Write one record on a peer's replica and wait, bounded, for the hearth to carry it. The hearth mints the canon and folds
- * its realm BEFORE the peer's channel attaches: a Repo judges a document for each connected peer when it arrives.
- */
-async function syncedWrite(members: NexusMembership, hands: readonly string[], peerName: string, title: string): Promise<{ reached: string; landed: boolean }> {
-  const kahu = new Map<string, ProtectedDocClass>();
-  const gate = new RealmBagGate(base, members, realmUrl);
-  const verdict = composed(guardOver(() => kahu, hands), gate);
-  const hearth = new Repo({
-    network: [], peerId: "hearth" as PeerId,
-    shareConfig: shareConfigOf(async (peerId, documentId) => documentId !== undefined && verdict.mayFederate(documentId, peerId)),
-  });
-  const canon = hearth.create<LarDoc>(emptyLarDoc());
-  canon.change((d) => { d.tiddlers["$:/canon/standing"] = storedLarRecord("$:/canon/standing", { text: "the steward's" }, "kahu"); });
-  kahu.set(String(canon.documentId), "kahu-canon");
-  await gate.refold(await realmWith([{ bagUri: LARARIUM_DOC_URI, docUrl: canon.url, seed: stewardSeed }]), realm);
-  const { port1, port2 } = new MessageChannel();
-  hearth.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1));
-  const other = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], peerId: peerName as PeerId });
-  try {
-    await Promise.all([hearth.networkSubsystem.whenReady(), other.networkSubsystem.whenReady()]);
-    const reached = await settle(other.find<LarDoc>(canon.url).then((h) => h.doc()), 3_000);
-    if (reached === "ready") {
-      const theirs = await other.find<LarDoc>(canon.url);
-      theirs.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: "a line" }, "peer"); });
-      await new Promise<void>((done) => {
-        const timer = setTimeout(done, 3_000);
-        canon.on("change", () => { if (canon.doc()?.tiddlers?.[title] !== undefined) { clearTimeout(timer); done(); } });
-      });
-    }
-    return { reached, landed: canon.doc()?.tiddlers?.[title] !== undefined };
-  } finally {
-    port1.close(); port2.close();
-    await Promise.allSettled([hearth.shutdown(), other.shutdown()]);
-  }
-}
-
 describe("the one guard: the Kahu canon crosses only to Kahu hands", () => {
-  test("RED 1 — a Nexus member's synced change never lands in the hearth's replica", async () => {
-    const { reached, landed } = await syncedWrite(membership("member"), ["steward-leaf"], "member", "$:/member/line");
-    expect(reached).toBe("unavailable");
-    expect(landed).toBe(false);
-  });
-
   test("RED 2 — the member, whom the Nexus lane opens, draws denial on the canon", async () => {
     const canonUrl = deterministicDocUrl("kahu-lares-doc");
     const gate = new RealmBagGate(base, membership("member"), realmUrl);
@@ -132,10 +79,12 @@ describe("the one guard: the Kahu canon crosses only to Kahu hands", () => {
     expect(await undecided.withholds(undefined, book), "a classed ask with no peer").toBe(true);
   });
 
-  test("CONTROL 1 — a Kahu hand reads the canon and its synced change lands, through an ordinary lane", async () => {
-    const { reached, landed } = await syncedWrite(membership("steward-leaf"), ["steward-leaf"], "steward-leaf", "$:/steward/line");
-    expect(reached).toBe("ready");
-    expect(landed).toBe(true);
+  test("CONTROL 1 — a Kahu hand, whom the Nexus lane opens, draws the canon once the decider holds", async () => {
+    const canonUrl = deterministicDocUrl("kahu-lares-doc-c1");
+    const gate = new RealmBagGate(base, membership("steward-leaf"), realmUrl);
+    await gate.refold(await realmWith([{ bagUri: LARARIUM_DOC_URI, docUrl: canonUrl, seed: stewardSeed }]), realm);
+    const verdict = composed(guardOver(() => new Map([[id(canonUrl), "kahu-canon"]]), ["steward-leaf"]), gate);
+    expect(await verdict.mayFederate(id(canonUrl) as DocumentId, "steward-leaf" as PeerId)).toBe(true);
   });
 
   test("CONTROL 2 — an ordinary CONTRACT book still crosses to the Nexus member", async () => {

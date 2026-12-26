@@ -12,6 +12,8 @@ import { mountWikiSlot } from "../src/open-vessel-core.js";
 import { DocumentUnavailableRefusal, findOrThrow, WorkingDocumentUnavailableRefusal } from "../src/find-or-throw.js";
 import { wikiBagUri, wikiSlotUri } from "../src/wiki-recipe.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const catalogIds = new WeakMap<Repo, string>();
 
@@ -28,9 +30,9 @@ async function keelOver(repo: Repo) {
 
 describe("a working slot resolves its named document", () => {
   test("a document no peer holds refuses by name and creates no document", async () => {
-    const origin = new Repo({ network: [] });
+    const origin = openRepo({ backend: new MemoryBackend() });
     const missing = (await origin.create<LarDoc>(emptyLarDoc())).url;
-    const lone = new Repo({ network: [] });
+    const lone = openRepo({ backend: new MemoryBackend() });
     const wiki = await lone.create<LarDoc>(emptyLarDoc());
     const draft = await lone.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();

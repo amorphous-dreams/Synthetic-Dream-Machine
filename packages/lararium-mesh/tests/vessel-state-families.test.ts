@@ -5,7 +5,6 @@
  * deny set read their names off the state.
  */
 import * as A from "@automerge/automerge";
-import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { SECRET_HOME_ID, bagUri } from "../src/lar-uris.js";
@@ -14,6 +13,8 @@ import { daemonCanonTitle, daemonSlotTitle, deviceDaemonDocs } from "../src/devi
 import { standFaceDaemonCanon } from "../src/face-daemon-canon.js";
 import { vesselOnlyDocIds } from "../src/vessel-only-book.js";
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const CONTROL = bagUri("control");
 
@@ -29,16 +30,16 @@ describe("the fixed-title families rest in the vessel's state", () => {
   });
 
   test("RED: a face's daemon canon named in the state survives a reload and reopens to the same name; the device table files it off the state", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const state = await repo.create<LarDoc>(emptyLarDoc());
     const first = await standFaceDaemonCanon({ repo, state, faceRelation: FACE_1 });
     const reloaded = A.load<LarDoc>(A.save(state.doc()!));
-    const restartedRepo = new Repo();
+    const restartedRepo = openRepo({ backend: new MemoryBackend() });
     const restarted = await restartedRepo.create<LarDoc>(reloaded);
     const again = await standFaceDaemonCanon({ repo: restartedRepo, state: restarted, faceRelation: FACE_1 });
     expect(again.url).toBe(first.url);
     // CONTROL: the device table files the canon off the state, and the deny set names it beside the state's own document.
-    const table = deviceDaemonDocs({ enrollFloor: () => {} });
+    const table = deviceDaemonDocs();
     expect(table.readState(reloaded)).toBe(true);
     expect(vesselOnlyDocIds(reloaded, "automerge:state-doc")).toEqual(new Set(["state-doc", first.documentId]));
   });

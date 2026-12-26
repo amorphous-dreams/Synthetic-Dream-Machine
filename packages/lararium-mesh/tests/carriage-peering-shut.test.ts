@@ -4,16 +4,17 @@
  * A carriage handed a `pullFlow` merges what it returns.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { CARRIAGE_CAP, carriageCap, type MeshPalaceComponent } from "../src/carriage-caps.js";
 import { emptyMeshPalaceDoc, type MeshPalaceDoc } from "../src/mesh-palace.js";
 import type { MeshPeer } from "../src/carriage-caps.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const PEER = { endpoint: "http://peer.test", gatePubKey: "ab".repeat(32) } as unknown as MeshPeer;
 
 async function stand(deps: Partial<Parameters<typeof carriageCap>[0]>): Promise<{ pullOnce: () => Promise<number>; logs: string[]; handle: MeshPalaceComponent["handle"]; dispose: () => Promise<void> }> {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
   const mesh: CapModule = { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle }) as MeshPalaceComponent };
   const logs: string[] = [];

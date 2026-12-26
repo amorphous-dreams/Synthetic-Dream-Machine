@@ -12,12 +12,14 @@
  */
 import { describe, test, expect } from "vitest";
 import * as A from "@automerge/automerge";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { type DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { plainEntries, plainField, plainMeta, plainRecord, plainValue, sameStoredRecord } from "../src/stored-value.js";
 import { storedRecord, storedValue } from "../src/stored-record.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const TITLE = "lar:///t/stored/value";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "stored-value" };
@@ -25,8 +27,8 @@ const origin: ChangeOrigin = { kind: "tw-local", instanceId: "stored-value" };
 type Raw = Record<string, { tiddler: Record<string, unknown>; meta?: Record<string, unknown> }>;
 const rawOf = (handle: DocHandle<LarDoc>): Raw => handle.doc()!.tiddlers as unknown as Raw;
 
-async function twoPeers(): { a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> } {
-  const repo = new Repo({ network: [] });
+async function twoPeers(): Promise<{ a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> }> {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const ha = await repo.create<LarDoc>(emptyLarDoc());
   const hb = await repo.clone(ha);
   return { a: new AutomergeDocStore(ha, "bag"), b: new AutomergeDocStore(hb, "bag"), ha, hb };

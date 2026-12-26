@@ -8,12 +8,13 @@
  * to the actor that wrote it — the live value stays live, the losers stay reachable, nothing decides.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import type { DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 import { draftsOffLive, type ParallelDraftsChange } from "../src/parallel-drafts.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** Equal as TW5 reads a field: an instant (L2: a `Date`) by its time, anything else by identity. */
 const sameValue = (a: unknown, b: unknown): boolean =>
@@ -26,8 +27,8 @@ const rec = (text: string, modifier: string, modified = "20261005000000000"): La
   ({ tiddler: { title: TITLE, text, modifier, modified } });
 
 /** Two peers on one history: B is a clone of A, so each writes under its own actor. */
-async function twoPeers(): { a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> } {
-  const repo = new Repo({ network: [] });
+async function twoPeers(): Promise<{ a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> }> {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const ha = await repo.create<LarDoc>(emptyLarDoc());
   const hb = await repo.clone(ha);
   return { a: new AutomergeDocStore(ha, "bag-a"), b: new AutomergeDocStore(hb, "bag-a"), ha, hb };
@@ -191,7 +192,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
     expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);
     const twice = await meet([save("from Alice")], [async (store, handle) => {
-      const third = await new Repo({ network: [] }).clone(handle);
+      const third = await openRepo({ backend: new MemoryBackend() }).clone(handle);
       await del(new AutomergeDocStore(third, "bag-a"), third); await del(store, handle);
       handle.merge(third);
     }]);
@@ -216,7 +217,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
       const { a, b, ha, hb } = await twoPeers();
       await a.put(rec("base", "Root"), origin); hb.merge(ha);
       await a.put(rec("from Alice", "Alice"), origin);
-      const heard = await new Repo({ network: [] }).clone(ha);
+      const heard = await openRepo({ backend: new MemoryBackend() }).clone(ha);
       await del(new AutomergeDocStore(heard, "bag-a"), heard); await del(b, hb);
       heard.merge(hb);
       a.onParallelDrafts((change) => { raised.push(...change.drafts); });
@@ -270,7 +271,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
 
   test("ten devices that hold the same words write one title with the same record", async () => {
     const { ha } = await (async () => { const r = await twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const phone = await repo.clone(ha);
     await save("from Alice")(new AutomergeDocStore(ha, "bag-a"), ha);
     const crowd = await Promise.all(Array.from({ length: 10 }, async () => await repo.clone(ha)));
@@ -283,7 +284,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   test("two devices whose copies differ in stamps alone name one title, and the writer stands as a field", async () => {
     const { a, ha } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
-    const [phone, studio] = [await new Repo({ network: [] }).clone(ha), await new Repo({ network: [] }).clone(ha)];
+    const [phone, studio] = [await openRepo({ backend: new MemoryBackend() }).clone(ha), await openRepo({ backend: new MemoryBackend() }).clone(ha)];
     await a.put(rec("done", "Alice", "20261005000000001"), origin);
     await new AutomergeDocStore(studio, "bag-a").put(rec("done", "Bob", "20261005000000002"), origin);
     await del(new AutomergeDocStore(phone, "bag-a"), phone);

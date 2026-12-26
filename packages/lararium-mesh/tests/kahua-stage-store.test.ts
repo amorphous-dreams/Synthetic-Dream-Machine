@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { describe, expect, test } from "vitest";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { type DocHandle } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { materializeSharedLarDoc } from "../src/deterministic-doc.js";
@@ -16,6 +16,8 @@ import type { LarTiddlerChange } from "../src/tiddler-store.js";
 import { KAHUA_PLANE, adoptKahuaStage, kahuaActCid, kahuaActKey, kahuaPlaneUrl, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "../src/kahua-stage.js";
 import { KAHUA_BAG } from "../src/wiki-recipe.js";
 import { kahuaStageStore } from "../src/kahua-stage-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const GROUP = "0x" + "5a".repeat(16);
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
@@ -27,7 +29,7 @@ async function fixture() {
     group: GROUP, epoch: 0, title, text, fields: {}, parent, origin: { seat: atom.key, device: atom.key, session: "s" }, taint: [], sources: [{ title: `daemon/${title}`, revision: "r" }],
   }, root);
   const device = async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     return { repo, stage: await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua") };
   };
   return { root, atom, face, lift, device };
@@ -71,7 +73,7 @@ describe("verify on read", () => {
 
   test("RED: a doc other than the face's derived stage, another face's group or no face read nothing; CONTROL: the derived doc under its own face reads", async () => {
     const { face, lift } = await fixture();
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const elsewhere = await repo.create<LarDoc>(emptyLarDoc());
     const act = await lift("t", "x", null);
     land(elsewhere, act);
@@ -110,7 +112,7 @@ describe("the stage address", () => {
 
 describe("adoption at boot", () => {
   test("RED: a device of the face adopts the stage its verified projection pins: the doc stands locally and the catalog entry names it; CONTROL: an unpinned face or a pin naming another doc registers nothing", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const entries: Record<string, string> = {};
     const register = (bag: string, url: string) => { entries[bag] = url; };
     expect(await adoptKahuaStage({ repo, group: GROUP, projection: { planes: {} }, register })).toBeNull();

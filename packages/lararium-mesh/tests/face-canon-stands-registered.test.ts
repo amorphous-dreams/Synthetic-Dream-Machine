@@ -6,9 +6,10 @@
  * canon's bag under the one condition the register set reads.
  */
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
-import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
 import { daemonFaceCanonBag, emptyLarDoc, standFaceDaemonCanon, standingDaemonCanonBag, tiddlerText, wornFaceWikiBags, type LarDoc } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const F = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -24,7 +25,7 @@ describe("the face daemon canon follows its registration", () => {
   });
 
   test("two stands at once make one canon under the registered bag, and the control document names it", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const control = await repo.create<LarDoc>(emptyLarDoc());
     const stand = () => standFaceDaemonCanon({ repo, state: control, faceRelation: F });
     const [first, second] = await Promise.all([stand(), stand()]);

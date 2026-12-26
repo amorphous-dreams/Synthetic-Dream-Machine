@@ -1,9 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "landed-composite" };
 const title = "lar:///landed/composite";
@@ -21,7 +22,7 @@ class PlainStore implements LarTiddlerStore {
 
 describe("landed composite laws", () => {
   test("F2: a base follows a named bag only when that bag is the write target", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const readHandle = await repo.create<LarDoc>(emptyLarDoc());
     const writeHandle = await repo.create<LarDoc>(emptyLarDoc());
     const readOnly = new AutomergeDocStore(readHandle, "readonly");

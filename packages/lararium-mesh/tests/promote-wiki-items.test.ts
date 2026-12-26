@@ -5,7 +5,6 @@
  * Platform-blind. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
-import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
 import {
   materializeSharedLarDoc, storedLarRecord, wikiBagUri, wikiSlotUri, type LarDoc,
@@ -13,9 +12,11 @@ import {
 import { generateAutomergeUrl } from "@automerge/automerge-repo";
 import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { promoteWikiItems } from "../src/promote-wiki-items.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 async function world(edit?: (working: Record<string, unknown>) => void) {
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
   const urlOf = () => generateAutomergeUrl();
   const [canonUrl, workingUrl, otherUrl] = [urlOf(), urlOf(), urlOf()];
   const canon = await materializeSharedLarDoc(repo, canonUrl, "t:canon");

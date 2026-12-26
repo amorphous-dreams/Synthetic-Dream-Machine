@@ -26,6 +26,8 @@ import {
   computeEngineCid, computeGrammarCid, floorGenesisDocUrl, type GenesisSeed,
 } from "../src/genesis-doc.js";
 import { plainField, ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI, type LarDoc } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const seed = (name: string): GenesisSeed =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8")) as GenesisSeed;
@@ -81,7 +83,7 @@ describe("genesis intake — two bakes under the one floor doc id", () => {
 
   /** One store per bake: the one floor id cannot hold two histories in one Repo. */
   async function island(s: GenesisSeed): Promise<DocHandle<LarDoc>> {
-    const repo = new Repo({ sharePolicy: async () => false });
+    const repo = openRepo({ backend: new MemoryBackend() });
     repos.push(repo);
     return materializeGenesisIsland(repo, s, "two-bakes");
   }

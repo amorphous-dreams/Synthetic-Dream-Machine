@@ -5,13 +5,14 @@
  * an edit make none.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { save } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { draftsOffLive } from "../src/parallel-drafts.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "kapae" };
 const TITLE = "lar:///kapae/page";
@@ -19,12 +20,12 @@ const rec = (text: string): LarTiddlerRecord => ({ tiddler: { title: TITLE, text
 
 /** Two devices over one document: a first write at the origin, then a fork each. */
 async function twoDevices(editedBefore: boolean) {
-  const repoA = new Repo({ network: [] });
+  const repoA = openRepo({ backend: new MemoryBackend() });
   const a = await repoA.create<LarDoc>(emptyLarDoc());
   const sa = new AutomergeDocStore(a, "bag-k");
   await sa.put(rec("first"), origin);
   if (editedBefore) await sa.put(rec("second"), origin);
-  const repoB = new Repo({ network: [] });
+  const repoB = openRepo({ backend: new MemoryBackend() });
   const b = await repoB.import<LarDoc>(save(a.doc()!));
   const sb = new AutomergeDocStore(b, "bag-k");
   return { a, b, sa, sb };
@@ -53,7 +54,7 @@ describe("a kāpae and an edit never collide", () => {
 
   test("a page with or without a meta map keeps the mark against a tombstone at older heads, both arrival orders", async () => {
     for (let round = 0; round < 12; round++) {
-      const repo = new Repo({ network: [] });
+      const repo = openRepo({ backend: new MemoryBackend() });
       const handle = await repo.create<LarDoc>(emptyLarDoc());
       const store = new AutomergeDocStore(handle, "bag-k");
       const withMeta = round % 2 === 0;
@@ -68,7 +69,7 @@ describe("a kāpae and an edit never collide", () => {
   });
 
   test("an edit leaves the page's meta map standing: a tombstone raised at the version before it keeps its mark", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-k");
     await store.put(rec("one"), origin);
     await store.put(rec("two"), origin);
@@ -81,7 +82,7 @@ describe("a kāpae and an edit never collide", () => {
   });
 
   test("an edit writes no mark: the first edit of a page leaves meta.deleted unwritten", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bag-k");
     await store.put(rec("first"), origin);
@@ -127,17 +128,17 @@ describe("a kāpae and an edit never collide", () => {
 
   test("a kāpae over a live canon copy, two devices at once: the canon copy never surfaces from the race", async () => {
     for (let round = 0; round < 8; round++) {
-      const canonRepo = new Repo({ network: [] });
+      const canonRepo = openRepo({ backend: new MemoryBackend() });
       const canonDoc = await canonRepo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(canonDoc, "canon").put(rec("canon words"), origin);
-      const workA = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+      const workA = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
       const sa = new AutomergeDocStore(workA, "working");
       await sa.put(rec("working first"), origin);
       await sa.put(rec("working second"), origin);
-      const workB = await new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
+      const workB = await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(save(workA.doc()!));
       const sb = new AutomergeDocStore(workB, "working");
       const lay = async (working: AutomergeDocStore) => {
-        const canon = new AutomergeDocStore(await new Repo({ network: [] }).import<LarDoc>(save(canonDoc.doc()!)), "canon");
+        const canon = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(save(canonDoc.doc()!)), "canon");
         const composite = new CompositeStore();
         composite.addLayer({ bagId: "canon", store: canon, writable: false, defaultWritable: false });
         composite.addLayer({ bagId: "working", store: working, writable: true, defaultWritable: true });
@@ -160,10 +161,10 @@ describe("a kāpae and an edit never collide", () => {
 
   test("a kāpae raised where the working layer held no page, against a first write at another device: the mark holds and the canon copy stays hidden", async () => {
     for (let round = 0; round < 12; round++) {
-      const canonDoc = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+      const canonDoc = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(canonDoc, "canon").put(rec("canon words"), origin);
-      const workA = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
-      const workB = await new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
+      const workA = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
+      const workB = await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(save(workA.doc()!));
       const sa = new AutomergeDocStore(workA, "working");
       const sb = new AutomergeDocStore(workB, "working");
       const base = (await sa.getHeads())!;
@@ -180,7 +181,7 @@ describe("a kāpae and an edit never collide", () => {
   });
 
   test("a write to another bag leaves the shadow standing: the kāpae stays raised in its own bag", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const upper = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "upper");
     const lower = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lower");
     await upper.put(rec("first"), origin);

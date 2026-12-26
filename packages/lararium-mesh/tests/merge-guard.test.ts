@@ -12,7 +12,8 @@ import { describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";
 import { applyChanges, change, getAllChanges, init, save } from "@automerge/automerge";
 import { readdirSync, readFileSync } from "node:fs";
-import { makeIslandRepo } from "../src/index.js";
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import { mergeGuarded } from "../src/prototype-key-shore.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
 
@@ -25,12 +26,12 @@ const hostileBytes = (): Uint8Array => {
   return save(applyChanges(init<Doc>(), [new Uint8Array(b)])[0]);
 };
 const cleanBytes = (): Uint8Array => save(change(init<Doc>(), (d) => { d.tiddlers = { other: { tiddler: { title: "o" } } }; }));
-const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const repo = () => openRepo({ backend: new MemoryBackend() });
 
 describe("mergeGuarded", () => {
-  test("RED: a hostile source refuses by name before the merge and the target stays untouched", () => {
+  test("RED: a hostile source refuses by name before the merge and the target stays untouched", async () => {
     const r = repo();
-    const target = r.import<Doc>(cleanBytes()), source = r.import<Doc>(hostileBytes());
+    const target = await r.import<Doc>(cleanBytes()), source = await r.import<Doc>(hostileBytes());
     const before = Object.keys(target.doc()!.tiddlers);
     let caught: unknown;
     try { mergeGuarded(target, source, "probe"); } catch (e) { caught = e; }
@@ -38,11 +39,11 @@ describe("mergeGuarded", () => {
     expect((caught as { reason: string }).reason).toBe("prototype-key");
     expect(Object.keys(target.doc()!.tiddlers)).toEqual(before);
   });
-  test("CONTROL: a clean source merges", () => {
+  test("CONTROL: a clean source merges", async () => {
     const r = repo();
-    const target = r.import<Doc>(cleanBytes());
-    const source = r.clone(target);
-    source.change((d) => { d.tiddlers["second"] = { tiddler: { title: "s" } }; });
+    const target = await r.import<Doc>(cleanBytes());
+    const source = await r.clone(target);
+    await source.change((d) => { d.tiddlers["second"] = { tiddler: { title: "s" } }; });
     mergeGuarded(target, source, "probe");
     expect(Object.keys(target.doc()!.tiddlers).sort()).toEqual(["other", "second"]);
   });

@@ -33,6 +33,8 @@ import {
 } from "../src/index.js";
 import { hex } from "../src/crypto.js";
 import { plainField } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 // ── THE GRADIENT, three rungs ───────────────────────────────────────────────────────────────────────
 const OWN      = "ab".repeat(32);
@@ -50,7 +52,7 @@ const seedOf  = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const signer  = (s: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, s).then(hex);
 const pubOf   = (s: Uint8Array) => ed.getPublicKeyAsync(s).then(hex);
 
-const repo = (): Repo => new Repo({ sharePolicy: async () => true });
+const repo = (): Repo => openRepo({ backend: new MemoryBackend() });
 
 /** Open one board for one island — the exact read a boot performs. */
 const board = (r: Repo, url: AutomergeUrl) => materializeSharedLarDoc(r, url, "test:board");

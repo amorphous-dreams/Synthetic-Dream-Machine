@@ -6,8 +6,9 @@
  * under exactly the deterministic id, resolving the same handle on a second call (find-first, no re-mint).
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { deterministicDocUrl, crossroadsDocUrl, whoBoardDocUrl, materializeSharedLarDoc } from "../src/deterministic-doc.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const NX = "abcdef0123456789";
 
@@ -33,7 +34,7 @@ describe("deterministic per-Nexus addresses", () => {
 
 describe("materializeSharedLarDoc — first vessel mints under the id, later ones find it", () => {
   test("the board lands under exactly the deterministic id, and a second call finds the same handle", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const url  = whoBoardDocUrl(NX);
     const first  = await materializeSharedLarDoc(repo, url, "board:who-face");
     expect(first.url).toBe(url);                    // materialized under the deterministic address, not a random one

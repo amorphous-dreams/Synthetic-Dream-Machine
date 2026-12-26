@@ -4,7 +4,7 @@
  *
  * THE SHAPE (the lead's measure at b81ba9b37): `composeVessel(stack)` stays the one composer. The carrier's
  * `substrate, floor, lifts` partition the stack each platform hands it: the substrate and the floor compose as one
- * vessel (`islandFloorStack` carries the record's floor members: receipt, cas, dyad), and a lift composes as its own
+ * vessel (`islandFloorStack` carries the record's floor members: cas, dyad), and a lift composes as its own
  * nested stack over that vessel (`islandLiftStack`: sessionSign for one face, the nesting
  * `composeVerbPlane` already rides), so the lift's `dispose` IS the lock: the lift's member leaves the record, the
  * session's signer drops, and the floor stands on. `larVesselOf` reads the composed floor as one `LarVessel` (the
@@ -13,7 +13,7 @@
  *
  *   P0  CONTROL: the probe reads both poles on today's record (a hand floor refuses the lift's asks, a hand lift answers).
  *   P1  RED (the carrier's red): a node-shaped and a browser-shaped floor compose through `composeVessel` and answer
- *       receipt, cas and session:sign alike; the browser's absent dyad reads as `stands("dyad") === false`
+ *       cas and session:sign alike; the browser's absent dyad reads as `stands("dyad") === false`
  *       and an `aside` answer, never inferred from an optional argument.
  *   P2  RED: a lift over each floor answers session:sign for a booked call; its dispose
  *       (the lock) takes it back, drops the signer once, and leaves the floor answering as it did before the lift.
@@ -30,8 +30,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { composeVessel, type CapModule, type ComposedVessel } from "../src/cap-compose.js";
 import {
-  answerDyad, answerReceipt, answerSessionSign,
-  type CapabilityRecord, type CasFetcher, type DyadReader, type ReceiptIssuer, type SessionSignDoor,
+  answerDyad, answerSessionSign,
+  type CapabilityRecord, type CasFetcher, type DyadReader, type SessionSignDoor,
 } from "../src/capability-record.js";
 import { SessionSignBook, type BookedSessionSigner } from "../src/session-sign-book.js";
 import type { SessionOwnChain } from "../src/island-protocol.js";
@@ -43,7 +43,7 @@ interface LarVesselRecord {
   liftedFace(): string | null;
 }
 interface OneComposerSeam {
-  islandFloorStack(floor: { receipt?: ReceiptIssuer; cas?: CasFetcher; dyad?: DyadReader }): CapModule[];
+  islandFloorStack(floor: { cas?: CasFetcher; dyad?: DyadReader }): CapModule[];
   islandLiftStack(vessel: LarVesselRecord, lift: { face: string; sessionSign: SessionSignDoor; drop: () => void }): CapModule[];
   larVesselOf(composed: ComposedVessel): LarVesselRecord;
 }
@@ -58,10 +58,9 @@ async function seam(): Promise<OneComposerSeam> {
 // ── the two floors, shaped as each platform hands its own ──────────────────────────────────────────────────────────
 const bytes = (s: string) => new TextEncoder().encode(s);
 const cas: CasFetcher = async (cid) => (cid === "cid-held" ? bytes("held bytes") : null);
-const receipt: ReceiptIssuer = async (ids) => { if (ids.includes("doc-unrested")) throw new Error("receipt-unissued: doc-unrested rests nowhere"); };
 /** The node reads its fleet board on the vessel thread; the browser's island reads its own, so its floor carries no dyad. */
-const nodeFloor = { receipt, cas, dyad: (() => "clear") as DyadReader };
-const browserFloor = { receipt, cas };
+const nodeFloor = { cas, dyad: (() => "clear") as DyadReader };
+const browserFloor = { cas };
 
 const CHAIN = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) } satisfies SessionOwnChain;
 function signer(): BookedSessionSigner & { drops: number; drop(): void } {
@@ -89,8 +88,6 @@ const pick = (a: object): string =>
 async function probe(record: Readonly<CapabilityRecord>) {
   const caps = record as CapabilityRecord;
   return {
-    receipt:  (await answerReceipt(caps, { requestId: "r1", documentIds: ["doc-a"] })).issued,
-    unrested: (await answerReceipt(caps, { requestId: "r2", documentIds: ["doc-unrested"] })).issued,
     cas:      record.cas ? new TextDecoder().decode((await record.cas("cid-held")) ?? new Uint8Array()) : "no-cas",
     casMiss:  record.cas ? await record.cas("cid-absent") : "no-cas",
     signRead: pick(await answerSessionSign(caps, { requestId: "s1", op: "read", ask: "call-1", verb: "sealed-seal" })),
@@ -102,14 +99,14 @@ const dyadOf = async (record: Readonly<CapabilityRecord>) =>
   (await answerDyad(record as CapabilityRecord, { requestId: "d1", fleetRoot: "root", deviceKey: "dev" })).standing;
 
 const LOCKED = { signRead: "refusal:signer-unavailable", signSign: "refusal:signer-unavailable", signOwn: "refusal:signer-unavailable" };
-const FLOOR = { receipt: true, unrested: false, cas: "held bytes", casMiss: null, ...LOCKED };
+const FLOOR = { cas: "held bytes", casMiss: null, ...LOCKED };
 
 describe("slice 5b: one composer, the same probes", () => {
   test("P0 CONTROL: the probe reads both poles on today's record", async () => {
-    const floor: CapabilityRecord = { receipt, cas };
+    const floor: CapabilityRecord = { cas };
     expect(await probe(floor)).toEqual(FLOOR);
     const { lift } = liftOf("G-A");
-    const lifted: CapabilityRecord = { receipt, cas, sessionSign: lift.sessionSign };
+    const lifted: CapabilityRecord = { cas, sessionSign: lift.sessionSign };
     expect(await probe(lifted)).toMatchObject({ signRead: "certificate", signSign: "signature", signOwn: "own" });
     expect(await dyadOf(floor)).toBe("aside");
     expect(await dyadOf({ dyad: () => "clear" })).toBe("clear");
@@ -182,7 +179,7 @@ describe("slice 5b: one composer, the same probes", () => {
 describe("R2: the locked floor opens and signs nothing", () => {
   test("CONTROL: the admitted face's lift signs a booked call", async () => {
     const { lift } = liftOf("G-A");
-    const admitted: CapabilityRecord = { receipt, cas, sessionSign: lift.sessionSign };
+    const admitted: CapabilityRecord = { cas, sessionSign: lift.sessionSign };
     expect(await probe(admitted)).toMatchObject({ signSign: "signature" });
   });
 

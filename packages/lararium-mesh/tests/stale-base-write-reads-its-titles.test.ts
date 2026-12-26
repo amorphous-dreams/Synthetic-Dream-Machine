@@ -16,10 +16,11 @@
  */
 import { describe, expect, test, afterEach } from "vitest";
 import * as A from "@automerge/automerge";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/wikis/probe/working";
 const T = "lar:///ha.ka.ba/probe/written";
@@ -31,7 +32,7 @@ const downs: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
 async function stand() {
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
   downs.push(() => repo.shutdown());
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG);

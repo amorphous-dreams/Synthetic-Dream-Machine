@@ -7,32 +7,19 @@
  * place's daemon document) passes only where it stands.
  */
 import { describe, expect, test } from "vitest";
-import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, SealedDocumentStore, bindSecretHomeRest, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, standFloorKeyOn, vesselHeldHomes, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
+import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, bindSecretHomeRest, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, standFloorKeyOn, vesselHeldHomes, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const seed = (fill: number) => new Uint8Array(32).fill(fill);
 const GARDEN = wikiSlotUri("garden", "working");
 const REF = "00".repeat(16);
 
-function memoryAdapter(): StorageAdapterInterface {
-  const bytes = new Map<string, Uint8Array>();
-  const k = (key: StorageKey) => key.join("\u0000");
-  return {
-    load: async (key) => bytes.get(k(key)),
-    save: async (key, data) => { bytes.set(k(key), data); },
-    remove: async (key) => { bytes.delete(k(key)); },
-    loadRange: async (prefix) => [...bytes].filter(([key]) => key.startsWith(k(prefix))).map(([key, data]) => ({ key: key.split("\u0000"), data }) as Chunk),
-    removeRange: async (prefix) => { for (const key of [...bytes.keys()]) if (key.startsWith(k(prefix))) bytes.delete(key); },
-  };
-}
-
 function heldRepo() {
   const homes = vesselHeldHomes();
-  const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-  const store = new SealedDocumentStore({ inner: memoryAdapter(), bagOf: (id) => homes.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true });
-  const repo = new Repo({ storage: store, network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   let moves = 0;
-  bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id), () => { moves++; }));
+  bindSecretHomeRest(repo, homes.rest(async () => false, () => { moves++; }));
   return { homes, repo, moves: () => moves };
 }
 
@@ -75,14 +62,14 @@ describe("the held homes keep two keys apart", () => {
     expect(standFloorKeyOn(repo, floorRestKey(seedFloorDoor(seed(7))))).toBe(false);
     expect(moves()).toBe(before);
     expect(() => standFloorKeyOn(repo, floorRestKey(seedFloorDoor(seed(9))))).toThrow(/another floor key/);
-    expect(standFloorKeyOn(new Repo({ network: [] }), floor), "a Repo whose holder bound no rest stands none").toBe(false);
+    expect(standFloorKeyOn(openRepo({ backend: new MemoryBackend() }), floor), "a Repo whose holder bound no rest stands none").toBe(false);
     await repo.shutdown();
   });
 });
 
 describe("the floor registry's gate names the floor key", () => {
   async function daemonComposite() {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const store = new AutomergeDocStore(handle, DAEMON_BAG_ID);

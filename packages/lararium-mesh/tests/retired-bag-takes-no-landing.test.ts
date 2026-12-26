@@ -10,13 +10,14 @@
  * layer, which never held the marker.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { buildEffectRecordTiddler, effectRecordUri, RETIRED_EVENT_ID } from "../src/effect-record.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/bags/retiring";
 const OTHER = "lar:///ha.ka.ba/bags/standing";
@@ -30,7 +31,7 @@ const marker = (bag: string): LarTiddlerRecord => buildEffectRecordTiddler({
 });
 
 async function stand(retired: boolean) {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG);
   const other = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), OTHER);
   await store.put(rec("lar:///t/kept", "kept"), origin);

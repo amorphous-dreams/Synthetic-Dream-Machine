@@ -19,11 +19,10 @@ function makeStore(): CompositeStore {
 }
 
 const cas = async () => null;
-const receipt = async () => {};
 
 describe("LarVessel — one island record", () => {
   test("the floor composes one record with its members alone", async () => {
-    const vessel = larVesselOf(await composeVessel(islandFloorStack({ cas, receipt })));
+    const vessel = larVesselOf(await composeVessel(islandFloorStack({ cas })));
     expect(vessel.record.cas).toBe(cas);
     expect(vessel.stands("cas")).toBe(true);
     expect(vessel.stands("dyad")).toBe(false);
@@ -37,7 +36,7 @@ describe("LarVessel — one island record", () => {
   });
 
   test("the floor's dispose takes its members back, and a second dispose takes nothing", async () => {
-    const composed = await composeVessel(islandFloorStack({ cas, receipt }));
+    const composed = await composeVessel(islandFloorStack({ cas }));
     const vessel = larVesselOf(composed);
     await composed.dispose();
     expect(vessel.stands("cas")).toBe(false);
@@ -45,7 +44,7 @@ describe("LarVessel — one island record", () => {
   });
 
   test("a lift seated by islandLiftStack leaves through its own dispose only; the read face carries no setter", async () => {
-    const floor = await composeVessel(islandFloorStack({ cas, receipt }));
+    const floor = await composeVessel(islandFloorStack({ cas }));
     const vessel = larVesselOf(floor);
     const door = async () => ({ refusal: "x" });
     const drop = vi.fn();

@@ -9,18 +9,19 @@
  * Controls: a removal no concurrent writer touched lands clean, and a removal both sides made lands clean.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { draftsOffLive, type ParallelDraftsChange } from "../src/parallel-drafts.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const TITLE = "lar:///t/removal/field";
 const hand: ChangeOrigin = { kind: "tw-local", instanceId: "hand-shore" };
 const peer: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "peer" };
 
-async function stage(): { store: AutomergeDocStore; seen: ParallelDraftsChange[] } {
-  const repo = new Repo({ network: [] });
+async function stage(): Promise<{ store: AutomergeDocStore; seen: ParallelDraftsChange[] }> {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
   const seen: ParallelDraftsChange[] = [];
   store.onParallelDrafts((change) => { seen.push(change); });
@@ -55,7 +56,7 @@ describe("a removal against a concurrent edit surfaces", () => {
   });
 
   test("the draft reaches its reader, and the reader settles, BEFORE the hand's change lands", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption" } }, peer);
     const base = store.headsNow()!;

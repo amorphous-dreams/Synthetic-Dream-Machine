@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { save } from "@automerge/automerge";
 import type { LarDoc } from "../src/base-doc.js";
 import { plainField } from "../src/stored-value.js";
@@ -10,6 +9,8 @@ import { resolveFloorWhole } from "../src/floor-offering.js";
 import { acceptFloorRelease, floorPinOf, vesselMountFloorCid } from "../src/floor-pin.js";
 import { seatedCharter } from "./charter-fixture.js";
 import { PAGE, PLUGIN, PLUGIN_TEXT, releaseFloor, releaseFor, releaseHome, releasePorts } from "./release-floor-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("a package release holds every named member", () => {
   test("accept stages envelopes before moving the pin; restart reads canon and a whole plugin offline", async () => {
@@ -24,11 +25,11 @@ describe("a package release holds every named member", () => {
     expect(rig.events.indexOf("pin")).toBeGreaterThan(next.cas.size - 1);
     expect(rig.events.at(-1)).toBe(`swap:${next.manifestCid}`);
 
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(home.doc());
     const bytes = save(handle.doc()!);
     await repo.shutdown();
-    const restarted = new Repo({ network: [] });
+    const restarted = openRepo({ backend: new MemoryBackend() });
     try {
       const restored = await restarted.import<LarDoc>(bytes);
       const cid = await vesselMountFloorCid({ daemon: async () => restored, islandDoc: () => null, pick: { nexus: charter.aid } });

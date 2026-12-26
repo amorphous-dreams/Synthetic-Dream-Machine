@@ -18,10 +18,11 @@
  *     `unresolved` verdict reads `true` — the exact shape that quarantined the daemon doc.
  */
 import { describe, expect, it, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { assembleVessel, type VesselKeel, type MountEntry } from "../src/open-vessel-core.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { isCondemned, type ProbeResult, type DocLoadProbe } from "../src/doc-load-probe-contract.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 function documentIdFromUrl(url: string): string {
   return url.startsWith("automerge:") ? url.slice("automerge:".length) : url;
@@ -32,7 +33,7 @@ async function buildKeel(opts: {
   quarantineDoc?: VesselKeel["quarantineDoc"];
   recoverCleanTail?: VesselKeel["recoverCleanTail"];
 }): Promise<{ keel: VesselKeel; daemonDocId: string }> {
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const islandHandle  = await repo.create<LarDoc>(emptyLarDoc());
   const daemonHandle  = await repo.create<LarDoc>(emptyLarDoc());

@@ -4,11 +4,12 @@
  * a headed layer answers with the heads its record was read at.
  */
 import { describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const LOW = "lar:///ha.ka.ba/bags/canon";
 const HIGH = "lar:///ha.ka.ba/bags/working";
@@ -16,7 +17,7 @@ const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "test" };
 
 describe("CompositeStore.resolveLayered", () => {
   test("an upper layer that holds no entry costs one map lookup: no heads read, no view", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const composite = new CompositeStore();
     const handles = await Promise.all(Array.from({ length: 5 }, async () => await repo.create<LarDoc>(emptyLarDoc())));
     const layers = handles.map((handle, i) => new AutomergeDocStore(handle, `layer-${i}`));
@@ -39,7 +40,7 @@ describe("CompositeStore.resolveLayered", () => {
   });
 
   test("the composition answers the state that stands at the call, and an upper record or tombstone takes precedence with its own heads", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const composite = new CompositeStore();
     const layers = await Promise.all(Array.from({ length: 5 }, async (_, i) => new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), `layer-${i}`)));
     layers.forEach((store, i) => composite.addLayer({ bagId: `layer-${i}`, store, writable: i === 4, defaultWritable: i === 4 }));
@@ -61,7 +62,7 @@ describe("CompositeStore.resolveLayered", () => {
   });
 
   test("a higher tombstone answers over a live lower record, with the heads it was read at; without it the lower record answers; an unheld title answers null", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const composite = new CompositeStore();
     const low = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), LOW);
     const high = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), HIGH);
@@ -84,7 +85,7 @@ describe("CompositeStore.resolveLayered", () => {
   });
 
   test("no layer read waits on another: a record that lands in a lower layer right after the call stays out of the answer", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const composite = new CompositeStore();
     const lowHandle = await repo.create<LarDoc>(emptyLarDoc());
     const highHandle = await repo.create<LarDoc>(emptyLarDoc());
