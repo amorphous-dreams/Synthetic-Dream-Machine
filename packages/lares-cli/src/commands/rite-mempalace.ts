@@ -415,7 +415,7 @@ export interface GuestReport { readonly entries: GuestEntry[]; readonly wrote: n
 
 export function judge(entries: GuestEntry[], wrote: number): GuestReport {
   const unreachable = entries.filter((r) => r.state === "unreachable"), refused = entries.filter((r) => r.state === "refused");
-  const named = (rows: GuestEntry[]): string => `${rows.map((r) => r.id).join(", ")}; cure: ${rows[0]!.cure ?? CURE_RITE}`;
+  const named = (list: GuestEntry[]): string => `${list.map((r) => r.id).join(", ")}; cure: ${list[0]!.cure ?? CURE_RITE}`;
   if (unreachable.length > 0) return { entries, wrote, code: EXIT.unreachable, refusal: { code: "rite-mempalace-unreachable", message: `${unreachable.length} entry(s) stand unreachable: ${named(unreachable)}` } };
   if (refused.length > 0) return { entries, wrote, code: EXIT.drift, refusal: { code: "rite-mempalace-refused", message: `${refused.length} entry(s) refuse: ${named(refused)}` } };
   if (wrote > 0) return { entries, wrote, code: EXIT.foreign };
