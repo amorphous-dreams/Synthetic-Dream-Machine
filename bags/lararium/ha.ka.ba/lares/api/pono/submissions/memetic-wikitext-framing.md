@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-framing-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
-source-check: "ni:///sha-256;XG6J_n8phgwOdFPxTGeHugoZu18ZO8q7w4mFti7aUEU"
+source-check: "ni:///sha-256;28dcwAGn-rFiGnY9lwfvyfjUfT2ggpQO-5FKhh8t-qo"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -572,7 +572,7 @@ the tiddler.** A promise, never a prohibition — and it replaces every list of 
 | on the tiddler | meta fields · body content · effect-record fields | the author sees it, so the author may edit it, from either surface |
 | another tiddler | relations · indexes · recipes | a relation between things belongs to no one thing |
 | the envelope | kāpae · authority · change-id · schema-version · the bag cap-reference | facts about the record's replication, not its content |
-| nowhere | `slot` · `fragment-parent` · `file-path` · the block check | derived on demand; a second copy can disagree once both admit edits |
+| nowhere | a section's slot · its parent · `file-path` · the block check | derived on demand; a second copy can disagree once both admit edits |
 
 **Placement declares itself in the title** — the one field that stands before a record opens, so
 every consumer honours it without agreeing on anything else. TW5 states the same integrity with `$:/`,
@@ -1056,7 +1056,7 @@ A multi-line part becomes a record on the same rails that carry ahu fragments:
   fragment, extending the slot path the way a nested fragment already does. The `$` marks the host's
   slot and keeps the address whole — a `$:/`-prefixed system title would break the carriage away from
   the thing it belongs to.
-- **`$fragment-parent` points home**, so the projector climbs to the root and never writes a carriage
+- **The title points home** (`<owner>/$prologue` hangs on `<owner>`), so the projector climbs to the root and never writes a carriage
   record as its own file. One carrier, one file, as before.
 - **No marker anywhere.** A fragment splices where its `kahea` child-slot summons stands; carriage splices
   by POSITION, the only signal these bytes ever carried. The frame knows the prologue precedes
