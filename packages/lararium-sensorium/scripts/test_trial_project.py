@@ -45,7 +45,8 @@ def test_typed_block_lands_once_and_replay_verifies_it(tmp_path):
         cid, text, metadata = conn.execute(
             "SELECT cid,text,metadata_json FROM typed_content").fetchone()
         assert len(cid) == 64 and text == "alpha"
-        assert json.loads(metadata)["lar_speaker"] == "operator"
+        # A bare entry states no sender: the trial path claims none, never the operator.
+        assert json.loads(metadata)["lar_speaker"] == "unstated"
         assert conn.execute("SELECT count(*) FROM projection_block").fetchone()[0] == 1
     assert intake_status(state)["content_frontiers"] == {intake["source_key"]: 1}
 
