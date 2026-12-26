@@ -29,14 +29,14 @@ type: text/vnd.tiddlywiki
      A call with no act key and no emote (`<<~ lares>>`, or one carrying only mu= or aperture=) renders the house's
      status door. A firing (aim, steer, yield) rides `set`, never this sigil; the pattern reads no firing key. -->
 
-\procedure lares-call-card(result sigil:"" request:"")
+\procedure lares-call-card(result sigil:"" request:"" door:"")
 \whitespace trim
 <$list filter="[<result>is[tiddler]]" variable="_">
 <div class={{{ [<result>get[band]addprefix[lar-call-card lar-call-band-]] }}}>
 <span class="lar-call-band"><$text text={{{ [<result>get[band]] }}}/></span>&#32;<$text text={{{ [<result>get[refused]] }}}/>
 <pre><$text text={{{ [<result>get[text]] }}}/></pre>
-<$list filter="[<sigil>!is[blank]then<result>get[band]match[answered]then<result>get[answer]jsonget[needs],[base]]" variable="base"><p class="lar-call-land"><$button class="lar-lares-call lar-lares-land" tooltip="land what the preview showed, at the base it read"><$action-call $word=<<sigil>> base=<<base>> $result=<<result>> $request={{{ [<request>addsuffix[/land]] }}}/>▶&#32;land at this base</$button>&#32;<code><$text text=<<base>>/></code></p></$list>
-<$list filter="[<result>get[cure]]" variable="cure"><p class="lar-call-cure"><$button class="lar-lares-call lar-lares-cure" tooltip=<<cure>>><$action-call $word=<<cure>> $result=<<result>> $request={{{ [<request>addsuffix[/cure]] }}}/>▶&#32;cure</$button>&#32;<code><$text text=<<cure>>/></code></p></$list>
+<$list filter="[<sigil>!is[blank]then<result>get[band]match[answered]then<result>get[answer]jsonget[needs],[base]]" variable="base"><p class="lar-call-land"><$button class="lar-lares-call lar-lares-land" tooltip="land what the preview showed, at the base it read"><$action-call $word=<<sigil>> $door=<<door>> base=<<base>> $result=<<result>> $request={{{ [<request>addsuffix[/land]] }}}/>▶&#32;land at this base</$button>&#32;<code><$text text=<<base>>/></code></p></$list>
+<$list filter="[<result>get[cure]]" variable="cure"><p class="lar-call-cure"><$button class="lar-lares-call lar-lares-cure" tooltip=<<cure>>><$action-call $word=<<cure>> $door=<<door>> $result=<<result>> $request={{{ [<request>addsuffix[/cure]] }}}/>▶&#32;cure</$button>&#32;<code><$text text=<<cure>>/></code></p></$list>
 </div>
 </$list>
 \end
