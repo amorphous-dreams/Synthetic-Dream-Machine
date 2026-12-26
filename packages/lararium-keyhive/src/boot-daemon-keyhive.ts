@@ -211,8 +211,9 @@ export async function bootDaemonKeyhive(input: BootDaemonKeyhiveInput): Promise<
   // the daemon doc — reconstructs the PersonaGroup / MeshCabal sentinels + edges.
   const replayBegan = performance.now();
   const replayed = await keyhive.hydrateFromEventStore();
-  // WHAT THIS BOOT REPLAYED, by face: the Archive it restored and the cap events it took again from the face's store.
-  console.log(`[daemon-keyhive] face ${typeof input.handle === "number" ? `h${input.handle}` : input.faceVerifyingKey.slice(0, 12)}: Archive ${input.veilArchiveBytes?.byteLength ?? 0} bytes restored in ${Math.round(replayBegan - initBegan)}ms; ${replayed.ingested} cap event(s) replayed, ${replayed.skipped} skipped, in ${Math.round(performance.now() - replayBegan)}ms`);
+  const held = await keyhive.holds();
+  // WHAT THIS BOOT REPLAYED, by face: the Archive it restored, the cap events it took again from the face's store, and the documents both left it holding.
+  console.log(`[daemon-keyhive] face ${typeof input.handle === "number" ? `h${input.handle}` : input.faceVerifyingKey.slice(0, 12)}: Archive ${input.veilArchiveBytes?.byteLength ?? 0} bytes restored in ${Math.round(replayBegan - initBegan)}ms; ${replayed.ingested} cap event(s) replayed, ${replayed.skipped} skipped, in ${Math.round(performance.now() - replayBegan)}ms; it holds ${held.documents} key document(s) and ${held.groups} group(s), ${held.waiting} event(s) waiting`);
 
   const did = await keyhive.whoami();
 

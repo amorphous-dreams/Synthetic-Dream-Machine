@@ -335,6 +335,15 @@ export class KeyhiveProvider implements CapabilityProvider {
     return (await this.requireKh().toArchive()).toBytes();
   }
 
+  /** How many key Documents and groups this hive holds, and how many events it still waits on: every start and every archive carries them all. */
+  async holds(): Promise<{ readonly documents: number; readonly groups: number; readonly waiting: number }> {
+    const stats = await this.requireKh().stats();
+    try {
+      return { documents: Number(stats.docs), groups: Number(stats.groups),
+        waiting: Number(stats.pendingDelegated + stats.pendingRevoked + stats.pendingCgkaOperation + stats.pendingPrekeyRotated + stats.pendingPrekeysExpanded) };
+    } finally { stats.free(); }
+  }
+
   private requireKh(): KH.Keyhive {
     if (!this.kh) throw new Error("KeyhiveProvider: not initialized — call init() first");
     return this.kh;
