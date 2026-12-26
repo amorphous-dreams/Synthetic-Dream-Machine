@@ -319,7 +319,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
     // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
     const secret = await standVesselSecretHome(repo);
-    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
+    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge, archive } = await runApplyAdmitPayload({
       repo,
       atomSeed: admitSeed,
       daemonHandle: admitDaemon,
@@ -351,7 +351,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       ? raiseFaceFrontier(admittedAnchor, priorAnchor.frontier) : admittedAnchor);
 
     if (landsBeside) {
-      await faceHiveCard(storageDir, payload.personaGroupId, admitSeed);
+      await faceHiveCard(storageDir, payload.personaGroupId, admitSeed, archive);
       await persistIdentityAnchors({
         personaGroupId: payload.personaGroupId,
         meshCabalDocIdHex: payload.meshCabalDocIdHex,
@@ -373,7 +373,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // THE PIN NAMES THE DIAL: the hearth's sync url + gate key, and the document the admit named, land beside the
     // face's plane entry, so the boot dials the hearth by that pin (hearth-dial-pin.ts). A payload naming no dial pins none.
     // The joinee's face hive rests its card: a faceless vessel presents only the public place floor card and pin.
-    await faceHiveCard(storageDir, payload.personaGroupId, admitSeed);
+    await faceHiveCard(storageDir, payload.personaGroupId, admitSeed, archive);
     // A joined vessel persists the SAME anchors from the admit payload — its identity home
     // now backstops the veiled Handle exactly as the founder's does.
     // THE ANCHORS LAND IN THE FACE THIS ADMIT NAMES (the handle its request founded), never a default: a faceless vessel
@@ -730,7 +730,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // WHAT AN UNCOMMITTED FOUNDING LEFT BELONGS TO NO FACE. Only the bootstrap entry written here makes a group a
   // face. The checkpoint and group record let the same ask re-enter with its seed, group, and cabal.
   // Another ask mints its own PersonaGroup and keeps its hive under another key.
-  await faceHiveCard(defaults.storageDir ?? larDataDir(), face.personaGroupId, face.atomSeed);
+  await faceHiveCard(defaults.storageDir ?? larDataDir(), face.personaGroupId, face.atomSeed, face.veilArchive);
   const founderAnchors: IdentityAnchors = {
     meshCabalDocIdHex:      face.meshCabalDocIdHex,
     personaGroupId:   face.personaGroupId,

@@ -16,13 +16,13 @@ import { RecordSession } from "@lararium/mesh/record-session";
 
 export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
 
-/** `homes` answers who stands now, first home first; `named` answers the home somebody already gave a document. */
+/** `homes` answers who stands now, first home first. A home that holds a document answers for it; `named` answers only for one no home holds yet. */
 export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => Home | undefined = () => undefined): DocumentBackend {
   const sessions = new Set<RecordSession>();
   const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
   /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
   const wrote = new Map<string, Home>();
-  const find = async (id: string): Promise<Home> => { const own = named(id); if (own) return own; for (const home of homes()) if (await home.holds(id)) return home; return homes()[0]; };
+  const find = async (id: string): Promise<Home> => { for (const home of homes()) if (await home.holds(id)) return home; return named(id) ?? homes()[0]; };
   const homeOf = (id: string): Promise<Home> => {
     let home = settled.get(id);
     if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
@@ -61,7 +61,8 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
       await Promise.all(settled.values());   // a store asked before this flush has reached its home once these settle
       const by = new Map<Home, DocumentAddress[]>();
       for (const id of ids ?? [...wrote.keys()] as DocumentAddress[]) { const home = wrote.get(id) ?? await homeOf(id); by.set(home, [...by.get(home) ?? [], id]); }
-      const ends = await Promise.allSettled([...by].map(([home, held]) => home.flush(held)));
+            // A home that left rested its own work as it closed, so nothing waits on it here.
+      const stands = homes(), ends = await Promise.allSettled([...by].filter(([home]) => stands.includes(home)).map(([home, held]) => home.flush(held)));
       const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
       if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
     },

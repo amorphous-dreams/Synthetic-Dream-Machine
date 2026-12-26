@@ -228,7 +228,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
     const mine = await open(0x71), owner = await open(0x72), { port1, port2 } = new MessageChannel();
     const home = { hive: mine, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {} } };
-    const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, onDark: () => () => {} }, port1 as unknown as MessagePort);
+    const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, begins: () => {}, onDark: () => () => {} }, port1 as unknown as MessagePort);
     const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
     await stand();
     const { pool, cap, grants } = vesselOver("orchard", bind, hear);

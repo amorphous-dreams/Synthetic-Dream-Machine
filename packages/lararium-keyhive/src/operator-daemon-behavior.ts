@@ -237,7 +237,7 @@ export { FACE_LANE_VERBS } from "./face-lane.js";
 import { HiveRefused, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
-import { unboundMints } from "./resolve-binding.js";
+import { faceHomeOver, unboundMints, type FaceHome } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
 
@@ -1125,6 +1125,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (!hiveDoor) throw new WorkingLayerRefusal("hive-unreached", "this island reaches no hive, so no layer of that face can be judged");
     return hiveDoor(bareKey(key));
   };
+  /** Where that face's own documents begin. */
+  const homeOf = (ctx: IslandContext, key: string): FaceHome => faceHomeOver(ctx.repo, async (documentId) => { await (await doorOf(key)).begins(documentId); });
   /** Whether that face's home on this device already keeps a document. */
   const restsWith = (key: string) => async (url: string): Promise<boolean> => { const id = documentIdOfUrl(url); return id !== null && (await doorOf(key)).holds(id); };
   /** Whether a layer holds a word on this device. An empty layer hides no share. */
@@ -1203,7 +1205,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       seatSettled: async () => { await faceSeat?.settled(); },
       // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.
       ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }) } : {}),
-      ...(hiveDoor && daemonAuth.atom ? { workingLayerRests: restsWith(daemonAuth.atom.key) } : {}),
+      ...(hiveDoor && daemonAuth.atom ? { workingLayerRests: restsWith(daemonAuth.atom.key), faceHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
       workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
     })));
     return slotDocs;

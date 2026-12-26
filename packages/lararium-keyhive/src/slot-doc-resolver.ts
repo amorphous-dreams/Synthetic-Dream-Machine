@@ -57,7 +57,7 @@ import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@l
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
 import type { HeldLayer } from "./layer-standing.js";
-import { resolveOrMintBinding, standFreshDoc, type BindingKind, type DocMinter } from "./resolve-binding.js";
+import { resolveOrMintBinding, standFreshDoc, type FaceHome, type BindingKind, type DocMinter } from "./resolve-binding.js";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
@@ -75,6 +75,8 @@ export type FloorSlotKind = "working" | "draft" | "personal";
 
 export interface SlotDocResolverArgs {
   readonly repo: SlotDocRepo;
+  /** The worn face's own home: each of its documents begins there. An island that reaches no hive hands none, and `repo` mints. */
+  readonly faceHome?: FaceHome;
   readonly deviceScoped?: (slug: string) => boolean;
   /**
    * THE HEARTH'S DAEMON WORKING DOCUMENT (road entry `L4f`): the url the worn face's signed log names for this device, handed
@@ -208,7 +210,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   const binding = async (kind: "draft" | "personal", fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> => {
     const r = await resolveOrMintBinding({
       kind: PREFIX_OF[kind].kind, prefix: PREFIX_OF[kind].prefix, fingerprint, recipeTrace,
-      repo: args.repo, daemonStore: args.daemonStore, ...(args.keyhive ? { keyhive: args.keyhive } : {}),
+      repo: args.repo, ...(args.faceHome ? { faceHome: args.faceHome } : {}), daemonStore: args.daemonStore, ...(args.keyhive ? { keyhive: args.keyhive } : {}),
       ...(args.personaGroupId ? { personaGroupId: args.personaGroupId } : {}),
       ...(args.faceDoor ? { faceDoor: args.faceDoor } : {}),
       ...(args.faceSeated ? { faceSeated: args.faceSeated } : {}),
@@ -253,6 +255,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);
     if (args.workingLayerDoc && !stood.has(url)) {
+      await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
       const handle = await args.workingLayerDoc(url, slug);
       await args.repo.flush([handle.documentId]);
       stood.add(url);
@@ -319,6 +322,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const hearth = owner !== null && kind === "working" ? (args.hearthWorking?.() ?? null) : null;
     if (hearth) {
       if (named !== hearth) {
+        await args.faceHome?.begins(documentIdOfUrl(hearth) ?? hearth);
         args.announceDevice?.(kind, documentIdOfUrl(hearth) ?? hearth);
         await names.put(hearth);
       }
@@ -331,7 +335,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const created = (async (): Promise<SlotDoc> => {
       const existing = await names.get();
       if (existing) return { url: existing, reach: "vessel-only" };
-      return { url: await standFreshDoc(args.repo, { tell: (id) => args.announceDevice?.(kind, id), name: names.put }), reach: "vessel-only" };
+      return { url: await standFreshDoc((owner !== null ? args.faceHome : null) ?? args.repo, { tell: (id) => args.announceDevice?.(kind, id), name: names.put }), reach: "vessel-only" };
     })();
     deviceMints.set(title, created);
     try { return await created; } finally { deviceMints.delete(title); }

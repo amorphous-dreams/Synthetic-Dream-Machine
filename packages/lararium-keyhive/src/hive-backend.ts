@@ -296,7 +296,8 @@ export class HiveBackend implements DocumentBackend {
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
-    await Promise.allSettled([...this.#turns.values()]);
+    // The last acts rest first; one that failed gets named here, since no flush after this reaches this home.
+    for (const [store, turn] of [...this.#turns]) await turn.catch((error: unknown) => { this.ports.fault(store, error); });
     for (const standing of this.#shelves.values()) for (const session of [...(await standing).sessions]) session.end();
     this.#shelves.clear();
   }

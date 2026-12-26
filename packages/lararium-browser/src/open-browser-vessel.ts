@@ -33,7 +33,6 @@ import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
-import { type SlotNoticeMark } from "@lararium/mesh/slot-notice";
 import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
 import { SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
@@ -2187,12 +2186,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       }
       await readTaken();
       const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", seedFollow.over(await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))));
-      // THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte: the vessel files it for the wiki islands' reach, and
-      // the worn face's own slot begins in that face's hive. A sibling's notice names no face, so it names no home here.
-      const fileSlot = (bagId: string, documentId: string, mark: SlotNoticeMark): void => {
+      // THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte: the vessel files it for the wiki islands' reach.
+      // Where it begins, the island tells that face's own door.
+      const fileSlot = (bagId: string, documentId: string): void => {
         const named = slotDocsNamed.get(bagId) ?? new Set<string>();
         slotDocsNamed.set(bagId, named.add(documentId));
-        if (wornAtom && !mark.floor && !mark.sibling) hives.begins(documentId, wornAtom.key);
       };
       /** THE ISLAND ASKS EACH LIT FACE'S HIVE, AND THE PLACE'S, over a fresh port for each open. */
       let stopHives: () => void = () => {};

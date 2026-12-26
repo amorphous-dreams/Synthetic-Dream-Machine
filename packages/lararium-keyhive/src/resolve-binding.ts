@@ -24,6 +24,10 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { DAEMON_BAG_ID, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { canonicalJson } from "@lararium/mesh/crypto";
+import { automergeSave } from "@lararium/mesh/automerge";
+import type { DocumentId, Repo } from "@lararium/mesh/automerge-repo";
+import { mintDocumentId } from "@lararium/mesh/layer-address";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { type CapMint, pointMint } from "@lararium/mesh/mint-census";
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
@@ -37,6 +41,25 @@ export interface DocMinter {
   create<T = LarDoc>(initialValue: T): Promise<{ readonly url: string; readonly documentId: string }>;
   /** Resolve once the named documents rest durably in this Repo's storage. */
   flush(documents?: string[]): Promise<void>;
+}
+
+/** One face's own home, as an island begins documents in it. */
+export interface FaceHome extends DocMinter {
+  /** Say that a document begins in this home, and wait, before it opens. */
+  begins(documentId: string): Promise<void>;
+}
+
+/** The home behind a face's door: a fresh document's address gets told there before its first word. */
+export function faceHomeOver(repo: Pick<Repo, "import" | "flush">, begins: FaceHome["begins"]): FaceHome {
+  return {
+    begins,
+    create: async <T = LarDoc>(initial: T) => {
+      const documentId = mintDocumentId();
+      await begins(documentId);
+      return repo.import<T>(automergeSave(pinnedDoc(initial as Record<string, unknown>)), { docId: documentId });
+    },
+    flush: (documents) => repo.flush(documents as DocumentId[] | undefined),
+  };
 }
 
 /**
@@ -68,6 +91,8 @@ export interface ResolveBindingArgs {
   readonly fingerprint: string;
   /** Automerge repo that mints the bound doc on absent (host relay or island Repo). */
   readonly repo: DocMinter;
+  /** The home a seated face's own binding begins in; absent, `repo` mints it. */
+  readonly faceHome?: DocMinter;
   /**
    * Daemon-bag composite — reads existing bindings + writes new binding tiddlers.
    * Host-side: `daemonVm.composite`; island-side: the worker's `ctx.composite`.
@@ -178,12 +203,13 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
 
   // Mint-on-absent waits for a running seat act before choosing its owner.
   await args.seatSettled?.();
-  // A binding never names a document before it rests durably.
-  const handle = await args.repo.create<LarDoc>(emptyLarDoc());
-
-  // The provider mapping is process-local, so the binding carries its document ID for reuse.
   // A seated face writes its own entry; a face pinned and not yet seated, and a vessel with no face, write the floor's.
   const owner = args.personaGroupId && await (args.faceSeated?.() ?? Promise.resolve(true)) ? args.personaGroupId : null;
+  // A binding never names a document before it rests durably.
+  const repo = owner ? args.faceHome ?? args.repo : args.repo;
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
+
+  // The provider mapping is process-local, so the binding carries its document ID for reuse.
   key = slotBindingKey(args.prefix, args.fingerprint, owner);
   const seated = !!(owner && args.faceDoor);
   const keyhiveDocId = seated

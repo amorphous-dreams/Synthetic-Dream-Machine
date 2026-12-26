@@ -72,6 +72,8 @@ runSovereignWorker((manifest) => {
     realmLabels:    houseRealmLabels,
     ...(pluginsOnVessel ? { recipePlugins: pluginsOnVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),
+    // Each slot document this island opens gets named to the vessel ahead of its first byte.
+    ...(vesselPort ? { slotNotices: vesselPort } : {}),
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at
     // ACCESS through the island's own repo. Every write door into house canon asks it (kahu-canon-reach).
     kahuCabal:      (ctx: IslandContext) => cabalBoard ??= kahuCabalBoardReader(ctx.repo, larSealHome(), manifest.daemonAuth?.placeVerifyingKey),

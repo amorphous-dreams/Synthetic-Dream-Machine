@@ -2,7 +2,7 @@ import { open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { chmodSync, closeSync, openSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { Hive, type HiveRest } from "@lararium/keyhive/hive";
+import { Hive, seatHiveArchive, type HiveRest } from "@lararium/keyhive/hive";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
@@ -76,10 +76,12 @@ export async function openHiveFiles(dir: string): Promise<HiveFiles> {
   };
 }
 
-/** The public card of a face's hive. A first opening mints the hive and rests its archive before it answers. */
-export async function faceHiveCard(vesselDir: string, group: string, atomSeed: Uint8Array): Promise<Uint8Array> {
+/** The public card of a face's hive. A ceremony hands the `archive` it made, which holds the face's circle, and a hive that never
+ *  rested starts on it; with none, a first opening mints an empty one. */
+export async function faceHiveCard(vesselDir: string, group: string, atomSeed: Uint8Array, archive?: Uint8Array): Promise<Uint8Array> {
   const rests = await openHiveFiles(hiveDir(vesselDir, faceAtomKeyFromSeed(atomSeed, group).key));
   try {
+    if (archive) await seatHiveArchive(atomSeed, rests.archive, archive);
     const hive = await Hive.open({ seed: async () => atomSeed.slice(), rest: rests.archive });
     try { return await hive.card(); }
     finally { await hive.close(); }

@@ -1305,15 +1305,13 @@ async function prepareNodeBootOn(
       ...[...siblingFaces].filter(([group]) => group !== worn?.group).map(([group, f]) => ({ group, relation: f.relation })),
     ];
   };
-  /** THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte: a floor wiki's begins at the place, the worn face's own in that
-   *  face's hive. A lit sibling's notice names its documents through its own island. */
+  /** THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte, so the vessel knows which bag it fills. Where it begins, the island
+   *  tells that face's own door. A lit sibling's documents get named through its own island. */
   const onSlotNamed = (bagId: string, documentId: string, floor = false, lifted = false, sibling = false): void => {
     if (lifted) deviceDocs.release(documentId);
     if (bagId.startsWith(DAEMON_SLOT_PREFIX) || floor) deviceDocs.announced(bagId, documentId);
     else if (sibling) return;
     slotDocsNamed.set(bagId, (slotDocsNamed.get(bagId) ?? new Set<string>()).add(documentId));
-    if (floor) hives.begins(documentId, null);
-    else if (!sibling && wornAtomKey()) hives.begins(documentId, wornAtomKey());
   };
   /** THE ISLAND ASKS EACH LIT FACE'S HIVE, AND THE PLACE'S, over a fresh port for each open. */
   let stopHives: () => void = () => {};
@@ -2278,16 +2276,18 @@ async function prepareNodeBootOn(
     if (wikiActivation) wikiActivation.releaseAll(holder);
     residency.dropLit(holder);
   };
+  /** The whole vessel stands down: its faces close, and their homes stay open for the islands' last words. */
+  let standsDown = false;
   const teardownFaceHost = (ordinal: number): void => {
     endLitLife(ordinal);
     folders.leave(ordinal);
     for (const [group, held] of [...siblingFaces]) if (held.ordinal === ordinal) removeSibling(group, held);
     // THE LIT LIFE BOUNDS A SIBLING'S PLANE MOUNT: the close takes it whole, whether or not its host side ever stood. Its dial and its
-    // hive close with it: the drain before this flushed what the face still held.
+    // hive close with it: the drain before this flushed what the face still held. A vessel standing down closes every hive after the Repo.
     const closing = faceEntries.get(ordinal);
     if (closing) {
       dropSiblingPlanes(closing.personaGroupId);
-      void darkenHome(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
+      if (!standsDown) void darkenHome(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
     }
     // THE CUSTODY ID STAYS PAST DARK: the lit set sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
@@ -3049,6 +3049,7 @@ async function prepareNodeBootOn(
       if (!view || view.faceHandle() || !faceCatalogExpected) return;
       const secret = Buffer.from(secretHex, "hex");
       let face: DocHandle<LarDoc>;
+      if (hatAtom) hives.begins(faceCatalogDocId!, hatAtom.key);   // the face's own document, so it begins in the face's own home
       // THE OPEN NAMES ITS WAIT: the sealed catalog hydrates only once the daemon island's holder stands and holds the face's key.
       try {
         face = await bootWait("face-catalog", "the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands",
@@ -5845,7 +5846,7 @@ async function prepareNodeBootOn(
     faceLife,
     // Every face closes held: none lights again on this composition, whose key drops or which stands down next. A whole lock
     // closes strict: a face whose saves did not seal rejects, and its key stays open.
-    closeFaces: (reason, options) => { recardArmed.clearAll(); return faceLife.closeAll(reason, { hold: true, ...(options?.strict === true ? { strict: true } : {}), ...(options?.stop === true ? { stop: true } : {}) }); },
+    closeFaces: (reason, options) => { standsDown = options?.stop === true; recardArmed.clearAll(); return faceLife.closeAll(reason, { hold: true, ...(options?.strict === true ? { strict: true } : {}), ...(options?.stop === true ? { stop: true } : {}) }); },
     releaseFace,
     releaseFaces: () => { for (const ordinal of faceLife.ordinals()) releaseFace(ordinal); },
     holdFace: (ordinal) => { recardArmed.clear(ordinal); return faceLife.hold(ordinal); },

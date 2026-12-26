@@ -131,6 +131,10 @@ const say = (verb: string, params: Record<string, unknown>) => ({ verb, params, 
 const textsUnder = (dir: string): string => !existsSync(dir) ? "" : readdirSync(dir).filter((name) => name !== ".git")
   .map((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? textsUnder(p) : readFileSync(p, "utf8"); }).join("\n");
 
+/** How many documents each of the vessel's homes holds a lock for, the fullest first: the place keeps the board of every shared one. */
+const documentsHeld = (at: Staged): number[] => readdirSync(join(at.storageDir, "hives"))
+  .map((home) => join(at.storageDir, "hives", home, "locks")).map((locks) => existsSync(locks) ? readdirSync(locks).length : 0).sort((a, b) => b - a);
+
 describe("an unworn hat's daemon wiki runs in its own island", () => {
   test("H1 RED: it answers, writes its own folder, closes whole and wakes again, beside a worn face that sees none of it", async () => {
     const at = await stageFounded();
@@ -139,6 +143,8 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     const worn = await askVerb(at, early.vessel, "call", say("put", { title: EARLY, text: "written while worn" }));
     expect(worn["status"], JSON.stringify(worn)).toBe("done");
     await early.down();
+    const [, second, third] = documentsHeld(at);
+    expect([second! > 0, third], "the worn face's documents rest in its own home; a face never worn since its founding holds none yet").toEqual([true, 0]);
 
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
@@ -183,5 +189,6 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(await vessel.lightFace(1)).toBe("lit");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
     await down();
+    expect(documentsHeld(at).slice(1).every((held) => held > 0), "each face keeps its own documents").toBe(true);
   });
 });

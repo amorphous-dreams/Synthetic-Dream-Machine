@@ -16,7 +16,7 @@
  */
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId } from "@automerge/automerge-repo";
+import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
 import { sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
 
@@ -44,6 +44,10 @@ export const layerDocUrl = (wikiKey: Uint8Array, layer: string): AutomergeUrl =>
 const derived = new Map<string, string>();
 export function derivedDocAddresses(): ReadonlyMap<string, string> { return derived; }
 export const labelDerived = (url: AutomergeUrl, label: string): void => { derived.set(url, label); };
+
+/** A fresh private document's id: 32 random bytes, so no store reads it as open ground and nobody else computes it. */
+export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
+  parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
 
 /** An address computed from a seed, under the label the seed's head gives it unless the address already carries one. */
 export const derivedDocUrl = (documentId: Uint8Array, seed: string): AutomergeUrl => {
