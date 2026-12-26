@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { bccOfSpan, canonicalSpan, checkSpan, verdict } from "@lararium/memetic-frame";
-import { expandMemeRefs, memeticWikitextDeserializer, type TiddlerFields } from "../src/deserializer.js";
+import { expandMemeRefs, memeticWikitextDeserializer, tearIn, type TiddlerFields } from "../src/deserializer.js";
 import { memeticIngestOps } from "../src/ingest-gate.js";
 
 const URI = "lar:///tests/root-meta-body";
@@ -72,6 +72,6 @@ describe("★ root metadata before STX is a frame fault, never recovered ★", (
     expect(held[0]!.type).toBe("text/plain");
     expect(held[0]!["custom"]).toBeUndefined();
     expect(held[0]!["uri-path"]).toBeUndefined();
-    expect(String(held[0]!["$torn"])).toContain("toml meta fence stands before STX");
+    expect(tearIn(String(held[0]!["text"]))).toContain("toml meta fence stands before STX");
   });
 });

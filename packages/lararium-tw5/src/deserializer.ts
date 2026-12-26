@@ -145,7 +145,7 @@ export function deserializeCarrier(
   // stands as the evidence a check names (a close swallowed by a fence, content stranded past ETX).
   let read = readCarrier(carrierOf(stream, baseUri, text));
   if (shape.kind === "torn") {
-    const held = heldTorn(baseUri, text, fields, shape.faults.map((f) => f.message));
+    const held = heldTorn(baseUri, text, fields);
     return { records: [held], floor: null, text, read, slotText: stream.slotText };
   }
   const arrived = text;
@@ -184,9 +184,6 @@ export function deserializeCarrier(
     }
   }
   const result = [...tiddlers, ...carriage];
-  if (floor) {
-    for (const r of result) if (String(r.title) === floor.root) r[QUOTEBLOCKED_FIELD] = floor.message;
-  }
   return { records: result, floor, text, read, slotText: stream.slotText };
 }
 
@@ -197,12 +194,17 @@ export function deserializeCarrier(
 /** The quoteblock floor's code — on the diagnostics channel, and on the alert rail it surfaces on. */
 export const QUOTEBLOCKED_CODE = "quoteblocked";
 
-/** The field a fenced carrier's root record carries: the floor's own account of what it fenced and why.
- *  `$`-opening, so it never re-emits into the meta fence and never moves the canonical render. */
-export const QUOTEBLOCKED_FIELD = "$quoteblocked";
+/** Every fault that tears a text's frame, joined; null where the frame reads. A held record keeps its bytes, so any reader may ask again. */
+export function tearIn(text: string): string | null {
+  const shape = frameShape(text);
+  return shape.kind === "torn" ? shape.faults.map((fault) => fault.message).join("; ") : null;
+}
 
-/** The field a torn carrier's held record carries: every fault the frame named, joined. */
-export const TORN_FIELD = "$torn";
+/** The faults a whole-page fence holds, read back through the fence; null for a text the floor never fenced. */
+export function fencedFaults(uri: string, text: string): string | null {
+  const fence = /^(`{3,})text\n([\s\S]*)\n\1\s*$/.exec(text.trimStart());
+  return fence ? quoteblockFloor(uri, fence[2]!, false)?.message ?? null : null;
+}
 
 /** The type bytes are held under when no frame reads them as a meme: the bytes, unread. */
 export const BARE_DATA_TYPE = "text/plain";
@@ -212,8 +214,8 @@ export const BARE_DATA_TYPE = "text/plain";
  * faults on the record. Division would mean choosing where the text ends, and no reader chooses in
  * silence; a gate above refuses the carrier on the frame's own grade.
  */
-function heldTorn(uri: string, text: string, fields: Record<string, unknown>, faults: readonly string[]): TiddlerFields {
-  return { ...asStringFields(fields), title: uri, type: BARE_DATA_TYPE, text, [TORN_FIELD]: faults.join("; ") };
+function heldTorn(uri: string, text: string, fields: Record<string, unknown>): TiddlerFields {
+  return { ...asStringFields(fields), title: uri, type: BARE_DATA_TYPE, text };
 }
 
 /**
