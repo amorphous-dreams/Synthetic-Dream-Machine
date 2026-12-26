@@ -149,7 +149,6 @@ const PRE_REWRITE_WIDE = new Map([
   ["./meme-merge-git", "the git merge driver (node)"], ["./node", "the HOST door: nothing on it rides the barrel by law"],
   ["./face-proof-subjects", "a seated door"], ["./session-face", "a seated door"], ["./session-signer", "a seated door"],
   ["./session-contract", "a seated door"], ["./rendezvous-path", "a seated door"],
-  ["./cascade", "names a dist no source builds; owed its own retire"],
 ]);
 
 test("LIVE: no exported subpath lends a reader more at run time than the barrel lent from that module", async () => {

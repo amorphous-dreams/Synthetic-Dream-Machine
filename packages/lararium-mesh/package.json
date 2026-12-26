@@ -1196,6 +1196,10 @@
       "import": "./dist/promote.js",
       "types": "./dist/promote.d.ts"
     },
+    "./slip39": {
+      "import": "./dist/slip39.js",
+      "types": "./dist/slip39.d.ts"
+    },
     "./sibling-proof": {
       "import": "./dist/sibling-proof.js",
       "types": "./dist/sibling-proof.d.ts"

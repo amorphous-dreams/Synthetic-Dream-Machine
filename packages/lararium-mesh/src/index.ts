@@ -26,7 +26,7 @@
  */
 
 export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads, automergeView } from "./automerge.js";
-export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
+export * from "./automerge-repo.js";
 export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl } from "./automerge.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
@@ -686,8 +686,7 @@ export type { TreeKey, TreeKeyOpening } from "./tree-key.js";
 export { S_SEAL_MAGIC, S_SEAL_NONCE_LENGTH, S_SEAL_TAG_LENGTH, S_SEAL_MIN_LENGTH, readSCarrier, splitSFrame, joinSFrame } from "./s-envelope.js";
 export type { SCarrierReading } from "./s-envelope.js";
 // SLIP-39: the paper pin's encoder, over the house's own GF(256) field ops — see `slip39`.
-export { Slip39Error, decodeShare, encodeShare, generateMnemonics, combineMnemonics, readBackMismatch } from "./slip39.js";
-export type { Slip39Share, ReadBackMismatch } from "./slip39.js";
+export * from "./slip39.js";
 // The place KEL commits cold successors while online signers carry floor duties.
 export * from "./vessel-kel.js";
 export * from "./place-kel-board.js";
@@ -748,4 +747,9 @@ export * from "./stage-roots.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { casPackHeader, casPackIndex } from "./cas-pack.js";
-export { layerDocUrl, wikiAddressKey, LayerAddressRefused, privateDocUrl } from "./layer-address.js";
+export * from "./layer-address.js";
+export * from "./line-text.js";
+export * from "./document-backend.js";
+export * from "./backend-port.js";
+export * from "./record-session.js";
+export * from "./home-dials.js";
