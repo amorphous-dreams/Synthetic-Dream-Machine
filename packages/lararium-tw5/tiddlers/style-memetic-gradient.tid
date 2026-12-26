@@ -52,9 +52,10 @@ tags: $:/tags/Stylesheet
 	gap: 0 0.75em;
 	align-items: baseline;
 	font-family: var(--lar-mono, monospace);
-	font-size: 0.75em;
+	font-size: 0.9em;
 	line-height: 1.4;
 	color: <<colour muted-foreground>>;
+	color: <<colour lar-rubric>>;
 }
 
 .lar-mark {

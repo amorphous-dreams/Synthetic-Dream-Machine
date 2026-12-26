@@ -12,6 +12,9 @@ button-border: #d5c4a1
 button-foreground: #3c3836
 code-background: #f2e5bc
 code-border: #d5c4a1
+lar-rubric: #cc241d
+pre-background: #f2e5bc
+pre-border: #d5c4a1
 code-foreground: #427b58
 dragger-background: #b57614
 dragger-foreground: #fbf1c7

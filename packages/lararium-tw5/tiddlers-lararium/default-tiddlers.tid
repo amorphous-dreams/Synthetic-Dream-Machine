@@ -1,4 +1,4 @@
 title: $:/DefaultTiddlers
 type: text/vnd.tiddlywiki
 
-[all[tiddlers]tag[$:/tags/lares/Landing]] ~[all[shadows]tag[$:/tags/lares/Landing]] ~[[GettingStarted]]
+[all[tiddlers]tag[$:/tags/lares/Landing]] ~[all[shadows]tag[$:/tags/lares/Landing]] ~[[GettingStarted]] [[lar:///ha.ka.ba/lares/api/noosphere-boot#/entry]]

@@ -16,6 +16,9 @@ button-border: #504945
 button-foreground: #ebdbb2
 code-background: #32302f
 code-border: #504945
+lar-rubric: #fb4934
+pre-background: #32302f
+pre-border: #504945
 code-foreground: #8ec07c
 diff-delete-background: #cc241d22
 diff-equal-background: transparent

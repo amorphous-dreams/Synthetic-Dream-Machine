@@ -50,6 +50,7 @@ interface Wiki {
 const wikiOf = (engine: TW5Engine): Wiki => engine.$tw.wiki as unknown as Wiki;
 const PALETTE = "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark";
 const WELCOME = "lar:///ha.ka.ba/lares/docs/welcome";
+const ENTRY = "lar:///ha.ka.ba/lares/api/noosphere-boot#/entry";
 
 describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
   const engines: TW5Engine[] = [];
@@ -90,13 +91,13 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     const wiki = wikiOf(engine);
     // RED before the cure: TW5's own story startup opened GettingStarted inside boot.
     expect(wiki.tiddlerExists("$:/StoryList")).toBe(false);
-    expect(openDefaultStory(engine.$tw as never)).toEqual([WELCOME]);
-    expect(wiki.getTiddlerList("$:/StoryList")).toEqual([WELCOME]);
+    expect(openDefaultStory(engine.$tw as never)).toEqual([WELCOME, ENTRY]);
+    expect(wiki.getTiddlerList("$:/StoryList")).toEqual([WELCOME, ENTRY]);
     // A story that landed (a personal StoryList) stays.
     engine.setTiddler({ title: "$:/StoryList", list: "Kept" });
     expect(openDefaultStory(engine.$tw as never, { keepLanded: true })).toBeNull();
     expect(wiki.getTiddlerList("$:/StoryList")).toEqual(["Kept"]);
     engine.setTiddler({ title: "Porch", tags: "$:/tags/lares/Landing" });
-    expect(openDefaultStory(engine.$tw as never)).toEqual(["Porch"]);
+    expect(openDefaultStory(engine.$tw as never)).toEqual(["Porch", ENTRY]);
   });
 });
