@@ -76,6 +76,7 @@ export interface HearthCard {
 }
 
 export interface FoundHearthOptions extends Omit<InitOptions, "admitPayload"> {
+  readonly recoveryVerifyingKey: string;
   /** The founding's ward route (seat-harness#/the-ward); absent, the route persona zero's custody is born under. */
   readonly ward?: WardCredential;
   /** Persona zero's private pet-name. Under `restore` it may stand empty: the bundle's own pet-name lands. */
@@ -230,7 +231,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   // The face lights, then the founding admits its group to the hearth's Kahu cabal (a counted 1-of-1 act at the
   // one seat; a group already admitted lands nothing), so persona zero's group holds the Kahu realm from birth.
   const light = async () => {
-    const face = await runFoundTheFace({ repo: opts.repo, ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), handleIndex: 0, ...(ward.value ? { ward: ward.value } : {}) });
+    const face = await runFoundTheFace({ recoveryVerifyingKey: opts.recoveryVerifyingKey, repo: opts.repo, ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), handleIndex: 0, ...(ward.value ? { ward: ward.value } : {}) });
     // THE FACE NAMES ITSELF AT ITS CREATION: persona zero's label (relation -> pet-name) lands the moment the face stands, so a
     // seed after a re-founding adopts its folders by that name with no door having read the face first. A restore carries no
     // label here (its pet-name lands later, by the operator's naming), and a label never fails the founding.
@@ -269,7 +270,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   }
   let charter: Awaited<ReturnType<typeof seed>> | null = null;
   const restored = await asFounding(() => restoreFaceBody({
-    body, as: 0, withRepo: (act) => act(opts.repo), ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), ...(ward.value ? { ward: ward.value } : {}),
+    body, recoveryVerifyingKey: opts.recoveryVerifyingKey, as: 0, withRepo: (act) => act(opts.repo), ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), ...(ward.value ? { ward: ward.value } : {}),
     founding: async () => { charter = await seed(); },
   }));
   const face = await light();
