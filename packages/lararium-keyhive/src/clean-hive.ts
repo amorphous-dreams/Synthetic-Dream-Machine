@@ -28,7 +28,7 @@ export function servesLiving(bytes: Uint8Array, living: ReadonlySet<string>): bo
   return false;
 }
 
-/** The clean hive could not stand for the old one, by name. The old hive stands untouched. */
+/** The clean hive could not stand for the source hive, by name. The source hive stands untouched. */
 export class CleanHiveRefused extends Error {
   override readonly name = "CleanHiveRefused";
   constructor(readonly why: string) { super(`[clean-hive] refused: ${why}; the hive it read stands as it stood`); }
@@ -43,7 +43,7 @@ export interface CleanHive {
 }
 
 /**
- * Stand the clean hive and hold it against the old one: every living Document and group reads the same members at the same
+ * Stand the clean hive and hold it against the source hive: every living Document and group reads the same members at the same
  * access, or nothing stands (`CleanHiveRefused`). Whether each seal opens stays the caller's to ask, who holds the seals.
  */
 export async function cleanHive({ old, seed, events, documents, groups }: {

@@ -639,6 +639,14 @@ export class KeyhiveProvider implements CapabilityProvider {
     return out;
   }
 
+  /** Every chunk at rest under a bag this hive knows, with the Document it sealed under. */
+  async chunksAtRest(): Promise<readonly { bag: string; docIdHex: string; refHex: string; ciphertext: Uint8Array }[]> {
+    if (!this.chunkRest) return [];
+    const out: { bag: string; docIdHex: string; refHex: string; ciphertext: Uint8Array }[] = [];
+    for (const [bag, docIdHex] of this.bagToDocId) for (const chunk of await this.chunkRest.list(await this.chunkShelf(bag, docIdHex))) out.push({ bag, docIdHex, ...chunk });
+    return out;
+  }
+
   /** The opaque name a bag's tracked chunks rest under: a digest of the bag URL and its document, so the URL
    *  never reaches the rest. A reminted bag takes a fresh shelf, and the shelf under its prior document gets dropped. */
   private async chunkShelf(bagUrl: string, docIdHex: string): Promise<string> {

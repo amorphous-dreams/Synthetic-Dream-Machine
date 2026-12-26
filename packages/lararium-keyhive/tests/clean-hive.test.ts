@@ -3,6 +3,10 @@ import { expect, test } from "vitest";
 import { cleanHive, CleanHiveRefused, servesLiving } from "../src/clean-hive.js";
 import { InMemoryEventStore } from "../src/event-store.js";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
+import { memoryProviderChunkRest } from "../src/capability-provider.js";
+import { encodeLockboxBox } from "../src/keyhive-lockbox.js";
+import { idsNamed, restingTexts, trialHive } from "../src/hive-trial.js";
+import { capEventTitle } from "../src/daemon-event-store.js";
 
 const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const bag = (name: string): string => `lar:///clean.hive.stands/${name}`;
@@ -32,7 +36,7 @@ test("a face with many dead documents stands again from its living ones, and eve
   await worn.hive.revokeAudience(bag("own-a"), otherId);
   await seal(worn.hive, "own-a", 41);
   documents.set("shared", (await sib.hive.registerBag(bag("shared"))).docId);
-  await sib.hive.delegate({ audience: wornId, bagUrl: bag("shared"), access: "edit" });
+  await sib.hive.delegate({ audience: wornId, bagUrl: bag("shared"), access: "read" });
   await seal(sib.hive, "shared", 50);
   // The dead: the face's own, each granted to its group as a registration grants it, and a sibling's private ones.
   for (let i = 0; i < 12; i++) {
@@ -67,4 +71,31 @@ test("a face with many dead documents stands again from its living ones, and eve
   const shared = new Set([documents.get("shared")!.replace(/^0x/, "").toLowerCase()]);
   const torn = events.filter((bytes) => bytes[0]! < 2 || !servesLiving(bytes, shared));
   await expect(cleanHive({ ...ask, events: torn })).rejects.toBeInstanceOf(CleanHiveRefused);
+});
+
+test("a trial counts as living what a resting record or a lockbox names, opens each seal in both hives, and says a chunk whose document nobody names", async () => {
+  const hive = new KeyhiveProvider(), log = new InMemoryEventStore();
+  await hive.init({ seed: seed(5), eventStore: log, chunkRest: memoryProviderChunkRest() });
+  const { groupId } = await hive.createGroup();
+  const kept = (await hive.registerBag(bag("kept"))).docId;
+  await hive.encryptContent(bag("kept"), new Uint8Array([1]));
+  for (let i = 0; i < 5; i++) await hive.registerBag(bag(`gone-${i}`));
+  const wrapped = await hive.wrapToReaders({ readers: [], contentRef: new Uint8Array(32).fill(9), payload: new Uint8Array([7]) });
+  await hive.settleEvents();
+  const boxes = [{ name: "v1", box: encodeLockboxBox(wrapped.docIdHex, wrapped.ciphertext) }];
+  const events = (await log.list()).map((e) => e.bytes), ask = { old: hive, seed: seed(5), events, groups: [groupId], boxes };
+
+  const doc = (tiddlers: Record<string, unknown>): never => ({ isReady: () => true, doc: () => ({ tiddlers }) }) as never;
+  const event = { [capEventTitle("face", "a".repeat(64))]: { tiddler: { island: kept } } };
+  expect([...idsNamed(restingTexts({ handles: { events: doc(event) } } as never))], "an event's own record names nothing living").toEqual([]);
+  const named = idsNamed(restingTexts({ handles: { events: doc(event), ledger: doc({ "lar:///ha.ka.ba/ledger": { tiddler: { text: kept } } }) } } as never));
+
+  const trial = await trialHive({ ...ask, named });
+  expect(trial.documents).toEqual({ held: 7, living: 2 });
+  expect(trial.seals).toEqual({ met: 2, opened: 2, lost: [] });
+  expect(trial.archiveBytes.clean).toBeLessThan(trial.archiveBytes.held);
+  expect((await hive.holds()).documents, "the trial lands nothing").toBe(7);
+
+  const blind = await trialHive({ ...ask, named: [] });
+  expect(blind.seals.lost).toEqual([expect.stringMatching(/^chunk .* of lar:\/\/\/clean\.hive\.stands\/kept$/)]);
 });
