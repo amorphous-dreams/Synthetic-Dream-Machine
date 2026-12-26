@@ -1,62 +1,28 @@
 /**
- * wire-vessel-rig — the fakes that stand beneath the browser vessel's admit boundary and relay seam.
+ * wire-vessel-rig — what stands beneath the browser vessel's admit boundary for a boot under test.
  *
- * `openBrowserVessel` runs for real over the page's IndexedDB and WebCrypto. Three seams beneath it are
- * replaced by the test files that import this rig: the keyhive admit ceremony (`runApplyAdmitPayload`), the
- * relay transport (`LarWSClientAdapter`) and the share-config factory (`shareConfigOf`, whose policy the Repo
- * consults at each decision). The opener halts itself at the catalog phase, after the crossing is installed.
+ * `openBrowserVessel` runs for real over the page's IndexedDB and WebCrypto. The keyhive admit ceremony
+ * (`runApplyAdmitPayload`) stands faked beneath it, in the test files that import this rig. The opener halts itself at the
+ * catalog phase, after the crossing is decided.
  */
-import { NetworkAdapter, generateAutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import type { PeerMetadata } from "@automerge/automerge-repo";
+import { generateAutomergeUrl } from "@automerge/automerge-repo";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import type { HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import type { BrowserVesselOptions } from "../src/open-browser-vessel.js";
 
-type SharePolicy = (peerId: PeerId, documentId?: DocumentId) => boolean | Promise<boolean>;
-
 /** What the faked seams observed during the boot under test. */
 export const observed = {
-  /** Every policy handed to `shareConfigOf`, in construction order; the vessel's own Repo registers first. */
-  policies: [] as SharePolicy[],
-  /** Every relay adapter the vessel stood. */
-  relays: [] as FakeRelayAdapter[],
   /** Every input the vessel passed to `hearthCrossingOf`. */
   crossingInputs: [] as Array<Record<string, unknown>>,
 };
 
 export function resetObserved(): void {
-  observed.policies.length = 0;
-  observed.relays.length = 0;
   observed.crossingInputs.length = 0;
 }
 
 /** The refusal the rig raises to stop the opener once the crossing stands. */
 export class BootHalted extends Error {
   constructor() { super("wire-vessel-rig: boot halted at the catalog phase"); this.name = "BootHalted"; }
-}
-
-/** A relay transport that never leaves the page: it connects to nothing and emits only what a test emits. */
-export class FakeRelayAdapter extends NetworkAdapter {
-  session: { readonly gatePubKey: string } | null = null;
-  anergized: string | null = null;
-  readonly options: unknown;
-  constructor(options: unknown) { super(); this.options = options; observed.relays.push(this); }
-  isReady(): boolean { return true; }
-  whenReady(): Promise<void> { return Promise.resolve(); }
-  /** What the vessel's Repo presented on this relay: its peer id and the store id its peer metadata names. */
-  presented: { readonly peerId: string; readonly storageId: string | undefined } | null = null;
-  connect(peerId: PeerId, peerMetadata?: PeerMetadata): void { this.peerId = peerId; this.presented = { peerId, storageId: peerMetadata?.storageId }; }
-  join(): void { /* no session stands */ }
-  onClose(): void { /* nothing to close */ }
-  send(): void { /* nothing leaves the page */ }
-  disconnect(): void { /* nothing to drop */ }
-}
-
-/** Announce one relay peer: the vessel's own listener tags it as a relay peer. */
-export function relayPeerArrives(peerId: string): void {
-  const relay = observed.relays[0];
-  if (!relay) throw new Error("wire-vessel-rig: the vessel stood no relay adapter");
-  relay.emit("peer-candidate", { peerId: peerId as PeerId, peerMetadata: {} });
 }
 
 const hex = (seed: string): string => seed.repeat(32).slice(0, 64);
@@ -99,8 +65,8 @@ export async function fakeAdmitResult(input?: { readonly atomSeed?: Uint8Array; 
 
 /**
  * The three inputs the sealed relay dial waits on, as the rig hands them: an index that holds, for any key, a pin whose
- * signing key is `gateKey` (the gate the crossing pins), a Nexus, and a presentation. The relay transport is a fake
- * beneath the vessel, so it reads none of the three; they let the vessel stand the dial the policy wire sits behind.
+ * signing key is `gateKey` (the gate the crossing pins), a Nexus, and a presentation. The relay url names no host, so no
+ * gate answers; they let the vessel stand its home dials.
  */
 function heldRelayDial(gateKey: string, nexus: string): NonNullable<BrowserVesselOptions["relayDial"]> {
   return {

@@ -32,7 +32,7 @@ describe("loadFoundedCatalogOrWarn", () => {
     const handle = { url: "automerge:loaded" };
     const repo = { find: vi.fn().mockResolvedValue(handle) } as unknown as Repo;
     const loud = vi.fn();
-    const refound = vi.fn(() => ({ url: "automerge:blank" }) as never);
+    const refound = vi.fn(async () => ({ url: "automerge:blank" }) as never);
     const got = await loadFoundedCatalogOrWarn(repo, "automerge:known", refound, loud);
     expect(got).toBe(handle);
     expect(loud).not.toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe("loadFoundedCatalogOrWarn", () => {
     const blank = { url: "automerge:blank" };
     const repo = { find: vi.fn().mockRejectedValue(new Error("unavailable")) } as unknown as Repo;
     const loud = vi.fn();
-    const refound = vi.fn(() => blank as never);
+    const refound = vi.fn(async () => blank as never);
     const got = await loadFoundedCatalogOrWarn(repo, "automerge:known", refound, loud);
     expect(got).toBe(blank);          // recovered — the vessel still boots
     expect(refound).toHaveBeenCalledOnce();

@@ -65,6 +65,27 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.lit()).toEqual([1]);
   });
 
+  test("a teardown that settles late keeps the face present until it has settled", async () => {
+    const down = deferred();
+    const drained = deferred();
+    const lives = faceLives({
+      light: async () => ({ atomKey: "k1", custody: null }),
+      drainSaves: () => drained.promise,
+      dropWorker: async () => {},
+      teardownHost: () => down.promise,
+      recompose: async () => {},
+      log: () => {},
+    }, { nonce: "boot" });
+    await lives.light(1);
+    let closed = false, dark = false;
+    void lives.close(1, "lock").then(() => { closed = true; });
+    void lives.dark(1).then(() => { dark = true; });
+    drained.resolve(); await settle();
+    expect({ closed, dark, state: lives.state(1).kind, holds: lives.hold(1) }, "the island let go and the host still stands").toEqual({ closed: false, dark: false, state: "closing", holds: false });
+    down.resolve(); await settle();
+    expect({ closed, dark, state: lives.state(1).kind }).toEqual({ closed: true, dark: true, state: "dark" });
+  });
+
   test("`dark` answers past CLOSED, once the island answered its drop; a face dark already answers at once", async () => {
     const t = island();
     await t.lives.dark(1);

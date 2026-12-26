@@ -7,15 +7,13 @@
  * in its own catalog and leaves the hearth's catalog untouched.
  */
 import { describe, expect, test } from "vitest";
-import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
+import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
+import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import { LARARIUM_DOC_URI, CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { crossroadsDocUrl, whoBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { mutableLarRecord, emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { HearthCanonGate, admittedCanonDocs, hearthCanonDocIds, hearthCrossingOf, isOwnHearthCrossing, provenCrossingPlanes, seatHearthCanon } from "../src/hearth-canon.js";
-import { browserShareConfig } from "../src/open-browser-vessel.js";
 
 const NEXUS = "ab".repeat(32);
 // Three distinct, well-formed document addresses: a random-id plane each, as a vessel mints them.
@@ -108,72 +106,6 @@ describe("seatHearthCanon — the leaf's own catalog names the admitted canon", 
     await seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
     await seatHearthCanon(catalog, {});
     expect(changes).toBe(1);
-  });
-});
-
-/**
- * THE WRITE PATH, MEASURED OVER A LIVE SYNC. Two Repos stand as leaf and hearth over one channel, each holding
- * separate catalogs. The hearth shares its named canon documents with the leaf; the leaf's catalog
- * remains local. The control opens the floor to prove the gate can observe a crossing write.
- */
-describe("a leaf's catalog write never reaches its hearth", () => {
-  const settle = (ms = 400): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-  async function crossing(gateOf: (named: Record<string, string>) => FederationGate) {
-    const { port1, port2 } = new MessageChannel();
-    const hearth = new Repo({ peerId: "hearth" as PeerId, network: [new MessageChannelNetworkAdapter(port1 as never)], sharePolicy: async () => true });
-    const hearthFloor = await materializeSharedLarDoc(hearth, floorGenesisDocUrl(), "floor");
-    const hearthCanon = hearth.create<LarDoc>(emptyLarDoc());
-    hearthCanon.change((d) => { d.tiddlers["lar:///t/canon/lady-aki"] = mutableLarRecord("lar:///t/canon/lady-aki", { text: "the hearth holds her" }, "test"); });
-    const hearthCatalog = hearth.create<LarDoc>(emptyLarDoc());
-    hearthCatalog.change((d) => { d.tiddlers[LARARIUM_DOC_URI] = mutableLarRecord(LARARIUM_DOC_URI, { text: hearthCanon.url }, "hearth-boot"); });
-
-    const named = { [LARARIUM_DOC_URI]: hearthCanon.url as string };
-    const gate = gateOf(named);
-    const leaf = new Repo({
-      peerId: "leaf" as PeerId,
-      network: [new MessageChannelNetworkAdapter(port2 as never)],
-      shareConfig: browserShareConfig(new Set(["hearth"]), () => gate),
-    });
-    const leafFloor = await materializeSharedLarDoc(leaf, floorGenesisDocUrl(), "floor");
-    const leafCatalog = leaf.create<LarDoc>(emptyLarDoc());
-    return { hearth, leaf, hearthFloor, leafFloor, hearthCatalog, leafCatalog, hearthCanon, named, close: () => { port1.close(); port2.close(); } };
-  }
-
-  const MOVED = "automerge:4NMNnkMhL8jXrdJ9jamS58PAVdXu";   // where a hostile or mistaken leaf would point `bags/lararium`
-
-  test("under the admit's gate: the named canon arrives, and the leaf's catalog write stays on the leaf", async () => {
-    const boards = new DeterministicFederationGate(NEXUS);
-    const c = await crossing((named) => new HearthCanonGate(boards, named));
-    try {
-      // The named canon document crosses: the leaf reads what the hearth holds.
-      const canon = await c.leaf.find<LarDoc>(c.hearthCanon.url);
-      expect(tiddlerText(canon.doc()?.tiddlers["lar:///t/canon/lady-aki"])).toBe("the hearth holds her");
-
-      // The leaf seats its admitted pointer on its own catalog, then writes its own pointer.
-      await seatHearthCanon(c.leafCatalog, c.named);
-      c.leafCatalog.change((d) => {
-        d.tiddlers[LARARIUM_DOC_URI] = mutableLarRecord(LARARIUM_DOC_URI, { text: MOVED }, "leaf-write");
-        d.tiddlers["lar:///t/leaf/planted"] = mutableLarRecord("lar:///t/leaf/planted", { text: "from the leaf" }, "leaf-write");
-      });
-      await settle();
-      expect(tiddlerText(c.hearthCatalog.doc()?.tiddlers[LARARIUM_DOC_URI]), "the leaf moved the pointer its hearth boots from").toBe(c.hearthCanon.url);
-      expect(c.hearthCatalog.doc()?.tiddlers["lar:///t/leaf/planted"], "a leaf's catalog write reached the hearth").toBeUndefined();
-      // And nothing the hearth's catalog names beyond the admit reaches the leaf.
-      c.hearthCatalog.change((d) => { d.tiddlers[DAEMON_BAG_ID] = mutableLarRecord(DAEMON_BAG_ID, { text: DAEMON_URL }, "hearth-boot"); });
-      await settle();
-      expect(c.leafCatalog.doc()?.tiddlers[DAEMON_BAG_ID], "the hearth's private pointers crossed to the leaf").toBeUndefined();
-    } finally { c.close(); }
-  });
-
-  test("CONTROL: a gate that opens the floor plane carries the same write to the hearth", async () => {
-    const floorId = id(floorGenesisDocUrl());
-    const c = await crossing(() => ({ mayFederate: (documentId) => documentId === floorId }));
-    try {
-      c.leafFloor.change((d) => { d.tiddlers["lar:///t/leaf/planted"] = mutableLarRecord("lar:///t/leaf/planted", { text: "from the leaf" }, "leaf-write"); });
-      await settle();
-      expect(tiddlerText(c.hearthFloor.doc()?.tiddlers["lar:///t/leaf/planted"]), "the instrument cannot see a crossing write").toBe("from the leaf");
-    } finally { c.close(); }
   });
 });
 

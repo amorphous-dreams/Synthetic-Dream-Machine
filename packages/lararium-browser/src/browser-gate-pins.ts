@@ -20,9 +20,9 @@ import {
 } from "@lararium/mesh/hearth-floor-pins";
 import { hearthPinIndex, type HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import { type GateDialOptions } from "@lararium/mesh/gate-dial";
+import { type FacePresentation } from "@lararium/mesh/gate-dial";
 
-export type BrowserFacePresentation = GateDialOptions["presentation"];
+export type BrowserFacePresentation = FacePresentation;
 
 /** The vessel's pair index: one per boot. */
 export function browserGatePins(): HearthPinIndex {

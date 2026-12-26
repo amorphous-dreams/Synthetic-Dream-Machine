@@ -72,11 +72,12 @@ export interface FaceLifeEffects {
   /** Tell the island to drop the face's entry: resolve = the island acknowledged, reject = it refused the drop. */
   dropWorker(ordinal: number, atomKey: string): Promise<void>;
   /**
-   * Drop the host side (its cache, session and keepers). Synchronous. After a close its documents' waiting saves leave memory:
+   * Drop the host side (its cache, session and keepers). It may answer a Promise: until that settles the face stays present, no
+   * close reaches CLOSED and no dark reads; a fault holds the close for the next one to drive. After a close its documents' waiting saves leave memory:
    * the drain answered for them. `why` reads "refused" where the island's open refused the face (`composeRefused`): no drain
    * could run, so every waiting save of its own stays held in memory, unwritten, for the seat its next light stands.
    */
-  teardownHost(ordinal: number, opening: string, why?: "refused"): void;
+  teardownHost(ordinal: number, opening: string, why?: "refused"): void | Promise<void>;
   /**
    * Compose the island again from every face whose actor reads `lit` (the island supervisor). Its open answers the actors through
    * `recomposed`, naming the faces it composed with; this promise only says the restart ran.
@@ -134,7 +135,9 @@ type Life =
   | { kind: "closing"; opening: string; atomKey: string | null; custody: string | null; phase: ClosingPhase; lightPending: boolean; work: Set<number>;
       closedWaiters: Closed[]; relight: Array<Waiter<LightAnswer>> | null;
       /** The island's open refused this life (`composeRefused`): its dark replays no lit set, as a refused light replays none. */
-      quiet?: true };
+      quiet?: true;
+      /** The island holds no entry for this life any more, and the host side came down: dark once both stand. */
+      gone?: true; hostDown?: true };
 
 type Message =
   | { t: "light"; waiter: Waiter<LightAnswer> }
@@ -148,6 +151,8 @@ type Message =
   | { t: "work-done"; opening: string; id: number }
   | { t: "saves-drained"; opening: string }
   | { t: "saves-failed"; opening: string; error: unknown }
+  | { t: "host-down"; opening: string }
+  | { t: "host-failed"; opening: string; error: unknown }
   | { t: "worker-ack"; opening: string }
   | { t: "worker-refused"; opening: string; error: unknown }
   | { t: "recomposed"; composed: ReadonlySet<number> }
@@ -322,6 +327,19 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     return [...(relight ? relight.map((w) => () => w("refused")) : []), ...(quiet ? [] : [darkNow(ordinal)])];
   };
 
+  /** Take the host side down, and answer the actor once it came down: in the same turn where the teardown answers at once. */
+  const takeDown = (ordinal: number, opening: string, why?: "refused") => (): void => {
+    const down = effects.teardownHost(ordinal, opening, why);
+    if (down === undefined) send(ordinal, { t: "host-down", opening });
+    else down.then(() => send(ordinal, { t: "host-down", opening }), (error: unknown) => send(ordinal, { t: "host-failed", opening, error }));
+  };
+
+  /** The island let this life go: it reads dark once its host side came down too. */
+  const islandLetGo = (ordinal: number, actor: Actor, life: Extract<Life, { kind: "closing" }>): Array<() => void> => {
+    life.gone = true;
+    return life.hostDown ? toDark(ordinal, actor) : [];
+  };
+
   const refusal = (ordinal: number): string => `face-not-open: face ${faceWho(ordinal)} closed before this visit's answer left; the visit delivers nothing`;
 
   const handle = (ordinal: number, actor: Actor, m: Message): Array<() => void> => {
@@ -386,10 +404,10 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
           out.push(() => visit.refuse(refusal(ordinal)));
         }
         const opening = life.opening;
-        actor.life = { kind: "dark" };
+        actor.life = { kind: "closing", opening, atomKey: null, custody: null, phase: "told", lightPending: false, work: new Set(), closedWaiters: [], relight: null, quiet: true, gone: true };
         actor.refused = m.cause;
         effects.log(`[face-life] ${faceWho(ordinal)} did not light: the island composed without it: ${m.cause}`);
-        return [...out, () => effects.teardownHost(ordinal, opening, "refused")];
+        return [...out, takeDown(ordinal, opening, "refused")];
       }
       case "close": {
         // A close naming a custody opening this face did not light under (one it knows) answers at once and holds nothing: nothing serves it.
@@ -397,7 +415,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         if (m.hold) actor.held = true;
         if (life.kind === "dark") return [() => m.waiter.resolve()];
         if (life.kind === "closing") {
-          if (life.phase === "told" || life.phase === "recomposing") return [() => m.waiter.resolve()];
+          if (life.hostDown) return [() => m.waiter.resolve()];
           life.closedWaiters.push(m.waiter);
           // A drain that faulted drains again at the next close.
           if (life.phase === "drain-failed") { life.phase = "draining"; return [drain(ordinal, life.opening)]; }
@@ -432,7 +450,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
       case "hold": {
         // A face past CLOSED takes the hold: dark, or closing with its saves drained and its host side down (the worker told, or
         // the island composing again). One that lit, lights, or still settles or drains answers no, and nothing changes.
-        const pastClosed = life.kind === "dark" || (life.kind === "closing" && (life.phase === "told" || life.phase === "recomposing"));
+        const pastClosed = life.kind === "dark" || (life.kind === "closing" && life.hostDown === true);
         if (!pastClosed) return [() => m.answer(false)];
         actor.held = true;
         return [() => m.answer(true)];
@@ -458,10 +476,12 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
       }
       case "saves-drained": {
         if (life.kind !== "closing" || life.opening !== m.opening || life.phase !== "draining") return [];
-        const { opening, atomKey, closedWaiters } = life;
+        const { opening, atomKey } = life;
         const out: Array<() => void> = [];
-        if (atomKey !== null) {
-          life.phase = "told";
+        life.phase = "told";
+        // No island entry stands: the host side down is the whole close.
+        if (atomKey === null) life.gone = true;
+        else {
           out.push(() => {
             effects.dropWorker(ordinal, atomKey).then(
               () => send(ordinal, { t: "worker-ack", opening }),
@@ -469,16 +489,29 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
             );
           });
         }
-        out.push(() => effects.teardownHost(ordinal, opening));
-        out.push(...closedWaiters.map((w) => () => w.resolve()));
-        life.closedWaiters = [];
-        // No island entry stands: the host side down is the whole close.
-        if (atomKey === null) out.push(...toDark(ordinal, actor));
+        out.push(takeDown(ordinal, opening));
         return out;
+      }
+      case "host-down": {
+        if (life.kind !== "closing" || life.opening !== m.opening || life.hostDown) return [];
+        life.hostDown = true;
+        const out: Array<() => void> = life.closedWaiters.map((w) => () => w.resolve());
+        life.closedWaiters = [];
+        if (life.gone) out.push(...toDark(ordinal, actor));
+        return out;
+      }
+      case "host-failed": {
+        if (life.kind !== "closing" || life.opening !== m.opening) return [];
+        // THE CLOSE HOLDS, as over a failed drain: no CLOSED over a host side still up, and the next close drives it again.
+        life.phase = "drain-failed";
+        const waiters = life.closedWaiters;
+        life.closedWaiters = [];
+        effects.log(`[face-life] ${faceWho(ordinal)}: its host side did not come down, so it holds closing and reaches no CLOSED: ${describe(m.error)}`);
+        return waiters.map((w) => () => w.reject(m.error));
       }
       case "worker-ack": {
         if (life.kind !== "closing" || life.opening !== m.opening || life.phase !== "told") return [];
-        return toDark(ordinal, actor);
+        return islandLetGo(ordinal, actor, life);
       }
       case "worker-refused": {
         if (life.kind !== "closing" || life.opening !== m.opening || life.phase !== "told") return [];
@@ -491,7 +524,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         if (life.kind === "lit") life.work.clear();
         if (life.kind === "closing" && life.phase === "settling") { life.work.clear(); return advance(ordinal, actor); }
         if (life.kind !== "closing" || (life.phase !== "told" && life.phase !== "recomposing") || m.composed.has(ordinal)) return [];
-        return toDark(ordinal, actor);
+        return islandLetGo(ordinal, actor, life);
       }
       case "deliver": {
         // THE ONE DELIVERY TURN: read lit, the admitted opening and whether the visit answered, then write or refuse here.

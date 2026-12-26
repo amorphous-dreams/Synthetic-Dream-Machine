@@ -185,6 +185,9 @@ export interface DaemonVmCoreOptions {
   floorCid?:       string | null | (() => string | null);
   /** Compiled daemon-island Worker script URL. */
   workerScriptUrl: URL;
+  /** The island's end of the port its hive answers on (`hive-port`). It crosses in the manifest's message, beside the document
+   *  port, so each open takes a fresh one. */
+  hivePort?:       VesselMessagePort;
   /**
    * The PersonaGroup the vessel's worn face maps a session's ordinal to (the mounted face, or a lit sibling), or null where
    * it maps none. A session's placed act carries it to the island (`DaemonMsg_PlaceVerb.worn`), so a tool-door write names
@@ -832,7 +835,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // mounts the accepted floor as each wiki island does, so its read doors answer the release the vessel accepted.
       ...((): { floorCid?: string } => { const cid = typeof opts.floorCid === "function" ? opts.floorCid() : opts.floorCid; return cid ? { floorCid: cid } : {}; })(),
     });
-    return { msg, transfer: [docsPort] };
+    return opts.hivePort
+      ? { msg: { ...msg, hivePort: opts.hivePort } as IslandMsg_Manifest, transfer: [docsPort, opts.hivePort] }
+      : { msg, transfer: [docsPort] };
   };
   const initialPost = makeManifestPost();
   const manifestGate = host.awaitReady

@@ -43,7 +43,9 @@ test("two devices linked over a gate read each other's words, and nothing either
 
   const ends = channels(), faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
   const link = (i: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
-    linkOverGate(ends[i]!, end, { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend, stood, fault });
+    const home = { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend };
+    if (end === "caller") linkOverGate(ends[i]!, end, { ...home, stood, fault });
+    else linkOverGate(ends[i]!, end, { homes: () => [home], stood, fault });
   });
   expect(await Promise.all([link(0, "caller"), link(1, "answerer")])).toEqual([phone.id, laptop.id]);
 

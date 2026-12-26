@@ -2,244 +2,124 @@
  * same-operator-refold — a same-operator session ANSWERS TO THE REFOLD: a device set aside after its seat, or an admit
  * revoked after its seat, ends the session it stood (house ruling "A device set aside"; kapae#/reach).
  *
- * The hearth stands as `own-fleet-sync` stands it: one gate from `vesselGate` over the real sorter, the grant ring, the
- * shadow ring over the D4 device book, served by `faceGateServer` on a live socket, each seated session handed to
- * Automerge through `gateSyncServer`, every document decided by the self-slot share verdict with D3's face view. The
- * share verdict's shadow consult reads the peer's DEVICE (`seatedDeviceKey`) exactly as the vessel's edge ring reads it
- * (`vesselKeyOfPeer`), and the refold re-reads each same-operator seat (`sameOperatorStands`) and drops the ones that no
- * longer stand, as the vessel's refold does.
+ * The hearth stands one gate from `vesselGate` over the real sorter, the grant ring and the shadow ring over the D4 device
+ * book, on a live socket (`gated-node-rig`). The refold re-reads each same-operator seat (`sameOperatorStands`) and drops
+ * the ones that no longer stand, as the vessel's refold does. The device dials again by itself, and the gate sorts that
+ * call anew.
  *
  * Proven, each with its control:
- *   · RED: the joinee's device set aside AFTER its seat draws Mu on its next ask, and the refold closes its session
- *     / CONTROL: before the shadow, and for a refold that reads nothing new, the session stands and reads the plane;
- *   · RED: the face's admit revoked AFTER the seat closes the session at the next refold / CONTROL: the same refold
- *     before the revoke keeps it;
- *   · the device the share verdict reads is the device edge the face-scoped key was certified to, never the face key.
+ *   · RED: the joinee's device set aside AFTER its seat loses the session at the refold, and its next one sorts contracted
+ *     / CONTROL: for a refold that reads nothing new, the session stands;
+ *   · RED: the face's admit revoked AFTER the seat closes the session at the next refold, and no next one opens
+ *     / CONTROL: the same refold before the revoke keeps it;
+ *   · the device the refold reads is the device edge the face-scoped key was certified to, never the face key.
  */
 import { readFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
 import { afterEach, describe, expect, test } from "vitest";
-import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
-import { WebSocket as WsSocket } from "ws";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { carriageEntryActCid } from "@lararium/mesh/carriage-registry";
-import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
-import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
-import { shareConfigOf, type FederationGate, type ShadowConsult } from "@lararium/mesh/federation-gate";
-import { type GateSession } from "@lararium/mesh/face-gate-door";
-import { LarWSClientAdapter } from "../../lararium-mesh/src/lar-ws-client-adapter.js";
-import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
-import { AUDIENCE, GROUP, presenter, sibling, world, type Presenter, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
-import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
-import { gateSyncServer } from "../src/gate-sync-server.js";
-import { vesselAdmitReader, vesselGate, type VesselGateDeps } from "../src/vessel-gates.js";
-import { gateShadowRing } from "../src/gate-shadow-ring.js";
-import { gateGrantRing } from "../src/gate-rings.js";
+import type { GateSession } from "@lararium/mesh/face-gate-door";
+import { AUDIENCE, GROUP, presenter, sibling, world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { dialGate, heardBackend } from "./gate-dial-fixture.js";
+import { standGatedNode } from "./gated-node-rig.js";
 import { faceDeviceBook } from "../src/face-device-book.js";
-import { faceFleetViews } from "../src/face-fleet-view.js";
 import { noteIssuedFaceKeys, readFaceJoinRecord } from "../src/fleet-join-custody.js";
-import { selfSlotShareDecision, NO_BANS, NOTHING_CLASSED } from "../src/self-slot-share.js";
-import { sameOperatorStands, seatedDeviceKey } from "../src/socket-sorter.js";
+import { gateGrantRing } from "../src/gate-rings.js";
+import { gateShadowRing } from "../src/gate-shadow-ring.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
+import { nodeDialSocket } from "../src/node-dial-socket.js";
+import { seatedDeviceKey, sameOperatorStands } from "../src/socket-sorter.js";
+import { vesselAdmitReader, vesselGate, type VesselGateDeps } from "../src/vessel-gates.js";
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
 const FOUNDER_DEVICE = "f0".repeat(32);
 const JOINEE_DEVICE = "10".repeat(32);
 const ROOT_KEY = "ee".repeat(32);
 
-
-const turn = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
-
-interface Hearth {
-  readonly w: World;
-  readonly base: string;
-  readonly plane: AutomergeUrl;
-  readonly asideDevices: Set<string>;
-  readonly sessions: Map<string, GateSession>;
-  /** The share verdict, asked directly: what the hearth answers `peerId` for `url` now. */
-  asks(peerId: string, url: AutomergeUrl): Promise<boolean>;
-  /** The refold's same-operator sweep: drops each same-operator session that no longer stands; answers how many. */
-  refold(): Promise<number>;
-  live(): readonly GateSession[];
-}
-
-const opened: Array<{ close(): Promise<void> | void }> = [];
+const downs: Array<() => unknown> = [];
 let custody: SeatedScratchCustody | null = null;
 afterEach(async () => {
-  for (const o of opened.splice(0).reverse()) await o.close();
+  for (const down of downs.splice(0).reverse()) await down();
   await custody?.drop();
   custody = null;
 });
 
-async function standHearth(founder: { w: World; p: Presenter }, joinee: Presenter): Promise<Hearth> {
-  const { w, p } = founder;
-  custody = await seatScratchCustody("same-operator-refold");
-  await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: ROOT_KEY, device: JOINEE_DEVICE, certificates: [joinee.certificate] });
+/** The founder's hearth with the joinee noted, and the joinee's device linked to it. */
+async function linkedJoinee() {
+  let w!: World;
   const asideDevices = new Set<string>();
+  custody = await seatScratchCustody("same-operator-refold");
   const book = faceDeviceBook({
     records: async () => { const r = await readFaceJoinRecord(GROUP); return r ? [r] : []; },
     ownVesselKey: async () => FOUNDER_DEVICE,
   });
-  await book.refresh();
-
-  const repo = new Repo({ shareConfig: shareConfigOf(async (peerId, documentId) => policy(peerId, documentId)) } as never);
-  const planeHandle = repo.create({ fleet: "the face's own document" });
-  const shelfHandle = repo.create({ shelf: "the public shelf" });
-  const sib = personaSiblingBagIds(personaBagIdFor(GROUP));
-  const bootstrap: Record<string, { text?: string }> = {
-    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() },
-    [sib!.identities]: { text: generateAutomergeUrl() }, [sib!.circles]: { text: generateAutomergeUrl() }, [sib!.sessions]: { text: generateAutomergeUrl() },
-  };
-  for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = e.text == null ? {} : { text: e.text };
-  const views = faceFleetViews(() => bootstrap);
-  const shelfId = interpretAsDocumentId(shelfHandle.url);
-  const shelfGate: FederationGate = { mayFederate: (d) => d === shelfId };
-
-  const gateSync = gateSyncServer();
-  const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
-  const server = faceGateServer();
-  const adapter = new NodeWSServerAdapter(gateSync.wss as never, 60_000);
-  const sessions = new Map<string, GateSession>();
-  adapter.on("peer-candidate", ({ peerId }) => {
-    queueMicrotask(() => {
-      const session = gateSync.sessionOf((adapter.sockets as Record<string, unknown>)[peerId]);
-      if (!session) return;
-      sessions.set(peerId, session);
-      views.seat(peerId, session.class === "same-operator" ? session.face : null);
-    });
+  let deps!: VesselGateDeps;
+  let p!: Awaited<ReturnType<typeof presenter>>, joinee!: Awaited<ReturnType<typeof sibling>>;
+  const node = await standGatedNode(async (sessions) => {
+    w = await world();
+    p = await presenter(w, "the founder's face");
+    joinee = await sibling(p, "the joinee device");
+    await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: ROOT_KEY, device: JOINEE_DEVICE, certificates: [joinee.certificate] });
+    await book.refresh();
+    // The held root reads fresh at every ask, so a revoke a suite lands on `w.held` reaches the next read.
+    deps = {
+      readings: async () => [{ ...w.held!, aid: w.nexus, via: "consent", island: `island-${w.nexus}`, sealLineage: [], posture: "private" } as CarriedNexusReading],
+      posture: () => "private",
+      shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: (d) => asideDevices.has(d) }, deviceOf: (x) => book.deviceOf(x) }),
+      grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: ROOT_KEY, scopes: [p.scope] }] }),
+      withdrawals: w.withdrawals, audience: AUDIENCE,
+    };
+    return { gate: vesselGate(deps, { bundle: w.bundle, nexus: w.nexus, sessions }), pin: w.pin };
   });
-  adapter.on("peer-disconnected", ({ peerId }) => { sessions.delete(peerId); views.drop(peerId); });
-  repo.networkSubsystem.addNetworkAdapter(adapter);
-  // THE EDGE RING'S CONSULT, as the vessel composes it: the device behind the peer, then the fleet shadow over it.
-  const shadow: ShadowConsult = {
-    aside: (peerId) => {
-      const device = seatedDeviceKey(sessions.get(peerId), (x) => book.deviceOfSeat(x));
-      return device === null ? false : asideDevices.has(device);
-    },
-  };
-  async function policy(peerId: PeerId | string, documentId?: DocumentId): Promise<boolean> {
-    await new Promise<void>((r) => queueMicrotask(r));
-    const session = sessions.get(peerId);
-    if (!session) return false;
-    return selfSlotShareDecision({
-      hasWsSocket: true, peerClass: session.class, selfSlotFedGate: shelfGate, antigenRing: NO_BANS, membership: null, planeSeal: null,
-      peerId, documentId, sessionFace: views.gateFor(peerId), shadow,
-      protectedDocs: NOTHING_CLASSED,
-    });
-  }
-
-  // The held root reads fresh at every ask, so a revoke a suite lands on `w.held` reaches the next read.
-  const deps: VesselGateDeps = {
-    readings: async () => [{ ...w.held!, aid: w.nexus, via: "consent", island: `island-${w.nexus}`, sealLineage: [], posture: "private" } as CarriedNexusReading],
-    posture: () => "private",
-    shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: (d) => asideDevices.has(d) }, deviceOf: (x) => book.deviceOf(x) }),
-    grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: ROOT_KEY, scopes: [p.scope] }] }),
-    withdrawals: w.withdrawals,  audience: AUDIENCE,
-  };
-  server.stand({ gate: vesselGate(deps, { bundle: w.bundle, nexus: w.nexus, sessions: registry.table }), pin: w.pin });
-  const http: Server = createServer();
-  http.on("upgrade", (req, socket, head) => { if (!server.handleUpgrade(req, socket, head)) socket.destroy(); });
-  await new Promise<void>((r) => http.listen(0, "127.0.0.1", r));
-  const port = (http.address() as { port: number }).port;
-  opened.push({
-    async close() {
-      server.close(); registry.close(); gateSync.close(); views.close();
-      await repo.shutdown().catch(() => undefined);
-      await new Promise<void>((r) => http.close(() => r()));
-    },
+  downs.push(() => node.close());
+  const pins = hearthPinIndex();
+  pins.put("hearth-one", w.pin);
+  const dial = dialGate({
+    url: node.url, pins, hearth: "hearth-one", nexus: w.pin.nexus, audience: AUDIENCE,
+    presentation: { certificate: joinee.certificate, signer: joinee.signer, arm: joinee.arm, history: joinee.history },
+    dialSocket: () => nodeDialSocket(node.url), key: wireKey(new Uint8Array(32).fill(62)), backend: heardBackend(), onLog: () => {},
+    pause: () => new Promise(() => {}),
   });
-  return {
-    w, base: `ws://127.0.0.1:${port}/ws`, plane: planeHandle.url, asideDevices, sessions,
-    asks: (peerId, url) => policy(peerId, interpretAsDocumentId(url)),
-    async refold() {
-      const gone = new Set<GateSession>();
-      for (const { session } of registry.live()) {
-        if (session.class !== "same-operator") continue;
-        if (!(await sameOperatorStands(session, { deviceOf: (x) => book.deviceOfSeat(x), deviceAside: (d) => asideDevices.has(d), admits: (nexus) => vesselAdmitReader(deps, nexus) }))) gone.add(session);
-      }
-      return registry.drop((s) => gone.has(s));
-    },
-    live: () => registry.live().map((s) => s.session),
+  downs.push(() => dial.disconnect());
+  dial.connect();
+  await expect.poll(() => node.backend.links.length).toBe(1);
+  const live = () => node.registry.live().map((s) => s.session);
+  /** The refold's same-operator sweep: drops each same-operator session that no longer stands; answers how many. */
+  const refold = async (): Promise<number> => {
+    const gone = new Set<GateSession>();
+    for (const session of live()) {
+      if (session.class !== "same-operator") continue;
+      if (!(await sameOperatorStands(session, { deviceOf: (x) => book.deviceOfSeat(x), deviceAside: (d) => asideDevices.has(d), admits: (nexus) => vesselAdmitReader(deps, nexus) }))) gone.add(session);
+    }
+    return node.registry.drop((s) => gone.has(s));
   };
-}
-
-async function device(h: Hearth, who: Presenter, peerId: string): Promise<Repo> {
-  const client = new LarWSClientAdapter({
-    url: h.base, pins: { get: () => h.w.pin }, hearth: "hearth-one", nexus: h.w.nexus,
-    presentation: { certificate: who.certificate, signer: who.signer, arm: who.arm, history: who.history },
-    audience: AUDIENCE,
-    dialSocket: () => wsDialSocket(h.base, (u, protocols) => new WsSocket(u, protocols, { perMessageDeflate: false }) as unknown as WsLike),
-
-  });
-  const repo = new Repo({ network: [client], peerId: peerId as PeerId, sharePolicy: async () => true });
-  opened.push({ close: () => repo.shutdown().catch(() => undefined) });
-  return repo;
-}
-
-async function reads(repo: Repo, url: AutomergeUrl): Promise<Record<string, unknown> | null> {
-  try {
-    const handle = await Promise.race([repo.find<Record<string, unknown>>(url), new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), 8_000))]);
-    return { ...(handle.doc() ?? {}) };
-  } catch { return null; }
-}
-
-async function seated(h: Hearth, peerId: string): Promise<GateSession> {
-  for (let i = 0; i < 200 && !h.sessions.has(peerId); i++) await turn();
-  const session = h.sessions.get(peerId);
-  if (!session) throw new Error(`no session seated for ${peerId}`);
-  return session;
-}
-
-async function gone(h: Hearth, peerId: string): Promise<boolean> {
-  for (let i = 0; i < 200 && h.sessions.has(peerId); i++) await turn();
-  return !h.sessions.has(peerId);
-}
-
-async function faceAndJoinee() {
-  const w = await world();
-  const p = await presenter(w, "the founder's face");
-  const joinee = await sibling(p, "the joinee device");
-  return { w, p, joinee };
+  const session = live()[0]!;
+  expect(session.class).toBe("same-operator");
+  return { w, p, node, dial, asideDevices, session, live, refold };
 }
 
 describe("a same-operator session answers to the refold", () => {
-  test("RED: the joinee's device set aside AFTER its seat draws Mu on its next ask and the refold closes it; CONTROL: before, it stands", async () => {
-    const { w, p, joinee } = await faceAndJoinee();
-    const h = await standHearth({ w, p }, joinee);
-    const laptop = await device(h, joinee, "joinee-device");
-    expect((await reads(laptop, h.plane))?.["fleet"]).toBe("the face's own document");
-    const session = await seated(h, "joinee-device");
-    expect(session.class).toBe("same-operator");
-    // CONTROL: a refold that reads nothing new keeps the session, and its next ask reads the plane.
-    expect(await h.refold()).toBe(0);
-    expect(await h.asks("joinee-device", h.plane)).toBe(true);
-
+  test("RED: the joinee's device set aside AFTER its seat loses the session; CONTROL: before, it stands", async () => {
+    const h = await linkedJoinee();
+    expect(await h.refold()).toBe(0);                                                    // CONTROL
     h.asideDevices.add(JOINEE_DEVICE);
-    // RED: the very next ask draws Mu, the gate not yet re-sorting it.
-    expect(await h.asks("joinee-device", h.plane)).toBe(false);
-    // RED: the refold closes the session.
-    expect(await h.refold()).toBe(1);
-    expect(h.live()).not.toContain(session);
-    expect(await gone(h, "joinee-device")).toBe(true);
+    expect(await h.refold()).toBe(1);                                                    // RED
+    expect(h.live()).not.toContain(h.session);
+    await expect.poll(() => h.live().map((s) => s.class)).toEqual(["contracted"]);
     // The device the verdict read is the device edge the face-scoped key was certified to, never the face key.
-    expect(seatedDeviceKey(session, () => ({ device: JOINEE_DEVICE }))).toBe(JOINEE_DEVICE);
+    expect(seatedDeviceKey(h.session, () => ({ device: JOINEE_DEVICE }))).toBe(JOINEE_DEVICE);
   });
 
   test("RED: the face's admit revoked AFTER the seat closes the session at the next refold; CONTROL: before the revoke it stands", async () => {
-    const { w, p, joinee } = await faceAndJoinee();
-    const h = await standHearth({ w, p }, joinee);
-    const laptop = await device(h, joinee, "joinee-device");
-    expect((await reads(laptop, h.plane))?.["fleet"]).toBe("the face's own document");
-    const session = await seated(h, "joinee-device");
-    expect(session.class).toBe("same-operator");
+    const h = await linkedJoinee();
     expect(await h.refold()).toBe(0);                                                    // CONTROL
-
-    const revoke = await w.revokeFor(p.chain.face, [carriageEntryActCid(p.admit)]);
-    w.held = { ...w.held!, denyBoard: [revoke] };
+    const revoke = await h.w.revokeFor(h.p.chain.face, [carriageEntryActCid(h.p.admit)]);
+    h.w.held = { ...h.w.held!, denyBoard: [revoke] };
     expect(await h.refold()).toBe(1);                                                    // RED
-    expect(h.live()).not.toContain(session);
-    expect(await gone(h, "joinee-device")).toBe(true);
+    // The device calls again by itself; the gate holds its silence open, so that call waits and seats nothing.
+    await expect.poll(() => h.dial.state.state).toBe("connecting");
+    expect(h.live()).toEqual([]);
   });
 });
 

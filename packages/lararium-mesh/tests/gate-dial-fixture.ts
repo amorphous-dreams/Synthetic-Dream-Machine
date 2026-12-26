@@ -12,7 +12,7 @@
  * Test support. No source file imports it.
  */
 import { GateDial, type GateDialOptions } from "../src/gate-dial.js";
-import { linkOverGate, type GateLink, type GateLinkPorts, type LinkBackend } from "../src/gate-link.js";
+import { linkOverGate, type AnswererLinkPorts, type GateLink, type LinkBackend } from "../src/gate-link.js";
 import type { PieceLink } from "../src/piece-trade.js";
 import { wireKey, type WireKey } from "../src/proven-wire.js";
 import { hearthPinIndex, type HearthPinIndex } from "../src/admit-gate-pin.js";
@@ -86,7 +86,7 @@ export interface FaceGateRig {
   /** The gate's own vessel key, and its end of a link over `channel`. */
   readonly gateKey: WireKey;
   readonly gateBackend: HeardBackend;
-  answer(channel: GateSessionChannel, over?: Partial<GateLinkPorts>): GateLink;
+  answer(channel: GateSessionChannel, over?: Partial<AnswererLinkPorts>): GateLink;
   /** The calling vessel's own key and backend, as `dialOptions` names them. */
   readonly callerKey: WireKey;
   readonly callerBackend: HeardBackend;
@@ -112,7 +112,7 @@ export async function faceGateRig(): Promise<FaceGateRig> {
   const sockets: Array<ReturnType<typeof dialSocketTo>> = [];
   return {
     w, p, gate, pins, hearth, opened, sockets, gateKey, gateBackend, callerKey, callerBackend,
-    answer: (channel, over = {}) => linkOverGate(channel, "answerer", { key: gateKey, backend: gateBackend, fault: (where, error) => { throw new Error(where, { cause: error }); }, ...over }),
+    answer: (channel, over = {}) => linkOverGate(channel, "answerer", { homes: () => [{ key: gateKey, backend: gateBackend }], fault: (where, error) => { throw new Error(where, { cause: error }); }, ...over }),
     nextChannel() {
       if (taken < opened.length) return Promise.resolve(opened[taken++]!);
       return new Promise((resolve) => waiting.push((channel) => { taken++; resolve(channel); }));

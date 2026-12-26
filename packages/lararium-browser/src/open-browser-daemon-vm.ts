@@ -24,6 +24,7 @@ import { type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type IslandMsg_Manifest, type IslandGrants } from "@lararium/mesh/island-protocol";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { type CapabilityRecord, answerIslandAsks } from "@lararium/mesh/capability-record";
+import { hearSlotNotices, type SlotNoticeMark } from "@lararium/mesh/slot-notice";
 import {
   openDaemonVmCore,
   VerbTable,
@@ -60,22 +61,20 @@ export interface BrowserDaemonVmOptions {
   /** This page's road to the daemon's own wiki (`DaemonVmCoreOptions.ports`). */
   ports?:           DaemonVmCoreOptions["ports"];
   workerScriptUrl:  URL;
+  /** The island's end of its hive's port (`DaemonVmCoreOptions.hivePort`). */
+  hivePort?:        DaemonVmCoreOptions["hivePort"];
   /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
    *  island's `cas:want`, `dyad:ask` and `session:sign` through it, read at ask time. */
   caps:             CapabilityRecord;
+  /** The vessel files each slot document the island names (`slot-notice`). */
+  onSlot?:          (bagId: string, documentId: string, mark: SlotNoticeMark) => void;
 }
 
 export { VerbTable };
 export type { VerbTable as BrowserVerbTable };
 export type { VerbReactor } from "@lararium/tw5";
-
-/** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB database stands under
- *  (`<prefix>:sealed-store:<atom>`), the name those shelves have always carried. The face's edge ledger rests in the vessel's
- *  Repo, so no ledger database stands under the prefix. */
-export { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
-import { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
 
 export interface BrowserVerbPlacementRequest {
   verb:         string;
@@ -139,7 +138,11 @@ export async function openBrowserDaemonVm(
   const host: DaemonVmHost = {
     newDocsChannel: browserNewDocsChannel,
     // Each island this VM spawns asks through the record, and its answers leave with the worker.
-    spawnWorker:    (url) => islandAskingThroughRecord(spawnWorker ? spawnWorker(url) : browserSpawnWorker(url, "daemon"), caps),
+    spawnWorker:    (url) => {
+      const handle = islandAskingThroughRecord(spawnWorker ? spawnWorker(url) : browserSpawnWorker(url, "daemon"), caps);
+      if (opts.onSlot) hearSlotNotices(handle, opts.onSlot);
+      return handle;
+    },
     awaitReady:     true,
   };
 
@@ -151,13 +154,11 @@ export async function openBrowserDaemonVm(
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
-    // THE ISLAND'S REST GRANT, apart from every document: the daemon island owns none, so the daemon document rests once, in
-    // this vessel's replica, and reaches the island by seed and sync; the grant reaches the holder's shelves alone.
-    rest: { type: "idb" as const, prefix: BROWSER_ISLAND_REST_PREFIX },
     // THE PLACE'S FLOOR ACCEPT for the daemon recipe (one shape with the node host): the host reads it before the open; none
     // names genesis, and the island reads its genesis seed's floor.
     ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
     ...(opts.ports ? { ports: opts.ports } : {}),
+    ...(opts.hivePort ? { hivePort: opts.hivePort } : {}),
     workerScriptUrl,
   });
 }
