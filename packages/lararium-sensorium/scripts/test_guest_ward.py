@@ -65,6 +65,7 @@ PROSE_ONLY = {
     "structure_router.py": "carries the guest in its traversal SKIP set, which is the ward in another form",
     "kg_io.py": "documents the package default path; the operator may aim it at the guest deliberately",
     "sensorium.py": "states the sidecar ontology ruling; computes paths from a root its caller wards",
+    "trial_serving.py": "refuses an operation root that overlaps the guest by its own two-way check",
 }
 
 
