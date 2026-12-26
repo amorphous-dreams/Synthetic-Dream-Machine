@@ -3,13 +3,13 @@
   "canonicalTitle": "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge",
   "compatibilityTitle": "$:/plugins/lares/lararium-forge",
   "moduleManifestPath": "dist-plugin/forge/module-manifest.json",
-  "moduleManifestSha256": "503fc5af0c3bed7565563c6885f0e6d4f67c627c3f75aa84a309fbf980bb7544",
+  "moduleManifestSha256": "fc7f7874cc2faee763bf593547efe5188dec306ec9d5f60487094ad54683e849",
   "sourceManifestPath": "dist-plugin/forge/plugin-source-manifest.json",
-  "sourceManifestSha256": "34d998d56b20af9623176b18434484cc218e2cdc2af2e95e2612d9ee5a784e86",
+  "sourceManifestSha256": "b70369ef422ce282281cac76e2273177409f71036543b73f64f4990af2dcac37",
   "packTranscriptPath": "dist-plugin/forge/pack-transcript.json",
-  "packTranscriptSha256": "2e50837af2cdddb7f3a887119887eb8f6826eb1243189f2b77146fbae2ec9f25",
-  "moduleCount": 7,
-  "packedTiddlerCount": 8,
-  "pluginJsonSha256": "21bad0b8c38223abb67cf9baa9e27608b541e8619897b7526c6504fb9f2cb9de",
-  "pluginTw5Sha256": "43a3c38bb810504a2130c0578a9c6c5c090caf2f4159788c91bc7ed64d5f30a1"
+  "packTranscriptSha256": "2a04cd0b33561f4076738492fe453963825e5f59257f8b89dbe0bb8859c168d8",
+  "moduleCount": 9,
+  "packedTiddlerCount": 10,
+  "pluginJsonSha256": "94f184e5b8fc707be1bf35c4ab4d45899328652521a1ab5461690c1a83034af5",
+  "pluginTw5Sha256": "eaab5ddb5d70d1931f8ab1f95b7192402be7b2ac5915a8ae71d2989006ae67bd"
 }
