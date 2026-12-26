@@ -92,7 +92,7 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
     }
     throw new Error("the section draws no run of five words");
   });
-  /** The same measure once the page rests: every motion ended, and two frames in a row that agree. */
+  /** The same measure once the page rests: every motion ended, and two frames, one after the other, that agree. */
   const run = async (at: Locator): ReturnType<typeof measure> => {
     for (let before = ""; ;) {
       const now = await measure(at), said = JSON.stringify(now);
