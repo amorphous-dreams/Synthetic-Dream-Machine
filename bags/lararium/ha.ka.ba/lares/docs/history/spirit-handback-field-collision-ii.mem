@@ -41,7 +41,7 @@ The field's verdict is unanimous and it CONFIRMS our honesty: ''no deployed or r
 
 ''NEGENTROPY TO ADOPT.''
 
-# A ''priority/authority ladder of rotation keys + a bounded rewrite window'', landing in `recovery-registration` and the handle-KEL rotate verb: the armed self-recovery digest we already incept (`deriveSelfRecoveryKey`) becomes a ''higher-authority'' key that can supersede a live-key rotation inside a window the sensorium opens on detection. This is precisely the operator's standing lean — ''pull recovery-quorum forward beside the sensorium'' — given a shape.
+# A ''priority/authority ladder of rotation keys + a bounded rewrite window'', landing in `recovery-registration` and the handle-KEL rotate verb: the armed self-recovery digest we already incept becomes a ''higher-authority'' key that can supersede a live-key rotation inside a window the sensorium opens on detection. This is precisely the operator's standing lean — ''pull recovery-quorum forward beside the sensorium'' — given a shape.
 # ''Proactive Secret Sharing folded into the HandleGlamour graft.'' FROST (RFC 9591) is signing-only — ''"Key generation for FROST signing is out of scope"'' (https://www.rfc-editor.org/rfc/rfc9591) — but PSS (Herzberg et al., CRYPTO '95) and its deployments (Zcash Foundation `frost` #245; Fireblocks refreshing shares at ''minute intervals'', https://eprint.iacr.org/2020/492; CHURP for dynamic committees) refresh shares at an epoch boundary so a defector's captured share ''expires next epoch, public key unchanged''. Map: our "rolling current set / graft" already rotates membership; make the graft ''also'' a share-refresh so a turned cabal-member's share dies at the next roll. This binds our epoch-as-monotone-frontier (RANK 3) directly to the live-defector case.
 
 ''ANTI-PATTERN.'' Duress schemes teach the trap by contrast: GrapheneOS duress-wipe, LUKS-nuke, VeraCrypt hidden volumes, Canarytokens all ''destroy or signal'' — none rotate an ''already-copied'' key, and all fall to the observation/suppression problem (coercer images first, watches the signal, blocks the channel). Do NOT build a "duress key" believing it recovers you; it only denies future access or raises an alarm. The residual is inherent, not a shortfall to engineer away.
@@ -284,6 +284,6 @@ Crucially, Sedimentree states the forward-secrecy interaction plainly: because "
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7np0A4vwUSx0aIj7Xe0QxL0nKdAczS0fqmY3_ETq9Cg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CeabHl47ods_XQuPc0FZ1bXWbFyTAEqADPA1eidJmAc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

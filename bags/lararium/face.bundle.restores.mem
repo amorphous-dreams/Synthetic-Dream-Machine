@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "restore a face from a bundle file, or rebuild a root from paper cards"
+role      = "restore a face from a bundle file, or bring one back from its card"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.bundle.restores"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "face.bundle.restores"
 
 ! face.bundle.restores ~ a bundle comes back onto the vessel
 
-`lares vault restore <file>` opens a backup bundle on a route the hand types and lands its face at the next free index (`as=<N>`: that index); `memory=true` lands the keys on the seat of the face the daemon mount runs under and takes no `as=`. `cards=true` rebuilds a root from paper cards read on the terminal, with no bundle file and no memory: `as=<N>` the free index and `face=<key|persona-…>` the root to rebuild.
+`lares vault restore <file>` opens a backup bundle on a route the hand types and lands its face at the next free index (`as=<N>`: that index); `memory=true` lands the keys on the seat of the face the daemon mount runs under and takes no `as=`. `cards=true` brings a face back from the person's face card, read on the terminal, with no bundle file and no memory: `as=<N>` the free index and `face=<key|persona-…>` the face to bring back.
 
 <<~/ahu>>
 
@@ -27,7 +27,7 @@ uri-path  = "face.bundle.restores"
 ```memetic-wikitext
 <<has entity=`example` name=`restore` params=`file/h2.bundle ~ restore a bundle at the next free index`>>
 <<has entity=`example` name=`as` params=`file/h2.bundle as/3 ~ restore it at index 3`>>
-<<has entity=`example` name=`cards` params=`cards/true as/3 face/persona-abc ~ rebuild a root from paper cards at index 3`>>
+<<has entity=`example` name=`cards` params=`cards/true as/3 face/persona-abc ~ bring a face back from its card at index 3`>>
 ```
 
 <<~/ahu>>
@@ -40,8 +40,8 @@ uri-path  = "face.bundle.restores"
 <<has entity=`arg` name=`file` params=`takes/host-path seat/1 as/<file> ~ the bundle file; absent under cards=true`>>
 <<has entity=`arg` name=`as` params=`takes/handle-index ~ the free index the face lands at`>>
 <<has entity=`arg` name=`memory` params=`kind/switch ~ land the keys on the seat of the face the mount runs under`>>
-<<has entity=`arg` name=`cards` params=`kind/switch ~ rebuild a root from paper cards on a terminal`>>
-<<has entity=`arg` name=`face` params=`takes/key-or-prefix ~ under cards=true, the root to rebuild by its public key or prefix`>>
+<<has entity=`arg` name=`cards` params=`kind/switch ~ bring a face back from its card, read on a terminal`>>
+<<has entity=`arg` name=`face` params=`takes/key-or-prefix ~ under cards=true, the face to bring back, by its first root's public key or its prefix`>>
 ```
 
 <<~/ahu>>
@@ -53,7 +53,7 @@ uri-path  = "face.bundle.restores"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`hand` params=`who/hand key/route ~ a person types the bundle's route, or reads the cards, at their own terminal`>>
+<<has entity=`gate` name=`hand` params=`who/hand key/route ~ a person types the bundle's route, or the card, at their own terminal`>>
 ```
 
 <<~/ahu>>
@@ -108,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xRBU50oF_0hJ32T8Fr7BU63O05KBUw3AJXGsiFH14C4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;70o3jPM2FWL7fRt3Uwdcz7sbzj_53ti6ZDSY52Y5FOk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

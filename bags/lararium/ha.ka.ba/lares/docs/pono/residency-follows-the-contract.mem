@@ -95,7 +95,7 @@ What holds by construction: every per-face key mints at random, the dial key cha
 
 ''OWED ~ the acceptance test for cross-operator seating.'' Seat a same-human second face and a stranger's face in one realm and compare the event bytes; they MUST differ only by the keys.
 
-''OWED ~ named drifts.'' The doctrine speaks of one seed deriving every face, while the code mints each face's root from fresh randomness (`generateOrLoadPersonaGroupRoot`). The one HD derivation in the packages (`persona-hd.ts`) runs beneath one root for that root's own keys: `persona-identity.ts` imports it, and `deriveVeiledUserKey` and `deriveSelfRecoveryKey` serve the handle verbs, the veil crossing, the founding ceremony and the restores; no caller derives one face's root from another's or from a shared seed. Recovery owes a statement of what a phrase restores under random roots (road item `C6`). A working layer seat names the face's own hive individual while a face bag delegates to the PersonaGroup, so a second device of a seated face gains the seat by no Keyhive path today.
+''OWED ~ named drifts.'' One cold seed on one card grows every face (`faceFromCard`): each face's root, recovery, circle and name leave the card at their own hardened path, so no root reaches another face or the card. `persona-hd.ts` also runs beneath one root for that root's own veiled user keys. A working layer seat names the face's own hive individual while a face bag delegates to the PersonaGroup, so a second device of a seated face gains the seat by no Keyhive path today.
 
 <<~/ahu>>
 
@@ -176,6 +176,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VYPw0YosVoGoa7uO7mavTalE1jfaCVLqgWkdTamoanU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jv3AG7-Cu2q2Co2oW3KarTNO2pECFwrRZ4Cd84Ik78M`>>
 
 <<^ code=`&#x0004;` to=`?`>>
