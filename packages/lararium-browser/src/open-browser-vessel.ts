@@ -1,7 +1,7 @@
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { openHiveIdb } from "./hive-idb.js";
+import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
@@ -881,14 +881,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The secret home stays on this vessel, and the floor registry names the floor wikis a wiki island still reaches.
   const secretHomes = new Set<string>();
   const deviceDocs = deviceDaemonDocs();
-  const hiveName = async (key: string): Promise<string> =>
-    `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
   const circleOf = (group: string): string => group;
   /** The documents a face's planes rest in; the boot record names them once it reads (`openDaemon`). */
   let planesOf: (group: string) => readonly (string | null | undefined)[] = () => [];
   const { repo, hives, light: lightHome, found: lightFounded } = await standRepoHomes({
     place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
-    rests: async (key) => openHiveIdb(await hiveName(key)), planes: (group) => planesOf(group),
+    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group),
     fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });

@@ -17,8 +17,7 @@
  *   teardown                         -> teardown:ack
  */
 
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 let wikiUri = "";
 
@@ -58,10 +57,7 @@ self.addEventListener("message", (e) => {
       return;
     }
 
-    const repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(docsPort)],
-      sharePolicy: async () => true,
-    });
+    const repo = makeIslandRepo({ docsPort });
 
     // Resolve the wiki doc from the typed grants, then replay its
     // verb tiddlers once synced and on every subsequent change.

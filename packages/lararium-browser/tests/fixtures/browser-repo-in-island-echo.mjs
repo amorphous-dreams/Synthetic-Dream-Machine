@@ -7,8 +7,7 @@
  *   teardown                         -> teardown:ack
  */
 
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 let wikiUri = "";
 let frameCount = 0;
@@ -54,10 +53,7 @@ self.addEventListener("message", (e) => {
       return;
     }
 
-    const repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(docsPort)],
-      sharePolicy: async () => true,
-    });
+    const repo = makeIslandRepo({ docsPort });
 
     // Resolve docUrl from the typed grants (the island's own wiki bag).
     const resolvedDocUrl = msg.grants?.wikiUrl ?? null;

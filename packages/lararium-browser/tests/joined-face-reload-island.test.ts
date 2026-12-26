@@ -18,13 +18,14 @@
  * `personaKelBoardDocUrl(island)`) runs over this browser's own store once the boot has stood down.
  */
 import { describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
-import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
+import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { browserHiveName, openHiveIdb } from "../src/hive-idb.js";
 import { BootHalted, admitNaming } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
-import { openVesselIdb, generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
+import { openVesselIdb, generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed } from "../src/browser-vessel-identity.js";
 import { clearFaceCustody } from "../src/browser-face-custody.js";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -40,7 +41,7 @@ let watched: string | null = null;
 const opKey = Array.from(await ed.getPublicKeyAsync(new Uint8Array(32).fill(51)), (b) => b.toString(16).padStart(2, "0")).join("");
 const inception = mintPersonaInception(opKey, "ab".repeat(32));
 seen.seat = async (repo, island) => {
-  (await materializeSharedLarDoc(repo as Repo, personaKelBoardDocUrl(island), "board:persona-kel")).change((d) => writePersonaKelEvent(d, inception));
+  await (await materializeSharedLarDoc(repo as Repo, personaKelBoardDocUrl(island), "board:persona-kel")).change((d) => writePersonaKelEvent(d, inception));
 };
 
 vi.mock("@lararium/keyhive", async (orig) => {
@@ -66,9 +67,10 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 /** The gate's read, over this browser's own store: how many KEL events stand for `prefix` on `island`'s board (null: none). */
 async function chainOn(idbName: string, island: string, prefix: string): Promise<number | null> {
-  const repo = new Repo({ storage: new IndexedDBStorageAdapter(`${idbName}:replica`), network: [] });
+  const { repo, hives } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
+    rests: (key) => openHiveIdb(browserHiveName(idbName, key)), fault: (where, error) => { throw new Error(where, { cause: error }); } });
   try { return personaKelChainForPrefix((await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel")).doc(), prefix)?.length ?? null; }
-  finally { await repo.shutdown(); }
+  finally { await repo.shutdown(); await hives.close(); }
 }
 async function boot(extra: Partial<BrowserVesselOptions> & { idbName: string }): Promise<{ island: string; chain: number | null }> {
   const before = seen.islands.length;
