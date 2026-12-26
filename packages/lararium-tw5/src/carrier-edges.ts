@@ -111,5 +111,5 @@ export function homedInTheMemoryStage(address: string): boolean {
  * `kumulipo` and `mark-twain` stand one folder deep until the operator names their custody.
  */
 export function homedInTheLibraryRealm(address: string): boolean {
-  return /^ha\.ka\.ba\/lares\/library\/(?:discordia|kumulipo|mark-twain|tiddlywiki5\/plugins|game-icons\/(?:icons|canvg)|oracles\/(?:e-jing|doa|d6)|oracles\/(?:e-jing|doa)\/(?:index|hexagram-(?:0[1-9]|[1-5][0-9]|6[0-4]|pi)))$/.test(address);
+  return /^ha\.ka\.ba\/lares\/library\/(?:discordia|kumulipo|mark-twain|tiddlywiki5\/plugins|game-icons\/icons|oracles\/(?:e-jing|doa|d6)|oracles\/(?:e-jing|doa)\/(?:index|hexagram-(?:0[1-9]|[1-5][0-9]|6[0-4]|pi)))$/.test(address);
 }
