@@ -19,6 +19,7 @@ import { holdDaemonVm, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, 
  */
 
 import { pagePortGrant } from "./page-port-grant.js";
+import { trailKeyOf } from "@lararium/mesh/face-who";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
@@ -592,6 +593,9 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   identity: BrowserVesselIdentity;
   /** The face (PersonaGroup) this vessel boots: the one its founding named, its admit joined, or its store holds. */
   face: string | null;
+  /** The key-id the worn face's notes stand under (`lar:///ha.ka.ba/shrine/daemon/<key-id>`), one on every device that wears it;
+   *  null where no face stands worn. */
+  trailKey(): string | null;
   /**
    * The provider door (K19): one Keyhive provider per unlocked face. The face the vessel boots lights in its daemon manifest;
    * another face lights at its first admitted session (`daemon:face-lit`, its `JoinedFaceAuth` read from its own tree) and
@@ -1801,6 +1805,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let bootedAtomKey: string | null = null;
   /** Its ordinal on this browser's face index: a page's call speaks as this face, and as nobody where none booted worn. */
   let bootedOrdinal: number | null = null;
+  /** Its trail key (`trailKeyOf`), or null where none booted worn. */
+  let bootedTrail: string | null = null;
   /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
   let faceLivesNow: BrowserFaceLives | null = null;
   let wikiSense!:  WikiSenseSupervisor;   // set in wireVerbs (post-daemon)
@@ -2328,6 +2334,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
       const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
       bootedOrdinal = wornOrdinal;
+      bootedTrail = personaKelPrefix ? trailKeyOf(personaKelPrefix) : null;
       const daemonAuth = {
         // Each wiki runs in its own island here too, so the daemon sends an act there and boots no second engine for it.
         wikisAtHome: true as const,
@@ -3297,6 +3304,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     activeSurface: () => activeSurfaceId,
     openWiki,
     readAddress: (address) => addressInVessel(address, wikisNamed()),
+    trailKey: () => bootedTrail,
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.
     setActiveSurface: (surfaceId: string) => {

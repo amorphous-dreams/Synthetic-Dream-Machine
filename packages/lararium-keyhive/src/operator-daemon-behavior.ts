@@ -1786,6 +1786,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
     presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...providers.values()].some((face) => face.group === group), atomOf: (group) => [...providers.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
+    lineageOf: (presenter) => {
+      const key = bareKey(presenter);
+      if (daemonAuth.atom && bareKey(daemonAuth.atom.key) === key) return daemonAuth.personaKel?.prefix ?? null;
+      return [...litSiblings].find(([atom]) => bareKey(atom) === key)?.[1].personaKel.prefix ?? null;
+    },
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.

@@ -37,7 +37,7 @@ export type { BagSighting, BagMoveOutcome } from "./bag-declare.js";
 // The ACQUIRED shelves — bodies a human did not author, resting readable + verifiable in the library REALM
 // (`<root>/realms/library/shelves/<custody>/<content>/<name>`), fetched by file pet-name or by cid through each kind's index.
 export {
-  LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath,
+  LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath, libraryCataloguePath,
   resolveLibraryRef, readLibraryBody, readLibraryBlob, libraryBlobReader, tendLibrary, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, listShelves, listShelf, verifyShelf, writeLibraryIndex,
   LIBRARY_REALM,
 } from "./library-store.js";

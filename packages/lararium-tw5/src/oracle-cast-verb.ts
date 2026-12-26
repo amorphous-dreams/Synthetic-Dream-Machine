@@ -76,7 +76,7 @@ import {
   RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, castMemeBody, castMeta, fillRecord, kaheaTarget, recordOfRungs, type CarrierReceipt, type CastReading, type RecordRead, type RecordRung,
 } from "@lararium/mesh/oracle-record";
 import { frameCarrier } from "@lararium/memetic-frame";
-import { libraryIndexTitle, parseShelfTable, type ShelfIndexLine } from "@lararium/mesh/library-tier";
+import { libraryIndexTitle, readShelfIndex, type ShelfIndexLine } from "@lararium/mesh/library-tier";
 import { deserializeCarrier } from "./deserializer.js";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { calledIn, canonFromTheHerm, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
@@ -351,7 +351,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const shelfLines = (source: string): Promise<readonly ShelfIndexLine[]> => {
       if (!indexes.has(source)) indexes.set(source, quietly(async () => {
         const held = (await library({ ...LIBRARY, title: libraryIndexTitle(oracleShelfKind(source)), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
-        return parseShelfTable(String(held?.fields["text"] ?? ""));
+        return (await readShelfIndex(String(held?.fields["text"] ?? ""), async (cid) => (await opts.resolveByCid?.(cid)) ?? null)).lines;
       }, [] as readonly ShelfIndexLine[]));
       return indexes.get(source)!;
     };
