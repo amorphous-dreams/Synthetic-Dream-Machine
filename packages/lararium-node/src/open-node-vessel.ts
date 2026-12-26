@@ -1,11 +1,12 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { serveHives } from "@lararium/keyhive/hive-port";
+import { nameFaceDocuments } from "@lararium/keyhive/resolve-binding";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { circleSeeks } from "@lararium/mesh/home-dials";
 import type { GateLink, LinkHome } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
-import { vesselPlace } from "./owned-store.js";
+import { nameRepoHomes, vesselPlace } from "./owned-store.js";
 import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandShutdownCut, closeRefusedComposition, type ShutdownEntry, type ShutdownPhase } from "./composition-shutdown.js";
 /**
  * openNodeVessel — local-first Node.js vessel factory.
@@ -1335,6 +1336,11 @@ async function prepareNodeBootOn(
     const seed = atomSeed.slice();
     await hives.light(key, { seed: async () => seed.slice(), circle: group, rests: await homeRests(key) });
     faceWires.set(key, wireKey(seed));
+    const record = readBootTiddlers(larBootstrapPath()) ?? {};
+    if (bootFacePlanes(record, null).personaPlanes.some((plane) => plane.personaGroupId === group)) {
+      const { personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl } = bootFacePlanes(record, group);
+      nameFaceDocuments(hives, key, group, [personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl]);
+    }
   };
   const darkenHome = async (key: string): Promise<void> => { faceWires.delete(key); await hives.darken(key); };
   const answeringHomes = (): readonly LinkHome[] => [
@@ -1342,6 +1348,7 @@ async function prepareNodeBootOn(
     ...[...faceWires].flatMap(([key, wire]) => { const home = hives.face(key); return home ? [{ key: wire, backend: home.backend }] : []; }),
   ];
   const repo = openRepo({ backend: hives.backend });
+  nameRepoHomes(repo, { hives, light: lightHome });   // a face founded beside this standing vessel lights by the same road
   /** THE FLOOR STANDS KEYED BY THE PLACE'S OWN HIVE, which opens with no face; a place asked to stand as a herm registers no floor wiki. */
   const floorKeyGrant = opts.askedHerm ? "floor-unkeyed" as const : "stands" as const;
   const floorKeyRefusal = (): FloorKeyRefusal | null => floorKeyGrant === "stands" ? null : floorKeyGrant;

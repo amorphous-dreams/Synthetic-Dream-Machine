@@ -31,6 +31,9 @@
 
 import { createConnection, type Socket } from "node:net";
 import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { seatHiveArchive } from "@lararium/keyhive/hive";
+import { faceHomeOver, type LightFaceHome } from "@lararium/keyhive/resolve-binding";
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import { standVesselHives, type HomeLit, type VesselHives } from "@lararium/keyhive/vessel-hives";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -371,10 +374,27 @@ export async function vesselPlace(): Promise<OwnedPlace> {
   return { key, seed: loadVesselSigningSeed, fault: (where, error) => console.error(`[hive] ${where}`, error) };
 }
 
-const PLACE_HIVES = new WeakMap<Repo, VesselHives>();
+/** What a Repo's opener keeps for the acts that run on it: its hives, and its road to light one more face's home. */
+export interface RepoHomes { readonly hives: VesselHives; light(key: string, atomSeed: Uint8Array, group: string): Promise<unknown> }
+const REPO_HOMES = new WeakMap<Repo, RepoHomes>();
+/** Whoever opens a Repo over hives names them here once: the offline opener below, and the standing vessel. */
+export function nameRepoHomes(repo: Repo, homes: RepoHomes): void { REPO_HOMES.set(repo, homes); }
 
 /** Name the place's own hive as a document's home before its first word, on a Repo this opener stood. */
-export function beginsAtPlace(repo: Repo, documentId: string): void { PLACE_HIVES.get(repo)?.begins(documentId, null); }
+export function beginsAtPlace(repo: Repo, documentId: string): void { REPO_HOMES.get(repo)?.hives.begins(documentId, null); }
+
+/** The road a ceremony lights a new face's home by: its archive seats first, then the home opens on it and knows the face's circle. */
+export const lightFaceHome = (repo: Repo, storageDir: string): LightFaceHome => async ({ key, group, atomSeed, archive }) => {
+  const homes = REPO_HOMES.get(repo);
+  if (!homes) throw new Error("repo-homes-unnamed: no opener named the hives behind this Repo, so no face's home can light");
+  if (!homes.hives.face(key)) {
+    const rests = await openHiveFiles(hiveDir(storageDir, key));
+    try { await seatHiveArchive(atomSeed, rests.archive, archive); } finally { await rests.close(); }
+    await homes.light(key, atomSeed, group);
+  }
+  const { backend } = homes.hives.face(key)!;
+  return faceHomeOver(repo, { begins: (id) => homes.hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });
+};
 
 /** Hold the store for one offline act: claim its name, stand the hives and one Repo, then close the Repo and the hives. */
 export async function ownedStore<T>(
@@ -390,7 +410,10 @@ export async function ownedStore<T>(
     try {
       for (const { key: face, ...lit } of faces) await hives.light(face, { ...lit, rests: await rests(face) });
       const repo = openRepo({ backend: hives.backend });
-      PLACE_HIVES.set(repo, hives);
+      nameRepoHomes(repo, { hives, light: async (face, atomSeed, group) => {
+        const seed = atomSeed.slice();
+        await hives.light(face, { seed: async () => seed.slice(), circle: group, rests: await rests(face) });
+      } });
       try { return await act(repo); }
       finally { await repo.shutdown(); }
     } finally { await hives.close(); }

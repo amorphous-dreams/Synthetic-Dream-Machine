@@ -8,6 +8,7 @@
  *     own daemon doc, and it opens there;
  *   · RED: an admit payload that carries no seal, or one sealed to another device, refuses at apply.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
@@ -48,7 +49,7 @@ async function restedSeal(repo: Repo, secretUrl: string, group: string): Promise
 async function founded() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = await pubOf(FOUNDER_SEED);
-  const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: new Uint8Array(32).fill(8), placeVerifyingKey: verifyingKey, vesselDisplayName: "founder",
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: new Uint8Array(32).fill(8), placeVerifyingKey: verifyingKey, vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
@@ -70,7 +71,7 @@ async function admitFor(founder: Awaited<ReturnType<typeof founded>>, joineeKey:
 const apply = async (payload: Awaited<ReturnType<typeof runDeviceAdmitEdge>>, atomSeed: Uint8Array = JOINEE_SEED) => {
   const repo = new Repo({ sharePolicy: async () => true });
   const joineeKey = await pubOf(JOINEE_PLACE_SEED);
-  const applied = await runApplyAdmitPayload({ repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: joineeKey });
+  const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: joineeKey });
   return { repo, applied };
 };
 

@@ -1125,7 +1125,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return hiveDoor(bareKey(key));
   };
   /** Where that face's own documents begin. */
-  const homeOf = (ctx: IslandContext, key: string): FaceHome => faceHomeOver(ctx.repo, async (documentId) => { await (await doorOf(key)).begins(documentId); });
+  const homeOf = (ctx: IslandContext, key: string): FaceHome => faceHomeOver(ctx.repo, {
+    begins: async (documentId) => { await (await doorOf(key)).begins(documentId); },
+    holds: async (documentId) => (await doorOf(key)).holds(documentId),
+  });
   /** Whether that face's home on this device already keeps a document. */
   const restsWith = (key: string) => async (url: string): Promise<boolean> => { const id = documentIdOfUrl(url); return id !== null && (await doorOf(key)).holds(id); };
   /** Whether a layer holds a word on this device. An empty layer hides no share. */

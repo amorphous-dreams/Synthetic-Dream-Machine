@@ -4,6 +4,7 @@
  * The person loses the device and keeps the card: a fresh operating key seats under the unchanged name. A thief who holds the
  * face's root holds no key the prefix committed, so the root rotates nothing.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { expect, test } from "vitest";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
@@ -21,7 +22,7 @@ import { testFaceCard } from "./support/test-face-card.js";
 test("the card's recovery key rotates the face under its own name, and the root rotates nothing", async () => {
   const { root, recovery } = await testFaceCard(7);
   const repo = new Repo({ sharePolicy: async () => true });
-  const face = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
+  const face = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: root.verifyingKey, vesselDisplayName: "The Strandbeest Shrine", hearthTrueName: "", nexusPubkey: root.verifyingKey,
     binding: { mode: "self-stood", signerSeed: Uint8Array.from(root.seed), recoveryVerifyingKey: recovery.verifyingKey } });
   expect(face.personaKelPrefix).toBe(personaPrefixOf(face.signerDid, sealKeySetHash([recovery.verifyingKey], 1)));

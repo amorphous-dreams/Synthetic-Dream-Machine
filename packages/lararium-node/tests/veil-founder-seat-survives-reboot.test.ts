@@ -13,6 +13,7 @@
  *   R3 — archive only, empty store (the archive-only restore: cap events absent, archive kept)
  *   CONTROL — a genuinely-unknown agent stays unknown through the same restore
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -37,7 +38,7 @@ describe("the founder's veil seat survives the night", () => {
   test("★ knowsAgent(the founding PersonaGroup) holds through every reboot shape ★", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const verifyingKey = await pubOf(FOUNDER_SEED);
-    const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: verifyingKey,
+    const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: verifyingKey,
       vesselDisplayName: "Reboot Shrine",
       binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "", nexusPubkey: verifyingKey,

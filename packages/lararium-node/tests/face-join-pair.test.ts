@@ -10,6 +10,7 @@
  * only sealed content after the join would pass while proving that rule not at all, so the sealed-before case
  * runs here too and is expected to STAY shut.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { KeyhiveProvider, runFaceJoin, type FaceJoinContext } from "@lararium/keyhive";
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
@@ -269,7 +270,7 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
     const founderSeed = new Uint8Array(32).fill(81), signerSeed = new Uint8Array(32).fill(82);
     const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(72);
     const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+    const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
       repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
       binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: HEARTH, nexusPubkey: key(founderSeed), atomSeed,
     });
@@ -282,7 +283,7 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
       meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: HEARTH_DOOR, personaUrl: face.personaUrl,
     });
     const repo = new Repo({});
-    const applied = await runApplyAdmitPayload({ repo, atomSeed: joineeAtom, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), vesselDisplayName: "a joining leaf", nexusPubkey: key(founderSeed), payload });
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, atomSeed: joineeAtom, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), vesselDisplayName: "a joining leaf", nexusPubkey: key(founderSeed), payload });
 
     // The RESULT carries it into this boot's bootstrap …
     expect(applied.hearthDaemonUrl).toBe(HEARTH_DOOR);

@@ -1,4 +1,5 @@
 /** A kept atom seed restores one face identity across a fresh store. */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { foundThePlace, foundTheFace } from "@lararium/keyhive";
@@ -17,7 +18,7 @@ const pubOf = async (s: Uint8Array): Promise<string> => hex(await ed25519.getPub
 
 async function lightAFace(repo: Repo, verifyingKey: string, atomSeed: Uint8Array) {
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
+  const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     atomSeed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Repave Shrine",
     binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

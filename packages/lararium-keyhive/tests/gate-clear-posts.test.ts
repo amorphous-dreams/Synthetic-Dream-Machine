@@ -1,4 +1,5 @@
 /** The daemon island tells its vessel which countersigned edge cleared its real Binding Gate. */
+import { homeOnRepo } from "./face-home-fixture.js";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { memoryRepo } from "./memory-repo.js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
@@ -44,7 +45,7 @@ beforeAll(async () => {
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");
   await probe.dispose();
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
-  ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
+  ceremony = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1),
     repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

@@ -13,6 +13,7 @@
  *       opens for the device no more; what it read before stays its own (forward only).
  *   R3  CONTROL: with no revocation the device opens the same later content.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -39,7 +40,7 @@ const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 async function foundAndSeat() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = hex(await ed25519.getPublicKeyAsync(FOUNDER_SEED));
-  const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
     repo, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

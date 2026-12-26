@@ -11,6 +11,7 @@
  *   a second face founds a DISTINCT individual and moves no byte of the daemon doc's standing records
  *   register-many — every face's plane entry registers it beside the others
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { foundThePlace, foundTheFace } from "@lararium/keyhive";
@@ -54,7 +55,7 @@ async function foundFace(
   repo: Repo, daemonHandle: DaemonHandle, signerSeed: Uint8Array,
 ): Promise<{ groupId: string; cabalId: string; prefix: string; edgeRoot: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string }> {
   const verifyingKey = await pubOf(VESSEL_SEED);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo,
+  const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo,
     daemonHandle, ...secretOf(repo),
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Multitude Shrine",

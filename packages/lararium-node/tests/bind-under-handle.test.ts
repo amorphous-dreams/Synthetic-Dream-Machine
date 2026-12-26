@@ -13,6 +13,7 @@
  * its prekeys match the card the founder minted-to (bootDaemonKeyhive), hydrates, and decrypts the shared
  * content. No throwaway identity, no founder-card side channel — the crossing stands on the real path.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -77,7 +78,7 @@ describe("two vessels bind under one Handle", () => {
   test("the joinee joins the founder's PersonaGroup and reads its shared content — real ceremony + boot", async () => {
     const founderRepo = new Repo({ sharePolicy: async () => true });
     const founderKey = await pubOf(FOUNDER_SEED);
-    const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(founderRepo), repo: founderRepo, atomSeed: seed(61), placeVerifyingKey: founderKey,
+    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(founderRepo), repo: founderRepo, atomSeed: seed(61), placeVerifyingKey: founderKey,
       vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: founderKey,
     });
     const pg = { groupId: cer.personaGroupId };
@@ -116,7 +117,7 @@ describe("two vessels bind under one Handle", () => {
 
     // Joinee applies the payload (writes the membership to its own daemon doc), then BOOTS restoring its Archive.
     const joineeRepo = new Repo({ sharePolicy: async () => true });
-    const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_SEED,
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_SEED,
       vesselDisplayName: "Joinee", payload, nexusPubkey: joineePlaceKey,
     });
     const { keyhive: joineePlace } = await bootOver(joineeRepo, applied.daemonUrl, applied.secretUrl, JOINEE_SEED, joineePlaceKey,

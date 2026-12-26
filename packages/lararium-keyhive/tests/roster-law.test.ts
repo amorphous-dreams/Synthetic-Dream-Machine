@@ -1,3 +1,4 @@
+import { homeOnRepo } from "./face-home-fixture.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, it } from "vitest";
@@ -34,7 +35,7 @@ describe("THE_ROSTER_LAW", () => {
   it("witnesses the place absent and the atoms present on the face roster after a founding, an admit and a fleet join seat", async () => {
     const founderRepo = repo();
     const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+    const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
@@ -73,7 +74,7 @@ describe("THE_ROSTER_LAW", () => {
 
     const joineeRepo = repo();
     const joineePlace = await withMemorySecretHome(await foundThePlace({ repo: joineeRepo }), joineeRepo);
-    const joinee = await runApplyAdmitPayload({
+    const joinee = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo),
       repo: joineeRepo,
       daemonHandle: joineePlace.daemonHandle, secretHandle: joineePlace.secretHandle, 
       atomSeed: joineeAtomSeed,
@@ -105,7 +106,7 @@ describe("THE_ROSTER_LAW", () => {
   it("control — the founded atom reads present on its own face roster", async () => {
     const founderRepo = repo();
     const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+    const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),

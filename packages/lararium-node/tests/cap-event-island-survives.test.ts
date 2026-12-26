@@ -12,6 +12,7 @@
  * six are honestly island-less (a per-principal event attributes to no document), which is why this pins
  * "at least one survives" rather than a count — a count would pin keyhive's internals, not our round-trip.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { foundThePlace, foundTheFace, replayCapEvents } from "@lararium/keyhive";
@@ -31,7 +32,7 @@ async function foundedFace() {
   const repo = new Repo({ sharePolicy: async () => true });
   const treeKey = hex(await ed.getPublicKeyAsync(SEED));
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: treeKey,
+  const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: treeKey,
     vesselDisplayName: "Island Witness",
     binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(1), recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName: "", nexusPubkey: treeKey,

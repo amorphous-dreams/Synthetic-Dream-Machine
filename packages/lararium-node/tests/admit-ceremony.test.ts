@@ -14,6 +14,7 @@
  * The ceremony is platform-blind (ceremony-core imports no `node:` anything), so what passes here is what
  * runs in Ichi the browser vessel. This suite lives in node because it runs in milliseconds there.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -67,7 +68,7 @@ const JOINEE_ATOM  = new Uint8Array(32).fill(12);
 async function found() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = await pubOf(FOUNDER_SEED);
-  const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
@@ -106,7 +107,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
 
     // ── APPLY. A DIFFERENT Repo — a different vessel entirely.
     const joineeRepo = new Repo({ sharePolicy: async () => true });
-    const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
       atomSeed: JOINEE_ATOM,
       vesselDisplayName:  "Ichi",
       payload:              carried,
@@ -123,7 +124,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     expect(readFleetFrontier({ fleetRoot: root, board: landed.doc(), lineage, seenRaises: [], pinned: null }).status).toBe("known");
     expect(readFleetFrontier({ fleetRoot: root, board: undefined, lineage, seenRaises: [], pinned: null }).status).toBe("unknown");
     const refusedRepo = new Repo({ sharePolicy: async () => true });
-    await expect(runApplyAdmitPayload({ repo: refusedRepo, daemonHandle: seedDaemonDoc(refusedRepo), ...memorySecretHome(refusedRepo), atomSeed: JOINEE_ATOM,
+    await expect(runApplyAdmitPayload({ lightHome: homeOnRepo(refusedRepo), repo: refusedRepo, daemonHandle: seedDaemonDoc(refusedRepo), ...memorySecretHome(refusedRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload: { ...carried, edgeFrontier: undefined } as never,
       nexusPubkey: await pubOf(JOINEE_SEED) })).rejects.toThrow("lacks edgeFrontier");
 
@@ -134,7 +135,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     await kept.init({ seed: JOINEE_ATOM, eventStore: new InMemoryEventStore(), archiveBytes: applied.archive });
     const marker = await kept.createSentinelDoc("lar:///t.witness/kept-by-the-joinee-archive");
     const anotherRepo = new Repo({ sharePolicy: async () => true });
-    const again = await runApplyAdmitPayload({ repo: anotherRepo, daemonHandle: seedDaemonDoc(anotherRepo), ...memorySecretHome(anotherRepo), atomSeed: JOINEE_ATOM,
+    const again = await runApplyAdmitPayload({ lightHome: homeOnRepo(anotherRepo), repo: anotherRepo, daemonHandle: seedDaemonDoc(anotherRepo), ...memorySecretHome(anotherRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: await kept.exportArchive(),
     });
     const restored = new KeyhiveProvider();
@@ -181,7 +182,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const payload = { ...base, capEvents };
 
     const joineeRepo = new Repo({ sharePolicy: async () => true });
-    const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_ATOM,
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload, nexusPubkey: await pubOf(JOINEE_SEED),
     });
 
@@ -237,7 +238,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
 
     // The binding IS the joinee's whole authority. A half-applied admit is the confused-deputy hole: a
     // vessel that believes it holds a delegation nobody signed.
-    await expect(runApplyAdmitPayload({ repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo),
+    await expect(runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo),
       atomSeed: JOINEE_ATOM,
       vesselDisplayName:  "Ichi",
       nexusPubkey:          await pubOf(JOINEE_SEED),

@@ -9,6 +9,7 @@
  * at APPLY the joinee holds no root, so its slot carries `binding: null` — presented, not yet gathered —
  * and the absence travels rather than hides. A face founded at no hearth binds no dyad either.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect, vi } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -41,7 +42,7 @@ const JOINEE_ATOM = new Uint8Array(32).fill(12);
 async function found(hearthTrueName: string = HEARTH_AID) {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = await pubOf(FOUNDER_SEED);
-  const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
@@ -120,7 +121,7 @@ describe("the ceremony mints the dyad", () => {
     } as Parameters<typeof runDeviceAdmitEdge>[0]);
 
     const joineeRepo = new Repo({ sharePolicy: async () => true });
-    const applied = await runApplyAdmitPayload({ repo: joineeRepo, atomSeed: JOINEE_ATOM, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, atomSeed: JOINEE_ATOM, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
       vesselDisplayName: "Ichi", payload, nexusPubkey: await pubOf(JOINEE_SEED),
     });
 

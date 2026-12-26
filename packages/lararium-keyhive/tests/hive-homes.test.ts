@@ -163,7 +163,8 @@ test("a vessel lights two faces under one Repo: each document rests at the face 
   const [vesselEnd, islandEnd] = channel(), stopDoors = serveHives(vessel, vesselEnd), handed = hivesOverPort(islandEnd), [door, other] = await Promise.all([handed("one"), handed("two")]);
   expect(door.id).toBe(first!.hive.id);
   // An island says through a face's door that a document begins there; a name never moves one a home already holds.
-  const island = faceHomeOver(repo, (id) => door.begins(id)), fresh = await island.create<Note>({ word: "begun by the island" });
+  const island = faceHomeOver(repo, door), fresh = await island.create<Note>({ word: "begun by the island" });
+  expect((await island.stand<Note>(fresh.documentId, { word: "begun twice" })).doc().word, "an address a home holds opens as it stands").toBe("begun by the island");
   await other.begins(parseAutomergeUrl(urls[0]!).documentId);
   expect([await door.holds(fresh.documentId), await other.holds(fresh.documentId), (await repo.find<Note>(urls[0]!)).doc()!.word]).toEqual([true, false, "one"]);
   await vessel.darken("one");

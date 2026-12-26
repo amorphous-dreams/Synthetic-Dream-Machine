@@ -1,4 +1,5 @@
 /** A founding's archive seats in the face's hive rest, so the home that lights reads the circle the ceremony made. */
+import { homeOnRepo } from "./face-home-fixture.js";
 import { expect, test } from "vitest";
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
@@ -25,7 +26,7 @@ test("a founded face's home lights on the ceremony's archive and reads the found
   const repo = memoryRepo(), atomSeed = mintFaceAtomSeed(), placeSeed = new Uint8Array(32).fill(41);
   const placeKey = groupSecretOpenerFromSeed(placeSeed).deviceKey;
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: placeKey,
+  const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
     vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(42), recoveryVerifyingKey: (await testFaceCard(200)).recovery.verifyingKey }, hearthTrueName: "hearth",
     nexusPubkey: placeKey, atomSeed });
   const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId), mine = rests();

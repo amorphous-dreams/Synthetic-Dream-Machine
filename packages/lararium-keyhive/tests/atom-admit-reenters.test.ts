@@ -1,3 +1,4 @@
+import { homeOnRepo } from "./face-home-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { memoryRepo } from "./memory-repo.js";
 import * as KH from "@keyhive/keyhive/slim";
@@ -28,7 +29,7 @@ describe("atom admit re-entry", () => {
   it("the joinee completes the root half and re-entry lands one atom seat", async () => {
     const founderRepo = repo();
     const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
+    const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
       placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed });
     const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(vesselSeed)), "board:persona-kel");
@@ -43,7 +44,7 @@ describe("atom admit re-entry", () => {
     const joineeRepo = repo();
     const daemonHandle = await seedDaemonDoc(joineeRepo);
     const secretHandle = await seedDaemonDoc(joineeRepo);
-    const input = { repo: joineeRepo, daemonHandle, secretHandle, vesselSeed: joineeVesselSeed, placeVerifyingKey: key(joineeVesselSeed),
+    const input = { lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, secretHandle, vesselSeed: joineeVesselSeed, placeVerifyingKey: key(joineeVesselSeed),
       atomSeed: joineeAtomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(joineeVesselSeed),
       };
     // The admit seats no pin in the daemon document: its checkpoint lands first in the secret home, then the dyad, seal

@@ -1,5 +1,6 @@
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { seatHiveArchive } from "@lararium/keyhive/hive";
+import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "@lararium/keyhive/resolve-binding";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -28,7 +29,7 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, openRepo, type Repo } from "@lararium/mesh/automerge-repo";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
@@ -895,6 +896,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }, (where, error) => console.error(`[hive] ${where}`, error));
   held.stood.push({ what: "hives", down: () => hives.close() });
   const repo = openRepo({ backend: hives.backend });
+  /** Light a face's home over its own rest, and name to it every document its planes rest in. */
+  const lightHome = async (key: string, atomSeed: Uint8Array, group: string, planes: readonly (string | null | undefined)[]) => {
+    const seed = atomSeed.slice();
+    const home = await hives.light(key, { seed: async () => seed.slice(), circle: circleOf(group), rests: await openHiveIdb(await hiveName(key)) });
+    nameFaceDocuments(hives, key, group, planes);
+    return home;
+  };
+  /** A ceremony's road to the home of the face it just made: the archive seats first, so the home that lights knows the circle. */
+  const lightFounded: LightFaceHome = async ({ key, group, atomSeed, archive }) => {
+    await restFaceArchive(atomSeed, group, archive);
+    const { backend } = await lightHome(key, atomSeed, group, []);
+    return faceHomeOver(repo, { begins: (id) => hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });
+  };
 
   // THE SECRET HOME STANDS IN THE PLACE'S HIVE, named there before its first word, and no wiki island reaches it.
   bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });
@@ -1134,8 +1148,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // The ISLAND this leaf crosses into keys the KEL board — an admitted leaf seeds its inception onto the
         // board its HEARTH stands, never onto one only it resolves (a leaf alone on a board reads as agreement).
         nexusPubkey,
+        lightHome:          lightFounded,
       });
-      await restFaceArchive(atomSeed, admit.personaGroupId, a.archive);
     } finally { atomSeed.fill(0); }
     // THE VEIL-LIFT LINK (ruling 1): the face's ATOM signs {veil, face, atom} once, and the record rests under this face's
     // tree alone. The vessel's key signs nothing of it; it names no other face, and no board, plane or boot record carries it.
@@ -1249,6 +1263,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             nexusPubkey,
             // The founding mints the face's ward key under a ward of its own, over the route this founding's root rides, and signs its
             // pop inside that ward act; a founding that runs again signs the pop inside a fresh ward act under the same route.
+            lightHome: lightFounded,
             vesselTag: browserVesselFaceTagDoor(idbName, { route: async () => wardRoute }, founder),
           }) };
         } finally { signerSeed.fill(0); }
@@ -1261,7 +1276,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
     try {
       await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
-      await restFaceArchive(f.atomSeed, f.personaGroupId, f.veilArchive);
       // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
       await keepBrowserVeilLift(idbName, f.personaGroupId, vesselVerifyingKey, f.atomSeed);
     } finally { f.atomSeed.fill(0); }
@@ -1744,6 +1758,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // the crossroads bag into the recipe + registerBags for either vessel — only the nexus key differs (here the
       // relay's gate key, so a human's two vessels register the SAME crossroads doc).
       if (relayGated) await registerCrossroadsPointer(repo, assembly.catalogHandle, nexusPubkey);
+      /** The documents a face's planes rest in, as this browser's boot record names them under that face alone. */
+      const planesOf = (group: string): readonly (string | null | undefined)[] => {
+        const face = overlaysOf(social)[group] ?? (social.personaGroupId === group ? social : null);
+        return face ? [face.personaUrl, face.intentsUrl, face.identitiesUrl, face.circlesUrl, face.sessionsUrl] : [];
+      };
       // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's five planes ride the bootstrap, and every verb
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
@@ -1783,11 +1802,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
         const hiveSeed = wornAtomSeed.slice();
-        await hives.light(wornAtom.key, {
-          seed: async () => hiveSeed.slice(),
-          circle: circleOf(wornGroup),
-          rests: await openHiveIdb(await hiveName(wornAtom.key)),
-        });
+        await lightHome(wornAtom.key, wornAtomSeed, wornGroup, planesOf(wornGroup));
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         if (social.contactCard && facePresentation !== null) {
           const home = hives.face(wornAtom.key)!;
@@ -1941,7 +1956,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           }
           // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION (node parity): a joined browser of the face stands the derived doc and
           // its catalog record names it for the daemon wiki's recipe; the layer trusts the fold, never the record.
-          for (const url of [provenKahuaUrl, provenPromoteUrl]) { const id = documentIdOfUrl(url); if (id) hives.begins(id, wornAtom.key); }
           provenKahuaUrl = await adoptKahuaStage({ repo, group: wornGroup, projection: proof.projection, register: registerInCatalog });
           provenPromoteUrl = await adoptPromoteBoard({ repo, group: wornGroup, projection: proof.projection });
           const promoteFace = liveKahuaFace({ group: wornGroup, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
@@ -2291,11 +2305,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const prior = siblingSeats.get(group);
               if (prior && prior.atomKey === atomKey) return;
               if (prior) { siblingSeats.delete(group); prior.close(); await homeDials.darken(prior.atomKey); }
-              await hives.light(atomKey, {
-                seed: async () => hexToBytes(entry.atom.seed),
-                circle: circleOf(group),
-                rests: await openHiveIdb(await hiveName(atomKey)),
-              });
+              await lightHome(atomKey, hexToBytes(entry.atom.seed), group, planesOf(group));
               if (!live()) { await homeDials.darken(atomKey); return; }
               // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
               if (gateHeld) {

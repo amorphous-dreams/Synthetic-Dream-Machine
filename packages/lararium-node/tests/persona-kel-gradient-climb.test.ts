@@ -27,6 +27,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/persona-kel-ring
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
@@ -64,7 +65,7 @@ async function foundAtOwnIsland(vesselSeed: Uint8Array) {
   const ownKey  = await pubOf(vesselSeed);
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
+  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
     binding: { mode: "self-stood", signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });

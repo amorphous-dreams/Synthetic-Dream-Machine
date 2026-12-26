@@ -14,6 +14,7 @@
  *     binding feeds the worker;
  *   · a joinee (no root) reads its persona through the anchor, never a root it lacks.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody-fixture.js";
 import { describe, test, expect, afterEach } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
@@ -123,7 +124,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     const signerSeed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
 
-    const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+    const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
       repo,
       placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Test Operator",
@@ -155,7 +156,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signer0 = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
-    await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+    await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
       repo, placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
     });

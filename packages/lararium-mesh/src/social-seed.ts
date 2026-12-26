@@ -22,7 +22,7 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 
-export async function seedIdentitiesDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+export async function seedIdentitiesDoc(repo: Pick<Repo, "create">, bagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyIdentitiesDoc());
   await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
@@ -43,7 +43,7 @@ const SYSTEM_CIRCLES: Array<{ id: string; displayName: string }> = [
   { id: "muted",         displayName: "Muted" },
 ];
 
-export async function seedCirclesDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+export async function seedCirclesDoc(repo: Pick<Repo, "create">, bagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyCirclesDoc());
   await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
@@ -65,7 +65,7 @@ export async function seedCirclesDoc(repo: Repo, bagId: string): Promise<DocHand
   return handle;
 }
 
-export async function seedSessionsDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+export async function seedSessionsDoc(repo: Pick<Repo, "create">, bagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptySessionsDoc());
   await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
@@ -74,7 +74,7 @@ export async function seedSessionsDoc(repo: Repo, bagId: string): Promise<DocHan
   return handle;
 }
 
-export async function seedIntentsDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+export async function seedIntentsDoc(repo: Pick<Repo, "create">, bagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyIntentsDoc());
   await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
@@ -97,7 +97,7 @@ export async function seedDaemonDoc(repo: Repo): Promise<DocHandle<LarDoc>> {
  * URL to seed the document behind it, so a plane seeded under one name and renamed later would leave a
  * document nothing can reach. The caller mints the PersonaGroup first, then seeds its plane.
  */
-export async function seedPersonaDoc(repo: Repo, personaBagId: string): Promise<DocHandle<LarDoc>> {
+export async function seedPersonaDoc(repo: Pick<Repo, "create">, personaBagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   await nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] PersonaDoc seeded url=${handle.url}`);

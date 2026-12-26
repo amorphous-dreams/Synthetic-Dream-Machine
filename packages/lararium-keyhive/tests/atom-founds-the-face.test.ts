@@ -1,3 +1,4 @@
+import { homeOnRepo } from "./face-home-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { memoryRepo } from "./memory-repo.js";
 import { foundThePlace, foundTheFace, retireFaceCheckpoint, KeyhiveProvider } from "../src/index.js";
@@ -21,7 +22,7 @@ describe("one random atom founds the face", () => {
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
+    const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
@@ -49,7 +50,7 @@ describe("one random atom founds the face", () => {
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
-    const input = { vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, vesselSeed, placeVerifyingKey: placeKey,
+    const input = { vesselTag: testVesselTagDoor(1), lightHome: homeOnRepo(repo), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, vesselSeed, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed };
     // The face seats no pin in the daemon document: its checkpoint lands first in the secret home, then the seal and
@@ -77,7 +78,7 @@ describe("one random atom founds the face", () => {
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
-    await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
+    await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atomKey = faceAtomKeyFromSeed(atomSeed, "founding").key;

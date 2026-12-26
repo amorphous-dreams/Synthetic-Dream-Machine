@@ -144,7 +144,9 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(worn["status"], JSON.stringify(worn)).toBe("done");
     await early.down();
     const [, second, third] = documentsHeld(at);
-    expect([second! > 0, third], "the worn face's documents rest in its own home; a face never worn since its founding holds none yet").toEqual([true, 0]);
+    // Five planes, the kahua stage and the promote board: founding itself begins them in the new face's own home.
+    expect(third, "a face never worn since its founding holds what its founding made, and nothing more").toBe(7);
+    expect(second!, "a worn face adds its wiki's layers to them").toBeGreaterThan(7);
 
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));

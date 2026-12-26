@@ -13,6 +13,10 @@
       "import": "./dist/src/hive.js",
       "types": "./dist/src/hive.d.ts"
     },
+    "./resolve-binding": {
+      "import": "./dist/src/resolve-binding.js",
+      "types": "./dist/src/resolve-binding.d.ts"
+    },
     "./hive-backend": {
       "import": "./dist/src/hive-backend.js",
       "types": "./dist/src/hive-backend.d.ts"

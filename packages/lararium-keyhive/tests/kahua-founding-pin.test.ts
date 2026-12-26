@@ -9,6 +9,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
@@ -35,7 +36,7 @@ async function founded() {
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const input = {
     vesselTag: testVesselTagDoor(1),
-    repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",
+    lightHome: homeOnRepo(repo), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood" as const, signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed,
   };
   const face = await foundTheFace(input);

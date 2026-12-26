@@ -49,6 +49,9 @@ export const labelDerived = (url: AutomergeUrl, label: string): void => { derive
 export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
 
+/** The url of a fresh private document, chosen before anyone writes there. */
+export const freshDocUrl = (): AutomergeUrl => stringifyAutomergeUrl({ documentId: mintDocumentId() });
+
 /** An address computed from a seed, under the label the seed's head gives it unless the address already carries one. */
 export const derivedDocUrl = (documentId: Uint8Array, seed: string): AutomergeUrl => {
   const url = stringifyAutomergeUrl({ documentId: documentId as BinaryDocumentId });

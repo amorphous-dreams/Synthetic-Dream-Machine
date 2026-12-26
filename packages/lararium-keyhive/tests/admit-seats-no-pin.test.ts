@@ -1,3 +1,4 @@
+import { homeOnRepo } from "./face-home-fixture.js";
 import { describe, expect, test } from "vitest";
 import { memoryRepo } from "./memory-repo.js";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
@@ -31,7 +32,7 @@ async function admitInput() {
   const signerSeed = new Uint8Array(32).fill(42);
   const atomSeed = new Uint8Array(32).fill(43);
   const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+  const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed),
     vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed: new Uint8Array(32).fill(44),
@@ -49,7 +50,7 @@ async function admitInput() {
   const joineeRepo = repo();
   const daemonHandle = await seedDaemonDoc(joineeRepo);
   const secretHandle = await seedDaemonDoc(joineeRepo);
-  return { repo: joineeRepo, daemonHandle, secretHandle, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
+  return { lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, secretHandle, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
 }
 
 describe("an admitted face seats no singular pin", () => {

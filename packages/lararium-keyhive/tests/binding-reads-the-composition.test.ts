@@ -6,6 +6,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
+import { homeOnRepo } from "./face-home-fixture.js";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { memoryRepo } from "./memory-repo.js";
@@ -59,7 +60,7 @@ beforeAll(async () => {
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");
   await probe.dispose();
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
-  ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
+  ceremony = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1),
     repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

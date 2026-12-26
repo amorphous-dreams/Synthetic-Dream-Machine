@@ -7,6 +7,7 @@
  *        (`meshCabalSentinelUriFor`), so this reads whether the atom that generates each cabal names it apart.
  *   P0b  CONTROL: one face over one place founds one cabal, under the hearth's own sentinel seed.
  */
+import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { DAEMON_BAG_ID, MESH_CABAL_SENTINEL_URI, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
@@ -30,7 +31,7 @@ async function place() {
   const repo = memoryRepo();
   const placeSeed = new Uint8Array(32).fill(91);
   const stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = (n: number) => foundTheFace({
+  const face = (n: number) => foundTheFace({ lightHome: homeOnRepo(repo),
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
     placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
     binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(92 + 2 * n), recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),

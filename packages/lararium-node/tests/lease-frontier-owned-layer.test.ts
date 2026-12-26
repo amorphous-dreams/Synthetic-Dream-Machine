@@ -17,6 +17,7 @@
  *   C2 — an edge for a different vessel → refuse
  *   C3 — a broken persona-KEL chain → refuse
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect, afterEach } from "vitest";
 
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -62,7 +63,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   const vesselRepo = openRepo({ backend: new MemoryBackend() });
   const key = await pubOf(FOUNDER_SEED);
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(vesselRepo)), repo: vesselRepo, placeVerifyingKey: key,
+  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(vesselRepo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(vesselRepo)), repo: vesselRepo, placeVerifyingKey: key,
     vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: key,
   });
   const kelBoard = await materializeSharedLarDoc(vesselRepo, personaKelBoardDocUrl(key), "board:persona-kel");

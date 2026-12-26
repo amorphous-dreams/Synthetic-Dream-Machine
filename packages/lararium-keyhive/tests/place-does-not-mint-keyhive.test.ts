@@ -1,3 +1,4 @@
+import { homeOnRepo } from "./face-home-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { memoryRepo } from "./memory-repo.js";
 import { groupSecretOpenerFromSeed, groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
@@ -29,7 +30,7 @@ describe("a place carries no Keyhive identity", () => {
     const titles = Object.keys(place.daemonHandle.doc()!.tiddlers);
     expect(titles.some((title) => title.includes("/cap/"))).toBe(false);
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(placeKey);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
+    const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
       placeVerifyingKey: placeKey, vesselDisplayName: "place",
       binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth", nexusPubkey: placeKey, atomSeed });
@@ -54,7 +55,7 @@ describe("a place carries no Keyhive identity", () => {
     await expect(foundTheFace(bare)).rejects.toThrow("secret-home-unavailable");
     await expect(foundTheFace({ ...bare, secretHandle: place.daemonHandle })).rejects.toThrow("secret-home-shared");
     await expect(runApplyAdmitPayload(bare as never)).rejects.toThrow("secret-home-unavailable");
-    await expect(runFoundingCeremony({ repo } as never)).rejects.toThrow("secret-home-unavailable");
+    await expect(runFoundingCeremony({ lightHome: homeOnRepo(repo), repo } as never)).rejects.toThrow("secret-home-unavailable");
     expect(Object.keys(place.secretHandle.doc()!.tiddlers)).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@
  * The refusals carry the weight. A contracted founding trusts a hand that is not present, so it verifies what
  * it carries rather than the hand that carried it.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, expect, it } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
@@ -63,7 +64,7 @@ async function bundleFor(deviceVerifyingKey: string, hearthTrueName = HEARTH) {
 
 async function found(binding: Parameters<typeof runFoundingCeremony>[0]["binding"], _atomKey: string, repo = new Repo({ sharePolicy: async () => true })) {
   const placeKey = await pubOf(PLACE_SEED);
-  return runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
+  return runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: placeKey,
     vesselDisplayName: "herm",
     binding,

@@ -18,6 +18,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { KAHUA_BAG, FLOOR_BAG, daemonRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
@@ -60,7 +61,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   const founderSeed = new Uint8Array(32).fill(71), signerSeed = new Uint8Array(32).fill(72);
   const atomSeed = new Uint8Array(32).fill(73), joineeAtom = new Uint8Array(32).fill(74);
   const founder = await foundThePlace({ repo: founderRepo });
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+  const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, ...(await memorySecretHome(founderRepo)), placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
   });
@@ -85,7 +86,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   });
   const daemonHandle = await seedDaemonDoc(joineeRepo);
   const secret = await memorySecretHome(joineeRepo);
-  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle, ...secret, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
+  const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, ...secret, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   // THE PAGE'S BOOT: the face proof over the daemon doc the admit wrote, then the adoption against the catalog hint.
   const anchor = mintFaceAnchor({ personaGroup: face.personaGroupId, personaKelPrefix: face.personaKelPrefix, personaRootDid: face.founderEdge.personaRootDid, edge: applied.deviceEdge, leaseEpoch: 0 });
   // THE PAGE'S BOOT proves from the persona plane and the admit's carried acts the secret home keeps until the plane syncs;

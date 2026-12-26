@@ -1,3 +1,4 @@
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
@@ -83,7 +84,7 @@ async function founderForSecondFace() {
   const founderKey = faceAtomKeyFromSeed(vesselSeed, "founder-vessel").key;
   const hearthTrueName = "hearth-for-second-face";
   const place = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
+  const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo,
     daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     placeVerifyingKey: founderKey,

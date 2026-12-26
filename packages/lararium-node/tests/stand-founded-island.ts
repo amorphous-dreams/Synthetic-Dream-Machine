@@ -5,6 +5,7 @@
  * anyway, and the daemon doc reaches the composite as a layer. Shared by the suites that boot the real
  * `operatorDaemonOptions` over a founded face.
  */
+import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -45,7 +46,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   // The vessel's secret home: this fixture's vessel Repo rests in memory alone (`memorySecretHome`); the daemon island
   // reaches it as the kernel hands it, a store over the home's document.
   const secret = await memorySecretHome(vesselRepo);
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...secret, repo: vesselRepo, atomSeed: seed(72 + (opts.seedOffset ?? 0)), placeVerifyingKey: key,
+  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(vesselRepo), vesselTag: testVesselTagDoor(1), ...secret, repo: vesselRepo, atomSeed: seed(72 + (opts.seedOffset ?? 0)), placeVerifyingKey: key,
     vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: founderSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: key,
   });
   const kelBoard = await materializeSharedLarDoc(vesselRepo, personaKelBoardDocUrl(key), "board:persona-kel");

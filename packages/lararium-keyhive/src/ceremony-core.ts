@@ -98,7 +98,10 @@ import { plainEntries, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { kahuaPlaneUrl } from "@lararium/mesh/kahua-stage";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { freshDocUrl } from "@lararium/mesh/layer-address";
 import { KeyhiveProvider } from "./keyhive-provider.js";
+import type { FaceHome, LightFaceHome } from "./resolve-binding.js";
 import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 import { InMemoryEventStore } from "./event-store.js";
 import { capEventTitle, absorbCapEvents } from "./daemon-event-store.js";
@@ -203,6 +206,8 @@ export interface FoundingCeremonyInput {
   /** The founding vessel's tag door: the founder admission carries its blinded tag for the face and atom. REQUIRED: a
    *  tagless founding admission seats no device. */
   vesselTag:           VesselFaceTagDoor;
+  /** The face's own home, lit once the key work closes. */
+  lightHome:           LightFaceHome;
 }
 
 export interface FoundingCeremonyResult {
@@ -330,6 +335,8 @@ export interface FaceFoundingInput {
   /** The founding vessel's tag door: the founder admission carries its blinded tag for the face and atom. REQUIRED: a
    *  tagless founding admission seats no device. */
   vesselTag:          VesselFaceTagDoor;
+  /** The face's own home, lit once the key work closes: its planes, its stage and its board begin there. */
+  lightHome:          LightFaceHome;
   /** The atom's Keyhive archive as it rests on this shore. */
   veilArchiveBytes?:  Uint8Array;
   faceRelation?: string;
@@ -410,6 +417,29 @@ function writeGroupSecretSeal(
   });
 }
 
+/** A plane's seed act over the address its ceremony chose: a run again writes the same words onto the document it finds. */
+const planeAt = (home: FaceHome, url: string): Pick<Repo, "create"> => ({ create: <T>(initial?: T) => home.stand<T>(documentIdOfUrl(url)!, initial!) }) as Pick<Repo, "create">;
+
+/**
+ * THE FACE'S DOCUMENTS BEGIN IN THE FACE'S OWN HOME, never at the place: the place holds no key to them, and the face's other
+ * devices ask that home for them. The checkpoint rests first, so a founding that stops here finds its own face again and never
+ * lights a home another group's archive already fills.
+ */
+async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "vesselDisplayName" | "secretHandle">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
+  if (input.secretHandle) await input.repo.flush([input.secretHandle.documentId]);
+  const { key } = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
+  const home = await input.lightHome({ key, group: face.personaGroupId, atomSeed, archive: face.veilArchive });
+  const planes = personaScopedBagIds(face.personaGroupId);
+  await seedPersonaDoc(planeAt(home, face.personaUrl), planes.persona);
+  const identities = await seedIdentitiesDoc(planeAt(home, face.identitiesUrl), planes.identities);
+  const circles = await seedCirclesDoc(planeAt(home, face.circlesUrl), planes.circles);
+  await seedSessionsDoc(planeAt(home, face.sessionsUrl), planes.sessions);
+  await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
+  // The operator's own identity and circle tiddlers land on the planes that carry this face's tag.
+  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(key, input.vesselDisplayName));
+  await landFaceGenesis({ repo: input.repo, home, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face });
+}
+
 /**
  * The founding's SIGNED RECORDS, landed by the one path both shores take: the persona root signs the face's genesis log
  * onto its `@persona` plane (the founding, one `plane` act per plane, the founder device's admission and its edge) and the
@@ -421,7 +451,7 @@ function writeGroupSecretSeal(
  * same hand as the intents plane. Their derived documents stand in the founder's repo; later adoption reads these pins.
  * (meme lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage).
  */
-async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
+async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
   if (input.binding.mode !== "self-stood") return;
   const { face } = input;
   const seed = input.binding.signerSeed;
@@ -442,6 +472,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
     edgeDigest: edgeBodyDigest(face.founderEdge),
     vesselTag: await input.vesselTag(face.personaGroupId, deviceKey),
   }, signer);
+  for (const url of [kahuaStageDocUrl(face.personaGroupId), promoteBoardDocUrl(face.personaGroupId)]) await input.home.begins(documentIdOfUrl(url)!);
   await materializeSharedLarDoc(input.repo, kahuaStageDocUrl(face.personaGroupId), "kahua:stage");
   await materializeSharedLarDoc(input.repo, promoteBoardDocUrl(face.personaGroupId), "promote:board");
   const plane = await input.repo.find<LarDoc>(face.personaUrl as never);
@@ -462,7 +493,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
  * its place runs exactly the code the founding ran.
  */
 export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundingResult> {
-  const { repo, daemonHandle, vesselDisplayName, placeVerifyingKey } = input;
+  const { repo, daemonHandle, placeVerifyingKey } = input;
   const secretHandle = requireSecretHandle(input.secretHandle, daemonHandle);
   const atomSeed = input.atomSeed ?? mintFaceAtomSeed();
   const atom = faceAtomKeyFromSeed(atomSeed, "founding");
@@ -475,7 +506,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     if (!prior.result.intentsUrl) throw new Error("[founding] checkpoint names no intents plane; re-found the face.");
     await landFaceCheckpoint(secretHandle, prior);
     const resumed = { ...prior.result, atomSeed, veilArchive: base64ToBytes(prior.result.veilArchive) };
-    await landFaceGenesis({ repo, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face: resumed });
+    await landFaceDocuments(input, atomSeed, resumed);
     return resumed;
   }
 
@@ -500,7 +531,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // reaches and rolls their key; a sentinel document's rolls none (`tests/seat-roll-substrate.probe.test.ts`).
   const personaGroup = await veilKeyhive.createGroup();
 
-  // THE FACE'S FIVE PLANES, SEEDED ONLY NOW — every one of them names the group's own tag, so the group
+  // THE FACE'S FIVE PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
   // must exist before any of them can stand under its true name. The capability layer keys a document by
   // hashing its bag URL (`changeIdForBag`), so a plane seeded under one name and renamed later leaves
   // behind a document nothing can ever reach again.
@@ -509,17 +540,10 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // identities-plane holds how it recognises others; sessions-plane holds the sessions it wears. One vessel-global
   // set would put one persona's blocked list in the same document as another's follows, and anything
   // reading it correlates the faces a multitude exists to hold apart.
-  const planes        = personaScopedBagIds(personaGroup.groupId);
-  const personaBagId  = planes.persona;
-  const personaHandle = await seedPersonaDoc(repo, personaBagId);
-  const identitiesHandle = await seedIdentitiesDoc(repo, planes.identities);
-  const circlesHandle    = await seedCirclesDoc(repo, planes.circles);
-  const sessionsHandle   = await seedSessionsDoc(repo, planes.sessions);
-  const intentsHandle    = await seedIntentsDoc(repo, planes.intents);
-
-  // The operator's own identity + circle tiddlers land on the planes that now carry this face's tag.
-  const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
+  //
+  // THE CEREMONY CHOOSES THEIR ADDRESSES HERE AND WRITES NONE YET: the checkpoint names them, then the face's own home lights and
+  // they begin there (`landFaceDocuments`). A founding that stops anywhere after the checkpoint finishes this same face.
+  const personaBagId = personaScopedBagIds(personaGroup.groupId).persona;
 
   // The cabal stands WITH the face, seated on the PersonaGroup that can actually hold a seat in it.
   // THE SENTINEL SEEDS FROM THE HEARTH. A constant seed named one cabal on every vessel; the hearth's AID names
@@ -626,11 +650,11 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
     veilArchive,
     meshCabalDocIdHex: meshCabal.docIdHex,
-    identitiesUrl: identitiesHandle.url as string,
-    circlesUrl:    circlesHandle.url    as string,
-    sessionsUrl:   sessionsHandle.url   as string,
-    intentsUrl:    intentsHandle.url    as string,
-    personaUrl:    personaHandle.url    as string,
+    identitiesUrl: freshDocUrl(),
+    circlesUrl:    freshDocUrl(),
+    sessionsUrl:   freshDocUrl(),
+    intentsUrl:    freshDocUrl(),
+    personaUrl:    freshDocUrl(),
     personaBagId,
     personaGroupId:   personaGroup.groupId,
     signerDid,
@@ -642,7 +666,6 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   };
   const events = (await store.list()).filter((e) => !standing.has(e.hash)).map((e) => ({ hash: e.hash, variant: e.variant, bytes: bytesToBase64(e.bytes), ...(e.island ? { island: e.island } : {}) }));
   const { atomSeed: _heldSeed, ...publicResult } = result;
-  await landFaceGenesis({ repo, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face: result });
   const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord, events };
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
@@ -651,6 +674,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     doc.tiddlers[title] = storedRecord({ tiddler: { title, text: checkpointText, kind: "face-founding-checkpoint" }, meta: { authority: "lares-init" } });
   });
   await landFaceCheckpoint(secretHandle, checkpoint);
+  await landFaceDocuments(input, atomSeed, result);
   return result;
 }
 
@@ -735,6 +759,7 @@ export async function runFoundingCeremony(
     hearthTrueName:     input.hearthTrueName,
     nexusPubkey:        input.nexusPubkey,
     vesselTag:          input.vesselTag,
+    lightHome:          input.lightHome,
     ...(input.atomSeed ? { atomSeed: input.atomSeed } : {}),
   });
   return {
@@ -867,6 +892,8 @@ export interface ApplyAdmitInput {
   /** The joinee's own Nexus pubkey (its gate key) — the per-Nexus KEL board the joinee seeds the founder's
    *  inception snapshot onto, so its LOCAL boot walks to a head with no sync wait (no-global-now). */
   nexusPubkey:          string;
+  /** The face's own home on this device, lit once the key work closes: the planes this device begins, begin there. */
+  lightHome:            LightFaceHome;
   /** The atom's Keyhive archive at rest on this shore. */
   archiveBytes?:        Uint8Array;
 }
@@ -993,19 +1020,10 @@ export async function runApplyAdmitPayload(
   // and decisions cross devices, never motion.
   const planeUrlOf = (name: string): string | undefined => carriedPlanes[name];
   const sharedIdentitiesUrl = planeUrlOf("identities"), sharedCirclesUrl = planeUrlOf("circles"), sharedIntentsUrl = planeUrlOf("intents")!;
-  const identitiesHandle: DocHandle<LarDoc> | null = sharedIdentitiesUrl ? null
-    : checkpoint ? await repo.find(checkpoint.result.identitiesUrl as never) : await seedIdentitiesDoc(repo, planes.identities);
-  const circlesHandle: DocHandle<LarDoc> | null = sharedCirclesUrl ? null
-    : checkpoint ? await repo.find(checkpoint.result.circlesUrl as never) : await seedCirclesDoc(repo, planes.circles);
-  const sessionsHandle: DocHandle<LarDoc> = checkpoint ? await repo.find(checkpoint.result.sessionsUrl as never) : await seedSessionsDoc(repo, planes.sessions);
   // The persona doc: the joinee RECEIVES the founder's shared veiled-identity doc to SYNC it
   // (the membership-sync foundation) — REQUIRED now (guarded above), never a fresh local seed.
   const personaBagId = planes.persona;
   const personaUrl = payload.personaUrl;
-
-  const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  // A shared document is not held yet on a fresh device; the founder seeded it, and this device's own entry joins it on a boot that holds it.
-  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
 
   // The joinee's DYAD: its veil derives off its OWN veil root, scoped by the group it joins. No group
   // root stands on this vessel, so the slot lands binding:null — presented, not yet gathered — and
@@ -1032,9 +1050,9 @@ export async function runApplyAdmitPayload(
     await keyhive.dispose();
     result = {
       contactCardB64, archive,
-      identitiesUrl: sharedIdentitiesUrl ?? identitiesHandle!.url as string,
-      circlesUrl: sharedCirclesUrl ?? circlesHandle!.url as string,
-      sessionsUrl: sessionsHandle.url as string,
+      identitiesUrl: sharedIdentitiesUrl ?? freshDocUrl(),
+      circlesUrl: sharedCirclesUrl ?? freshDocUrl(),
+      sessionsUrl: freshDocUrl(),
       intentsUrl: sharedIntentsUrl,
       kahuaUrl: kahuaPlaneUrl(carriedLog, payload.personaGroupId), promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog),
       daemonUrl: daemonHandle.url as string, secretUrl: secretHandle.url as string,
@@ -1054,6 +1072,17 @@ export async function runApplyAdmitPayload(
       });
     });
   }
+
+  // THE CHECKPOINT RESTS, THEN THE FACE'S HOME LIGHTS HERE. The planes this device begins, begin there. The ones the founder made
+  // get named to that home, so it asks the face's other devices for them. A shared document is not held yet on a fresh device: this
+  // device's own entry joins it on a boot that holds it.
+  await repo.flush([secretHandle.documentId]);
+  const home = await input.lightHome({ key: atom.key, group: payload.personaGroupId, atomSeed, archive: result.archive });
+  for (const url of [personaUrl, sharedIntentsUrl, sharedIdentitiesUrl, sharedCirclesUrl, result.kahuaUrl, result.promoteUrl]) if (url) await home.begins(documentIdOfUrl(url)!);
+  const identities = sharedIdentitiesUrl ? null : await seedIdentitiesDoc(planeAt(home, result.identitiesUrl), planes.identities);
+  const circles = sharedCirclesUrl ? null : await seedCirclesDoc(planeAt(home, result.circlesUrl), planes.circles);
+  await seedSessionsDoc(planeAt(home, result.sessionsUrl), planes.sessions);
+  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(atom.key, vesselDisplayName));
 
   // Write the joinee's BINDING into its own daemon doc — the pinned signer, the hearth true-name,
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding
