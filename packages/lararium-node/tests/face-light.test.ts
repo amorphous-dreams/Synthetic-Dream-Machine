@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { faceLives, type FaceLifeEffects } from "@lararium/mesh/face-lifecycle";
-import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldEntries, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -94,17 +94,6 @@ describe("a face's waiting saves at its teardown", () => {
     expect(settleFaceSaves(["doc-a", "doc-b", "doc-c"], undefined, r.ports)).toEqual({ dropped: 3, held: 0 });
     expect(r.forgot).toEqual([["doc-a", "doc-b", "doc-c"]]);
     expect(r.kept).toEqual([]);
-  });
-});
-
-describe("the refused faces that hold saves, as every gate reads them", () => {
-  test("F2 KEYED ON THE SAVES ALONE: a face whose refusal's cause has cleared (a relight began, or one was cut short) still reads while a save waits, under a fallback cause; one whose saves sealed reads nowhere", () => {
-    const held = new Map([[1, 0], [2, 1], [3, 2]]);
-    const causes = new Map<number, string | null>([[2, null], [3, "FaceHoldsNoPrekeySecret: stale"]]);
-    expect(refusedHoldEntries([3, 1, 2], (o) => held.get(o) ?? 0, (o) => causes.get(o) ?? null)).toEqual([
-      { ordinal: 2, cause: "its light refused", saves: 1 },
-      { ordinal: 3, cause: "FaceHoldsNoPrekeySecret: stale", saves: 2 },
-    ]);
   });
 });
 

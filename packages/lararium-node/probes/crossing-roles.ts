@@ -6,9 +6,8 @@ import { tmpdir } from "node:os";
  * node test runs in-process.
  *
  * The NODE half (`standCrossingDaemon`) stands a sovereign gate (`faceGateServer` over a gate whose sessions a
- * `gateSyncServer` reads), an Automerge Repo that shares only through a seated gate session, and a seeded doc. The
- * CLIENT half (`crossRole`) wears a face and dials it with a `LarWSClientAdapter`; its verdict says whether the gate did
- * the right thing for its role:
+ * `gateSyncServer` reads), its hives, and a seeded document on open ground. The CLIENT half (`crossRole`) stands its own hives,
+ * wears a face and calls the gate with a `GateDial`; its verdict says whether the gate did the right thing for its role:
  *
  *   admitted    a face the Nexus admitted CROSSES, reads the seeded doc and writes back.
  *   anon        a gate that admits NOBODY turns that same face away; the denied leaf then founds its OWN island.
@@ -16,22 +15,29 @@ import { tmpdir } from "node:os";
  *               signer, is refused: possession proves who, never a claim.
  *   wrong-bind  a presentation bound to an audience the gate did not arm is refused.
  *
- * A denial reads as silence: the gate answers nothing, the dial anergizes, and the doc never arrives. The world both halves
+ * A denial reads as silence on the wire: the gate answers nothing, and no link stands. The gate's own receipt proves it. The world both halves
  * stand in derives from one label (`synthetic-gate-world`), so the two containers share only a volume: the gate's pin, the
  * doc's URL and the port ride `crossing.json`.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/browser-crossing
  */
 import { createServer, type Server } from "node:http";
-import { Repo, type AutomergeUrl, type DocHandle } from "@automerge/automerge-repo";
-import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
+import { randomBytes } from "node:crypto";
+import { documentIdToBinary, parseAutomergeUrl } from "@automerge/automerge-repo";
+import { standVesselHives, type VesselHives } from "@lararium/keyhive/vessel-hives";
+import { hex } from "@lararium/mesh/crypto";
+import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { openRepo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge-repo";
+import { GateDial } from "@lararium/mesh/gate-dial";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { type FederationPosture } from "@lararium/mesh/federation-gate";
 import { CROSSING_AUDIENCE, crossingFace, forgedFace, standCrossingGate, type CrossingFace } from "./crossing-synthetic-world.js";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
 import { gateSyncServer } from "../src/gate-sync-server.js";
+import { openHiveFiles } from "../src/hive-files.js";
+import { nodeDialSocket } from "../src/node-dial-socket.js";
 
 export const CROSSING_NEXUS = "crossing.nexus.synthetic";
 export const WRONG_AUDIENCE = "lar:///ha.ka.ba/bags/personal";
@@ -40,10 +46,20 @@ export const REPLY_KEY = "lar:///ha.ka.ba/bags/personal/reply";
 export type CrossRole = "admitted" | "anon" | "impostor" | "wrong-bind";
 export type GreetDoc = { tiddlers: Record<string, { text: string }> };
 
-/** Node-side readiness override (as `open-node-vessel` stands it): ready from listen, never from a first client. */
-class ReadyWSServerAdapter extends NodeWSServerAdapter {
-  override isReady(): boolean { return true; }
-  override whenReady(): Promise<void> { return Promise.resolve(); }
+/** The one public board the crossing serves. Both halves seat it on open ground, so no lock stands between them. */
+const BOARD_LABEL = "board:crossing-greeting";
+
+/** One crossing vessel: a place hive under a seed of its own, serving the board at `docUrl` and nothing else open. */
+async function crossingVessel(docUrl: AutomergeUrl): Promise<{ hives: VesselHives; seed: Uint8Array; drop(): Promise<void> }> {
+  const dir = mkdtempSync(join(tmpdir(), "crossing-hives-"));
+  const seed = Uint8Array.from(randomBytes(32));
+  const address = hex(documentIdToBinary(parseAutomergeUrl(docUrl).documentId)!).padEnd(64, "0");
+  const hives = await standVesselHives(
+    { seed: async () => Uint8Array.from(seed), rests: await openHiveFiles(join(dir, "place")), serves: (store) => store === address },
+    (where, error) => { console.warn(`[crossing] ${where}: ${String(error)}`); },
+  );
+  hives.begins(address, null);
+  return { hives, seed, drop: async () => { await hives.close(); rmSync(dir, { recursive: true, force: true }); } };
 }
 
 /** The coordinates the daemon publishes to the client: plain strings, so they ride a JSON file on the shared volume. */
@@ -68,7 +84,9 @@ export async function standCrossingDaemon(opts: {
   const record = { refused: [] as string[], replied: false };
   const publish = () => writeFileSync(receipts, JSON.stringify(record));
   publish();
-  const gateSync = gateSyncServer();
+  const docUrl = deterministicDocUrl(BOARD_LABEL);
+  const vessel = await crossingVessel(docUrl);
+  const gateSync = gateSyncServer({ homes: () => [{ key: wireKey(vessel.seed), backend: vessel.hives.place.backend }] });
   const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
   const stood = await standCrossingGate({
     onRefuse: reason => { record.refused.push(reason); publish(); },
@@ -79,17 +97,10 @@ export async function standCrossingDaemon(opts: {
   const http: Server = createServer();
   http.on("upgrade", (req, socket, head) => { if (!server.handleUpgrade(req, socket, head)) socket.destroy(); });
 
-  const network = new ReadyWSServerAdapter(gateSync.wss as never);
-  const repo = new Repo({
-    network: [network],
-    // A peer shares only once the gate seated it: a socket exists on the adapter only after a verdict.
-    sharePolicy: async (peerId) => {
-      const socket = (network.sockets as Record<string, unknown> | undefined)?.[peerId];
-      return socket ? gateSync.sessionOf(socket as never) !== null : false;
-    },
-  });
-  const doc = repo.create<GreetDoc>({ tiddlers: {} });
-  doc.change((d) => { d.tiddlers[GREETING_KEY] = { text: opts.greet }; });
+  const repo = openRepo({ backend: vessel.hives.backend });
+  const doc = await materializeSharedLarDoc(repo, docUrl, BOARD_LABEL) as unknown as DocHandle<GreetDoc>;
+  await doc.change((d) => { d.tiddlers[GREETING_KEY] = { text: opts.greet }; });
+  await repo.flush();
   let saw: () => void = () => { /* set below */ };
   const sawReply = new Promise<void>((resolve) => { saw = resolve; });
   doc.on("change", () => {
@@ -100,9 +111,10 @@ export async function standCrossingDaemon(opts: {
   const port = (http.address() as { port: number }).port;
   log(`[crossing-daemon] admit policy=${opts.admit} → gate ${opts.admit === "none" ? "admits nobody" : "admits the crossing face"}`);
   return {
-    coordinates: { pin: stood.pin, docUrl: doc.url, port, receipts }, sawReply, seated: () => gateSync.wss.clients.size,
+    coordinates: { pin: stood.pin, docUrl: doc.url, port, receipts }, sawReply, seated: () => gateSync.links().length,
     close: async () => {
       await repo.shutdown().catch(() => { /* already down */ });
+      await vessel.drop();
       server.close(); registry.close(); gateSync.close();
       await new Promise<void>((resolve) => http.close(() => resolve()));
       if (!opts.receiptDir) rmSync(receiptDir, { recursive: true, force: true });
@@ -142,26 +154,31 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
   const cancellation = new AbortController();
   const before = (JSON.parse(readFileSync(at.coordinates.receipts, "utf8")) as { refused: string[] }).refused.length;
   const refused = fixtureReceipt(at.coordinates.receipts, entry => entry.refused.length > before, cancellation.signal).then(() => "denied" as const);
-  const adapter = new LarWSClientAdapter({
-    url: `ws://${at.host}:${String(port)}${pin.route}`, pins, hearth: "hearth-crossing", nexus: pin.nexus, audience,
-
+  const vessel = await crossingVessel(docUrl as AutomergeUrl);
+  const repo = openRepo({ backend: vessel.hives.backend });
+  const url = `ws://${at.host}:${String(port)}${pin.route}`;
+  const dial = new GateDial({
+    url, pins, hearth: "hearth-crossing", nexus: pin.nexus, audience, dialSocket: () => nodeDialSocket(url),
     presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-     onAnergy: (reason) => { anergy = reason; refusedHere(); },
+    key: wireKey(vessel.seed), backend: vessel.hives.place.backend,
   });
-  const repo = new Repo({ network: [adapter], sharePolicy: async () => true });
+  dial.onState((state) => { if (state.state === "refused") { anergy = state.reason; refusedHere(); } });
   log(`[crossing-client] (${role}) CROSSING → ${at.host}:${String(port)} (aud=${audience === CROSSING_AUDIENCE ? "daemon" : "personal(wrong)"})`);
-  // `find` never settles for a doc no peer holds: a denied crossing is the doc not arriving inside the window.
+  dial.connect();
+  // A board no peer holds never reads ready: a denied crossing is the doc not arriving, and the gate's receipt says so.
   let handle: DocHandle<GreetDoc> | null = null;
-  const outcome = await Promise.race([
-    repo.find<GreetDoc>(docUrl as AutomergeUrl).then((h) => {
-      handle = h;
-      return new Promise<"synced">((resolve) => {
-        const check = (): void => { if (h.doc()?.tiddlers?.[GREETING_KEY]) resolve("synced"); };
-        h.on("change", check); check();
-      });
-    }, () => new Promise<"denied">(() => { /* transport/refusal receipts decide */ })),
-    refused, locallyRefused,
-  ]);
+  const arrived = new Promise<"synced">((resolve) => {
+    const query = repo.query<GreetDoc>(docUrl as AutomergeUrl);
+    const read = (): void => {
+      const state = query.state();
+      if (state.status !== "ready" || handle) return;
+      const h = handle = state.handle;
+      const check = (): void => { if (h.doc()?.tiddlers?.[GREETING_KEY]) resolve("synced"); };
+      h.on("change", check); check();
+    };
+    query.subscribe(read); read();
+  });
+  const outcome = await Promise.race([arrived, refused, locallyRefused]);
 
   let verdict: CrossVerdict;
   if (role === "admitted") {
@@ -170,7 +187,8 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
     if (outcome !== "synced") verdict = { role, outcome, ok: false, detail: "expected to CROSS but was denied" };
     else if (got !== opts.greet) verdict = { role, outcome, ok: false, detail: `content mismatch: "${String(got)}"` };
     else {
-      h!.change((d) => { d.tiddlers[REPLY_KEY] = { text: "a citizen answers" }; });
+      await h!.change((d) => { d.tiddlers[REPLY_KEY] = { text: "a citizen answers" }; });
+      await repo.flush();
       await fixtureReceipt(at.coordinates.receipts, entry => entry.replied, cancellation.signal);
       verdict = { role, outcome, ok: true, detail: `crossed + read the mesh: "${got}"` };
     }
@@ -180,8 +198,9 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
       : { role, outcome, ok: true, detail: `correctly DENIED at the gate${anergy ? ` (${anergy})` : ""}` };
   }
   cancellation.abort();
-  try { adapter.disconnect(); } catch { /* not connected */ }
+  await dial.disconnect();
   await repo.shutdown().catch(() => { /* already down */ });
+  await vessel.drop();
   return verdict;
 }
 

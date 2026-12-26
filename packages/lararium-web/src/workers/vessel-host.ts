@@ -473,7 +473,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (!door) throw Object.assign(new Error("no keeper session stands to keep the worn face"), { reading: "pulama-session-dropped" });
         return door.ask("face.worn", { ordinal: o });
       },
-      heldSaves: () => null,
       standing: () => h?.floor() ?? "floor",
       onLog: (line) => console.log(`[vessel] ${line}`),
     });

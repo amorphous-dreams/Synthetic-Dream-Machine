@@ -2,9 +2,9 @@
  * vault-carriers.test — THE ONE CARRIER TABLE names every carrier at rest, by home, by class and by writer,
  * and the census reads the table rather than a second list.
  *
- * Eight custody classes: `floor` (outside the S key, the floor's own key material), `floor-plain` (plain bytes the
+ * Custody classes: `floor` (outside the S key, the floor's own key material), `floor-plain` (plain bytes the
  * floor reads, or public by construction), `serving` (under SK), `hot` (S-sealed, opened at unlock), `cold`
- * (S-sealed, opened per act) `outbox` (under the outbox key the S key wraps in its own hot record), `face-hot` and `face-cold` (under a face key). Records span identity, storage, and seal; hosting rests in face directories under identity.
+ * (S-sealed, opened per act), `face-hot` and `face-cold` (under a face key). Records span identity, storage, and seal; hosting rests in face directories under identity.
  */
 import { describe, test, expect } from "vitest";
 import { createHash } from "node:crypto";
@@ -26,12 +26,8 @@ import {
   type SealedCarrier,
 } from "@lararium/mesh/sealed-writer";
 import { mintTreeKey, type TreeKey } from "@lararium/mesh/tree-key-door";
-import { openOutboxParcel, readOutboxKey, restDigest, sealOutboxParcel } from "@lararium/mesh/sealed-store-rest";
 import { ScratchCustodyIo, scratchHomes } from "./custody-io-fixture.js";
 import { seatScratchCustody } from "./custody-seat-fixture.js";
-import { openOutboxKey, outboxKeyFile } from "../src/outbox-key.js";
-import { handleRecordPathIn } from "./face-paths.js";
-import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { nativeKdf } from "@lararium/mesh/node";
 
 const HOST = "0123456789abcdef0123456789abcdef";
@@ -84,7 +80,6 @@ const SOWN: Record<string, string> = {
   "identity/intent-relay-key.bin": "k".repeat(32),
   "identity/intent-relay-faces.json": '{"faces":[]}',
   "identity/secret-home.json": "x",
-  [`identity/faces/${CUSTODY_ID}/outbox-key-h0.bin`]: "x",
   [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin`]: "x",
   [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.prev`]: "x",
   [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.mismatch-${"c".repeat(16)}`]: "x",
@@ -131,10 +126,7 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/blobs/abc`]:   "sealed",
   [`identity/faces/${CUSTODY_ID}/walk-h0-${HOST}.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/gate-memory-h0-${"ef".repeat(32)}.bin`]: "x",
-  "vessel/sealed/lockbox/aa.bb-cc":             "x",
-  "vessel/sealed/own/notes":                    "x",
-  "vessel/sealed/outbox/aa.bb":                 "x",
-  [`vessel/sealed/keyhive-chunks/${"ab".repeat(8)}/${"cd".repeat(16)}`]: "x",
+  "vessel/hives/abcd/pieces/aa.bb":             "x",
   "nexus/founding-roster.mem":                  "charter",
   "nexus/carried/AID1/founding-roster.mem":     "charter",
   "nexus/nexus/carriage-consent/AID1.json":     "{}",
@@ -150,10 +142,8 @@ const RULED: Record<string, CustodyClass> = {
   "vessel-key": "floor", "relay-gate-seed": "floor", "vessel-kel": "floor", "vessel-rotating": "floor", "s-slots": "floor", "sk-slots": "floor",
   "charter": "floor-plain", "carried-charter": "floor-plain",
   "carriage-consent": "floor-plain", "carriage-admit": "floor-plain", "nexus-key-line": "floor-plain",
-  // The sealed store's rests hold no secret in the clear, and a blind carrier may hold every one (sealed-store#/the-store).
-  "sealed-rest": "floor-plain", "sealed-own": "floor-plain", "sealed-chunk": "floor-plain",
-  // The outbox's parcels rest under the outbox key, which its face key seals in a face-hot record.
-  "sealed-outbox": "outbox", "outbox-key": "face-hot",
+  // Each hive's archive and pieces rest under the hive's own seal; the census walks them as one record.
+  "hive-files": "floor-plain",
   "gate-root": "hot", "veil-archive": "face-hot", "veil-archive-prev": "face-hot", "veil-archive-aside": "face-hot", "veil-lift": "face-hot", "face-anchor": "face-hot", "face-atom": "face-hot", "face-atom-ask": "face-hot", "promoted": "face-hot", "kapae-local": "face-hot", "face-owner": "face-hot", "face-ward-key": "face-hot",
   "fk-slots": "floor", "face-index": "floor-plain",
   // A session switch's acts name two faces together, so they rest sealed on this vessel and in no document.
@@ -220,7 +210,6 @@ describe("the carrier table", () => {
       expect(at("identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/blobs/abc`)?.record).toBe("hosting-carry");
       expect(at("identity", `faces/${CUSTODY_ID}/walk-h0-${HOST}.json`)).toMatchObject({ record: "walk", custody: "face-hot", face: 0 });
       expect(at("identity", `faces/${CUSTODY_ID}/gate-memory-h0-${"ef".repeat(32)}.bin`)).toMatchObject({ record: "gate-memory", custody: "face-hot", face: 0 });
-      expect(at("identity", `faces/${CUSTODY_ID}/outbox-key-h0.bin`)).toMatchObject({ record: "outbox-key", custody: "face-hot", face: 0 });
       expect(at("seal", "founding-roster.mem")?.record).toBe("charter");
       expect(at("seal", "carried/AID1/founding-roster.mem")?.record).toBe("carried-charter");
       expect(at("seal", "nexus/carriage-consent/AID1.json")?.record).toBe("carriage-consent");
@@ -236,14 +225,7 @@ describe("the carrier table", () => {
       expect(at("identity", `faces/${CUSTODY_ID}/veil-lift-g${"a".repeat(64)}.json`)).toMatchObject({ record: "veil-lift", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
       expect(at("identity", `faces/${CUSTODY_ID}/face-atom-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "face-atom", face: `group:${"a".repeat(64)}`, bare: null });
       expect(at("identity", `faces/${CUSTODY_ID}/face-atom-ask-${"b".repeat(64)}.bin`)).toMatchObject({ record: "face-atom-ask", face: `custodyId:${CUSTODY_ID}`, bare: null });
-      expect(at("storage", "sealed/lockbox/aa.bb-cc")?.record).toBe("sealed-rest");
-      expect(at("storage", "sealed/own/notes")?.record).toBe("sealed-own");
-      expect(at("storage", "sealed/outbox/aa.bb")?.record).toBe("sealed-outbox");
-      // A rest record's names derive from their bytes, and the record carries the check; the notes' names do not.
-      expect(at("storage", "sealed/lockbox/aa.bb-cc")?.holds).not.toBeNull();
-      expect(at("storage", "sealed/outbox/aa.bb")?.holds).not.toBeNull();
-      expect(at("storage", "sealed/own/notes")?.holds).toBeNull();
-      expect(at("storage", `sealed/keyhive-chunks/${"ab".repeat(8)}/${"cd".repeat(16)}`)?.record).toBe("sealed-chunk");
+      expect(at("storage", "hives/abcd/pieces/aa.bb")?.record).toBe("hive-files");
       expect(at("identity", `faces/${CUSTODY_ID}/anchors-h0.json`)).toMatchObject({ record: "anchors", face: 0 });
       expect(census.every((entry) => entry.face === "vessel" || typeof entry.face === "number" || entry.face.startsWith("group:") || entry.face.startsWith("custodyId:"))).toBe(true);
       // Every sown file lands on exactly one record, and every record stands in the sowing.
@@ -349,28 +331,6 @@ describe("the S key rotation reads its carriers from the table", () => {
       for (const [i, file] of ["transition-pending.json", "transitions.json"].entries())
         expect(readFileSync(join(v.homes.seal, file)).equals(plainBefore[i]!)).toBe(true);
     } finally { v.drop(); }
-  });
-
-  test("RED (the outbox): S key rotation leaves the face-sealed key and parcel byte-identical; the face still opens both", async () => {
-    const v = await seatScratchCustody("carrier-outbox");
-    try {
-      const outboxKey = await openOutboxKey(0);
-      const keyPath = handleRecordPathIn(v.homes.identity, outboxKeyFile(0));
-      const keyBefore = readFileSync(keyPath);
-      expect(readFckCarrier(keyBefore)).toBe("sealed");
-      const parcel = sealOutboxParcel(outboxKey, "reader-one", text("a parcel"));
-      const parcelPath = join(v.homes.storage, "sealed", "outbox", `${"ab".repeat(16)}.${restDigest(parcel)}`);
-      mkdirSync(dirname(parcelPath), { recursive: true });
-      writeFileSync(parcelPath, parcel);
-      const names = sSealedCarriers(v.homes).map((c) => c.name);
-      expect(names.some((n) => n.endsWith(`/${outboxKeyFile(0)}`))).toBe(false);
-      expect(names.some((n) => n.includes("sealed/outbox"))).toBe(false);
-      await rotateNodeKey({ io: v.io, homes: v.homes, oldTreeKey: v.treeKey, newTreeKey: mintTreeKey(), slots: [{ t: 1, pins: [right] }] });
-      expect(readFileSync(keyPath).equals(keyBefore)).toBe(true);
-      expect(Array.from(readFileSync(parcelPath))).toEqual(Array.from(parcel));
-      expect(Array.from(await openOutboxKey(0))).toEqual(Array.from(outboxKey));
-      expect(openOutboxParcel(readOutboxKey(await openOutboxKey(0))!, readFileSync(parcelPath))?.reader).toBe("reader-one");
-    } finally { await v.drop(); }
   });
 
   test("RED (P5-2): a S-sealed file no record names refuses the rotation before any write, and every carrier still opens", async () => {

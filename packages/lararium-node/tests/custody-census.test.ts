@@ -10,7 +10,7 @@ const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPar
   ["vessel-key", ["S"], true], ["relay-gate-seed", ["S"], false], ["vessel-kel", ["F"], false], ["vessel-rotating", ["S"], true], ["s-slots", ["D", "S"], true], ["sk-slots", ["S"], true], ["fk-slots", ["D"], false], ["ward-slots", ["D"], false], ["face-index", ["F"], false],
   ["charter", ["F"], false], ["carried-charter", ["F"], false],
   ["carriage-consent", ["F"], false], ["nexus-key-line", ["F"], false], ["carriage-admit", ["F"], false],
-  ["sealed-rest", ["F"], false], ["sealed-own", ["F"], true], ["sealed-chunk", ["F"], false],
+  ["hive-files", ["D"], false],
   ["gate-root", ["D"], true], ["veil-archive", ["D"], true], ["veil-archive-prev", ["D"], false], ["veil-archive-aside", ["D"], false], ["veil-lift", ["D"], false], ["face-atom", ["D"], false], ["face-anchor", ["D"], false], ["face-atom-ask", ["D"], false], ["promoted", ["D"], false], ["kapae-local", ["D"], false], ["face-owner", ["D"], false], ["face-ward-key", ["D"], false],
   ["switch-acts", ["D"], false], ["mailbox", ["D"], false], ["hand-store-records", ["D"], false], ["enroll-pending", ["D"], true], ["grant-pending", ["D"], true], ["admissions", ["D"], true],
   ["anchors", ["D"], false], ["persona-roster", ["D"], false],
@@ -21,7 +21,7 @@ const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPar
   ["recovery-contact-set", ["D"], false], ["face-provisional", ["D"], false], ["hosting-state", ["D"], false],
   ["hosting-spent", ["D"], false], ["hosting-carry", ["D"], false], ["walk", ["D"], false],
   ["gate-memory", ["D"], false], ["transition-pending", ["F"], false], ["transitions", ["F"], false],
-  ["cofound", ["D"], false], ["outbox-key", ["D"], false], ["sealed-outbox", ["D"], false],
+  ["cofound", ["D"], false],
   ["persona-root", ["D"], false], ["face-proof-key", ["D"], false], ["seat-key", ["D"], false],
   ["intent-relay-key", ["S"], false], ["intent-relay-faces", ["S"], false], ["secret-home", ["S"], false],
   ["cadence-key", ["D"], false], ["restore-pending", ["D"], false], ["device-share", ["D"], false],
@@ -45,7 +45,7 @@ function refusals(table: readonly CarrierSpec[], spec = SPEC): string[] {
       if (!t.lead && t.joint === null && !["relay-gate-seed", "intent-relay-key", "intent-relay-faces", "secret-home"].includes(r.record)) out.push(`${r.record}: S record neither LEAD nor joint`);
     }
     if (t.joint !== null && !JOINTS.has(t.joint)) out.push(`${r.record}: unknown joint ${t.joint}`);
-    if (["hot", "cold", "outbox", "face-hot", "face-cold"].includes(r.custody) && !t.classes.includes("D") && !["intent-relay-key", "intent-relay-faces", "secret-home"].includes(r.record)) out.push(`${r.record}: ${r.custody} record without a D part`);
+    if (["hot", "cold", "face-hot", "face-cold"].includes(r.custody) && !t.classes.includes("D") && !["intent-relay-key", "intent-relay-faces", "secret-home"].includes(r.record)) out.push(`${r.record}: ${r.custody} record without a D part`);
     if (r.custody === "floor-plain" && !t.classes.includes("F")) out.push(`${r.record}: floor-plain record without an F part`);
   }
   const names = table.map((r) => r.record);
@@ -72,8 +72,8 @@ describe("the node custody census (K15 step zero)", () => {
     expect(table.filter((r) => r.target.classes.includes("S")).map((r) => r.record)).toEqual([...S_RECORDS]);
   });
 
-  it("gives every face hot, cold and outbox record a D part", () => {
-    const sealed = table.filter((r) => ["hot", "cold", "outbox", "face-hot", "face-cold"].includes(r.custody) && !["intent-relay-key", "intent-relay-faces", "secret-home"].includes(r.record));
+  it("gives every face hot and cold record a D part", () => {
+    const sealed = table.filter((r) => ["hot", "cold", "face-hot", "face-cold"].includes(r.custody) && !["intent-relay-key", "intent-relay-faces", "secret-home"].includes(r.record));
     expect(sealed.length).toBeGreaterThan(20);
     for (const r of sealed) expect(r.target.classes).toContain("D");
   });

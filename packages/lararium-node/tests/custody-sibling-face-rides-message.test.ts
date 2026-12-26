@@ -1,12 +1,13 @@
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, expect, test, vi } from "vitest";
-import { custodyFrameHandler, doorDarkLine, heldSavesLossLines, servedDark } from "../src/custody-frames.js";
+import { faceLives } from "@lararium/mesh/face-lifecycle";
+import { custodyFrameHandler, doorDarkLine, servedDark } from "../src/custody-frames.js";
 import { mountedFaceOrdinal } from "../src/node-vessel-identity.js";
 import { setMountedFace } from "../src/node-vessel-identity.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
 
-function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Promise<void>; heldSaves?: Array<{ ordinal: number; cause: string; saves: number }>; peer?: "ai" | "hand" | "unknown" } = {}) {
+function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Promise<void>; peer?: "ai" | "hand" | "unknown" } = {}) {
   const open = new Set(["0"]);
   const holder = {
     unlock: async () => ({ reading: "already-unlocked" }),
@@ -42,7 +43,6 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
     runAct: async () => ({ ran: true }),
     // The line's peer, as the socket reads it (the hand gate's test seam): a hand unless the test names another reading.
     peerOf: async () => opts.peer ?? "hand",
-    ...(opts.heldSaves ? { refusedHolds: () => opts.heldSaves! } : {}),
     ...(opts.pulama === true ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [], tellWorn: () => {} } } : {}) } as unknown as Parameters<typeof custodyFrameHandler>[0]);
   const send = (frame: unknown) => new Promise<Record<string, unknown>>((resolve) => {
     const sock = Object.assign(new EventEmitter(), { end: (line: string) => resolve(JSON.parse(line)) }) as unknown as Socket;
@@ -259,50 +259,8 @@ test("R9 THE DOOR AND THE CENSUS SAY ONE LINE: the session door's dark line for 
   }
 });
 
-// A refused face's saves wait in this composition's memory as plain bytes, and no seat has sealed them: a lock would drop the
-// key over them and the next composition would throw them away. Every act that ends the composition refuses first, by name.
-const HELD = [{ ordinal: 2, cause: "FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret", saves: 1 }];
-test("P1 A WHOLE LOCK NEVER LANDS OVER A REFUSED FACE'S HELD SAVES: it refuses by name with the cure that lands them (light the face so its seat seals them), before any face closes, and the key stays open", async () => {
-  setMountedFace(0); const h = harness({ heldSaves: HELD });
-  const answer = await h.send({ op: "lock" });
-  expect(answer).toMatchObject({ status: "error", refusal: { reason: "saves-held" } });
-  // THE GATE READS BEFORE THE CLOSE THAT RUNS AHEAD: a refused lock drains and closes no lit face.
-  expect(h.closeFaces).not.toHaveBeenCalled();
-  const words = String(answer["errorMessage"]);
-  expect(words).toContain("h2");
-  expect(words).toContain("1 save(s)");
-  expect(words).toContain("lares vault recard face=2");
-  expect(words, "no word drops them").not.toContain("accept-loss");
-  expect(h.lock).not.toHaveBeenCalled();
-  expect(h.recompose).not.toHaveBeenCalled();
-  // No close ran, so no hold stands for anything to lift.
-  expect(h.holdFaces).not.toHaveBeenCalled();
-});
-test("F6 A FACE LOCK GATES ONLY WHERE IT WOULD COMPOSE AGAIN: the mounted face's lock refuses saves-held before any close runs; the refused face's own lock (unmounted, the road to its rehive) lands and composes nothing", async () => {
-  setMountedFace(0); const h = harness({ heldSaves: HELD }); h.open.add("1"); h.open.add("2");
-  const mount = await h.send({ op: "lock", face: 0 });
-  expect(mount).toMatchObject({ status: "error", refusal: { reason: "saves-held" } });
-  expect(String(mount["errorMessage"])).toContain("lares vault recard face=2");
-  expect(h.dropFace, "no close ran ahead of the refused lock").not.toHaveBeenCalled();
-  expect(h.open.has("0")).toBe(true);
-  expect(await h.send({ op: "lock", face: 2 })).toMatchObject({ op: "lock", locked: true, face: 2 });
-  expect(h.open.has("2")).toBe(false);
-  expect(h.recompose).not.toHaveBeenCalled();
-});
-test("F1 AN UNLOCK THAT WOULD COMPOSE AGAIN REFUSES BEFORE ANYTHING MOVES: no face key opens and the mount stays where it stood; CONTROL: an unlock that only lights a sibling beside the same mount still lands", async () => {
-  setMountedFace(0); const h = harness({ heldSaves: HELD });
-  const answer = await h.send({ op: "unlock", face: 1, credentials: [{ kind: "passphrase", passphrase: "x" }] });
-  expect(answer).toMatchObject({ op: "unlock", status: "error", refusal: { reason: "saves-held" } });
-  expect(String(answer["errorMessage"])).toContain("lares vault recard face=2");
-  expect(h.open.has("1"), "no key opened under a refused unlock").toBe(false);
-  expect(mountedFaceOrdinal(), "the mount stays").toBe(0);
-  expect(h.recompose).not.toHaveBeenCalled();
-  await h.send({ op: "unlock", all: true, credentials: [{ kind: "passphrase", passphrase: "x" }] });
-  expect(h.lightFace).toHaveBeenCalledExactlyOnceWith(1);
-  expect(h.recompose).not.toHaveBeenCalled();
-});
-test("F4 NO WORD DROPS A HELD SAVE: a wear frame carrying any loss word refuses bad-custody-frame from every seat, and nothing composes", async () => {
-  setMountedFace(0); const h = harness({ heldSaves: HELD }); h.open.add("1");
+test("F4 A WEAR TAKES NO LOSS WORD: a wear frame carrying any loss word refuses bad-custody-frame from every seat, and nothing composes", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
   for (const frame of [{ op: "wear", face: 1, acceptLoss: true }, { op: "wear", face: 1, acceptLoss: true, seat: "ai" }]) {
     expect(await h.send(frame)).toMatchObject({ op: "wear", status: "error", refusal: { reason: "bad-custody-frame" } });
   }
@@ -314,45 +272,6 @@ test("F4 NO WORD DROPS A HELD SAVE: a wear frame carrying any loss word refuses 
 test("F5 CONTROL: a wear moves the mount whatever the peer reads (a seat wears on the operator's word)", async () => {
   setMountedFace(0); const h = harness({ peer: "ai" }); h.open.add("1");
   expect(await h.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", face: 1 });
-});
-
-test("P1 A WEAR THAT WOULD COMPOSE AGAIN REFUSES OVER HELD SAVES, naming the cure that lands them; `yes` speaks for the shore's flush alone and still refuses", async () => {
-  setMountedFace(0); const h = harness({ heldSaves: HELD }); h.open.add("1");
-  const answer = await h.send({ op: "wear", face: 1 });
-  expect(answer).toMatchObject({ op: "wear", status: "error", refusal: { reason: "saves-held" } });
-  expect(String(answer["errorMessage"])).toContain("lares vault recard face=2");
-  expect(String(answer["errorMessage"])).not.toContain("accept-loss");
-  expect(String(answer["errorMessage"])).not.toContain("yes=true");
-  // THE SHIM'S WORD: `yes` turns over records the shore's flush left unwritten, and never drops a held save.
-  expect(await h.send({ op: "wear", face: 1, yes: true })).toMatchObject({ status: "error", refusal: { reason: "saves-held" } });
-  expect(h.recompose).not.toHaveBeenCalled();
-});
-test("NO HELD SAVE DROPS UNNAMED: a composition that ends over a refused face's held saves names the face and the count; with none held it says nothing", () => {
-  const lines = heldSavesLossLines([...HELD, { ordinal: 3, cause: "x", saves: 0 }]);
-  expect(lines).toHaveLength(1);
-  expect(lines[0]).toContain("h2");
-  expect(lines[0]).toContain("1 save(s)");
-  expect(lines[0]).toContain("drop unwritten");
-  expect(heldSavesLossLines([])).toEqual([]);
-});
-test("P3 THE HELD SAVES STAY ON THE CENSUS WHILE A LOCK HOLDS THE FACE: a held face reads no refused light, and its record still stands, with its count", () => {
-  const [record] = servedDark([], [0, 2], true, [], HELD);
-  expect(record).toMatchObject({ face: 2, heldSaves: 1 });
-  expect(record!.note).toContain("1 save(s) of its own wait held in memory");
-  expect(servedDark([{ ordinal: 2, cause: HELD[0]!.cause, heldSaves: 1 }], [0, 2], true, [], HELD), "one record, never two").toHaveLength(1);
-  // A FACE ITS OWN LOCK SHUT leaves the served set, and its saves still wait here: the record stands wherever the gate would refuse.
-  expect(servedDark([], [0], true, [], HELD)).toMatchObject([{ face: 2, heldSaves: 1 }]);
-});
-
-test("R9 THE DARK RECORD NAMES ITS HELD SAVES: a refused face whose saves wait in memory reads their count on its record and its line; one with none reads no count", () => {
-  const cause = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
-  const [record] = servedDark([{ ordinal: 2, cause, heldSaves: 1 }], [0, 2], true);
-  expect(record).toMatchObject({ face: 2, cause, heldSaves: 1 });
-  expect(record!.note).toContain("1 save(s) of its own wait held in memory");
-  expect(record!.note).toContain("lares vault recard face=2");
-  const [bare] = servedDark([{ ordinal: 2, cause, heldSaves: 0 }], [0, 2], true);
-  expect(bare!.note).not.toContain("held in memory");
-  expect(doorDarkLine(() => [{ ordinal: 2, cause, heldSaves: 1 }], true)(2)).toBe(record!.note);
 });
 
 test("R9 A REFUSED FACE THAT HOLDS CLOSING NAMES ITSELF: the census and the door read one line for it, naming the saves that hold it and the lock that drives its close again", () => {
@@ -380,3 +299,35 @@ test("R9 THE CLEARING LINE under a pūlama: an unlock over a standing session re
   expect(h.replayLight).toHaveBeenCalledOnce();
 });
 
+// A SAVE RESTS OR ITS FLUSH THROWS. The face's close flushes before its key locks, through the real face actor.
+const unflushed = (ordinal: number) => {
+  const lives = faceLives({
+    light: async () => ({ atomKey: null, custody: null }),
+    drainSaves: async () => { throw new Error("flush-failed: the store did not take the save"); },
+    dropWorker: async () => {}, teardownHost: () => {}, recompose: async () => {}, log: () => {},
+  }, { nonce: "unflushed" });
+  lives.adopt(ordinal, { atomKey: null, custody: null });
+  return lives;
+};
+
+test("A FACE LOCK WHOSE FLUSH THROWS keeps the key open and names why", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
+  const lives = unflushed(1);
+  h.dropFace.mockImplementation((ordinal: number) => lives.close(ordinal, "the lock door closes it", { hold: true }));
+  const answer = await h.send({ op: "lock", face: 1 });
+  expect(answer).toMatchObject({ op: "lock", status: "error", refusal: { reason: "face-close-held" } });
+  expect(String(answer["errorMessage"])).toContain("flush-failed: the store did not take the save");
+  expect(h.open.has("1")).toBe(true);
+  expect(h.order).not.toContain("lockFace 1");
+});
+
+test("A WHOLE LOCK WHOSE FLUSH THROWS keeps the vessel key and names the face and why", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
+  const lives = unflushed(1);
+  h.closeFaces.mockImplementation(async () => { await lives.closeAll("a whole lock closes every face", { hold: true, strict: true }); });
+  const answer = await h.send({ op: "lock" });
+  expect(answer).toMatchObject({ op: "lock", status: "error", refusal: { reason: "face-close-held" } });
+  expect(String(answer["errorMessage"])).toContain("h1");
+  expect(String(answer["errorMessage"])).toContain("flush-failed: the store did not take the save");
+  expect(h.lock).not.toHaveBeenCalled();
+});

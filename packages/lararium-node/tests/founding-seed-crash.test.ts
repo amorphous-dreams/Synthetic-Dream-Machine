@@ -32,17 +32,17 @@ vi.mock("../src/vessel-face-tag-store.js", async (importActual) => {
     },
   };
 });
-vi.mock("../src/veil-island-rest.js", async (importActual) => {
-  const actual = await importActual<typeof import("../src/veil-island-rest.js")>();
+vi.mock("../src/node-veil-lift.js", async (importActual) => {
+  const actual = await importActual<typeof import("../src/node-veil-lift.js")>();
   return {
     ...actual,
-    landCeremonyVeil: async (...args: Parameters<typeof actual.landCeremonyVeil>) => {
+    keepNodeVeilLift: async (...args: Parameters<typeof actual.keepNodeVeilLift>) => {
       if (fault.throwAfterGroup) {
         fault.group = args[0];
         fault.throwAfterGroup = false;
         throw new Error("planted after the group entry");
       }
-      return actual.landCeremonyVeil(...args);
+      return actual.keepNodeVeilLift(...args);
     },
   };
 });

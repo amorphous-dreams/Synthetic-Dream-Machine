@@ -9,11 +9,11 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 
 const fault = vi.hoisted(() => ({ once: false, group: "" }));
-vi.mock("../src/veil-island-rest.js", async (importActual) => {
-  const actual = await importActual<typeof import("../src/veil-island-rest.js")>();
-  return { ...actual, landCeremonyVeil: async (...args: Parameters<typeof actual.landCeremonyVeil>) => {
+vi.mock("../src/node-veil-lift.js", async (importActual) => {
+  const actual = await importActual<typeof import("../src/node-veil-lift.js")>();
+  return { ...actual, keepNodeVeilLift: async (...args: Parameters<typeof actual.keepNodeVeilLift>) => {
     if (fault.once) { fault.once = false; fault.group = args[0]; throw new Error("planted after h1 group entry"); }
-    return actual.landCeremonyVeil(...args);
+    return actual.keepNodeVeilLift(...args);
   } };
 });
 import { runFoundTheFace } from "../src/commands/init.js";
