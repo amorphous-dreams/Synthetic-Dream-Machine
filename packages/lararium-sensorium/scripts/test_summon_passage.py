@@ -51,3 +51,20 @@ def test_refused_session_never_returns_its_passage(tmp_path):
     with pytest.raises(ValueError, match="session 5bbead2c is refused"):
         summon(state, rows[0][0])
     assert (state / "trial-intake-v2.sqlite3").read_bytes() == before
+
+
+def test_cli_writes_a_passable_file_and_protects_store(tmp_path):
+    import subprocess
+    import sys
+
+    state, _, rows = store(tmp_path)
+    out = tmp_path / "passage.json"
+    script = Path(__file__).with_name("summon_passage.py")
+    command = [sys.executable, str(script), "--state-root", str(state), "--cid", rows[0][0], "--out"]
+    before = (state / "trial-intake-v2.sqlite3").read_bytes()
+    result = subprocess.run(command + [str(out)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(out.read_text()) == summon(state, rows[0][0])
+    assert subprocess.run(command + [str(out)], capture_output=True).returncode != 0
+    assert subprocess.run(command + [str(state / "new-file")], capture_output=True).returncode != 0
+    assert (state / "trial-intake-v2.sqlite3").read_bytes() == before

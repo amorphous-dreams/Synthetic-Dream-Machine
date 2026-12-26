@@ -46,3 +46,28 @@ def summon(state_root: Path | str, cid: str) -> dict:
         }
     finally:
         conn.close()
+
+
+def main() -> None:
+    import argparse
+    import sqlite3
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state-root", type=Path, required=True)
+    parser.add_argument("--cid", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        if args.out.resolve().is_relative_to(args.state_root.resolve()):
+            raise ValueError("output must stay outside the custody store")
+        passage = summon(args.state_root, args.cid)
+        # A new file prevents a mistaken output path from replacing someone's bytes.
+        with args.out.open("x", encoding="utf-8", newline="\n") as output:
+            json.dump(passage, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+    except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()
