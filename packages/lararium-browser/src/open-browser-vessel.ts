@@ -1292,7 +1292,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   for (const board of [crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl,
     carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl]) {
     const address = documentIdToBinary(parseAutomergeUrl(board(nexusPubkey)).documentId);
-    if (address) publicBoards.add(hex(address));
+    if (address) publicBoards.add(hex(address).padEnd(64, "0"));
   }
 
   // ── THE CLIMB, at the leaf — the boards a moved island would otherwise leave behind ──────────────────
