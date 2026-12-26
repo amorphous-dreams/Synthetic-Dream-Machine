@@ -1,0 +1,73 @@
+/**
+ * bare-address — a local `lar:///` address standing bare in prose reads as a link: the core counts it, Relink carries it through a
+ * rename, and words once said keep the old name.
+ */
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, test } from "vitest";
+import { nextBareAddress, writeAddress } from "../src/bare-address.js";
+import { DAEMON, rig, type Rig } from "./door-rig.js";
+import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
+
+const read = (source: string): string[] => {
+  const out: string[] = [];
+  for (let at = 0, found = nextBareAddress(source, at); found; found = nextBareAddress(source, at)) { out.push(found.address); at = found.end; }
+  return out;
+};
+
+describe("where a bare address starts and ends", () => {
+  test("a sentence keeps its own marks", () => {
+    expect(read("See lar:///t/a. Then (lar:///t/b), ''lar:///t/c'' and //lar:///t/d//; last lar:///t/e(f)#/g! lar:///t/h's [x](lar:///t/i)- lar:///t/j!!text lar:///t/k&gt;")).toEqual(["lar:///t/a", "lar:///t/b", "lar:///t/c", "lar:///t/d", "lar:///t/e(f)#/g", "lar:///t/h", "lar:///t/i", "lar:///t/j", "lar:///t/k"]);
+  });
+  test("a pattern, a prefix, a template and another island's address stay plain words", () => {
+    expect(read("lar:///t/… lar:///t/* lar:///t/$(name)$ lar:///t/ lar:///t/<pet> herm:lar:///t/a lar://herm/t/a ~lar:///t/a")).toEqual([]);
+  });
+  test("a new name that cannot stand bare takes link brackets, and one that fits neither answers null", () => {
+    expect(writeAddress("lar:///t/new", " ", ".")).toBe("lar:///t/new");
+    expect(writeAddress("Plain Title", " ", ".")).toBe("[[Plain Title]]");
+    expect(writeAddress("a]]b", " ", ".")).toBeNull();
+  });
+});
+
+describe.skipIf(wikiSkip)(`the wiki reads a bare address as a link${skipNote}`, () => {
+  test("it draws one link, the core counts it both ways, and code, brackets and sigils keep their own reading", async () => {
+    const type = "text/memetic-wikitext+tiddlywiki";
+    const engine = await bootTestWiki({ tiddlers: [
+      { title: "Bare", type, text: "See lar:///t/one#/a, then lar:///t/two." },
+      { title: "Coded", type, text: "`lar:///t/one`\n\n```\nlar:///t/one\n```\n" },
+      { title: "Linked", type, text: "[[lar:///t/one]] [[words of lar:///t/two|lar:///t/one]]" },
+      { title: "Sigil", type, text: "<<~ loulou uri=`lar:///t/one`>>" },
+    ] });
+    const links = (title: string): string[] => engine.wiki.filterTiddlers(`[[${title}]links[]]`);
+    expect(links("Bare")).toEqual(["lar:///t/one#/a", "lar:///t/two"]);
+    expect(links("Coded")).toEqual([]);
+    expect(links("Linked")).toEqual(["lar:///t/one"]);
+    expect(links("Sigil")).toEqual([]);
+    expect(engine.wiki.filterTiddlers("[[lar:///t/two]backlinks[]]")).toEqual(["Bare"]);
+    const html = renderWikitext(engine, "Go to lar:///t/two. Now.");
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain(">lar:///t/two</a>. Now.");
+  });
+});
+
+describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
+  const FROM = "lar:///t/moves", TO = "lar:///t/moved";
+  let r: Rig;
+  beforeEach(async () => { r = await rig({ shore: true, personal: true, relink: true }); });
+
+  test("prose follows; words once said keep the old name while their tag follows", async () => {
+    const said = "lar:///ha.ka.ba/shrine/spirit/tern/tern.reads.water/ah/00000001", filed = "lar:///ha.ka.ba/memory/hooili/x-1";
+    await r.seat(DAEMON,
+      { title: FROM, text: "moves" },
+      { title: "Prose", text: `Read ${FROM}, and ${FROM}#/a.` },
+      { title: said, text: `I read ${FROM}.` },
+      { title: filed, text: `It named ${FROM}.`, tags: `[[${FROM}]]` },
+    );
+    const out = await r.rename({ title: FROM, to: TO }) as { decision: string; relinked: string[] };
+    expect(out.decision).toBe("renamed");
+    expect([...out.relinked].sort()).toEqual(["Prose", filed]);
+    expect(r.text("Prose")).toBe(`Read ${TO}, and ${TO}#/a.`);
+    expect(r.text(said)).toBe(`I read ${FROM}.`);
+    expect(r.text(filed)).toBe(`It named ${FROM}.`);
+    expect(r.fields(filed)!["tags"]).toBe(TO);
+  });
+});

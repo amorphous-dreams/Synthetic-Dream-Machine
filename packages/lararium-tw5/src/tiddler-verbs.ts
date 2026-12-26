@@ -3251,6 +3251,9 @@ function refuseSystemTitleRename(named: string, title: string, to: string, recip
   throw new VerbRefusal("rename-system-title", `rename-system-title: "${named}" names a system title, and a rename leaves a forwarder at the title it moves from and relinks every tag and list onto the new one: the engine would read the forwarder as the setting, or hang every tagged record on a system tag. Land the record under its new title with \`lares put ${calledIn(recipe, to)}\`, then clear the standing one with \`lares delete ${calledIn(recipe, title)}\`. Nothing moved.`);
 }
 
+/** The filter that names the records whose words a rename leaves as said. */
+const SAID_WORDS = "$:/config/lares/rename/said";
+
 /** Whether a record names `title`, by Relink's index; true where the wiki carries no Relink, whose own relinker then looks for itself. */
 function namedByAny(wiki: EngineWiki, title: string): boolean {
   const index = (wiki as unknown as { getTiddlerRelinkBackreferences?: (title: string) => Record<string, unknown> });
@@ -3456,6 +3459,16 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
         let skipped = 0;
         for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
+        // WORDS ONCE SAID STAY AS SAID: a session's summary, an ah, a msg or a cast keeps its text, and the forwarder answers the old
+        // name in it. Its fields (a tag, a list) still follow, since they file it. One tiddler names which records count as said.
+        const said = String(wiki.getTiddler(SAID_WORDS)?.fields["text"] ?? "").trim();
+        for (const name of said === "" ? [] : wiki.filterTiddlers(said, undefined, wiki.makeTiddlerIterator([...captured.keys()]))) {
+          const held = wiki.getTiddler(name), next = captured.get(name);
+          if (!held || !next || held.fields["text"] === next.fields["text"]) continue;
+          const kept = new Tiddler(next.fields as Record<string, unknown>, { text: held.fields["text"] });
+          const undated = (record: EngineTiddler): string => { const { modified: _date, ...rest } = readRecord(record).fields; return hashOf(rest); };
+          if (undated(kept) === undated(held)) captured.delete(name); else captured.set(name, kept);
+        }
         const links = hermOnly(anchor, args["hermLinks"]);
         const unreachable = [...captured.keys()].filter((name) => {
           const held = wiki.getTiddler(name);
