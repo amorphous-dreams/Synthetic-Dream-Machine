@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-framing-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
-source-check: "ni:///sha-256;iFpATXP_8l9DPlfXGErcb87LSeHSgCn56N23lD77Pqg"
+source-check: "ni:///sha-256;XG6J_n8phgwOdFPxTGeHugoZu18ZO8q7w4mFti7aUEU"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -526,7 +526,7 @@ Each kernel-tier control character carries **three simultaneous roles**, bound a
 | **kernel** | `0x01`–`0x0F` | kernel | standard | operator+ |
 | **kapu / elevated** | DC1 (`0x11`) | kapu | elevated | admin-only |
 
-SOH substitutes DC1 (`0x11`, SOH₂) in kapu-tier carriers; the parser accepts both. EOT carries no kapu alias — a kapu-tier carrier still closes on plain EOT (`0x04`), at rest and in flight. SOH₂ names the ONLY kapu alias this grammar stands; DC4 (`0x14`) carries no office — stream/batch framing belongs to a future transport envelope, not a second at-rest EOT spelling. `&#x0016;` SYN stays the one reserved stream mark (#/the-marks-held-in-reserve).
+SOH substitutes DC1 (`0x11`, SOH₂) in kapu-tier carriers; the parser accepts both. The page says it in its own meta, `kapu = true`, and the head follows from that field. EOT carries no kapu alias — a kapu-tier carrier still closes on plain EOT (`0x04`), at rest and in flight. SOH₂ names the ONLY kapu alias this grammar stands; DC4 (`0x14`) carries no office — stream/batch framing belongs to a future transport envelope, not a second at-rest EOT spelling. `&#x0016;` SYN stays the one reserved stream mark (#/the-marks-held-in-reserve).
 
 <a id="authoring"></a>
 
@@ -1041,7 +1041,7 @@ A TiddlyWiki `.tid` file parses its header line by line and splits the body at t
 (`boot.js`, `application/x-tiddler`). **Only `text` may carry a newline.** A value that can only survive
 inside one file format cannot travel — so no field anywhere, at any name, may hold a multi-line part.
 
-<<~ scale name=`carriage` ranks=```scalar ~ `$slot` · `$fragment-parent` · `$carrier-soh` · `$postamble-foreign` — a field, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
+<<~ scale name=`carriage` ranks=```scalar ~ a plain field the page carries, such as `kapu`, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
 
 The split runs **scalar-or-multi-line**, never reserved-or-free. A date, a slot name, a bag address:
 each stays a field, and making it a record would cost the filter surface and buy nothing.
