@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/templates/note/shelf
+tags: $:/tags/MoreSideBar
+caption: Notes
+type: text/vnd.tiddlywiki
+
+<!-- Every note this wiki holds, with its place, in the sidebar's More tab: a note whose page nobody opens still shows here. -->
+\whitespace trim
+<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]!has[draft.of]sort[title]]" variable="note" emptyMessage="No notes stand in this wiki.">
+<div class="lar-note-line"><$link to=<<note>>><$text text=<<note>>/></$link>&#32;<$text text={{{ [<note>lar.note.place[]] }}}/>&#32;<$list filter="[<note>get[note-of]]" variable="page"><$link to=<<page>>><$text text=<<page>>/></$link></$list></div>
+</$list>

@@ -3251,6 +3251,30 @@ function refuseSystemTitleRename(named: string, title: string, to: string, recip
   throw new VerbRefusal("rename-system-title", `rename-system-title: "${named}" names a system title, and a rename leaves a forwarder at the title it moves from and relinks every tag and list onto the new one: the engine would read the forwarder as the setting, or hang every tagged record on a system tag. Land the record under its new title with \`lares put ${calledIn(recipe, to)}\`, then clear the standing one with \`lares delete ${calledIn(recipe, title)}\`. Nothing moved.`);
 }
 
+/** Whether a record names `title`, by Relink's index; true where the wiki carries no Relink, whose own relinker then looks for itself. */
+function namedByAny(wiki: EngineWiki, title: string): boolean {
+  const index = (wiki as unknown as { getTiddlerRelinkBackreferences?: (title: string) => Record<string, unknown> });
+  return typeof index.getTiddlerRelinkBackreferences !== "function" || Object.keys(index.getTiddlerRelinkBackreferences(title)).length > 0;
+}
+
+/**
+ * LEND THE ENGINE A DRY PLANE: writes land in `captured`, and a read answers the captured record over the standing one, so relink passes
+ * run one after another and land nothing. The answer gives the wiki its own methods back exactly as it held them.
+ */
+function lendEngine(wiki: EngineWiki, captured: Map<string, EngineTiddler>): () => void {
+  const whole = wiki as unknown as Record<string, (...args: never[]) => unknown>;
+  const names = ["addTiddler", "getTiddler", "each"] as const;
+  const own = names.map((name) => Object.getOwnPropertyDescriptor(whole, name));
+  const get = wiki.getTiddler.bind(wiki), each = wiki.each.bind(wiki);
+  const lent = {
+    addTiddler: (record: unknown) => { const next = record as EngineTiddler; captured.set(String(next.fields["title"]), next); },
+    getTiddler: (name: string) => captured.get(name) ?? get(name),
+    each: (visit: (record: EngineTiddler, name: string) => void) => each((record, name) => visit(captured.get(name) ?? record, name)),
+  };
+  for (const name of names) Object.defineProperty(whole, name, { value: lent[name], configurable: true, writable: true, enumerable: true });
+  return () => names.forEach((name, at) => { const held = own[at]; if (held) Object.defineProperty(whole, name, held); else delete whole[name]; });
+}
+
 /** The titles Relink's report marks impossible for a rename, or none when the offering stands absent from the wiki. */
 function relinkImpossibles(wiki: EngineWiki, tw: unknown, from: string, to: string): string[] {
   const UTILS = "$:/plugins/flibbles/relink/js/utils.js";
@@ -3424,11 +3448,11 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         // DRY RUN: the engine's relinkers run with every write captured, so each record they would rewrite is known before
         // anything moves. The wiki takes its own `addTiddler` back exactly as it held it.
         const captured = new Map<string, EngineTiddler>();
-        const own = Object.getOwnPropertyDescriptor(wiki, "addTiddler");
-        wiki.addTiddler = (record: unknown) => { const next = record as EngineTiddler; captured.set(String(next.fields["title"]), next); };
-        try { wiki.relinkTiddler(title, to); } finally {
-          if (own) Object.defineProperty(wiki, "addTiddler", own); else delete (wiki as { addTiddler?: unknown }).addTiddler;
-        }
+        // EVERY TITLE THAT MOVES CARRIES ITS OWN REFERENCES: the root's pass, then one for each section something names. A pass reads
+        // what the passes before it wrote, so a record naming the root and a section keeps both changes.
+        const moving = [title, ...members.filter((member) => member !== title && namedByAny(wiki, member))];
+        const lent = lendEngine(wiki, captured);
+        try { for (const member of moving) wiki.relinkTiddler(member, target(member)); } finally { lent(); }
         // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
         let skipped = 0;
         for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
@@ -3442,7 +3466,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         }
         // RELINK'S IMPOSSIBLES: a reference the relinkers cannot rewrite (a new title that fits no delimiter the link stands in, a `lar:///`
         // title renamed to a non-URI) is marked impossible and left stale, silently. The door asks Relink's report and refuses by name.
-        const impossible = relinkImpossibles(wiki, opts.tw5.$tw, title, to).filter((name) => !staysHome(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
+        const impossible = [...new Set(moving.flatMap((member) => relinkImpossibles(wiki, opts.tw5.$tw, member, target(member))))].filter((name) => !staysHome(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
         // A PLUGIN IS NEVER REWRITTEN: Relink marks any plugin quoting the title impossible, and no hand edits a plugin in place (it moves
         // through a rebuild or an offering), so the cure would name nothing runnable. The plugin keeps its quote, as under the core's own relink.
         if (impossible.length > 0) {
@@ -3749,7 +3773,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
-    if (!letsGo && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
+    // THE FAMILY WORD GUARDS WHAT THE HAND NEVER NAMED: a root whose delete moves its own record alone hides nothing, so it leaves plainly.
+    if (!letsGo && (moves > 1 || read.position !== "root") && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");

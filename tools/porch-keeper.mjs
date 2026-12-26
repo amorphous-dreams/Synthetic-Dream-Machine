@@ -31,12 +31,13 @@
  * as it starts, and refuses where the record names another keeper the kernel still holds. Its yin rides the next raise: the stand
  * replaces the owner record and truncates the log, and a dead keeper reads dark by its start tick, never by a clock.
  */
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
 import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { watchFolders } from '../packages/lararium-node/src/folder-watch.ts';
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { closeLostRoom, laresCall, lostRooms, porchHands, witnessBody } from './porch-launch.mjs';
 export { laresCall };
@@ -260,7 +261,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // THE CLAIM FOLLOWS THE WATCH: a keeper that will not stand never claims, so no stand reads it as standing.
     // Each shore wakes its own keeper; Vulcan's proposal rests on the forge's alone, and one shore still unprojected darkens no other.
     for (const at of keepers) {
-      try { at.watcher = watch(at.shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void at.keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
+      try { at.watcher = watchFolders(at.shore, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void at.keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
       catch (error) { console.error(`porch: the shore ${at.shore} took no watch (${error.message}); stand the keeper again once the ${at.island} wiki projects there`); }
     }
     const standing = keepers.filter(at => at.watcher !== null);

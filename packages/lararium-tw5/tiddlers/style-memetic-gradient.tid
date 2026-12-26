@@ -100,17 +100,24 @@ span.lar-mark-word {
 	display: block;
 }
 
-.lar-meme-meta summary {
-	opacity: 0.7;
-	cursor: pointer;
+/* lar-mark-pencil — a section's way to its draft: small and dim beside the mark, clear under the hand. */
+.lar-marks .lar-mark-pencil {
+	opacity: 0.4;
 }
 
-.lar-meme-meta[open] {
-	flex-basis: 100%;
+.lar-marks:hover .lar-mark-pencil,
+.lar-marks .lar-mark-pencil:focus {
+	opacity: 1;
 }
 
-.lar-meme-meta pre {
-	margin: 0.2em 0;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+.lar-marks .lar-mark-pencil svg {
+	width: 0.9em;
+	height: 0.9em;
+	fill: currentcolor;
+}
+
+/* lar-mark-info — the core's info panel, unfolded in the text's own column beneath a mark. */
+.lar-mark-info {
+	margin: 0.3em 0 0.8em;
+	padding: 0.6em 1em;
 }

@@ -23,7 +23,7 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { MSG_HEADS, writerWord } from "../summoned-stream.js";
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
-import { readFileSync } from "node:fs";
+import { fstatSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
@@ -51,6 +51,8 @@ export function callLineOf(args: ParsedArgs): CallLine {
 export interface CallSources {
   readonly read: (path: string) => Buffer;
   readonly stdin: () => Promise<Buffer>;
+  /** True where a file with bytes stands on stdin (`< words.txt`). A pipe never answers: asking it would take its bytes. */
+  readonly stdinHoldsFile?: () => boolean;
   /** Who writes a msg (`writerWord`, `<pet>@<stream address>`), handed to the vessel whole; absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
@@ -60,6 +62,7 @@ export interface CallSources {
 const LIVE_SOURCES: CallSources = {
   summoned: () => writerWord(process.env),
   read: (path) => readFileSync(path),
+  stdinHoldsFile: () => { try { const at = fstatSync(0); return at.isFile() && at.size > 0; } catch { return false; } },
   stdin: async () => {
     const chunks: Buffer[] = [];
     for await (const chunk of stdin) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
@@ -217,6 +220,19 @@ export async function cmdCard(args: ParsedArgs): Promise<number> {
   return await cmdCall({ ...args, positional: [...args.positional, ...[...Object.entries(args.options), ...switches].map(([name, value]) => `${name}=${value}`)] });
 }
 
+/**
+ * A PUT NAMES THE WORDS IT LEFT: a file stands on stdin and the line names no `text=` or `file=`, so the put lands its fields alone. It
+ * lands all the same, since a shell loop hands its own list to every command inside it.
+ */
+export function unreadWords(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): string | null {
+  let line: CallLine;
+  try { line = callLineOf(given); } catch { return null; }
+  const head = line.words.join(" ").trim();
+  if (head !== "put" && head !== "lar:///engine.record.puts") return null;
+  if (line.params["text"] !== undefined || line.params["file"] !== undefined || sources.stdinHoldsFile?.() !== true) return null;
+  return "lares put: a file stands on stdin and this put never read it; file=- takes its words as the text";
+}
+
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
   // THE WORK READ RIDES GET: `get work=<pushed branch>` reads a writer's pushed branch through the forge mirror on the host,
   // where git lives; the vessel's `call` never sees the line (commands/work.ts).
@@ -226,6 +242,8 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   const withdrawn = withdrawCall(given);
   if (withdrawn !== null) return withdrawn;
   return guardDoor(given, "call", async () => {
+    const left = unreadWords(given, sources);
+    if (left !== null) console.error(left);
     // stdin reads once: a write rests in the outbox with the same bytes the call sends.
     const once = stdinOnce(sources);
     // A PUT OR MSG RESTS BEFORE IT IS SENT (outbox.ts): a call its caller ends while the house restarts leaves its word behind.

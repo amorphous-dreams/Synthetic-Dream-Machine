@@ -16,7 +16,7 @@ from content_io import ContentStore
 from sensorium import sensorium_paths
 from test_trial_intake import HOST, frozen
 from trial_intake import intake_frozen, intake_status
-from trial_owned_content import current_revision
+from trial_owned_content import _typed_entries, current_revision
 from trial_project import project_observation
 
 
@@ -60,6 +60,17 @@ def _run(state, owned, observation, model_home, *, cut=None):
                "--observation", str(observation)]
     return subprocess.run(cmd, env=_env(model_home), text=True, capture_output=True,
                           timeout=180, cwd=_REPO)
+
+
+def test_the_content_view_reads_no_wordless_block(tmp_path):
+    receipt, _ = frozen(tmp_path, "A", "")
+    state = tmp_path / "state"
+    intake = intake_frozen(state, receipt, "one", source_host=HOST)
+    typed = project_observation(state, intake["observation_id"])
+    assert typed["typed_blocks"] == 1
+    with sqlite3.connect(state / "trial-intake-v2.sqlite3") as conn:
+        _source, blocks = _typed_entries(conn, intake["observation_id"])
+    assert blocks == []
 
 
 def _duplicate_source(tmp_path, name):

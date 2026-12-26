@@ -6,22 +6,33 @@ type: text/vnd.tiddlywiki
      where the file holds a carrier sigil the page draws a small word. Hovering the word shows the literal sigil the file holds
      there; the caller hands it over from `lar.sigil`, so the page spells no sigil of its own.
 
-       word    the short word the mark draws (`#/slot`, `SOH`, `/ahu`)
-       sigil   the literal sigil for the hover; blank draws the word alone
-       edits   a title the mark edits on a press; blank draws a mark that presses nothing
+       word     the short word the mark draws (`#/slot`, `SOH`, `/ahu`)
+       sigil    the literal sigil for the hover; blank draws the word alone
+       unfolds  the title whose info panel a press unfolds; blank draws a mark that presses nothing
 
-     A press opens the title's own frame beneath the page and turns it to its draft. Inside a wiki drawn beside the face
-     (`lar-wiki`) the mark links to the title, since that scope keeps a story of its own. -->
+     lar-mark-info — THE PANEL A PRESS UNFOLDS. The file's meta fence stands on the page as TiddlyWiki's own info panel, with all
+     its tabs; the caller seats it beneath the marks that unfold it, and a second press folds it. One state per title
+     (`lar.info.state`) holds the fold, in the store of the wiki the title lives in, and the core's own close button writes it too.
+
+     lar-mark-pencil — A SECTION'S WAY TO ITS DRAFT, beside its mark: a page's own title bar carries the core's pencil, and a
+     section drawn in place has no title bar. A press opens the section's own frame beneath the page and turns it to its draft.
+     Inside a wiki drawn beside the face (`lar-wiki`) the pencil links to the section, since that scope keeps a story of its own. -->
+\function lar.info.state(title) [<title>addprefix[$:/state/lares/info/]]
+
 \procedure lar-mark-press()
-<$action-navigate $to=<<edits>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<edits>>/>
+<$let _info={{{ [lar.info.state<unfolds>] }}}>
+<%if [<_info>get[text]!is[blank]] %>
+<$action-deletetiddler $tiddler=<<_info>>/>
+<%else%>
+<$action-setfield $tiddler=<<_info>> text="open"/>
+<%endif%>
+</$let>
 \end
 
-\procedure lar-mark(word:"" sigil:"" edits:"")
+\procedure lar-mark(word:"" sigil:"" unfolds:"")
 \whitespace trim
 <span class="lar-mark">
-<%if [<edits>!is[blank]then<lar-wiki>!is[blank]] %>
-<$link to=<<edits>> class="lar-mark-word"><$text text=<<word>>/></$link>
-<%elseif [<edits>!is[blank]] %>
+<%if [<unfolds>!is[blank]] %>
 <$button tag="a" class="lar-mark-word" actions=<<lar-mark-press>>><$text text=<<word>>/></$button>
 <%else%>
 <span class="lar-mark-word"><$text text=<<word>>/></span>
@@ -30,4 +41,28 @@ type: text/vnd.tiddlywiki
 <span class="lar-mark-sigil"><$text text=<<sigil>>/></span>
 <%endif%>
 </span>
+\end
+
+\procedure lar-mark-info(of:"")
+\whitespace trim
+<$let tiddlerInfoState={{{ [lar.info.state<of>] }}}>
+<%if [<tiddlerInfoState>get[text]!is[blank]] %>
+<div class="tc-tiddler-info lar-mark-info" data-lar-info=<<of>>>
+<$tiddler tiddler=<<of>>><$transclude $tiddler="$:/core/ui/TiddlerInfo" $mode="block"/></$tiddler>
+</div>
+<%endif%>
+</$let>
+\end
+
+\procedure lar-mark-pencil-press()
+<$action-navigate $to=<<edits>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<edits>>/>
+\end
+
+\procedure lar-mark-pencil(edits:"")
+\whitespace trim
+<%if [<lar-wiki>!is[blank]] %>
+<$link to=<<edits>> class="lar-mark-pencil" tooltip={{$:/language/Buttons/Edit/Hint}}>{{$:/core/images/edit-button}}</$link>
+<%else%>
+<$button class="tc-btn-invisible lar-mark-pencil" actions=<<lar-mark-pencil-press>> tooltip={{$:/language/Buttons/Edit/Hint}} aria-label={{$:/language/Buttons/Edit/Caption}}>{{$:/core/images/edit-button}}</$button>
+<%endif%>
 \end

@@ -38,7 +38,7 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
-import { cmdCall, crossHost, type CallSources } from "../src/commands/call.js";
+import { cmdCall, crossHost, unreadWords, type CallSources } from "../src/commands/call.js";
 import { DoorUsage } from "../src/commands/door-call.js";
 import { parseArgs } from "../src/parse-args.js";
 
@@ -178,4 +178,13 @@ describe("the call door's host crossings: file= and text= read the bytes a termi
     expect(await run("title=T", "text=x", `file=${file}`)).toBe(2);
     expect(h.calls).toEqual([]);
   });
+});
+
+test("a put names the file it left unread on stdin, and stays quiet where the line names its words or nothing waits", () => {
+  const seat = (holds: boolean): CallSources => ({ read: () => Buffer.from(""), stdin: async () => Buffer.from(""), stdinHoldsFile: () => holds });
+  const said = (argv: string[], holds = true): string | null => unreadWords(parseArgs(argv), seat(holds));
+  expect(said(["put", "title=T", 'fields={"a":"b"}'])).toContain("file=-");
+  for (const words of ["file=-", "text=-", "text=words"]) expect(said(["put", "title=T", words])).toBeNull();
+  expect(said(["put", "title=T"], false)).toBeNull();
+  expect(said(["get", "title=T"])).toBeNull();
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { bootSetModuleTitles, bootSetTitles } from "../src/boot-census.js";
-import { censusRecords } from "../src/port-census.js";
+import { bootSetModuleTitles, bootSetPlainTitles, bootSetTitles } from "../src/boot-census.js";
+import { censusAlerts, censusRecords } from "../src/port-census.js";
 
 const packed = (shadows: Record<string, Record<string, string>>) => JSON.stringify({ tiddlers: shadows });
 const record = (title: string, fields: Record<string, string>) => ({ title, fields });
@@ -29,6 +29,31 @@ describe("the record census ~ which of the wiki's own records the mirror's engin
     const census = censusRecords([record("$:/core", { "plugin-type": "plugin", text: packed({}) }), record("$:/themes/tiddlywiki/vanilla", { text: "x" }), record("$:/boot/boot.js", { text: "x" })], boot);
     expect(census.preloaded).toEqual([]);
     expect(new Set(Object.values(kinds(census)))).toEqual(new Set(["boot-set-shadow"]));
+  });
+  test("a plain record held by a boot-set title raises no alert and still lands; CONTROL a held plugin keeps its alert", () => {
+    const census = censusRecords([record("$:/themes/tiddlywiki/vanilla", { text: "a note" }), record("$:/core", { "plugin-type": "plugin", text: packed({}) })], boot);
+    expect(titles(census.held)).toEqual(["$:/themes/tiddlywiki/vanilla", "$:/core"]);
+    expect(census.refused).toEqual([{ title: "$:/core", kind: "boot-set-shadow" }]);
+  });
+  test("a person's plain setting boots over the boot set's own plain copy; CONTROL a plugin, a module, and a title the boot set gives code all wait", () => {
+    const set = [{ title: "$:/palette", text: "stock", tags: [] }, { title: "$:/render.js", "module-type": "startup", text: "" }, { title: "$:/themes/tiddlywiki/vanilla", "plugin-type": "theme", text: packed({}) }, { title: "$:/boot/boot.js", text: "" }];
+    const plain = bootSetPlainTitles(set);
+    expect([...plain]).toEqual(["$:/palette"]);
+    const run = (r: ReturnType<typeof record>) => censusRecords([r], bootSetTitles(set), [], bootSetModuleTitles(set), plain);
+    const chosen = run(record("$:/palette", { text: "chosen" }));
+    expect(titles(chosen.preloaded)).toEqual(["$:/palette"]);
+    expect([chosen.held, chosen.refused]).toEqual([[], []]);
+    for (const waits of [record("$:/palette", { "plugin-type": "plugin", text: packed({}) }), record("$:/palette", { "module-type": "startup", text: "" }), record("$:/render.js", { text: "x" }), record("$:/themes/tiddlywiki/vanilla", { text: "x" }), record("$:/boot/boot.js", { text: "x" })]) {
+      expect(titles(run(waits).preloaded)).toEqual([]);
+      expect(titles(run(waits).held)).toEqual([waits.title]);
+    }
+  });
+  test("each held kind raises one alert under its own code, in its own words", () => {
+    const kinds = ["boot-set-shadow", "plugin-syncadaptor", "module-syncadaptor"] as const;
+    const alerts = censusAlerts(kinds.map(kind => ({ title: "$:/held", kind })));
+    expect(alerts.map(alert => alert.title)).toEqual(kinds.map(kind => `$:/temp/lares/alert/refused/${kind}/$:/held`));
+    expect(new Set(alerts.map(alert => alert.text)).size).toBe(kinds.length);
+    for (const alert of alerts) { expect(alert.text).toContain("$:/held"); expect(alert.tags).toEqual(["$:/tags/Alert"]); }
   });
   test("a plugin whose packed text will not parse waits: no engine boots bytes it cannot read", () => {
     const census = censusRecords([record("$:/plugins/bent", { "plugin-type": "plugin", text: "{" })], boot);

@@ -1,0 +1,37 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/note
+tags: $:/tags/Stylesheet
+
+/* lar-margin — a body with its notes beside it (templates/note/margin). The overlay takes a tint of the rubric in place of the
+   plugin's multiplied yellow, which a dark palette swallows. */
+.lar-margin {
+	position: relative;
+}
+
+.lar-margin .tc-dynannotation-annotation-overlay {
+	cursor: pointer;
+	mix-blend-mode: normal;
+	background: rgba(220, 160, 40, 0.3);
+}
+
+.lar-note-popup .tc-drop-down {
+	max-width: 32em;
+	padding: 0.5em 0.75em;
+	white-space: normal;
+}
+
+.lar-note-lost {
+	margin: 0.75em 0;
+	padding: 0.5em 0.75em;
+	border-left: 3px solid rgba(220, 160, 40, 0.8);
+}
+
+.lar-note-head {
+	font-weight: bold;
+}
+
+.lar-note-words,
+.lar-note-foot,
+.lar-note-waiting {
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}
