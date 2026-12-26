@@ -391,9 +391,9 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       ...(args.flags["force"] ? { force: true } : {}),
       name, ...(chair ? { chair } : {}), ...(restore ? { restore } : {}),
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
-        if (args.flags["json"] !== true) process.stdout.write(`Cold-key cards print next: first PLACE (this hearth's own card), then your face card, which grows every face of yours, then the chair ${chair || "you named"}.\n`
-          + "Write each card's three code lines on paper before you type them back; nothing keeps a card for you.\n"
-          + "The confirm words let two people check they hold the same card; never type them here.\n");
+        if (args.flags["json"] !== true) process.stdout.write(`Cold-key papers print next: first PLACE, then your face ${args.flags["whole-card"] === true ? "card" : "recovery sheets"}, which grow every face of yours, then the chair ${chair || "you named"}.\n`
+          + (args.flags["whole-card"] === true ? "Write the whole face card on paper.\n" : "Write the recovery sheets on paper and keep them in three different places; use whole-card=true to print the whole face card.\n")
+          + "The confirm words on a whole card let two people compare it; never type those words here.\n");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },

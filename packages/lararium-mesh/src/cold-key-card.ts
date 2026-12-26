@@ -25,6 +25,7 @@ import * as ed25519 from "@noble/ed25519";
 import { canonicalJson, defaultCryptoProvider, hex, hexToBytes, sha256HexSync, type RandomProvider } from "./crypto.js";
 import { COLD_KEY_CARD_DOMAIN, SEAT_NEXT_KEY_DOMAIN } from "./domains.js";
 import { confirmationPhrase } from "./custodian-card.js";
+import { combineMnemonics, decodeShare, generateMnemonics } from "./slip39.js";
 
 import { acceptEd25519Key, type Ed25519KeyRefusal } from "./ed25519-door.js";
 export class ColdKeyCardError extends Error {}
@@ -96,6 +97,28 @@ export function coldKeySeedFromCode(code: string): Uint8Array {
   const seedHex = raw.slice(0, SEED_HEX);
   if (raw.slice(SEED_HEX) !== checksumOf(seedHex)) throw unreadable("checksum");
   return hexToBytes(seedHex);
+}
+
+/** Split a face card into three sheets, with two needed to open it. */
+export function splitCardSheets(seed: Uint8Array, rng: RandomProvider = defaultCryptoProvider): string[] {
+  if (seed.length !== SEED_BYTES) throw unreadable("length");
+  return generateMnemonics({ groupThreshold: 1, groups: [[2, 3]], masterSecret: seed, rng })[0]!;
+}
+
+/** Open two sheets from one card; refuse mixed cards and transcription slips. */
+export function openCardSheets(sheets: readonly string[]): Uint8Array {
+  if (sheets.length < 2) throw new ColdKeyCardError(`recovery-sheets-incomplete: ${2 - sheets.length} more sheet needed`);
+  if (sheets.length !== 2) throw new ColdKeyCardError("recovery-sheets-count: enter two sheets");
+  try {
+    const shares = sheets.map(decodeShare);
+    if (shares[0]!.identifier !== shares[1]!.identifier) throw new ColdKeyCardError("recovery-sheets-mixed: sheets name different cards");
+    if (shares.some((s) => s.groupThreshold !== 1 || s.groupCount !== 1 || s.memberThreshold !== 2 || s.groupIndex !== 0 || s.memberIndex > 2)) throw new ColdKeyCardError("recovery-sheets-format: expected two of three");
+    try { return combineMnemonics(sheets); }
+    catch { throw new ColdKeyCardError("recovery-sheets-mixed: sheets do not open the same card"); }
+  } catch (err) {
+    if (err instanceof ColdKeyCardError) throw err;
+    throw new ColdKeyCardError("recovery-sheets-unreadable: check the sheet words and try again");
+  }
 }
 
 /**

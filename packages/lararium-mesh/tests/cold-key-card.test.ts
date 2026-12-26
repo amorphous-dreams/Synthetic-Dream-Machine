@@ -1,3 +1,4 @@
+import { splitCardSheets, openCardSheets } from "../src/cold-key-card.js";
 /**
  * cold-key-card.test — the paper a seat's cold key rests on.
  *
@@ -224,5 +225,25 @@ describe("the barrel opens the card to the rite that consumes it", () => {
     const barrel = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
     expect(barrel).toContain(`export * from "./cold-key-card.js";`);
     expect(barrel).toContain("custodian-card");                 // KNOWN POSITIVE: the probe reads the barrel
+  });
+});
+
+
+describe("recovery sheets", () => {
+  test("any pair opens the card", () => {
+    const sheets = splitCardSheets(SEED);
+    for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) expect(openCardSheets([sheets[a!]!, sheets[b!]!])).toEqual(SEED);
+  });
+  test("one sheet asks for another", () => {
+    expect(() => openCardSheets(splitCardSheets(SEED).slice(0, 1))).toThrow(/1 more sheet/);
+  });
+  test("sheets from different cards refuse by name", () => {
+    expect(() => openCardSheets([splitCardSheets(SEED)[0]!, splitCardSheets(OTHER)[1]!])).toThrow(/recovery-sheets-mixed/);
+  });
+  test("a mistyped sheet refuses", () => {
+    const sheets = splitCardSheets(SEED);
+    const words = sheets[0]!.split(" ");
+    words[3] = words[3] === "academic" ? "acid" : "academic";
+    expect(() => openCardSheets([words.join(" "), sheets[1]!])).toThrow(/recovery-sheets-unreadable/);
   });
 });

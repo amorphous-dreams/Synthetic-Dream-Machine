@@ -10,7 +10,7 @@ import { cmdFound } from "../src/commands/found.js";
 import { cmdPersona, setFaceCardPrompt } from "../src/commands/persona.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { listPersonaRosterLines, recoveryContactOffer, seatFaceCard } from "@lararium/node";
-import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
+import { openCardSheets } from "@lararium/mesh/cold-key-card";
 import { faceFromCard, faceInception } from "@lararium/mesh/face-card";
 
 
@@ -46,11 +46,13 @@ describe("one card grows every face a founding names", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("persona zero's founding prints one card, and every face it names grows from that card", async () => {
+  test("founding prints three sheets and each face grows from the card they open", async () => {
     expect(await cmdFound(found({ hearth: true }, { name: "veil-one", faces: "veil-two" }))).toBe(0);
-    const cards = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ chair: string; code: string }> } }).data.cards.filter((c) => c.chair === "your face card");
+    const cards = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ chair: string; sheet1: string; sheet2: string; sheet3: string; code?: string }> } }).data.cards.filter((c) => c.chair === "your face card");
     expect(cards).toHaveLength(1);
-    const seed = coldKeySeedFromCode(cards[0]!.code);
+    expect(cards[0]!.code).toBeUndefined();
+    expect([cards[0]!.sheet1, cards[0]!.sheet2, cards[0]!.sheet3].every((sheet) => typeof sheet === "string" && sheet.length > 0)).toBe(true);
+    const seed = openCardSheets([cards[0]!.sheet1, cards[0]!.sheet2]);
     const roster = await listPersonaRosterLines();
     expect(roster.map((l) => l.verifyingKey)).toEqual([(await faceFromCard(seed, 0)).root.verifyingKey, (await faceFromCard(seed, 1)).root.verifyingKey]);
 
@@ -67,4 +69,18 @@ describe("one card grows every face a founding names", () => {
     expect(await enrol(), wire.join("")).toBe(0);
     expect(JSON.parse(wire.join("").trim().split("\n").at(-1)!)).toMatchObject({ data: { handleIndex: 1, prefix, recoveryContacts: 3, seq: 1 } });
   });
+  test("founding prints three face sheets without the whole face card", async () => {
+    expect(await cmdFound({ ...found({ hearth: true }), flags: { hearth: true } })).toBe(0);
+    const printed = wire.join("");
+    expect(printed.match(/── recovery sheet [123] of 3/g)).toHaveLength(3);
+    expect(printed).not.toContain("── cold-key card · your face card ──");
+  });
+
+  test("whole-card=true prints the whole face card", async () => {
+    expect(await cmdFound({ ...found({ hearth: true, "whole-card": true }), flags: { hearth: true, "whole-card": true } })).toBe(0);
+    const printed = wire.join("");
+    expect(printed).toContain("── cold-key card · your face card ──");
+    expect(printed).not.toContain("── recovery sheet");
+  });
+
 });

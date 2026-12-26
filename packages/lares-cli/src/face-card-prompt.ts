@@ -8,9 +8,10 @@
  * The seed rests in this process for the length of one command and nowhere else: `dropFaceCard` zero-fills it.
  */
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
-import { ColdKeyCardError, coldKeySeedFromCode, mintColdKey } from "@lararium/mesh/cold-key-card";
+import { ColdKeyCardError, coldKeyCode, coldKeySeedFromCode, mintColdKey, openCardSheets } from "@lararium/mesh/cold-key-card";
 import { faceFromCard, type FaceCardAsk } from "@lararium/mesh/face-card";
 import { faceCardSeated, seatFaceCard } from "@lararium/node";
+import { promptSecret } from "./prompt-secret.js";
 import { requireTty } from "./custody-prompt.js";
 import type { ParsedArgs } from "./parse-args.js";
 
@@ -23,7 +24,13 @@ const PURPOSE = "every face of yours grows from this card; type it back to add a
 /** Read the person's card code, typed hidden on a terminal. */
 export async function readFaceCardCode(verb: string): Promise<string> {
   requireTty(verb);
-  return (await cardReader()).readCardLines(CARD_NAME);
+  const first = (await promptSecret("type one recovery sheet or the whole card: ")).trim();
+  if (/^[a-z ]+$/i.test(first) && first.includes(" ")) {
+    const second = await promptSecret("type one more recovery sheet: ");
+    const seed = openCardSheets(second.trim() ? [first, second] : [first]);
+    try { return coldKeyCode(seed); } finally { seed.fill(0); }
+  }
+  return (await cardReader()).readCardLines(CARD_NAME, first);
 }
 
 /** A typed code that never read as a card: nothing was written. */
@@ -34,8 +41,7 @@ export class FaceCardUnread extends Error {
 /** Read the person's card to its seed, up to the attempt budget. The caller zero-fills it. */
 export async function readFaceCard(verb: string): Promise<Uint8Array> {
   for (let tries = 1; ; tries++) {
-    const code = await readFaceCardCode(verb);
-    try { return coldKeySeedFromCode(code); }
+    try { return coldKeySeedFromCode(await readFaceCardCode(verb)); }
     catch (err) {
       if (!(err instanceof ColdKeyCardError)) throw err;
       if (tries >= ATTEMPT_BUDGET) throw new FaceCardUnread(`${err.message}; nothing was written`);
@@ -59,7 +65,7 @@ export function dropFaceCard(): void {
 async function showNewCard(args: ParsedArgs, printed: Array<Record<string, string>>): Promise<Uint8Array> {
   const cold = await mintColdKey();
   try {
-    printed.push(...await (await cardReader()).readBack(args, [{ chair: CARD_NAME, purpose: PURPOSE, seed: new Uint8Array(cold.seed), digest: cold.digest }], 0, ""));
+    printed.push(...await (await cardReader()).readBack(args, [{ chair: CARD_NAME, purpose: PURPOSE, seed: new Uint8Array(cold.seed), digest: cold.digest }], 0, "", args.flags["whole-card"] !== true));
     return new Uint8Array(cold.seed);
   } finally { cold.seed.fill(0); }
 }

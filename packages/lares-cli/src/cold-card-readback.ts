@@ -15,7 +15,9 @@ import {
   coldKeyCode,
   coldKeyConfirm,
   coldKeySeedFromCode,
+  splitCardSheets,
 } from "@lararium/mesh/cold-key-card";
+import { decodeShare } from "@lararium/mesh";
 import type { ParsedArgs } from "./parse-args.js";
 import { readBackStandsIn } from "./sealed-records.js";
 import { canPromptSecret, promptSecret } from "./prompt-secret.js";
@@ -39,9 +41,10 @@ const LINE_CHARACTERS = CODE_CHARACTERS / CARD_LINES;
  * lines, on an empty line, or on a line that cannot be one card entry (24 characters), so a wrong line never waits for
  * more. The input stays hidden, so each further line names how many characters it still needs.
  */
-export async function readCardLines(chair: string): Promise<string> {
-  let code = "";
-  for (let line = 0; line < CARD_LINES; line++) {
+export async function readCardLines(chair: string, first?: string): Promise<string> {
+  let code = first?.replace(/[\s-]/g, "") ?? "";
+  if (code.length >= CODE_CHARACTERS || (first !== undefined && code.length !== LINE_CHARACTERS)) return code;
+  for (let line = first === undefined ? 0 : 1; line < CARD_LINES; line++) {
     const label = line === 0
       ? `type or paste ${chair}'s three code lines (dashes and spaces optional), not the confirm words; the input stays hidden\n  `
       : `  line ${line + 1} of ${CARD_LINES} (${CODE_CHARACTERS - code.length} characters to go): `;
@@ -83,7 +86,7 @@ function tapLineFeeds(): { count: () => number; stop: () => void } {
  * card's code. With no seat the answer carries the digest and the confirm phrase alone.
  * Every seed zero-fills before this returns.
  */
-export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], generation: number, charterFingerprint: string): Promise<Array<Record<string, string>>> {
+export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], generation: number, charterFingerprint: string, sheets = false): Promise<Array<Record<string, string>>> {
   try {
     if (cards.length === 0) return [];
     const standIn = await readBackStandsIn();
@@ -102,9 +105,32 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
     // On a terminal, a confirmed card's printed lines leave the screen: cursor up over exactly the lines written for
     // the card (a tap counts the line feeds the card, its prompts and any retry notes wrote), then erase to the end.
     const onTerminal = process.stdout.isTTY === true && !standIn && !json;
-    for (const card of cards) {
+    const sheetSets = sheets ? cards.map((card) => splitCardSheets(card.seed)) : [];
+    for (const [cardIndex, card] of cards.entries()) {
+      const cardSheets = sheetSets[cardIndex];
       const tap = onTerminal ? tapLineFeeds() : null;
       try {
+        if (cardSheets) {
+          for (const [index, sheet] of cardSheets.entries()) {
+            const mark = decodeShare(sheet).identifier.toString(16).padStart(4, "0");
+            if (!json) {
+              say(`── recovery sheet ${index + 1} of 3 · card ${mark} · any 2 open it ──`);
+              say("Keep the three sheets in three different places.");
+              say(`  ${sheet}`);
+            }
+            if (!standIn) {
+              let matched = false;
+              for (let tries = 0; tries < ATTEMPT_BUDGET; tries++) {
+                const typed = await promptSecret(`type sheet ${index + 1} back: `);
+                if (typed.trim().toLowerCase().split(/\s+/).join(" ") === sheet) { matched = true; break; }
+                say(`  The words did not match. ${attemptWarning(ATTEMPT_BUDGET - tries - 1, "read-back")}`);
+              }
+              if (!matched) throw new CardReadBackRefused("recovery sheet read-back failed; nothing was written");
+            }
+          }
+          if (tap) { tap.stop(); process.stdout.write(`\u001b[${tap.count()}A\u001b[0J`); }
+          continue;
+        }
         if (!json) {
           say(`── cold-key card · ${card.chair} ──`);
           for (const line of coldKeyCardLines(card.seed, { purpose: card.purpose ?? "the next key of one chair; it rolls the charter once", chairLabel: card.chair, generation, charterFingerprint }, fields)) say(`  ${line}`);
@@ -133,7 +159,8 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
       if (tap) process.stdout.write(`\u001b[${tap.count()}A\u001b[0J`);
       else say(`  ${card.chair}'s card read back true; clear your scrollback so its code lines do not linger.`);
     }
-    return cards.map((card) => {
+    return cards.map((card, index) => {
+      if (sheetSets[index]) return standIn ? { chair: card.chair, digest: card.digest, sheet1: sheetSets[index]![0]!, sheet2: sheetSets[index]![1]!, sheet3: sheetSets[index]![2]! } : { chair: card.chair, digest: card.digest };
       const code = coldKeyCode(card.seed);
       return standIn
         ? { chair: card.chair, digest: card.digest, confirm: coldKeyConfirm(code), code }
