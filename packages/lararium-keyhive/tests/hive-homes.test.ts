@@ -47,13 +47,15 @@ test("a share made before the first word seats a guest on the very lock that wor
   const mine = await home(0x15), guest = await home(0x16), [vessel, island] = channel();
   serveHive(mine, vessel);
   const door = await hiveOverPort(island), id = await door.meet(await guest.hive.card());
-  const layer = privateDocUrl("a shared layer"), address = Buffer.from(parseAutomergeUrl(layer).binaryDocumentId as Uint8Array).toString("hex") as never;
-  const [lock, ...more] = await door.locks(address);
+  const layer = privateDocUrl("a shared layer"), named = parseAutomergeUrl(layer).documentId;
+  const [lock, ...more] = await door.locks(named);
   expect([lock === undefined, more]).toEqual([false, []]);
   await door.seat(lock!, id, "read");
   const repo = openRepo({ backend: mine.backend }), made = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ word: "bread" })), { docId: parseAutomergeUrl(layer).documentId });
   await repo.flush();
-  expect([made.doc()?.word, [...mine.pieces.keys()], await door.locks(address)]).toEqual(["bread", [lock], [lock]]);
+  expect([made.doc()?.word, [...mine.pieces.keys()], await door.locks(named)]).toEqual(["bread", [lock], [lock]]);
+  expect([await door.holds(named), await door.holds(parseAutomergeUrl(privateDocUrl("another layer")).documentId)], "a door knows its document by the id a url writes").toEqual([true, false]);
+  await expect(door.holds("a wiki's name"), "a spelling no url writes refuses, never reads as absent").rejects.toThrow("document-unnamed");
   await guest.hive.meet(await mine.hive.card()); await guest.hive.hear(await door.eventsFor(id));
   const [piece] = [...mine.pieces.get(lock!)!.values()];
   expect(await guest.hive.open(lock!, piece!)).not.toBeNull();
@@ -151,7 +153,7 @@ test("a vessel lights two faces under one Repo: each document rests at the face 
   expect(vessel.face("one")).toBe(first);
   const urls = await Promise.all((["one", "two", null] as const).map(async (face, n) => {
     const id = new Uint8Array(32).fill(0xa0 + n) as BinaryDocumentId, url = stringifyAutomergeUrl({ documentId: id });
-    vessel.begins([...id].map((b) => b.toString(16)).join(""), face);
+    vessel.begins(parseAutomergeUrl(url).documentId, face);
     const doc = await repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId });
     await doc.change((d) => { d.word = String(face); }); return url;
   }));

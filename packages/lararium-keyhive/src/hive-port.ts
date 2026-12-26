@@ -17,9 +17,15 @@
  */
 import type { Hive } from "./hive.js";
 import type { HiveBackend } from "./hive-backend.js";
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 
 /** What an island may ask of its face's hive. Sealing, opening and minting a store stay with the vessel's backend. */
-export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn" | "seat" | "unseat" | "power" | "seats" | "eventsFor" | "hear"> & Pick<HiveBackend, "locks" | "holds">;
+export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn" | "seat" | "unseat" | "power" | "seats" | "eventsFor" | "hear"> & {
+  /** Every lock that guards a document, named by the id its url writes. */
+  locks(documentId: string): ReturnType<HiveBackend["locks"]>;
+  /** Whether this hive may read that document. */
+  holds(documentId: string): Promise<boolean>;
+};
 /** One home as the vessel hands it to a port: the hive, and the backend that knows which locks guard a document, says which it can read, and tells the peers. */
 export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds">; readonly backend: Pick<HiveBackend, "locks" | "holds" | "news"> }
 type HiveAct = Exclude<keyof HiveDoor, "id">;
@@ -40,8 +46,8 @@ const readsAsAsk = (raw: unknown): raw is Ask => {
 /** Answer one island's asks from one face's hive. Answers its stop. */
 export function serveHive({ hive, backend }: PortHome, port: MessagePort): () => void {
   const run = async ({ act, args }: Ask): Promise<unknown> => {
-    if (act === "locks") return backend.locks(args[0] as Parameters<HiveBackend["locks"]>[0]);
-    if (act === "holds") return backend.holds(args[0] as string);
+    if (act === "locks") return backend.locks(addressOfDocument(args[0] as string));
+    if (act === "holds") return backend.holds(addressOfDocument(args[0] as string));
     const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, [...args]);
     await backend.news();
     return value;

@@ -6,8 +6,9 @@
  * A REPO KEEPS DOCUMENTS AND KNOWS NO PEER. Its one backend rests them, seals them and carries them to other vessels, and decides
  * who reads. A vessel opens its Repo over its hive's backend, a wiki's worker over a port to that same backend (`backend-port`).
  */
-import { binaryToDocumentId, interpretAsDocumentId, Repo, type BinaryDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
-import type { DocumentBackend } from "./document-backend.js";
+import { binaryToDocumentId, interpretAsDocumentId, parseAutomergeUrl, Repo, type BinaryDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
+import { hex } from "./crypto.js";
+import { sedimentreeId, type DocumentAddress, type DocumentBackend } from "./document-backend.js";
 export { decodeHeads, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "@automerge/automerge-repo";
 export type { AutomergeUrl, BinaryDocumentId, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
 
@@ -30,6 +31,13 @@ export function backendOf(repo: Repo): DocumentBackend {
 /** The document id every url and tiddler writes, for an address a backend speaks (lowercase hex). */
 export function documentIdAt(address: string): DocumentId {
   return binaryToDocumentId(Uint8Array.from(address.match(/../g) ?? [], (pair) => parseInt(pair, 16)) as BinaryDocumentId);
+}
+
+/** The address a backend files a document under (lowercase hex), for the id or url a tiddler writes. Another spelling refuses: it would match no store and read as absent. */
+export function addressOfDocument(named: string): DocumentAddress {
+  const id = documentIdIn(named);
+  if (id === null) throw new Error(`document-unnamed: "${named}" names no document`);
+  return sedimentreeId(hex(parseAutomergeUrl(`automerge:${id}` as AutomergeUrl).binaryDocumentId!));
 }
 
 /** The document a url or a bare id names, its checksum read, or null where it names none. */

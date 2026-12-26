@@ -11,6 +11,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/vessel-hives
  */
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import type { DocumentBackend } from "@lararium/mesh/document-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "./hive.js";
@@ -70,7 +71,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       await end(home); faces.delete(key);
     },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
-    begins: (id, key) => { begun.set(id, key); },
+    begins: (documentId, key) => { begun.set(addressOfDocument(documentId), key); },
     close: async () => { await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
   };
 }
