@@ -155,7 +155,10 @@ describe("★ the seal binds the head address ★", () => {
     });
     test.each([
       ["a carriage return", 'title = "lar:///ha.ka.ba/t/head-bind"\r'],
-      ["a quoted non-binding key", '"note" = "x"'],
+      ["a quoted key that spells a binding key through an escape", '"tit\\u006ce" = "lar:///evil"'],
+      ["a quoted key holding a tab", '"a\tb" = "x"'],
+      ["a quoted key that never closes", '"note = "x"'],
+      ["a quoted key with an escape TOML lacks", '"a\\/b" = "x"'],
       ["a value that runs past its line", 'tags = ["a",'],
       ["a date with a space", "when = 1979-05-27 07:32:00"],
     ])("the binding grammar reads one line at a time: %s tears", (_name, line) => {
@@ -163,6 +166,9 @@ describe("★ the seal binds the head address ★", () => {
     });
     test("CONTROL: the corpus's own value shapes read match — numbers, booleans, one-line arrays, escapes outside the binding keys", () => {
       expect(verdict(sealed(meta(`title = "${URI}"`, "gauge = 16", "cacheable = true", 'tags = ["a", "b c", "d\\"e"]', 'note = "a \\"quoted\\" word"', "# a comment", "", "[slot]", 'title = "ignored"'))).kind).toBe("match");
+    });
+    test("CONTROL: a field name no bare key can spell reads whole, dots and all", () => {
+      expect(verdict(sealed(meta(`title = "${URI}"`, '"two words" = "x"', '"$mood" = "x"', '"title.of" = "x"', '"says \\"hi\\"" = "x"'))).kind).toBe("match");
     });
     test("CONTROL: aligned spacing (the corpus's own) reads match", () => {
       expect(verdict(sealed(meta(`title     = "${URI}"`, `uri-path  = "ha.ka.ba/t/head-bind"`))).kind).toBe("match");
