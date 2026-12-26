@@ -335,6 +335,24 @@ export class KeyhiveProvider implements CapabilityProvider {
     return (await this.requireKh().toArchive()).toBytes();
   }
 
+  /** THE FACE'S PREKEY SECRETS, raw: only a hive of this same seed takes them (`cleanHive`), and they rest nowhere in the clear. */
+  async prekeySecrets(): Promise<Uint8Array> { return this.requireKh().exportPrekeySecrets(); }
+  async takePrekeySecrets(secrets: Uint8Array): Promise<void> { await this.requireKh().importPrekeySecrets(secrets); }
+
+  /** Offer events in one ingest, keep what this hive took, and answer the ones that still wait on something absent. */
+  async ingestAll(events: readonly Uint8Array[]): Promise<readonly Uint8Array[]> {
+    const waiting = await this.requireKh().ingestEventsBytes(events as Uint8Array[]) as Uint8Array[];
+    await this.keepIngested(events);
+    return waiting;
+  }
+
+  /** Each member of a Document with its access, sorted; null where this hive holds no such Document. */
+  async documentMembers(docIdHex: string): Promise<readonly string[] | null> {
+    const id = new KH.DocumentId(hexToBytes(docIdHex));
+    if (!(await this.requireKh().hasDocument(id))) return null;
+    return (await this.requireKh().docMemberCapabilities(id)).map((m) => `${bytesToHex(m.who.id.toBytes())}:${String(m.can)}`).sort();
+  }
+
   /** How many key Documents and groups this hive holds, and how many events it still waits on: every start and every archive carries them all. */
   async holds(): Promise<{ readonly documents: number; readonly groups: number; readonly waiting: number }> {
     const stats = await this.requireKh().stats();
