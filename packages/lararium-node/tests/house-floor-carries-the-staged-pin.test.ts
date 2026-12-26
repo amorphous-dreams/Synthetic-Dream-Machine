@@ -97,7 +97,7 @@ function standHouse() {
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),
       attempt: { boot: id, floorKey: () => null }, houseCode: (m) => house.carry(m),
     });
-    const settle = (mounted: string | null) => await settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
+    const settle = async (mounted: string | null) => await settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
     return { house, mount, settle };
   };
   const pluginsOf = (cid: string | null): string | null => {
