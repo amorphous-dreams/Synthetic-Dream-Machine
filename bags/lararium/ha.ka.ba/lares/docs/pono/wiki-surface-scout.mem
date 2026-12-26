@@ -594,7 +594,7 @@ Each phase names what it unlocks for a catfooding session, its reds (by name fro
 * ''`tiddler_put` without a base.'' Default: allowed as a fresh adoption, as `meme_put` allows today; `If-None-Match`-style create-only on request.
 * ''The relay's width.'' Default: `none` plus asks; a CLI `watch` verb opens `skinny` and streams changes later.
 * ''Read scope for a second face on one island.'' Default: refuse (`port-one-island-one-face`) until the per-bag read lend lands.
-* ''Field names that collide with envelope fields (`bag`, `$origin-bag`).'' Default: the field-collision law as it stands (`bag` reads as user space on a put).
+* ''A field name that collides with an envelope word (`bag`).'' Default: the field-collision law as it stands (`bag` reads as user space on a put).
 * ''Where `$tw.lares.meme` stands after lane 4.'' Default: unchanged for wiki-side callers; it already composes the live wiki.
 * ''Deprecation length for the meme read on plain tiddlers.'' Ruled: none; `meme get` and `meme_get` retired into `get aperture=arc`, and a plain tiddler read through the meme lens answers its record (alpha line, no bridge).
 * ''Which family law wins for `/path` children.'' Default: a `/path` child stands as its own meme (its own root); the prefix law stops sweeping it; `meme delete` names it in `leaves` rather than tombstoning it.
@@ -621,6 +621,6 @@ Each phase names what it unlocks for a catfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u_rAmvukYb9hgNiTtd1mfHvhQeMNGi4NV0C26ud2H3M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y5ur6DlYGj3V-UDAKGmBOjUqMEulvlqFo8ygfOvXIJc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

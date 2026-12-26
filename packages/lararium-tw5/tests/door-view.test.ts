@@ -5,7 +5,7 @@ import { retiredShellUri } from "@lararium/mesh/shell-leaving-record";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeWikiRenderOutReactor } from "../src/tiddler-verbs.js";
-import { DAEMON, MEME, SEALED, SECRET, WORKING_POINTER, ctx, everywhere, only, rig, stranger, writer, type Answer, type Cap, type Rig } from "./door-rig.js";
+import { DAEMON, MEME, SEALED, SECRET, WORKING_POINTER, ctx, everywhere, only, restIn, rig, stranger, writer, type Answer, type Cap, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -15,7 +15,7 @@ const ALERTS = "$:/temp/lares/alert/";
 describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
   beforeEach(async () => {
     r = await rig({ personal: true });
-    r.wiki.addTiddler({ title: "Sealed", tags: "memory", description: "sealed tagline", text: "theirs, see [[Other]]", "$origin-bag": SEALED });
+    await restIn(r, SEALED, { title: "Sealed", tags: "memory", description: "sealed tagline", text: "theirs, see [[Other]]" });
   });
 
   test("a face with no read on the wiki reads nothing", async () => {
@@ -45,7 +45,7 @@ describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
     await expect(r.get({ title: "Sealed" }, only)).rejects.toThrow(/cap-denied: read on .*sealed/);
     await expect(r.del({ title: "Sealed" }, only)).rejects.toThrow(/cap-denied: read on .*sealed/);
     await r.family("a", "b");
-    r.wiki.addTiddler({ ...r.wiki.getTiddler(`${MEME}#/b`)!.fields, "$origin-bag": SEALED });
+    await restIn(r, SEALED, r.wiki.getTiddler(`${MEME}#/b`)!.getFieldStrings());
     const got = await r.get({ title: MEME, meme: true }, only);
     expect(got).toMatchObject({ withheld: 1, note: expect.stringMatching(/1 slot record.*withheld/) });
     expect(got["meme"].text).not.toContain("body of b");
@@ -54,7 +54,7 @@ describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
 
   test("a template it cannot read refuses by name, never blank; a bag that registers late still answers", async () => {
     const SHELF = bagUri("template-shelf"), span = '<$transclude $tiddler="Template" $mode="block"/>';
-    r.wiki.addTiddler({ title: "Template", text: "the whole card", "$origin-bag": SHELF });
+    await restIn(r, SHELF, { title: "Template", text: "the whole card" });
     let asks = 0;
     const settling: Cap = async (_access, bag) => (bag !== SHELF || ++asks > 1 ? { ok: true } : { ok: false, kind: "bag-not-registered", bagUrl: bag, reason: "bag not registered" });
     expect((await r.render({ text: span }, settling))["text"].trim()).toBe("the whole card");

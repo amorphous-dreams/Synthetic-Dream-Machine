@@ -117,7 +117,6 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     // Each orphan reads back as a plain record under its own title.
     const back = readTid(join(dir, `${stem}.orphans/a/deep.tid`));
     expect(back).toMatchObject({ title: `${root}#/a/deep`, text: "deep body" });
-    expect(back["$origin-bag"], "the host's stamp never reaches disk").toBeUndefined();
 
     // The flag: one alert per root, naming the orphans and a log cursor, never a clock.
     const alert = r.wiki.getTiddler(flag)?.fields as Record<string, unknown> | undefined;

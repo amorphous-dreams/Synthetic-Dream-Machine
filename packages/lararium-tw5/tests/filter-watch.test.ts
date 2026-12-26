@@ -15,6 +15,7 @@ import { watchBookOf, WATCH_BOOK_MAX, WATCH_PREFIX, type WatchSpec, type WatchWi
 import { makeTiddlerGetReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { restIn } from "./door-rig.js";
 
 const DAEMON = bagUri("daemon");
 const CANON = bagUri("lararium");
@@ -49,7 +50,6 @@ async function rig() {
     { title: WORKING_POINTER, text: DAEMON },
     ...Array.from({ length: 6 }, (_, i) => ({ title: `Note ${String(i + 1).padStart(2, "0")}`, tags: "memory", text: `note ${i + 1}` })),
     { title: "Other", text: "untagged" },
-    { title: "Secret 1", tags: "memory", text: "behind the fence", "$origin-bag": SECRET },
   ] });
   const composite = new CompositeStore();
   composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: false });
@@ -58,7 +58,8 @@ async function rig() {
   const book = watchBookOf(engine.wiki as unknown as WatchWiki);
   const watch = makeFilterWatchReactor(opts);
   const wiki = engine.wiki as unknown as { addTiddler(f: Record<string, unknown>): void; getTiddler(t: string): { fields: Record<string, unknown> } | undefined; deleteTiddler(t: string): void };
-  return { engine, opts, book, watch, wiki };
+  await restIn({ wiki: engine.wiki, composite }, SECRET, { title: "Secret 1", tags: "memory", text: "behind the fence" });
+  return { engine, opts, book, watch, wiki, composite };
 }
 
 describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event moves${skipNote}`, () => {
@@ -198,12 +199,12 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     await settle();
     expect(runs() - base).toBe(3);
     // A record in the secret bag re-runs only the two watchers whose view reads it.
-    r.wiki.addTiddler({ title: "Secret 2", tags: "memory", text: "also fenced", "$origin-bag": SECRET });
+    await restIn(r, SECRET, { title: "Secret 2", tags: "memory", text: "also fenced" });
     await settle();
     expect(runs() - base).toBe(5);
     // THE SHORE'S ECHO: the same record again, its residency stamp alone moved, re-runs nothing and moves no digest.
     const digests = r.book.ids().map((id) => r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)?.fields["digest"]);
-    r.wiki.addTiddler({ title: "Note 05", tags: "memory", text: "note 5, edited", "$origin-bag": DAEMON });
+    r.wiki.addTiddler({ title: "Note 05", tags: "memory", text: "note 5, edited" });
     await settle();
     expect(runs() - base).toBe(5);
     expect(r.book.ids().map((id) => r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)?.fields["digest"])).toEqual(digests);

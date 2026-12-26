@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-framing-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
-source-check: "ni:///sha-256;aDVZhUFh6g9-HS7yyts7QvXX0QSXYMaDNC7gBwO0vTA"
+source-check: "ni:///sha-256;iFpATXP_8l9DPlfXGErcb87LSeHSgCn56N23lD77Pqg"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -451,12 +451,12 @@ carries no assignment past a bare literal — so nothing stands between ETX and 
 ETB mark in a carrier reads as a torn spelling, never as more-follows. The office stays open for a
 future minting, and only behind a computed, verified check when signing lands — never a bare literal.
 
-### Residency stands apart from identity — and only one name carries it
+### Residency stands apart from identity — and no field carries it
 
-`$origin-bag` names **which doc answered** — the engine writes it on the read path, and a projector
-reading it for a destination would write a meme back to its old home. It never re-emits.
+**Which doc answered** stays off the record. The wiki's connector says it when asked: `lar.bag[]` in a filter,
+`wiki.bagOf(title)` in code.
 
-**`bag` carries three senses and none of them carries that office.** A **write parameter** naming which store
+**`bag` carries three senses, and none of them answers that question.** A **write parameter** naming which store
 receives a put; a **manifest's own subject**; and an **effect record's required field** — the residency
 ledger's parse refuses a record without one, so denying it does not degrade an audit trail, it makes one
 unreadable. Its siblings `source-bag` · `dest-bag` · `bag-cleared` · `bag-retired` never came into question.
@@ -1041,7 +1041,7 @@ A TiddlyWiki `.tid` file parses its header line by line and splits the body at t
 (`boot.js`, `application/x-tiddler`). **Only `text` may carry a newline.** A value that can only survive
 inside one file format cannot travel — so no field anywhere, at any name, may hold a multi-line part.
 
-<<~ scale name=`carriage` ranks=```scalar ~ `$slot` · `$fragment-parent` · `$carrier-soh` · `$postamble-foreign` · `$origin-bag` — a field, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
+<<~ scale name=`carriage` ranks=```scalar ~ `$slot` · `$fragment-parent` · `$carrier-soh` · `$postamble-foreign` — a field, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
 
 The split runs **scalar-or-multi-line**, never reserved-or-free. A date, a slot name, a bag address:
 each stays a field, and making it a record would cost the filter surface and buy nothing.

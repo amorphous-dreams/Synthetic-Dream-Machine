@@ -1,0 +1,83 @@
+import { expect, test } from "vitest";
+import { standUnsentWrites, type UnsentLocks, type UnsentWritesEnv } from "../src/page/unsent-writes.js";
+
+/** A browser's store over one map. */
+const storeOver = (held: Map<string, string>, quota = Infinity) => ({
+  get length() { return held.size; },
+  key: (i: number) => [...held.keys()][i] ?? null,
+  getItem: (key: string) => held.get(key) ?? null,
+  setItem: (key: string, value: string) => { if (value.length > quota) throw new Error("QuotaExceededError"); held.set(key, value); },
+  removeItem: (key: string) => { held.delete(key); },
+});
+/** One origin's lock manager: a held name stays held until its tab `ends`. */
+const lockManager = () => {
+  const held = new Set<string>();
+  const locks: UnsentLocks = {
+    request: async (name, callback) => { if (name.startsWith("lares:unsent-tab:")) { held.add(name); return callback(); } return callback(); },
+    query: async () => ({ held: [...held].map((name) => ({ name })), pending: [] }),
+  };
+  return { locks, ends: (tab: string) => held.delete(`lares:unsent-tab:${tab}`) };
+};
+const browser = () => {
+  const local = new Map<string, string>(), origin = lockManager();
+  let minted = 0;
+  /** A tab: its own session store, the origin's local store and locks. */
+  const tab = (session = new Map<string, string>(), over: Partial<UnsentWritesEnv> = {}): { env: UnsentWritesEnv; session: Map<string, string> } =>
+    ({ session, env: { local: () => storeOver(local), session: () => storeOver(session), locks: origin.locks, mint: () => `tab-${++minted}`, ...over } });
+  return { local, origin, tab };
+};
+
+test("a kept write reads back on the same tab's next page, by wiki, and leaves at its drop", async () => {
+  const b = browser(), tab = b.tab();
+  const first = (await standUnsentWrites(tab.env))("herm");
+  first.keep({ title: "Note: one", fields: { text: "words", tags: "a [[b c]]" } });
+  first.keep({ title: "Gone", fields: {}, tombstone: true, mode: "reveal", from: "lar:///ha.ka.ba/wikis/herm/working" });
+  expect([...b.local.keys()]).toEqual(["lares:unsent:tab-1:herm:Note: one", "lares:unsent:tab-1:herm:Gone"]);
+  // The reload: the same session store, a fresh stand.
+  const next = await standUnsentWrites(tab.env);
+  expect(next("herm").read()).toEqual([
+    { title: "Note: one", fields: { text: "words", tags: "a [[b c]]" } },
+    { title: "Gone", fields: {}, tombstone: true, mode: "reveal", from: "lar:///ha.ka.ba/wikis/herm/working" },
+  ]);
+  expect(next("daemon").read()).toEqual([]);
+  next("herm").drop("Note: one"); next("herm").drop("Gone");
+  expect(b.local.size).toBe(0);
+});
+
+test("a page takes the writes of a tab that ended and leaves a living tab's where they rest", async () => {
+  const b = browser();
+  const living = (await standUnsentWrites(b.tab().env))("herm");      // tab-1
+  const ended = (await standUnsentWrites(b.tab().env))("herm");       // tab-2
+  living.keep({ title: "Mine", fields: { text: "still on its way" } });
+  ended.keep({ title: "Left", fields: { text: "typed, then the tab ended" } });
+  b.origin.ends("tab-2");
+  const third = (await standUnsentWrites(b.tab().env))("herm");       // tab-3
+  expect(third.read()).toEqual([{ title: "Left", fields: { text: "typed, then the tab ended" } }]);
+  expect([...b.local.keys()].sort()).toEqual(["lares:unsent:tab-1:herm:Mine", "lares:unsent:tab-3:herm:Left"]);
+  // CONTROL: once the living tab ends too, the next page takes its write.
+  b.origin.ends("tab-1");
+  expect((await standUnsentWrites(b.tab().env))("herm").read()).toEqual([{ title: "Mine", fields: { text: "still on its way" } }]);
+});
+
+test("a word past the store's quota rests nowhere and takes the title's earlier word with it; an unreadable entry leaves at the read", async () => {
+  const b = browser(), session = new Map<string, string>();
+  const small = { local: () => storeOver(b.local, 60) };
+  const journal = (await standUnsentWrites(b.tab(session, small).env))("herm");
+  journal.keep({ title: "Note", fields: { text: "short" } });
+  expect(b.local.size).toBe(1);
+  journal.keep({ title: "Note", fields: { text: "w".repeat(200) } });
+  expect(b.local.size).toBe(0);
+  b.local.set("lares:unsent:tab-1:herm:Torn", "{not json");
+  expect((await standUnsentWrites(b.tab(session).env))("herm").read()).toEqual([]);
+  expect(b.local.size).toBe(0);
+});
+
+test("a browser that withholds its storage answers a journal that keeps nothing; one without locks sends its own tab's writes alone", async () => {
+  const withheld = (await standUnsentWrites({ local: () => { throw new Error("SecurityError"); }, session: () => { throw new Error("SecurityError"); }, locks: undefined, mint: () => "t" }))("herm");
+  withheld.keep({ title: "Note", fields: { text: "words" } });
+  expect(withheld.read()).toEqual([]);
+  const b = browser(), mine = b.tab(new Map(), { locks: undefined }), other = b.tab(new Map(), { locks: undefined });
+  (await standUnsentWrites(other.env))("herm").keep({ title: "Theirs", fields: { text: "another tab's" } });
+  (await standUnsentWrites(mine.env))("herm").keep({ title: "Mine", fields: { text: "this tab's" } });
+  expect((await standUnsentWrites(mine.env))("herm").read()).toEqual([{ title: "Mine", fields: { text: "this tab's" } }]);
+});

@@ -15,7 +15,7 @@
  * never re-tombstones or re-reads a hidden title.
  *
  * `bag` IS USER SPACE. Residency rides the envelope — the store a record sits in, the `bag` option a
- * put carries, the `$origin-bag` the nalu stamps on the wiki side — never a field on the record. An
+ * put carries, the shore's landing book on the wiki side — never a field on the record. An
  * author's own `bag` (an NPC's inventory) lands and reads back whole, and the canonical render — the
  * hash a writer holds as its base — reads the meme alone.
  *

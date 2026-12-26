@@ -92,9 +92,9 @@ import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold 
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
-import { bagOfLayers, seatLayerAnswers } from "./bag-of.js";
+import { bagOfLayers, seatLayerAnswers, type BagOf } from "./bag-of.js";
 import { canonOfLayers } from "./canon-standing.js";
-import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
+import { LandedLedger, same } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { WaveLanding } from "./wave-landing.js";
@@ -349,7 +349,7 @@ export function shoreRecordHashRuns(): number { return recordHashRuns; }
 export function shoreRecordHash(fields: Readonly<Record<string, string>> | null): string | null {
   if (fields === null) return null;
   recordHashRuns++;
-  const { "$origin-bag": _bag, [DRAFT_BASE_BAG]: _baseBag, [DRAFT_BASE_HEADS]: _baseHeads, ...own } = fields;
+  const { [DRAFT_BASE_BAG]: _baseBag, [DRAFT_BASE_HEADS]: _baseHeads, ...own } = fields;
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }
 
@@ -502,7 +502,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // THE WIKI ASKS ITS LAYERS where a title rests and what it holds of canon (`bag-of`); a store that answers no such question leaves the seat empty.
     if (typeof this.store.standsNow === "function") {
       const layers = this.store as CompositeStore;
-      this.unseatAnswers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf: bagOfLayers(layers), canonOf: canonOfLayers(layers, this.instanceId) });
+      // THE LAYER ANSWERS FOR THE WORDS THAT SHOW. Words a hand wrote and no wave landed yet name the layer they go to; words a wave left
+      // name the layer it brought them from (the landing book, written in the same step as the page); the layers answer for the rest.
+      const stands = bagOfLayers(layers);
+      const bagOf: BagOf = (title) => (this.drain.owes(title) ? this._routeAtOrAboveWorking(title) : null) ?? this.lastWriteBag.get(title) ?? this.ledger.bagOf(title) ?? stands(title);
+      this.unseatAnswers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf, canonOf: canonOfLayers(layers, this.instanceId) });
     }
   }
 
@@ -902,7 +906,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
     // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.
     if (!cutSettled && this._cutMoved(title, prepared.cut)) return "moved";
-    const applies = !sameWithStamp(incoming, standing);
+    // A page that moved between layers with its words unmoved still lands: the wiki tells its readers, who weigh the layer it rests in now.
+    const applies = !same(incoming, standing) || (live && bag !== undefined && entry?.bag !== undefined && entry.bag !== bag);
     if (applies) {
       const write = this.crestHand ?? this.engineApply;
       if (!write) throw new LandingDoorUnavailableError();
@@ -1602,9 +1607,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * lands in the wiki again so the wiki never disagrees with the store.
    */
   private async _surfaceHand(title: string, fields: Record<string, string>, sourceBag: string): Promise<void> {
-    const { "$origin-bag": _stamp, ...bare } = withoutDraftBase(fields);
+    const bare = withoutDraftBase(fields);
     const words = (draft: Record<string, unknown>): string => {
-      const { title: _title, "draft.of": _of, "draft.title": _wanted, "$origin-bag": _bag, ...own } = fieldStringsOf(draft as never);
+      const { title: _title, "draft.of": _of, "draft.title": _wanted, ...own } = fieldStringsOf(draft as never);
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
     };
     // ONE DRAFT PER HAND: an earlier hand's draft that still stands keeps its words, and this one takes the next free name.
@@ -1832,8 +1837,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         behind(draftTitle);
       } else if (!this._reachedStore(draftTitle) && snapshot && bag && targetGeneration > 0) {
         // The draft never reached the store before the save dispatch: its recovery copy leaves first, its removal behind the target after.
-        const { "$origin-bag": _originBag, ...persisted } = snapshot;
-        const recovery = toLarTiddlerRecord({ ...withoutDraftBase(persisted), ...draftBaseFields(entry), title: draftTitle });
+        const recovery = toLarTiddlerRecord({ ...withoutDraftBase(snapshot), ...draftBaseFields(entry), title: draftTitle });
         this.actRemovals.set(draftTitle, { bag, base: this._handBaseFor(draftTitle, bag), target, targetGeneration, before: null, source: false, recovery, tag });
         this.drain.mark(draftTitle);
       } else {
@@ -1987,7 +1991,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /** True when the wiki's state for a slot child carries the persisted fields the family call put for it. */
   private _matchesPlaced(placed: LarTiddlerRecord, state: unknown): boolean {
-    const { "$origin-bag": _bag, ...fields } = extractFields(this.tw5, state);
+    const fields = extractFields(this.tw5, state);
     const put = placed.tiddler as unknown as Record<string, unknown>;
     const keys = new Set([...Object.keys(fields), ...Object.keys(put)]);
     for (const key of keys) {
@@ -2055,7 +2059,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       if (this.receiptRequired && !this.caps.receipt) throw new ReceiptCapabilityUnavailable();
       for (const [title, state] of states) {
         if (state === null) { after.set(title, null); continue; }
-        const { "$origin-bag": _stamp, ...fields } = extractFields(this.tw5, state);
+        const fields = extractFields(this.tw5, state);
         // A draft's base rests in its store record alone, so the act carries it past the wiki.
         const kept = whole.kept.get(title) ?? {};
         const draftBase = Object.fromEntries([DRAFT_BASE_BAG, DRAFT_BASE_HEADS].flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
@@ -2389,13 +2393,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const before = this._landedHash(title);
     let bare: Record<string, string> | null = null;
     if (fields !== null) {
-      const { "$origin-bag": _stamp, ...rest } = withoutDraftBase(fields);
-      bare = rest;
+      bare = withoutDraftBase(fields);
     }
     // A put patches over what stands: a field the hand dropped rides as `unset`, so the holder lands the hand's record whole.
     const known = this._knownOf(title);
     const dropped = bare === null || known === null || known === undefined ? []
-      : Object.keys(extractFields(this.tw5, known)).filter((name) => name !== "title" && name !== "$origin-bag" && !Object.hasOwn(bare!, name));
+      : Object.keys(extractFields(this.tw5, known)).filter((name) => name !== "title" && !Object.hasOwn(bare!, name));
     const args: Record<string, unknown> = bare === null
       ? { bag, title, ...(before !== null ? { base: before } : {}) }
       : { bag, title, fields: bare, ...(dropped.length > 0 ? { unset: dropped } : {}), ...(before !== null ? { base: before } : { create: true }) };
@@ -2595,7 +2598,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
           // A component at any depth rides its root's change (the one family law reads the calls).
           beneath ??= new Set(this._beneath(title));
           if (!beneath.has(uri)) continue;
-          const { "$origin-bag": _slotOrigin, ...persistedSlot } = extractFields(this.tw5, standing);
+          const persistedSlot = extractFields(this.tw5, standing);
           puts.push(toLarTiddlerRecord({ ...withoutDraftBase(persistedSlot), title: uri }));
           rode.push({ uri, value: standing, acks: this.writeAcks.get(uri) ?? 0 });
         } else if (entry?.tiddler) {
@@ -2646,8 +2649,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * Build a saved tiddler's meme FAMILY: the one transformation the flush and a discrete act share. The
    * root, the slot children its body splits into (Path H auto-split) and the tombstones of the children it
    * does not declare come back as `puts` and `tombstones`; an orphan living in another bag comes back in
-   * `strays`. `$origin-bag` (the host's stamp on a wiki tiddler) and, on a record carrying no `draft.of`,
-   * the two draft-base fields never persist.
+   * `strays`. On a record carrying no `draft.of`, the two draft-base fields never persist.
    */
   private _buildFamily(
     title:  string,
@@ -2668,8 +2670,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         : splitBodyTiddler(title.slice(0, cut), title.slice(cut), bodyText, fields);
     // `bag` is the author's and rides through whole.
     const persist = <T extends Record<string, unknown>>(record: T, draft: boolean): T => {
-      const { "$origin-bag": _stamp, ...bare } = record;
-      return (draft ? bare : withoutDraftBase(bare)) as unknown as T;
+      return (draft ? record : withoutDraftBase(record)) as unknown as T;
     };
 
     const puts: LarTiddlerRecord[] = [toLarTiddlerRecord({ ...persist(parent, isDraft), title })];

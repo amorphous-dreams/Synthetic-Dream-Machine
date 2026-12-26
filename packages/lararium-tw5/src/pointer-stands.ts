@@ -17,14 +17,10 @@ import { canonicalJsonBytes, carrierHash, sha256HexBytesSync } from "@lararium/m
 import { expandMemeRefs, type TiddlerFields } from "./deserializer.js";
 import type { Pointer } from "./breath-grammar.js";
 
-/** The host's residency stamp: a record's hash leaves it out (`tiddler-verbs`' `readRecord`). */
-const ORIGIN_BAG = "$origin-bag";
-
 /** A record's hash: `sha256-` and the digest over its fields as strings, the residency stamp left out (the record door's `hash`). */
 /** The record base, as the record door names it (`recordBase`, modules/call.ts): every field digested, the residency stamp left out. */
 export const recordHashOf = (fields: Readonly<Record<string, string>>): string => {
-  const { ["$origin-bag"]: _bag, ...own } = fields;
-  return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
+  return `sha256-${sha256HexBytesSync(canonicalJsonBytes({ ...fields }))}`;
 };
 
 export { pointerOf, type Pointer } from "./breath-grammar.js";
@@ -48,11 +44,9 @@ export interface PinWiki {
 
 /** A record's fields as strings: the engine's own `getFieldStrings` where the tiddler carries it. */
 function fieldStringsOf(tiddler: PinTiddler): Record<string, string> {
-  const raw = typeof tiddler.getFieldStrings === "function"
+  return typeof tiddler.getFieldStrings === "function"
     ? tiddler.getFieldStrings()
     : Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, Array.isArray(v) ? v.map(String).join(" ") : String(v)]));
-  const { [ORIGIN_BAG]: _stamp, ...fields } = raw;
-  return fields;
 }
 
 /**

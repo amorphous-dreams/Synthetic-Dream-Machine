@@ -327,7 +327,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.idle();
     expect({ bad, alerts: p.alerts(), drafts: p.drafts(), kept: titles.flatMap((title) => h.s.kept(title)) }).toEqual({ bad: [], alerts: [], drafts: {}, kept: [] });
     for (const title of titles) {
-      const { "$origin-bag": _bag, modified: _stamp, ...shown } = (p.wiki.getTiddler(title)?.getFieldStrings() ?? {}) as Record<string, string>, held = Object.fromEntries(Object.keys(shown).map((name) => [name, h.held(title, name)]));
+      const { modified: _stamp, ...shown } = (p.wiki.getTiddler(title)?.getFieldStrings() ?? {}) as Record<string, string>, held = Object.fromEntries(Object.keys(shown).map((name) => [name, h.held(title, name)]));
       expect([title, h.s.held("working", title) !== null, held]).toEqual([title, p.wiki.tiddlerExists(title), shown]);
     }
     await h.close();

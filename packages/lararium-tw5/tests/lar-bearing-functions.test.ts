@@ -29,7 +29,7 @@ const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
 const CARRIER_TEXT = readFileSync(listed.startsWith("/") ? listed : `${repo}${listed}`, "utf8");
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
-const entry = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": FLOOR_BAG });
+const entry = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title });
 
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, entry("lar:///engine.record.reads"), entry("lar:///engine.msg.lands"), entry("lar:///face.draft.reads"), entry("lar:///ha.ka.ba/lares/api/pono/weave")] });

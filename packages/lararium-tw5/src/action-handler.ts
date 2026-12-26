@@ -2274,7 +2274,7 @@ async function landInBag(
 ): Promise<void> {
   const record: LarTiddlerRecord = {
     // Residency rides the destination doc itself: the store fires every change with its own bag on
-    // the ENVELOPE, and the nalu stamps `$origin-bag` on the wiki side for the projector. `bag` is the
+    // the ENVELOPE, and the shore's landing book holds it on the wiki side. `bag` is the
     // author's field and travels whole. Cross-bag = cross-doc, so the spread clones into a foreign
     // doc cleanly (no same-doc aliasing).
     tiddler: { ...source.tiddler },

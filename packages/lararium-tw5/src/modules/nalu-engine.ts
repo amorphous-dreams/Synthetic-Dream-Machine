@@ -72,8 +72,8 @@ export class NaluWikiUnavailableError extends Error {
 
 /**
  * The wiki fields an inbound change lands as: the nalu form (`naluFieldsOf`), the one builder wave zero's preloads share.
- * The title comes back from `change.title`, the draft-base fields stay on the store record, and `$origin-bag` annotates the
- * ENVELOPE's bag (Anti-pattern #4 defense); `bag` stays user space and rides through untouched.
+ * The title comes back from `change.title`, and the draft-base fields stay on the store record. The bag stays on
+ * the envelope, where the shore's landing book reads it; `bag` stays user space and rides through untouched.
  */
 export function toWikiFields(change: LarTiddlerChange): TW5TiddlerInputFieldsWithTitle {
   return naluFieldsOf(change) as TW5TiddlerInputFieldsWithTitle;

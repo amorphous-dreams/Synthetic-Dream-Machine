@@ -8,15 +8,14 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 /** The bag's `lar:` address; null where no layer holds the title; undefined where a layer cannot answer in this breath. */
 export type BagOf = (title: string) => string | null | undefined;
 
-/**
- * The bag a title rests in, for code inside the wiki: the connector's answer where one sits. A wiki nobody connected (a bare engine, a boot
- * before its shore) reads the note the landing left, and that reading leaves with the note.
- */
-export function restsIn(wiki: { bagOf?: BagOf }, title: string, fields: Record<string, unknown> | null | undefined): string | null | undefined {
-  if (wiki.bagOf) return wiki.bagOf(title);
-  const note = fields?.["$origin-bag"];
-  return typeof note === "string" && note !== "" ? note : null;
+/** The bag a title rests in, for code inside the wiki: the connector's answer. A wiki nobody connected holds every page as its own. */
+export function restsIn(wiki: object, title: string): string | null | undefined {
+  const { bagOf } = wiki as { bagOf?: BagOf };
+  return bagOf ? bagOf(title) : null;
 }
+
+/** The same question for a host that holds the layers beside the wiki: the connector's answer, else the layers' own. */
+export const bagsOf = (wiki: object, layers: Pick<CompositeStore, "standsNow">): BagOf => (wiki as { bagOf?: BagOf }).bagOf ?? bagOfLayers(layers);
 
 export function bagOfLayers(layers: Pick<CompositeStore, "standsNow">): BagOf {
   return (title) => {

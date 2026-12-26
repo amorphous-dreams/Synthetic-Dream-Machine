@@ -179,7 +179,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       r.wiki.addTiddler(new r.Tiddler({ title: "Old name", text: "moves" }));
       r.wiki.addTiddler(new r.Tiddler({ title: "acts/rename", text: "<$action-sendmessage $message=\"tm-rename-tiddler\" from=<<from>> to=<<to>>/>" }));
       await settle(r);
-      expect(r.wiki.getTiddler("Old name")?.fields["$origin-bag"], "the record rests in the working layer by its stamp").toBe(workingBag);
+      expect((r.engine.$tw.wiki as unknown as { bagOf(title: string): unknown }).bagOf("Old name"), "the record rests in the working layer").toBe(workingBag);
       seatShore(r.engine, r.adaptor);
       const opts: TiddlerVerbOptions = { composite: r.composite, tw5: r.engine };
       const out = await makeCarrierActReactor(opts)({ act: "acts/rename", params: { from: "Old name", to: "New name" } }, ctx("r8"));

@@ -47,7 +47,7 @@ export interface AftermathPreview {
   stops: Array<{ title: string; version: string; resolver: string; reason: string; source: string }>;
   offers: Array<{ title: string; reason: string; lift: string; holding: string; sources: Array<{ title: string; version: string }>; status: "pending-review" }>;
 }
-const volatile = new Set(["modified", "revision", "bag", "$origin-bag"]);
+const volatile = new Set(["modified", "revision", "bag"]);
 /** Whole semantic fields, including provenance; identical to the host ash hash's canonical field ordering. */
 export const memoryVersion = (f: Fields): string => `sha256-${sha256HexSync(JSON.stringify(Object.keys(f).filter(k => !volatile.has(k)).sort().map(k => [k, f[k]])))}`;
 /** A GAP entry reaches a candidate when it names that title whole: a longer title sharing the prefix never counts. */

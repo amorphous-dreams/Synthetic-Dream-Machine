@@ -8,7 +8,7 @@ import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { SEALED, callRig, refusalOf, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
+import { SEALED, callRig, refusalOf, restIn, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
 import { vesselNotices } from "../../../tools/vessel-notices.mjs";
@@ -106,7 +106,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     await send("skein", "to another", { to: "tern" });
     const read = async (by?: By): Promise<string[][]> => [await inbox("alpha", by), await titles("[lares.inbox[alpha]]", by)];
     expect(await read()).toEqual([[ask, other].sort(), [ask, other].sort()]);
-    r.wiki.addTiddler({ title: `${STREAM_STAGE}alpha-00000000-sealed`, stream: "alpha", "caused-by": other, note: "sealed", "$origin-bag": SEALED });
+    await restIn(r, SEALED, { title: `${STREAM_STAGE}alpha-00000000-sealed`, stream: "alpha", "caused-by": other, note: "sealed" });
     const blind: Cap = async (_access, bag) => (bag === SEALED ? { ok: false, reason: "no-grant" } : { ok: true });
     await send("alpha", "read it", { "caused-by": ask });
     expect([await read(blind), await read()]).toEqual([[[other], [other]], [[], []]]);
