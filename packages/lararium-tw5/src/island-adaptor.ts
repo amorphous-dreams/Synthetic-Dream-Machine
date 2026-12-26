@@ -1280,6 +1280,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * a draft of a draft is two edit buffers racing, and copying it would mint drafts of drafts.
    */
   onParallelDrafts(change: ParallelDraftsChange): Promise<void> {
+    // A VISITOR'S VIEW TAKES NO WRITE, so it stands no draft: the page's own wiki hears the same merge and stands it there.
+    if (this.store.defaultWritableBagId() === null) return Promise.resolve();
     // The answer settles once the drafts stand kept (or refused onto the alert rail): a store that
     // surfaces before it writes waits on it.
     return this._track(this.surfacings, this._persistParallelDrafts(change).then(() => undefined), true);
