@@ -25,7 +25,6 @@ describe("child meta inheritance (parent-diff)", () => {
     title: ROOT,
     type: CARRIER_TYPE,
     namespace: "ns",
-    "$carrier-soh": "0001",
     text: "<<~ kahea ahu slot=`#/kid`>>",
   };
 

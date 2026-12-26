@@ -104,10 +104,9 @@ describe("child name blocks — what a fragment may declare", () => {
    * and a future edit could hold the `$` rule in one and forget it in the other.
    */
   test("the grammar's own carriage never appears in a child's meta block", () => {
-    // The SCALAR carriage rides fields; the multi-line carriage rides records of its own, so both
-    // classes stand here and neither may reach the declaration.
+    // A `$` field of a host's own and the records a block hangs its loose words on: neither reaches the declaration.
     const kid: TiddlerFields = {
-      title: KID, type: CARRIER_TYPE, text: "kid body", "$carrier-soh": "0011",
+      title: KID, type: CARRIER_TYPE, text: "kid body", "$held": "by a host",
       register: "Synthesis",
     };
     const out = project({

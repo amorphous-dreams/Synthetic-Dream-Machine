@@ -171,12 +171,11 @@ export function deserializeCarrier(
     const root = String(tiddlers[0]!["title"]);
     if (prologue.length > 0) carriage.push(...carriageRecord(root, "prologue", prologue));
     // The head names its namespace and its code by NAMED params, the one spelling a head is read in;
-    // the frame verdict's tear stays unread here. The Kapu SOH variant (&#x0011; DC1)
-    // carries its own semantics — the code survives on the
-    // parent as `$carrier-soh`, never normalized away.
+    // the frame verdict's tear stays unread here. A page under the Kapu head (&#x0011;)
+    // says so in a plain field of its own, `kapu`, and the head follows from that field.
     const namespace = (/^<<\^[^>\n]*?\bnamespace=`([^`]*)`/.exec(carrier.text)?.[1] ?? "").trim();
     if (namespace.length > 0) for (const t of tiddlers) t["namespace"] = namespace;
-    if (SOH_CODE_PARAM_RE.exec(carrier.text)?.[1] === "0011") tiddlers[0]!["$carrier-soh"] = "0011";
+    if (SOH_CODE_PARAM_RE.exec(carrier.text)?.[1] === "0011") tiddlers[0]!["kapu"] = "true";
     // WHAT MAY STAND BETWEEN ETX AND EOT — nothing. ETX ends the text and carries its own check in its
     // `bcc` slot (@lararium/memetic-frame check.ts holds the why). Content after ETX is the carrier
     // check's to refuse (`carrier-check.ts`), and a retired trailer check there tears the frame; this
@@ -954,9 +953,7 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
  * The `$` marks the host's slot and keeps the address whole; a `$:/`-prefixed system title would break
  * the carriage away from the thing it belongs to.
  *
- * Scalars stay fields. `$carrier-soh` holds a single
- * values that never carry a newline, and a record for each would cost the native filter surface and buy
- * nothing. The split runs scalar-or-multiline, never reserved-or-free.
+ * A value with no newline stays a plain field the page itself carries (`kapu`).
  */
 export { CARRIAGE_PARTS, carriageUri, type CarriagePart } from "@lararium/mesh/family";
 
@@ -994,7 +991,7 @@ export function worksiteSigils(reader: FieldsReader, childUri: string, slot: str
 
 /** What a carrier root's head names, read off its record: the address, the namespace glyphs, the Kapu variant. */
 export function carrierHeadOf(f: TiddlerFields, memeUri: string): FrameHeadSpec {
-  return { uri: memeUri, namespace: typeof f["namespace"] === "string" ? f["namespace"] : "", kapu: f["$carrier-soh"] === "0011" };
+  return { uri: memeUri, namespace: typeof f["namespace"] === "string" ? f["namespace"] : "", kapu: f["kapu"] === "true" };
 }
 
 /** A carrier root's meta fence as its file holds it, or the empty string where the root writes no meta. */

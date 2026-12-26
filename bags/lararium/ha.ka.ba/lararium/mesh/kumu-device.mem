@@ -120,7 +120,7 @@ componentTypes   — worn component URIs (control:has edges; Verse class(...) co
 
 ''Three semantic layers — do not conflate:''
 
-# ''Ahu-slot tree'' (document structure) — `fragment-parent` + `slot` tiddler fields. One `.md` decomposes into root + N slot fragment tiddlers. NOT a pranala edge.
+# ''Ahu-slot tree'' (document structure) — a section's title names its page and its slot (`page#/slot`), and its parent's text calls it. One `.md` decomposes into root + N slot fragment tiddlers. NOT a pranala edge.
 
 # ''`control:extends`'' (one edge) — the single Verse parent class. `my_device := class(creative_device)` → one edge, `toUri = creative_device URI`. Maps to `extendsType`.
 
@@ -194,6 +194,6 @@ The device's web: [[kumu|lar:///ha.ka.ba/lararium/tw5/widgets/kumu]] declares th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lig4CKhiX4pguc82u4J7AMC5lyC73OCZ5ju-m6R38Ts`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z98h2jQvzMOmgSyVLw7Yxka3oBx9ct7rmOKdp6yWiCA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

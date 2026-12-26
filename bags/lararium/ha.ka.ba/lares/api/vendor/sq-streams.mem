@@ -44,12 +44,12 @@ Streams and this grammar each name a tree of records, and they name it different
 
 | the tree's | Streams | this grammar |
 |---|---|---|
-| upward edge | `parent` | `$fragment-parent` |
-| ordered children | `stream-list` | `$slot`, in body order |
+| upward edge | `parent` | the section's own title, under its page's |
+| ordered children | `stream-list` | the `<<~ kahea ahu>>` calls in the parent's text, in order |
 | node marker | `stream-type` | the `<<~ ahu>>` block itself |
 
-''The correspondence holds; the projection does not enact it.'' A carrier's fragments carry the
-grammar's names alone, so a wiki wanting Streams navigation over them writes the second pair from the
+''The correspondence holds; the projection does not enact it.'' A carrier's sections carry
+their titles and calls alone, so a wiki wanting Streams navigation over them writes the second pair from the
 first — the shape is already there, and only the vocabulary is missing.
 
 !! Packing it, when the deferral lifts
@@ -73,6 +73,6 @@ record saying one thing and the offering carrying another.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iyNF2nfENubmLD_9RfEhj-lS4pZkOqXyxARkEOjwJzs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JU2iJ0flQ1MnQd4sistrLns1s71h55QSHE71xOZg4BA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

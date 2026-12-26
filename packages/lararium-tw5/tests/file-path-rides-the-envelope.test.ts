@@ -45,7 +45,7 @@ describe("a root meta names no file-path", () => {
   test("RED: the deserializer denies file-path on a root the way it does on a child", () => {
     const ROOT = "lar:///ha.ka.ba/x/demo";
     const root: TiddlerFields = {
-      title: ROOT, type: CARRIER_TYPE, "$carrier-soh": "0001",
+      title: ROOT, type: CARRIER_TYPE,
       role: "keep-me", "uri-path": "ha.ka.ba/x/demo", "file-path": "bags/x/demo.mem", text: "body",
     };
     const out = expandMemeRefs((t) => (t === ROOT ? root : undefined), ROOT);
