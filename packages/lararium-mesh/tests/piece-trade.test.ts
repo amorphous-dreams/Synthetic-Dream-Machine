@@ -1,0 +1,91 @@
+/** Vessels that trade sealed pieces: over links that cut at any message, through a relay, with a peer who lies. */
+import { describe, expect, it } from "vitest";
+import { utf8Bytes } from "../src/crypto.js";
+import { PieceTrade, pieceName, type PieceLink, type PieceRest } from "../src/piece-trade.js";
+
+const STORE = "store-a";
+interface Vessel { readonly id: string; trade: PieceTrade; readonly held: Map<string, Uint8Array>; readonly heard: string[]; readonly faults: unknown[]; sent: number; stand(): void }
+
+function vessel(id: string, may: (peer: string, act: "give" | "take") => boolean = () => true): Vessel {
+  const held = new Map<string, Uint8Array>();
+  const rest: PieceRest = {
+    names: async () => [...held.keys()], read: async (_, name) => held.get(name) ?? null,
+    write: async (_, name, piece) => { held.set(name, piece); },
+  };
+  const at: Vessel = { id, held, heard: [], faults: [], sent: 0, trade: undefined as never, stand: () => {
+    at.trade = new PieceTrade({ self: id, rest, may: (peer, _, act) => may(peer, act), heard: (_, name) => { at.heard.push(name); }, fault: (_, error) => { at.faults.push(error); } });
+  } };
+  at.stand();
+  return at;
+}
+
+/** Join two vessels. `cutAfter` drops the link at that many messages. Answers once nothing more travels. */
+async function join(a: Vessel, b: Vessel, cutAfter = Infinity): Promise<{ settle(): Promise<void>; cut(): void }> {
+  let open = true, passed = 0;
+  const line: Array<() => Promise<void>> = [];
+  const [toB, toA]: [PieceLink, PieceLink] = [
+    { peer: b.id, send: (m) => { if (open && ++passed <= cutAfter) { a.sent += 1; line.push(() => b.trade.hear(toA, m)); } } },
+    { peer: a.id, send: (m) => { if (open && ++passed <= cutAfter) { b.sent += 1; line.push(() => a.trade.hear(toB, m)); } } },
+  ];
+  await Promise.all([a.trade.open(toB), b.trade.open(toA)]);
+  return { settle: async () => { while (line.length > 0) await line.shift()!(); }, cut: () => { open = false; a.trade.shut(toB); b.trade.shut(toA); } };
+}
+const same = (a: Vessel, b: Vessel): boolean => a.held.size === b.held.size && [...a.held.keys()].every((name) => b.held.has(name));
+
+describe("piece-trade", () => {
+  it("two vessels cut off at every possible message end up alike, and each piece crosses once", async () => {
+    for (let cutAt = 0; cutAt < 14; cutAt += 1) {
+      const [a, b] = [vessel("a"), vessel("b")];
+      for (const [v, words] of [[a, ["both", "a1", "a2", "a3"]], [b, ["both", "b1", "b2"]]] as const) for (const w of words) await v.trade.add(STORE, utf8Bytes(w));
+      const first = await join(a, b, cutAt);
+      await first.settle(); first.cut();
+      await a.trade.add(STORE, utf8Bytes("while apart"));
+      if (cutAt % 2 === 0) { b.stand(); await b.trade.hold(STORE); }   // one side restarts between
+      const second = await join(a, b);
+      await second.settle();
+      expect(same(a, b), `cut at ${cutAt}`).toBe(true);
+      expect([a.held.size, a.heard.length, b.heard.length]).toEqual([7, 2, 4]);
+      await b.trade.add(STORE, utf8Bytes("live")); await second.settle();
+      expect(same(a, b)).toBe(true);
+      expect([...a.faults, ...b.faults]).toEqual([]);
+    }
+  });
+
+  it("vessels that already match say one sum each and stop", async () => {
+    const [a, b] = [vessel("a"), vessel("b")];
+    for (const n of [1, 2, 3]) await a.trade.add(STORE, utf8Bytes(`p${n}`));
+    for (const n of [3, 1, 2]) await b.trade.add(STORE, utf8Bytes(`p${n}`));
+    await (await join(a, b)).settle();
+    expect([a.sent, b.sent]).toEqual([1, 1]);
+  });
+
+  it("two vessels that never meet share through a relay, in both directions", async () => {
+    const [a, relay, b] = [vessel("a"), vessel("m"), vessel("z")];
+    await relay.trade.hold(STORE); await b.trade.hold(STORE);
+    await a.trade.add(STORE, utf8Bytes("from a"));
+    const left = await join(a, relay); await left.settle(); left.cut();
+    const right = await join(relay, b); await right.settle();
+    await b.trade.add(STORE, utf8Bytes("from b")); await right.settle();
+    await (await join(a, relay)).settle();
+    expect(same(a, b) && a.held.size === 2).toBe(true);
+  });
+
+  it("a peer without leave gets nothing and plants nothing, and learns of no store it names", async () => {
+    const a = vessel("a", (peer) => peer !== "x"), stranger = vessel("x");
+    await a.trade.add(STORE, utf8Bytes("private")); await stranger.trade.add(STORE, utf8Bytes("planted"));
+    const link = await join(a, stranger); await link.settle();
+    await a.trade.add(STORE, utf8Bytes("later")); await link.settle();
+    expect([a.sent, a.held.size, stranger.held.size]).toEqual([0, 2, 1]);
+  });
+
+  it("a garbled or unknown message changes nothing and leaves the link standing", async () => {
+    const [a, b] = [vessel("a"), vessel("b")];
+    await a.trade.hold(STORE); await b.trade.hold(STORE);
+    const link = await join(a, b), raw: PieceLink = { peer: "c", send: () => {} };
+    await a.trade.open(raw);
+    for (const bad of [new Uint8Array(0), Uint8Array.of(9, 1), Uint8Array.of(1, 255, 255, 255, 255), Uint8Array.of(1, 0, 0, 0, 2, 123, 125)]) await a.trade.hear(raw, bad);
+    expect(a.faults).toHaveLength(4);
+    await b.trade.add(STORE, utf8Bytes("still here")); await link.settle();
+    expect([...a.held.keys()]).toEqual([pieceName(utf8Bytes("still here"))]);
+  });
+});

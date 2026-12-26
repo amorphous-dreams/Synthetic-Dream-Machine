@@ -1,0 +1,179 @@
+/**
+ * piece-trade — peers trade a store's sealed pieces by name until both hold the same ones.
+ *
+ * A piece carries sealed bytes, and its name hashes those bytes. So a relay that opens nothing trades exactly as a member does,
+ * and no peer needs the document to know what another lacks.
+ *
+ * THE TALK. When a link opens, each side sends a SUM for every store both may hold: how many pieces, and one digest over their
+ * names in any order. Equal sums end it. Where they differ, the side whose id sorts first sends its NAMES; the other GIVES what
+ * the first lacks and WANTS what it lacks itself. After that each new piece goes to every linked peer the moment it rests.
+ *
+ * The invariants:
+ *   · A PIECE RESTS BEFORE ANYONE HEARS OF IT. `add` answers once the rest holds it, and only then does it travel.
+ *   · A PIECE THAT DOES NOT HASH TO ITS NAME NEVER RESTS. A peer may withhold; it cannot swap.
+ *   · A CUT LINK LOSES NOTHING. The next link opens on a sum again. No timer decides anything here.
+ *   · THE CALLER RULES WHO SHARES WHAT. `may` answers for each peer, store and direction, at the moment of each act.
+ *
+ * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
+ */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { hex, hexToBytes, utf8Bytes } from "./crypto.js";
+import { hiveFramed, hiveUnframed } from "./hive-rest.js";
+
+export interface PieceRest {
+  /** The names a store holds. */
+  names(store: string): Promise<readonly string[]>;
+  read(store: string, name: string): Promise<Uint8Array | null>;
+  /** Answers once the piece rests durably. Writing a held piece again changes nothing. */
+  write(store: string, name: string, piece: Uint8Array): Promise<void>;
+}
+
+/** One open link to one peer. It delivers in order while it stands; what a cut loses, the next link's sum finds. */
+export interface PieceLink { readonly peer: string; send(message: Uint8Array): void }
+
+export interface PieceTradePorts {
+  readonly self: string;
+  readonly rest: PieceRest;
+  /** May this vessel `give` the peer this store's pieces, or `take` pieces for it from the peer? */
+  may(peer: string, store: string, act: "give" | "take"): boolean | Promise<boolean>;
+  /** A piece another peer gave now rests here. */
+  heard(store: string, name: string, piece: Uint8Array): void;
+  /** A message or an act failed; the link stands on. */
+  fault(peer: string, error: unknown): void;
+}
+
+type Talk =
+  | { readonly t: "sum"; readonly store: string; readonly count: number; readonly sum: string }
+  | { readonly t: "names" | "want"; readonly store: string; readonly names: readonly string[] }
+  | { readonly t: "give"; readonly store: string };
+
+const HEX64 = /^[0-9a-f]{64}$/;
+export const pieceName = (piece: Uint8Array): string => hex(sha256(piece));
+
+/** Format byte, header length (four bytes), header, then a given piece's bytes. */
+function spoken(talk: Talk, piece: Uint8Array = new Uint8Array(0)): Uint8Array {
+  const head = utf8Bytes(JSON.stringify(talk)), body = new Uint8Array(4 + head.length + piece.length);
+  new DataView(body.buffer).setUint32(0, head.length); body.set(head, 4); body.set(piece, 4 + head.length);
+  return hiveFramed(body);
+}
+function read(message: Uint8Array): { readonly talk: Talk; readonly piece: Uint8Array } {
+  const body = hiveUnframed(message, "a peer's message"), malformed = (): never => { throw new Error("piece-talk-malformed"); };
+  if (body.length < 4) malformed();
+  const end = 4 + new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0);
+  if (end > body.length) malformed();
+  const talk = JSON.parse(new TextDecoder().decode(body.subarray(4, end))) as Talk;
+  if (typeof talk?.store !== "string") malformed();
+  if (talk.t === "names" || talk.t === "want") { if (!Array.isArray(talk.names) || !talk.names.every((n) => typeof n === "string" && HEX64.test(n))) malformed(); }
+  else if (talk.t === "sum") { if (!Number.isSafeInteger(talk.count) || !HEX64.test(talk.sum)) malformed(); }
+  else if (talk.t !== "give") malformed();
+  return { talk, piece: body.slice(end) };
+}
+
+/** One store's names, and their digest: the names folded together by XOR, so a new name costs one step and order never counts. */
+class Shelf {
+  readonly names = new Set<string>();
+  readonly #sum = new Uint8Array(32);
+  add(name: string): boolean {
+    if (this.names.has(name)) return false;
+    this.names.add(name);
+    hexToBytes(name).forEach((byte, i) => { this.#sum[i]! ^= byte; });
+    return true;
+  }
+  get sum(): string { return hex(this.#sum); }
+}
+
+export class PieceTrade {
+  readonly #shelves = new Map<string, Promise<Shelf>>();
+  readonly #links = new Map<string, PieceLink>();
+  readonly #turns = new Map<string, Promise<void>>();
+  constructor(private readonly ports: PieceTradePorts) {}
+
+  /** Take a store up: it now answers peers, and every linked peer who may share it hears its sum. */
+  async hold(store: string): Promise<void> {
+    await this.#shelf(store);
+    await Promise.all([...this.#links.values()].map((link) => this.#sayUnder(link, store)));
+  }
+
+  /** Rest a piece of this vessel's own, then hand it to every linked peer who may hold it. */
+  async add(store: string, piece: Uint8Array): Promise<string> {
+    const name = pieceName(piece);
+    if (await this.#rest(store, name, piece)) await this.#pass(store, piece, null);
+    return name;
+  }
+
+  /** A link opened. A second link to one peer takes the first one's place. */
+  async open(link: PieceLink): Promise<void> {
+    this.#links.set(link.peer, link);
+    for (const store of this.#shelves.keys()) await this.#sayUnder(link, store);
+  }
+  shut(link: PieceLink): void { if (this.#links.get(link.peer) === link) this.#links.delete(link.peer); }
+
+  /** A message came over `link`. One link's messages take their turns; a message off a replaced link falls. */
+  hear(link: PieceLink, message: Uint8Array): Promise<void> {
+    const turn = (this.#turns.get(link.peer) ?? Promise.resolve()).then(async () => {
+      if (this.#links.get(link.peer) !== link) return;
+      await this.#answer(link, message);
+    }).catch((error: unknown) => { this.ports.fault(link.peer, error); });
+    this.#turns.set(link.peer, turn);
+    return turn;
+  }
+
+  async #answer(link: PieceLink, message: Uint8Array): Promise<void> {
+    const { talk, piece } = read(message), { store } = talk, held = this.#shelves.get(store);
+    if (held === undefined) return;   // this vessel holds no such store, and says nothing of it
+    const shelf = await held;
+    if (talk.t === "give") {
+      if (!(await this.ports.may(link.peer, store, "take"))) return;
+      const name = pieceName(piece);
+      if (!(await this.#rest(store, name, piece))) return;
+      this.ports.heard(store, name, piece);
+      await this.#pass(store, piece, link.peer);
+      return;
+    }
+    if (!(await this.ports.may(link.peer, store, "give"))) return;
+    if (talk.t === "sum") {
+      if ((talk.count !== shelf.names.size || talk.sum !== shelf.sum) && this.ports.self < link.peer) link.send(spoken({ t: "names", store, names: [...shelf.names] }));
+      return;
+    }
+    const theirs = new Set(talk.names);
+    if (talk.t === "names") {
+      const lacking = [...theirs].filter((name) => !shelf.names.has(name));
+      if (lacking.length > 0) link.send(spoken({ t: "want", store, names: lacking }));
+    }
+    for (const name of [...shelf.names]) {
+      if (theirs.has(name) !== (talk.t === "want")) continue;
+      const own = await this.ports.rest.read(store, name);
+      if (own !== null) link.send(spoken({ t: "give", store }, own));
+    }
+  }
+
+  #shelf(store: string): Promise<Shelf> {
+    let shelf = this.#shelves.get(store);
+    if (shelf === undefined) {
+      shelf = this.ports.rest.names(store).then((names) => { const at = new Shelf(); for (const name of names) at.add(name); return at; });
+      this.#shelves.set(store, shelf);
+      shelf.catch(() => { this.#shelves.delete(store); });
+    }
+    return shelf;
+  }
+  /** Answers whether the piece came new. */
+  async #rest(store: string, name: string, piece: Uint8Array): Promise<boolean> {
+    const shelf = await this.#shelf(store);
+    if (shelf.names.has(name)) return false;
+    await this.ports.rest.write(store, name, piece);
+    return shelf.add(name);
+  }
+  async #pass(store: string, piece: Uint8Array, from: string | null): Promise<void> {
+    const message = spoken({ t: "give", store }, piece);
+    for (const link of [...this.#links.values()]) if (link.peer !== from && await this.ports.may(link.peer, store, "give")) this.#send(link, message);
+  }
+  async #sayUnder(link: PieceLink, store: string): Promise<void> {
+    if (!(await this.ports.may(link.peer, store, "give"))) return;
+    const shelf = await this.#shelf(store);
+    this.#send(link, spoken({ t: "sum", store, count: shelf.names.size, sum: shelf.sum }));
+  }
+  #send(link: PieceLink, message: Uint8Array): void {
+    try { link.send(message); } catch (error) { this.ports.fault(link.peer, error); }
+  }
+}
+
