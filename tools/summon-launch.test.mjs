@@ -12,7 +12,8 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { CARRY_ON, WAKE_CLOSE, cardOf, cardOfAnswer, turnOf, wakeWordsOf } from "./body-wake.mjs";
-import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, arrivedLines, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, arrivedLines, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run } from "./summon-launch.mjs";
+import { wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -217,18 +218,7 @@ test("the launch tool takes no allowed-tools: the word refuses as usage, and not
   assert.equal(Object.hasOwn(core, "ALLOWED_TOOLS"), false);
 });
 
-test("the wake line welds to the mesh core: one pattern, imported from the built core", () => {
-  assert.equal(core.WAKE_LINE.source, WAKE_LINE.source);
-  assert.equal(WAKE_LINE.flags, "");
-  assert.equal(core.WAKE_LINE.flags, "");
-});
-
-test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
-  const cases = [
-    [STREAM, null], [STREAM, "forge"], [`${OWN}#/intent`, null],
-    [`${OWN}/deeper/reader.cold.reads`, "forge"], ["lar:///ha.ka.ba/memory/wake/0123456789abcdef", null], ["", null],
-  ];
-  for (const [title, realm] of cases) assert.equal(wakeLineOfStream(title, realm), core.wakeLineOfStream(title, realm), JSON.stringify([title, realm]));
+test("a stream speaks its one line, and the launch reads it back apart", () => {
   assert.equal(wakeLineOfStream(STREAM, "forge"), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`, "a stream resting in another realm crosses absolute");
   assert.equal(wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef"), null, "a wake record speaks no line");
   // The core's own summons speaks the same line through launchPlan: the stream rests in the forge, so its address leads with it.
@@ -236,7 +226,7 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
   assert.equal(line, `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
   const plan = launchPlan({ cap: "claude-cli", prompt: line });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
-  assert.deepEqual(wakeOfLine(line), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
+  assert.deepEqual(wakeOfLine(line), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, island: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
 });
 
 /** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
