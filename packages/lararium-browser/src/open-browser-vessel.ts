@@ -1,4 +1,3 @@
-import { wireKey } from "@lararium/mesh/proven-wire";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { serveHive } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
@@ -51,7 +50,8 @@ import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
-import { GateDial } from "@lararium/mesh/gate-dial";
+import { type GateDial } from "@lararium/mesh/gate-dial";
+import { browserHomeDials } from "./browser-home-dials.js";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
@@ -1409,6 +1409,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the floor offers (`readFloor`). A hearth resting at its floor stands no sovereign gate, so its dial meets silence
   // and re-dials until a person unlocks it.
   let relayAdapter: GateDial | null = null;
+  // EACH LIT HOME DIALS FOR ITSELF (`browser-home-dials`): the place's home here, each face's home as the face lights.
+  const gateHeld = relayUrl && relayHeld !== null && sovereignNexus !== null;
+  const homeDials = browserHomeDials(hives, gateHeld
+    ? { url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus, audience: DAEMON_BAG_ID }
+    : null);
+  held.stood.push({ what: "relay adapter", down: () => homeDials.close() });
   // THE WALKER ROUTE IS SHUT BY NAME (`walker-route-shut`): the sealed adapter presents a face, not a walk, so the walk
   // is neither presented nor kept here, and `carryAtHearth` / `fetchFromHearth` answer null. The record the walk
   // store holds is read and never spent.
@@ -1418,14 +1424,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       : `the joined face presents nothing here (${presentationRefusal ?? "presentation-absent"})`;
     console.warn(`[lararium-browser] the relay dial is idle: ${why}`);
   }
-  if (relayUrl && social.contactCard && relayHeld !== null && facePresentation !== null && sovereignNexus !== null) {
+  if (gateHeld && social.contactCard && facePresentation !== null) {
     const seed = await loadBrowserSigningSeed(idbName);
-    const key = wireKey(seed);
+    const adapter = homeDials.stand("place", { seed, backend: hives.place.backend, presentation: facePresentation })!;
     seed.fill(0);
-    const adapter = new GateDial({
-      url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus,
-      presentation: facePresentation, audience: DAEMON_BAG_ID, key, backend: hives.backend,
-    });
     relayAdapter = adapter;
     const stopState = adapter.onState((state) => {
       if (state.state === "connected") {
@@ -1440,11 +1442,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (state.state === "disconnected") connectionState.transition({ status: "disconnected", gatePubKey });
       if (state.state === "refused") connectionState.transition({ status: "refused", gatePubKey, reason: state.reason });
     });
-    const online = () => adapter.represent(adapter.presentation);
+    held.stood.push({ what: "relay state", down: () => { stopState(); } });
+    adapter.connect();
+  }
+  if (gateHeld) {
+    const online = () => homeDials.represent();
     globalThis.addEventListener?.("online", online);
     held.stood.push({ what: "relay online edge", down: () => globalThis.removeEventListener?.("online", online) });
-    held.stood.push({ what: "relay adapter", down: () => { adapter.disconnect(); stopState(); } });
-    adapter.connect();
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
@@ -1788,6 +1792,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           rests: await openHiveIdb(await hiveName(wornAtom.key)),
         });
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
+        if (social.contactCard && facePresentation !== null) {
+          homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: hives.face(wornAtom.key)!.backend, presentation: facePresentation })?.connect();
+        }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
         // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).
         // THE COMPOSE SITE'S WORKING SLOT: the worn face's address secret from its keystore record, and the floor's own anchor its
@@ -2165,7 +2172,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (locked) return;
           locked = true;
           await repo.flush();
-          if (wornAtom) await hives.darken(wornAtom.key);
+          if (wornAtom) await homeDials.darken(wornAtom.key);
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
           if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
           residency.dropLit(BROWSER_WIKI_HOLDER);
@@ -2289,13 +2296,23 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const atomKey = bareAtom(entry.atom.key);
               const prior = siblingSeats.get(group);
               if (prior && prior.atomKey === atomKey) return;
-              if (prior) { siblingSeats.delete(group); prior.close(); await hives.darken(prior.atomKey); }
+              if (prior) { siblingSeats.delete(group); prior.close(); await homeDials.darken(prior.atomKey); }
               await hives.light(atomKey, {
                 seed: async () => hexToBytes(entry.atom.seed),
                 circle: circleOf(group),
                 rests: await openHiveIdb(await hiveName(atomKey)),
               });
-              if (!live()) { await hives.darken(atomKey); return; }
+              if (!live()) { await homeDials.darken(atomKey); return; }
+              // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
+              if (gateHeld) {
+                const shown = await composeBrowserFacePresentation({ idbName, pin: relayHeld!, personaGroup: group });
+                if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
+                else if (live()) {
+                  const seed = hexToBytes(entry.atom.seed);
+                  homeDials.stand(atomKey, { seed, backend: hives.face(atomKey)!.backend, presentation: shown.presentation })?.connect();
+                  seed.fill(0);
+                }
+              }
               const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
               if ("refusal" in minted) {
                 console.log(`[lift] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): it signs nothing`);
@@ -2312,7 +2329,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               siblingSeats.delete(group);
               seat.signer?.drop?.();
               seat.close();
-              await hives.darken(seat.atomKey);
+              await homeDials.darken(seat.atomKey);
               console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
           },

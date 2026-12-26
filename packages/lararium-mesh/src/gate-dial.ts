@@ -94,7 +94,7 @@ export type GateDialState =
   | { readonly state: "refused"; readonly reason: string };
 
 /** One call: its socket, then the link over it. */
-interface Call { cut(): void; live: boolean; link: GateLink | null }
+interface Call { cut(): void; live: boolean; link: GateLink | null; done: Promise<void> }
 
 export class GateDial {
   readonly #opts: GateDialOptions;
@@ -133,10 +133,10 @@ export class GateDial {
     if (this.#state.state === "refused") return;
     this.#stopped = false;
     if (this.#call !== null) return;
-    const call: Call = { cut: () => {}, live: true, link: null };
+    const call: Call = { cut: () => {}, live: true, link: null, done: Promise.resolve() };
     this.#call = call;
     this.#turn({ state: "connecting" });
-    void this.#run(call).catch((): GateDialState => { call.cut(); return this.#silent(); }).then((ended) => { this.#end(call, ended); });
+    call.done = this.#run(call).catch((): GateDialState => { call.cut(); return this.#silent(); }).then((ended) => { this.#end(call, ended); });
   }
 
   /** Present anew: the caller's answer to a change in what it holds, or to a network edge. A dial the caller stopped keeps its rest. */
@@ -149,10 +149,14 @@ export class GateDial {
     this.connect();
   }
 
-  disconnect(): void {
+  /** Stop calling and cut what stands. Settles once the standing call has ended and the backend has let its link go. */
+  disconnect(): Promise<void> {
     this.#stopped = true;
     this.#again = false;
-    if (this.#call !== null) this.#drop(this.#call);
+    const call = this.#call;
+    if (call === null) return Promise.resolve();
+    this.#drop(call);
+    return call.done;
   }
 
   #drop(call: Call): void { call.live = false; if (call.link) call.link.close(); else call.cut(); }
