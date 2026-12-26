@@ -1083,6 +1083,8 @@ export interface CallSeat {
   readonly verb: string;
   readonly args?: Readonly<Record<string, string>>;
   readonly fold?: (args: Record<string, unknown>) => Record<string, unknown>;
+  /** A door whose record rests where another param's address names: the bound params with that wiki named, read through the caller's reach. */
+  readonly rests?: (params: Readonly<Record<string, unknown>>, reach: import("@lararium/mesh/address-fold").AddressReach) => Readonly<Record<string, unknown>>;
   /** A seat that chooses its verb by the call's args (a get with `meme` and no title lists the families, `meme-list`). */
   readonly verbOf?: (args: Readonly<Record<string, unknown>>) => string;
   /** True where the seat walks a dry path (landing 7): its fold turns a `_` carry into its reactor's `dry` arg. */

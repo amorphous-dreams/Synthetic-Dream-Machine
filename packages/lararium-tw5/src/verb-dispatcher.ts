@@ -474,11 +474,18 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       if (Array.isArray(links) && links.length > 0) throw new CallRefusal("rename-referrers-unreachable", `canon in the herm links ${meant.input.address}, so the rename would leave stale references there: ${links.slice(0, 3).map((title) => hermTitle(String(title))).join(" · ")}${links.length > 3 ? " · …" : ""}. Nothing left`);
       return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
     }
-    const { plan, reader, reach } = meant;
+    const { reader, reach } = meant;
+    let { plan } = meant;
     try {
       const receipt = reader.receiptOf(plan.carrier);
       if (plan.host) return await voicedAnswer(hostAnswer(plan, receipt), reader, source.voice);
-      const answer = muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
+      // A WIKI THIS ISLAND HOLDS NO DOOR TO KEEPS THE CALL AS SPOKEN: a seat that rests a record elsewhere falls back to its own road.
+      const ran = await runPlan(table, plan, ctx).catch((fault: unknown) => {
+        if (meant.unrested === undefined || !(fault instanceof VerbRefusal) || fault.reason !== "wiki-unreached") throw fault;
+        plan = meant.unrested;
+        return runPlan(table, plan, ctx);
+      });
+      const answer = muAnswer(stampAnswer(ran, plan.address, receipt), plan);
       return await voicedAnswer(addressedAnswer(answer, plan, reach), reader, source.voice);
     } catch (fault) {
       // A door's own refusal cures by reading the carrier that refused.
@@ -495,7 +502,7 @@ const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error(
 type CallMeaning =
   | { readonly means: "answer"; readonly answer: Record<string, unknown> }
   | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null }
-  | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
+  | { readonly means: "run"; readonly plan: CallPlan; readonly unrested?: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
 
 /** THE READING OF A CALL, apart from its running (the-herm-stands-first): it folds the address, routes the word and binds the params. */
 async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<CallMeaning> {
@@ -603,7 +610,11 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
   }
   const reader = await source.readerOf(ctx, params);
-  try { return { means: "run", plan: planCall(reader, verb, params, surface, source.now, speak, byAddress), reader, reach: atShore ? reach : null }; }
+  try {
+    const plan = planCall(reader, verb, params, surface, source.now, speak, byAddress), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
+    const rested = rests === undefined ? plan.params : rests(plan.params, reach);
+    return { means: "run", plan: { ...plan, params: { ...rested } }, ...(rested === plan.params ? {} : { unrested: plan }), reader, reach: atShore ? reach : null };
+  }
   catch (fault) {
     // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
     if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {

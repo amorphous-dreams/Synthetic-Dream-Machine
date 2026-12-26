@@ -287,11 +287,14 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
     expect(await cure(line("wiki status", { recipe: "default" })), "this wiki's layers, never the survey").toBe("lares wiki status title=lar:///");
     expect(await cure(line("meme project notes/x.mem", { to: "html", recipe: "shelf" })), "a file keeps its path").toBe("lares meme project to=html title=notes/x.mem");
     expect(await cure(r.on("mcp", "lar:///engine.filter.watches", { filter: "[tag[x]]", recipe: "shelf" }))).toBe('act(address="lar:///engine.filter.watches", args={"filter":"[tag[x]]","title":"lar://shelf/"})');
-    for (const [verb, params, says] of [["msg", { stream: "tern", note: "kept" }, "never in shelf; nothing landed"], ["lar:///library.oracle.speaks", { asking: "q" }, "never in shelf"], ["lar:///forge.law.ash-list", {}, "never shelf; nothing ran"]] as const) {
+    for (const [verb, params, says] of [["lar:///library.oracle.speaks", { asking: "q" }, "never in shelf"], ["lar:///forge.law.ash-list", {}, "never shelf; nothing ran"]] as const) {
       const refused = await refusalOf(r.on("mcp", verb, { ...params, recipe: "shelf" }));
       expect([refused.reason, refused.cure!.includes("shelf")], verb).toEqual(["recipe-unspoken", false]);
       expect(refused.detail).toContain(says);
     }
+    // A MSG REACHES A NAMED WIKI BY ITS ADDRESS, so the cure carries the wiki into an address and keeps the bare `recipe` out.
+    const msg = await refusalOf(r.on("mcp", "msg", { stream: "tern", note: "kept", recipe: "shelf" }));
+    expect([msg.reason, msg.cure]).toEqual(["recipe-unspoken", `act(address="lar:///engine.msg.lands", args={"stream":"tern","note":"kept","title":"lar://shelf/"})`]);
     expect(r.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]")).toEqual([]);
   });
 });

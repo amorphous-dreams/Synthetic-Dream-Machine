@@ -20,7 +20,7 @@
  */
 import { causedByOf } from "./msg-log.js";
 import { readStream } from "./breath-grammar.js";
-import { placelessTitle } from "@lararium/mesh/realm-prefix";
+import { placelessTitle, qualifiedLarOf, titleOfLar } from "@lararium/mesh/realm-prefix";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -65,9 +65,9 @@ const addressedTo = (to: string, reader: Reader): boolean => {
   return at === reader.shrine || to === reader.pet || (reader.stream !== null && at === reader.stream);
 };
 
-/** True where a sender's address names a sibling arm of the reader: another stream under the same shrine. */
+/** True where a sender's address names a sibling arm of the reader: another stream under the same shrine, in whatever wiki it stands. */
 const sibling = (from: string, reader: Reader): boolean => {
-  const at = placelessTitle(from);
+  const lar = qualifiedLarOf(from), at = lar === null || lar.grant !== null ? from : titleOfLar(lar);
   return at.startsWith(`${reader.shrine}/`) && !at.slice(reader.shrine.length + 1).includes("/") && at !== reader.stream;
 };
 
