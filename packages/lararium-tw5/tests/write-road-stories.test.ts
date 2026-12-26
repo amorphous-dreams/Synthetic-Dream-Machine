@@ -9,6 +9,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
+import { SAVING_PREFIX } from "../src/glass-port-adaptor.js";
 
 const X = "Page";
 const sorted = (list: string | undefined): string[] => (list ?? "").split(" ").filter(Boolean).sort();
@@ -137,11 +138,11 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test.each(["a grant", "a size"])("story 13: %s refuses a save, and what the person typed stays on screen, marked unsent", async (why) => {
+  test.each(["a grant", "a field count"])("story 13: %s refuses a save, and what the person typed stays on screen, marked unsent", async (why) => {
     const h = await house({ working: [standing] }), p = await h.page("p");
-    const typed = why === "a size" ? "x".repeat(9_000_000) : "typed";
+    const typed = "typed", wide = why === "a field count" ? Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) : {};
     if (why === "a grant") h.grant.edits = false;
-    p.type(X, { text: typed, tags: "a b typed" });
+    p.type(X, { ...wide, text: typed, tags: "a b typed" });
     await h.idle();
     expect({ stays: p.text(X) === typed, tags: p.field(X, "tags"), unsent: p.unsent().includes(X), alerts: p.alerts().length, held: h.held(X, "text") }).toEqual({ stays: true, tags: "a b typed", unsent: true, alerts: 1, held: "base" });
     await h.close();
@@ -235,7 +236,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("one save refused after a reopen holds back what left beside it: the alert names each title, and `try again` sends them all together", async () => {
+  test("one save refused after a reopen holds back what left beside it: the alert names each title and the foot line, and a press on the line sends them all together", async () => {
     const h = await house({ working: [standing, { title: "Old Name", text: "words" }] }), p = await h.page("p");
     p.road.shut = true;
     p.wiki.deleteTiddler(X); await turns(6);
@@ -246,8 +247,8 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     const [alert, ...more] = p.alerts();
     expect([p.wiki.getTiddler(alert).fields["refused-title"], more]).toEqual(["New Name", []]);
     const shown = p.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `<$tiddler tiddler="${alert}">{{!!text}}</$tiddler>`);
-    for (const words of ["New Name", X, "Old Name", "Try again"]) expect(shown).toContain(words);
-    const press = () => p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler(alert), { again: "yes" }));
+    for (const words of ["New Name", X, "Old Name", "foot of this page"]) expect(shown).toContain(words);
+    const press = () => p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler(`${SAVING_PREFIX}New Name`), { ask: "again" }));
     press(); await h.idle();
     expect([p.alerts(), p.text(X), p.text("Old Name"), p.posts()], "a second no holds them all back again").toEqual([[alert], "base", "words", 2]);
     routes.mockRestore(); press(); await h.idle();
@@ -255,9 +256,9 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("a save too large for any house names the delete that waits behind it", async () => {
+  test("a save no port can read names the delete that waits behind it", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p");
-    p.type("Tome", { text: "x".repeat(1_300_000) }); p.wiki.deleteTiddler(X); await h.idle();
+    p.type("Tome", Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"]))); p.wiki.deleteTiddler(X); await h.idle();
     expect(p.alerts().map((alert: string) => [p.wiki.getTiddler(alert).fields["refused-title"], p.wiki.getTiddlerList(alert, "behind")])).toEqual([["Tome", [X]]]);
     expect([p.text(X), h.held(X, "text")]).toEqual(["base", "base"]);
     await h.close();

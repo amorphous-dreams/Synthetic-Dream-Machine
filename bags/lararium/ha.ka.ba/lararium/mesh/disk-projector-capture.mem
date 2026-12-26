@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-capture"
 role          = "code-meme: hashes before the write and hands a moved file to capture"
 source-file   = "packages/lararium-node/src/disk-projector/capture.ts"
-source-sha256 = "sha256:91fff9e23ab6ade0d39f58ccb779607332072a61a7d8583ec7692705b0296fb0"
+source-sha256 = "sha256:e8e7813949b0835ee50fd07d112dee4b585b6461eddbfc5ca9df1836bc8b9002"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-capture"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
@@ -18,6 +18,10 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 <<~ ahu slot=`#/purpose`>>
 
 `projectingLeg` weighs the records' render, the base at the file's path and the disk through `decideProjection`, then pends a vanished file, pins a file already drawn, or hands a file a hand moved to the island's capture door (`captureMoved`). The pool's HEAD stands in for a base only where the tree remembers none of this carrier: a file the house moved itself never reads as a person's removal. The projector notes in memory that a captured file's bytes came in, moves no base, and marks the carrier for one more reading, which draws the file and pins; a refused capture writes nothing over the file and rides `onRefusal`. Nothing holds between readings. It answers whether the flush writes. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
+
+''The writer judges against a whole landing.'' A family lands in the wiki tiddler by tiddler, so a drawing made meanwhile mixes new words with old. Before a file goes to capture, the writer asks whether the wiki still lands the bag's document; where it does, the writer waits for quiet and reads the carrier afresh.
+
+''A file moved to its new name brings no new words.'' The wave that carries a rename lands a forwarder at the old title, and the old title's base still names the bytes the house last agreed to. Where a file with no base meets both, its words already stand in the records, and the writer draws the new title over it. A copied file has no forwarder, and an edit made with the move has other bytes: each goes to capture.
 
 <<~/ahu>>
 
@@ -29,6 +33,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NnAQ11ioGyAG9j8aeJ1h9aYT73vLi963e_lTekexJSI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qiVixaHvwgAKXIxD1GgzIISEmAy1c95U9S4NpmFinac`>>
 
 <<^ code=`&#x0004;` to=`?`>>

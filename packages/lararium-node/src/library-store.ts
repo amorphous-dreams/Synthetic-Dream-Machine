@@ -8,8 +8,8 @@
  * ── THE LIBRARY RESTS AS A REALM ─────────────────────────────────────────────────────────────────
  * `library` names one realm by its pet name: `<root>/realms/library/`, a git pool the house's own keep road
  * commits and pushes (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm). Bodies rest on
- * `shelves/<kind>/<name>` as ordinary files; each kind's index carrier rests in the realm's bag folder
- * (`bags/library/ha.ka.ba/lares/library/<kind>.mem`), which the bag-leaf pour brings into the canon bag
+ * `shelves/<custody>/<content>/<name>` as ordinary files; each shelf's index carrier rests in the realm's bag folder
+ * (`bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem`), which the bag-leaf pour brings into the canon bag
  * `lar:///ha.ka.ba/bags/library`. No env override re-sites it: the house root alone names where it stands.
  *
  * ── ACQUIRING MOVES, IT DOES NOT COPY (by default) ───────────────────────────────────────────────
@@ -20,7 +20,7 @@
  * Each index line pins its body: cid -> (realm, commit, path). Acquire commits the body into the realm's history and
  * names that commit; every body read (`readLibraryBody`, `readLibraryBlob`, the sleeping cast) takes the bytes out of the
  * realm's object store at that commit through `readGitBlobAt`, re-hashes them, and only then answers. The flat file at
- * `shelves/<kind>/<name>` stands as a projection a human reads with `cat`: a hand edit there drifts it, and a verify says
+ * `shelves/<custody>/<content>/<name>` stands as a projection a human reads with `cat`: a hand edit there drifts it, and a verify says
  * so; no read ever answers its bytes (lar:///ha.ka.ba/memory/rulings/library-shelves-project). The reader spawns no git, so
  * a CLI with no vessel standing reads the same way a vessel does (lar:///ha.ka.ba/memory/rulings/no-offline-container).
  *
@@ -32,18 +32,18 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import {
-  LIBRARY_INDEX_PREFIX, isShelfKind, isShelfName, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfTable, renderShelfTable,
-  shelfPath, type LibraryEntryMeta, type ShelfRests,
+  LIBRARY_INDEX_PREFIX, cidFromAnchor, isShelfKind, isShelfName, isShelfSegment, isStandingKind, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfTable, renderShelfTable,
+  shelfPath, type LibraryEntryMeta, type LibraryRef, type ShelfIndexLine, type ShelfRests,
 } from "@lararium/mesh/library-tier";
 import { mediaTypeFromExt } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { kv, renderCarrier } from "./carrier-render.js";
 import { larLibraryRoot, larRealmsHome } from "./vessel-paths.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { readGitBlobAt, readGitHead } from "./git-tree-reader.js";
+import { gitBlobWalker, readGitBlobAt, readGitHead, type GitBlobAt } from "./git-tree-reader.js";
 import { poolGit } from "./pool-tree.js";
 
 /** The realm the shelves rest in, by its pet name: the first segment of every pin an acquire writes. */
@@ -52,6 +52,7 @@ export const LIBRARY_REALM = "library";
 /** A library act the shelf refuses by name: an unsafe kind or name, a body that disagrees with its index line. */
 export class LibraryRefusal extends Error {
   override readonly name = "LibraryRefusal";
+  constructor(readonly code: string, message: string) { super(message); }
 }
 
 /** `<realm>/shelves` — every kind's shelf of bodies. */
@@ -64,14 +65,21 @@ export function libraryBagHome(): string {
   return join(larLibraryRoot(), "bags", "library");
 }
 
+/** The kind a body may land on: `<custody>/<content>`. */
 function assertKind(kind: string): string {
-  if (!isShelfKind(kind)) throw new LibraryRefusal(`"${kind}" names no shelf kind (one lowercase segment, no separators)`);
+  if (!isShelfKind(kind)) throw new LibraryRefusal("library-kind-malformed", `"${kind}" names no shelf a body lands on: a shelf reads <custody>/<content>, two lowercase path segments (oracles/e-jing, game-icons/icons)`);
   return kind;
 }
 
-/** Where one kind's bodies stand. */
+/** The kind a read may open: a landing kind, or one folder that awaits its custody. */
+function assertStanding(kind: string): string {
+  if (!isStandingKind(kind)) throw new LibraryRefusal("library-kind-malformed", `"${kind}" names no shelf: a shelf reads <custody>/<content>, two lowercase path segments`);
+  return kind;
+}
+
+/** Where one shelf's bodies stand. */
 export function libraryShelfDir(kind: string): string {
-  return join(libraryShelvesHome(), assertKind(kind));
+  return join(libraryShelvesHome(), ...assertStanding(kind).split("/"));
 }
 
 /** Where every kind's index carrier stands: the realm's bag folder at the index titles' own path. */
@@ -81,7 +89,7 @@ export function libraryIndexHome(): string {
 
 /** Where one kind's index carrier stands. */
 export function libraryIndexPath(kind: string): string {
-  return join(libraryIndexHome(), `${assertKind(kind)}.mem`);
+  return join(libraryIndexHome(), `${assertStanding(kind)}.mem`);
 }
 
 /** What a body path read: the body, and the index line it answers to. */
@@ -91,8 +99,22 @@ export interface LibraryBodyRead {
 }
 
 /**
- * Resolve a `library:` reference to a PATH, for a caller that opens files. `library:<kind>` answers its shelf directory;
- * `library:<kind>/<name>` and `library:<kind>/<cid>` answer one body's projection path, and only after git's bytes at the
+ * THE DISK SETTLES THE ONE REFERENCE TWO SHELVES COULD SPELL: `library:<one>/<lowercase-name>` reads as the shelf
+ * `<one>/<lowercase-name>`, unless no such shelf stands and the one-folder shelf `<one>` indexes a body by that name.
+ */
+function readRef(ref: string): LibraryRef | null {
+  const parsed = parseLibraryRef(ref);
+  if (parsed === null || "name" in parsed || "cid" in parsed || !isShelfKind(parsed.kind)) return parsed;
+  if (existsSync(libraryIndexPath(parsed.kind)) || existsSync(libraryShelfDir(parsed.kind))) {
+    if (!statOrNull(libraryShelfDir(parsed.kind))?.isFile()) return parsed;
+  }
+  const [one = "", name = ""] = parsed.kind.split("/");
+  return listShelf(one).some((e) => e.name === name) ? { kind: one, name } : parsed;
+}
+
+/**
+ * Resolve a `library:` reference to a PATH, for a caller that opens files. `library:<custody>/<content>` answers its shelf directory;
+ * a `/<name>` or `/<cid>` behind it answers one body's projection path, and only after git's bytes at the
  * pinned commit verify AND the projection there holds exactly those bytes: a caller handed a path reads what git serves.
  * Null when the value names no library reference at all.
  *
@@ -100,13 +122,13 @@ export interface LibraryBodyRead {
  * resolves nothing MUST NOT fall back to a path of its own — that fallback lands a corpus somewhere nobody chose.
  */
 export function resolveLibraryRef(ref: string): string | null {
-  const parsed = parseLibraryRef(ref);
+  const parsed = readRef(ref);
   if (parsed === null) return null;
   if (!("name" in parsed) && !("cid" in parsed)) return libraryShelfDir(parsed.kind);
   const read = readLibraryBody(ref);
-  if (!existsSync(read.path)) throw new LibraryRefusal(`${ref}: git serves the body, and no projection stands at ${read.path}`);
+  if (!existsSync(read.path)) throw new LibraryRefusal("library-projection-absent", `${ref}: git serves the body, and no projection stands at ${read.path}`);
   const projected = sha256HexBytesSync(readFileSync(read.path));
-  if (projected !== read.meta.cid) throw new LibraryRefusal(`${ref}: the projection at ${read.path} digests ${projected}; git at ${read.meta.rests!.commit} carries ${read.meta.cid}`);
+  if (projected !== read.meta.cid) throw new LibraryRefusal("library-projection-drifts", `${ref}: the projection at ${read.path} digests ${projected}; git at ${read.meta.rests!.commit} carries ${read.meta.cid}`);
   return read.path;
 }
 
@@ -137,25 +159,35 @@ function carriedAtHead(realms: string, kind: string, name: string, cid: string):
  * commit already carries before a tend pins it. Refuses a line no commit carries (named, never pinned by the read), a store
  * that holds nothing at the pin, and bytes that miss the cid. Answers the pin it served from beside the bytes.
  */
-function servePinned(meta: LibraryEntryMeta, ref: string, realms: string = larRealmsHome()): { bytes: Uint8Array; rests: ShelfRests } {
+function servePinned(meta: LibraryEntryMeta, ref: string, realms: string = larRealmsHome(), blobAt: GitBlobAt = readGitBlobAt): { bytes: Uint8Array; rests: ShelfRests } {
   const rests = meta.rests ?? carriedAtHead(realms, meta.kind, meta.name, meta.cid);
-  if (!rests) throw new LibraryRefusal(`${ref}: the ${meta.kind} index line names no commit, and no commit at the library realm's head carries its bytes; \`lares library index\` tends every shelf, commits each body its line names and no commit holds, and pins every line`);
-  if (!isShelfKind(rests.realm)) throw new LibraryRefusal(`${ref}: the pin names no realm pet name ("${rests.realm}")`);
+  if (!rests) throw new LibraryRefusal("library-line-unpinned", `${ref}: the ${meta.kind} index line names no commit, and no commit at the library realm's head carries its bytes; \`lares library index\` tends every shelf, commits each body its line names and no commit holds, and pins every line`);
+  if (!isShelfSegment(rests.realm)) throw new LibraryRefusal("library-pin-malformed", `${ref}: the pin names no realm pet name ("${rests.realm}")`);
   let bytes: Uint8Array;
-  try { bytes = readGitBlobAt(join(realms, rests.realm), rests.commit, rests.path); }
-  catch (err) { throw new LibraryRefusal(`${ref}: git serves nothing at ${rests.realm}@${rests.commit}:${rests.path} (${err instanceof Error ? err.message : String(err)})`); }
+  try { bytes = blobAt(join(realms, rests.realm), rests.commit, rests.path); }
+  catch (err) { throw new LibraryRefusal("library-body-unserved", `${ref}: git serves nothing at ${rests.realm}@${rests.commit}:${rests.path} (${err instanceof Error ? err.message : String(err)})`); }
   const actual = sha256HexBytesSync(bytes);
-  if (actual !== meta.cid) throw new LibraryRefusal(`${ref}: the bytes git holds at ${rests.commit}:${rests.path} digest ${actual}; the index line claims ${meta.cid}`);
+  if (actual !== meta.cid) throw new LibraryRefusal("library-body-differs", `${ref}: the bytes git holds at ${rests.commit}:${rests.path} digest ${actual}; the index line claims ${meta.cid}`);
   return { bytes, rests };
+}
+
+const statOrNull = (path: string): ReturnType<typeof statSync> | null => { try { return statSync(path); } catch { return null; } };
+
+/** Each kind whose index carrier stands under `home`, two folders deep or one, ascending. */
+function indexedKinds(home: string): string[] {
+  const names = (dir: string): string[] => { try { return readdirSync(dir).sort(); } catch { return []; } };
+  const carriers = (dir: string, lead: string): string[] => names(dir).filter((n) => n.endsWith(".mem")).map((n) => `${lead}${n.slice(0, -".mem".length)}`);
+  return [...carriers(home, ""), ...names(home).filter((n) => isShelfSegment(n) && statOrNull(join(home, n))?.isDirectory()).flatMap((n) => carriers(join(home, n), `${n}/`))]
+    .filter(isStandingKind).sort();
 }
 
 /** Find one body by its pet-name or cid reference, and serve its bytes from git at the commit its line pins. */
 export function readLibraryBody(ref: string): LibraryBodyRead {
-  const parsed = parseLibraryRef(ref);
-  if (parsed === null || (!("name" in parsed) && !("cid" in parsed))) throw new LibraryRefusal(`${ref} names no body (library:<kind>/<name> or library:<kind>/<cid>)`);
+  const parsed = readRef(ref);
+  if (parsed === null || (!("name" in parsed) && !("cid" in parsed))) throw new LibraryRefusal("library-ref-malformed", `${ref} names no body (library:<custody>/<content>/<name>, or its cid in the name's place)`);
   const entries = listShelf(parsed.kind);
   const meta = "name" in parsed ? entries.find((e) => e.name === parsed.name) : entries.find((e) => e.cid === parsed.cid);
-  if (!meta) throw new LibraryRefusal(`${ref}: the ${parsed.kind} index names no such body`);
+  if (!meta) throw new LibraryRefusal("library-body-absent", `${ref}: the ${parsed.kind} index names no such body`);
   const served = servePinned(meta, ref);
   return { bytes: served.bytes, meta: { ...meta, rests: served.rests }, path: join(libraryShelfDir(parsed.kind), meta.name) };
 }
@@ -164,21 +196,29 @@ export function readLibraryBody(ref: string): LibraryBodyRead {
  * The CAS face of the shelves, its realms home fixed when the reader forms: the bytes of the body any kind's index pins under
  * `cid`, served from git and re-hashed, or null where no pinned line names it or no pinned read verifies. The vessel hands
  * one to its record's `cas` (`makeNodeCasResolver`), so an island's `cas:want` reaches the same reader the CLI calls; it
- * serves no peer itself (the Pronaos holds that road).
+ * serves no peer itself (the Pronaos holds that road). Each carrier parses once per standing file (its inode, size and mtime name
+ * it): an index of thousands of lines never re-reads for a cid it lacks.
  */
 export function libraryBlobReader(realms: string): (cid: string) => Uint8Array | null {
   const indexDir = join(realms, LIBRARY_REALM, "bags", "library", ...LIBRARY_INDEX_PREFIX.slice("lar:///".length).split("/").filter(Boolean));
+  const parsed = new Map<string, { readonly stamp: string; readonly byCid: ReadonlyMap<string, readonly ShelfIndexLine[]> }>();
+  const linesOf = (kind: string): ReadonlyMap<string, readonly ShelfIndexLine[]> => {
+    const path = join(indexDir, `${kind}.mem`);
+    const s = statSync(path, { bigint: true });
+    const stamp = `${s.ino}:${s.size}:${s.mtimeNs}`;
+    const held = parsed.get(kind);
+    if (held?.stamp === stamp) return held.byCid;
+    const byCid = new Map<string, ShelfIndexLine[]>();
+    for (const line of parseShelfTable(readFileSync(path, "utf8"))) byCid.set(line.cid, [...(byCid.get(line.cid) ?? []), line]);
+    parsed.set(kind, { stamp, byCid });
+    return byCid;
+  };
   return (cid) => {
     const want = cid.toLowerCase();
-    let carriers: string[];
-    try { carriers = readdirSync(indexDir).filter((n) => n.endsWith(".mem")).sort(); } catch { return null; }
-    for (const carrier of carriers) {
-      const kind = carrier.slice(0, -".mem".length);
-      if (!isShelfKind(kind)) continue;
-      let lines: ReturnType<typeof parseShelfTable>;
-      try { lines = parseShelfTable(readFileSync(join(indexDir, carrier), "utf8")); } catch { continue; }
+    for (const kind of indexedKinds(indexDir)) {
+      let lines: readonly ShelfIndexLine[];
+      try { lines = linesOf(kind).get(want) ?? []; } catch { continue; }
       for (const line of lines) {
-        if (line.cid !== want) continue;
         const meta = { ...line, kind, mediaType: "" } as LibraryEntryMeta;
         try { return servePinned(meta, libraryRef(kind, line.name), realms).bytes; } catch { /* another line may pin the same bytes */ }
       }
@@ -220,93 +260,292 @@ export interface AcquireOptions {
   readonly keep?:    boolean;
 }
 
-/**
- * Take one body onto its kind's shelf at `shelves/<kind>/<name>` and upsert its line in the kind's index.
- *
- * IDEMPOTENT BY CONTENT. The same bytes under the same name land nothing new. A DIFFERENT body under a name the
- * shelf already holds refuses: a pet-name answers one body, and a silent overwrite would leave every reference to
- * it reading other bytes.
- *
- * THE BODY COMMITS, THEN THE LINE PINS IT. The act commits the shelf path alone into the realm's history (the pool's own
- * hooks run), and the line names that commit; the index carrier stays for the realm's keep road to commit, since a carrier
- * cannot name the commit that holds itself. A realm with no git history refuses before anything moves.
- */
-export function acquireIntoLibrary(sourcePath: string, opts: AcquireOptions): AcquireOutcome {
-  const kind  = assertKind(opts.kind);
-  const name  = basename(sourcePath);
-  if (!isShelfName(name)) throw new LibraryRefusal(`"${name}" reads as no shelf name (one path segment, no leading dot)`);
-  const realm = larLibraryRoot();
-  if (!existsSync(join(realm, ".git"))) throw new LibraryRefusal(`the library realm at ${realm} holds no git history, and git serves every body; found it with \`lares surface init realm=${LIBRARY_REALM}\``);
-  const bytes = readFileSync(sourcePath);
-  const cid   = sha256HexBytesSync(bytes);
-  const ext   = name.includes(".") ? name.slice(name.lastIndexOf(".")) : "";
-  const path  = join(libraryShelfDir(kind), name);
-
-  const standing = existsSync(path) ? sha256HexBytesSync(readFileSync(path)) : null;
-  if (standing !== null && standing !== cid) {
-    throw new LibraryRefusal(`library:${kind}/${name} already holds other bytes (${standing}); acquire this body under its own name`);
-  }
-  const prior = listShelf(kind).find((e) => e.name === name);
-  const origin  = opts.origin  ?? prior?.origin;
-  const licence = opts.licence ?? prior?.licence;
-  const held = standing === cid;
-  if (!held) {
-    mkdirSync(dirname(path), { recursive: true });
-    copyFileSync(sourcePath, path);
-  }
-  const rel = shelfPath(kind, name);
-  const added = poolGit(realm, ["add", "--", rel]);
-  if (added.code !== 0) throw new LibraryRefusal(`git add ${rel} in the library realm answered ${added.code}: ${added.err.trim()}`);
-  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", rel]).code !== 0) {
-    const done = poolGit(realm, ["commit", "-q", "-m", `lar:///library.acquires.a-body/${kind} — ${name} rests on its shelf, and git serves it`, "--", rel]);
-    if (done.code !== 0) throw new LibraryRefusal(`the library realm refused the commit of ${rel}: ${(done.err || done.out).trim()}`);
-  }
-  const rests = pinOf(kind, name, cid);
-  if (!rests) throw new LibraryRefusal(`library:${kind}/${name}: no commit in the realm carries these bytes at ${rel}`);
-  const meta: LibraryEntryMeta = {
-    cid, name, kind, size: bytes.byteLength,
-    mediaType: mediaTypeFromExt(ext),
-    integrity: niUriSha256FromHex(cid),
-    rests,
-    ...(origin  ? { origin }  : {}),
-    ...(licence ? { licence } : {}),
-  };
-  const entries = new Map(listShelf(kind).map((e) => [e.name, e]));
-  entries.set(name, meta);
-  writeIndexCarrier(kind, [...entries.values()], libraryIndexPath(kind));
-
-  // The MOVE completes after the body stands safely on the shelf — never before, so a failure mid-act leaves
-  // the operator with the original rather than with neither.
-  const moved = opts.keep !== true;
-  if (moved) rmSync(sourcePath, { force: true });
-  return { meta, path, held, moved };
+/** One body a wave takes in: where it stands, the name it lands under, and what its manifest claims about it. */
+export interface FolderBody {
+  readonly path:     string;
+  readonly name:     string;
+  readonly origin?:  string;
+  readonly licence?: string;
+  /** The RFC-6920 anchor and the byte count a manifest claims; the bytes must answer both. */
+  readonly ni?:      string;
+  readonly size?:    number;
 }
 
-/** Every kind the realm holds — a shelf directory or an index carrier names it — ascending. */
-export function listShelves(): string[] {
-  const kinds = new Set<string>();
-  const shelves = libraryShelvesHome();
-  if (existsSync(shelves)) {
-    for (const n of readdirSync(shelves)) if (isShelfKind(n) && statSync(join(shelves, n)).isDirectory()) kinds.add(n);
+/** One entry of a folder's manifest: the name a body lands under, and what the shelf's index line says of it. */
+export type FolderManifestEntry = Omit<FolderBody, "path">;
+
+/** Read a manifest file: a JSON list whose entries each name a body (`name`, and optionally `origin`, `licence`, `ni`, `size`). */
+export function readFolderManifest(path: string): FolderManifestEntry[] {
+  const refuse = (why: string): never => { throw new LibraryRefusal("library-manifest-malformed", `${path} reads as no manifest: ${why}`); };
+  let list: unknown;
+  try { list = JSON.parse(readFileSync(path, "utf8")); } catch (err) { return refuse(err instanceof Error ? err.message : String(err)); }
+  if (!Array.isArray(list)) return refuse("it holds no list of entries");
+  return list.map((entry: unknown, i) => {
+    const e = (entry ?? {}) as Record<string, unknown>;
+    const word = (key: string): string | undefined => {
+      const v = e[key];
+      return v === undefined ? undefined : typeof v === "string" && v.trim() !== "" ? v : refuse(`entry ${i} carries no words under \`${key}\``);
+    };
+    const name = word("name") ?? refuse(`entry ${i} names no body`);
+    const size = e["size"];
+    if (size !== undefined && !(Number.isInteger(size) && (size as number) >= 0)) refuse(`entry ${i} (${name}) carries no byte count under \`size\``);
+    const origin = word("origin"), licence = word("licence") ?? word("license"), ni = word("ni");
+    return { name, ...(origin ? { origin } : {}), ...(licence ? { licence } : {}), ...(ni ? { ni } : {}), ...(size !== undefined ? { size: size as number } : {}) };
+  });
+}
+
+/**
+ * THE BODIES A FOLDER HOLDS, each named by its path inside the folder with its separators folded to `-`
+ * (`lorc/anvil.svg` lands as `lorc-anvil.svg`). Regular files alone read: a dot-entry and a link stay out. With a manifest, the
+ * bodies it names enter and `unnamed` lists each file it names none of, by its path; with none, every file enters. Two files
+ * that fold to one name, a name listed twice, and a listed name no file folds to refuse.
+ */
+export function folderBodies(folder: string, manifest?: readonly FolderManifestEntry[]): { readonly bodies: readonly FolderBody[]; readonly unnamed: readonly string[] } {
+  const files = new Map<string, string>();
+  const walk = (dir: string, lead: readonly string[]): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith(".")) continue;
+      const at = [...lead, e.name];
+      if (e.isDirectory()) { walk(join(dir, e.name), at); continue; }
+      if (!e.isFile()) continue;
+      const name = at.join("-"), rel = at.join("/"), other = files.get(name);
+      if (other !== undefined) throw new LibraryRefusal("library-names-collide", `${other} and ${rel} both fold to ${name}, and a shelf name answers one body`);
+      files.set(name, rel);
+    }
+  };
+  walk(folder, []);
+  if (!manifest) return { bodies: [...files].map(([name, rel]) => ({ name, path: join(folder, rel) })), unnamed: [] };
+  const named = new Set<string>();
+  const bodies = manifest.map((entry) => {
+    if (named.has(entry.name)) throw new LibraryRefusal("library-names-collide", `the manifest names ${entry.name} twice`);
+    named.add(entry.name);
+    const rel = files.get(entry.name);
+    if (rel === undefined) throw new LibraryRefusal("library-manifest-file-absent", `the manifest names ${entry.name}, and no file under ${folder} folds to it`);
+    return { ...entry, path: join(folder, rel) };
+  });
+  return { bodies, unnamed: [...files].filter(([name]) => !named.has(name)).map(([, rel]) => rel).sort() };
+}
+
+/** Run a git act over named paths, handed on stdin so no count of bodies overruns an argument list, each read as the path it spells. */
+function gitOver(act: readonly string[], paths: readonly string[]): ReturnType<typeof poolGit> {
+  return poolGit(larLibraryRoot(), ["--literal-pathspecs", ...act, "--pathspec-from-file=-", "--pathspec-file-nul"], paths.join("\0"));
+}
+
+/** Commit the named paths alone into the realm's history under its own hooks; answers the commit. */
+function commitPaths(paths: readonly string[], message: string): string {
+  const added = gitOver(["add", "-A"], paths);
+  if (added.code !== 0) throw new LibraryRefusal("library-commit-refused", `git add in the library realm answered ${added.code}: ${added.err.trim()}`);
+  const done = gitOver(["commit", "-q", "-m", message], paths);
+  if (done.code !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused the commit: ${(done.err || done.out).trim()}`);
+  return poolGit(larLibraryRoot(), ["rev-parse", "HEAD"]).out.trim();
+}
+
+function assertHistory(): string {
+  const realm = larLibraryRoot();
+  if (!existsSync(join(realm, ".git"))) throw new LibraryRefusal("library-history-absent", `the library realm at ${realm} holds no git history, and git serves every body; found it with \`lares surface init realm=${LIBRARY_REALM}\``);
+  return realm;
+}
+
+/** Take one body onto its shelf under its own filename: a wave of one (`acquireAllIntoLibrary`). */
+export function acquireIntoLibrary(sourcePath: string, opts: AcquireOptions): AcquireOutcome {
+  return acquireAllIntoLibrary([{ path: sourcePath, name: basename(sourcePath) }], opts)[0]!;
+}
+
+/**
+ * Take a wave of bodies onto one shelf at `shelves/<custody>/<content>/<name>` and write their lines in its index.
+ *
+ * THE WHOLE WAVE READS BEFORE A BYTE MOVES. A name no shelf may hold, two bodies under one name, a DIFFERENT body under a name the
+ * shelf already holds, and bytes that miss their manifest's anchor or size each refuse the wave and leave shelf and sources alone.
+ *
+ * IDEMPOTENT BY CONTENT. The same bytes under the same name land nothing new, and keep their line's words where the wave brings
+ * none. A body's own origin and licence outrank the wave's.
+ *
+ * THE BODIES COMMIT ONCE, THEN EACH LINE PINS THAT COMMIT. The act commits the new shelf paths alone into the realm's history (the
+ * pool's own hooks run), and each line names that commit; the index carrier stays for the realm's keep road to commit, since a
+ * carrier cannot name the commit that holds itself. A realm with no git history refuses before anything moves.
+ */
+export function acquireAllIntoLibrary(bodies: readonly FolderBody[], opts: AcquireOptions): AcquireOutcome[] {
+  const kind  = assertKind(opts.kind);
+  const realm = assertHistory();
+  const dir   = libraryShelfDir(kind);
+  const lines = new Map(listShelf(kind).map((e) => [e.name, e]));
+  const names = new Set<string>();
+  const wave = [...bodies].sort((a, b) => a.name.localeCompare(b.name)).map((body) => {
+    const { name } = body;
+    if (!isShelfName(name)) throw new LibraryRefusal("library-name-malformed", `"${name}" reads as no shelf name (one path segment, no leading dot)`);
+    if (names.has(name)) throw new LibraryRefusal("library-names-collide", `the wave carries two bodies named ${name}, and a shelf name answers one`);
+    names.add(name);
+    const bytes = readFileSync(body.path);
+    const cid = sha256HexBytesSync(bytes);
+    if (body.size !== undefined && body.size !== bytes.byteLength) throw new LibraryRefusal("library-manifest-differs", `${body.path} holds ${bytes.byteLength} bytes, and its manifest claims ${body.size}`);
+    if (body.ni !== undefined && cidFromAnchor(body.ni) !== cid) throw new LibraryRefusal("library-manifest-differs", `${body.path} digests ${niUriSha256FromHex(cid)}, and its manifest claims ${body.ni}`);
+    const path = join(dir, name);
+    const standing = existsSync(path) ? sha256HexBytesSync(readFileSync(path)) : null;
+    const prior = lines.get(name);
+    const other = standing !== null && standing !== cid ? standing : prior && prior.cid !== cid ? prior.cid : null;
+    if (other !== null) throw new LibraryRefusal("library-name-held", `${libraryRef(kind, name)} already holds other bytes (${other}); acquire this body under its own name`);
+    return { body, name, cid, size: bytes.byteLength, path, held: standing === cid, prior };
+  });
+  for (const w of wave) {
+    if (w.held) continue;
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(w.body.path, w.path);
   }
-  const indexDir = libraryIndexHome();
-  if (existsSync(indexDir)) {
-    for (const n of readdirSync(indexDir)) {
-      const kind = n.endsWith(".mem") ? n.slice(0, -".mem".length) : "";
-      if (isShelfKind(kind) && statSync(join(indexDir, n)).isFile()) kinds.add(kind);
+  // A line that already serves its body keeps its pin; every other body asks git which commit carries it.
+  const blobAt = gitBlobWalker();
+  const pinned = new Map<string, ShelfRests>();
+  for (const w of wave) {
+    if (!w.held || !w.prior?.rests || w.prior.rests.path !== shelfPath(kind, w.name)) continue;
+    try { pinned.set(w.name, servePinned(w.prior, libraryRef(kind, w.name), larRealmsHome(), blobAt).rests); } catch { /* the commit below, or the pin search, answers it */ }
+  }
+  const loose = wave.filter((w) => !pinned.has(w.name));
+  if (loose.length > 0) {
+    const rel = loose.map((w) => shelfPath(kind, w.name));
+    const added = gitOver(["add"], rel);
+    if (added.code !== 0) throw new LibraryRefusal("library-commit-refused", `git add in the library realm answered ${added.code}: ${added.err.trim()}`);
+    const staged = poolGit(realm, ["diff", "--cached", "--name-only", "-z", "--no-renames", "--", `shelves/${kind}`]).out.split("\0");
+    const fresh = rel.filter((path) => staged.includes(path));
+    if (fresh.length > 0) {
+      const what = loose.length === 1 ? `${loose[0]!.name} rests on its shelf` : `${fresh.length} bodies rest on their shelf in one wave`;
+      const commit = commitPaths(fresh, `lar:///library.acquires.a-body/${kind} — ${what}, and git serves ${loose.length === 1 ? "it" : "them"}`);
+      const landed = new Set(fresh);
+      for (const w of loose) {
+        const path = shelfPath(kind, w.name);
+        if (landed.has(path) && sha256HexBytesSync(blobAt(realm, commit, path)) === w.cid) pinned.set(w.name, { realm: LIBRARY_REALM, commit, path });
+      }
     }
   }
+  const out = wave.map((w): AcquireOutcome => {
+    const rests = pinned.get(w.name) ?? pinOf(kind, w.name, w.cid);
+    if (!rests) throw new LibraryRefusal("library-body-unserved", `${libraryRef(kind, w.name)}: no commit in the realm carries these bytes at ${shelfPath(kind, w.name)}`);
+    const origin  = w.body.origin  ?? opts.origin  ?? w.prior?.origin;
+    const licence = w.body.licence ?? opts.licence ?? w.prior?.licence;
+    const meta: LibraryEntryMeta = {
+      cid: w.cid, name: w.name, kind, size: w.size,
+      mediaType: mediaTypeFromExt(extOf(w.name)),
+      integrity: niUriSha256FromHex(w.cid),
+      rests,
+      ...(origin  ? { origin }  : {}),
+      ...(licence ? { licence } : {}),
+    };
+    return { meta, path: w.path, held: w.held, moved: opts.keep !== true };
+  });
+  for (const { meta } of out) lines.set(meta.name, meta);
+  writeIndexCarrier(kind, [...lines.values()], libraryIndexPath(kind));
+
+  // The MOVE completes after the bodies stand safely on the shelf — never before, so a failure mid-act leaves
+  // the operator with the originals rather than with neither.
+  if (opts.keep !== true) for (const w of wave) rmSync(w.body.path, { force: true });
+  return out;
+}
+
+const extOf = (name: string): string => (name.includes(".") ? name.slice(name.lastIndexOf(".")) : "");
+
+/** What a move did: the shelf the bodies left, the one they stand on, their names, and the two commits (bodies, then indexes). */
+export interface ShelfMove {
+  readonly from:    string;
+  readonly to:      string;
+  readonly bodies:  readonly string[];
+  readonly commits: readonly [string, string];
+}
+
+/**
+ * MOVE A SHELF, or the named bodies of one, to `<custody>/<content>`: the road a one-folder shelf takes under its custody, and a
+ * shelf holding two makers' bodies takes to split. The bytes stay, and so do each line's cid, size, origin and licence; the path
+ * and its pin follow. The realm's history keeps every older path, so a pin written before the move still serves.
+ *
+ * NOTHING MOVES UNTIL EVERY BODY ANSWERS: git must serve each one under its anchor, the shelf must hold no uncommitted change,
+ * and the target must hold none of the names. The renames then commit once, each line pins that commit once the bytes there answer
+ * its cid, and the two carriers commit once. A refused body commit puts every file back.
+ */
+export function moveShelf(from: string, to: string, only?: readonly string[]): ShelfMove {
+  assertStanding(from); assertKind(to);
+  const realm = assertHistory();
+  const lines = listShelf(from);
+  if (lines.length === 0 || from === to) throw new LibraryRefusal("library-shelf-absent", from === to ? `${libraryRef(from)} already stands there` : `no index names a body on ${libraryRef(from)}`);
+  const wanted = new Set(only ?? lines.map((e) => e.name));
+  for (const name of wanted) if (!lines.some((e) => e.name === name)) throw new LibraryRefusal("library-body-absent", `the ${from} index names no body ${name}`);
+  const going = lines.filter((e) => wanted.has(e.name)), staying = lines.filter((e) => !wanted.has(e.name));
+  const fromDir = libraryShelfDir(from), toDir = libraryShelfDir(to);
+  const dirty = poolGit(realm, ["status", "--porcelain", "--untracked-files=all", "--", `shelves/${from}`, `shelves/${to}`]);
+  if (dirty.code !== 0 || dirty.out.trim() !== "") {
+    throw new LibraryRefusal("library-shelf-unsettled", `the shelves hold changes no commit carries, and a move carries committed bytes alone:\n${(dirty.out || dirty.err).trimEnd()}`);
+  }
+  // A file no line describes stays behind only where a shelf stays with it: a whole move leaves none unnamed.
+  const files = (dir: string): string[] => { try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name); } catch { return []; } };
+  const strays = staying.length === 0 ? files(fromDir).filter((n) => !lines.some((e) => e.name === n)) : [];
+  if (strays.length > 0) throw new LibraryRefusal("library-shelf-unsettled", `no index line describes ${strays.join(", ")} on ${libraryRef(from)}; acquire or remove each before the shelf moves`);
+  const standing = listShelf(to);
+  const taken = new Set([...standing.map((e) => e.name), ...files(toDir)]);
+  const blobAt = gitBlobWalker();
+  for (const e of going) {
+    if (taken.has(e.name)) throw new LibraryRefusal("library-name-held", `${libraryRef(to, e.name)} already stands`);
+    servePinned(e, libraryRef(from, e.name), larRealmsHome(), blobAt);
+    if (!existsSync(join(fromDir, e.name))) throw new LibraryRefusal("library-projection-absent", `${libraryRef(from, e.name)} holds no file on its shelf; \`lares library index\` projects it from git`);
+  }
+  const paths = going.flatMap((e) => [shelfPath(from, e.name), shelfPath(to, e.name)]);
+  let commit: string;
+  mkdirSync(toDir, { recursive: true });
+  for (const e of going) renameSync(join(fromDir, e.name), join(toDir, e.name));
+  try {
+    commit = commitPaths(paths, `lar:///library.moves.a-shelf/${to} — ${going.length} ${going.length === 1 ? "body leaves" : "bodies leave"} ${from}, every byte as it stood`);
+  } catch (err) {
+    mkdirSync(fromDir, { recursive: true });
+    for (const e of going) renameSync(join(toDir, e.name), join(fromDir, e.name));
+    gitOver(["reset", "-q"], paths);
+    sweepEmpty(toDir);
+    throw err;
+  }
+  const moved = going.map((e): LibraryEntryMeta => {
+    const path = shelfPath(to, e.name);
+    const have = sha256HexBytesSync(blobAt(realm, commit, path));
+    if (have !== e.cid) throw new LibraryRefusal("library-body-differs", `${libraryRef(to, e.name)}: commit ${commit} holds ${have}, and its line names ${e.cid}; the ${from} index still pins the older commit`);
+    return { ...e, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
+  });
+  writeIndexCarrier(to, [...standing, ...moved], libraryIndexPath(to));
+  if (staying.length > 0) writeIndexCarrier(from, staying, libraryIndexPath(from)); else rmSync(libraryIndexPath(from));
+  sweepEmpty(fromDir);
+  sweepEmpty(dirname(libraryIndexPath(from)));
+  const fromIndex = relative(realm, libraryIndexPath(from)), toIndex = relative(realm, libraryIndexPath(to));
+  // A carrier no commit ever held leaves nothing for git to remove.
+  const known = existsSync(libraryIndexPath(from)) || poolGit(realm, ["ls-files", "--", fromIndex]).out.trim() !== "";
+  const indexed = commitPaths(known ? [toIndex, fromIndex] : [toIndex], `lar:///library.moves.a-shelf/${to}/index — each moved line pins the commit that holds its new path`);
+  return { from, to, bodies: going.map((e) => e.name), commits: [commit, indexed] };
+}
+
+/** Remove a folder a move emptied, and its custody folder where that stands empty too; never the homes above. */
+function sweepEmpty(dir: string): void {
+  const homes = new Set([libraryShelvesHome(), libraryIndexHome()]);
+  for (let at = dir; !homes.has(at) && at !== dirname(at); at = dirname(at)) {
+    try { rmdirSync(at); } catch { return; }
+  }
+}
+
+/** Every shelf the realm holds — a folder of files under `shelves/`, or an index carrier, names it — ascending. */
+export function listShelves(): string[] {
+  const kinds = new Set(indexedKinds(libraryIndexHome()));
+  const walk = (dir: string, kind: string): void => {
+    let entries: ReturnType<typeof direntsOf>;
+    try { entries = direntsOf(dir); } catch { return; }
+    if (kind !== "" && entries.some((e) => e.isFile())) kinds.add(kind);
+    for (const e of entries) {
+      const next = kind === "" ? e.name : `${kind}/${e.name}`;
+      if (e.isDirectory() && isStandingKind(next)) walk(join(dir, e.name), next);
+    }
+  };
+  walk(libraryShelvesHome(), "");
   return [...kinds].sort();
 }
+
+const direntsOf = (dir: string) => readdirSync(dir, { withFileTypes: true });
 
 /** Every body one kind's index names, ascending by name. An absent index reads an empty shelf. */
 export function listShelf(kind: string): LibraryEntryMeta[] {
   const path = libraryIndexPath(kind);
   if (!existsSync(path)) return [];
   return parseShelfTable(readFileSync(path, "utf8")).map((r) => {
-    const ext = r.name.includes(".") ? r.name.slice(r.name.lastIndexOf(".")) : "";
     return {
-      cid: r.cid, name: r.name, kind, size: r.size, mediaType: mediaTypeFromExt(ext), integrity: r.integrity,
+      cid: r.cid, name: r.name, kind, size: r.size, mediaType: mediaTypeFromExt(extOf(r.name)), integrity: r.integrity,
       ...(r.rests ? { rests: r.rests } : {}),
       ...(r.origin ? { origin: r.origin } : {}), ...(r.licence ? { licence: r.licence } : {}),
     };
@@ -330,12 +569,13 @@ export interface LibraryVerdict {
 export function verifyShelf(kind: string): LibraryVerdict[] {
   const dir     = libraryShelfDir(kind);
   const entries = listShelf(kind);
+  const blobAt  = gitBlobWalker();
   const out: LibraryVerdict[] = [];
   for (const meta of entries) {
     const v = { kind, name: meta.name, cid: meta.cid };
     let bytes: Uint8Array;
     let rests: ShelfRests;
-    try { ({ bytes, rests } = servePinned(meta, libraryRef(kind, meta.name))); }
+    try { ({ bytes, rests } = servePinned(meta, libraryRef(kind, meta.name), larRealmsHome(), blobAt)); }
     catch (err) { out.push({ ...v, ok: false, why: err instanceof Error ? err.message : String(err) }); continue; }
     if (bytes.byteLength !== meta.size) { out.push({ ...v, ok: false, why: `${bytes.byteLength} bytes — the index claims ${meta.size}` }); continue; }
     const body = join(dir, meta.name);
@@ -433,7 +673,7 @@ export interface LibraryTendReading {
 }
 
 /**
- * TEND THE LIBRARY: scan every shelf the realm holds (each `shelves/<kind>/` dir and each kind's index carrier, read off the
+ * TEND THE LIBRARY: scan every shelf the realm holds (each shelf folder and each index carrier, read off the
  * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
  * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
  * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. A body its line names and
@@ -457,12 +697,10 @@ export function tendLibrary(): LibraryTendReading {
   }).map((meta) => meta.name)]));
   const loose = shelves.flatMap((kind) => looseByKind.get(kind)!.map((name) => shelfPath(kind, name)));
   let bodies: string | null = null;
+  const blobAt = gitBlobWalker();
   if (loose.length > 0) {
-    const added = poolGit(realm, ["add", "--", ...loose]);
-    if (added.code !== 0) return { kinds: [], committed: null, why: `git add of the loose bodies answered ${added.code}: ${added.err.trim()}` };
-    const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/bodies — each body its index names and no commit held rests in the realm's history", "--", ...loose]);
-    if (done.code !== 0) return { kinds: [], committed: null, why: `the library realm refused the tend's body commit: ${(done.err || done.out).trim()}` };
-    bodies = poolGit(realm, ["rev-parse", "HEAD"]).out.trim();
+    try { bodies = commitPaths(loose, "lar:///library.tends.its-shelves/bodies — each body its index names and no commit held rests in the realm's history"); }
+    catch (err) { return { kinds: [], committed: null, why: err instanceof Error ? err.message : String(err) }; }
   }
   for (const kind of shelves) {
     const dir = libraryShelfDir(kind);
@@ -478,7 +716,7 @@ export function tendLibrary(): LibraryTendReading {
       if (!meta.rests && looseByKind.get(kind)!.includes(meta.name)) t.bodied.push(meta.name);
       const pinned = { ...meta, rests };
       let bytes: Uint8Array;
-      try { bytes = servePinned(pinned, libraryRef(kind, meta.name)).bytes; }
+      try { bytes = servePinned(pinned, libraryRef(kind, meta.name), larRealmsHome(), blobAt).bytes; }
       catch (err) { t.broken.push({ name: meta.name, why: err instanceof Error ? err.message : String(err) }); return pinned; }
       if (!existsSync(body)) {
         mkdirSync(dir, { recursive: true });

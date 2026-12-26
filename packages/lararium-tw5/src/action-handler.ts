@@ -122,6 +122,7 @@ import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
+import { forwarderText, renameBeside, says, type Move } from "./rename-beside.js";
 import type { IngestOps } from "./ingest-gate.js";
 import { pairRenames } from "./delete-gate.js";
 
@@ -147,6 +148,8 @@ const renderHash = (text: string): string => carrierHash(text);
  * (for hosts without a booted $tw, e.g. unit fakes).
  */
 export interface Tw5Deserializer {
+  /** The engine's own rename, run in a small wiki of its own (`rename-beside`). */
+  renameBeside(records: readonly Record<string, unknown>[], moves: readonly Move[]): ReturnType<typeof renameBeside>;
   /** Run TW5's registered deserializer over `text`. `typeOrExt` may be a content-type
    *  ("application/json") OR a file extension (".tid") — TW5 resolves an extension
    *  through its own fileExtensionInfo → contentTypeInfo chain, falling back to
@@ -254,6 +257,7 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
       const info = cfg.fileExtensionInfo?.[ext.charAt(0) === "." ? ext : "." + ext];
       return info?.type;
     },
+    renameBeside: (records, moves) => renameBeside(engine.$tw, records, moves),
     memeticOps: () => (engine.$tw.modules.execute(PLACE_MEME_MODULE) as { memeticIngestOps: IngestOps<TiddlerFields> }).memeticIngestOps,
   };
 }
@@ -1930,34 +1934,47 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // ── apply the re-links ───────────────────────────────────────────────────
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's
   // change-id (the re-link, never a fresh create). Nothing here removes a carrier the wave only named gone.
-  for (const { fromUri, toUri } of renames) {
-    let relinked = 0;
-    for (const t of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
-      const rec = await readFromBag(access, action.toBag, t);
-      if (!rec) continue;
-      const newTitle = toUri + t.slice(fromUri.length);
-      // DETACH before re-writing: a rename re-homes within the SAME bag/doc, so
-      // rec's nested values (e.g. a `tags` array) ride as frozen doc references —
-      // Automerge 3.x refuses to re-link an existing document object. structuredClone
-      // detaches a fresh, mutable value (native; preserves Dates/typed-arrays a JSON
-      // round-trip would lose). Cross-bag ADD reads a foreign doc, which clones fine,
-      // so only this same-doc path needs it.
-      const movedTiddler = structuredClone(rec.tiddler) as Record<string, unknown>;
-      movedTiddler["title"] = newTitle;
-      // THE SLOTS FOLLOW THEIR ROOT: a section's `uri-path` moves with its title, so the
-      // re-homed family still reads as one family under the new address.
-      if (t !== fromUri && typeof movedTiddler["uri-path"] === "string" && newTitle.startsWith("lar:///")) movedTiddler["uri-path"] = newTitle.slice("lar:///".length);
-      const moved: LarTiddlerRecord = {
-        tiddler: movedTiddler as LarTiddlerRecord["tiddler"],
-        meta: structuredClone(rec.meta ?? {}), // change-id preserved — identity survives the move
-      };
-      await writeIn(access, action.toBag, moved, o);
-      // A RE-LINK RELOCATES, so its source RETRACTS TO ABSENT and raises no kāpae (kapae.mem, the core cut):
-      // a lower copy at the source address falls through, and the projection leaves no shadow there.
-      await removeIn(access, action.toBag, t, o);
-      relinked++;
+  // ONE CHANGE LANDS EVERY MOVE OF THE WAVE: each family under its new titles with each record's change-id preserved (the re-link, never a
+  // fresh create), every link this bag holds, and the forwarders. A section's old title RETRACTS TO ABSENT and raises no kāpae, so a lower
+  // copy there falls through. A record another layer holds stays as it stands and counts, and the forwarder answers it.
+  if (renames.length > 0) {
+    const family = new Map<string, LarTiddlerRecord>();
+    const moves: Move[] = [];
+    for (const { fromUri, toUri } of renames) {
+      const titles: string[] = [];
+      for (const title of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
+        const record = await readFromBag(access, action.toBag, title);
+        if (record) { titles.push(title); family.set(title, record); }
+      }
+      moves.push({ from: fromUri, to: toUri, family: titles });
     }
-    results.push({ uri: toUri, decision: "rename", from: fromUri, relinked });
+    const naming = new Map<string, { record: LarTiddlerRecord; bag: string }>();
+    for (const title of await opts.composite.listVisible()) {
+      if (family.has(title)) continue;
+      const found = await opts.composite.resolveTopmost(title), fields = found?.record.tiddler as Record<string, unknown> | undefined;
+      if (!found || !fields || found.record.meta?.deleted || fields["plugin-type"] !== undefined) continue;
+      if (moves.some((move) => says(fields, move.from))) naming.set(title, { record: found.record, bag: found.bagId });
+    }
+    const plain = (record: LarTiddlerRecord): Record<string, unknown> => structuredClone(record.tiddler) as Record<string, unknown>;
+    const { moved, relinked } = tw5.renameBeside([...family.values(), ...[...naming.values()].map((held) => held.record)].map(plain), moves);
+    const put = (fields: Record<string, unknown>, meta: NonNullable<LarTiddlerRecord["meta"]> = {}): LarTiddlerRecord =>
+      ({ tiddler: fields as LarTiddlerRecord["tiddler"], meta: structuredClone(meta) });
+    const here = (title: string): boolean => naming.get(title)!.bag === action.toBag;
+    // A title one move leaves and another takes holds the arriving record, and no forwarder.
+    const taken = new Set([...moved.values()].map((fields) => String(fields["title"])));
+    const puts = [
+      ...[...moved].map(([title, fields]) => put(fields, family.get(title)!.meta)),
+      ...[...relinked].filter(([title]) => here(title)).map(([title, fields]) => put(fields, naming.get(title)!.record.meta)),
+      ...moves.filter((move) => family.has(move.from) && !taken.has(move.from))
+        .map(({ from, to }) => put({ title: from, type: "text/vnd.tiddlywiki", text: forwarderText(to), "forward-to": to })),
+    ];
+    const landed = new Set(puts.map((record) => String(record.tiddler.title)));
+    await writeFamilyIn(access, action.toBag, puts, o, [...family.keys()].filter((title) => !landed.has(title)));
+    for (const { from, to, family: titles } of moves) {
+      const named = [...relinked.keys()].filter((title) => says(naming.get(title)!.record.tiddler as Record<string, unknown>, from));
+      const links = named.filter(here).length, unreachable = named.length - links;
+      results.push({ uri: to, decision: "rename", from, relinked: titles.length, ...(links > 0 ? { links } : {}), ...(unreachable > 0 ? { unreachable } : {}) });
+    }
   }
 
   const fresher = overrides ? await overrides.read() : [];
@@ -2154,13 +2171,14 @@ async function writeIn(access: BagAccess, bag: string, record: LarTiddlerRecord,
 }
 
 /** Write whole families into the target bag's store as ONE change where the store writes atomically
- *  (`writeFamily`); a store that holds no family write takes the records one by one, in order. Fails
+ *  (`writeFamily`), `retracts` leaving to absent beside them; a store that holds no family write takes them one by one, in order. Fails
  *  loud when the bag has no writable store. */
-async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin): Promise<void> {
+async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin, retracts: readonly string[] = []): Promise<void> {
   const store = await access.write(bag);
   if (!store) throw new Error(`action-handler: target bag "${bag}" unreachable — no writable store (no silent misroute).`);
-  if (typeof store.writeFamily === "function") { await store.writeFamily(records, [], o); return; }
+  if (typeof store.writeFamily === "function") { await store.writeFamily(records, [], o, retracts.length > 0 ? { retracts } : undefined); return; }
   for (const record of records) await store.put(record, o);
+  for (const title of retracts) await store.remove(title, o);
 }
 
 /** Tombstone (KĀPAE hide — shadows lower bags) a title in the bag's own store.

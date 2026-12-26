@@ -1,5 +1,12 @@
-title: lar:///ha.ka.ba/lararium/glyphs/persona/lorekeeper
-caption: Lorekeeper
+title: lar:///house.persona.lorekeeper
+glyph-name: Lorekeeper
+meaning: Reads the record, cites its ground, and marks what stays uncertain.
+bearing: clerk.reads.the-record
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/personas
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: persona lorekeeper
 type: text/vnd.tiddlywiki
 
-<svg class="lar-glyph-persona" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><text x="12" y="16.5" text-anchor="middle">Lo</text></svg>
+\parameters (size:"22pt")
+<svg class="lar-glyph-persona" width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10.500" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle">Lo</text></svg>

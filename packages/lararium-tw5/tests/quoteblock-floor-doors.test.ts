@@ -115,6 +115,7 @@ function memeticRegistry(): Tw5Deserializer {
     renderCarrier: (_uri, fields) => ({ body: String(fields["text"] ?? "") }),
     serializeBundle: () => { throw new Error("unused"); },
     memeticOps: () => engineTw5.memeticOps(),
+    renameBeside: (records, moves) => engineTw5.renameBeside(records, moves),
     contentTypeFromExt: () => CARRIER,
   };
 }

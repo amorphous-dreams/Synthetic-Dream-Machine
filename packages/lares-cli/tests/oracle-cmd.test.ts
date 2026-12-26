@@ -4,7 +4,7 @@
  * prints the reading plainly by default and the verb's own answer under `json=true`, and its help says the oracle widens
  * attention and never decides. A sleeping vessel's cast reads the library realm's shelves: each shelf's index under its
  * scratch house (`$LAR_ROOT/realms/library/bags/library/…/oracles/<kind>/index.mem`) declares the method, and each reading
- * serves from the realm's git history at the commit its kind's index line pins (`shelves/<kind>/hexagram-NN.mem`).
+ * serves from the realm's git history at the commit its kind's index line pins (`shelves/oracles/<kind>/hexagram-NN.mem`).
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -83,7 +83,7 @@ beforeAll(() => {
       writeFileSync(file, carrier(title,
         [`attribution = "the ${kind} fixture after Robert Shea"`, `caption = "${n}. Fixture"`, 'license = "Kopyleft fixture"'],
         `<<~ ahu slot=\`#/reading\`>>\n\n! ${n}. Fixture\n\nThe ${kind} fixture reading ${n}.\n\n<<~/ahu>>`));
-      acquireIntoLibrary(file, { kind });
+      acquireIntoLibrary(file, { kind: `oracles/${kind}` });
     }
   }
 });
@@ -96,7 +96,7 @@ beforeAll(() => {
   for (let n = 1; n <= 6; n++) {
     const file = join(incoming, `face-${n}.mem`);
     writeFileSync(file, carrier(`${SHELF_PREFIX}d6/face-${n}`, [`caption = "face ${n}"`], `<<~ ahu slot=\`#/reading\`>>\n\nThe d6 fixture face ${n}.\n\n<<~/ahu>>`));
-    acquireIntoLibrary(file, { kind: "d6" });
+    acquireIntoLibrary(file, { kind: "oracles/d6" });
   }
 });
 const MINT = (): string => "n0";
@@ -265,7 +265,7 @@ describe("lares oracle cast", () => {
 
   test("RED: a sleeping vessel's readings serve from git at the pinned commit; CONTROL: a hand edit on every shelf projection changes no word", async () => {
     h.offline = true;
-    for (let n = 1; n <= 64; n++) writeFileSync(join(libraryShelfDir("e-jing"), `hexagram-${String(n).padStart(2, "0")}.mem`), "a hand edit, no carrier at all", "utf8");
+    for (let n = 1; n <= 64; n++) writeFileSync(join(libraryShelfDir("oracles/e-jing"), `hexagram-${String(n).padStart(2, "0")}.mem`), "a hand edit, no carrier at all", "utf8");
     const r = await run(argv(["cast"], { coins: "889688" }, { json: true }));
     expect(r.exit, r.err).toBe(0);
     for (const reading of JSON.parse(r.out).data.readings) {

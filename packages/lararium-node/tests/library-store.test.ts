@@ -3,7 +3,7 @@
  *
  * These hold the properties the shelves exist for:
  *   · they rest in `<root>/realms/library/`, a realm pool beside the hearth, and NO env override re-sites them,
- *   · a body rests at `shelves/<kind>/<name>`, an ordinary file under its own name, never a hash-named dir,
+ *   · a body rests at `shelves/<custody>/<content>/<name>`, an ordinary file under its own name, never a hash-named dir,
  *   · each kind's index carrier rests in the realm's bag folder and carries the cid; nothing else joins them,
  *   · acquiring MOVES by default, because leaving the original where it was cures nothing,
  *   · verify re-digests the BYTES against each index line,
@@ -22,12 +22,12 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  LibraryRefusal, libraryShelvesHome, libraryShelfDir, libraryIndexPath, resolveLibraryRef, readLibraryBody,
+  LibraryRefusal, libraryBagHome, libraryShelvesHome, libraryShelfDir, libraryIndexPath, resolveLibraryRef, readLibraryBody,
   acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
 } from "../src/library-store.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
-import { libraryBlobReader, tendLibrary } from "../src/library-store.js";
+import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, type FolderManifestEntry } from "../src/library-store.js";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -76,27 +76,27 @@ describe("the library rests as a realm", () => {
   });
 
   test("★ the index carrier rests in the realm's bag folder at its own title's path ★", () => {
-    expect(libraryIndexPath("kumulipo")).toBe(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "kumulipo.mem"));
+    expect(libraryIndexPath("chants/kumulipo")).toBe(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "chants", "kumulipo.mem"));
   });
 });
 
 describe("acquire lands a body on its shelf under its own name", () => {
-  test("★ a body keeps its REAL FILENAME at shelves/<kind>/<name>, the cid in the index ★", () => {
-    const out = acquireIntoLibrary(body("The Fly by Mark Twain.txt", "a body"), { kind: "mark-twain", origin: "Project Gutenberg" });
-    expect(out.path).toBe(join(libraryShelfDir("mark-twain"), "The Fly by Mark Twain.txt"));
+  test("★ a body keeps its REAL FILENAME at shelves/<custody>/<content>/<name>, the cid in the index ★", () => {
+    const out = acquireIntoLibrary(body("The Fly by Mark Twain.txt", "a body"), { kind: "books/mark-twain", origin: "Project Gutenberg" });
+    expect(out.path).toBe(join(libraryShelfDir("books/mark-twain"), "The Fly by Mark Twain.txt"));
     expect(readFileSync(out.path, "utf8")).toBe("a body");
-    expect(out.meta).toMatchObject({ cid: sha("a body"), name: "The Fly by Mark Twain.txt", kind: "mark-twain", size: 6, origin: "Project Gutenberg" });
+    expect(out.meta).toMatchObject({ cid: sha("a body"), name: "The Fly by Mark Twain.txt", kind: "books/mark-twain", size: 6, origin: "Project Gutenberg" });
     expect(out.meta.integrity.startsWith("ni:///sha-256;")).toBe(true);
     // No hash-named directory anywhere on the shelf: git content-addresses the realm pool already.
-    expect(readdirSync(libraryShelfDir("mark-twain"))).toEqual(["The Fly by Mark Twain.txt"]);
-    const index = readFileSync(libraryIndexPath("mark-twain"), "utf8");
-    expect(index).toContain("to=`lar:///ha.ka.ba/lares/library/mark-twain`");
-    expect(index).toContain("| The Fly by Mark Twain.txt | 6 | `" + out.meta.integrity + "` | `library@" + out.meta.rests!.commit + ":shelves/mark-twain/The Fly by Mark Twain.txt` | Project Gutenberg | //(unrecorded)// |");
+    expect(readdirSync(libraryShelfDir("books/mark-twain"))).toEqual(["The Fly by Mark Twain.txt"]);
+    const index = readFileSync(libraryIndexPath("books/mark-twain"), "utf8");
+    expect(index).toContain("to=`lar:///ha.ka.ba/lares/library/books/mark-twain`");
+    expect(index).toContain("| The Fly by Mark Twain.txt | 6 | `" + out.meta.integrity + "` | `library@" + out.meta.rests!.commit + ":shelves/books/mark-twain/The Fly by Mark Twain.txt` | Project Gutenberg | //(unrecorded)// |");
   });
 
   test("★ acquiring MOVES — leaving the original where it was cures nothing ★", () => {
     const file = body("book.txt", "bytes");
-    const out = acquireIntoLibrary(file, { kind: "c" });
+    const out = acquireIntoLibrary(file, { kind: "x/c" });
     expect(out.moved).toBe(true);
     expect(existsSync(file)).toBe(false);
     expect(existsSync(out.path)).toBe(true);
@@ -104,112 +104,112 @@ describe("acquire lands a body on its shelf under its own name", () => {
 
   test("keep=true copies, for a source the operator does not own", () => {
     const file = body("borrowed.txt", "bytes");
-    expect(acquireIntoLibrary(file, { kind: "c", keep: true }).moved).toBe(false);
+    expect(acquireIntoLibrary(file, { kind: "x/c", keep: true }).moved).toBe(false);
     expect(existsSync(file)).toBe(true);
   });
 
   test("★ IDEMPOTENT BY CONTENT — the same bytes under the same name land nothing new, and keep their record ★", () => {
-    acquireIntoLibrary(body("x.txt", "same"), { kind: "c", origin: "somewhere", licence: "public domain" });
-    const again = acquireIntoLibrary(body("x.txt", "same"), { kind: "c" });
+    acquireIntoLibrary(body("x.txt", "same"), { kind: "x/c", origin: "somewhere", licence: "public domain" });
+    const again = acquireIntoLibrary(body("x.txt", "same"), { kind: "x/c" });
     expect(again.held).toBe(true);
-    expect(listShelf("c")).toEqual([expect.objectContaining({ name: "x.txt", origin: "somewhere", licence: "public domain" })]);
+    expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "x.txt", origin: "somewhere", licence: "public domain" })]);
   });
 
   test("★ a DIFFERENT body under a name the shelf holds refuses — a pet-name answers one body ★", () => {
-    acquireIntoLibrary(body("x.txt", "first"), { kind: "c" });
+    acquireIntoLibrary(body("x.txt", "first"), { kind: "x/c" });
     const file = body("x.txt", "second");
-    expect(() => acquireIntoLibrary(file, { kind: "c" })).toThrow(LibraryRefusal);
+    expect(() => acquireIntoLibrary(file, { kind: "x/c" })).toThrow(LibraryRefusal);
     expect(existsSync(file)).toBe(true);                       // a refused acquire never takes the source
-    expect(readFileSync(join(libraryShelfDir("c"), "x.txt"), "utf8")).toBe("first");
+    expect(readFileSync(join(libraryShelfDir("x/c"), "x.txt"), "utf8")).toBe("first");
   });
 
   test("a kind that could escape its shelf refuses", () => {
     const file = body("x.txt", "b");
-    for (const bad of ["../up", "a/b", "", "Upper"]) expect(() => acquireIntoLibrary(file, { kind: bad }), bad).toThrow(LibraryRefusal);
+    for (const bad of ["../up", "a", "a/b/c", "", "Upper/case"]) expect(() => acquireIntoLibrary(file, { kind: bad }), bad).toThrow(LibraryRefusal);
   });
 });
 
 describe("verify reads BYTES against each index line", () => {
   test("an intact shelf verifies", () => {
-    acquireIntoLibrary(body("a.txt", "body a"), { kind: "c" });
-    acquireIntoLibrary(body("b.txt", "body b"), { kind: "c" });
-    expect(verifyShelf("c").map((v) => [v.name, v.ok])).toEqual([["a.txt", true], ["b.txt", true]]);
+    acquireIntoLibrary(body("a.txt", "body a"), { kind: "x/c" });
+    acquireIntoLibrary(body("b.txt", "body b"), { kind: "x/c" });
+    expect(verifyShelf("x/c").map((v) => [v.name, v.ok])).toEqual([["a.txt", true], ["b.txt", true]]);
   });
 
   test("★ TAMPERED PROJECTION bytes fail with the index untouched ★", () => {
-    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
+    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "x/c" });
     writeFileSync(out.path, "tampered", "utf8");
-    const [v] = verifyShelf("c");
+    const [v] = verifyShelf("x/c");
     expect(v?.ok).toBe(false);
     expect(v?.why).toMatch(/projection digests/);
   });
 
   test("a line whose projection does not stand fails", () => {
-    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
+    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "x/c" });
     rmSync(out.path);
-    expect(verifyShelf("c")[0]?.why).toMatch(/projection does not stand/);
+    expect(verifyShelf("x/c")[0]?.why).toMatch(/projection does not stand/);
   });
 
   test("a body with no index line reads as un-auditable rather than as fine", () => {
-    mkdirSync(libraryShelfDir("c"), { recursive: true });
-    writeFileSync(join(libraryShelfDir("c"), "stray.txt"), "x", "utf8");
-    const [v] = verifyShelf("c");
+    mkdirSync(libraryShelfDir("x/c"), { recursive: true });
+    writeFileSync(join(libraryShelfDir("x/c"), "stray.txt"), "x", "utf8");
+    const [v] = verifyShelf("x/c");
     expect(v?.ok).toBe(false);
     expect(v?.why).toMatch(/cannot describe itself/);
   });
 });
 
 describe("a reference names a shelf, a body by pet-name, or a body by cid", () => {
-  test("library:<kind> resolves to the shelf's directory", () => {
-    expect(resolveLibraryRef("library:mark-twain")).toBe(libraryShelfDir("mark-twain"));
+  test("library:<custody>/<content> resolves to the shelf's directory", () => {
+    expect(resolveLibraryRef("library:books/mark-twain")).toBe(libraryShelfDir("books/mark-twain"));
   });
 
   test("★ acquire → verify → resolve by NAME and by CID → list: one body, both doors ★", () => {
-    const out = acquireIntoLibrary(body("kumulipo-beckwith.mem", "the chant"), { kind: "kumulipo", origin: "Beckwith" });
-    expect(verifyShelf("kumulipo").every((v) => v.ok)).toBe(true);
-    expect(resolveLibraryRef("library:kumulipo/kumulipo-beckwith.mem")).toBe(out.path);
-    expect(resolveLibraryRef(`library:kumulipo/${sha("the chant")}`)).toBe(out.path);
-    expect(resolveLibraryRef(`library:KUMULIPO/${sha("the chant").toUpperCase()}`)).toBe(out.path);
-    expect(readLibraryBody("library:kumulipo/kumulipo-beckwith.mem").meta.origin).toBe("Beckwith");
-    expect(listShelves()).toEqual(["kumulipo"]);
+    const out = acquireIntoLibrary(body("kumulipo-beckwith.mem", "the chant"), { kind: "chants/kumulipo", origin: "Beckwith" });
+    expect(verifyShelf("chants/kumulipo").every((v) => v.ok)).toBe(true);
+    expect(resolveLibraryRef("library:chants/kumulipo/kumulipo-beckwith.mem")).toBe(out.path);
+    expect(resolveLibraryRef(`library:chants/kumulipo/${sha("the chant")}`)).toBe(out.path);
+    expect(resolveLibraryRef(`library:CHANTS/KUMULIPO/${sha("the chant").toUpperCase()}`)).toBe(out.path);
+    expect(readLibraryBody("library:chants/kumulipo/kumulipo-beckwith.mem").meta.origin).toBe("Beckwith");
+    expect(listShelves()).toEqual(["chants/kumulipo"]);
   });
 
   test("★ a body whose bytes disagree with its line REFUSES rather than answering ★", () => {
-    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
+    const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "x/c" });
     writeFileSync(out.path, "tampered", "utf8");
-    expect(() => resolveLibraryRef("library:c/b.txt")).toThrow(/digest/);
-    expect(() => resolveLibraryRef(`library:c/${sha("good")}`)).toThrow(/digest/);
+    expect(() => resolveLibraryRef("library:x/c/b.txt")).toThrow(/digest/);
+    expect(() => resolveLibraryRef(`library:x/c/${sha("good")}`)).toThrow(/digest/);
   });
 
   test("a name or cid the index never names refuses", () => {
-    acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
-    expect(() => resolveLibraryRef("library:c/nope.txt")).toThrow(/names no such body/);
-    expect(() => resolveLibraryRef(`library:c/${"f".repeat(64)}`)).toThrow(/names no such body/);
+    acquireIntoLibrary(body("b.txt", "good"), { kind: "x/c" });
+    expect(() => resolveLibraryRef("library:x/c/nope.txt")).toThrow(/names no such body/);
+    expect(() => resolveLibraryRef(`library:x/c/${"f".repeat(64)}`)).toThrow(/names no such body/);
   });
 
   test("★ a TRAVERSING or foreign reference resolves to NULL — never to a path of its own ★", () => {
-    for (const bad of ["library:../escape", "library:a/../b", "library:a/b/c", "library:a/.hidden", "library:", "bags/lararium", "/abs/path"]) {
+    for (const bad of ["library:../escape", "library:a/../b", "library:a/b/c/d", "library:a/.hidden", "library:", "bags/lararium", "/abs/path"]) {
       expect(resolveLibraryRef(bad), bad).toBeNull();
     }
   });
 
   test("the index carries names, digests and anchors — and NO path", () => {
-    acquireIntoLibrary(body("b.txt", "body"), { kind: "c", origin: "somewhere" });
+    acquireIntoLibrary(body("b.txt", "body"), { kind: "x/c", origin: "somewhere" });
     const out = join(root, "c.index.mem");
-    writeLibraryIndex("c", out);
+    writeLibraryIndex("x/c", out);
     const wire = readFileSync(out, "utf8");
     expect(wire).toContain("| b.txt | 4 |");
-    expect(wire).toContain("library:c");
+    expect(wire).toContain("library:x/c");
     expect(wire).not.toContain(root);
     // The in-place re-render reads back the same lines.
-    writeLibraryIndex("c");
-    expect(listShelf("c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", cid: sha("body") })]);
+    writeLibraryIndex("x/c");
+    expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", cid: sha("body") })]);
   });
 
   test("an empty realm lists nothing rather than throwing", () => {
     expect(listShelves()).toEqual([]);
-    expect(listShelf("nope")).toEqual([]);
-    expect(verifyShelf("nope")).toEqual([]);
+    expect(listShelf("no/pe")).toEqual([]);
+    expect(verifyShelf("no/pe")).toEqual([]);
   });
 
   test("sha256HexBytesSync agrees with node crypto over the bytes an acquire reads", () => {
@@ -220,90 +220,90 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
 
 describe("git heads serve each body; the shelf file projects", () => {
   test("RED: acquire commits the body, and its index line names (realm, commit, path) where git holds exactly those bytes", () => {
-    const out = acquireIntoLibrary(body("The Fly by Mark Twain.txt", "a body"), { kind: "mark-twain" });
+    const out = acquireIntoLibrary(body("The Fly by Mark Twain.txt", "a body"), { kind: "books/mark-twain" });
     expect(out.meta.rests?.realm).toBe("library");
-    expect(out.meta.rests?.path).toBe("shelves/mark-twain/The Fly by Mark Twain.txt");
+    expect(out.meta.rests?.path).toBe("shelves/books/mark-twain/The Fly by Mark Twain.txt");
     expect(out.meta.rests?.commit).toMatch(/^[0-9a-f]{40}$/);
     const atCommit = execFileSync("git", ["-C", join(root, "realms", "library"), "cat-file", "blob", `${out.meta.rests!.commit}:${out.meta.rests!.path}`]);
     expect(createHash("sha256").update(atCommit).digest("hex")).toBe(out.meta.cid);
     // CONTROL: the line reads back whole from the carrier, so the pin travels with the index.
-    expect(listShelf("mark-twain")[0]?.rests).toEqual(out.meta.rests);
-    expect(readFileSync(libraryIndexPath("mark-twain"), "utf8")).toContain("`library@" + out.meta.rests!.commit + ":shelves/mark-twain/The Fly by Mark Twain.txt`");
+    expect(listShelf("books/mark-twain")[0]?.rests).toEqual(out.meta.rests);
+    expect(readFileSync(libraryIndexPath("books/mark-twain"), "utf8")).toContain("`library@" + out.meta.rests!.commit + ":shelves/books/mark-twain/The Fly by Mark Twain.txt`");
   });
 
   test("RED: a read serves the bytes out of git at the named commit, the projection gone or rewritten; CONTROL: the bytes hash to the cid", () => {
-    const out = acquireIntoLibrary(body("a.txt", "the frozen body"), { kind: "c" });
+    const out = acquireIntoLibrary(body("a.txt", "the frozen body"), { kind: "x/c" });
     rmSync(out.path);
-    expect(Buffer.from(readLibraryBody("library:c/a.txt").bytes).toString("utf8")).toBe("the frozen body");
+    expect(Buffer.from(readLibraryBody("library:x/c/a.txt").bytes).toString("utf8")).toBe("the frozen body");
     writeFileSync(out.path, "a hand edit on the projection", "utf8");
-    expect(Buffer.from(readLibraryBody(`library:c/${sha("the frozen body")}`).bytes).toString("utf8")).toBe("the frozen body");
+    expect(Buffer.from(readLibraryBody(`library:x/c/${sha("the frozen body")}`).bytes).toString("utf8")).toBe("the frozen body");
     // The realm head moves on; the line still names its own commit, so the read never follows the head.
-    realmGit("rm", "-q", "-f", "--", "shelves/c/a.txt"); realmGit("commit", "-q", "-m", "the head moves on");
+    realmGit("rm", "-q", "-f", "--", "shelves/x/c/a.txt"); realmGit("commit", "-q", "-m", "the head moves on");
     expect(Buffer.from(readLibraryBlob(sha("the frozen body"))!).toString("utf8")).toBe("the frozen body");
   });
 
   test("RED: a line whose commit holds other bytes refuses, never answering bytes that miss their cid", () => {
-    const first = acquireIntoLibrary(body("a.txt", "first"), { kind: "c" });
-    acquireIntoLibrary(body("b.txt", "second"), { kind: "c" });
-    const second = listShelf("c").find((e) => e.name === "b.txt")!;
+    const first = acquireIntoLibrary(body("a.txt", "first"), { kind: "x/c" });
+    acquireIntoLibrary(body("b.txt", "second"), { kind: "x/c" });
+    const second = listShelf("x/c").find((e) => e.name === "b.txt")!;
     // Forge the a.txt line to name b.txt's path at its commit: the bytes there digest to another cid.
-    const carrier = readFileSync(libraryIndexPath("c"), "utf8").replace(`library@${first.meta.rests!.commit}:shelves/c/a.txt`, `library@${second.rests!.commit}:shelves/c/b.txt`);
-    writeFileSync(libraryIndexPath("c"), carrier, "utf8");
-    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/digest/);
+    const carrier = readFileSync(libraryIndexPath("x/c"), "utf8").replace(`library@${first.meta.rests!.commit}:shelves/x/c/a.txt`, `library@${second.rests!.commit}:shelves/x/c/b.txt`);
+    writeFileSync(libraryIndexPath("x/c"), carrier, "utf8");
+    expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/digest/);
     expect(readLibraryBlob(sha("first"))).toBeNull();
   });
 
   test("RED: readLibraryBlob answers any cid a kind's index pins, across every shelf, and null for a cid none names", () => {
-    acquireIntoLibrary(body("one.txt", "one"), { kind: "k1" });
-    acquireIntoLibrary(body("two.txt", "two"), { kind: "k2" });
+    acquireIntoLibrary(body("one.txt", "one"), { kind: "k/k1" });
+    acquireIntoLibrary(body("two.txt", "two"), { kind: "j/k2" });
     expect(Buffer.from(readLibraryBlob(sha("two"))!).toString("utf8")).toBe("two");
     expect(Buffer.from(readLibraryBlob(sha("one"))!).toString("utf8")).toBe("one");
     expect(readLibraryBlob("f".repeat(64))).toBeNull();
   });
 
   test("RED: verify reads the git bytes, and flags a projection that drifts from them", () => {
-    const out = acquireIntoLibrary(body("a.txt", "good"), { kind: "c" });
-    expect(verifyShelf("c")[0]?.ok).toBe(true);
+    const out = acquireIntoLibrary(body("a.txt", "good"), { kind: "x/c" });
+    expect(verifyShelf("x/c")[0]?.ok).toBe(true);
     writeFileSync(out.path, "drift", "utf8");
-    expect(verifyShelf("c")[0]?.why).toMatch(/projection/);
+    expect(verifyShelf("x/c")[0]?.why).toMatch(/projection/);
   });
 
   test("RED: an unpinned line whose bytes the realm's head carries reads by scan, never refusing; `index` pins it to the commit that carries them", () => {
-    const out = acquireIntoLibrary(body("a.txt", "pin me"), { kind: "c" });
+    const out = acquireIntoLibrary(body("a.txt", "pin me"), { kind: "x/c" });
     const pinned = out.meta.rests!.commit;
-    writeFileSync(libraryIndexPath("c"), readFileSync(libraryIndexPath("c"), "utf8").replace("`library@" + pinned + ":shelves/c/a.txt`", "//(unpinned)//"), "utf8");
-    expect(listShelf("c")[0]?.rests).toBeUndefined();
+    writeFileSync(libraryIndexPath("x/c"), readFileSync(libraryIndexPath("x/c"), "utf8").replace("`library@" + pinned + ":shelves/x/c/a.txt`", "//(unpinned)//"), "utf8");
+    expect(listShelf("x/c")[0]?.rests).toBeUndefined();
     // The sleeping cast's road: no vessel tended the line, and the read still serves the bytes git carries, re-hashed.
-    expect(Buffer.from(readLibraryBody("library:c/a.txt").bytes).toString("utf8")).toBe("pin me");
+    expect(Buffer.from(readLibraryBody("library:x/c/a.txt").bytes).toString("utf8")).toBe("pin me");
     expect(Buffer.from(readLibraryBlob(sha("pin me"))!).toString("utf8")).toBe("pin me");
-    expect(resolveLibraryRef("library:c/a.txt")).toBe(out.path);
-    expect(verifyShelf("c")[0]?.ok).toBe(true);
-    writeLibraryIndex("c");
-    expect(listShelf("c")[0]?.rests).toEqual({ realm: "library", commit: pinned, path: "shelves/c/a.txt" });
+    expect(resolveLibraryRef("library:x/c/a.txt")).toBe(out.path);
+    expect(verifyShelf("x/c")[0]?.ok).toBe(true);
+    writeLibraryIndex("x/c");
+    expect(listShelf("x/c")[0]?.rests).toEqual({ realm: "library", commit: pinned, path: "shelves/x/c/a.txt" });
   });
 
   test("RED: an unpinned line whose bytes no commit carries refuses by name, and its cure names no shelf", () => {
-    const out = acquireIntoLibrary(body("a.txt", "committed"), { kind: "c" });
-    writeFileSync(libraryIndexPath("c"), readFileSync(libraryIndexPath("c"), "utf8").replace("`library@" + out.meta.rests!.commit + ":shelves/c/a.txt`", "//(unpinned)//"), "utf8");
+    const out = acquireIntoLibrary(body("a.txt", "committed"), { kind: "x/c" });
+    writeFileSync(libraryIndexPath("x/c"), readFileSync(libraryIndexPath("x/c"), "utf8").replace("`library@" + out.meta.rests!.commit + ":shelves/x/c/a.txt`", "//(unpinned)//"), "utf8");
     writeFileSync(out.path, "loose bytes", "utf8");
-    const forged = readFileSync(libraryIndexPath("c"), "utf8").replace(out.meta.integrity, `ni:///sha-256;${Buffer.from(sha("loose bytes"), "hex").toString("base64url")}`);
-    writeFileSync(libraryIndexPath("c"), forged, "utf8");
-    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/no commit at the library realm.s head carries its bytes/);
-    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/`lares library index` tends every shelf/);
+    const forged = readFileSync(libraryIndexPath("x/c"), "utf8").replace(out.meta.integrity, `ni:///sha-256;${Buffer.from(sha("loose bytes"), "hex").toString("base64url")}`);
+    writeFileSync(libraryIndexPath("x/c"), forged, "utf8");
+    expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/no commit at the library realm.s head carries its bytes/);
+    expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/`lares library index` tends every shelf/);
     expect(readLibraryBlob(sha("loose bytes"))).toBeNull();
   });
 
   test("RED: acquire refuses where the library realm holds no git history, and leaves the source", () => {
     rmSync(join(root, "realms", "library", ".git"), { recursive: true, force: true });
     const file = body("a.txt", "b");
-    expect(() => acquireIntoLibrary(file, { kind: "c" })).toThrow(/git history/);
+    expect(() => acquireIntoLibrary(file, { kind: "x/c" })).toThrow(/git history/);
     expect(existsSync(file)).toBe(true);
   });
 });
 
 describe("the vessel's cas door reads the shelves through the same reader", () => {
   test("RED: the record's `cas` resolver answers a library body by cid from git after the runtime dir misses, its realms home fixed at construction; CONTROL: the runtime dir takes no copy", async () => {
-    acquireIntoLibrary(body("hexagram-15.mem", "a reading"), { kind: "doa" });
+    acquireIntoLibrary(body("hexagram-15.mem", "a reading"), { kind: "oracles/doa" });
     const cidDir = join(root, "hearth", "vessel", "cas");
     mkdirSync(cidDir, { recursive: true });
     const resolve = makeNodeCasResolver({ cidDir, corpusCasDir: null, shore: null, library: libraryBlobReader(join(root, "realms")) });
@@ -316,7 +316,7 @@ describe("the vessel's cas door reads the shelves through the same reader", () =
 
 describe("the library tends itself: every shelf and every index, scanned, pinned, verified, committed once", () => {
   /** A kind no code names: the tend finds it by scanning, or not at all. */
-  const kind = `k${Math.random().toString(36).slice(2, 8)}`;
+  const kind = `k/k${Math.random().toString(36).slice(2, 8)}`;
   /** A shelf laid by hand the way the old era left it: bodies committed, the index lines carrying no commit. */
   function unpinnedShelf(): void {
     const dir = libraryShelfDir(kind);
@@ -393,5 +393,153 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
   test("RED: a realm with no git history tends nothing and says so", () => {
     rmSync(join(root, "realms", "library", ".git"), { recursive: true, force: true });
     expect(tendLibrary()).toMatchObject({ committed: null, kinds: [], why: expect.stringMatching(/git history/) });
+  });
+});
+
+const code = (f: () => unknown): string => { try { f(); } catch (e) { return (e as LibraryRefusal).code ?? String(e); } return "(stood)"; };
+const commits = (): number => Number(realmGit("rev-list", "--count", "HEAD"));
+const anchor = (text: string): string => `ni:///sha-256;${Buffer.from(sha(text), "hex").toString("base64url")}`;
+
+describe("a folder lands in one wave", () => {
+  const nested = (rel: string, text: string): void => { const p = join(src, rel); mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, text, "utf8"); };
+  const entry = (name: string, text: string, more: Partial<FolderManifestEntry> = {}): FolderManifestEntry =>
+    ({ name, size: Buffer.byteLength(text), ni: anchor(text), origin: `https://example.org/${name}`, licence: "CC-BY-3.0", ...more });
+
+  test("RED: each file a manifest names lands under its folded name with its own origin and licence, in ONE body commit, and a file it names none of stays out", () => {
+    nested("lorc/anvil.svg", "<svg>a</svg>"); nested("delapouite/bow.svg", "<svg>b</svg>"); nested("license.txt", "terms"); nested(".git/HEAD", "ref");
+    acquireIntoLibrary(body("seed.txt", "s"), { kind: "x/c", keep: true });
+    const before = commits();
+    const { bodies, unnamed } = folderBodies(src, [entry("lorc-anvil.svg", "<svg>a</svg>"), entry("delapouite-bow.svg", "<svg>b</svg>", { licence: "CC0-1.0" })]);
+    expect(unnamed).toEqual(["license.txt", "seed.txt"]);
+    const out = acquireAllIntoLibrary(bodies, { kind: "game-icons/icons", keep: true });
+    expect(commits()).toBe(before + 1);
+    expect(out.map((o) => o.meta.name)).toEqual(["delapouite-bow.svg", "lorc-anvil.svg"]);
+    expect(listShelf("game-icons/icons").map((e) => [e.name, e.licence, e.origin])).toEqual([
+      ["delapouite-bow.svg", "CC0-1.0", "https://example.org/delapouite-bow.svg"], ["lorc-anvil.svg", "CC-BY-3.0", "https://example.org/lorc-anvil.svg"]]);
+    expect(new Set(listShelf("game-icons/icons").map((e) => e.rests?.commit)).size).toBe(1);
+    expect(verifyShelf("game-icons/icons").every((v) => v.ok)).toBe(true);
+    expect(existsSync(join(src, "lorc/anvil.svg"))).toBe(true);
+    // The same wave again lands nothing new.
+    const head = realmGit("rev-parse", "HEAD");
+    expect(acquireAllIntoLibrary(bodies, { kind: "game-icons/icons", keep: true }).every((o) => o.held)).toBe(true);
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
+  });
+
+  test("RED: with no manifest every file lands but a dot-entry, one origin and licence over all; the default moves the sources", () => {
+    nested("a/one.txt", "1"); nested("two.txt", "2"); nested(".hidden/x.txt", "no");
+    acquireAllIntoLibrary(folderBodies(src).bodies, { kind: "x/all", origin: "o", licence: "l" });
+    expect(listShelf("x/all").map((e) => [e.name, e.origin, e.licence])).toEqual([["a-one.txt", "o", "l"], ["two.txt", "o", "l"]]);
+    expect(existsSync(join(src, "a/one.txt"))).toBe(false);
+  });
+
+  test("RED: one bad entry stops the whole wave before a byte moves, each by its code", () => {
+    nested("a/b.txt", "1"); nested("a-b.txt", "2");
+    expect(code(() => folderBodies(src))).toBe("library-names-collide");
+    rmSync(join(src, "a"), { recursive: true });
+    expect(code(() => folderBodies(src, [entry("gone.txt", "x")]))).toBe("library-manifest-file-absent");
+    expect(code(() => folderBodies(src, [entry("a-b.txt", "2"), entry("a-b.txt", "2")]))).toBe("library-names-collide");
+    nested("ok.txt", "fine");
+    for (const lie of [entry("a-b.txt", "2", { ni: anchor("other") }), entry("a-b.txt", "2", { size: 9 }), entry("a-b.txt", "2", { ni: "sha256:x" })]) {
+      const { bodies } = folderBodies(src, [entry("ok.txt", "fine"), lie]);
+      expect(code(() => acquireAllIntoLibrary(bodies, { kind: "x/w" }))).toBe("library-manifest-differs");
+      expect(existsSync(join(src, "ok.txt"))).toBe(true);
+      expect(existsSync(libraryShelfDir("x/w"))).toBe(false);
+    }
+    acquireIntoLibrary(body("held.txt", "first"), { kind: "x/w" });
+    const before = commits();
+    nested("held.txt", "second"); nested("new.txt", "n");
+    expect(code(() => acquireAllIntoLibrary(folderBodies(src).bodies, { kind: "x/w" }))).toBe("library-name-held");
+    expect(commits()).toBe(before);
+    expect(listShelf("x/w").map((e) => e.name)).toEqual(["held.txt"]);
+  });
+});
+
+describe("a shelf moves under its custody", () => {
+  /** A shelf standing one folder deep: bodies and index committed at `shelves/<one>` and `<one>.mem`. */
+  function oneFolderShelf(one: string, texts: Record<string, string>): void {
+    const dir = join(libraryShelvesHome(), one);
+    mkdirSync(dir, { recursive: true });
+    for (const [name, text] of Object.entries(texts)) writeFileSync(join(dir, name), text, "utf8");
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", `bodies ${one}`);
+    const at = realmGit("rev-parse", "HEAD");
+    const index = join(libraryBagHome(), "ha.ka.ba", "lares", "library", `${one}.mem`);
+    mkdirSync(join(index, ".."), { recursive: true });
+    writeFileSync(index, ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|",
+      ...Object.entries(texts).map(([n, t]) => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${one}/${n}\` | from ${n} | terms ${n} |`)].join("\n") + "\n", "utf8");
+    writeLibraryIndex(one);
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", `index ${one}`);
+  }
+
+  test("★ RED: a one-folder shelf moves whole: every cid, origin and licence stands, each line pins the commit holding its new path, the old folder and carrier leave ★", () => {
+    oneFolderShelf("e-jing", { "hexagram-01.mem": "one", "ejing.html": "page" });
+    const before = commits();
+    expect(moveShelf("e-jing", "oracles/e-jing")).toMatchObject({ from: "e-jing", to: "oracles/e-jing", bodies: ["ejing.html", "hexagram-01.mem"] });
+    expect(commits()).toBe(before + 2);
+    expect(listShelf("oracles/e-jing").map((e) => [e.name, e.cid, e.origin, e.licence, e.rests!.path])).toEqual([
+      ["ejing.html", sha("page"), "from ejing.html", "terms ejing.html", "shelves/oracles/e-jing/ejing.html"],
+      ["hexagram-01.mem", sha("one"), "from hexagram-01.mem", "terms hexagram-01.mem", "shelves/oracles/e-jing/hexagram-01.mem"]]);
+    expect(verifyShelf("oracles/e-jing").every((v) => v.ok)).toBe(true);
+    expect(existsSync(join(libraryShelvesHome(), "e-jing"))).toBe(false);
+    expect(existsSync(join(libraryBagHome(), "ha.ka.ba", "lares", "library", "e-jing.mem"))).toBe(false);
+    expect(realmGit("status", "--porcelain")).toBe("");
+    expect(Buffer.from(readLibraryBlob(sha("one"))!).toString("utf8")).toBe("one");
+    expect(tendLibrary().committed).toBeNull();
+  });
+
+  test("★ RED: named bodies split off a shelf that keeps its own name as their custody, and the rest stay where they stand ★", () => {
+    oneFolderShelf("discordia", { "a.mem": "a", "b c.txt": "b", "d.mem": "d" });
+    moveShelf("discordia", "discordia/mal", ["a.mem", "b c.txt"]);
+    expect(listShelves()).toEqual(["discordia", "discordia/mal"]);
+    expect(listShelf("discordia").map((e) => e.name)).toEqual(["d.mem"]);
+    expect(verifyShelf("discordia").map((v) => [v.name, v.ok])).toEqual([["d.mem", true]]);
+    moveShelf("discordia", "discordia/mal");
+    expect(listShelves()).toEqual(["discordia/mal"]);
+    expect(verifyShelf("discordia/mal").map((v) => [v.name, v.ok])).toEqual([["a.mem", true], ["b c.txt", true], ["d.mem", true]]);
+    moveShelf("discordia/mal", "eris/mal");
+    expect(listShelves()).toEqual(["eris/mal"]);
+    expect(readdirSync(libraryShelvesHome())).toEqual(["eris"]);
+    expect(realmGit("status", "--porcelain")).toBe("");
+  });
+
+  test("RED: a move refuses by code and moves nothing: no such shelf or body, a name the target holds, an unsafe or one-folder target, loose bytes", () => {
+    oneFolderShelf("doa", { "a.txt": "a" });
+    acquireIntoLibrary(body("a.txt", "another a"), { kind: "oracles/z" });
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "index z");
+    const head = realmGit("rev-parse", "HEAD");
+    expect(code(() => moveShelf("nope", "oracles/nope"))).toBe("library-shelf-absent");
+    expect(code(() => moveShelf("doa", "oracles/doa", ["nope.txt"]))).toBe("library-body-absent");
+    expect(code(() => moveShelf("doa", "oracles/z"))).toBe("library-name-held");
+    for (const bad of ["doa2", "../x/y", "a/b/c"]) expect(code(() => moveShelf("doa", bad)), bad).toBe("library-kind-malformed");
+    expect(code(() => moveShelf("../doa", "oracles/doa"))).toBe("library-kind-malformed");
+    writeFileSync(join(libraryShelvesHome(), "doa", "stray.txt"), "loose", "utf8");
+    expect(code(() => moveShelf("doa", "oracles/doa"))).toBe("library-shelf-unsettled");
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
+    expect(readFileSync(join(libraryShelvesHome(), "doa", "a.txt"), "utf8")).toBe("a");
+  });
+
+  test("RED: a commit the realm refuses puts every body back where it stood", () => {
+    oneFolderShelf("doa", { "a.txt": "a" });
+    const hook = join(root, "realms", "library", ".git", "hooks", "pre-commit");
+    mkdirSync(join(hook, ".."), { recursive: true });
+    writeFileSync(hook, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    expect(code(() => moveShelf("doa", "oracles/doa"))).toBe("library-commit-refused");
+    expect(realmGit("status", "--porcelain")).toBe("");
+    expect(verifyShelf("doa").map((v) => v.ok)).toEqual([true]);
+    expect(existsSync(join(libraryShelvesHome(), "oracles"))).toBe(false);
+  });
+
+  test("a shelf that awaits its custody keeps reading where it stands: listed, tended, by name, by cid and as a folder; nothing lands on it", () => {
+    oneFolderShelf("kumulipo", { "kumulipo-beckwith.mem": "the chant", "The Fly.txt": "fly" });
+    expect(listShelves()).toEqual(["kumulipo"]);
+    expect(tendLibrary().kinds.map((k) => k.kind)).toEqual(["kumulipo"]);
+    expect(resolveLibraryRef("library:kumulipo")).toBe(join(libraryShelvesHome(), "kumulipo"));
+    // A lowercase name spells a two-folder shelf too; the disk says which one stands.
+    for (const ref of ["library:kumulipo/kumulipo-beckwith.mem", `library:kumulipo/${sha("the chant")}`]) {
+      expect(Buffer.from(readLibraryBody(ref).bytes).toString("utf8"), ref).toBe("the chant");
+      expect(resolveLibraryRef(ref), ref).toBe(join(libraryShelvesHome(), "kumulipo", "kumulipo-beckwith.mem"));
+    }
+    expect(Buffer.from(readLibraryBody("library:kumulipo/The Fly.txt").bytes).toString("utf8")).toBe("fly");
+    expect(Buffer.from(readLibraryBlob(sha("the chant"))!).toString("utf8")).toBe("the chant");
+    expect(code(() => acquireIntoLibrary(body("x.txt", "x"), { kind: "kumulipo" }))).toBe("library-kind-malformed");
   });
 });

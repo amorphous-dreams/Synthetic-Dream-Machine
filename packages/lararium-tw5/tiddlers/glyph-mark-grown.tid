@@ -1,0 +1,13 @@
+title: lar:///house.mark.grown
+glyph-name: Grown from a key's digest
+meaning: The hand that signed this: one key draws the same cells on every screen.
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: mark key signer
+type: text/vnd.tiddlywiki
+
+<!-- A NEUTRAL GLYPH, GROWN FROM `digest`. The same digest grows the same cells on every screen, and the drawing prints no part of
+     it. Where no digest stands, the empty field shows its border. -->
+\parameters (size:"22pt")
+\whitespace trim
+<svg class="lar-glyph-grown" width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><%if [<digest>is[blank]] %><path fill="none" stroke="currentColor" d="M4.500 4.500h15v15h-15z"/><%endif%><$list filter="[<digest>!is[blank]lar.note.cells[]]" variable="cell"><rect x={{{ [<cell>split[ ]first[]multiply[3]add[4.5]] }}} y={{{ [<cell>split[ ]last[]multiply[3]add[4.5]] }}} width="3" height="3"/></$list></svg>

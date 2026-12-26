@@ -11,7 +11,7 @@
  * fork the operator has not seated — so the guard skips a source that NAMES itself held and fails any other
  * absence. A held fork is a decision; a stale path is a fault.
  *
- * A `library:<kind>` source resolves against the library realm's own shelf (`realms/library/shelves/<kind>`), which no SDM checkout carries and no
+ * A `library:<custody>/<content>` source resolves against the library realm's own shelf (`realms/library/shelves/<custody>/<content>`), which no SDM checkout carries and no
  * checkout guarantees. The guard therefore checks its SHAPE rather than its presence: a reference that names
  * a valid shelf kind passes here, and whether the bytes stand is the pour's own refusal to make (bed_manifest
  * REFUSES on zero records). Checking presence would fail every clone that has not fetched, turning a
@@ -28,8 +28,8 @@ const MANIFESTS  = resolve(HERE, "..", "manifests");
 const REPO_ROOT  = resolve(HERE, "..", "..", "..");
 /** A source naming itself HELD marks an un-seated fork, never a stale path. */
 const HELD = /^_HELD_/;
-/** `library:<kind>` — a portable reference to a shelf of the library realm; shape-checked, never path-checked. */
-const LIBRARY_REF = /^library:[a-z0-9][a-z0-9._-]*$/;
+/** `library:<custody>/<content>`, or a one-folder shelf that awaits its custody — a portable reference to a shelf of the library realm; shape-checked, never path-checked. */
+const LIBRARY_REF = /^library:[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)?$/;
 
 interface BedManifest { readonly flow?: { readonly sources?: readonly string[] } }
 

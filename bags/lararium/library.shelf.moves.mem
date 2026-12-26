@@ -1,0 +1,112 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///library.shelf.moves`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "carry a shelf, or one body of it, to another custody, every byte and cid as it stood"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///library.shelf.moves"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "library.shelf.moves"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! library.shelf.moves ~ a shelf changes custody, every byte as it stood
+
+`lares library move <shelf> to=<custody>/<content>` carries a shelf of the library realm to another custody, and `body=<name>` carries one body of it alone, so a shelf holding two makers' work can split. Each body keeps its name, cid, origin and licence; its path follows, and its index line pins the commit that holds the new path. Git serves every body before one moves, the realm commits the bodies and then the two index carriers, and its history keeps the older paths for any pin that names them. A shelf already standing at the target takes the bodies in, name by name.
+
+The road a one-folder shelf takes under its custody: `lares library move doa to=oracles/doa`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ shelf · body
+
+```memetic-wikitext
+<<has entity=`example` name=`shelf` params=`shelf/doa to/oracles/doa ~ carry a whole shelf under its custody`>>
+<<has entity=`example` name=`body` params=`shelf/plugins to/tiddlywiki5/plugins body/flibbles-graph-1.7.1.json ~ carry one body alone`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ shelf · to · body
+
+```memetic-wikitext
+<<has entity=`arg` name=`shelf` params=`takes/name needs/required seat/1 as/<shelf> ~ the shelf the bodies leave`>>
+<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the shelf they join, <custody>/<content>`>>
+<<has entity=`arg` name=`body` params=`takes/name ~ one body to carry; absent, the whole shelf goes`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/hand ~ moves files and commits in this host's own library realm; this handler checks no ocap`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · library-shelf-absent · library-body-absent · library-name-held · library-shelf-unsettled · library-kind-malformed
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[library.shelf.moves shelf/doa to/oracles/doa]] ~ no shelf, or no to=`>>
+<<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ no index names a body on that shelf`>>
+<<has entity=`refusal` name=`library-body-absent` params=`cure/[[library.collection.shows kind/oracles/doa]] ~ the shelf's index names no body so called`>>
+<<has entity=`refusal` name=`library-name-held` params=`~ the target already holds that name`>>
+<<has entity=`refusal` name=`library-shelf-unsettled` params=`cure/[[library.index.writes]] ~ a shelf holds bytes no commit carries, or a file no index line describes`>>
+<<has entity=`refusal` name=`library-kind-malformed` params=`~ the target reads otherwise than two lowercase segments`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ moved
+
+```memetic-wikitext
+<<has entity=`band` name=`moved` params=`exit/0 fields/[[from to ref bodies commits]] ~ the bodies stand under the target; commits names the body wave, then the index wave`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares library move
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library move]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · content-resolution
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pS7sc7u71xoWiLiRczghvu8ba6tKEteq4UA_hOI1BdQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

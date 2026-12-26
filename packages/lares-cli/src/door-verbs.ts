@@ -34,7 +34,7 @@ export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as co
 /** Every verb the law door answers. */
 export const LEI_VERBS = ["show", "kui", "unstring", "restring", "land", "terms"] as const;
 /** Every verb the library door answers. */
-export const LIBRARY_VERBS = ["list", "show", "acquire", "verify", "index", "path"] as const;
+export const LIBRARY_VERBS = ["list", "show", "acquire", "move", "verify", "index", "path"] as const;
 /** The one verb the mcp door answers. */
 export const MCP_VERBS = ["aho"] as const;
 /** Every verb the meme door answers; `offer` names its own (bare `offer <uri…>` makes one). */

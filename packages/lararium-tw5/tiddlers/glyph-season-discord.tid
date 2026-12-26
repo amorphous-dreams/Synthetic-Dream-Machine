@@ -1,0 +1,12 @@
+title: lar:///house.season.discord
+glyph-name: Discord
+character: ⏿
+meaning: The second season: readings pull against each other, and the loop orients.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/law-of-5s
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: season discord orient
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3.500"/></svg>

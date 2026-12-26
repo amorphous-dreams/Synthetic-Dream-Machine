@@ -61,13 +61,13 @@ describe("the library wiki's shelf bodies read out of the realm's git", () => {
     const incoming = join(root, "incoming");
     mkdirSync(incoming, { recursive: true });
     writeFileSync(join(incoming, "hexagram-01.mem"), reading(READING, WORDS), "utf8");
-    const { meta } = acquireIntoLibrary(join(incoming, "hexagram-01.mem"), { kind: "e-jing" });
+    const { meta } = acquireIntoLibrary(join(incoming, "hexagram-01.mem"), { kind: "oracles/e-jing" });
     // THE REALM HOLDS NO TWIN: its bag folder carries the index carrier alone.
-    expect(existsSync(join(libraryBagHome(), "ha.ka.ba", "lares", "library", "oracles"))).toBe(false);
-    const records = await shelfShadows([{ kind: "e-jing", text: readFileSync(libraryIndexPath("e-jing"), "utf8") }], houseDoor());
+    expect(existsSync(join(libraryBagHome(), "ha.ka.ba", "lares", "library", "oracles", "e-jing"))).toBe(false);
+    const records = await shelfShadows([{ kind: "oracles/e-jing", text: readFileSync(libraryIndexPath("oracles/e-jing"), "utf8") }], houseDoor());
     const root_ = records.find((r) => r["title"] === READING);
     const slot = records.find((r) => r["title"] === `${READING}#/reading`);
-    expect(root_?.[SHELF_RESTS_FIELD]).toBe(`library@${meta.rests!.commit}:shelves/e-jing/hexagram-01.mem`);
+    expect(root_?.[SHELF_RESTS_FIELD]).toBe(`library@${meta.rests!.commit}:shelves/oracles/e-jing/hexagram-01.mem`);
     expect(String(slot?.["text"])).toContain(WORDS);
     expect(readdirSync(join(root, "hearth", "vessel", "replica", "cas")), "the cache takes no copy").toEqual([]);
   });
@@ -76,14 +76,14 @@ describe("the library wiki's shelf bodies read out of the realm's git", () => {
     const incoming = join(root, "incoming");
     mkdirSync(incoming, { recursive: true });
     writeFileSync(join(incoming, "hexagram-01.mem"), reading(READING, WORDS), "utf8");
-    acquireIntoLibrary(join(incoming, "hexagram-01.mem"), { kind: "e-jing" });
+    acquireIntoLibrary(join(incoming, "hexagram-01.mem"), { kind: "oracles/e-jing" });
     // A hand rewrites the projection and re-anchors the line to it: git holds no commit carrying those bytes.
     const forged = reading(READING, "words no commit carries");
-    writeFileSync(join(libraryShelfDir("e-jing"), "hexagram-01.mem"), forged, "utf8");
-    const index = readFileSync(libraryIndexPath("e-jing"), "utf8").replace(/ni:\/\/\/sha-256;[A-Za-z0-9_-]{43}/, niUriSha256FromHex(sha256HexBytesSync(new TextEncoder().encode(forged))))
+    writeFileSync(join(libraryShelfDir("oracles/e-jing"), "hexagram-01.mem"), forged, "utf8");
+    const index = readFileSync(libraryIndexPath("oracles/e-jing"), "utf8").replace(/ni:\/\/\/sha-256;[A-Za-z0-9_-]{43}/, niUriSha256FromHex(sha256HexBytesSync(new TextEncoder().encode(forged))))
       .replace(/\| hexagram-01\.mem \| \d+ \|/, `| hexagram-01.mem | ${Buffer.byteLength(forged)} |`);
-    const records = await shelfShadows([{ kind: "e-jing", text: index }], houseDoor());
-    expect(records.map((r) => r["title"])).toEqual([shelfLineTitle("e-jing", "hexagram-01.mem")]);
+    const records = await shelfShadows([{ kind: "oracles/e-jing", text: index }], houseDoor());
+    expect(records.map((r) => r["title"])).toEqual([shelfLineTitle("oracles/e-jing", "hexagram-01.mem")]);
     expect(String(records[0]![SHELF_REFUSED_FIELD])).toContain("serves no bytes");
     expect(JSON.stringify(records)).not.toContain("no commit carries");
   });

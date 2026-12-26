@@ -1,0 +1,12 @@
+title: lar:///house.season.aftermath
+glyph-name: Aftermath
+character: ↺
+meaning: The fifth season: what landed gets read, and the loop returns to observe.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/law-of-5s
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: season aftermath return
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M7.500 5.500a8 8 0 1 1-3.300 4.500"/><path d="M9.500 1v8.500L3 6z"/></svg>

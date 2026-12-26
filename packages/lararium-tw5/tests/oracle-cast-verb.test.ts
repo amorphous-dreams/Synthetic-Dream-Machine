@@ -76,8 +76,8 @@ function readingBody(title: string, words: string): Uint8Array {
 /** The doa shelf's index record, as the library wiki holds it: one line naming the body's cid. */
 function doaIndex(body: Uint8Array): Record<string, string> {
   const cid = sha256HexBytesSync(body);
-  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: "doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/doa/hexagram-15.mem" } }]);
-  return { title: libraryIndexTitle("doa"), text: `! Library — doa\n\n${table}\n` };
+  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: "oracles/doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/oracles/doa/hexagram-15.mem" } }]);
+  return { title: libraryIndexTitle("oracles/doa"), text: `! Library — doa\n\n${table}\n` };
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
@@ -431,13 +431,13 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const bodies = [1, 2, 3, 4, 5, 6].map((n) => readingBody(dieReadingTitle("d6", n), `face ${n}: the die's own words`));
     const lines = bodies.map((body, i) => {
       const cid = sha256HexBytesSync(body);
-      return { cid, name: `face-${i + 1}.mem`, kind: "d6", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: `shelves/d6/face-${i + 1}.mem` } };
+      return { cid, name: `face-${i + 1}.mem`, kind: "oracles/d6", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: `shelves/oracles/d6/face-${i + 1}.mem` } };
     });
     return {
       bodies,
       library: [
         { title: "lar:///ha.ka.ba/lares/library/oracles/d6/index", method: "die", ...(sides === null ? {} : { sides: String(sides) }), text: "" },
-        { title: libraryIndexTitle("d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n` },
+        { title: libraryIndexTitle("oracles/d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n` },
       ],
     };
   }

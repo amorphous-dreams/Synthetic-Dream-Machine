@@ -14,8 +14,9 @@ async function run(argv: string[]): Promise<{ code: number; out: string; err: st
   const out: string[] = []; const err: string[] = [];
   const lo = vi.spyOn(console, "log").mockImplementation((...a) => { out.push(a.map(String).join(" ")); });
   const le = vi.spyOn(console, "error").mockImplementation((...a) => { err.push(a.map(String).join(" ")); });
+  const so = vi.spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => { out.push(String(chunk)); return true; }) as typeof process.stdout.write);
   try { const code = await dispatch(argv); return { code, out: out.join("\n"), err: err.join("\n") }; }
-  finally { lo.mockRestore(); le.mockRestore(); }
+  finally { lo.mockRestore(); le.mockRestore(); so.mockRestore(); }
 }
 
 /** The scratch library realm stands as its own git history, as every house's does: git serves each body. */
@@ -43,35 +44,35 @@ describe("lares library reads the realm", () => {
     const file = join(root, "in", "kumulipo-beckwith.mem");
     writeFileSync(file, "the chant", "utf8");
     const cid = createHash("sha256").update("the chant").digest("hex");
-    const body = join(root, "realms", "library", "shelves", "kumulipo", "kumulipo-beckwith.mem");
+    const body = join(root, "realms", "library", "shelves", "chants", "kumulipo", "kumulipo-beckwith.mem");
 
-    const acq = await run(["library", "acquire", file, "to=kumulipo", "origin=Beckwith"]);
+    const acq = await run(["library", "acquire", file, "to=chants/kumulipo", "origin=Beckwith"]);
     expect(acq.code, acq.err).toBe(0);
-    expect(acq.out).toContain("library:kumulipo/kumulipo-beckwith.mem");
+    expect(acq.out).toContain("library:chants/kumulipo/kumulipo-beckwith.mem");
     expect(existsSync(body)).toBe(true);
     expect(existsSync(file)).toBe(false);
 
     expect((await run(["library", "verify"])).code).toBe(0);
-    expect((await run(["library", "path", "kumulipo/kumulipo-beckwith.mem"])).out).toBe(body);
-    expect((await run(["library", "path", `library:kumulipo/${cid}`])).out).toBe(body);
-    expect((await run(["library", "path", "kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "kumulipo"));
-    expect((await run(["library", "list"])).out).toContain("library:kumulipo");
+    expect((await run(["library", "path", "chants/kumulipo/kumulipo-beckwith.mem"])).out).toBe(body);
+    expect((await run(["library", "path", `library:chants/kumulipo/${cid}`])).out).toBe(body);
+    expect((await run(["library", "path", "chants/kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "chants", "kumulipo"));
+    expect((await run(["library", "list"])).out).toContain("library:chants/kumulipo");
   });
 
   test("★ a tampered body fails verify and path refuses it ★", async () => {
     mkdirSync(join(root, "in"));
     writeFileSync(join(root, "in", "b.txt"), "good", "utf8");
-    await run(["library", "acquire", join(root, "in", "b.txt"), "to=c"]);
-    writeFileSync(join(root, "realms", "library", "shelves", "c", "b.txt"), "tampered", "utf8");
-    expect((await run(["library", "verify", "c"])).code).not.toBe(0);
-    const path = await run(["library", "path", "c/b.txt"]);
+    await run(["library", "acquire", join(root, "in", "b.txt"), "to=x/c"]);
+    writeFileSync(join(root, "realms", "library", "shelves", "x", "c", "b.txt"), "tampered", "utf8");
+    expect((await run(["library", "verify", "x/c"])).code).not.toBe(0);
+    const path = await run(["library", "path", "x/c/b.txt"]);
     expect(path.code).not.toBe(0);
     expect(path.err).toMatch(/digest/);
   });
 
   test("★ `index` with no kind tends every shelf the realm holds: each unpinned line pins to the commit carrying its bytes ★", async () => {
     mkdirSync(join(root, "in"));
-    for (const [kind, name] of [["k1", "one.txt"], ["k2", "two.txt"]] as const) {
+    for (const [kind, name] of [["k/k1", "one.txt"], ["j/k2", "two.txt"]] as const) {
       writeFileSync(join(root, "in", name), name, "utf8");
       expect((await run(["library", "acquire", join(root, "in", name), `to=${kind}`])).code).toBe(0);
       const carrier = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`);
@@ -79,11 +80,43 @@ describe("lares library reads the realm", () => {
     }
     const tend = await run(["library", "index"]);
     expect(tend.code, tend.err).toBe(0);
-    expect(tend.out).toContain("library:k1: pinned one.txt");
-    expect(tend.out).toContain("library:k2: pinned two.txt");
-    for (const kind of ["k1", "k2"]) {
+    expect(tend.out).toContain("library:k/k1: pinned one.txt");
+    expect(tend.out).toContain("library:j/k2: pinned two.txt");
+    for (const kind of ["k/k1", "j/k2"]) {
       expect(readFileSync(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`), "utf8")).toMatch(/`library@[0-9a-f]{40}:shelves\//);
     }
+  });
+
+  test("★ `acquire <folder>` lands a manifest's bodies in one wave; `move` carries one named body, then the shelf, to another custody ★", async () => {
+    mkdirSync(join(root, "in", "lorc"), { recursive: true });
+    writeFileSync(join(root, "in", "lorc", "anvil.svg"), "<svg/>", "utf8");
+    writeFileSync(join(root, "in", "lorc", "bow.svg"), "<svg>b</svg>", "utf8");
+    writeFileSync(join(root, "in", "README.md"), "words", "utf8");
+    const manifest = join(root, "manifest.json");
+    writeFileSync(manifest, JSON.stringify(["anvil", "bow"].map((n) => ({ name: `lorc-${n}.svg`, artist: "lorc", licence: "CC-BY-3.0", origin: `https://example.org/${n}.svg` }))), "utf8");
+    const acq = await run(["library", "acquire", join(root, "in"), "to=game-icons/icons", `manifest=${manifest}`, "keep=true", "json=true"]);
+    expect(acq.code, acq.err).toBe(0);
+    expect(JSON.parse(acq.out).data).toMatchObject({ ref: "library:game-icons/icons", acquired: 2, held: 0, unnamed: ["README.md"] });
+    expect((await run(["library", "show", "game-icons/icons"])).out).toContain("licence: CC-BY-3.0");
+    const one = await run(["library", "move", "game-icons/icons", "to=lorc/bows", "body=lorc-bow.svg"]);
+    expect(one.code, one.err).toBe(0);
+    const rest = await run(["library", "move", "game-icons/icons", "to=art/icons"]);
+    expect(rest.code, rest.err).toBe(0);
+    const list = (await run(["library", "list"])).out;
+    for (const ref of ["library:art/icons", "library:lorc/bows"]) expect(list).toContain(ref);
+    expect(list).not.toContain("game-icons");
+    expect((await run(["library", "verify"])).code).toBe(0);
+  });
+
+  test("a refusal keeps its own code on the json face: a one-folder shelf, a manifest over one file, a manifest that reads as no list", async () => {
+    mkdirSync(join(root, "in"));
+    writeFileSync(join(root, "in", "a.txt"), "a", "utf8");
+    writeFileSync(join(root, "bad.json"), "{}", "utf8");
+    const codeOf = async (argv: string[]): Promise<string> => JSON.parse((await run([...argv, "json=true"])).out).error.code as string;
+    expect(await codeOf(["library", "acquire", join(root, "in", "a.txt"), "to=e-jing"])).toBe("library-kind-malformed");
+    expect(await codeOf(["library", "acquire", join(root, "in", "a.txt"), "to=x/y", `manifest=${join(root, "bad.json")}`])).toBe("usage");
+    expect(await codeOf(["library", "acquire", join(root, "in"), "to=x/y", `manifest=${join(root, "bad.json")}`])).toBe("library-manifest-malformed");
+    expect(await codeOf(["library", "move", "nope", "to=x/y"])).toBe("library-shelf-absent");
   });
 
   test("an empty realm lists no shelf", async () => {

@@ -100,6 +100,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, the words it points at, and the badges level with them
   "filters/notes", "modules/note-crossing", "widgets/lar-note-rail",
+  // glyphs: the drawing every wiki shares, and the one filter that finds them
+  "filters/glyph",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`
@@ -116,7 +118,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/sections-follow", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
-  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
+  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki",
   // The house handlers load with the Relink offering.

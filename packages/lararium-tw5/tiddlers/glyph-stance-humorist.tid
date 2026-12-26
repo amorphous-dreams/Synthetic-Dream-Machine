@@ -1,0 +1,12 @@
+title: lar:///house.stance.humorist
+glyph-name: Humorist
+character: 🎭
+meaning: How cleanly it connects: relational fit.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/stance
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: stance humorist
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3 4c6 2 12 2 18 0v7c0 6-4.500 9.500-9 11-4.500-1.500-9-5-9-11zM7.500 14c2.500 3.500 6.500 3.500 9 0M6.800 9.500h3M14.200 9.500h3"/></svg>

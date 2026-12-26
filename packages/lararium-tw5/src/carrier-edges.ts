@@ -103,12 +103,13 @@ export function homedInTheMemoryStage(address: string): boolean {
 
 /**
  * HOMED IN THE LIBRARY REALM, OUTSIDE THE CORPUS — the third class of unheld edge. The library realm
- * (`realms/library`, its own pool) carries each kind's index carrier and the two oracle shelves in its
+ * (`realms/library`, its own pool) carries each shelf's index carrier, titled `<custody>/<content>`, in its
  * `bags/library`; the library wiki pours them and the oracle cast reads them through `recipe=library`
  * (lar:///ha.ka.ba/memory/rulings/library-shelves-project). A canon loulou to one names a live carrier
- * that answers there, never in `bags/`. The class names exactly the titles the realm holds — the five
- * kind indexes and each shelf's index and readings — so a body's own sub-path still counts.
+ * that answers there, never in `bags/`. The class names exactly the titles the realm holds — each shelf's
+ * index, and the index and readings of the two oracles of hexagrams — so a body's own sub-path still counts. `discordia`,
+ * `kumulipo` and `mark-twain` stand one folder deep until the operator names their custody.
  */
 export function homedInTheLibraryRealm(address: string): boolean {
-  return /^ha\.ka\.ba\/lares\/library\/(?:discordia|kumulipo|mark-twain|e-jing|doa|oracles\/(?:e-jing|doa)\/(?:index|hexagram-(?:0[1-9]|[1-5][0-9]|6[0-4]|pi)))$/.test(address);
+  return /^ha\.ka\.ba\/lares\/library\/(?:discordia|kumulipo|mark-twain|tiddlywiki5\/plugins|game-icons\/icons|oracles\/(?:e-jing|doa|d6)|oracles\/(?:e-jing|doa)\/(?:index|hexagram-(?:0[1-9]|[1-5][0-9]|6[0-4]|pi)))$/.test(address);
 }

@@ -16,7 +16,7 @@ uri-path  = "library.collection.resolves"
 
 ! library.collection.resolves ~ a reference names; this verb paths it for a caller
 
-`lares library path <ref>` resolves a library reference for a caller that needs a path: `<kind>` answers the shelf's directory in the library realm; `<kind>/<name>` (the file's pet-name) and `<kind>/<cid>` answer one body, found through the kind's index and re-digested against its line before the answer goes out. A reference names, it never paths: `library:kumulipo/kumulipo-beckwith.mem` travels, a directory does not.
+`lares library path <ref>` resolves a library reference for a caller that needs a path: `<custody>/<content>` answers the shelf's directory in the library realm; a `/<name>` (the file's pet-name) or `/<cid>` behind it answers one body, found through the shelf's index and re-digested against its line before the answer goes out. A reference names, it never paths: `library:oracles/doa/hexagram-01.mem` travels, a directory does not. A shelf standing one folder deep answers by that one segment until its custody has a name.
 
 <<~/ahu>>
 
@@ -25,7 +25,7 @@ uri-path  = "library.collection.resolves"
 !! shows ~ path
 
 ```memetic-wikitext
-<<has entity=`example` name=`path` params=`ref/kumulipo/kumulipo-beckwith.mem ~ print the path of one body by its pet-name`>>
+<<has entity=`example` name=`path` params=`ref/oracles/doa/hexagram-01.mem ~ print the path of one body by its pet-name`>>
 ```
 
 <<~/ahu>>
@@ -35,7 +35,7 @@ uri-path  = "library.collection.resolves"
 !! takes ~ ref
 
 ```memetic-wikitext
-<<has entity=`arg` name=`ref` params=`takes/name needs/required seat/1 as/<ref> ~ <kind>, <kind>/<name> or <kind>/<cid>, with or without library:`>>
+<<has entity=`arg` name=`ref` params=`takes/name needs/required seat/1 as/<ref> ~ <custody>/<content>, and a body behind it by name or cid, with or without library:`>>
 ```
 
 <<~/ahu>>
@@ -57,7 +57,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves ref/kumulipo]] ~ no reference named, or one naming no shelf or body`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves ref/oracles/doa]] ~ no reference named, or one naming no shelf or body`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u2flWTkaKdXb1QpqcYCf3OMLwHz2XERSFexgTnG1mZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ol7NALZzDIC-PwrqJkasNamSpTUZUDf8EEZayuQiBd8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
