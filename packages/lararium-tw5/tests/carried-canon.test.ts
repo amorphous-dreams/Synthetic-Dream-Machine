@@ -1,4 +1,5 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
@@ -29,10 +30,11 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const e = await bootTestWiki({});
     const titles = (filter: string): string[] => e.wiki.filterTiddlers(filter);
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
-    // THE PACKED LIST: the plugin carries exactly these glass pages and palettes, each a slot child included.
-    const PALETTES = ["dark", "light"].flatMap((shade) => [`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}`, `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`]);
-    const PAGES = ["dock-styles", "herm-button", "herm-vessel", "herm-waits", "herm-window", "hidden-here", "house-acts", "kapae-button", "layers", "layout-settings", "palette-herm-window", "palette-house-acts", "palette-kukulu-preview", "palette-layers", "palette-spirit-graph", "spirit-graph"].map((name) => `${GLASS}/${name}`);
-    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual([...PALETTES, ...PAGES].sort());
+    // THE FOLDER NAMES THE PACK: every file in `tiddlers-lararium/glass/` rides in the plugin under its own title, and nothing else does.
+    const folder = new URL("../tiddlers-lararium/glass/", import.meta.url);
+    const held = readdirSync(folder).map((file) => /^title: (.+)$/m.exec(readFileSync(new URL(file, folder), "utf8"))![1]!);
+    expect(held).toContain(`${GLASS}/dock-styles`);
+    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual(held.sort());
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
     expect(houseCanon("lar:///ha.ka.ba/lararium/tw5/ui/lar-hud").length, "the page stands in canon").toBeGreaterThan(0);
     expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);

@@ -47,8 +47,6 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
   });
   const render = (aperture: Parameters<typeof wakingCardCall>[1]): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
 
-  const esc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-
   test("RED: one body's three ahs read as three entries under their stream, rendered in the order they breathed", () => {
     const card = render("measure");
     const at = card.indexOf("card.reads.the-index:\n");
