@@ -347,7 +347,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     };
     const undressed = (): boolean => !vessel.standingParts().includes("the disk's declared mints");
     const midway: string[][] = [];
-    const ear = vessel.eventBus.subscribe("worker.event", () => { if (undressed()) midway.push(watches("tide")); });
+    const hearing = vessel.eventBus.subscribe("worker.event", () => { if (undressed()) midway.push(watches("tide")); });
     const said = vi.spyOn(console, "log"), faults = vi.spyOn(console, "error");
     try {
       let turning = true;
@@ -358,7 +358,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       expect(midway.flat(), "the watches a folder took while no face stood dressed").toEqual([]);
       expect(said.mock.calls.map(String).filter((line) => line.includes("a worker event dropped")).length, "events that met the restarting island").toBeGreaterThan(0);
       expect(faults.mock.calls.map(String).filter((line) => line.includes("handler error")), "faults thrown into the bus").toEqual([]);
-    } finally { ear.cancel(); said.mockRestore(); faults.mockRestore(); }
+    } finally { hearing.cancel(); said.mockRestore(); faults.mockRestore(); }
     await vessel.poolSettled();
     expect(watches("tide"), "the face now worn watches the folder once").toHaveLength(1);
     // CONTROL: the same event under a worn face arms the folder's watch.
