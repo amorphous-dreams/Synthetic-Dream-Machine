@@ -10,8 +10,12 @@ import { afterAll, describe, expect, test } from "vitest";
 import { runDeviceAdmitEdge, foundTheFace, foundThePlace } from "@lararium/keyhive";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { Repo } from "@automerge/automerge-repo";
-import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { documentIdToBinary, parseAutomergeUrl } from "@automerge/automerge-repo";
+import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { openHiveFiles } from "../src/hive-files.js";
+import { carriageDocUrl, crossroadsDocUrl, kapaeAntigenDocUrl, materializeSharedLarDoc, personaKelBoardDocUrl, publicationDocUrl, realmAnnounceDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { hex } from "@lararium/mesh/crypto";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -21,13 +25,15 @@ import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { loadFaceAtomOfGroup, keepFaceAtom, standFaceAtom } from "../src/face-atom-store.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { ownedStore, vesselPlace } from "../src/owned-store.js";
+import { nodeNexusIsland } from "../src/nexus-standing.js";
+import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { mintSecretHomeAddress, standSecretHome } from "@lararium/mesh/secret-home";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
@@ -69,23 +75,36 @@ async function daemonMountPins(): Promise<Record<string, string>> {
 
 async function founderForB() {
   // A second repo founds B and signs the edge to the atom held by the joining place.
-  const founderRepo = new Repo({ network: [] });
   const vesselSeed = new Uint8Array(32).fill(91);
   const signerSeed = new Uint8Array(32).fill(92);
   const atomSeed = new Uint8Array(32).fill(93);
   const founderKey = faceAtomKeyFromSeed(vesselSeed, "founder-vessel").key;
+  // The founder and the joining place stand on one Nexus. The founder keeps a place hive of its own and serves that Nexus's
+  // boards, as a vessel there does, and no other.
+  const nexus = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
+  const dir = mkdtempSync(join(tmpdir(), "lar-founder-b-"));
+  roots.push(dir);
+  const served = new Set([crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl]
+    .map((board) => hex(documentIdToBinary(parseAutomergeUrl(board(nexus)).documentId)!).padEnd(64, "0")));
+  const hives = await standVesselHives(
+    { seed: async () => Uint8Array.from(vesselSeed), rests: await openHiveFiles(join(dir, "place")), serves: (address) => served.has(address) },
+    (where, error) => { throw new Error(where, { cause: error }); },
+  );
+  const founderRepo = openRepo({ backend: hives.backend });
   const hearthTrueName = "hearth-for-face-b";
-  const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const place = await foundThePlace({ repo: founderRepo });
+  const secret = await standSecretHome(founderRepo, mintSecretHomeAddress());
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
-    repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
+    repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: secret.handle,
     placeVerifyingKey: founderKey, vesselDisplayName: "founder B",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName,
-    nexusPubkey: founderKey, atomSeed,
+    nexusPubkey: nexus, atomSeed,
   });
-  const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(founderKey), "board:persona-kel");
+  const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(nexus), "board:persona-kel");
   const chain = personaKelChainForPrefix(board.doc(), face.personaKelPrefix);
   if (!chain) throw new Error("founder B seated no persona KEL chain");
-  const admit = async (joineeKey: string) => runDeviceAdmitEdge({
+  // The answer carries the founder's island beside the signed edge, as `carriedAdmitOfFleetJoin` builds it.
+  const admit = async (joineeKey: string) => ({ ...await runDeviceAdmitEdge({
     signerSeed, edgeFrontier: await frontierFromFoundingSeed(signerSeed), joineeVerifyingKey: joineeKey,
     personaKelPrefix: face.personaKelPrefix, personaKelChain: chain,
     hearthTrueName, personaGroupId: face.personaGroupId,
@@ -93,7 +112,7 @@ async function founderForB() {
     syncUrl: null, islandDocUrl: null,
     hearthDaemonUrl: place.daemonUrl, personaUrl: face.personaUrl,
     personaActs: await founderAndJoineeActs({ face, signerSeed, founderAtomSeed: atomSeed, joineeKey, chain }),
-  });
+  }), hearthIslandKind: "charter" as const, hearthIslandScope: nexus });
   return { groupB: face.personaGroupId, admit };
 }
 
