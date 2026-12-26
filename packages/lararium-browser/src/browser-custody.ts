@@ -6,13 +6,11 @@
  * THE PLACE RECORDS rest under this browser's own place tree (`custody-slots`), each sealed at `sealed/R` under the place key, its
  * AEAD binding the carrier name `browser-keystore/R`, so bytes moved from one record to another open nowhere. Two kinds stand
  * there, sorted by capability (the 2026-10-19 sort), beside the ward's public roster (below):
- *   `floor-rest`  F: the floor's rest seed; the keeper DERIVES the floor's rest key from it (`FLOOR_REST_KEY_INFO`) and no
- *                 session reads it. It may stand clear before the place tree binds, the throwaway rung.
  *   `walk/<gate>` F: the walk a carried invite opens, taken at the boot before any face stands. It holds the invite, the
  *                 wallet's blind tokens and the hearth-signed grant over a per-Nexus public leaf: a walk at that hearth, no
  *                 face secret. A carry receipt (a document key the face's carry secret derives) would read D, and the walk
  *                 store refuses one by name (`walk-receipt-unhomed`, `browser-walk.ts`).
- *   `secret-home` S: the vessel's secret home's address, its document id and the held key its rest seals it under
+ *   `secret-home` S: the vessel's secret home's address, its document id alone
  *                 (`browser-secret-home.ts`). The home holds this vessel's group-secret seals, dyads and Keyhive cap events.
  * THE FACE RECORDS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<custodyId>/<record>`), each named by the
  * face's PersonaGroup and never by a handle index: `veil-archive-g<G>`, `face-atom/<G>`, `face-anchor/<G>`,
@@ -102,11 +100,9 @@ export const CUSTODY_TREE_RECORD = "custody-slots";
 export const SEALED_RECORD_PREFIX = "sealed/";
 export const KEYSTORE_CARRIER_PREFIX = "browser-keystore/";
 
-/** The floor's rest seed record: 32 random bytes the floor's rest key derives from. */
-const FLOOR_REST_RECORD = "floor-rest";
-const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|admitted-roots|walk\/.+)$/;
+const CUSTODY_RECORD = /^(?:persona-root-roster|secret-home|admitted-roots|walk\/.+)$/;
 
-/** Is `record` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home, the keeper's admitted
+/** Is `record` one the place tree wraps: the ward's public roster, the secret home, the keeper's admitted
  *  images (`browser-keeper-admit.ts`; no session reaches it) or a walk. */
 export function isCustodyRecord(record: string): boolean { return CUSTODY_RECORD.test(record); }
 
@@ -367,27 +363,6 @@ async function keystoreKeys(idbName: string): Promise<string[]> {
   } finally { idb.close(); }
 }
 
-/** Put a clear record only while the keystore holds no tree, checked inside the same transaction. */
-async function putClearWhileNoTree(idbName: string, record: string, value: unknown): Promise<void> {
-  const idb = await openVesselIdb(idbName);
-  try {
-    const tx = idb.transaction(STORE, "readwrite", { durability: "strict" });
-    const done = txDone(tx, `write ${record}`);
-    const s = tx.objectStore(STORE);
-    const refused = await new Promise<BrowserCustodyRefused | null>((resolve, reject) => {
-      const t = s.get(CUSTODY_TREE_RECORD);
-      t.onerror = () => reject(t.error);
-      t.onsuccess = () => {
-        if (t.result !== undefined) { resolve(new BrowserCustodyRefused("sealed-locked", idbName, record)); return; }
-        s.put(value instanceof Uint8Array ? new Uint8Array(value) : value, record);
-        resolve(null);
-      };
-    });
-    if (refused) { tx.abort(); await done.catch(() => undefined); throw refused; }
-    await done;
-  } finally { idb.close(); }
-}
-
 /** Delete a clear record only while it still holds `expected`: a record another hand changed meanwhile stays. */
 async function deleteClearIfUnchanged(idbName: string, record: string, expected: Uint8Array): Promise<boolean> {
   const idb = await openVesselIdb(idbName);
@@ -508,7 +483,7 @@ export function custodyRecordValue(record: string, bytes: Uint8Array): unknown {
 
 const codecOf = (record: string): RecordCodec =>
   record === "persona-root-roster" ? personaRosterCodec
-    : record === FLOOR_REST_RECORD || record.startsWith("nexus-key/") || record.startsWith("vessel-face-key/") || record.startsWith("face-atom/") || record.startsWith("vessel-face-tag/") ? key32Codec
+    : record.startsWith("nexus-key/") || record.startsWith("vessel-face-key/") || record.startsWith("face-atom/") || record.startsWith("vessel-face-tag/") ? key32Codec
     : record.startsWith("face-anchor/") ? archiveCodec
     : record.startsWith("fleet-join-pending/") ? pendingCodec
     : record.startsWith("walk/") ? walkCodec
@@ -606,12 +581,8 @@ async function writeKeystoreRecordHeld(idbName: string, record: string, value: u
     const st = await recordState(idbName, record);
     if (st.tree === undefined) {
       if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, record);
-      // THE PRE-BIND WINDOW: the floor's rest seed (the veil floor's own key, the-veil-ladder#/the-base-model, in-house
-      // ruling 6) stands clear before the place tree binds, and the first bind moves it under the seal
-      // (`settleClearRecords`). The page reports that window as open. The secret home's address never stands here: it mints
-      // with a face, under the seal (operator ruling 2026-11-09). A walk takes the slot first.
-      if (record !== FLOOR_REST_RECORD) throw new BrowserCustodyRefused("no-custody-slot", idbName, record);
-      return putClearWhileNoTree(idbName, record, value);
+      // NO PLACE RECORD WRITES BEFORE THE PLACE TREE BINDS: a slot binds first.
+      throw new BrowserCustodyRefused("no-custody-slot", idbName, record);
     }
     treeOrRefuse(idbName, st.tree, record);
     if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, record);
@@ -845,7 +816,7 @@ export async function sealBrowserKeystore(idbName: string, route: CustodyBindRou
     unlocked.set(idbName, treeKey);
     openedSlots.set(idbName, slot);
     const { moved, left } = await settleClearRecords(idbName, treeKey);
-    // THE FIRST SEAL OPENS THE PLACE, as an unlock does: its listeners hear it (a keeper's holder loads the floor's rest seed
+    // THE FIRST SEAL OPENS THE PLACE, as an unlock does: its listeners hear it (a keeper's holder tells its sessions
     // and lets its held hello through), or a founding vessel waits forever on its first keystore read.
     for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
     return { slot, sealed: moved, unsettled: left };
@@ -935,7 +906,7 @@ export type ConfirmDoor = (question: string) => boolean;
 
 /** What this browser's place clear returns to the clear, as the question names it: the place records alone; a face's records clear
  *  with that face, and each face root stays under its face's ward. */
-export const CLEAR_CUSTODY_CLEARS = "this browser's place custody: the floor's rest seed, its walk records and the persona-root roster (each face root stays under its face's ward)";
+export const CLEAR_CUSTODY_CLEARS = "this browser's place custody: the secret home's address, its walk records and the persona-root roster (each face root stays under its face's ward)";
 export const CLEAR_CUSTODY_QUESTION = clearCustodyQuestion(CLEAR_CUSTODY_CLEARS);
 
 export type BrowserCustodyClear =

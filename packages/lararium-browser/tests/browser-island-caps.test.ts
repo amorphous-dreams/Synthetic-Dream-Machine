@@ -2,7 +2,7 @@
  * browser-island-caps — slice 5b: the browser answers its daemon island's asks through a record composed through
  * the one composer. Receipt, cas and dyad stand at construction; `sessionSign` stands
  * only while a lift holds them. A floor signs nothing (`signer-unavailable`, as `composeHerm` answers); an unlocked
- * vessel signs a booked call, the holder seals under that signature, and the lock takes it all back.
+ * vessel signs a booked call, and the lock takes it all back.
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b)
  */
@@ -10,9 +10,7 @@ import { describe, expect, it } from "vitest";
 import { answerIslandAsks } from "@lararium/mesh/capability-record";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
-import { islandSessionDoor } from "@lararium/keyhive";
-import { browserSessionLift } from "../src/browser-island-caps.js";
-import { said, vessel, world } from "../../lararium-mesh/tests/content-key-fixture.js";
+import { browserSessionLift, type BrowserUnlockedSession } from "../src/browser-island-caps.js";
 import { utf8Bytes } from "../../lararium-mesh/src/crypto.js";
 
 /** A vessel-to-island wire in one thread: what the island posts reaches the vessel's listeners, and back. */
@@ -36,7 +34,21 @@ function wire() {
   return { vesselSide, islandSide, ask };
 }
 
-const SOURCES = import.meta.glob(["../src/open-browser-daemon-vm.ts", "../src/open-browser-vessel.ts", "../src/daemon-island-start.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SOURCES = import.meta.glob(["../src/open-browser-daemon-vm.ts", "../src/open-browser-vessel.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+/** A session whose signer answers its owner's name over each payload, at one Nexus scope. */
+function unlocked(owner: string, key: string) {
+  const state = { dropped: false };
+  const chain = { scope: { faceKey: key.repeat(32), nexus: "cd".repeat(32) }, vesselFaceKey: "ef".repeat(32) };
+  const signer = {
+    get dropped() { return state.dropped; }, certificate: { owner },
+    sign: async (_purpose: "act", payload: Uint8Array) => ({ signature: `${owner}:${payload.length}` }),
+    drop: () => { state.dropped = true; },
+  };
+  return { state, chain, signer, session: { signer, chain } as unknown as BrowserUnlockedSession };
+}
+const signAsk = (ask: string, verb: string, op: "read" | "sign", requestId: string) =>
+  ({ type: "session:sign", requestId, op, ask, verb, ...(op === "sign" ? { payload: utf8Bytes("a private line") } : {}) });
 
 const floorOf = async () => larVesselOf(await composeVessel(islandFloorStack({ cas: async (cid) => (cid === "cid-held" ? utf8Bytes("held bytes") : null) })));
 
@@ -58,80 +70,61 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect((await w.ask({ type: "dyad:ask", requestId: "d1", fleetRoot: "root", deviceKey: "key" }))["standing"]).toBe("aside");
   });
 
-  it("an unlocked browser vessel signs a call its session booked, the holder seals under that signature, and the lock takes the lift back", async () => {
-    const wd = world();
-    const v = await vessel(wd, "browser");
-    let dropped = false;
+  it("an unlocked browser vessel signs a call its session booked, and the lock takes the lift back", async () => {
+    const worn = unlocked("worn", "11");
     const floor = await floorOf();
-    const sl = browserSessionLift({
-      signer: { get dropped() { return dropped; }, certificate: v.signer.certificate, sign: v.signer.sign.bind(v.signer), drop: () => { dropped = true; } } as never,
-      chain: { scope: v.chain.scope, vesselFaceKey: v.chain.certificate.vesselFaceKey },
-    });
+    const sl = browserSessionLift(worn.session);
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
     expect(floor.liftedFace()).not.toBeNull();
     expect(floor.record.sessionSign).toBeTypeOf("function");
     const w = wire();
     answerIslandAsks(w.vesselSide, floor.record);
-    const proof = islandSessionDoor(w.islandSide, { idPrefix: "browser-island" });
 
     // An ask no session booked borrows no signer, unlocked or not.
-    expect(said(await proof.signer({ requestId: "call-unbooked", verb: "sealed-seal" }))).toBe("signer-unavailable");
+    expect((await w.ask(signAsk("call-unbooked", "sealed-seal", "read", "a1")))["refusal"]).toBe("signer-unavailable");
     const release = sl.hold("call-1", "sealed-seal");
     // Another verb under a booked id borrows nothing either.
-    expect(said(await proof.signer({ requestId: "call-1", verb: "sealed-open" }))).toBe("signer-unavailable");
-    const reading = await proof.signer({ requestId: "call-1", verb: "sealed-seal" });
-    if ("refusal" in reading) throw new Error(reading.refusal);
-    expect(reading.chain).toMatchObject({ scope: v.chain.scope });
-    // THE HOLDER SEALS: the signature crosses the port, the key never does.
-    const sealed = await v.holder.sealBlob({ bagId: "lar:///ha.ka.ba/@test/bags/browser-notes", plaintext: utf8Bytes("a private line"), signer: reading.signer, founding: { history: "closed" } });
-    expect(said(sealed)).toBe("OK");
+    expect((await w.ask(signAsk("call-1", "sealed-open", "read", "a2")))["refusal"]).toBe("signer-unavailable");
+    expect(await w.ask(signAsk("call-1", "sealed-seal", "read", "a3"))).toMatchObject({ certificate: { owner: "worn" }, chain: worn.chain });
+    // THE SIGNATURE CROSSES THE PORT, the key never does.
+    expect((await w.ask(signAsk("call-1", "sealed-seal", "sign", "a4")))["signature"]).toBe("worn:14");
     release();
 
     // THE LOCK: the lift leaves the record, the signer drops, and the next ask refuses by name.
     await lifted.dispose();
     expect(floor.liftedFace()).toBeNull();
-    expect(dropped).toBe(true);
+    expect(worn.state.dropped).toBe(true);
     expect(floor.record.sessionSign).toBeUndefined();
     sl.hold("call-2", "sealed-seal");
-    expect(said(await proof.signer({ requestId: "call-2", verb: "sealed-seal" }))).toBe("signer-unavailable");
+    expect((await w.ask(signAsk("call-2", "sealed-seal", "sign", "a5")))["refusal"]).toBe("signer-unavailable");
     // CONTROL: the floor's members stay.
     expect(floor.record.cas).toBeTypeOf("function");
   });
 
   it("B2b: a lit sibling's booked call reads the sibling's own chain through the one book, never the worn face's; a shut sibling reads none", async () => {
-    const scopeOf = (chain: unknown): unknown => (chain as { scope?: unknown }).scope;
-    const wd = world();
-    const worn = await vessel(wd, "browser");
-    const sib = await vessel(wd, "browser-sibling");
+    const worn = unlocked("worn", "11"), sib = unlocked("sibling", "22");
     const floor = await floorOf();
     const sibKey = "ab".repeat(32);
     let sibOpen = true;
-    const sl = browserSessionLift({
-      signer: { dropped: false, certificate: worn.signer.certificate, sign: (purpose: "act", payload: Uint8Array) => worn.signer.sign(purpose, payload) } as never,
-      chain: { scope: worn.chain.scope, vesselFaceKey: worn.chain.certificate.vesselFaceKey },
-    }, { siblingChain: (face) => (face === sibKey && sibOpen ? { scope: sib.chain.scope, vesselFaceKey: sib.chain.certificate.vesselFaceKey } : null) });
+    const sl = browserSessionLift(worn.session, { siblingChain: (face) => (face === sibKey && sibOpen ? sib.chain : null) });
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
     const w = wire();
     answerIslandAsks(w.vesselSide, floor.record);
-    const proof = islandSessionDoor(w.islandSide, { idPrefix: "browser-island-b2b" });
-    const sibling = { signer: { dropped: false, certificate: sib.signer.certificate, sign: (purpose: "act", payload: Uint8Array) => sib.signer.sign(purpose, payload) }, anchor: { kind: "nexus" as const }, subject: "sibling-subject", face: sibKey };
+    const sibling = { signer: sib.signer, anchor: { kind: "nexus" as const }, subject: "sibling-subject", face: sibKey };
 
     sl.hold("call-worn", "sealed-seal");
-    const wornRead = await proof.signer({ requestId: "call-worn", verb: "sealed-seal" });
-    if ("refusal" in wornRead) throw new Error(wornRead.refusal);
-    expect(scopeOf(wornRead.chain)).toEqual(worn.chain.scope);
+    expect((await w.ask(signAsk("call-worn", "sealed-seal", "read", "b1")))["chain"]).toEqual(worn.chain);
 
     const release = sl.hold("call-sibling", "sealed-seal", sibling);
-    const sibRead = await proof.signer({ requestId: "call-sibling", verb: "sealed-seal" });
-    if ("refusal" in sibRead) throw new Error(sibRead.refusal);
-    expect(scopeOf(sibRead.chain), "the sibling's call reads its own chain").toEqual(sib.chain.scope);
-    expect(scopeOf(sibRead.chain)).not.toEqual(worn.chain.scope);
+    const sibRead = await w.ask(signAsk("call-sibling", "sealed-seal", "read", "b2"));
+    expect(sibRead["chain"], "the sibling's call reads its own chain").toEqual(sib.chain);
+    expect(sibRead["chain"]).not.toEqual(worn.chain);
     release();
 
     // CONTROL: a sibling whose face stands shut reads no chain, so its booked call borrows nothing.
     sibOpen = false;
     sl.hold("call-shut", "sealed-seal", sibling);
-    expect(said(await proof.signer({ requestId: "call-shut", verb: "sealed-seal" }))).toBe("signer-unavailable");
+    expect((await w.ask(signAsk("call-shut", "sealed-seal", "read", "b3")))["refusal"]).toBe("signer-unavailable");
     await lifted.dispose();
   });
 
@@ -155,10 +148,8 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect(vm.match(/answerIslandAsks\(/g)?.length).toBe(1);
     const open = strip("open-browser-vessel.ts");
     expect(open).toMatch(/islandFloorStack\(/);
-    expect(open).toMatch(/restsNamed: \(documentId\) => sealedRest\.namesDocument\(documentId\)/);
+    expect(open).toMatch(/restsNamed: async \(documentId\) => docBooks\.bagOf\(documentId\) !== null/);
     expect(open).toMatch(/islandLiftStack\(/);
     expect(open).not.toMatch(/composeBrowserIslandCaps\(|liftBrowserIslandCaps\(/);
-    const island = strip("daemon-island-start.ts");
-    expect(island).toMatch(/sessionProof:/);
   });
 });

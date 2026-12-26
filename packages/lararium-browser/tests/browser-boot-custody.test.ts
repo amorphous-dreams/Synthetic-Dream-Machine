@@ -70,8 +70,8 @@ describe("browser boot custody asks before secret records rest", () => {
   test("RED (browser parity): a boot over a locked seal refuses sealed-locked, named `vessel-locked` as node names it, and gives the store lock back; the stand then opens and the same page reads", async () => {
     const idbName = vessel();
     await generateOrLoadBrowserVesselIdentity(idbName);
-    await writeKeystoreRecord(idbName, "floor-rest", new Uint8Array(32).fill(1));
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: "right route" });
+    await writeKeystoreRecord(idbName, "secret-home", new Uint8Array(32).fill(1));
     lockBrowserCustody(idbName);
     const { host, held } = lockHost();
     const refused = await openBrowserVessel({ wikiId: "w", idbName, locks: host } as never).catch((e: unknown) => e);
@@ -86,19 +86,19 @@ describe("browser boot custody asks before secret records rest", () => {
     await retry.release();
     const verdict = await standBrowserCustody({ idbName, ask: async () => ({ kind: "passphrase", passphrase: "right route" }) });
     expect(verdict.reading).toBe("opens");
-    expect(await readKeystoreRecord(idbName, "floor-rest"), "the floor's rest seed opens in this page").not.toBeUndefined();
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the sealed record opens in this page").not.toBeUndefined();
   });
 
   test("RED: a locked seal refuses the custody read sealed-locked; the stand opens on the right route and the same page reads", async () => {
     const idbName = vessel();
     await generateOrLoadBrowserVesselIdentity(idbName);
-    await writeKeystoreRecord(idbName, "floor-rest", new Uint8Array(32).fill(1));
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: "right route" });
+    await writeKeystoreRecord(idbName, "secret-home", new Uint8Array(32).fill(1));
     lockBrowserCustody(idbName);
-    await expect(readKeystoreRecord(idbName, "floor-rest")).rejects.toMatchObject({ reading: "sealed-locked" });
+    await expect(readKeystoreRecord(idbName, "secret-home")).rejects.toMatchObject({ reading: "sealed-locked" });
     const verdict = await standBrowserCustody({ idbName, ask: async () => ({ kind: "passphrase", passphrase: "right route" }) });
     expect(verdict.reading).toBe("opens");
-    expect(await readKeystoreRecord(idbName, "floor-rest")).not.toBeUndefined();
+    expect(await readKeystoreRecord(idbName, "secret-home")).not.toBeUndefined();
   });
 
   test("CONTROL: wrong routes make three asks and preserve every keystore record", async () => {

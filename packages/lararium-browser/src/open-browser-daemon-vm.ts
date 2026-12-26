@@ -19,7 +19,7 @@
 
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { daemonFaceCanonBag, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { vesselStandingOf } from "@lararium/mesh/answer-home";
+import { vesselStandingOf, type VesselDoor } from "@lararium/mesh/answer-home";
 import { type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type IslandMsg_Manifest, type IslandGrants } from "@lararium/mesh/island-protocol";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
@@ -35,6 +35,9 @@ import { browserNewDocsChannel, browserSpawnWorker } from "./worker-handle.js";
 
 export interface BrowserDaemonVmOptions {
   repo:             Repo;
+  /** The custody door this composition reads the vessel's standing through (`vesselStandingOf`). Absent: nothing rests
+   *  behind a key, and the composition stands open. */
+  vesselDoor?:       VesselDoor;
   daemonUrl:         string;
   /** The persona plane's doc URL (the PersonaGroup veiled identity) — resolved alongside the daemon doc. */
   /** ABSENT on a place that never grew a face. */
@@ -125,7 +128,7 @@ export async function openBrowserDaemonVm(
     }
   })();
   // ── The vessel's standing (`answer-home`): open, locked or faceless, read once for this composition ──
-  const standing = await vesselStandingOf(repo);
+  const standing = await vesselStandingOf(opts.vesselDoor ?? null);
   // ── Persona doc handle (same find-or-create) — the one VM tends both bags ────
   const personaHandle = await (async () => {
     try {

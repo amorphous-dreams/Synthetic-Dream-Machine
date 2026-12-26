@@ -115,14 +115,6 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
   let nextAct = 1;
   const acts = new Map<number, { resolve(v: unknown): void; reject(e: unknown): void }>();
   const table = sessionRefusals(idbName);
-  /** The children the live session's last `session` or `ev` frame carried, by domain. */
-  let children: Record<string, Uint8Array> = {};
-  const takeChildren = (raw: unknown): void => {
-    for (const child of Object.values(children)) child.fill(0);
-    children = {};
-    if (typeof raw === "object" && raw !== null) for (const [k, v] of Object.entries(raw)) if (v instanceof Uint8Array) children[k] = v;
-  };
-
   const floorListeners = new Set<() => void>();
   const setMirror = (next: KeeperMirrorWire): void => {
     const before = mirror;
@@ -173,8 +165,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     state = { kind: "dialing", ready };
     refusal = null;
     channel.onFrame((f: KeeperFrame) => {
-      if (f.t === "session") { takeChildren(f["derived"]); state = { kind: "live", door, index, channel }; first(); moved(); return; }
-      if (f.t === "ev") { if (state.kind === "live" && state.channel === channel) takeChildren(f["derived"]); return; }
+      if (f.t === "session") { state = { kind: "live", door, index, channel }; first(); moved(); return; }
       if (f.t === "pending") { state = { kind: "pending", channel, index, moved: movedOnce }; first(); return; }
       if (f.t === "refused") { refusal = [f["reading"], f["why"]].filter(Boolean).join(": "); state = { kind: "none" }; first(); moved(); return; }
       if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["custodyId"], f["opening"]); return; }
@@ -188,7 +179,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     channel.onClose(() => {
       for (const held of reqs.values()) held.reject(new PulamaRefused("pulama-session-dropped", "the keeper's session dropped before it answered"));
       reqs.clear();
-      if ((state.kind === "live" || state.kind === "pending") && state.channel === channel) { state = { kind: "none" }; takeChildren(null); }
+      if ((state.kind === "live" || state.kind === "pending") && state.channel === channel) { state = { kind: "none" }; }
       first();
       moved();
     });
@@ -261,11 +252,6 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     route,
     onClosing: (listener) => { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
     onFloors: (listener) => { floorListeners.add(listener); return () => { floorListeners.delete(listener); }; },
-    derived: async (domain) => {
-      if ((await session()) === null) return null;
-      const child = children[domain];
-      return child ? Uint8Array.from(child) : null;
-    },
     dispose: () => {
       if (disposed) return;
       disposed = true;
@@ -273,7 +259,6 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       const s = state;
       state = { kind: "none" };
       if (s.kind === "live" || s.kind === "pending") s.channel.close();
-      takeChildren(null);
       for (const held of acts.values()) held.reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper"));
       acts.clear();
       closingListeners.clear();

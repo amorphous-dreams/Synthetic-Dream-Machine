@@ -839,8 +839,8 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
    * A FACE'S FIRST BIND CLOSES THE PLACE'S OPEN WINDOW (the-veil-ladder#/the-base-model, in-house ruling 9): the one route a
    * person gives for a face's first slot also binds the place tree where it still stands clear, as a founder's first bind
    * does (`standFounderFace`). A face's landing mints the vessel's secret home, whose address rests under the place tree
-   * and never clear (operator ruling 2026-11-09), so the tree stands before it; the floor's rest seed and the place seed
-   * move under the same seal. A place already sealed keeps its own slots, and the light opens it by the face's route or
+   * and never clear (operator ruling 2026-11-09), so the tree stands before it; every record that rests clear moves under
+   * the same seal. A place already sealed keeps its own slots, and the light opens it by the face's route or
    * its own (`openPlaceForLight`).
    */
   async function bindPlaceBesideFace(route: Exclude<CustodyAnswer, null>): Promise<void> {

@@ -28,17 +28,16 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { openRepo, parseAutomergeUrl, type Repo }               from "@lararium/mesh/automerge-repo";
+import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { documentIdToBinary } from "@automerge/automerge-repo";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
 import { type SlotNoticeMark } from "@lararium/mesh/slot-notice";
 import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
-import { bindSecretHomeRest, vesselHeldHomes, SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
+import { SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
-import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
+import { bindBrowserPlace, openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
 import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js";   // leaf-fleet (Leaf-Finisher)
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import type { DocHandle, AutomergeUrl } from "@automerge/automerge-repo";
@@ -70,7 +69,6 @@ import {
   whoBoardDocUrl,
   personaKelBoardDocUrl,
   fleetEdgeBoardDocUrl,
-  kapaeAntigenDocUrl, carriageDocUrl, realmAnnounceDocUrl,
 } from "@lararium/mesh/deterministic-doc";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -224,7 +222,7 @@ import type { RecipePlugins } from "@lararium/mesh/capability-record";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
-import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
+import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
 import { fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
 import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
@@ -807,12 +805,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.lock = await holdVesselLock(idbName, opts.locks === undefined ? ambientLocks() : opts.locks);
 
   // A SEALED KEYSTORE THIS TAB HOLDS NO UNLOCK FOR REFUSES BEFORE ANYTHING STANDS BESIDE THE LOCK: no Repo opens over
-  // a store whose boot cannot reach its own floor's rest seed, so the refusal gives the lock back with nothing to take
+  // a store whose boot cannot read its own custody, so the refusal gives the lock back with nothing to take
   // down (each tab unlocks for itself, operator ruling 2026-10-18; `standBrowserCustody` asks before this boot).
   const custodyAtBoot = await readBrowserCustody(idbName);
   // A FACE RECORD NEVER RESTS UNDER THE PLACE TREE: a face's record there, or a record spelled by handle index, refuses by name.
   await refuseSharedTreeFaceRecords(idbName);
-  if (custodyAtBoot.reading === "sealed" && !custodyAtBoot.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, "floor-rest");
+  if (custodyAtBoot.reading === "sealed" && !custodyAtBoot.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, CUSTODY_TREE_RECORD);
 
   const vesselOnly = makeVesselOnlyDocs();
   // leaf-fleet (Leaf-Finisher): what a carried seat grant verifies against, set once the face's pins read (none at the floor).
@@ -882,7 +880,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const vesselVerifyingKey      = vesselIdentity.verifyingKey;
 
   // The secret home stays on this vessel, and the floor registry names the floor wikis a wiki island still reaches.
-  const secretHomes = vesselHeldHomes();
+  const secretHomes = new Set<string>();
   const deviceDocs = deviceDaemonDocs();
   const hiveName = async (key: string): Promise<string> =>
     `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
@@ -899,11 +897,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.stood.push({ what: "hives", down: () => hives.close() });
   const repo = openRepo({ backend: hives.backend });
 
-  // THE SECRET HOME'S REST: the hive seals every document it takes, so the home rests sealed from its first byte.
-  bindSecretHomeRest(repo, secretHomes.rest(async () => true, undefined, async () => {
-    // A keystore that names no secret home holds no face: that refusal rides out by name, so the standing reads `place-faceless`.
+  // THE SECRET HOME STANDS IN THE PLACE'S HIVE, named there before its first word, and no wiki island reaches it.
+  bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });
+  /** The custody door the island reads the vessel's standing through: a keystore that names no secret home holds no face,
+   *  and that refusal rides out by name, so the standing reads `place-faceless`. */
+  const vesselDoor = async (): Promise<boolean> => {
     try { await openBrowserSecretHome(idbName, repo); return true; } catch (e) { if (e instanceof SecretHomeUnavailable) throw e; return false; }
-  }));
+  };
   // Each slot document the daemon island's resolver named, by bag (`slot-notice`).
   const slotDocsNamed = new Map<string, Set<string>>();
   // WHAT THIS VESSEL KNOWS OF A DOCUMENT, for each wiki island's reach (`wiki-island-reach`), as the node says it.
@@ -1089,8 +1089,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   if (!bootstrap) {
     // THE VEIL FLOOR (the-veil-ladder#/the-base-model: "every vessel stands anon at its floor … its own veiled-key, its own
     // local content, no group"). No admit and no record: the place stands on the vessel's own key and asks nobody. The
-    // place's daemon document seeds, and the floor's rest key (stood above from the `floor-rest` seed, the pre-bind
-    // window, `browser-custody`) seals what the floor writes. THE PLACE MINTS NO SECRET HOME
+    // place's daemon document seeds, and the place's hive seals what the floor writes. THE PLACE MINTS NO SECRET HOME
     // (operator ruling 2026-11-09, whole on both hosts): it mints with the face, where its founding or its admit lands.
     // No PersonaGroup, no root, no ward, no card and no passphrase ask: a face lands later as an overlay (the fleet-join
     // door), and its landing lifts what this floor wrote.
@@ -1116,7 +1115,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     let a: Awaited<ReturnType<typeof runApplyAdmitPayload>>;
     try {
       // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE, on this vessel's sealed rest.
-      const secret = await standBrowserSecretHome(idbName, repo, (id) => hives.begins(id, null));
+      const secret = await standBrowserSecretHome(idbName, repo);
       // THE ADMIT OVERLAYS THE FLOOR: a place that already stands keeps its daemon document (the floor record's `daemonUrl`
       // stays byte-equal), and the face's pins land in that same island. Only a vessel with no floor yet founds one here.
       // A LATER FACE (the record already boots one) keeps its pins in a daemon document of its own, as every admit did before
@@ -1130,7 +1129,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         repo,
         daemonHandle:       place.daemonHandle,
         secretHandle:       secret.handle,
-        secretRest:         secret.rest,
         atomSeed,
         vesselDisplayName:  displayName ?? "Browser Operator",
         payload:              admit,
@@ -1230,7 +1228,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           await wearBrowserPersona(idbName, FOUNDING_PERSONA_INDEX);   // the selector points at the founded root
           // THE SECRET HOME STANDS BEFORE THE FACE'S FIRST SEAL, DYAD OR CAP EVENT: the root's slot stood above, so the place
           // tree holds its address record; its document maps on this vessel's sealed rest before its first byte.
-          const secret = await standBrowserSecretHome(idbName, repo, (id) => hives.begins(id, null));
+          const secret = await standBrowserSecretHome(idbName, repo);
           // THE FIRST FACE LANDS IN THE FLOOR'S OWN DAEMON DOCUMENT. A FACE FOUNDED BESIDE ANOTHER keeps its pins in a daemon document
           // of its own (as a later admit does), so no document carries two faces' pins and neither face's records name the other.
           const floorDaemon = foundsFirst
@@ -1241,7 +1239,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             repo,
             daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
             secretHandle: secret.handle,
-            secretRest:   secret.rest,
             placeVerifyingKey: vesselIdentity.verifyingKey,
             vesselDisplayName:  displayName ?? "Browser Operator",
             // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
@@ -2213,6 +2210,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       held.stood.push({ what: "the island's hive port", down: () => stopHive() });
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         hivePort: hiveDoorPort(),
+        vesselDoor,
         caps: islandCaps,
         onSlot: fileSlot,
         floorCid: daemonFloorCid,

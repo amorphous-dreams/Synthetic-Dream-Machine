@@ -57,7 +57,6 @@ import {
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { foldLarFrame, readLarFrame } from "@lararium/mesh/lar-camera";
-import { mountedDocumentId } from "@lararium/mesh/sealed-rest";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
@@ -295,7 +294,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const seedRestOf = async (idbName: string, face: string | null): Promise<{ seedRest: SeedRest; seedWrapClass?: string }> => {
     const custody = await readBrowserCustody(idbName);
     if (custody.reading === "sealed") return { seedRest: "wrapped-passphrase" };
-    // THE UNBOUND VEIL SAYS SO: no face worn and no slot bound, so the key and the floor's own key rest open (the pre-bind window).
+    // THE UNBOUND VEIL SAYS SO: no face worn and no slot bound, so the vessel's key rests open.
     if (face === null) return { seedRest: "open-veil" };
     const wrap = await readBrowserSeedWrap(idbName, face);
     return wrap ? { seedRest: "wrapped-prf", seedWrapClass: wrap.keyClass } : { seedRest: "open" };
@@ -826,7 +825,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               const v = await vessel();
               const slug = slugFromUri(v.activeWikiId);
               const bagId = wikiSlotUri(slug, "working");
-              const documentId = v.store.hasBag(bagId) ? mountedDocumentId(v.store.storeForBag(bagId)) : null;
+              const documentId = (v.store.storeForBag(bagId) as { readonly documentId?: string } | null)?.documentId ?? null;
               return { kind: "working-layer", slug, bagId, documentUrl: documentId ? `automerge:${documentId}` : null };
             }); return;
             // ── /leaf-fleet ──

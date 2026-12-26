@@ -63,7 +63,7 @@ async function foundHalted(tag: string): Promise<{ idbName: string; group: strin
 const FACE_PRIVATE = /^(?:sealed\/)?(?:persona-root-h|veil-archive-g|face-atom\/|face-anchor\/|face-address-secret\/|vessel-face-tag\/|fleet-join-pending\/|vessel-face-key\/|nexus-key\/|promoted\/|kapae\/)/;
 
 describe("a production founding keeps its face's records under the face's own tree", () => {
-  test("FR1 RED the founding's face records rest at face-sealed/<custodyId>/<record>, none under the shared tree — CONTROL: the shared tree keeps the place seed alone", async () => {
+  test("FR1 RED the founding's face records rest at face-sealed/<custodyId>/<record>, none under the shared tree — CONTROL: the shared tree keeps the place records alone", async () => {
     const { idbName, group, asked } = await foundHalted("found");
     expect(asked, "the founding asked one first bind, for both trees").toEqual(["bind-first"]);
     const keys = await keystoreKeys(idbName);
@@ -81,7 +81,7 @@ describe("a production founding keeps its face's records under the face's own tr
     expect(keys, "the face's tree stands").toContain(`face-slots/${custodyId}`);
     // The face's root rests under its own ward, never under a custody tree; the ward's public roster rests beside the place seed.
     expect(keys, "the face's root rests under its ward").toContain(`ward/root/${custodyId}/persona-root`);
-    expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the floor's rest seed, the ward's public roster and the vessel's secret home's address alone; the vessel key rests outside custody").toEqual(["sealed/floor-rest", "sealed/persona-root-roster", "sealed/secret-home"]);
+    expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the ward's public roster and the vessel's secret home's address alone; the vessel key rests outside custody").toEqual(["sealed/persona-root-roster", "sealed/secret-home"]);
   });
 
   test("FR2 RED a face whose last session left reads nothing, and a second face opens only under its own unlock — CONTROL: the face's own unlock reads again", async () => {

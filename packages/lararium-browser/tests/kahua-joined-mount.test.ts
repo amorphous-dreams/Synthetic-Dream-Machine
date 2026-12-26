@@ -27,7 +27,8 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/me
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -48,7 +49,7 @@ import { testFaceCard } from "./test-face-card.js";
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const newRepo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const newRepo = () => openRepo({ backend: new MemoryBackend() });
 const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const TOP = wikiSlotUri("daemon", "working");
@@ -60,7 +61,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   const atomSeed = new Uint8Array(32).fill(73), joineeAtom = new Uint8Array(32).fill(74);
   const founder = await foundThePlace({ repo: founderRepo });
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
-    repo: founderRepo, daemonHandle: founder.daemonHandle, ...memorySecretHome(founderRepo), placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
+    repo: founderRepo, daemonHandle: founder.daemonHandle, ...(await memorySecretHome(founderRepo)), placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderSeed)), "board:persona-kel");
@@ -82,8 +83,8 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
     edgeFrontier: await frontierFromFoundingSeed(signerSeed), hearthTrueName: "hearth", personaGroupId: face.personaGroupId,
     meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: founder.daemonUrl, personaUrl: face.personaUrl,
   });
-  const daemonHandle = seedDaemonDoc(joineeRepo);
-  const secret = memorySecretHome(joineeRepo);
+  const daemonHandle = await seedDaemonDoc(joineeRepo);
+  const secret = await memorySecretHome(joineeRepo);
   const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle, ...secret, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   // THE PAGE'S BOOT: the face proof over the daemon doc the admit wrote, then the adoption against the catalog hint.
   const anchor = mintFaceAnchor({ personaGroup: face.personaGroupId, personaKelPrefix: face.personaKelPrefix, personaRootDid: face.founderEdge.personaRootDid, edge: applied.deviceEdge, leaseEpoch: 0 });
@@ -99,7 +100,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   const asked: string[] = [];
   const kahuaUrl = await librarySlotUrl(KAHUA_BAG, { kahuaUrl: adoptedKahuaUrl(adoption) }, async (slot) => { asked.push(slot); return kahuaCatalogEntry(catalog); });
   // The daemon recipe: the device's own top, the stage when granted, the canon floor.
-  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, joineeRepo.create<LarDoc>(emptyLarDoc())], [TOP, joineeRepo.create<LarDoc>(emptyLarDoc())]]);
+  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, await joineeRepo.create<LarDoc>(emptyLarDoc())], [TOP, await joineeRepo.create<LarDoc>(emptyLarDoc())]]);
   await new AutomergeDocStore(handles.get(FLOOR_BAG)!, FLOOR_BAG).put(rec("Both", "canon-both"), origin);
   await new AutomergeDocStore(handles.get(FLOOR_BAG)!, FLOOR_BAG).put(rec("OnlyCanon", "canon"), origin);
   if (kahuaUrl) handles.set(KAHUA_BAG, await joineeRepo.find<LarDoc>(kahuaUrl as never));

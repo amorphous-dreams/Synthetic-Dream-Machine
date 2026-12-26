@@ -11,7 +11,6 @@
  *                a face record named by its face and record (`readFaceRecord` and kin) rides the session as `face-record/<G>/<record>`
  *   acts         (an unlock, a seal, a bind, a face's first bind, a founding's unnamed face and its naming, a clear, a lock) ride
  *                the keeper's ACT DOOR
- *   derived      the children the keeper derives (the floor's rest key) ride each session frame, as a node's do; no seed crosses
  *   standing     the sync readers (`browserCustodyUnlocked`, `heldFaceIds`, …) read the mirror the keeper pushes after each
  *                act and each seat it hears: ids and names alone, never a key
  *   routes       a ceremony's brokered port crosses to the keeper (`route`), which reads the person's answer and decodes it
@@ -75,9 +74,6 @@ export interface KeeperSeat {
   session(): Promise<KeeperSessionDoor | null>;
   /** Why the keeper refused this vessel's last hello (its reading and its words), or null where it refused none. */
   refusal(): string | null;
-  /** THE CHILD the keeper's session carries under `domain` (the floor's rest key's, `FLOOR_REST_KEY_INFO`), a copy, once any
-   *  dial in flight settles; null while the keeper holds the hello pending or derives none under it. */
-  derived(domain: string): Promise<Uint8Array | null>;
   /** One act at the keeper's act door, by name: its answer, or its refusal raised by class. */
   act<T>(name: string, args: readonly unknown[]): Promise<T>;
   /** One act this door's caller cannot wait on (a sync lock): the mirror reads it at once, and the keeper runs it in order. */

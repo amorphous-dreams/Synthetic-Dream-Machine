@@ -2,8 +2,8 @@
  * THE BROWSER'S VEIL FLOOR, AND A FACE AS AN OVERLAY (the-veil-ladder#/the-base-model: "every vessel … stands anon at its floor
  * … A PersonaGroup rides as an OVERLAY, never a promotion that consumes the anon").
  *
- *   VF1  a fresh browser boots its floor and asks nobody: the record names a place and no face; the vessel's secret-home
- *        address rests in the open pre-bind window; no slot binds and no place KEL arms.
+ *   VF1  a fresh browser boots its floor and asks nobody: the record names a place and no face; no custody record rests; no slot
+ *        binds and no place KEL arms.
  *   VF2  the founding act asks for a face (`foundFace`): the face lands OVER that floor; the floor record stays byte-equal.
  *   VF3  an admit overlays the floor: its ceremony meets the floor's own daemon document, and the floor record stays. The write
  *        that lands its record ends the join that carried it, so a boot that stops right after leaves nothing waiting.
@@ -68,10 +68,10 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(floor?.faces).toBeUndefined();
     expect(floor?.personaPlanes).toEqual([]);
     expect(await readBrowserVesselFaces(idbName)).toEqual([]);
-    // THE PRE-BIND WINDOW, OPEN: the floor's rest seed rests clear, no slot stands, no place KEL arms. The vessel's key rests
+    // THE BARE FLOOR RESTS NO CUSTODY RECORD: no slot stands and no place KEL arms. The vessel's key rests
     // outside the keystore (clear in bootstrap, beside its place KEL), as a node's `.vessel-key.json` rests.
     expect((await readBrowserCustody(idbName)).reading).toBe("clear");
-    expect(await keystoreRecords(idbName)).toContain("floor-rest");
+    expect(await keystoreRecords(idbName), "the floor keeps the public catalog pointer alone").toEqual(["catalog-url"]);
     expect(await keystoreRecords(idbName), "the vessel key rests outside custody").not.toContain("vessel-key");
     // RED (the 2026-11-09 ruling, whole on the browser): a veil boot mints NO secret home.
     expect(await keystoreRecords(idbName), "no secret-home record at the floor").not.toContain("secret-home");
@@ -83,11 +83,10 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
 
     // VF2: the founding act asks for a face, and its first bind closes the window.
     await bindSyntheticBrowserCustodySlot(idbName);
-    expect((await keystoreRecords(idbName))).toContain("sealed/floor-rest");
+    expect((await keystoreRecords(idbName)), "the first bind stands the place tree").toContain("custody-slots");
     expect(await keystoreRecords(idbName)).not.toContain("sealed/secret-home");
     await boot({ idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog });
-    // THE FACE MINTS ITS SECRET HOME: the address lands under the seal. (The clear read of the daemon document burned 2026-11-28:
-    // the floor's documents rest sealed under the floor-rest key, and the control document retires.)
+    // THE FACE MINTS ITS SECRET HOME: the address lands under the seal.
     expect(await keystoreRecords(idbName)).toContain("sealed/secret-home");
     const faced = await recordOf(idbName);
     expect(faced?.personaGroupId).toMatch(/^(0x)?[0-9a-f]+$/);
