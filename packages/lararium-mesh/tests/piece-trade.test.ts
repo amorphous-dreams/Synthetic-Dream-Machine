@@ -82,6 +82,15 @@ describe("piece-trade", () => {
     expect(said[0]!.replace(STORE, "nowhere").slice(5)).toBe(said[1]!.slice(5));
   });
 
+  it("what a peer says while a link still opens gets heard", async () => {
+    const a = vessel("a"), theirs = vessel("b"), said: Uint8Array[] = [];
+    await theirs.trade.hold(STORE); await theirs.trade.open({ peer: "a", send: (message) => { said.push(message); } });
+    await theirs.trade.add(STORE, utf8Bytes("early")); await a.trade.hold(STORE);
+    const link: PieceLink = { peer: "b", send: () => {} }, opening = a.trade.open(link);
+    await Promise.all([opening, ...said.map((message) => a.trade.hear(link, message))]);
+    expect(a.held.size).toBe(1);
+  });
+
   it("a garbled or unknown message changes nothing and leaves the link standing", async () => {
     const [a, b] = [vessel("a"), vessel("b")];
     await a.trade.hold(STORE); await b.trade.hold(STORE);

@@ -111,7 +111,8 @@ class Shelf {
     const head = headOf(word.record!);
     this.byHead.set(head, [...this.byHead.get(head) ?? [], word.ref]);
     this.marks.add(markOf(word.record!));
-    return seated || this.counted.delete(word.ref) ? this.count(word.ref) : [];
+    const followed = this.counted.delete(word.ref);   // a word that came first already named this one
+    return seated || followed ? this.count(word.ref) : [];
   }
   count(ref: string): SedimentreeRecord[] {
     const out: SedimentreeRecord[] = [], walk = [ref];

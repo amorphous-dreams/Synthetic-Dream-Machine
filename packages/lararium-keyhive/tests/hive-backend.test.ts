@@ -40,6 +40,8 @@ function wire(a: Vessel, b: Vessel, last = Infinity): { open(): Promise<void>; s
     cut: () => { up = false; void a.backend.unlink(toB); void b.backend.unlink(toA); },
   };
 }
+/** A peer's message that hands one piece over. */
+const given = (store: string, piece: Uint8Array): Uint8Array => { const head = new TextEncoder().encode(JSON.stringify({ t: "give", store })), out = new Uint8Array(5 + head.length + piece.length); out[0] = 1; new DataView(out.buffer).setUint32(1, head.length); out.set(head, 5); out.set(piece, 5 + head.length); return out; };
 const write = async (at: Vessel, doc: DocHandle<Note>, key: string, word: string): Promise<void> => { await doc.change((d) => { d.words[key] = word; }); await at.repo.flush(); };
 const words = (doc: DocHandle<Note>): Record<string, string> => ({ ...doc.doc()?.words });
 const reads = async (doc: DocHandle<Note>, wanted: Record<string, string>): Promise<void> => { await expect.poll(() => words(doc), { timeout: 5000, interval: 10 }).toEqual(wanted); };
@@ -125,4 +127,17 @@ test("a search ends once every linked peer has spoken, and a document that comes
   const direct = wire(laptop, phone); await direct.open(); await direct.settle();
   await expect.poll(at, { interval: 10 }).toBe("ready");
   expect([...laptop.faults, ...phone.faults, ...relay.faults]).toEqual([]);
+});
+
+test("words that arrive newest first all enter the document", async () => {
+  const { laptop, phone } = await household();
+  const mine = await laptop.repo.create<Note>({ words: {} }), store = [...laptop.pieces.keys()][0]!;
+  const start = wire(laptop, phone); await start.open(); await start.settle();
+  const theirs = await phone.repo.find<Note>(mine.url), before = laptop.pieces.get(store)!.size;
+  start.cut();
+  for (const key of ["a", "b", "c"]) await write(laptop, mine, key, key);
+  const link: PieceLink = { peer: laptop.hive.id, send: () => {} };
+  await phone.backend.link(link);
+  for (const piece of [...laptop.pieces.get(store)!.values()].slice(before).reverse()) await phone.backend.trade.hear(link, given(store, piece));
+  await reads(theirs, { a: "a", b: "b", c: "c" });
 });

@@ -115,13 +115,13 @@ importers:
       '@lararium/tw5':
         specifier: workspace:*
         version: link:../lararium-tw5
+      automerge-repo-3:
+        specifier: npm:@automerge/automerge-repo@3.0.0
+        version: '@automerge/automerge-repo@3.0.0(supports-color@11.0.0)'
     devDependencies:
       '@automerge/automerge':
         specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
         version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
-      automerge-repo-3:
-        specifier: npm:@automerge/automerge-repo@3.0.0
-        version: '@automerge/automerge-repo@3.0.0(supports-color@11.0.0)'
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
