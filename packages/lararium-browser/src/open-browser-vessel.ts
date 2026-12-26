@@ -214,6 +214,9 @@ import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { bootCatalog } from "@lararium/mesh/catalog-boot";
+import { wikiVerbs } from "@lararium/mesh/wiki-verbs";
+import { faceRecordDoor } from "@lararium/mesh/face-record-door";
+import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
@@ -1455,6 +1458,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     pushSwitcherState(refused === null ? "" : `${slug} did not open: ${refused}`);
     return refused;
   };
+  // A LIT FACE'S OWN RECORDS cross the daemon island's record doors (`face-record-door`), as the node's do.
+  const faceRecords = faceRecordDoor((verb, args) => daemonHolder.guardAsk(askIslandVerb({
+    answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel" }); },
+    verb, args, requestedBy: `0x${(bootedAtomKey ?? vesselVerifyingKey).replace(/^0x/, "")}`, requestId: crypto.randomUUID(),
+  })).answer, () => daemonStood.then(() => daemon.workerEa));
+  // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`).
+  const faceWikis = wikiVerbs({
+    activation: () => wikiActivation,
+    pool: () => vmManager,
+    holder: () => BROWSER_WIKI_HOLDER,
+    records: () => liftStands ? faceRecords : null,
+    // The daemon stands always and holds no place in the pool: picking it goes home.
+    open: async (slug) => {
+      if (slug === DAEMON_SURFACE_ID) { showSurface(slug); pushSwitcherState(); opts.onHome?.(); return { ok: true }; }
+      const why = await openWiki(slug);
+      return why === null ? { ok: true } : { ok: false, detail: why };
+    },
+    changed: () => pushSwitcherState(),
+  });
   const pushSwitcherState = (refused = ""): void => {
     if (!daemon || !vmManager || !wikiActivation) return;
     const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
@@ -2276,42 +2298,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // The LIVE swap: ACTIVATE the grain (resolveWikiSpec wakes ANY registered wiki cold,
       // single-flight) THEN flip the singleton #projection gate to it — the summon,
       // mount-then-flip. No boot pointer keeps the choice.
-      registry.register("wiki-switch", async (args) => {
-        // slug rides as a structured `slug` arg — from the CLI / MCP, OR from a DOM
-        // verse-event whose `arg-slug` field the reaction-router lifted into the args
-        // payload (#48 unified the DOM path onto the CLI's structured-args contract).
-        const slug = String(args["slug"] ?? "");
-        if (!slug) throw new Error("wiki-switch: `slug` required");
-        // The daemon stands always and holds no place in the pool: picking it goes home.
-        if (slug === DAEMON_SURFACE_ID) { showSurface(slug); pushSwitcherState(); opts.onHome?.(); return { verb: "wiki-switch", slug, active: true, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] }; }
-        const active = await openWiki(slug) === null;
-        return { verb: "wiki-switch", slug, active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
-      });
+      registry.register("wiki-switch", faceWikis.switch);
       // wiki-hold / wiki-release — a hold on the vessel's one hold budget (browser grant = one). A full budget refuses
       // `hold-full` by name and drops no hold. The browser's one wearer holds them under one holder.
-      registry.register("wiki-hold", async (args) => {
-        const slug = String(args["slug"] ?? "");
-        if (!slug) throw new Error("wiki-hold: `slug` required");
-        const held = await wikiActivation.hold(slug, BROWSER_WIKI_HOLDER);
-        pushSwitcherState();
-        return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: [...wikiActivation.held(BROWSER_WIKI_HOLDER)], budget: wikiActivation.grant.holdBudget };
-      });
-      registry.register("wiki-release", async (args) => {
-        const slug = String(args["slug"] ?? "");
-        if (!slug) throw new Error("wiki-release: `slug` required");
-        wikiActivation.release(slug, BROWSER_WIKI_HOLDER);
-        pushSwitcherState();
-        return { verb: "wiki-release", slug, holds: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
-      });
+      registry.register("wiki-hold", faceWikis.hold);
+      registry.register("wiki-release", faceWikis.release);
       // wiki-active — the live switcher state: which wikis run now + which are held +
       // which surface holds the projection. The daemon widget's state-tiddler reads this.
-      registry.register("wiki-active", async () => {
-        const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
-        return {
-          verb: "wiki-active", active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)], activeSurface: activeSurfaceId,
-          activationCap: wikiActivation.grant.activationCap, holdBudget: wikiActivation.grant.holdBudget,
-        };
-      });
+      registry.register("wiki-active", async () => ({ ...await faceWikis.active(), activeSurface: activeSurfaceId }));
 
       // ── The PERSONA surface (the multitude-of-one door) ─────────────────────────
       // The isomorphic mirror of the wiki-switcher: main holds the IDB persona vault, so
@@ -2497,6 +2491,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
           DAEMON_BAG_ID,
         ]);
+        void faceWikis.seat();   // the face's kept holds seat again at each light
       }
       assembly.composite.attachResidency(residency);
       // NB: no inbound WS gate — a browser cannot listen on a socket (substrate floor).

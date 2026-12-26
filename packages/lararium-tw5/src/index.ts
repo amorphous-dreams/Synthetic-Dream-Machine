@@ -36,7 +36,6 @@ export type { TW5CoreBootBlob } from "./tw5-vm.js";
 export { HOME_WIKI_TITLE, HOME_WIKI_DEFAULT, homeWikiFilter, readHomeWikiSlug, selectHomeWikiSlug } from "./home-wiki.js";
 export type { HomeWikiSelectionSource } from "./home-wiki.js";
 export { HOLD_BUDGET_TITLE, HOLD_BUDGET_DEFAULT, readHoldBudget, type HoldBudgetReading, type HoldBudgetSource } from "./hold-budget.js";
-export { HOLD_LIST_TITLE, holdListFilter, readHoldList, holdListWith, holdListWithout } from "./hold-list.js";
 export type { CameraMount } from "./tw5-camera.js";
 export { mountCamera } from "./tw5-camera.js";
 export { makeGlassPortAdaptor } from "./glass-port-adaptor.js";

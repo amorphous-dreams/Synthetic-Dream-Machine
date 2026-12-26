@@ -1,0 +1,101 @@
+/**
+ * wiki-verbs: the one body of a vessel's four wiki verbs (switch, hold, release, active) and of the hold list it seats.
+ *
+ * A wiki wakes on reference; `remount: true` marks a person's own remount and forgets the wiki's mount-failure streak first, so the
+ * cap re-opens on a hand's act and never on elapsed time. A hold lands on the vessel's one budget and, where a face stands lit, in
+ * that face's own hold list, so the next light seats it again. A vessel hands in only where it differs: how it opens a wiki, whose
+ * holder asks, where the face's records rest, and what it repaints on a change.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/wiki-verbs
+ */
+import type { FaceRecordDoor } from "./face-record-door.js";
+import { HOLD_LIST_TITLE, holdListFilter, holdListWith, holdListWithout, readHoldList } from "./hold-list.js";
+import { routingString } from "./routing-arg.js";
+import { VerbRefusal } from "./verb-refusal.js";
+import type { WikiActivationCap } from "./wiki-activation.js";
+
+export interface WikiVerbPorts {
+  readonly activation: () => WikiActivationCap;
+  readonly pool: () => { forgetMountFailures(wikiId: string): void; inspect(): readonly { readonly wikiId: string; readonly temperature: string }[] };
+  /** The asking face's hold holder; null where the vessel stands at a floor that holds nothing. */
+  readonly holder: () => string | null;
+  /** The lit face's daemon-wiki records; null where no face stands lit, so a hold lives in memory alone. */
+  readonly records: () => FaceRecordDoor | null;
+  /** Opens a wiki for `wiki-switch`; absent, the activation cap wakes it. */
+  readonly open?: (slug: string) => Promise<{ readonly ok: boolean; readonly cause?: string; readonly detail?: string }>;
+  /** Reads the hold budget's own source afresh, ahead of a hold. */
+  readonly budget?: () => Promise<{ readonly source: string; readonly note: string | null }>;
+  /** Hears that a hold moved. */
+  readonly changed?: () => void;
+}
+
+export function wikiVerbs(ports: WikiVerbPorts) {
+  const heldBy = (holder: string | null): string[] => holder === null ? [] : [...ports.activation().held(holder)];
+  const slugOf = (args: Record<string, unknown>, verb: string): string => {
+    const slug = routingString(args, "slug", verb);
+    if (!slug) throw new Error(`${verb}: \`slug\` required`);
+    return slug;
+  };
+  const holderFor = (verb: string): string => {
+    const holder = ports.holder();
+    if (holder === null) throw new VerbRefusal("hold-floor-refused", `hold-floor-refused: ${verb} needs a lit face; the anon floor carries no wiki holds, so wear a face and ask again`);
+    return holder;
+  };
+  // The list's read-modify-write rides one queue, so two racing holds each read the other's landing before they write.
+  let writes: Promise<void> = Promise.resolve();
+  const keep = (change: (slugs: readonly string[]) => readonly string[]): Promise<void> => {
+    const records = ports.records();
+    if (records === null) return Promise.resolve();
+    const run = writes.then(async () => { await records.write(HOLD_LIST_TITLE, holdListFilter(change(readHoldList(await records.read(HOLD_LIST_TITLE))))); });
+    writes = run.catch(() => {});
+    return run;
+  };
+  return {
+    switch: async (args: Record<string, unknown>) => {
+      const slug = slugOf(args, "wiki-switch");
+      if (args["remount"] === true) ports.pool().forgetMountFailures(slug);
+      const opened = await (ports.open ? ports.open(slug) : ports.activation().ensureActive(slug));
+      return { verb: "wiki-switch", slug, active: opened.ok, ...(!opened.ok ? { cause: opened.cause, detail: opened.detail } : {}), held: heldBy(ports.holder()) };
+    },
+    hold: async (args: Record<string, unknown>) => {
+      const slug = slugOf(args, "wiki-hold");
+      const holder = holderFor("wiki-hold");
+      await ports.budget?.();   // the budget's own word first, so a budget it moved grants this hold
+      const held = await ports.activation().hold(slug, holder);
+      if (held.ok) await keep((slugs) => holdListWith(slugs, slug));
+      ports.changed?.();
+      return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: heldBy(holder), budget: ports.activation().grant.holdBudget };
+    },
+    release: async (args: Record<string, unknown>) => {
+      const slug = slugOf(args, "wiki-release");
+      const holder = holderFor("wiki-release");
+      ports.activation().release(slug, holder);
+      await keep((slugs) => holdListWithout(slugs, slug));
+      ports.changed?.();
+      return { verb: "wiki-release", slug, holds: heldBy(holder) };
+    },
+    active: async () => {
+      const budget = await ports.budget?.();
+      const active = ports.pool().inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
+      return {
+        verb: "wiki-active", active, held: heldBy(ports.holder()),
+        activationCap: ports.activation().grant.activationCap, holdBudget: ports.activation().grant.holdBudget,
+        ...(budget ? { holdBudgetSource: budget.source, ...(budget.note !== null ? { holdBudgetNote: budget.note } : {}) } : {}),
+      };
+    },
+    /** Seat the lit face's kept holds. A fault costs the face its holds and nothing else; each refusal names its cause. */
+    seat: async (): Promise<void> => {
+      const holder = ports.holder();
+      const records = ports.records();
+      if (holder === null || records === null) return;
+      try {
+        await ports.budget?.();   // the budget stands before the hold list seats against it
+        for (const slug of readHoldList(await records.read(HOLD_LIST_TITLE))) {
+          const held = await ports.activation().hold(slug, holder);
+          if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
+        }
+        ports.changed?.();
+      } catch (e: unknown) { console.warn(`[hold-list] the face's hold list did not seat: ${e instanceof Error ? e.message : String(e)}`); }
+    },
+  };
+}

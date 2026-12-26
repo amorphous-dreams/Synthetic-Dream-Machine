@@ -7,10 +7,12 @@
  * hold to seat another's (research/pin-mu#S3). A lit face reads its list at light and holds each wiki the cap grants.
  *
  * Pure: a record in, slugs out; slugs in, a filter text out. The vessels wire the light read and the write.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/hold-list
  */
-import { tiddlerText } from "@lararium/mesh/base-doc";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import type { StoredLarRecord } from "@lararium/mesh/stored-value";
+import { tiddlerText } from "./base-doc.js";
+import type { LarTiddlerRecord } from "./tiddler-store.js";
+import type { StoredLarRecord } from "./stored-value.js";
 
 export const HOLD_LIST_TITLE = "$:/config/lares/hold";
 

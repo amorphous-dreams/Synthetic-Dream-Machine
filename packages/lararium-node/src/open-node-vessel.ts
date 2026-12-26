@@ -204,7 +204,7 @@ import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
 import {
-  DaemonRestarting, HOME_WIKI_TITLE, readHomeWikiSlug, HOLD_LIST_TITLE, holdListFilter, holdListWith, holdListWithout, readHoldList,
+  DaemonRestarting, HOME_WIKI_TITLE, readHomeWikiSlug, 
   MemoryTiddlerStore,
   seedVesselDefaults,
   loadCatalogCorpora,
@@ -324,9 +324,9 @@ import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
 import { makeHoldBudgetCell } from "./hold-budget-cell.js";
-import { wikiSwitchVerb } from "./wiki-switch-verb.js";
+import { wikiVerbs } from "@lararium/mesh/wiki-verbs";
 import { runFlow } from "./flow-run.js";
-import { faceRecordDoor } from "./face-record-door.js";
+import { faceRecordDoor } from "@lararium/mesh/face-record-door";
 import { composedWords, faceStandsAfter, wakeHat } from "./hat-wake.js";
 
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
@@ -362,7 +362,7 @@ import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
 import { askIslandMemory, askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { fallAwareProbeDoors, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
-import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "./routing-arg.js";
+import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { CANON_EDITS, canonDrawnOver, type SettledMark } from "./settled-mark.js";
@@ -2420,6 +2420,15 @@ async function prepareNodeBootOn(
   // working layer, which the daemon island holds, so each read and put crosses the island's record doors under the face's
   // own key and waits there on the island answering.
   const faceRecords = faceRecordDoor(hermAsk, () => islandAnswers());
+  // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`). The holder rides the lit worn face's
+  // own group, never a shared ordinal; the anon floor holds none and refuses by name.
+  const faceWikis = wikiVerbs({
+    activation: () => wikiActivation,
+    pool: () => vmManager,
+    holder: () => { const hat = wornLit(); return hat ? `face-${hat.group}` : null; },
+    records: () => faceRecords,
+    budget: () => holdBudgetCell.refresh(),
+  });
   // THE LIVE SETTINGS (`live-config`): the carriage radius and the sibling herms each read the config home before any wiki
   // stands (the boot reading), then follow their `$:/config/lares/…` record in the herm wiki: a change of that title wakes
   // one read through the same tiddler-get door, and the wiki's live record rules.
@@ -4791,44 +4800,10 @@ async function prepareNodeBootOn(
     // The LIVE chokepoint (the boot reads a face's home preference at light): a reference ACTIVATES
     // the grain (resolveWikiSpec wakes ANY registered wiki cold, single-flight). node is
     // headless — no #projection surface to flip — so a switch here is pure activation.
-    registry.register("wiki-switch", (args) => wikiSwitchVerb(args, { activation: wikiActivation, pool: vmManager, holder: () => litHolder() }));
-    // wiki-hold / wiki-release — the worn face's HOLD LIST over the vessel's one hold budget. The face's own record
-    // (`$:/config/lares/hold` in its daemon wiki) names what it holds; a full budget refuses `hold-full` and drops no hold.
-    // A hold exempts the wiki GRAIN from cooling in the collector.
-    // The holder rides the lit worn face's own group, never a shared ordinal; the anon floor holds none and refuses by name.
-    const litHolder = (): string | null => { const hat = wornLit(); return hat ? `face-${hat.group}` : null; };
-    const wikiHolder = (verb: string): string => {
-      const holder = litHolder();
-      if (holder === null) throw new VerbRefusal("hold-floor-refused", `hold-floor-refused: ${verb} needs a lit face; the anon floor carries no wiki holds, so wear a face and ask again`);
-      return holder;
-    };
-    // The record's read-modify-write rides one queue, so two racing holds each read the other's landing before they write.
-    let holdWrites: Promise<void> = Promise.resolve();
-    const writeHoldList = (change: (slugs: readonly string[]) => readonly string[]): Promise<void> => {
-      const run = holdWrites.then(async () => {
-        const slugs = change(readHoldList(await faceRecords.read(HOLD_LIST_TITLE)));
-        await faceRecords.write(HOLD_LIST_TITLE, holdListFilter(slugs));
-      });
-      holdWrites = run.catch(() => {});
-      return run;
-    };
-    registry.register("wiki-hold", async (args) => {
-      const slug = routingString(args, "slug", "wiki-hold");
-      if (!slug) throw new Error("wiki-hold: `slug` required");
-      const holder = wikiHolder("wiki-hold");
-      await holdBudgetCell.refresh();   // the herm's word first, so a budget it moved grants this hold
-      const held = await wikiActivation.hold(slug, holder);
-      if (held.ok) await writeHoldList((slugs) => holdListWith(slugs, slug));
-      return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: [...wikiActivation.held(holder)], budget: wikiActivation.grant.holdBudget };
-    });
-    registry.register("wiki-release", async (args) => {
-      const slug = routingString(args, "slug", "wiki-release");
-      if (!slug) throw new Error("wiki-release: `slug` required");
-      const holder = wikiHolder("wiki-release");
-      wikiActivation.release(slug, holder);
-      await writeHoldList((slugs) => holdListWithout(slugs, slug));
-      return { verb: "wiki-release", slug, holds: [...wikiActivation.held(holder)] };
-    });
+    registry.register("wiki-switch", faceWikis.switch);
+
+    registry.register("wiki-hold", faceWikis.hold);
+    registry.register("wiki-release", faceWikis.release);
     // THE WAIT BOARD (lar:///waits.stand-on-one-board): every wait a person may end in this vessel stands on one board, each
     // wiki island through the pool's road (`wiki/<wikiId>`), the pooled mempalace holder (`mempalace`) and each named job a
     // python holder runs (`job/<name>`, an Rscript leg or a mine, read off the holder's own NDJSON road). `vessel-end` reads
@@ -4849,15 +4824,7 @@ async function prepareNodeBootOn(
     }, { summary: "Read the waits a person may end in this vessel, or end the one named by the person's word.", surfaces: ["cli"] });
 
     // wiki-active — the live switcher state: which wikis run now + which are held.
-    registry.register("wiki-active", async () => {
-      const budget = await holdBudgetCell.refresh();
-      const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
-      return {
-        verb: "wiki-active", active, held: [...(litHolder() === null ? [] : wikiActivation.held(litHolder()!))],
-        activationCap: wikiActivation.grant.activationCap, holdBudget: wikiActivation.grant.holdBudget,
-        holdBudgetSource: budget.source, ...(budget.note !== null ? { holdBudgetNote: budget.note } : {}),
-      };
-    });
+    registry.register("wiki-active", faceWikis.active);
 
     // The four provider-heavy verb groups (recall · lar-telemetry · capture · worldline-compare/-trajectory)
     // lifted into the NESTED #has-cap-stack (verb-caps.ts) — composed at the END of openDaemon (where the
@@ -5510,15 +5477,7 @@ async function prepareNodeBootOn(
     // it names takes a hold where the cap grants one, and a refusal names its cause.
     const homeHat = wornLit();
     if (homeHat) homeWikiRead = (async () => {
-      const holder = `face-${homeHat.group}`;
-      // A fault in the hold list costs the face its holds, never its home: the home read runs either way.
-      try {
-        await holdBudgetCell.refresh();   // the herm's budget stands before the hold list seats against it
-        for (const slug of readHoldList(await faceRecords.read(HOLD_LIST_TITLE))) {
-          const held = await wikiActivation.hold(slug, holder);
-          if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
-        }
-      } catch (e: unknown) { console.warn(`[hold-list] the face's hold list did not seat: ${e instanceof Error ? e.message : String(e)}`); }
+      await faceWikis.seat();   // a fault in the hold list costs the face its holds, never its home
       const home = readHomeWikiSlug(await faceRecords.read(HOME_WIKI_TITLE));
       if (home === null || home === slotActiveWikiId) return;
       const activation = await wikiActivation.ensureActive(home);

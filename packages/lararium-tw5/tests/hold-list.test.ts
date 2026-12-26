@@ -1,6 +1,6 @@
 /** hold-list — the wikis a face holds, read and written as a filter of slugs, and the budget the herm's record sets over them. */
 import { expect, test } from "vitest";
-import { holdListFilter, holdListWith, holdListWithout, readHoldList } from "../src/hold-list.js";
+import { holdListFilter, holdListWith, holdListWithout, readHoldList } from "@lararium/mesh/hold-list";
 import { HOLD_BUDGET_DEFAULT, readHoldBudget } from "../src/hold-budget.js";
 
 test.each<[string | undefined, string[]]>([

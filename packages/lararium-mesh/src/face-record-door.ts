@@ -11,8 +11,10 @@
  * AN UNREAD RECORD REFUSES BY NAME. A door that throws, or answers a shape that names no record, refuses
  * `face-record-unread`; only an answer that says no record stands (`tiddler: null`) reads as absent. So a caller never
  * takes a failed read for an empty record.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/face-record-door
  */
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { VerbRefusal } from "./verb-refusal.js";
 
 /** The one door ask: a verb and its arguments in, the verb's answer out (a refusal throws). */
 export type FaceRecordAsk = (verb: string, args: Record<string, unknown>) => Promise<unknown>;

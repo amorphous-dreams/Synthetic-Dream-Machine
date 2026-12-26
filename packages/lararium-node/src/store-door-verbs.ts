@@ -67,7 +67,7 @@
 
 import { faceWho } from "@lararium/mesh/face-who";
 import { leiBoardVerb, type LeiGiver, type LeiShowLine } from "@lararium/mesh/pulama-board";
-import { routingString } from "./routing-arg.js";
+import { routingString } from "@lararium/mesh/routing-arg";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";

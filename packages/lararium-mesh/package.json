@@ -1556,6 +1556,22 @@
       "import": "./dist/who-face-cap.js",
       "types": "./dist/who-face-cap.d.ts"
     },
+    "./wiki-verbs": {
+      "import": "./dist/wiki-verbs.js",
+      "types": "./dist/wiki-verbs.d.ts"
+    },
+    "./hold-list": {
+      "import": "./dist/hold-list.js",
+      "types": "./dist/hold-list.d.ts"
+    },
+    "./face-record-door": {
+      "import": "./dist/face-record-door.js",
+      "types": "./dist/face-record-door.d.ts"
+    },
+    "./routing-arg": {
+      "import": "./dist/routing-arg.js",
+      "types": "./dist/routing-arg.d.ts"
+    },
     "./wiki-activation": {
       "import": "./dist/wiki-activation.js",
       "types": "./dist/wiki-activation.d.ts"

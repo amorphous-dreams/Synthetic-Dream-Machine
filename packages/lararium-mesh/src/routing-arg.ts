@@ -3,8 +3,10 @@
  * route `["shore"]` where a gate that reads the field strictly sees no `"shore"`, so a gate and its handler read one field two
  * ways. Each routing field (an inner verb, a slug, a title, a bag) reads here: a string stands, absence reads as `fallback`, and
  * any other shape refuses `routing-arg-malformed` by name, before it routes anywhere.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/routing-arg
  */
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { VerbRefusal } from "./verb-refusal.js";
 
 /** The refusal a routing field of the wrong shape reads. */
 export const ROUTING_ARG_MALFORMED = "routing-arg-malformed";

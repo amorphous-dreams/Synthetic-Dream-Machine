@@ -10,7 +10,7 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { HOLD_LIST_TITLE, readHoldList } from "@lararium/tw5";
+import { HOLD_LIST_TITLE, readHoldList } from "../src/hold-list.js";
 import { faceRecordDoor, FACE_RECORD_UNREAD, FACE_RECORD_UNWRITTEN } from "../src/face-record-door.js";
 
 const now = async (): Promise<void> => {};
