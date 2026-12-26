@@ -1118,7 +1118,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     let a: Awaited<ReturnType<typeof runApplyAdmitPayload>>;
     try {
       // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE, on this vessel's sealed rest.
-      const secret = await standBrowserSecretHome(idbName, repo);
+      const secret = await standBrowserSecretHome(idbName, repo, (id) => hives.begins(id, null));
       // THE ADMIT OVERLAYS THE FLOOR: a place that already stands keeps its daemon document (the floor record's `daemonUrl`
       // stays byte-equal), and the face's pins land in that same island. Only a vessel with no floor yet founds one here.
       // A LATER FACE (the record already boots one) keeps its pins in a daemon document of its own, as every admit did before
@@ -1232,7 +1232,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           await wearBrowserPersona(idbName, FOUNDING_PERSONA_INDEX);   // the selector points at the founded root
           // THE SECRET HOME STANDS BEFORE THE FACE'S FIRST SEAL, DYAD OR CAP EVENT: the root's slot stood above, so the place
           // tree holds its address record; its document maps on this vessel's sealed rest before its first byte.
-          const secret = await standBrowserSecretHome(idbName, repo);
+          const secret = await standBrowserSecretHome(idbName, repo, (id) => hives.begins(id, null));
           // THE FIRST FACE LANDS IN THE FLOOR'S OWN DAEMON DOCUMENT. A FACE FOUNDED BESIDE ANOTHER keeps its pins in a daemon document
           // of its own (as a later admit does), so no document carries two faces' pins and neither face's records name the other.
           const floorDaemon = foundsFirst
