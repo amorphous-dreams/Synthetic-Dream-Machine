@@ -11,7 +11,6 @@ import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import { browserCustodyUnlocked, custodyRecordValue, lockBrowserCustody, openedCustodySlot, sealBrowserKeystore, unlockBrowserCustody, writeKeystoreRecord } from "../src/browser-custody.js";
 import { heldFaceIds, readFaceIndexEntries } from "../src/browser-face-custody.js";
 import { KEYSTORE_HOME, browserKeeperHolder } from "../src/browser-keeper-holder.js";
-import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 
 const lit = (...ordinals: number[]): LitFaces => { const p = litFacesOf(ordinals); if (!p.ok) throw new Error(p.message); return p.faces; };
@@ -65,9 +64,6 @@ describe("browser keeper holder: the one session server over the browser keystor
     const placeBytes = (place["v"] as { reading: string; plaintext: Uint8Array });
     expect(placeBytes.reading).toBe("opens");
     expect(custodyRecordValue("secret-home", placeBytes.plaintext)).toEqual(new Uint8Array([4, 5, 6]));
-    const floor = await v.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" });
-    expect((floor["err"] as { reading: string }).reading, "no session reads the floor's rest seed").toBe("needs-the-human");
-
     const a = await v.ask("record.read", { home: KEYSTORE_HOME, file: "face-atom/group-a" });
     expect((a["v"] as { plaintext: Uint8Array }).plaintext).toEqual(atomA);
     const b = await v.ask("record.read", { home: KEYSTORE_HOME, file: "face-atom/group-b" });
@@ -118,7 +114,7 @@ describe("browser keeper holder: the one session server over the browser keystor
 
   it("lets a held hello through once a FOUNDING's first seal opens the place, as an unlock does (ceremony-e2e K2)", async () => {
     // A fresh store holds no tree: the founding's bind-first SEALS it, and the seal leaves the place open. The holder hears that
-    // opening as it hears an unlock, loads the floor's rest seed, and the held hello passes; before the cure the seal told no
+    // opening as it hears an unlock, and the held hello passes; before the cure the seal told no
     // listener, so the keeper never lit and the founding vessel waited forever on its first keystore read.
     const idb = `keeper-holder-${crypto.randomUUID()}`;
     const holder = await browserKeeperHolder(idb);
@@ -138,25 +134,21 @@ describe("browser keeper holder: the one session server over the browser keystor
     holder.dispose();
   });
 
-  it("a place lock beside a live session tells the session it shut, with no child, and the lock itself lands (ceremony-e2e K2)", async () => {
-    // The session server tells each live session the holder's standing moved. A place lock drops the floor's rest seed first,
-    // so a standing told after it carries no derived child; before the cure the server asked the holder to derive anyway, the
-    // derive refused `pulama-locked` inside the lock's own listener, and the lock act failed with it.
+  it("a place lock beside a live session tells the session it shut, and the lock itself lands (ceremony-e2e K2)", async () => {
+    // The session server tells each live session the holder's standing moved, inside the lock's own listener.
     const idb = `keeper-holder-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idb, "group-a");
     await unlockBrowserCustody(idb, [{ kind: "passphrase", passphrase: "browser fixture custody slot" }]);
     const holder = await browserKeeperHolder(idb);
-    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [FLOOR_REST_KEY_INFO] });
+    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [] });
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
     pair.vessel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {} });
-    const session = await v.next((f) => f.t === "session");
-    expect(Object.keys(session["derived"] as object), "CONTROL: an open place derives its child").toEqual([FLOOR_REST_KEY_INFO]);
+    await v.next((f) => f.t === "session");
     expect(() => lockBrowserCustody(idb)).not.toThrow();
     expect(browserCustodyUnlocked(idb)).toBe(false);
-    const told = await v.next((f) => f.t === "ev");
-    expect(told["derived"], "a shut place sends no child").toEqual({});
+    await v.next((f) => f.t === "ev");
     holder.dispose();
   });
 });

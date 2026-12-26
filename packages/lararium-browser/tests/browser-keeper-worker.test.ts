@@ -17,9 +17,7 @@
  *   KW5 A FACE RECORD BY ITS FACE AND RECORD RIDES THE SESSION (`face-record/<G>/<record>`): locked, it refuses `face-locked`; unlocked, a
  *       write, read and remove land at the keeper and an empty record reads back; the act door holds no `face.read` act, so no record
  *       passes outside the lit-set law. CONTROL: unseated, this thread holds no face key and the same read refuses.
- *   KW6 THE FLOOR'S REST KEY DERIVES AT THE KEEPER: the session frame carries the child under `FLOOR_REST_KEY_INFO`, equal to
- *       the one a node's custody root derives over the same seed (`seedFloorDoor`); no session reads the `floor-rest` record; the
- *       vessel key rests outside custody and reads while the place stands locked. CONTROL: locked, the keeper derives none.
+ *   KW6 THE VESSEL KEY RESTS APART: it rests outside custody and reads while the place stands locked.
  *   KW12 THE HAND PASS (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): a route read through a `hand` ask proves at
  *       the keeper against the slot trees and mints ONE pass bound to the act its window painted; a wrong passphrase mints nothing
  *       and spends the ticket; a route a non-hand ask read, or an ask whose digest disagrees with its words, mints none; a pass spends
@@ -48,9 +46,7 @@ import {
 import { dialBrowserKeeper, type BrowserKeeperClient } from "../src/browser-keeper-client.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
 import { placeSeed } from "./browser-place-seed.fixture.js";
-import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
-import { seedFloorDoor } from "@lararium/mesh/held-rest-key";
-import { FLOOR_ACCEPT_ACT, KEYSTORE_HOME, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
 import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 import { readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
 import { faceGroupDigest } from "../src/browser-face-custody.js";
@@ -199,26 +195,17 @@ describe("the browser keeper worker", () => {
     expect(await refusal(readFaceRecord(idbName, "group-a", "empty/1")), "CONTROL: unseated, no face key rests here").toBe("face-locked");
   });
 
-  it("KW6: the floor's rest key derives at the keeper, no session reads its seed, and the vessel key rests apart", async () => {
+  it("KW6: the vessel key rests apart and reads while the place stands locked", async () => {
     const idbName = `keeper-worker-${crypto.randomUUID()}`;
     await generateOrLoadBrowserVesselIdentity(idbName);
-    const floorSeed = crypto.getRandomValues(new Uint8Array(32));
-    await writeKeystoreRecord(idbName, "floor-rest", floorSeed);   // the pre-bind rung: clear, then sealed at the bind
     await bindSyntheticBrowserCustodySlot(idbName, "group-a");
     const vesselSeed = await placeSeed(idbName);
     overwriteEveryFaceCustody(idbName);
     lockBrowserCustody(idbName);
     const keeper = await keeperWorker();
     const first = dial(keeper, idbName);
-    expect(await first.derived(FLOOR_REST_KEY_INFO), "CONTROL: locked, the keeper derives none").toBeNull();
+    expect(await first.session(), "CONTROL: locked, the keeper holds the hello pending").toBeNull();
     expect([...await placeSeed(idbName)], "the vessel key reads while the place stands locked").toEqual([...vesselSeed]);
-
-    await unlockBrowserCustody(idbName, [ROUTE]);
-    const child = await first.derived(FLOOR_REST_KEY_INFO);
-    expect(child && [...child], "the session's child is the one the seed derives").toEqual([...seedFloorDoor(floorSeed)(FLOOR_REST_KEY_INFO)]);
-    const session = await first.session();
-    expect(await refusal(session!.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" })), "no session reads the seed").toBe("needs-the-human");
-    expect(await refusal(readKeystoreRecord(idbName, "floor-rest")), "nor any record door seated on the keeper").toBe("needs-the-human");
   });
 
   it("KW7: the page's hand closes a lit face LIVE in two phases — the vessel stops serving it, answers, and only then the key locks", async () => {

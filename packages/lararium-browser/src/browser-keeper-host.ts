@@ -36,7 +36,6 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { serveKeeper, type KeeperServer } from "@lararium/mesh/keeper-serve";
-import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { keeperPortChannel, type KeeperChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
 import { litFacesOf } from "@lararium/mesh/lit-faces";
 import {
@@ -64,7 +63,6 @@ import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, Vesse
 /** One store's keeper on this thread: its holder, its server, the life the hearth names, and the act doors that reach it. */
 interface StoreKeeper {
   readonly server: KeeperServer;
-  readonly holder: { settled(): Promise<void> };
   life: string | null;
   /** The roots bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker): its image and served
    *  floor, each null where none read. */
@@ -294,15 +292,14 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     const standing = stores.get(idbName);
     if (standing) return standing;
     const made = (async (): Promise<StoreKeeper> => {
-      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, served: { image: null, floor: null }, floors: null, index: 0, doors: new Set() };
+      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, life: null, served: { image: null, floor: null }, floors: null, index: 0, doors: new Set() };
       const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
-      (keeper as { holder: StoreKeeper["holder"] }).holder = holder;
       // THE FACE LAST WORN ON THIS DEVICE (`browser-worn-home.ts`): read once here, beside the face index it checks against; the
       // ordinal serves only while the index still names the same face there.
       let wornKept = await readBrowserWornRecord(idbName).catch(() => null);
       let entries = await readFaceIndexEntries(idbName);
       const server = serveKeeper({
-        holder, derives: [FLOOR_REST_KEY_INFO],
+        holder, derives: [],
         wornHome: {
           read: () => (wornKept !== null && entries[wornKept.ordinal]?.group === wornKept.group ? wornKept.ordinal : undefined),
           write: (ordinal) => {
@@ -407,8 +404,6 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
           try {
             if (!run) throw Object.assign(new Error(`the keeper holds no act named ${JSON.stringify(msg.name)}`), { name: "PulamaRefused", reading: "needs-the-human" });
             const v = await run(idbName, openTickets(idbName, msg.args) as readonly unknown[]);
-            // AN UNLOCK ANSWERS ONCE THE HOLDER HOLDS THE FLOOR'S REST SEED, so the vessel's next dial meets a session.
-            await k.holder.settled();
             port.postMessage({ t: "done", id: msg.id, ok: true, v: v === undefined ? null : v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
           } catch (err) {
             port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);

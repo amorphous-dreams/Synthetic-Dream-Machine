@@ -222,7 +222,7 @@ import type { RecipePlugins } from "@lararium/mesh/capability-record";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
-import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
+import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
 import { fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
 import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
@@ -805,12 +805,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.lock = await holdVesselLock(idbName, opts.locks === undefined ? ambientLocks() : opts.locks);
 
   // A SEALED KEYSTORE THIS TAB HOLDS NO UNLOCK FOR REFUSES BEFORE ANYTHING STANDS BESIDE THE LOCK: no Repo opens over
-  // a store whose boot cannot reach its own floor's rest seed, so the refusal gives the lock back with nothing to take
+  // a store whose boot cannot read its own custody, so the refusal gives the lock back with nothing to take
   // down (each tab unlocks for itself, operator ruling 2026-10-18; `standBrowserCustody` asks before this boot).
   const custodyAtBoot = await readBrowserCustody(idbName);
   // A FACE RECORD NEVER RESTS UNDER THE PLACE TREE: a face's record there, or a record spelled by handle index, refuses by name.
   await refuseSharedTreeFaceRecords(idbName);
-  if (custodyAtBoot.reading === "sealed" && !custodyAtBoot.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, "floor-rest");
+  if (custodyAtBoot.reading === "sealed" && !custodyAtBoot.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, CUSTODY_TREE_RECORD);
 
   const vesselOnly = makeVesselOnlyDocs();
   // leaf-fleet (Leaf-Finisher): what a carried seat grant verifies against, set once the face's pins read (none at the floor).
@@ -1089,8 +1089,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   if (!bootstrap) {
     // THE VEIL FLOOR (the-veil-ladder#/the-base-model: "every vessel stands anon at its floor … its own veiled-key, its own
     // local content, no group"). No admit and no record: the place stands on the vessel's own key and asks nobody. The
-    // place's daemon document seeds, and the floor's rest key (stood above from the `floor-rest` seed, the pre-bind
-    // window, `browser-custody`) seals what the floor writes. THE PLACE MINTS NO SECRET HOME
+    // place's daemon document seeds, and the place's hive seals what the floor writes. THE PLACE MINTS NO SECRET HOME
     // (operator ruling 2026-11-09, whole on both hosts): it mints with the face, where its founding or its admit lands.
     // No PersonaGroup, no root, no ward, no card and no passphrase ask: a face lands later as an overlay (the fleet-join
     // door), and its landing lifts what this floor wrote.

@@ -12,11 +12,6 @@
  *   face records    a face-private record (`faceRecordOf`): hot under its own face's key, selected by its PersonaGroup, so a session's
  *                lit set governs it as the node's lit set governs a face record
  *   ward records    a face root and a ward key (`isWardRecord`): warded, `needs-the-human`
- *   floor-rest   the floor's rest seed: no session reads it; the holder DERIVES the floor's rest key from it under
- *                `FLOOR_REST_KEY_INFO` (the bytes a node's custody root derives through `custodyDerive`), and the child rides
- *                the session frame, as a node's does. The seed loads (minting once where it stands absent) at each place
- *                unlock before the holder tells `opened`, and zero-fills at the lock; the place reads unlocked only once it holds
- *                the seed, so no session frame ever meets a derivation that cannot answer
  *   cold records    none stand in a browser: each cold door refuses `needs-the-human`
  *
  * ── THE FACE INDEX NAMES THE ORDINALS ────────────────────────────────────────────────────────────
@@ -45,14 +40,11 @@ import {
 } from "./browser-face-custody.js";
 import { browserWardStands, readBrowserWardKey } from "./browser-ward-tree.js";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
-import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
-import { HELD_REST_KEY_LEN, seedFloorDoor } from "@lararium/mesh/held-rest-key";
 
 import { KEYSTORE_HOME } from "./keeper-seat.js";
 export { KEYSTORE_HOME };
 
 const LIFE_SHAPE = /^[0-9a-f]{32}$/;
-const FLOOR_REST_RECORD = "floor-rest";
 
 /** A record's value as its reading: the bytes its codec writes, absent, or locked by name. Any other refusal raises. */
 async function readingOf(record: string, read: () => Promise<unknown>): Promise<RecordReading> {
@@ -70,7 +62,7 @@ async function readingOf(record: string, read: () => Promise<unknown>): Promise<
 const plaintextOf = (r: RecordReading): Uint8Array | null => (r.reading === "opens" ? r.plaintext : null);
 
 /** The browser keystore of vessel `idbName` as the keeper's holder port. `dispose` lets go of every listener it seated. */
-export async function browserKeeperHolder(idbName: string, opts: { readonly life?: () => string | null } = {}): Promise<KeeperHolder & { dispose(): void; settled(): Promise<void> }> {
+export async function browserKeeperHolder(idbName: string, opts: { readonly life?: () => string | null } = {}): Promise<KeeperHolder & { dispose(): void }> {
   let index: ReadonlyArray<FaceIndexEntryPublic | null> = await readFaceIndexEntries(idbName);
   /** Each face's opening, as this holder numbers its seats: a lock and re-seat names a new one. */
   const openings = new Map<string, number>();
@@ -79,39 +71,17 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
   const opened = new Set<() => void>(), closed = new Set<() => void>();
   const tell = (set: Set<() => void>): void => { for (const l of [...set]) l(); };
 
-  // THE FLOOR'S REST SEED, held while the place stands unlocked: loaded (minted once where absent) before `opened` tells.
-  let seed: Uint8Array | null = null;
-  const dropSeed = (): void => { seed?.fill(0); seed = null; };
-  const loadSeed = async (): Promise<void> => {
-    if (!browserCustodyUnlocked(idbName)) return;
-    const held = await withCustodyRecords(idbName, async (records) => {
-      const standing = await records.read(FLOOR_REST_RECORD);
-      if (standing instanceof Uint8Array && standing.length === HELD_REST_KEY_LEN) return Uint8Array.from(standing);
-      if (standing !== undefined) throw new Error("[browser-keeper-holder] the floor-rest record reads malformed");
-      const minted = globalThis.crypto.getRandomValues(new Uint8Array(HELD_REST_KEY_LEN));
-      await records.write(FLOOR_REST_RECORD, minted);
-      return minted;
-    });
-    if (!browserCustodyUnlocked(idbName)) { held.fill(0); return; }
-    dropSeed();
-    seed = held;
-  };
-  let loading: Promise<void> = loadSeed().catch((e: unknown) => { console.warn("[keeper-holder] the floor's rest seed did not load:", e); });
-  await loading;
   const unseats = [
     onFaceIndex(idbName, (entries) => { index = entries; }),
     onFaceSeat(idbName, (custodyId, open) => {
       if (open) { openings.set(custodyId, nextOpening++); tell(opened); } else { openings.delete(custodyId); tell(closed); }
     }),
-    onBrowserCustodyUnlock(idbName, () => {
-      loading = loadSeed().then(() => tell(opened), (e: unknown) => { console.warn("[keeper-holder] the floor's rest seed did not load:", e); });
-    }),
-    onBrowserCustodyLock(idbName, () => { dropSeed(); tell(closed); }),
+    onBrowserCustodyUnlock(idbName, () => tell(opened)),
+    onBrowserCustodyLock(idbName, () => tell(closed)),
   ];
 
   const record = (home: string, file: string): string => {
     if (home !== KEYSTORE_HOME) throw new PulamaRefused("pulama-frame-malformed", `a browser keystore names one home, ${KEYSTORE_HOME}`);
-    if (file === FLOOR_REST_RECORD) throw new PulamaRefused("needs-the-human", "the floor's rest seed derives at the keeper; no session reads it");
     return file;
   };
   const noCold = (): never => { throw new PulamaRefused("needs-the-human", "a browser keystore holds no cold record"); };
@@ -129,18 +99,14 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
   };
 
   return {
-    isUnlocked: () => browserCustodyUnlocked(idbName) && seed !== null,
+    isUnlocked: () => browserCustodyUnlocked(idbName),
     attemptsLeft: () => ATTEMPT_BUDGET,
     openedSlot: () => openedCustodySlot(idbName),
     unlockedFaces: () => heldFaceIds(idbName),
     faceOpening: (custodyId) => { const n = openings.get(custodyId); return n === undefined ? null : String(n); },
     onOpened: (l) => { opened.add(l); return () => { opened.delete(l); }; },
     onClosed: (l) => { closed.add(l); return () => { closed.delete(l); }; },
-    derive: (domain) => {
-      if (domain !== FLOOR_REST_KEY_INFO) throw new PulamaRefused("derive-unregistered", `a browser keeper derives under ${FLOOR_REST_KEY_INFO} alone (${domain})`);
-      if (seed === null) throw new PulamaRefused("pulama-locked", "the place stands locked, so the floor's rest seed rests unread");
-      return seedFloorDoor(seed)(domain);
-    },
+    derive: (domain) => { throw new PulamaRefused("derive-unregistered", `a browser keeper derives no child (${domain})`); },
     readRecord: (home, file) => { const r = record(home, file); return readingOf(r, () => readKeystoreRecord(idbName, r)); },
     writeRecord: (home, file, plaintext) => { const r = record(home, file); return writeKeystoreRecord(idbName, r, custodyRecordValue(r, plaintext)); },
     updateRecord: <T>(home: string, file: string, decide: (standing: RecordReading) => KeeperRecordUpdate<T>): Promise<T> => {
@@ -212,7 +178,6 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     faceIds: () => index.map((e) => e?.custodyId ?? null),
     hearthLife: () => opts.life?.() ?? null,
     isLife: (value): value is string => typeof value === "string" && LIFE_SHAPE.test(value),
-    settled: () => loading,
-    dispose: () => { for (const u of unseats) u(); dropSeed(); },
+    dispose: () => { for (const u of unseats) u(); },
   };
 }
