@@ -325,7 +325,6 @@
     "tests/multi-graph-recall.test.ts": 1,
     "tests/multi-persona.test.ts": 31,
     "tests/multiple-nexus-household.test.ts": 1,
-    "tests/native-projection-congruence.test.ts": 1,
     "tests/never-projected-never-ingests.test.ts": 1,
     "tests/nexus-bilateral-genesis.test.ts": 24,
     "tests/nexus-board-climb-at-boot.test.ts": 1,
