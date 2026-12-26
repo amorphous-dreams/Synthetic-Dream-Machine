@@ -30,6 +30,7 @@ assert os.environ['HF_HUB_OFFLINE'] == '1'
 assert 'MEMPALACE_EMBEDDING_API_URL' not in os.environ
 assert sys.argv[1] == '--palace' and sys.argv[3] == 'mine'
 assert '--mode' in sys.argv and 'convos' in sys.argv and '--include-subagents' in sys.argv and '--direct' in sys.argv
+assert sys.argv[sys.argv.index('--backend') + 1] == 'chroma'
 palace = pathlib.Path(sys.argv[2])
 palace.mkdir()
 intake = pathlib.Path(sys.argv[4])

@@ -21,7 +21,7 @@ from datetime import date
 from pathlib import Path
 
 import house_root
-from comparator_window import select_window
+from comparator_window import open_session, select_window
 
 MARKER = '.lararium-comparator'
 
@@ -58,13 +58,11 @@ def copy_snapshot(source: Path, generation: Path, selected: list[dict[str, str]]
     hashes = {}
     for item in selected:
         relative = Path(item['path'])
-        original = source / relative
         destination = intake / relative
         destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         digest = hashlib.sha256()
         # Never follow a symlink substituted after selection.
-        fd = os.open(original, os.O_RDONLY | os.O_NOFOLLOW)
-        with os.fdopen(fd, 'rb') as src, destination.open('xb') as dst:
+        with open_session(source, relative) as src, destination.open('xb') as dst:
             while True:
                 block = src.read(1024 * 1024)
                 if not block:
@@ -89,7 +87,7 @@ def mine(generation: Path, executable: str) -> tuple[int, int]:
                 'DO_NOT_TRACK': '1', 'ANONYMIZED_TELEMETRY': 'False'})
     command = ['/usr/bin/time', '-f', '%M', '-o', str(metrics), executable,
                '--palace', str(generation / 'palace'), 'mine', str(generation / 'intake'),
-               '--mode', 'convos', '--include-subagents', '--direct']
+               '--mode', 'convos', '--include-subagents', '--direct', '--backend', 'chroma']
     count = None
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env) as process:
         assert process.stdout is not None
