@@ -12,7 +12,8 @@ import { keepHouse } from "./support/kept-house.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, setMountedFace } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, setMountedFace } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { seatedCustody } from "../src/custody-seat.js";
 import { readFaceIndexSync } from "../src/face-index.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
@@ -34,11 +35,11 @@ describe("resolveFace", () => {
     await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);
   });
   it("CONTROL: the one face resolves even when it is not h0", async () => {
-    await generateOrLoadPersonaGroupRoot(3); await seedFaceAtom(3);
+    await landTestRoot(3); await seedFaceAtom(3);
     expect(await resolveFace()).toBe(3);
   });
   it("two faces open: a command naming none acts as the worn face, and with none worn refuses by name", async () => {
-    for (const i of [0, 1]) { await generateOrLoadPersonaGroupRoot(i); await seedFaceAtom(i); }
+    for (const i of [0, 1]) { await landTestRoot(i); await seedFaceAtom(i); }
     await expect(resolveFace()).rejects.toThrow(/faces h0, h1 open and wears none of them: wear one/);
     setMountedFace(1);                                   // the wear sets the default reach
     try { expect(await resolveFace()).toBe(1); } finally { setMountedFace(undefined); }
@@ -46,13 +47,13 @@ describe("resolveFace", () => {
     expect(await resolveFace(0)).toBe(0);
   });
   it("RED: two faces open, one holding its anchors, none worn: anchors never pick the face", async () => {
-    for (const i of [0, 1]) await generateOrLoadPersonaGroupRoot(i);
+    for (const i of [0, 1]) await landTestRoot(i);
     await seedFaceAtom(0);                               // h0 alone holds anchors; h1 stands open with none
     await expect(resolveFace()).rejects.toThrow(/faces h0, h1 open and wears none of them/);
     expect(await resolveFace(1)).toBe(1);                // CONTROL: the named face wins, anchored or not
   });
   it("CONTROL: with one of two faces left open, that face resolves", async () => {
-    for (const i of [0, 1]) { await generateOrLoadPersonaGroupRoot(i); await seedFaceAtom(i); }
+    for (const i of [0, 1]) { await landTestRoot(i); await seedFaceAtom(i); }
     const custodyId = (readFaceIndexSync(larIdentityDir()).faces[0] as { custodyId: string }).custodyId;
     await seatedCustody()!.lockFace(custodyId);
     expect(await resolveFace()).toBe(1);

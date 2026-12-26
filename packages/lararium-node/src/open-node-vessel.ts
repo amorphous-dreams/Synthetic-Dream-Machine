@@ -24,7 +24,7 @@ import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { answerStore } from "@lararium/mesh/answer-home";
-import { composeSealedRest, heldFateLine, refusedFateLine, standDownLine, restOwedWatch, type RestOwed, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, DOCSTORE_SEAL_VERB, type SealedBag } from "@lararium/mesh/sealed-rest";
+import { composeSealedRest, heldFateLine, refusedFateLine, standDownLine, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, DOCSTORE_SEAL_VERB, type SealedBag } from "@lararium/mesh/sealed-rest";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { standingSessionSeat, type BookedSession } from "@lararium/mesh/session-sign-book";
 import {
@@ -46,8 +46,6 @@ import { wikiIslandReach, vesselDocBags, type WikiIslandMount } from "@lararium/
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
-import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
-import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
 import { seatNodeCallScope } from "./node-call-scope.js";
 
 /** A summoned panel verb's ward: the ref the CLI parked, spent only on the verb and arguments it was bound to. */
@@ -902,7 +900,6 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   sealedRestLock: (signer: object) => Promise<void>;
   /** NO SILENT LOSS at a write door: the count of held saves as a call begins (`mark`), and after its answer, the Repo's
    *  flush and the documents that held a save since the mark and still wait unsealed (`owed`; null: every save sealed). */
-  restOwed: { mark(): number; owed(since: number, touches: CallTouches | null): Promise<RestOwed | null> };
   /** The stand-down's last flush of the sealed rest (T3), after every session closed and before the daemon island goes:
    *  answers how many saves still wait unbooked (each rests nowhere new; its change returns by sync). */
   sealedRestStandDown: () => Promise<number>;
@@ -1017,7 +1014,6 @@ interface NodeBootPrep {
   sessionDoor:     UdsSessionDoor;
   /** The sealed rest's lock for one session's signer: the Repo and the rest flush, then its bookings drop. */
   sealedRestLock:  (signer: object) => Promise<void>;
-  restOwed: { mark(): number; owed(since: number, touches: CallTouches | null): Promise<RestOwed | null> };
   /** The stand-down's last flush of the sealed rest (T3), after every session closed: answers how many saves still wait. */
   sealedRestStandDown: () => Promise<number>;
   /** The stand-down's watch close over the worn face's pool: the final wave, then the commit seam, as a down. */
@@ -1576,9 +1572,6 @@ async function prepareNodeBootOn(
   // THE TRAP-NAMED DOCUMENTS HOLD ON EVERY LOAD PATH (`engine-fall`): each document a resting engine fall names in flight
   // reaches the engine through no path, the storage source's included, until the hand clears the count.
   const heldBack = heldInFlight(readEngineFalls(storageDir));
-  // THE REST-OWED WATCH (No silent loss): every save held back numbers here, so a write door reads, after its flush, which
-  // documents its call wrote still wait unsealed, and answers `owed` rather than a bare ok (`restOwedAfter`).
-  const owedWatch = restOwedWatch({ waiting: (documentId) => sealedRest.store.waiting(documentId) });
   // EACH HELD SAVE'S SENTENCE PRINTS ONCE PER DOCUMENT AND FATE while that document waits (`heldFateLine`): a signer that
   // refuses for a whole boot names itself once, never once per save. The document's next rest clears its told fates.
   const heldTold = new Map<string, Set<string>>();
@@ -1625,7 +1618,6 @@ async function prepareNodeBootOn(
     // and the census lists its entry at its bound.
     onRefused: (refused) => {
       const { documentId, refusal, cause } = refused;
-      owedWatch.notice({ documentId, refusal: "save-refused", error: refusal, ...(cause !== undefined ? { cause } : {}) });
       if (!tellOnce(documentId, `refused\u0000${refusal}`)) return;
       if (refusal === "held-bound") console.error(`[sealed-rest] ${refusedFateLine(refused)}`);
       else console.log(`[sealed-rest] ${refusedFateLine(refused)}`);
@@ -1633,7 +1625,6 @@ async function prepareNodeBootOn(
     // FOUR FATES, FOUR SENTENCES (`heldFateLine`): each names where the save rests while it waits, what a stop does to it,
     // and the act that seals it; the bag and the face the map reads name the entry behind the document.
     onHeld: (held) => {
-      owedWatch.notice(held);
       if (!tellOnce(held.documentId, `${held.refusal}\u0000${held.error ?? ""}\u0000${held.rests ?? ""}\u0000${held.carried === true ? "carried" : ""}`)) return;
       const line = `[sealed-rest] ${heldFateLine(held)}`;
       // A content-free sync state loses nothing at a stop, and a save at rest under the vessel's key survives one: neither cries.
@@ -2086,7 +2077,6 @@ async function prepareNodeBootOn(
   // THE CALL'S OWN CHANGES TAG AT THE CHANGE (`call-touches`): a seat's act or verb runs in its call's scope, and every change
   // this Repo makes inside it names that call's documents, so the door owes the call's own writes alone (sealed-store#/owed).
   seatNodeCallScope();
-  watchCallTouches(repo as never);
   // THE LOAD BILL (`@lararium/mesh/load-bill`): each heavy load lands one fact in the herm's state plane, naming the bag that
   // carries the document and whether it rests sealed, where kilo's `compact` pass reads it. The herm door binds in `wireVerbs`.
   const billPlace = async (documentId: string): Promise<BillPlace> => {
@@ -6838,27 +6828,6 @@ async function prepareNodeBootOn(
       if (session) { try { await sealedRest.rebook(session); } catch { /* it keeps waiting */ } }
       await sealedRest.lock(session?.id ?? "no-session-booked-here");
     },
-    restOwed: {
-      mark: () => owedWatch.mark(),
-      // THE CALL'S OWN CHANGES (`call-touches`): each document waits until this replica holds the heads the call reached
-      // (an island's change crosses its sync leg first), then those documents alone flush. No clock decides the change
-      // absent: a change whose leg went (the daemon island restarted, the engine fell) before it arrived, and a flush that
-      // fails, answer owed by name, never sealed; a leg still syncing keeps the door waiting.
-      owed: async (since, touches) => {
-        const ids = Object.keys(touches ?? {});
-        if (ids.length === 0) return null;
-        const legGone: HeadsEnded = (fire) => {
-          if (ISOLATE_ENGINE.fallen()) { queueMicrotask(fire); return () => {}; }
-          const offFall = ISOLATE_ENGINE.onFall(() => fire());
-          const offRestart = daemonHolder ? daemonHolder.onRestarted(() => fire()) : () => {};
-          return () => { offFall(); offRestart(); };
-        };
-        const unsynced = await awaitCallHeads(repo, touches!, legGone);
-        try { await repo.flush(ids.filter((id) => !unsynced.includes(id)) as never); }
-        catch (error) { return owedWatch.owed(since, ids, { flushError: error instanceof Error ? error.message : String(error), unsynced }); }
-        return owedWatch.owed(since, ids, { unsynced });
-      },
-    },
     sealedRestStandDown: () => standSealedRestDown(),
     facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches].map((w) => w.down("down"))); },
     heldSaves: () => sealedRest.store.held(),
@@ -7132,7 +7101,6 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     wearMounted:     p.wearMounted,
     standingParts:   p.standingParts,
     sealedRestLock:  p.sealedRestLock,
-    restOwed:        p.restOwed,
     sealedRestStandDown: p.sealedRestStandDown,
     facePoolStandDown: p.facePoolStandDown,
     heldSaves:       p.heldSaves,

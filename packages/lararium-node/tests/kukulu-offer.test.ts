@@ -20,7 +20,8 @@ import { pulamaAdmissions } from "../src/pulama-admit.js";
 import { setHalfDown, supersedeBegins } from "../src/commands/rite.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
 import { KUKULU_OFFER_FILE, consumeKukuluOffer, kukuluOfferBase, spendKukuluOffer, writeKukuluOffer, type KukuluOffer } from "../src/kukulu-offer.js";
-import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { pulamaStandBy, readKukuluOffer } from "../src/pulama-seat.js";
 import { pulamaRecords } from "../src/pulama-state.js";
@@ -65,7 +66,7 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
   }));
   const founded = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
-  const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
+  const root = await landTestRoot(0, fixtureWard());
   const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a hand store control")).sign(bytes) };
   // THE STANDING VESSEL'S OWN WITNESS: its device atom signs the returns and halves in its control records.
   const seed = new Uint8Array(32).fill(4);

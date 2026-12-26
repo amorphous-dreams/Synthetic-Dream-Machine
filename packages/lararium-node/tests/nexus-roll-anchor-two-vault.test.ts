@@ -54,7 +54,8 @@ import {
 } from "../src/commands/nexus-contract.js";
 import { noteVesselRealm, readVesselEdgeBoard, vesselEdgeCharter } from "../src/edge-board.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { mintNexusLeaf } from "../src/nexus-leaf.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { storeDoorReactors } from "../src/store-door-verbs.js";
@@ -84,7 +85,7 @@ async function vault(label: string): Promise<Vault> {
   const c = await seatScratchCustody(label);
   drops.push(c);
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0); await seedFaceAtom(0);
+  await landTestRoot(0); await seedFaceAtom(0);
   return { c, repo: restingRepo(larDataDir()) };
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.c.root; };

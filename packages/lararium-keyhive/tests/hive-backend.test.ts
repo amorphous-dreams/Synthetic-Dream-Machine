@@ -7,6 +7,7 @@ import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
 import { sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { automergeSave } from "@lararium/mesh/automerge";
+import { decodeChange, getAllChanges } from "@automerge/automerge";
 import { portBackend, serveBackend } from "@lararium/mesh/backend-port";
 
 type Note = { words: Record<string, string> };
@@ -244,4 +245,16 @@ test("two strangers find one public board at its computed address, and a private
   await one.stand();
   await reads(await one.repo.find<Note>(url), { a: "from one", b: "from two" });
   expect([...one.faults, ...two.faults]).toEqual([]);
+});
+
+test("two workers that write the same two documents leave an author name of their own in each, and none comes twice", async () => {
+  const { laptop } = await household(), ids = new Set<string>(), authors: string[] = [];
+  const worker = (): Repo => { const { port1, port2 } = new MessageChannel(); serveBackend(laptop.backend, port1, (_act, id) => ids.has(id!)); return openRepo({ backend: portBackend(port2) }); };
+  const made = await Promise.all([1, 2].map(() => laptop.repo.create<Note>({ words: {} })));
+  await laptop.repo.flush();
+  for (const store of laptop.pieces.keys()) ids.add(store);
+  for (const [n, repo] of [worker(), worker()].entries()) for (const doc of made) { const held = await repo.find<Note>(doc.url); await held.change((d) => { d.words[`w${n}`] = "mine"; }); await repo.flush(); }
+  for (const doc of made) { await reads(doc, { w0: "mine", w1: "mine" }); authors.push(...new Set(getAllChanges(doc.doc()!).map((c) => decodeChange(c).actor))); }
+  expect(authors).toHaveLength(6);
+  expect(new Set(authors).size).toBe(6);
 });

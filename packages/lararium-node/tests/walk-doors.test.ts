@@ -20,7 +20,8 @@ import { seatedCustody } from "../src/custody-seat.js";
 import { holdSealsUntilBothArrive } from "./custody-seat-fixture.js";
 import { chmodSync, statSync, readdirSync } from "node:fs";
 import { encodeInvite, decodeInvite, mintHostToken, mintHostingAct, tokenVerifiesAt, type HostingEpoch } from "@lararium/mesh/hosting";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { FaceNotNamed } from "../src/face-selector.js";
 import { handleRecordPath, faceRecordNames } from "./face-paths.js";
 import { walkRecordFile } from "../src/node-walk-store.js";
@@ -49,8 +50,8 @@ const walkDirOf = (): string => dirname(handleRecordPath(walkRecordFile(0, GATE)
 describe("lares walk — take, as the named face, at one hearth", () => {
   it("RED: a take naming no face on a vessel of two takes no invite and writes nothing; CONTROL: named, the take keeps it as that face", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     await expect(runWalkTake({ carried: await invite() })).rejects.toBeInstanceOf(FaceNotNamed);
     expect(faceRecordNames().some((n) => n.startsWith("walk-"))).toBe(false);
     const taken = await runWalkTake({ carried: await invite(), face: 0 });
@@ -60,8 +61,8 @@ describe("lares walk — take, as the named face, at one hearth", () => {
 
   it("the named face, never the roster's first: two faces held and h1 named, the walk presents h1's leaf", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     // A read never mints: neither face holds a key at the Nexus until the walk presents the named one.
     expect(await faceNexusLeaf(AID, 1)).toBeNull();
     const walked = (await runWalkTake({ carried: await invite(), face: 1 })).leaf;
@@ -73,7 +74,7 @@ describe("lares walk — take, as the named face, at one hearth", () => {
 
   it("RED: two takes for two hearths that start together keep ONE hearth; the other refuses", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const [here, there] = [await invite(GATE), await invite(OTHER_GATE)];
     // The handshake holds the overlap: neither take seals its record until both have read that this vessel walks
     // nowhere. Which take seals first stays the machine's own choice; the vessel keeps that one hearth alone.
@@ -90,7 +91,7 @@ describe("lares walk — take, as the named face, at one hearth", () => {
 
   it("RED: a second hearth, or a dial pinned elsewhere, refuses and writes nothing; CONTROL: the same hearth takes a fresh invite", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await expect(runWalkTake({ carried: await invite(), dialGate: OTHER_GATE })).rejects.toThrow(/dial stands to the hearth/);
     expect(faceRecordNames().some((n) => n.startsWith("walk-"))).toBe(false);
     await runWalkTake({ carried: await invite() });
@@ -107,14 +108,14 @@ describe("lares walk — take, as the named face, at one hearth", () => {
 
   it("an invite with no relay, for a hearth this vessel knows no relay of, refuses", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await expect(runWalkTake({ carried: await invite(GATE, null) })).rejects.toThrow(/names no relay/);
     await expect(runWalkTake({ carried: "lar-invite:torn" })).rejects.toThrow(/not a carried invite/);
   });
 
   it("walk invite hands out the newest token with the hearth's relay; an empty wallet refuses", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await expect(runWalkInvite()).rejects.toThrow(/walks nowhere/);
     await runWalkTake({ carried: await invite() });
     await expect(runWalkInvite()).rejects.toThrow(/holds no invite/);
@@ -134,7 +135,7 @@ describe("the walk and hosting stores stand owner-only", () => {
   it("RED: the walk and hosting directories are 0700, and an existing wider one is re-moded", async () => {
     const mode = (p: string): number => statSync(p).mode & 0o777;
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await runWalkTake({ carried: await invite() });
     expect(mode(walkDirOf())).toBe(0o700); // the face directory was founded owner-only
     await rollHosting({ nexusAid: AID, leafSeed: HEARTH });

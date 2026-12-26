@@ -190,10 +190,11 @@ describe("the ward holds the face root apart from unlocked custody", () => {
 
   test("RED: with the face unlocked, the root seed refuses without a fresh ward unlock; CONTROL: the passphrase opens it once, the next bare call refuses again, and no ward key stays held", async () => {
     const { wardCredential } = await import("../src/ward-credential.js");
-    const { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed } = await import("../src/node-vessel-identity.js");
+    const { loadPersonaGroupRootSeed } = await import("../src/node-vessel-identity.js");
+    const { landTestRoot } = await import("./support/test-face-root.js");
     const opened: Uint8Array[] = [];
     const { holder, face } = await wardedFace((k) => opened.push(k));
-    await generateOrLoadPersonaGroupRoot(0, wardCredential(cred(PASS)));
+    await landTestRoot(0, wardCredential(cred(PASS)));
     expect(holder.unlockedFaces()).toEqual([face.custodyId]);
     // No person stands at this process's terminal for the bare calls: the gatherer the fixture seats steps away.
     const { seatWardGatherer } = await import("../src/ward-credential.js");

@@ -45,8 +45,9 @@ import { custodyRootDoor, deriveGateBundle, sovereignGateRoot, sovereignRoute } 
 import { signCarriageQuorum, signCarriageContract, admitCarriageCommit, openAdmitCarriage } from "@lararium/mesh/carriage-registry";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey, loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, loadVesselVerifyingKey, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { larDataDir, larBootstrapPath } from "../src/vessel-paths.js";
 import { writeNexusDoc, readNexusDoc } from "../src/nexus-doc.js";
@@ -102,7 +103,7 @@ async function seatVessel(root: string): Promise<void> {
   };
   writeFileSync(join(root, "genesis", "seed.json"), JSON.stringify(seed));
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+  await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
   await Promise.all([0, 1, 2].map((i) => seedFaceAtom(i)));
   await seedFleet(0);
   const { keys } = await seatChairs([0, 1, 2]);

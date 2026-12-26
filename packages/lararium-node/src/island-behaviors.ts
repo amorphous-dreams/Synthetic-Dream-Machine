@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/island-behaviors
  */
 
-import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope } from "@lararium/mesh/call-touches";
 import { decodeHeads } from "@lararium/mesh/automerge-repo";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { relative as relativePath, resolve as resolvePath, sep } from "node:path";
@@ -73,10 +73,9 @@ export function claimShoreVerb(
     ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
     : answerShore(mounted, args, msg.asker);
   const answer = requestId ? inCallScope(requestId, run) : run();
-  const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
-    (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
-    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), ...(isVerbRefusal(err) ? { refusal: err.reason } : {}), touched: touched() })); },
+    (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result })); },
+    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), ...(isVerbRefusal(err) ? { refusal: err.reason } : {}) })); },
   );
   return true;
 }

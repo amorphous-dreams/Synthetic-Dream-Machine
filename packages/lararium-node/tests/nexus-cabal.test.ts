@@ -19,7 +19,8 @@ import { join } from "node:path";
 import type { Repo } from "@automerge/automerge-repo";
 import { CABAL_INVITE_DOMAIN } from "@lararium/mesh/domains";
 import { kahuCabalActCid } from "@lararium/mesh/kahu-cabal-admission";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -45,7 +46,7 @@ beforeAll(async () => {
 });
 const houses = [0, 1].map((face) => keepHouse(`lares-nexus-cabal-h${face}-`, async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(face);
+  await landTestRoot(face);
   await seatChairs([face]);
   writeNexusDoc(larSealHome(), genesis.doc());
 }));

@@ -25,7 +25,6 @@ import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js"
  * Meme: lar:///ha.ka.ba/lararium/mesh/vessel-island-pool-core
  */
 
-import { addCallTouches, currentCall, markCallUntracked, readCallTouches } from "./call-touches.js";
 import { attachMessageChannelSync, markWikiIslandPeer } from "./island-repo.js";
 import { awaitIslandMsg } from "./vessel-host.js";
 import { VerbRefusal } from "./verb-refusal.js";
@@ -467,8 +466,6 @@ interface PendingWikiVerb {
   title:   string | null;
   resolve: (r: Record<string, unknown>) => void;
   reject:  (e: Error) => void;
-  /** The seat's call this verb runs inside (`call-touches`): the island's report folds into it. */
-  call?:   string;
   /** A call that only listens hears its wiki move. */
   moves?:  () => void;
 }
@@ -1374,9 +1371,8 @@ export class VesselIslandPoolCore {
     /** The caller leaves: the island ends the verb where it holds one, and the verb's own answer still settles this. */
     signal?: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    const call = currentCall();
     const move = this._moves.get(wikiId);
-    if (!move) return this._placeVerbNow(wikiId, opts, session, call, signal);
+    if (!move) return this._placeVerbNow(wikiId, opts, session, signal);
     this._heldCalls.set(wikiId, (this._heldCalls.get(wikiId) ?? 0) + 1);
     const parked = [...this._pendingWikiVerbs.values()].filter((p) => p.key === wikiId).map((p) => p.verb);
     if (parked.length > 0 && !this._holdSpoken.has(wikiId)) {
@@ -1388,16 +1384,16 @@ export class VesselIslandPoolCore {
       const others = this._heldCalls.get(wikiId)! - 1;
       if (others > 0) this._heldCalls.set(wikiId, others); else this._heldCalls.delete(wikiId);
       this._waitsMoved();
-      return this._placeVerbNow(wikiId, opts, session, call, signal);
+      return this._placeVerbNow(wikiId, opts, session, signal);
     });
   }
 
-  private _placeVerbNow(wikiId: string, opts: WikiVerbPlacement, session: PlacingSession | undefined, call: ReturnType<typeof currentCall>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  private _placeVerbNow(wikiId: string, opts: WikiVerbPlacement, session: PlacingSession | undefined, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (signal?.aborted) return Promise.reject(new Error(`[vessel-pool] "${opts.verb}" for ${wikiId} left with its caller`));
     const slot = this._placeable(wikiId, session);
     if (typeof slot === "string") return Promise.reject(new Error(`[vessel-pool] ${slot} for ${wikiId}`));
     const worker = slot.worker;
-    return this._parked({ key: wikiId, verb: opts.verb, reads: opts.reads === true, title: typeof opts.args["title"] === "string" ? opts.args["title"] : null, ...(call !== undefined ? { call } : {}) }, (requestId, pending) => {
+    return this._parked({ key: wikiId, verb: opts.verb, reads: opts.reads === true, title: typeof opts.args["title"] === "string" ? opts.args["title"] : null }, (requestId, pending) => {
       if (opts.held) pending.moves = () => worker.post(mkDaemonWithdrawVerb(requestId, true));
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
       signal?.addEventListener("abort", () => { if (this._pendingWikiVerbs.has(requestId)) worker.post(mkDaemonWithdrawVerb(requestId)); }, { once: true });
@@ -1754,12 +1750,6 @@ export class VesselIslandPoolCore {
         if (pending) {
           this._pendingWikiVerbs.delete(result.requestId);
           this._waitsMoved();
-          // THE WIKI ISLAND'S REPORT folds into the seat's call; one that reports none marks that call untracked.
-          if (pending.call !== undefined) {
-            const touched = readCallTouches(result.touched);
-            if (touched === null) markCallUntracked(pending.call, "wiki-verb");
-            else addCallTouches(pending.call, touched);
-          }
           // A REFUSAL BY NAME crosses whole: the outcome reads its reason (`dispatchVerb`), never a bare error's prose.
           if (result.error) pending.reject(result.refusal !== undefined ? new VerbRefusal(result.refusal, result.error) : new Error(result.error));
           else              pending.resolve(result.result ?? {});

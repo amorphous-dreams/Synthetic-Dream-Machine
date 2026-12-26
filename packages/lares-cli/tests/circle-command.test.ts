@@ -66,7 +66,8 @@ import { derivePersonaKeypair } from "@lararium/mesh/persona-hd";
 import { signingSeedFromHex } from "@lararium/mesh/vessel-identity-core";
 import { mintHandleInception } from "@lararium/mesh/handle-kel";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
-import { generateOrLoadPersonaGroupRoot, faceFileNames, faceFilePathSync } from "@lararium/node";
+import { faceFileNames, faceFilePathSync } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -120,7 +121,7 @@ describe("lares circle — the follow verb over the circles doc (fleet-synced, t
   });
   // The handle-book rests sealed under the vessel key, so each test stands on a founded custody.
   let custody: ScratchCustody;
-  beforeEach(async () => { custody = await seatScratchCustody(); await generateOrLoadPersonaGroupRoot(0); });
+  beforeEach(async () => { custody = await seatScratchCustody(); await landTestRoot(0); });
   afterEach(async () => { await custody.drop(); });
   const openBook = async (): Promise<{ records: Array<{ nym: string; petname?: string }> }> => {
     const record = await custody.holder.readRecord("identity", ".handle-book-h0.json");

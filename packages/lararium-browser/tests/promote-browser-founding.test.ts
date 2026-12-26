@@ -77,7 +77,7 @@ describe("a browser founding ends with the promote board's plane act", () => {
 describe("a one-device browser fleet lowers a kāpae under the fresh unlock alone (line 7, S2)", () => {
   test("RED: a lower with no ward route refuses `ward-needs-fresh-unlock` and lands nothing; CONTROL: the passphrase typed for the act lowers it, with no second device asked", async () => {
     const { sealBrowserKeystore, lockBrowserCustody } = await import("../src/browser-custody.js");
-    const { generateOrLoadBrowserPersonaRoot } = await import("../src/browser-vessel-identity.js");
+    const { landTestBrowserRoot } = await import("./support/test-face-root.js");
     const { runWardAct } = await import("../src/ward-core.js");
     const { browserWardSigner, BrowserWardRefused } = await import("../src/browser-ward.js");
     const { promoteBoardDoor } = await import("@lararium/mesh/promote-board-door");
@@ -89,7 +89,7 @@ describe("a one-device browser fleet lowers a kāpae under the fresh unlock alon
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
     await bindFirstFaceSlot(idbName, GROUP, { kind: "passphrase", passphrase: PASS });
     wearFaceOfVessel(idbName, GROUP);
-    const root = await generateOrLoadBrowserPersonaRoot(idbName, 0, PASS);
+    const root = await landTestBrowserRoot(idbName, 0, PASS);
     lockBrowserCustody(idbName);
     lockFaceCustody(idbName, GROUP);
     const atom = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(4)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(4)) };

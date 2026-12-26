@@ -110,7 +110,8 @@ test("RED (Sol: mixed edges): an arrival carrying a raised edge AND another edge
 test("RED: a herm ledger record written straight into custody, with no ward signature, voids at boot, and so does a dropped signed record a custody write puts back; CONTROL: a daemon or user-wiki record with none stands, and a fresh-unlocked commit lands and runs", async () => {
   const { seatScratchCustody } = await import("./custody-seat-fixture.js");
   const { personaGroupDigest } = await import("../src/persona-group-file.js");
-  const { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey, setMountedFace } = await import("../src/node-vessel-identity.js");
+  const { loadPersonaGroupRootVerifyingKey, setMountedFace } = await import("../src/node-vessel-identity.js");
+  const { landTestRoot } = await import("./support/test-face-root.js");
   const { wardCredential } = await import("../src/ward-credential.js");
   const { wardRootSigner } = await import("../src/ward-signer.js");
   const { nodePromoteStores, promotedFile } = await import("../src/promoted-store.js");
@@ -125,7 +126,7 @@ test("RED: a herm ledger record written straight into custody, with no ward sign
   try {
     setMountedFace(undefined);
     await seat.holder.foundFace({ group: personaGroupDigest(GROUP), slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PASS }] }] });
-    await generateOrLoadPersonaGroupRoot(0, wardCredential([{ kind: "passphrase", passphrase: PASS }]));
+    await landTestRoot(0, wardCredential([{ kind: "passphrase", passphrase: PASS }]));
     const rootKey = (await loadPersonaGroupRootVerifyingKey(0))!;
     const rite = { title: "rites/a", text: "exports.startup = function(){}", fields: { "module-type": "startup" } };
     const digest = promoteDigest(rite);

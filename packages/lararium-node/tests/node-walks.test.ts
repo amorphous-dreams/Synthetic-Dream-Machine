@@ -17,7 +17,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { encodeInvite, mintHostToken } from "@lararium/mesh/hosting";
 import { takeInvite } from "@lararium/mesh/walk-client";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { faceRecordNames } from "./face-paths.js";
 import { carriedSet } from "../src/carried-set.js";
 import { nodeWalkStore } from "../src/node-walk-store.js";
@@ -39,7 +40,7 @@ async function invite(): Promise<() => string> {
 describe("N — a node vessel walks like any leaf", () => {
   it("walking grants no carry duty: the carried set and the node's own charter stand as before", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const mint = await invite();
     const sealHome = join(root, "state", "nexus");
     const before = await carriedSet(sealHome);

@@ -24,8 +24,9 @@ import { realmVouchBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/d
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome, larBootstrapPath } from "../src/vessel-paths.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -74,7 +75,7 @@ async function seedDaemonBootstrap(): Promise<void> {
 // default on a loaded runner. Each case takes its own copy, so no case reads another's crossings.
 const house = keepHouse("lares-join-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot();
+  await landTestRoot();
   await seedFaceAtom(0);
   await seedDaemonBootstrap();
   // The realm stands under this vessel's own charter, and the acting face's key there vouches.
@@ -146,7 +147,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     try {
       process.env["LAR_ROOT"] = secondRoot;
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-      await generateOrLoadPersonaGroupRoot(0);
+      await landTestRoot(0);
       await seedFaceAtom(0);
       writeNexusDoc(larSealHome(), charter!);
       await seedDaemonBootstrap();
@@ -173,7 +174,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     try {
       process.env["LAR_ROOT"] = secondRoot;
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-      await generateOrLoadPersonaGroupRoot(0);
+      await landTestRoot(0);
       await seedFaceAtom(0);
       writeNexusDoc(larSealHome(), charter!);
       await seedDaemonBootstrap();

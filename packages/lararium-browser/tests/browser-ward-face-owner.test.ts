@@ -22,7 +22,8 @@ import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, FIXTURE_WARD } from
 import * as faceCustody from "../src/browser-face-custody.js";
 import { CLEAR_FACE_QUESTION, clearFaceCustody, faceTreeIdOf, nameFace, writeFaceRecord } from "../src/browser-face-custody.js";
 import { browserKeystoreCustodyIo, sealBrowserKeystore } from "../src/browser-custody.js";
-import { browserPersonaRootHeld, generateOrLoadBrowserPersonaRoot, listBrowserPersonaRoots, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { browserPersonaRootHeld, listBrowserPersonaRoots, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { browserWardSigner, type WardWorkerSpawn } from "../src/browser-ward.js";
 import { runWardAct } from "../src/ward-core.js";
 
@@ -51,7 +52,7 @@ async function foundedFace(tag: string, group: string) {
   const idbName = fresh(tag);
   await sealBrowserKeystore(idbName, PLACE);
   const unnamed = await bindSyntheticBrowserCustodySlot(idbName);
-  const root = await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, unnamed);
+  const root = await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, unnamed);
   await nameFace(idbName, unnamed, group);
   wearFaceOfVessel(idbName, group);
   return { idbName, root };
@@ -69,7 +70,7 @@ describe("a root rests under its own face's tree", () => {
     wearFaceOfVessel(idbName, "group-second");
     expect(await browserPersonaRootHeld(idbName, 0), "before its mint the second face holds no root").toBe(false);
     expect(readingOf(await signs(idbName)), "and nothing signs for it").toBe("ward-absent");
-    const second = await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, "group-second");
+    const second = await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, "group-second");
     expect(second.created, "the second face mints a root of its own").toBe(true);
     expect(second.verifyingKey).not.toBe(root.verifyingKey);
     const secondTree = (await faceTreeIdOf(idbName, "group-second"))!;
@@ -85,10 +86,10 @@ describe("a root rests under its own face's tree", () => {
     expect((await browserWardSigner(idbName, 0, FIXTURE_WARD, spawnCore)).key).toBe(second.verifyingKey);
     // A FACE FOUNDED AGAIN COLLIDES WITH NOTHING: its own root answers, and a mint naming the unworn face refuses.
     wearFaceOfVessel(idbName, "group-first");
-    const again = await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, "group-first");
+    const again = await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, "group-first");
     expect(again, "the first face founded again reads its own root").toEqual({ verifyingKey: root.verifyingKey, created: false });
     expect((await browserWardSigner(idbName, 0, FIXTURE_WARD, spawnCore)).key).toBe(root.verifyingKey);
-    expect(readingOf(await settle(generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, "group-second"))), "a mint naming the face not worn refuses").toBe("face-not-worn");
+    expect(readingOf(await settle(landTestBrowserRoot(idbName, 0, FIXTURE_WARD, "group-second"))), "a mint naming the face not worn refuses").toBe("face-not-worn");
     expect((await wardRecords(idbName)).length).toBe(6);
   });
 
@@ -105,7 +106,7 @@ describe("a root rests under its own face's tree", () => {
     expect(await browserPersonaRootHeld(idbName, 0)).toBe(false);
     expect(readingOf(await settle(browserWardSigner(idbName, 0, FIXTURE_WARD, spawnCore))), "nothing signs for the cleared face").toBe("ward-absent");
     const next = await bindSyntheticBrowserCustodySlot(idbName);
-    const reborn = await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, next);
+    const reborn = await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, next);
     expect(reborn.created, "a fresh founding mints a fresh root").toBe(true);
     expect(reborn.verifyingKey).not.toBe(root.verifyingKey);
   });

@@ -9,7 +9,7 @@ import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { browserWardCosignPort } from "../src/browser-ward-cosign.js";
 import { sealBrowserKeystore, lockBrowserCustody } from "../src/browser-custody.js";
-import { generateOrLoadBrowserPersonaRoot } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { runWardAct } from "../src/ward-core.js";
 import { browserWardSigner } from "../src/browser-ward.js";
 import { wardCosignTable } from "../../lararium-mesh/tests/ward-cosign-table.js";
@@ -41,7 +41,7 @@ wardCosignTable({
     const idbName = `lares:cosign-${globalThis.crypto.randomUUID()}`, PASS = "the route typed for this act";
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
     await bindSyntheticBrowserCustodySlot(idbName);   // the founder face worn, its tree standing (the ward mint's face gate)
-    const root = await generateOrLoadBrowserPersonaRoot(idbName, 0, PASS);
+    const root = await landTestBrowserRoot(idbName, 0, PASS);
     lockBrowserCustody(idbName);
     return { key: root.verifyingKey, signer: () => browserWardSigner(idbName, 0, PASS, spawn) };
   },

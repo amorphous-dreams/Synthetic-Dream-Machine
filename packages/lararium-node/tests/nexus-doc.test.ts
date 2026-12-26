@@ -42,9 +42,10 @@ import {
   writeNexusSeal, writeNexusKahu, writeNexusPractice, nexusCharterShape,
 } from "../src/nexus-doc.js";
 import {
-  generateOrLoadPersonaGroupRoot, listPersonaRoots, loadPersonaGroupRootSeed, makeNodePersonaPetnameStore,
+  listPersonaRoots, loadPersonaGroupRootSeed, makeNodePersonaPetnameStore,
   makeNodePersonaDeclarationStore,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 
 import { fixtureKey } from "./fixture-keys.js";
 import { bookSeat, bookedGenesis, heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -289,7 +290,7 @@ describe("persona pet-name + seat gesture (the door's core)", () => {
 
   test("the private pet-name set by `persona new` round-trips through the node store", async () => {
     const petnames = await makeNodePersonaPetnameStore();
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(1);
     await renameOwnPersona(petnames, 1, "Kahu Beta");
     expect(await ownPersonaPetname(petnames, 1)).toBe("Kahu Beta");
   });
@@ -303,7 +304,7 @@ describe("persona pet-name + seat gesture (the door's core)", () => {
     const handles = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
     const labels  = ["work", "the-quiet-one", "burner"];
     for (let i = 0; i < handles.length; i++) {
-      await generateOrLoadPersonaGroupRoot(i);
+      await landTestRoot(i);
       await renameOwnPersona(petnames, i, labels[i]!);
       await declarePersonaHandle(declarations, i, handles[i]!);
       await standForKahuSeat(declarations, i, true, handles[i]!);
@@ -314,7 +315,7 @@ describe("persona pet-name + seat gesture (the door's core)", () => {
     const kahu: NexusCharterKahu[] = [];
     for (const [index, chair] of await personasStandingForSeat(declarations)) {
       if (!held.has(index)) continue;
-      const rt = await generateOrLoadPersonaGroupRoot(index);
+      const rt = await landTestRoot(index);
       kahu.push({ chairLabel: chair, verifyingKey: rt.verifyingKey });
       bookSeat(await loadPersonaGroupRootSeed(index));   // the fixture signs the genesis's inception as each root
     }

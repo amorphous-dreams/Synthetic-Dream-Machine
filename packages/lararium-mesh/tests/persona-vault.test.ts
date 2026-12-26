@@ -1,22 +1,23 @@
 /**
  * persona-vault.test — the isomorphic persona core over an IN-MEMORY PersonaVault.
  *
- * The control flow (generate/list/wear/custody-refuse/recovery-split-per-persona) lives in @lararium/mesh,
+ * The control flow (hold/list/wear/custody-refuse/recovery-split-per-persona) lives in @lararium/mesh,
  * platform-blind. This exercises it against a Map-backed vault — the browser/node adapters supply the same
  * shape over their own storage. No back-compat spelling constraint: the vault keys uniformly by index, the
  * roster is the store's OWN explicit record, and an unworn selector reads undefined (no inference).
  */
 import { describe, test, expect } from "vitest";
 import {
-  generateOrLoadPersonaRoot, loadPersonaRootSeed, listPersonaRoots, personaRootExists,
+  loadPersonaRootSeed, loadPersonaRootVerifyingKey, listPersonaRoots, personaRootExists,
   wearPersona, loadActivePersona,
   splitRootAtFounding, provisionRecoveryAtFounding, reconstructAndReadmit,
   assembleQuorum, reconstructFromQuorum, decodeShareBytes,
   type PersonaVault, type ActivePersonaStore, type AnchorStore, type RecoveryShareStore,
-  type KeypairStore, type KeypairCrypto, type PersistedKeypair, type IdentityAnchors, type RecoveryShare,
+  type KeypairStore, type PersistedKeypair, type IdentityAnchors, type RecoveryShare,
   type ReadmissionSecret,
   readFaceMount,
 } from "../src/index.js";
+import { holdTestRoot } from "./support/test-face-root.js";
 import * as ed25519 from "@noble/ed25519";
 
 // A deterministic RNG so a split reproduces across runs (test-only — never a production crypto source).
@@ -30,15 +31,6 @@ function seededRng(seed: number) {
     randomUUID(): string { return "00000000-0000-0000-0000-000000000000"; },
   };
 }
-
-// An ed25519 KeypairCrypto over @noble — each generate() mints a distinct pair, hex-encoded.
-const memCrypto: KeypairCrypto = {
-  async generate(): Promise<PersistedKeypair> {
-    const priv = seededRng(Math.floor(Math.random() * 0xffffffff)).getRandomValues(new Uint8Array(32));
-    const pub = await ed25519.getPublicKeyAsync(priv);
-    return { signingKey: Buffer.from(priv).toString("hex"), verifyingKey: Buffer.from(pub).toString("hex") };
-  },
-};
 
 /** A wholly in-memory PersonaVault — Maps for roots/anchors/recovery, a cell for the selector. */
 function makeInMemoryVault(): PersonaVault {
@@ -77,27 +69,25 @@ const pubHexOf = async (seed: Uint8Array): Promise<string> =>
   Buffer.from(await ed25519.getPublicKeyAsync(seed)).toString("hex");
 
 describe("persona-vault core", () => {
-  test("generate is idempotent per index; two indices mint DISTINCT sovereign roots", async () => {
+  test("each index holds a root of its own, and each seed signs as that root", async () => {
     const v = makeInMemoryVault();
-    const p0 = await generateOrLoadPersonaRoot(v, memCrypto, 0);
-    const p1 = await generateOrLoadPersonaRoot(v, memCrypto, 1);
-    expect(p0.created && p1.created).toBe(true);
-    expect(p0.verifyingKey).not.toBe(p1.verifyingKey);
+    await holdTestRoot(v, 0);
+    await holdTestRoot(v, 1);
+    const keys = await Promise.all([0, 1].map(async (i) => pubHexOf(await loadPersonaRootSeed(v, i))));
+    expect(keys).toEqual(await Promise.all([0, 1].map((i) => loadPersonaRootVerifyingKey(v, i))));
+    expect(keys[0]).not.toBe(keys[1]);
+  });
 
-    const p0b = await generateOrLoadPersonaRoot(v, memCrypto, 0);
-    expect(p0b.created).toBe(false);
-    expect(p0b.verifyingKey).toBe(p0.verifyingKey);
-
-    // Each seed signs AS its own persona: its ed25519 public key matches its OWN root.
-    expect(await pubHexOf(await loadPersonaRootSeed(v, 0))).toBe(p0.verifyingKey);
-    expect(await pubHexOf(await loadPersonaRootSeed(v, 1))).toBe(p1.verifyingKey);
+  test("a handle index past the SLIP-0010 hardened ceiling refuses", async () => {
+    const v = makeInMemoryVault();
+    for (const i of [-1, 0x80000000]) await expect(loadPersonaRootVerifyingKey(v, i)).rejects.toThrow(/out of range/);
   });
 
   test("listRoots reads the store's own keys; a fresh vault (joinee) reads []", async () => {
     const v = makeInMemoryVault();
     expect(await listPersonaRoots(v)).toEqual([]);   // joinee: anchors possible, roots empty
-    await generateOrLoadPersonaRoot(v, memCrypto, 0);
-    await generateOrLoadPersonaRoot(v, memCrypto, 2);
+    await holdTestRoot(v, 0);
+    await holdTestRoot(v, 2);
     expect(await listPersonaRoots(v)).toEqual([0, 2]);
     expect(await personaRootExists(v, 2)).toBe(true);
     expect(await personaRootExists(v, 5)).toBe(false);
@@ -105,8 +95,8 @@ describe("persona-vault core", () => {
 
   test("wear + selector: an unworn vessel reads undefined (no inference), then the worn index", async () => {
     const v = makeInMemoryVault();
-    await generateOrLoadPersonaRoot(v, memCrypto, 0);
-    await generateOrLoadPersonaRoot(v, memCrypto, 1);
+    await holdTestRoot(v, 0);
+    await holdTestRoot(v, 1);
     expect(await loadActivePersona(v)).toBeUndefined();   // nothing worn yet — never a silent default
     await wearPersona(v, 1);
     expect(await loadActivePersona(v)).toBe(1);
@@ -118,28 +108,22 @@ describe("persona-vault core", () => {
     const v = makeInMemoryVault();
     // Even index 0 is refused when no root is held — the uniform custody wall (no founding special-case).
     await expect(wearPersona(v, 0)).rejects.toThrow(/no persona-root held/);
-    await generateOrLoadPersonaRoot(v, memCrypto, 0);
+    await holdTestRoot(v, 0);
     await expect(wearPersona(v, 0)).resolves.toBeUndefined();
     await expect(wearPersona(v, 7)).rejects.toThrow(/no persona-root held/);
   });
 
   test("a vessel that keeps no worn pointer (a node: its selector carries no save) refuses a wear, naming --face N", async () => {
     const v = makeInMemoryVault();
-    await generateOrLoadPersonaRoot(v, memCrypto, 0);
+    await holdTestRoot(v, 0);
     const pointerless = { ...v, selector: { load: v.selector.load.bind(v.selector) } };
     await expect(wearPersona(pointerless, 0)).rejects.toThrow(/--face N/);
   });
 
-  test("handle-index guard rejects out-of-range indices (SLIP-0010 hardened ceiling)", async () => {
-    const v = makeInMemoryVault();
-    await expect(generateOrLoadPersonaRoot(v, memCrypto, -1)).rejects.toThrow(/out of range/);
-    await expect(generateOrLoadPersonaRoot(v, memCrypto, 0x80000000)).rejects.toThrow(/out of range/);
-  });
-
   test("recovery splits PER persona — persona-1's quorum reconstructs persona-1's root, not persona-0's", async () => {
     const v = makeInMemoryVault();
-    await generateOrLoadPersonaRoot(v, memCrypto, 0);
-    await generateOrLoadPersonaRoot(v, memCrypto, 1);
+    await holdTestRoot(v, 0);
+    await holdTestRoot(v, 1);
 
     const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(v, seededRng(11), 1, 1);
     // The device-share for persona 1 landed at ITS OWN key; persona 0's stays untouched.

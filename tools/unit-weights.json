@@ -1439,7 +1439,6 @@
   "tests/persona-lease-verb.test.ts": 28.1,
   "tests/persona-new-retry-route.test.ts": 11.1,
   "tests/persona-petname-store.test.ts": 11.7,
-  "tests/persona-root-writers.test.ts": 1,
   "tests/persona-selves-plane.test.ts": 0.2,
   "tests/place-founding.test.ts": 9.8,
   "tests/place-rotation.test.ts": 6.4,

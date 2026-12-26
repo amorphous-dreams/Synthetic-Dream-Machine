@@ -7,13 +7,11 @@
 import { getHeads } from "@automerge/automerge";
 import { backendOf, openRepo, type Repo } from "./automerge-repo.js";
 import { portBackend, serveBackend, type PortAct } from "./backend-port.js";
-import { watchCallTouches } from "./call-touches.js";
 
 /** The worker's side: its Repo over the port. */
 export function makeIslandRepo({ docsPort }: { readonly docsPort: MessagePort }): Repo {
   const repo = openRepo({ backend: portBackend(docsPort) });
   // A verb's handler runs in its call's scope, so the seat owes that call's own writes alone (`call-touches`).
-  watchCallTouches(repo as never);
   return repo;
 }
 

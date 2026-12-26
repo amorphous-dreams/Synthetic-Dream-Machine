@@ -33,9 +33,10 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore,
+  makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore,
   listPersonaRoots, readNexusDoc, loadIdentityAnchors, seatReadBackStandIn,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { declaredHandle } from "@lararium/mesh/persona-declare";
 import { foundingQuorumSeated, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
@@ -129,10 +130,10 @@ describe("a hearth's three founding faces (CLI, real vault + disk)", () => {
   });
 
   test("persona new 0 on the hearth LOADS persona zero + names it (idempotent — same key, never re-minted)", async () => {
-    const founder = await generateOrLoadPersonaGroupRoot(0);
+    const founder = await landTestRoot(0);
     expect(founder.created).toBe(false);                       // the Stable founding act minted it
     expect(await cmdPersona(personaArgs(["new", "0"], { name: "renamed", handle: KAHU[0]! }, { seat: true }))).toBe(0);
-    const reloaded = await generateOrLoadPersonaGroupRoot(0);
+    const reloaded = await landTestRoot(0);
     expect(reloaded.created).toBe(false);
     expect(reloaded.verifyingKey).toBe(founder.verifyingKey);
     expect(await ownPersonaPetname(await makeNodePersonaPetnameStore(), 0)).toBe("renamed");

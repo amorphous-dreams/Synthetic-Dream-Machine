@@ -21,7 +21,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-vm-core
  */
 
-import { inCallScope, noteCallStep, takeCallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope, noteCallStep } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { answerWearActor, hearRepoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { makePortDoor, type PortPlacement, type PortPolicy } from "@lararium/mesh/port-lease";
@@ -790,8 +790,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         batchMode:   (msg.batchMode ?? "best-effort") as BatchMode,
         status:      "pending" as const,
       };
-      // THE DELEGATED RUN TAGS ITS CALL (`call-touches`): what main changes for it rides back with the answer, so the island's
-      // outcome names it and the seat owes it (a postMessage carries no async context; the id does).
+      // The delegated run stands in its call's scope (`call-touches`): a postMessage carries no async context, the id does.
       const abort = new AbortController();
       delegateAborts.set(msg.requestId, abort);
       const grant = msg.grant ? { ...reach, ...(asker ? { asker } : {}) } as WikiGrant : undefined;
@@ -809,13 +808,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
           ...(asker ? { askerOf: () => asker } : {}),
         });
       }).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
-        worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
+        worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result }));
       }).catch((err: unknown) => {
         worker.post(mkDaemonVerbResult({
           requestId: msg.requestId,
           error: err instanceof Error ? err.message : String(err),
           ...(isVerbRefusal(err) ? { refusal: err.reason } : {}),
-          touched: takeCallTouches(msg.requestId) ?? {},
         }));
       });
       return;

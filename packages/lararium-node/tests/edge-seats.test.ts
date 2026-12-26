@@ -17,8 +17,9 @@ import { hex } from "@lararium/mesh/crypto";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownedStore } from "../src/owned-store.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { runEdgeKapae } from "../src/commands/edge-kapae-cmd.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError } from "../src/commands/edge-seats.js";
@@ -31,7 +32,7 @@ import { keepHouse } from "./support/kept-house.js";
 
 const house = keepHouse("lares-edge-seats-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await seedFleet(0);
 });

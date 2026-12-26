@@ -32,9 +32,10 @@ import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc, nexusCharterDocPath,
+  makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc, nexusCharterDocPath,
   heldSeatKey, listSeatKeys, seatReadBackStandIn, signAsSeat, writeNexusDoc,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-declare";
 import {
@@ -100,7 +101,7 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
     const declarations = await makeNodePersonaDeclarationStore();
     const keys: string[] = [];
     for (let i = 0; i < KAHU.length; i++) {
-      const rt = await generateOrLoadPersonaGroupRoot(i);
+      const rt = await landTestRoot(i);
       await renameOwnPersona(petnames, i, `compartment-${i}`);
       await declarePersonaHandle(declarations, i, KAHU[i]!);
       await standForKahuSeat(declarations, i, true, KAHU[i]!);
@@ -261,7 +262,7 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
 
     const petnames     = await makeNodePersonaPetnameStore();
     const declarations = await makeNodePersonaDeclarationStore();
-    await generateOrLoadPersonaGroupRoot(3);
+    await landTestRoot(3);
     await renameOwnPersona(petnames, 3, "compartment-3");
     await declarePersonaHandle(declarations, 3, "Kahu Delta");
     await standForKahuSeat(declarations, 3, true, "Kahu Delta");

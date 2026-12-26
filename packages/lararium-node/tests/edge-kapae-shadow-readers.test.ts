@@ -22,7 +22,8 @@ import { vouchEdgeId } from "@lararium/mesh/vouch-board";
 import { CABAL_INVITE_DOMAIN } from "@lararium/mesh/domains";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { realmEdgeBoardDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
 import { primaryAid, seatOwnCharter, presentFace } from "./acting-face-fixture.js";
 import { larDataDir, larBootstrapPath } from "../src/vessel-paths.js";
@@ -45,10 +46,10 @@ const REALM = "a".repeat(64);
  *  face's hand there. Sixteen passphrase derivations at the fixed scrypt cost, so it stands ONCE per file. */
 async function standTheHouse(): Promise<void> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await seedFleet(0);
-  await generateOrLoadPersonaGroupRoot(1);
+  await landTestRoot(1);
   await seedFaceAtom(1);
   await ownedStore(larDataDir(), async (repo) => {
     const handle = await seedFoundedDaemonDoc(repo);

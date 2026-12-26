@@ -35,8 +35,9 @@ import {
 } from "@lararium/mesh/federation-gate";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey,
+  generateOrLoadVesselIdentity, loadVesselVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { signCabalInvite } from "@lararium/mesh/cabal-invite";
 import { writeVouch } from "@lararium/mesh/vouch-board";
 import { prepareHolderFrontier, registerHandFrontierInto } from "@lararium/mesh/realm-frontier";
@@ -77,7 +78,7 @@ const idOf = (url: string): DocumentId => interpretAsDocumentId(url as never) as
 
 const house = keepHouse("lares-edge-shadow-ring-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await seedFleet(0);
   await ownedStore(larDataDir(), async (repo) => {
@@ -102,7 +103,7 @@ afterEach(async () => {
 let seatKey = "";
 let charterDoc: NexusDoc | null = null;
 async function seatOwnCharter(): Promise<void> {
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   const seat = (await seatChairs([0])).hands[0]!;
   seatKey = seat.signer;
@@ -135,7 +136,7 @@ async function withRing<T>(
   peers: Record<string, { vessel?: string; nym?: string }>, run: (ring: EdgeShadowRing) => Promise<T>,
   charterRealm: string | null = REALM,
 ): Promise<T> {
-  const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+  const fleetRoot = (await landTestRoot(0)).verifyingKey;
   const vesselKey = (await actingAtomKey(0));
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
   return ownedStore(larDataDir(), async (repo) => run(makeEdgeShadowRing({
@@ -151,7 +152,7 @@ async function withRing<T>(
 describe("the ring fails closed until its first fold lands", () => {
   it("a floor composition stays shut, then the selected face folds its fleet on the same store", async () => {
     const selected = await actingAtomKey();
-    const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleetRoot = (await landTestRoot(0)).verifyingKey;
     await ownedStore(larDataDir(), async (repo) => {
       const common = {
         repo, sealHome: larSealHome(), charterRealm: () => null,
@@ -210,7 +211,7 @@ describe("device standing names the fleet edge", () => {
   it("reads aside before a fold, and clear for an unnamed device after a fold", async () => {
     const device = await nymOf(71);
     await withRing({}, async (ring) => {
-      const fleet = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+      const fleet = (await landTestRoot(0)).verifyingKey;
       expect(ring.deviceStanding(fleet, device)).toBe("aside");
       await ring.refold();
       expect(ring.deviceStanding(fleet, device)).toBe("clear");
@@ -219,7 +220,7 @@ describe("device standing names the fleet edge", () => {
 
   it("reads aside after a raise, owing after its lower, and returned once the raise got answered", async () => {
     const device = await nymOf(72);
-    const fleet = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleet = (await landTestRoot(0)).verifyingKey;
     const raised = await direct(runEdgeKapae)({ device, raised: true });
     await withRing({}, async (ring) => { await ring.refold(); expect(ring.deviceStanding(fleet, device)).toBe("aside"); });
     await direct(runEdgeKapae)({ device, raised: false });
@@ -250,7 +251,7 @@ describe("device standing names the fleet edge", () => {
 describe("a fold that fails leaves no reading", () => {
   it("★ after a failed refold every gate answers closed, where the earlier reading would have admitted ★", async () => {
     const phone = await nymOf(54);
-    const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleetRoot = (await landTestRoot(0)).verifyingKey;
     const vesselKey = (await actingAtomKey(0));
     let fail = false;
     const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
@@ -277,7 +278,7 @@ describe("a fold that fails leaves no reading", () => {
 describe("the reading goes dark the moment a board moves", () => {
   it("★ a change on a board this ring follows closes every gate until the next fold lands ★", async () => {
     const phone = await nymOf(55);
-    const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleetRoot = (await landTestRoot(0)).verifyingKey;
     const vesselKey = (await actingAtomKey(0));
     let refolds = 0;
     const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
@@ -304,7 +305,7 @@ describe("the reading goes dark the moment a board moves", () => {
 describe("a fold a board's change overtook publishes nothing", () => {
   it("★ a fold that started before a board moved never lands over the fold that followed the move ★", async () => {
     const phone = await nymOf(56);
-    const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleetRoot = (await landTestRoot(0)).verifyingKey;
     const vesselKey = (await actingAtomKey(0));
     let refolds = 0;
     let calls = 0;
@@ -382,7 +383,7 @@ describe("D4 — a device set aside cuts every face it presented, across a resta
 describe("a device the fleet root set aside — the sorter, the share verdict and carriage serve", () => {
   it("★ the device never sorts same-operator, reads no document on any lane, and draws Mu at the fetch door ★", async () => {
     const phone = await nymOf(52), laptop = await nymOf(53);
-    const fleetRoot = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+    const fleetRoot = (await landTestRoot(0)).verifyingKey;
     const up = await direct(runEdgeKapae)({ device: phone, raised: true });
     expect(up.board).toBe("fleet");
     expect(up.boardUrl).toBe(fleetEdgeBoardDocUrl(fleetRoot));
@@ -596,7 +597,7 @@ describe("a realm's members — the realm gate and the lane its boards cross by"
   });
 
   it("★ a member the quorum set aside reads nothing of the realm, though no vouch ever named it ★", async () => {
-    await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+    await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
     await Promise.all([0, 1, 2].map((i) => seedFaceAtom(i)));
     // three faces held: each act names the one these vectors act as (face 0)
     const chairs = await seatChairs([0, 1, 2]);

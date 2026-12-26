@@ -1,7 +1,7 @@
 /**
  * ward-callers-witness — every source call that opens a face's root names its ward route explicitly (seat-harness#/the-ward).
  *
- * The root doors (`loadPersonaGroupRootSeed`, `generateOrLoadPersonaGroupRoot`, `landPersonaRoot`, `orphanPersonaRootKey`,
+ * The root doors (`loadPersonaGroupRootSeed`, `landPersonaRoot`, `orphanPersonaRootKey`,
  * `wardRootSigner`, `wardRootSession`, `withWardKeyCustody`) take a ward as an argument. A call that leaves it out would fall to the
  * process's seated gatherer, so a daemon would refuse and a CLI would prompt for an act whose caller held the route all along: the
  * witness reads every such call in `src/` and refuses one that passes fewer arguments than the door's ward position. The vault
@@ -17,7 +17,7 @@ const SRC = join(import.meta.dirname, "..", "src");
 const BROWSER_SRC = join(import.meta.dirname, "..", "..", "lararium-browser", "src");
 /** Each door and the argument count that carries its ward. */
 const DOORS: Readonly<Record<string, number>> = {
-  loadPersonaGroupRootSeed: 2, generateOrLoadPersonaGroupRoot: 2, landPersonaRoot: 3, orphanPersonaRootKey: 2,
+  loadPersonaGroupRootSeed: 2, landPersonaRoot: 3, orphanPersonaRootKey: 2,
   wardRootSigner: 2, wardRootSession: 2, withWardKeyCustody: 2, makeNodeFsPersonaVault: 1,
   browserWardSign: 3, browserWardSigner: 3,
 };

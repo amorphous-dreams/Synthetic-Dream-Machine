@@ -38,8 +38,9 @@ import { memberEdgeId } from "@lararium/mesh/realm-edges";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { restEvery, restingRepo } from "./resting-repo.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { carriedCharterHome } from "../src/carried-set.js";
@@ -72,10 +73,10 @@ let carried: { aid: string; doc: NexusDoc };
 
 const house = keepHouse("lares-realm-nexus-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await seedFleet(0);
-  await generateOrLoadPersonaGroupRoot(1);
+  await landTestRoot(1);
   await seedFaceAtom(1);
   const seated = await seatChairs([0]);
   const doc = heldCharter({ keys: [...seated.keys], threshold: 1 }).doc();

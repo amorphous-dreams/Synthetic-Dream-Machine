@@ -24,7 +24,8 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import { publishLanding } from "../src/commands/nexus-publish.js";
 import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { generateOrLoadPersonaGroupRoot, wardRootSigner } from "@lararium/node";
+import { wardRootSigner } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { signPluginOffering, verifyPluginOffering } from "@lararium/mesh/plugin-offering";
 
 
@@ -112,7 +113,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { out.push(String(chunk)); return true; });
     writeFileSync(join(process.env["LAR_ROOT"]!, ".lar-test-scratch"), "");
     expect(await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } })).toBe(0);
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     out.length = 0; logs.length = 0;
 
     // Off a TTY the terms line prints as the one JSON line the pūlama takes, never the envelope.
@@ -151,7 +152,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     // door; no adapter is mocked and no offering is assembled by the test.
     writeFileSync(join(process.env["LAR_ROOT"]!, ".lar-test-scratch"), "");   // a staged root: the place card's read-back stands in
     expect(await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } })).toBe(0);
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     out.length = 0;
 
     expect(await cmdNexus(args(["publish", "plugins"], { apply: true, json: true }, { source }))).toBe(0);

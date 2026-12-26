@@ -85,10 +85,11 @@ import { wardRootTreeOf } from "../src/ward-core.js";
 import { FaceCustodyRefused, lockFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
 import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import {
-  readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity, generateOrLoadBrowserPersonaRoot,
+  readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity,
   loadBrowserPersonaRootSeed, listBrowserPersonaRoots, openVesselIdb, idbGet, idbPut, idbKeys, makeBrowserIdbPersonaVault, forgetWornFaceOfTab,
   wearFaceOfVessel,
 } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { vesselLockName } from "../src/vessel-lock.js";
 import {
   BrowserCustodyRefused, CLEAR_CUSTODY_QUESTION, CUSTODY_TREE_RECORD, refuseSharedTreeFaceRecords, SEALED_RECORD_PREFIX,
@@ -702,7 +703,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await generateOrLoadBrowserVesselIdentity(idbName);
     // THE TORN FOUNDING: the founder face stood unnamed and its root minted under its ward; the ceremony never named the face.
     const torn = await bindSyntheticBrowserCustodySlot(idbName);
-    await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, torn);
+    await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, torn);
     const tornTree = await wornFaceTreeOf(idbName);
     expect(tornTree, "the torn ward files under the unnamed founder's tree").not.toBeNull();
     expect(Object.keys(await wardCensus(idbName)).map(wardRootTreeOf), "the torn mint's records name that tree").toContain(tornTree);
@@ -982,15 +983,15 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await sealBrowserKeystore(v.idbName, PASS);
     const before = await census(v.idbName);
     // THE WARD MINT'S FACE GATE: a sealed place tree alone mints no root; the mint asks the face this vessel wears.
-    const faceAbsent = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD));
+    const faceAbsent = await settleOf(landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD));
     expect(faceAbsent, String(faceAbsent)).toBeInstanceOf(FaceCustodyRefused);
     expect((faceAbsent as FaceCustodyRefused).reading).toBe("face-absent");
     // A worn face whose tree does not stand refuses by name.
     wearFaceOfVessel(v.idbName, "group-no-tree");
-    const noTree = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD));
+    const noTree = await settleOf(landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD));
     expect(noTree, String(noTree)).toBeInstanceOf(FaceCustodyRefused);
     expect((noTree as FaceCustodyRefused).reading).toBe("no-custody-slot");
-    await expectRefused(generateOrLoadBrowserPersonaRoot(v.idbName, 1, FIXTURE_WARD), "face-names-a-handle");
+    await expectRefused(landTestBrowserRoot(v.idbName, 1, FIXTURE_WARD), "face-names-a-handle");
     expect(await census(v.idbName)).toEqual(before);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([]);
   });
@@ -1001,20 +1002,20 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const founder = await bindSyntheticBrowserCustodySlot(v.idbName, "group-beside");
     const before = await census(v.idbName);
     // A face whose tree stands, but the session wears another: the ward mint refuses before any ward binds.
-    const unworn = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD, "group-beside"));
+    const unworn = await settleOf(landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, "group-beside"));
     expect(unworn, String(unworn)).toBeInstanceOf(FaceCustodyRefused);
     expect((unworn as FaceCustodyRefused).reading).toBe("face-not-worn");
     // A worn face this thread holds no key for (locked) refuses before the ward binds.
     wearFaceOfVessel(v.idbName, "group-beside");
     lockFaceCustody(v.idbName, "group-beside");
-    const locked = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD, "group-beside"));
+    const locked = await settleOf(landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, "group-beside"));
     expect(locked, String(locked)).toBeInstanceOf(FaceCustodyRefused);
     expect((locked as FaceCustodyRefused).reading).toBe("face-locked");
     expect(await census(v.idbName)).toEqual(before);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([]);
     // CONTROL: the founder face, worn and open, mints under its ward.
     wearFaceOfVessel(v.idbName, founder);
-    const minted = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD, founder));
+    const minted = await settleOf(landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, founder));
     expect(minted, String(minted)).not.toBeInstanceOf(Error);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([0]);
   });
@@ -1025,7 +1026,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await bindSyntheticBrowserCustodySlot(v.idbName);
     // CONTROL: an unlocked slot already opens the device seed.
     expect(await placeSeed(v.idbName)).toEqual(v.seed);
-    expect((await generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD)).created).toBe(true);
+    expect((await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD)).created).toBe(true);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([0]);
     expect(await recordOf(v.idbName, "persona-root-roster")).toBeUndefined();
     expect(startsWithMagic(await recordOf(v.idbName, "sealed/persona-root-roster"))).toBe(true);
@@ -1038,7 +1039,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const v = await plantedVessel("root-locked");
     await sealBrowserKeystore(v.idbName, PASS);
     await bindSyntheticBrowserCustodySlot(v.idbName);
-    await generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD);
     const seed = await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD);
     // CONTROL: the unlocked root reads the same seed twice.
     expect(await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD)).toEqual(seed);
@@ -1054,7 +1055,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const v = await plantedVessel("root-clear");
     await sealBrowserKeystore(v.idbName, PASS);
     await bindSyntheticBrowserCustodySlot(v.idbName);
-    const root = await generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD);
+    const root = await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD);
     const seed = await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD);
     const warded = await recordOf(v.idbName, `ward/root/${await wornFaceTreeOf(v.idbName)}/persona-root`);
     // CONTROL: before clear the roster stands sealed.
@@ -1079,7 +1080,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
   test("BC28 the worn face is session state of one tab: it rests in no store", async () => {
     const idbName = `custody-worn-session-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
-    await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(idbName, 0, FIXTURE_WARD);
     const vault = await makeBrowserIdbPersonaVault(idbName);
     await vault.selector.save!(0);
     expect(await vault.selector.load()).toBe(0);
@@ -1093,7 +1094,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const idbName = `custody-worn-one-root-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     expect(await (await makeBrowserIdbPersonaVault(idbName)).selector.load(), "no root held, none worn").toBeUndefined();
-    await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(idbName, 0, FIXTURE_WARD);
     expect(await (await makeBrowserIdbPersonaVault(idbName)).selector.load()).toBe(0);
   });
 });
@@ -1117,7 +1118,7 @@ describe("the ward beside a clear keystore (line 7, S2b custody read)", () => {
     const v = await plantedVessel("wrap-beside-ward");
     await sealBrowserKeystore(v.idbName, PASS);
     await bindSyntheticBrowserCustodySlot(v.idbName);
-    await generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD);
     expect((await clearBrowserCustody(v.idbName, [PASS], () => true)).reading).toBe("cleared");
     expect((await readBrowserCustody(v.idbName)).reading).toBe("clear");
     const wrap = { keyClass: "relation", info: "x", nonce: "00", wrapped: "00" } as never;

@@ -25,7 +25,8 @@ import {
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { KUKULU_COLD_READS, halfRestsAtPulama, kukuluGate, pulamaSignerOf, vouchSignerOf, type KukuluHalfAt } from "../src/kukulu-gate.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
-import { generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { pulamaRecords } from "../src/pulama-state.js";
 import { wardRootSigner } from "../src/ward-signer.js";
@@ -58,7 +59,7 @@ async function stand(more: { halfRests?: (records: HandStoreWikiPort, kept: Cust
   const face = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   // The vessel's own holder opens the face and founds its root under the ward, as a founding does.
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
-  const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
+  const root = await landTestRoot(0, fixtureWard());
   // THE HAND strings a lei as the hand store door does: the root signs once, opened fresh under the ward's route.
   const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a hand store control")).sign(bytes) };
   const string = (terms: HandStoreLeiTerms, more: { after?: string | null; branch?: string; signer?: HandStoreSignerPort } = {}): Promise<SignedHandStoreAct> =>
@@ -264,7 +265,7 @@ async function standLend(admissions?: PulamaAdmissions) {
   for (const [i, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
     expect((await fx.local.unlockFace({ ordinal: i }, fixtureRoute)).reading).toBe("opens");
-    const root = await generateOrLoadPersonaGroupRoot(i, fixtureWard());
+    const root = await landTestRoot(i, fixtureWard());
     hands.push({ key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(i, fixtureWard(), "a hand store control")).sign(bytes) });
     await fx.kept.writeRecord("identity", faceAtomGroupFile(group), Uint8Array.from([i]));
   }

@@ -9,7 +9,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { HandleBook } from "@lararium/mesh/handle-book";
-import { generateOrLoadPersonaGroupRoot, listPersonaRoots, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
+import { listPersonaRoots, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { FaceNotNamed, resolveFace } from "../src/face-selector.js";
 import { loadNodeHandleBook, saveNodeHandleBook, handleBookFile } from "../src/node-circle-store.js";
 import { listFaceOrdinals } from "../src/identity-anchors.js";
@@ -21,8 +22,8 @@ afterEach(async () => { await seat?.drop(); seat = null; });
 
 async function twoFaces() {
   seat = await seatScratchCustody("per-face");
-  await generateOrLoadPersonaGroupRoot(0);
-  await generateOrLoadPersonaGroupRoot(1);
+  await landTestRoot(0);
+  await landTestRoot(1);
   const petnames = await makeNodePersonaPetnameStore();
   await petnames.set(0, "first");
   await petnames.set(1, "second");

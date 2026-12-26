@@ -8,27 +8,17 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  generateOrLoadPersonaRoot,
   renameOwnPersona, clearOwnPersonaPetname, ownPersonaPetname, personaMultitudeView,
   mintPersonaGlamour, publishPersonaGlamour, publicHandleViewOf,
   verifyHandleCard, readHandleAnnounces,
   type PersonaVault, type ActivePersonaStore, type AnchorStore, type KeypairStore,
-  type KeypairCrypto, type PersistedKeypair, type IdentityAnchors,
+  type PersistedKeypair, type IdentityAnchors,
   type OwnPersonaPetnameStore, type OwnPublicHandleStore, type PersonaPublicHandleRecord,
   type LarDoc,
 } from "../src/index.js";
-import * as ed25519 from "@noble/ed25519";
+import { holdTestRoot } from "./support/test-face-root.js";
 
 import type { DocHandle } from "@automerge/automerge-repo";
-
-// An ed25519 KeypairCrypto over @noble — each generate() mints a distinct pair, hex-encoded.
-const memCrypto: KeypairCrypto = {
-  async generate(): Promise<PersistedKeypair> {
-    const priv = crypto.getRandomValues(new Uint8Array(32));
-    const pub = await ed25519.getPublicKeyAsync(priv);
-    return { signingKey: Buffer.from(priv).toString("hex"), verifyingKey: Buffer.from(pub).toString("hex") };
-  },
-};
 
 /** A wholly in-memory PersonaVault — enough for the multitude-view (roots + anchors + selector). */
 function makeInMemoryVault(): PersonaVault {
@@ -110,8 +100,8 @@ describe("persona-petname — the MULTITUDE-VIEW", () => {
     const petnames = makeInMemoryPetnameStore();
     const publicStore = makeInMemoryPublicStore();
 
-    await generateOrLoadPersonaRoot(vault, memCrypto, 0);   // a held root (founder face)
-    await generateOrLoadPersonaRoot(vault, memCrypto, 1);
+    await holdTestRoot(vault, 0);   // a held root (founder face)
+    await holdTestRoot(vault, 1);
     vault.anchors.save(3, {                                  // a joinee-face: anchored, no root
       personaGroupId: "a3".repeat(32), meshCabalDocIdHex: "b3".repeat(32),
     });
@@ -135,9 +125,9 @@ describe("persona-petname — the MULTITUDE-VIEW", () => {
     const vault = makeInMemoryVault();
     const petnames = makeInMemoryPetnameStore();
     const publicStore = makeInMemoryPublicStore();
-    await generateOrLoadPersonaRoot(vault, memCrypto, 0);
-    await generateOrLoadPersonaRoot(vault, memCrypto, 1);
-    await generateOrLoadPersonaRoot(vault, memCrypto, 2);
+    await holdTestRoot(vault, 0);
+    await holdTestRoot(vault, 1);
+    await holdTestRoot(vault, 2);
     await publishPersonaGlamour({ board: makeFakeBoard(), seed: SEED, handleIndex: 1, glamour: "The-Face", store: publicStore, ownerPersonaKelPrefix: OWNER });
 
     const view = await personaMultitudeView(vault, petnames, publicHandleViewOf(publicStore));
@@ -148,7 +138,7 @@ describe("persona-petname — the MULTITUDE-VIEW", () => {
   test("no public view → every persona reads private-only (no glamour leaks)", async () => {
     const vault = makeInMemoryVault();
     const petnames = makeInMemoryPetnameStore();
-    await generateOrLoadPersonaRoot(vault, memCrypto, 0);
+    await holdTestRoot(vault, 0);
     await renameOwnPersona(petnames, 0, "secret");
     const view = await personaMultitudeView(vault, petnames);
     expect(view).toEqual([{ handleIndex: 0, petname: "secret", heldHere: true, hasPublicHandle: false, glamour: null }]);

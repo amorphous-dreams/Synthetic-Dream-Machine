@@ -10,7 +10,6 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { VesselUnavailable } from "@lararium/mesh/answer-home";
 import type { CapabilityProfile, Hand, Session, SessionBinding, SessionFace, SessionTable } from "@lararium/mesh/session-contract";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
-import type { CallTouches } from "@lararium/mesh/call-touches";
 import type { PeerKind } from "../uds-peer.js";
 import type { HearthPlanes } from "../hearth-roster-read.js";
 import type { StoreClaim } from "../owned-store.js";
@@ -18,12 +17,6 @@ import type { FaceLives, VisitTicket, WorkTicket } from "@lararium/mesh/face-lif
 import type { SessionSignBook } from "../session-sign-door.js";
 import type { EngineWatch } from "../engine-watch.js";
 import type { SwitchActLog } from "../switch-act-log.js";
-
-/** The band a write door's answer carries where a document its call wrote still waits unsealed (`RestOwed`, sealed-rest). */
-export interface RestOwedBand {
-  readonly band: "owed";
-  readonly documents: ReadonlyArray<{ readonly documentId: string; readonly refusal: string; readonly error?: string; readonly cause?: string }>;
-}
 
 export interface UdsChannelOptions {
   readonly sessions?: UdsSessionDoor;
@@ -121,9 +114,6 @@ export interface UdsChannelOptions {
   /** The lock ritual's first move, before a session's signer drops (sealed-store#/owed, R2): the vessel flushes its Repo
    *  and its sealed rest, so every save the session booked lands sealed under it. Absent → the signer drops at once. */
   readonly beforeSignerDrops?: (signer: UdsSessionSigner) => Promise<void>;
-  /** NO SILENT LOSS (sealed-store#/owed): a write verb's answer reads, after the Repo's flush, which documents held a save
-   *  since its call began and still wait unsealed; a `done` answer then carries `rest: { band: "owed", … }`. */
-  readonly restOwed?: { mark(): number; owed(since: number, touches: CallTouches | null): Promise<RestOwedBand | null> };
   /** The vessel's standing this composition read (`vesselStandingOf`): null where its key stands, else the refusal by
    *  name (`vessel-locked`, `place-faceless`) every act but a floor verb answers. */
   readonly standing: VesselUnavailable | null;
