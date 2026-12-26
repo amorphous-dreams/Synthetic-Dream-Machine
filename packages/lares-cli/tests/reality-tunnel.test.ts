@@ -1020,7 +1020,10 @@ describe("the home radius", () => {
     const held = [...d.home, ...d.repo].filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!).filter((h) => existsSync(join(REPO, d.hooks, h)));
     const loaded = (name: string): boolean => held.some((h) => readFileSync(join(REPO, d.hooks, h), "utf8").includes(name));
     const scripts = readdirSync(join(REPO, d.hooks)).filter((f) => f !== "hooks.json");
-    expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual([]);
+    // The guest MemPalace scripts stand undeclared until the operator's own first run of `lares rite mempalace`; once the
+    // catalog declares them, this list reads empty of effect.
+    const awaiting = ["lares-mempalace-core.mjs", "lares-mempalace-stop-hook.mjs", "lares-mempalace-session-end-hook.mjs", "lares-mempalace-precompact-hook.mjs"];
+    expect(scripts.filter((f) => !held.includes(f) && !loaded(f) && !awaiting.includes(f))).toEqual([]);
   });
 
   it("a host whose home stands absent reads absent; a seat whose MCP pieces stand absent reads unreachable", () => {

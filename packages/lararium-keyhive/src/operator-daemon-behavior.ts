@@ -1989,7 +1989,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
       // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
-      // A named wiki's island lays the worn face's layers, so a sibling draws no grant there. Its OWN daemon wiki stands in its own
+      // A named wiki's island lays the worn face's layers, so a sibling draws a grant in the herm alone. Its OWN daemon wiki stands in its own
       // island (`hat`), and that hat alone draws the grant that opens it.
       grantOf = async (slug, vctx, hat) => {
         if (hat !== undefined) {
@@ -2006,12 +2006,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await lighting.get(asks);
         const sibling = litSiblings.get(asks);
         if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
-        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, and what a search across every
-        // wiki finds there, by its own keys alone.
-        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && (vctx.invocation.action === "wiki-carriers" || vctx.invocation.action === "wiki-visited");
-        if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        // THE HERM STANDS UNDER EVERY FACE: any lit face reads and writes there by its own keys, as the worn one does. Every other wiki lays the
+        // worn face's layers, so another face draws no grant there.
+        const shared = sibling !== undefined && hat === undefined && isPlaceWiki(slug);
+        if (sibling && hat === undefined && !shared) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
-        const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
+        const worn = hat !== undefined || shared ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
           ground, ...(hat === undefined ? {} : { hat }),

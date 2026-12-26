@@ -4,7 +4,7 @@
  *   MPH1  no `~/.mempalace/config.json`: each wrapper exits 0, says nothing and runs nothing;
  *   MPH2  the hook lever standing under LAR_ROOT, or under the shim's LARES_HOUSE, silences each wrapper the same way;
  *   MPH3  otherwise stdin reaches `mempalace hook run --hook <event> --harness claude-code` whole, and its stdout comes back;
- *   MPH4  the four variables that aim upstream elsewhere leave the child's environment;
+ *   MPH4  the variables that aim upstream's config, palace, embedding or mining elsewhere leave the child's environment;
  *   MPH5  a failing or absent upstream answers 1, never the 2 a Stop hook reads as a block.
  *
  * A scratch HOME and a stub `mempalace` on PATH; every word here stands invented.
@@ -17,6 +17,12 @@ import { join } from "node:path";
 
 const HOOKS = join(import.meta.dirname, "..", ".claude-plugin", "hooks");
 const EVENTS = ["stop", "session-end", "precompact"] as const;
+const AIMING = [
+  "MEMPALACE_CONFIG_DIR", "MEMPALACE_PALACE_PATH", "MEMPALACE_PALACE", "MEMPAL_PALACE_PATH",
+  "MEMPALACE_EMBEDDING_API_URL", "MEMPALACE_EMBEDDING_API_MODEL", "MEMPALACE_EMBEDDING_MODEL", "MEMPAL_DIR",
+  "MEMPALACE_BACKEND", "MEMPALACE_BACKEND_EXPLICIT", "MEMPALACE_QDRANT_URL", "MEMPALACE_MILVUS_URI",
+  "MEMPALACE_PGVECTOR_DSN", "MEMPALACE_PGVECTOR_DSN_FILE", "MEMPALACE_DAEMON_STATE_ROOT",
+];
 const PAYLOAD = JSON.stringify({ session_id: "invented-session", transcript_path: "/nowhere/invented.jsonl" });
 
 let scratch: string, home: string, bin: string, seen: string;
@@ -53,7 +59,7 @@ describe("the guest MemPalace hook wrappers", () => {
 
   test.each(EVENTS)("MPH3 MPH4 %s: stdin reaches upstream whole and no redirecting variable rides along", (event) => {
     stub(); raised();
-    const r = run(event, { MEMPALACE_PALACE_PATH: "/nowhere/a", MEMPALACE_CONFIG_DIR: "/nowhere/b", MEMPALACE_PALACE: "/nowhere/c", MEMPAL_PALACE_PATH: "/nowhere/d" });
+    const r = run(event, Object.fromEntries(AIMING.map((name) => [name, "/nowhere/invented"])));
     expect([r.status, r.stdout]).toEqual([0, '{"stub":true}']);
     expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual({ argv: ["hook", "run", "--hook", event, "--harness", "claude-code"], stdin: PAYLOAD, env: [] });
   });
