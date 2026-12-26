@@ -54,8 +54,7 @@ import { larBootstrapPath } from "../vessel-paths.js";
 import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
 import { faceJoinNonce, ownSummonsOf, witnessed, watchHandles, type AuthorityAcquisition } from "@lararium/keyhive";
-import { faceHiveCard } from "../hive-files.js";
-import { larDataDir } from "../vessel-paths.js";
+import { faceCardOn } from "@lararium/keyhive/repo-homes";
 import { loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { loadPersonaGroupRootSeed } from "../node-vessel-identity.js";
@@ -370,7 +369,7 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
             const standing = ownSummonsOf(view(), atom.key, audience.mode === "pinned" ? audience.atom : undefined);
             if (standing) return { id: standing.id, replayed: true };
             // The summons presents the card of the face's own hive, whose archive holds that card's prekey secret.
-            const contactCard = Buffer.from(await faceHiveCard(larDataDir(), group, atomSeed)).toString("base64");
+            const contactCard = Buffer.from(await faceCardOn(opts.repo, atom.key, atomSeed, group)).toString("base64");
             args = { summons: { contactCard, deviceEdge: anchors.deviceEdge } };
           }
           nonce ??= faceJoinNonce(atom.key, audience);

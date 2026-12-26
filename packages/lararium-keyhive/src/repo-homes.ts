@@ -49,6 +49,13 @@ export function homesOf(repo: Repo): RepoHomes {
 /** Light a face's home on whatever Repo an act runs on; a Repo this module never stood keeps one home, already lit. */
 export async function lightFaceOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<void> { await STOOD.get(repo)?.light(key, atomSeed, group); }
 
+/** The card of a face's own hive, read from the home that stands: its files open once, so a second opening beside it refuses. */
+export async function faceCardOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<Uint8Array> {
+  const homes = homesOf(repo);
+  await homes.light(key, atomSeed, group);
+  return homes.hives.face(key)!.hive.card();
+}
+
 /** Name the place's own hive as a document's home before its first word. A Repo this module never stood keeps one home already. */
 export function beginsAtPlace(repo: Repo, documentId: string): void { STOOD.get(repo)?.hives.begins(documentId, null); }
 

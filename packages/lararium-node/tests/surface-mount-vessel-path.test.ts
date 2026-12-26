@@ -23,6 +23,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import { Repo, type DocHandle, type PeerId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { LARARIUM_BAG, recipeRecordFields, wikiBagUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
@@ -51,7 +53,7 @@ let pool: VesselIslandPool;
 let poolCaps: CapabilityRecord = {};
 beforeEach(() => {
   storageDir = mkdtempSync(join(tmpdir(), "surface-vessel-path-"));
-  repo = new Repo({ peerId: "owner" as PeerId });
+  repo = openRepo({ backend: new MemoryBackend() });
 });
 afterEach(async () => {
   await pool?.disposeAll();

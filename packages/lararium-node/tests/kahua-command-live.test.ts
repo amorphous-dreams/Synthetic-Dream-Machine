@@ -114,10 +114,10 @@ const X = kahuaMemeDigest({ text: "x", fields: {} });
 describe("lares kahua over a founded face", () => {
   test("RED: the founding pinned the stage and no tiddler pins it again: the store door carries no `kahua-mint`, and the catalog holds no bags/kahua tiddler; CONTROL: a list reads the founded face's stage", async () => {
     expect((STORE_DOOR_VERBS as readonly string[]).includes("kahua-mint")).toBe(false);
-    const registered = await holdStore(storage, async (repo) => {
+    const registered = await withLarRoot(ROOT, () => holdStore(storage, async (repo) => {
       const catalog = (await repo.find<LarDoc>(readFileSync(join(storage, "catalog-url"), "utf8").trim() as never)).doc()!;
       return tiddlerText(catalog.tiddlers[KAHUA_BAG]);
-    });
+    }));
     expect(registered).toBeNull();
     expect(await tid("kahua-read", { action: "list" })).toMatchObject({ items: [] });
   });

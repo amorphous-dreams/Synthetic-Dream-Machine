@@ -67,12 +67,12 @@ describe("lares intent over a founded face", () => {
     expect((replay as { id: string }).id).toBe((first as { id: string }).id);
     const shown = (await entry("intent-show", {})) as { entries: Array<{ id: string; verb: string }> };
     expect(shown.entries.filter((r) => r.verb === "face-join")).toHaveLength(1);
-    const records = await holdStore(storage, async (repo) => {
+    const records = await withLarRoot(ROOT, () => holdStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const catalog = (await repo.find<LarDoc>(catalogUrl as never)).doc()!;
       const url = (catalog.tiddlers[personaSiblingBagIds(personaBagIdFor(group))!.intents] as { tiddler: { text: string } }).tiddler.text;
       return intentEntryRecordsOfGroup((await repo.find<LarDoc>(url as never)).doc(), group) as Array<{ body: { verb?: string; args?: { summons?: { contactCard: string; deviceEdge: unknown } } } }>;
-    });
+    }));
     const summons = records.find((r) => r.body.verb === "face-join")!.body.args!.summons!;
     expect(summons.contactCard.length).toBeGreaterThan(10);
     expect(summons.deviceEdge).toBeTruthy();
