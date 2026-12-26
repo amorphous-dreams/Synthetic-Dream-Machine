@@ -33,8 +33,8 @@ const hand = { kind: "tw-local", instanceId: "test" } as const;
 
 async function rig() {
   const repo = new Repo({ network: [] });
-  const canon = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), CANON);
-  const working = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), WORKING);
+  const canon = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), CANON);
+  const working = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });

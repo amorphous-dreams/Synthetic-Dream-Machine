@@ -16,14 +16,14 @@ import type { ChangeOrigin } from "../src/tiddler-store.js";
 describe("the vessel assembly composite", () => {
   test("mounts the daemon bag writable, offers no default writable, and refuses a bagless write by name", async () => {
     const repo = new Repo();
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const keel: VesselKeel = {
       repo,
-      catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
+      catalogHandle: await repo.create<LarDoc>(emptyLarDoc()),
       waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<T>,
       systemCanon: async () => ({}),
       loadGenesis: async () => ({
-        islandHandle: repo.create<LarDoc>(emptyLarDoc()),
+        islandHandle: await repo.create<LarDoc>(emptyLarDoc()),
         coreHash: "test-core-hash",
         bootstrap: { daemonUrl: daemonHandle.url, personaPlanes: [] },
       }),

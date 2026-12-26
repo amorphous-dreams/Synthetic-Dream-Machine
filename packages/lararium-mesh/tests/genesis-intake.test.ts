@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import { Repo } from "@automerge/automerge-repo";
 import {
   validateGenesisBytes,
-  importGenesisIsland,
   materializeGenesisIsland,
   genesisCasCidsFromFloor,
 } from "../src/genesis-intake.js";
@@ -102,7 +101,7 @@ describe("genesis-intake — the one intake core", () => {
   /** Author a genesis-shaped doc and export its bytes. */
   async function genesisBytes(mutate?: (d: LarDoc) => void): Promise<Uint8Array> {
     const repo   = newRepo();
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     handle.change((d) => {
       const doc = d as { blobs?: Record<string, unknown>; tiddlers: Record<string, unknown> };
       doc.blobs = {
@@ -116,20 +115,16 @@ describe("genesis-intake — the one intake core", () => {
     return new Uint8Array(bytes);
   }
 
-  test("valid bytes validate, import, and verify whole", async () => {
+  test("valid bytes validate whole", async () => {
     const bytes  = await genesisBytes();
-    const repo   = newRepo();
 
     const preview = validateGenesisBytes(bytes, "test-intake");
     expect(preview.blobs?.[ENGINE_CORE_ID]).toBeTruthy();
-
-    const handle = await importGenesisIsland(repo, bytes, "test-intake");
-    expect(handle.doc()?.blobs?.[ENGINE_CORE_ID]).toBeTruthy();
   });
 
   test("missing TW5 core blob refuses loudly, naming the blob id", async () => {
     const repo   = newRepo();
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const bytes  = new Uint8Array((await repo.export(handle.url))!);
 
     expect(() => validateGenesisBytes(bytes, "test-intake")).toThrow(new RegExp(ENGINE_CORE_ID));

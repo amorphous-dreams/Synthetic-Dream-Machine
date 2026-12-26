@@ -18,7 +18,7 @@ describe("CompositeStore.resolveLayered", () => {
   test("an upper layer that holds no entry costs one map lookup: no heads read, no view", async () => {
     const repo = new Repo({ network: [] });
     const composite = new CompositeStore();
-    const handles = Array.from({ length: 5 }, () => repo.create<LarDoc>(emptyLarDoc()));
+    const handles = await Promise.all(Array.from({ length: 5 }, async () => await repo.create<LarDoc>(emptyLarDoc())));
     const layers = handles.map((handle, i) => new AutomergeDocStore(handle, `layer-${i}`));
     layers.forEach((store, i) => composite.addLayer({ bagId: `layer-${i}`, store, writable: i === 4, defaultWritable: i === 4 }));
     await layers[0]!.put({ tiddler: { title: "held-below", text: "lower" } }, origin);
@@ -41,7 +41,7 @@ describe("CompositeStore.resolveLayered", () => {
   test("the composition answers the state that stands at the call, and an upper record or tombstone takes precedence with its own heads", async () => {
     const repo = new Repo({ network: [] });
     const composite = new CompositeStore();
-    const layers = Array.from({ length: 5 }, (_, i) => new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), `layer-${i}`));
+    const layers = await Promise.all(Array.from({ length: 5 }, async (_, i) => new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), `layer-${i}`)));
     layers.forEach((store, i) => composite.addLayer({ bagId: `layer-${i}`, store, writable: i === 4, defaultWritable: i === 4 }));
     await layers[0]!.put({ tiddler: { title: "snapshot", text: "lower" } }, origin);
     // The answer is computed before the call's first await: a write that follows in the same turn is not in it.
@@ -63,8 +63,8 @@ describe("CompositeStore.resolveLayered", () => {
   test("a higher tombstone answers over a live lower record, with the heads it was read at; without it the lower record answers; an unheld title answers null", async () => {
     const repo = new Repo({ network: [] });
     const composite = new CompositeStore();
-    const low = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), LOW);
-    const high = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), HIGH);
+    const low = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), LOW);
+    const high = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), HIGH);
     composite.addLayer({ bagId: LOW, store: low, writable: false });
     composite.addLayer({ bagId: HIGH, store: high, writable: true });
     await low.put({ tiddler: { title: "shadowed", text: "canon" } }, origin);
@@ -86,8 +86,8 @@ describe("CompositeStore.resolveLayered", () => {
   test("no layer read waits on another: a record that lands in a lower layer right after the call stays out of the answer", async () => {
     const repo = new Repo({ network: [] });
     const composite = new CompositeStore();
-    const lowHandle = repo.create<LarDoc>(emptyLarDoc());
-    const highHandle = repo.create<LarDoc>(emptyLarDoc());
+    const lowHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const highHandle = await repo.create<LarDoc>(emptyLarDoc());
     composite.addLayer({ bagId: LOW, store: new AutomergeDocStore(lowHandle, LOW), writable: true, defaultWritable: false });
     composite.addLayer({ bagId: HIGH, store: new AutomergeDocStore(highHandle, HIGH), writable: true });
     // The walk reads top-down. A wait between its layer reads would let this lower-layer record, written in

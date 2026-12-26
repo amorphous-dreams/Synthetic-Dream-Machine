@@ -20,8 +20,8 @@ const PAGE = { title: "lar:///ha.ka.ba/probe/body" };
 const DRAFT = { title: `Draft of '${PAGE.title}'`, "draft.of": PAGE.title, "draft.title": PAGE.title };
 type Fields = { readonly title: string; readonly [field: string]: string };
 
-function rig(of: Fields) {
-  const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+async function rig(of: Fields) {
+  const handle = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, "lar:///ha.ka.ba/bags/probe");
   const tiddlers = () => handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>;
   return {
@@ -41,7 +41,7 @@ const APART: ReadonlyArray<readonly [string, string, string, string]> = [
 
 describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", (_name, of) => {
   test("W1 — every write leaves the body whole", async () => {
-    const { handle, raw, put, read } = rig(of);
+    const { handle, raw, put, read } = await rig(of);
     const body = "the house reads a record. ".repeat(160);
     for (const next of ["", body, `${body}and one line more.`, `THE${body.slice(3)}`, "a different body, whole"]) {
       await put(next);
@@ -52,7 +52,7 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
   });
 
   test.each(APART)("W2 — two saves made apart both surface: %s", async (_case, birth, first, second) => {
-    const { store, put, read, held } = rig(of);
+    const { store, put, read, held } = await rig(of);
     await put(birth);
     const base = store.headsNow()!;
     await put(first, base, { note: "gate 4417" });
@@ -62,7 +62,7 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
   });
 
   test.each(APART)("W3 — over a body left as characters: %s", async (_case, birth, first, second) => {
-    const { handle, store, raw, put, read, held } = rig(of);
+    const { handle, store, raw, put, read, held } = await rig(of);
     handle.change((d) => {
       const fields = Object.fromEntries(Object.entries(of).map(([k, v]) => [k, new A.ImmutableString(v)]));
       (d.tiddlers as unknown as Record<string, unknown>)[of.title] = { tiddler: { ...fields, text: birth } };
@@ -78,11 +78,11 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
 });
 
 test("W4 — a structure's text keeps its container; a draft of one rests whole", async () => {
-  const data = rig({ ...PAGE, type: "application/json" });
+  const data = await rig({ ...PAGE, type: "application/json" });
   await data.put("{\"a\":1}");
   expect(typeof data.raw()).toBe("object");
   expect(A.isImmutableString(data.raw())).toBe(false);
-  const draft = rig({ ...DRAFT, type: "application/json" });
+  const draft = await rig({ ...DRAFT, type: "application/json" });
   for (const text of ["{\"a\":1}", "{\"a\":"]) {
     await draft.put(text);
     expect(A.isImmutableString(draft.raw())).toBe(true);

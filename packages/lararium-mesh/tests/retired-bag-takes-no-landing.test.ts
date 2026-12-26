@@ -31,8 +31,8 @@ const marker = (bag: string): LarTiddlerRecord => buildEffectRecordTiddler({
 
 async function stand(retired: boolean) {
   const repo = new Repo({ network: [] });
-  const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
-  const other = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), OTHER);
+  const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG);
+  const other = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), OTHER);
   await store.put(rec("lar:///t/kept", "kept"), origin);
   if (retired) await store.put(marker(BAG), { kind: "lares-verb", requestId: "req-drop" } as ChangeOrigin);
   const composite = new CompositeStore();

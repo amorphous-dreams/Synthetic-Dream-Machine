@@ -70,7 +70,7 @@ describe("a reader receives immutable field values at a fraction of the plain-st
 
     // The store arm: the same records through the one store, a family per change.
     const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bench-bag");
     for (let i = 0; i < records.length; i += FAMILY) await store.writeFamily(records.slice(i, i + FAMILY), [], origin);
 

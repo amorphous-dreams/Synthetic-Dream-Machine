@@ -49,8 +49,8 @@ const STORABLE = [
   "",
 ] as const;
 
-function stand() {
-  const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+async function stand() {
+  const handle = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
   return { handle, store: new AutomergeDocStore(handle, BAG) };
 }
 
@@ -113,7 +113,7 @@ describe("the stored shape holds the law for every hand that writes a document",
 describe("the store's write door refuses a session-form title", () => {
   for (const title of SESSION_FORM) {
     test(`a put refuses by name and writes nothing: ${title}`, async () => {
-      const { store } = stand();
+      const { store } = await stand();
       const before = store.headsNow();
       await expect(store.put({ tiddler: { title, text: "a body" } }, origin)).rejects.toMatchObject({ name: "VerbRefusal", reason: SESSION_FORM_TITLE_CODE });
       expect(await store.listVisible()).toEqual([]);
@@ -122,7 +122,7 @@ describe("the store's write door refuses a session-form title", () => {
   }
 
   test("a tombstone against an absent session-form title refuses: it would mint the key", async () => {
-    const { store, handle } = stand();
+    const { store, handle } = await stand();
     const before = store.headsNow();
     await expect(store.tombstone(SESSION_FORM[0], origin)).rejects.toMatchObject({ reason: SESSION_FORM_TITLE_CODE });
     expect(Object.keys(handle.doc()!.tiddlers ?? {})).toEqual([]);
@@ -131,7 +131,7 @@ describe("the store's write door refuses a session-form title", () => {
   });
 
   test("a family holding one session-form title refuses WHOLE: its lawful siblings land nowhere", async () => {
-    const { store } = stand();
+    const { store } = await stand();
     const before = store.headsNow();
     await expect(store.writeFamily(
       [{ tiddler: { title: "lar:///t.title.plain/root", text: "root" } }, { tiddler: { title: SESSION_FORM[1], text: "child" } }],
@@ -144,7 +144,7 @@ describe("the store's write door refuses a session-form title", () => {
   });
 
   test("CONTROL: a userinfo in the TEXT lands untouched, under a hostful and under a hostless title", async () => {
-    const { store } = stand();
+    const { store } = await stand();
     const text = `<<~ set lares=\`aim\` from=\`lar://mara:operator@crossroads/operator.asks.the-cost\` to=\`lar://compita:agent@crossroads/clerk.reads.the-record\`>>\n\nA quoted link: lar://alias:grant@host/some.path.here\n`;
     await store.put({ tiddler: { title: "lar://crossroads/t.title.allowed/capture", text } }, origin);
     await store.put({ tiddler: { title: "lar:///t.title.context/capture", text, speaker: "lar://mara:operator@crossroads/x.y.z" } }, origin);
@@ -154,7 +154,7 @@ describe("the store's write door refuses a session-form title", () => {
   });
 
   test("CONTROL: every storable title lands and tombstones through the same door", async () => {
-    const { store } = stand();
+    const { store } = await stand();
     const titles = STORABLE.filter((t) => t !== "");
     for (const title of titles) await store.put({ tiddler: { title, text: "ok" } }, origin);
     expect((await store.listVisible()).sort()).toEqual([...titles].sort());
@@ -163,7 +163,7 @@ describe("the store's write door refuses a session-form title", () => {
   });
 
   test("a hard remove of a session-form key that already stands stays open: the way out of the key", async () => {
-    const { store, handle } = stand();
+    const { store, handle } = await stand();
     // A key an earlier writer left, planted beneath the door.
     handle.change((doc) => { (doc.tiddlers as unknown as Record<string, unknown>)[SESSION_FORM[0]] = { tiddler: { title: SESSION_FORM[0], text: "left by an earlier hand" }, meta: {} }; });
     expect(await store.listVisible()).toEqual([SESSION_FORM[0]]);

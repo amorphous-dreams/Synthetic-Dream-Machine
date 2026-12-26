@@ -26,16 +26,16 @@ const rec = (text: string, modifier: string, modified = "20261005000000000"): La
   ({ tiddler: { title: TITLE, text, modifier, modified } });
 
 /** Two peers on one history: B is a clone of A, so each writes under its own actor. */
-function twoPeers(): { a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> } {
+async function twoPeers(): { a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });
-  const ha = repo.create<LarDoc>(emptyLarDoc());
-  const hb = repo.clone(ha);
+  const ha = await repo.create<LarDoc>(emptyLarDoc());
+  const hb = await repo.clone(ha);
   return { a: new AutomergeDocStore(ha, "bag-a"), b: new AutomergeDocStore(hb, "bag-a"), ha, hb };
 }
 
 describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () => {
   test("two actors set one field concurrently: after the merge BOTH values stay reachable, attributed", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
 
@@ -77,7 +77,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
   });
 
   test("a concurrent CREATE of one title surfaces both whole records as drafts", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("Alice's first", "Alice"), origin);
     await b.put(rec("Bob's first", "Bob"), origin);
     ha.merge(hb);
@@ -87,7 +87,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
   });
 
   test("the live writer re-saving its own value does not erase the loser", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
     await a.put(rec("from Alice", "Alice", "20261005000000001"), origin);
@@ -102,7 +102,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
   });
 
   test("CONTROL — a non-concurrent overwrite surfaces no draft", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
     const seen: ParallelDraftsChange[] = [];
@@ -119,7 +119,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
   });
 
   test("a projection that reads drafts hears the store's surfacing through `addProjection`; `draftsOffLive` keeps only the loser", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
     const heard: ParallelDraftsChange[] = [];
@@ -153,7 +153,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
   });
 
   test("CONTROL — a plain projection (no draft reader) registers exactly as before", async () => {
-    const { a } = twoPeers();
+    const { a } = await twoPeers();
     const seen: string[] = [];
     const off = a.addProjection({ onUriChanged: (c) => { seen.push(c.title); } });
     await a.put(rec("base", "Root"), origin);
@@ -168,7 +168,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   const save = (text: string, modifier = "Alice", modified = "20261005000000001"): Act => (store) => store.put(rec(text, modifier, modified), origin);
   /** A holds the page, then `mine`; B, a clone of the page as it stood (`after` it, where it heard mine), then acts. A hears B. */
   async function meet(mine: readonly Act[], theirs: readonly Act[], heard = false) {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
     const raised: LarTiddlerRecord[] = [];
@@ -191,7 +191,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
     expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);
     const twice = await meet([save("from Alice")], [async (store, handle) => {
-      const third = new Repo({ network: [] }).clone(handle);
+      const third = await new Repo({ network: [] }).clone(handle);
       await del(new AutomergeDocStore(third, "bag-a"), third); await del(store, handle);
       handle.merge(third);
     }]);
@@ -213,10 +213,10 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   test("raises nothing where one of two deleters had heard them, whichever reads first", async () => {
     for (let round = 0; round < 12; round++) {
       const raised: LarTiddlerRecord[] = [];
-      const { a, b, ha, hb } = twoPeers();
+      const { a, b, ha, hb } = await twoPeers();
       await a.put(rec("base", "Root"), origin); hb.merge(ha);
       await a.put(rec("from Alice", "Alice"), origin);
-      const heard = new Repo({ network: [] }).clone(ha);
+      const heard = await new Repo({ network: [] }).clone(ha);
       await del(new AutomergeDocStore(heard, "bag-a"), heard); await del(b, hb);
       heard.merge(hb);
       a.onParallelDrafts((change) => { raised.push(...change.drafts); });
@@ -226,7 +226,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   });
 
   test("met while nobody listened reads the same from the heads last stood at; a span that drops nothing, or heads never held, raise nothing", async () => {
-    const { a, b, ha, hb } = twoPeers();
+    const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin); hb.merge(ha);
     await a.put(rec("from Alice", "Alice"), origin);
     const slept = (await a.getHeads())!;
@@ -247,7 +247,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
 
   test("saves that crossed while no store stood raise their draft at the next opening, once: a crossing already met, or a later edit to another field, raises nothing", async () => {
     for (let round = 0; round < 8; round++) {
-      const { a, b, ha, hb } = twoPeers();
+      const { a, b, ha, hb } = await twoPeers();
       await a.put(rec("base", "Root"), origin); hb.merge(ha);
       await a.put(rec("from Alice", "Alice"), origin);
       const slept = a.headsNow()!;
@@ -269,11 +269,11 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   });
 
   test("ten devices that hold the same words write one title with the same record", async () => {
-    const { ha } = await (async () => { const r = twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
+    const { ha } = await (async () => { const r = await twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
     const repo = new Repo({ network: [] });
-    const phone = repo.clone(ha);
+    const phone = await repo.clone(ha);
     await save("from Alice")(new AutomergeDocStore(ha, "bag-a"), ha);
-    const crowd = Array.from({ length: 10 }, () => repo.clone(ha));
+    const crowd = await Promise.all(Array.from({ length: 10 }, async () => await repo.clone(ha)));
     await del(new AutomergeDocStore(phone, "bag-a"), phone);
     const raised = crowd.flatMap((handle) => { const got: LarTiddlerRecord[] = []; new AutomergeDocStore(handle, "bag-a").onParallelDrafts((c) => { got.push(...c.drafts); }); handle.merge(phone); return got; });
     expect(raised).toHaveLength(10);
@@ -281,9 +281,9 @@ describe("a plain delete that arrives over words its writer never saw", () => {
   });
 
   test("two devices whose copies differ in stamps alone name one title, and the writer stands as a field", async () => {
-    const { a, ha } = twoPeers();
+    const { a, ha } = await twoPeers();
     await a.put(rec("base", "Root"), origin);
-    const [phone, studio] = [new Repo({ network: [] }).clone(ha), new Repo({ network: [] }).clone(ha)];
+    const [phone, studio] = [await new Repo({ network: [] }).clone(ha), await new Repo({ network: [] }).clone(ha)];
     await a.put(rec("done", "Alice", "20261005000000001"), origin);
     await new AutomergeDocStore(studio, "bag-a").put(rec("done", "Bob", "20261005000000002"), origin);
     await del(new AutomergeDocStore(phone, "bag-a"), phone);

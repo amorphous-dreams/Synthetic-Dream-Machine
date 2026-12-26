@@ -23,9 +23,9 @@ const hand = { kind: "tw-local", instanceId: "test" } as const;
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/probe/stream";
 const NOTE = "lar:///ha.ka.ba/memory/probe/note";
 
-function rig() {
+async function rig() {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   return { handle, store: new AutomergeDocStore(handle, BAG) };
 }
 
@@ -55,7 +55,7 @@ function editNote(handle: ReturnType<typeof rig>["handle"], edits: number): void
 
 describe("the history census bills each record for the history a load pays", () => {
   test("H1 — a long append-only body ranks first by load, every version counted whole, though another holds more ops", async () => {
-    const { handle, store } = rig();
+    const { handle, store } = await rig();
     const versions = await growStream(store, 40, 400);
     editNote(handle, 200);
     const census = censusRecordHistory(handle.doc()!);
@@ -75,7 +75,7 @@ describe("the history census bills each record for the history a load pays", () 
   });
 
   test("H2 — a body left as characters bills the characters its history inserted, its deleted ones included", async () => {
-    const { handle, store } = rig();
+    const { handle, store } = await rig();
     editNote(handle, 20);
     const note = censusRecordHistory(handle.doc()!).ranked.find((r) => r.title === NOTE)!;
     const present = (await store.get(NOTE))!.tiddler.text as string;
@@ -87,7 +87,7 @@ describe("the history census bills each record for the history a load pays", () 
   });
 
   test("H3 — per title: changes, ops, body versions, the heavy fields, the last actor and writer", async () => {
-    const { handle, store } = rig();
+    const { handle, store } = await rig();
     await growStream(store, 5, 100);
     const doc = handle.doc()!;
     const stream = censusRecordHistory(doc).ranked.find((r) => r.title === STREAM)!;
@@ -100,7 +100,7 @@ describe("the history census bills each record for the history a load pays", () 
   });
 
   test("H4 — saved bytes read the same census; `top` cuts the ranking and keeps the totals", async () => {
-    const { handle, store } = rig();
+    const { handle, store } = await rig();
     await growStream(store, 10, 200);
     editNote(handle, 10);
     const live = censusRecordHistory(handle.doc()!);

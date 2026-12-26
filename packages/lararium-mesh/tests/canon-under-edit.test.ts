@@ -26,7 +26,7 @@ afterEach(async () => { await Promise.all(repos.splice(0).map((repo) => repo.shu
 /** An edit of canon V1, saved with the mark every save road gives it, then settled once under V1. */
 async function edited(edit: LarTiddlerRecord, marked = true) {
   const repo = new Repo({ network: [] }); repos.push(repo);
-  const handle = repo.create<LarDoc>(emptyLarDoc()), layer = new AutomergeDocStore(handle, LAYER);
+  const handle = await repo.create<LarDoc>(emptyLarDoc()), layer = new AutomergeDocStore(handle, LAYER);
   await layer.put({ ...edit, ...(marked ? { meta: { [OVERRIDE_BASE_META]: carrierHashOf(page(V1).tiddler) } } : {}) }, hand);
   await settleEditsUnderCanon(layer, cut(page(V1)));
   return { handle, layer, under: (canon: LarTiddlerRecord | null) => settleEditsUnderCanon(layer, cut(canon)) };
@@ -100,7 +100,7 @@ describe("an edit meets the release that moves its page", () => {
     const bare = await edited(page("my words"), false);
     expect([await bare.layer.get(T), (await bare.layer.get(floorDraftTitle(T)))!.tiddler.text]).toEqual([null, "my words"]);
     const repo = new Repo({ network: [] }); repos.push(repo);
-    const layer = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), LAYER);
+    const layer = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), LAYER);
     await layer.put({ ...page("my words"), meta: { [OVERRIDE_BASE_META]: carrierHashOf(page(V1).tiddler) } }, hand);
     await settleEditsUnderCanon(layer, cut(page(V2)));
     expect([await layer.get(T), (await layer.get(floorDraftTitle(T)))!.tiddler.text]).toEqual([null, "my words"]);
@@ -116,7 +116,7 @@ describe("an edit meets the release that moves its page", () => {
   test("two vessels settle one release at once: the page reads alike on both and raises no draft", async () => {
     const one = await edited(page(V1, { caption: "mine" }));
     const repo = new Repo({ network: [] }); repos.push(repo);
-    const handle = repo.import<LarDoc>(Automerge.save(one.handle.doc()!)), two = new AutomergeDocStore(handle, LAYER);
+    const handle = await repo.import<LarDoc>(Automerge.save(one.handle.doc()!)), two = new AutomergeDocStore(handle, LAYER);
     await one.under(page(V2)); await settleEditsUnderCanon(two, cut(page(V2)));
     one.handle.merge(handle); handle.merge(one.handle);
     for (const layer of [one.layer, two]) {

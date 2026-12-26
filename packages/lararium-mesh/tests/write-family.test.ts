@@ -18,9 +18,9 @@ const ROOT = "lar:///t/family";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "test" };
 const rec = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
-function seeded(): Promise<{ store: AutomergeDocStore; changes: () => number; doc: () => LarDoc }> {
+async function seeded(): Promise<{ store: AutomergeDocStore; changes: () => number; doc: () => LarDoc }> {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, "bag-f");
   return (async () => {
     await store.put(rec(ROOT, "<<~ kahea ahu slot=`#/old`>>"), origin);
@@ -109,8 +109,8 @@ describe("★ a meme family lands as ONE change ★", () => {
 
   test("the composite hands the whole family to the ONE layer `put` would route to", async () => {
     const repo = new Repo({ network: [] });
-    const target   = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-target");
-    const fallback = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-default");
+    const target   = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-target");
+    const fallback = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-default");
     const composite = new CompositeStore();
     composite.addLayer({ bagId: "bag-target",  store: target,   writable: true, defaultWritable: false });
     composite.addLayer({ bagId: "bag-default", store: fallback, writable: true });
@@ -125,7 +125,7 @@ describe("★ a meme family lands as ONE change ★", () => {
 
   test("CONTROL — a layer store with no writeFamily still receives every member, one write each", async () => {
     const repo = new Repo({ network: [] });
-    const layer = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-plain");
+    const layer = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-plain");
     // The same store with its atomic door hidden — every other member reads through, bound to it.
     const plain = new Proxy(layer, {
       get: (t, k) => {
@@ -150,10 +150,10 @@ describe("★ a meme family lands as ONE change ★", () => {
  * into the default writable (that is `put`'s Law-4 copy-up, a different relation).
  */
 describe("a bagged retract lands in the bag's writable layer or nowhere", () => {
-  const twoLayers = () => {
+  const twoLayers = async () => {
     const repo = new Repo({ network: [] });
-    const own      = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-own");
-    const library  = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-library");
+    const own      = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-own");
+    const library  = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-library");
     const composite = new CompositeStore();
     composite.addLayer({ bagId: "bag-library", store: library, writable: false });
     composite.addLayer({ bagId: "bag-own",     store: own,     writable: true });
@@ -161,7 +161,7 @@ describe("a bagged retract lands in the bag's writable layer or nowhere", () => 
   };
 
   test("tombstoneInBag and removeInBag land in the named writable bag", async () => {
-    const { composite, own } = twoLayers();
+    const { composite, own } = await twoLayers();
     await own.put(rec("T", "t"), origin);
     await own.put(rec("U", "u"), origin);
     await composite.tombstoneInBag("bag-own", "T", origin);
@@ -171,7 +171,7 @@ describe("a bagged retract lands in the bag's writable layer or nowhere", () => 
   });
 
   test("CONTROL — a read-only or unmounted bag refuses, and the default writable is never touched", async () => {
-    const { composite, own } = twoLayers();
+    const { composite, own } = await twoLayers();
     await expect(composite.tombstoneInBag("bag-library", "T", origin)).rejects.toThrow(/no writable layer for bag "bag-library"/);
     await expect(composite.removeInBag("bag-gone", "T", origin)).rejects.toThrow(/no writable layer for bag "bag-gone"/);
     expect(await own.get("T")).toBeNull();
@@ -213,9 +213,9 @@ describe("a single put or tombstone is a family of one", () => {
 describe("a store's own write reaches every projection with its writer's origin", () => {
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const tag = (c: LarTiddlerChange) => `${c.title}:${c.origin.kind}${c.redelivery ? ":redelivery" : ""}`;
-  const watched = () => {
+  const watched = async () => {
     const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bag-o");
     const perUri: string[] = [];
     const perSet: string[] = [];
@@ -230,7 +230,7 @@ describe("a store's own write reaches every projection with its writer's origin"
   const writer: ChangeOrigin = { kind: "lares-verb", requestId: "cli-put" };
 
   test("the debounced wave after the write re-reads the title under the writer's origin, marked a redelivery, never crdt-remote; CONTROL: a change made on the handle outside the store arrives as crdt-remote", async () => {
-    const { store, perUri, perSet, outside } = watched();
+    const { store, perUri, perSet, outside } = await watched();
     await store.writeFamily([rec(CLI, "hello")], [], writer);
     const atReturn = { perUri: [...perUri], perSet: [...perSet] };
     await sleep(200);                                                                   // past the provider's 40 ms debounce
@@ -245,7 +245,7 @@ describe("a store's own write reaches every projection with its writer's origin"
   });
 
   test("a remote change still pending when the store writes the same title keeps its delivery: the coalesced wave reads crdt-remote, unmarked; CONTROL: remove re-reads under its writer's origin", async () => {
-    const { store, perUri, perSet, outside } = watched();
+    const { store, perUri, perSet, outside } = await watched();
     outside(CLI, "remote first");
     await store.writeFamily([rec(CLI, "local after")], [], writer);
     await sleep(200);

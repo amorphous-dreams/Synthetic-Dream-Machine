@@ -34,11 +34,6 @@ export interface SecretHomeRest {
   enroll(documentId: string, key: HeldRestKey): void;
   /** Does this rest hold `documentId` sealed? Only the rest itself answers; no caller asserts it. */
   restsSealed(documentId: string): Promise<boolean>;
-  /** VESSEL-SCOPED CLASSIFICATION BESIDE THE SECRET HOME: map another vessel document (a floor's own slot) as `bagId`,
-   *  sealed under the vessel's held key (bound to `bagId`, so each home opens under its own content key), before any byte
-   *  of it moves. It maps at once; it answers whether the key stands now. While it does not (custody locked), the document
-   *  rests sealed with no key: its saves wait in memory and its loads wait, never clear, until the key opens. */
-  enrollBeside(documentId: string, bagId: string): boolean;
   /** Does the vessel's held key stand on this rest now (a secret home enrolled or opened)? */
   holdsKey(): boolean;
   /** Run `cb` once the vessel's held key stands (at once where it already does). Returns the unsubscribe. */
@@ -48,9 +43,6 @@ export interface SecretHomeRest {
   standKey?(): Promise<boolean>;
   /** The held bag `documentId` stands filed under on this rest, or null where none holds it. */
   homeOf?(documentId: string): string | null;
-  /** A document enrolled beside the home leaves the held homes (the Lift re-files a floor wiki's canon under a face). The
-   *  secret home never releases. Answers whether one left. */
-  release?(documentId: string): boolean;
   /** STAND THE FLOOR'S REST KEY (`held-rest-key` `floorRestKey`): every floor-filed document answers it from here on. The
    *  first key holds; the same key again changes nothing, and another refuses by throwing. Answers whether it stood now. */
   standFloorKey?(key: HeldRestKey): boolean;
@@ -59,21 +51,18 @@ export interface SecretHomeRest {
 }
 
 /**
- * THE VESSEL'S HELD HOMES, one table per store holder: the secret home and every vessel document classified beside it
- * (`enrollBeside`). A holder's bag map reads it first (`bagOf`); its share verdict keeps every one on the vessel (`has`).
+ * THE VESSEL'S HELD HOMES, one table per store holder: the secret home. A holder's bag map reads it first (`bagOf`); its
+ * share verdict keeps it on the vessel (`has`).
  *
- * CUSTODY ALONE (fate-storage; Road B burned 2026-11-28). The secret home files here and answers its own random key,
- * which mints with a face; it rests in the custody home. A floor's wiki layer and the daemon wiki's floor memory file
- * nowhere here: they rest in replica, clear, beside their mirrors. The floor's rest key (`floorRestKey`) still stands on
- * the rest as the floor registry's grant, and seals nothing.
+ * The secret home answers its own random key, which mints with a face. The floor's rest key (`floorRestKey`) stands on the
+ * rest as the floor registry's grant, and seals nothing.
  */
 export interface VesselHeldHomes {
   /** The held bag a document belongs to. `held` absent: the document rests sealed under the vessel's key, which has not
    *  opened yet (custody locked): its saves wait in memory and its loads wait, never clear. */
   bagOf(documentId: string): { readonly bagId: string; readonly face: null; readonly held?: HeldRestKey; readonly locked?: true } | null;
   has(documentId: string): boolean;
-  /** Every vessel-only document this table holds (the secret home, and what enrolled beside it): the read a share verdict's
-   *  vessel-only deny set takes. */
+  /** Every vessel-only document this table holds: the read a share verdict's vessel-only deny set takes. */
   ids(): readonly string[];
   /** The rest this table answers through: `restsSealed` reads the holder's store; `moved` tells it the map moved. */
   rest(restsSealed: (documentId: string) => Promise<boolean>, moved?: () => void, standKey?: () => Promise<boolean>): SecretHomeRest;
@@ -86,8 +75,6 @@ export function vesselHeldHomes(): VesselHeldHomes {
   const keyed = new Set<() => void>();
   let vesselKey: HeldRestKey | null = null;
   let floorKey: HeldRestKey | null = null;
-  // The key a filing answers: the secret home, the only filing (Road B burned: no floor document files beside it), answers
-  // the secret home's key (`vesselKey`).
   // A HOME KEEPS ITS FILING: the secret home never re-files under another bag. Its own enroll files it; nothing else moves it.
   return {
     bagOf(documentId) {
@@ -108,9 +95,6 @@ export function vesselHeldHomes(): VesselHeldHomes {
           moved?.();
           if (first) for (const cb of [...keyed]) { try { cb(); } catch { /* one listener's fault never holds the rest */ } }
         },
-        // ROAD B BURNED (sealed-bags-residue, 2026-11-28): a floor's wiki layer and the daemon wiki's floor memory rest in
-        // replica, clear, with their mirrors; nothing files beside the secret home.
-        enrollBeside: () => false,
         standFloorKey(key) {
           if (floorKey !== null) {
             if (!floorKey.every((b, i) => b === key[i])) throw new SecretHomeUnavailable("another floor key already stands on this rest; a vessel holds one floor key");
@@ -122,13 +106,6 @@ export function vesselHeldHomes(): VesselHeldHomes {
         },
         holdsFloorKey: () => floorKey !== null,
         homeOf: (documentId) => homes.get(documentId) ?? null,
-        release(documentId) {
-          const filed = homes.get(documentId);
-          if (filed === undefined || filed === SECRET_HOME_ID) return false;
-          homes.delete(documentId);
-          moved?.();
-          return true;
-        },
         holdsKey: () => vesselKey !== null,
         whenKeyed(cb) { if (vesselKey !== null) { cb(); return () => {}; } keyed.add(cb); return () => { keyed.delete(cb); }; },
         restsSealed: async (documentId) => homes.has(documentId) && await restsSealed(documentId),
@@ -147,16 +124,6 @@ export function standFloorKeyOn(repo: Repo, key: HeldRestKey): boolean {
 /** Does the floor's rest key stand on `repo`'s rest? */
 export function floorKeyStandsOn(repo: Repo): boolean {
   return secretHomeRestOf(repo)?.holdsFloorKey?.() ?? false;
-}
-
-/** Classify a vessel document beside the secret home on `repo`'s rest (`SecretHomeRest.enrollBeside`): true once mapped. */
-export function enrollBesideSecretHome(repo: Repo, documentId: string, bagId: string): boolean {
-  return secretHomeRestOf(repo)?.enrollBeside(documentId, bagId) ?? false;
-}
-
-/** A document enrolled beside the secret home leaves `repo`'s held homes (`SecretHomeRest.release`): true where one left. */
-export function releaseBesideSecretHome(repo: Repo, documentId: string): boolean {
-  return secretHomeRestOf(repo)?.release?.(documentId) ?? false;
 }
 
 /** The capability a Keyhive writer asks before every secret write: true only once the rest confirms sealed rest. */
@@ -250,7 +217,7 @@ export async function enrollSecretHome(repo: Repo, address: SecretHomeAddress): 
   const rest = requireRest(repo);
   rest.enroll(address.documentId, address.key);
   if (!await rest.restsSealed(address.documentId)) throw new SecretHomeUnavailable("the rest does not hold the enrolled document sealed");
-  const handle = repo.import<LarDoc>(heldHomeSeed(address.documentId), { docId: address.documentId as DocumentId });
+  const handle = await repo.import<LarDoc>(heldHomeSeed(address.documentId), { docId: address.documentId as DocumentId });
   return { url: handle.url, handle, rest: restAnswer(rest, address.documentId) };
 }
 

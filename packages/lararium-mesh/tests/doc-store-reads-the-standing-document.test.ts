@@ -18,7 +18,7 @@ const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "reads-standing"
 
 async function rig() {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG);
   const views = vi.spyOn(handle, "view");
   return { repo, handle, store, views };

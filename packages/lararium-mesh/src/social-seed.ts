@@ -22,9 +22,9 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 
-export function seedIdentitiesDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptyIdentitiesDoc());
-  handle.change((doc) => {
+export async function seedIdentitiesDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptyIdentitiesDoc());
+  await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
   });
   console.log(`[social-seed] IdentitiesDoc seeded  url=${handle.url}`);
@@ -43,9 +43,9 @@ const SYSTEM_CIRCLES: Array<{ id: string; displayName: string }> = [
   { id: "muted",         displayName: "Muted" },
 ];
 
-export function seedCirclesDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptyCirclesDoc());
-  handle.change((doc) => {
+export async function seedCirclesDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptyCirclesDoc());
+  await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
     // The SELF-POINTER answers to the plane's own bag id; every record INSIDE it spells the NAMESPACE.
     // A title resolves verbatim within its own document, so one internal shape serves every face and a
@@ -65,26 +65,26 @@ export function seedCirclesDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
   return handle;
 }
 
-export function seedSessionsDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptySessionsDoc());
-  handle.change((doc) => {
+export async function seedSessionsDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptySessionsDoc());
+  await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
   });
   console.log(`[social-seed] SessionsDoc seeded  url=${handle.url}`);
   return handle;
 }
 
-export function seedIntentsDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptyIntentsDoc());
-  handle.change((doc) => {
+export async function seedIntentsDoc(repo: Repo, bagId: string): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptyIntentsDoc());
+  await handle.change((doc) => {
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
   });
   return handle;
 }
 
-export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptyLarDoc());
-  nameInCatalog(handle, DAEMON_BAG_ID, handle.url, { kind: "registry" }, "lararium-seed");
+export async function seedDaemonDoc(repo: Repo): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
+  await nameInCatalog(handle, DAEMON_BAG_ID, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] DaemonDoc seeded  url=${handle.url}`);
   return handle;
 }
@@ -97,9 +97,9 @@ export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
  * URL to seed the document behind it, so a plane seeded under one name and renamed later would leave a
  * document nothing can reach. The caller mints the PersonaGroup first, then seeds its plane.
  */
-export function seedPersonaDoc(repo: Repo, personaBagId: string): DocHandle<LarDoc> {
-  const handle = repo.create<LarDoc>(emptyLarDoc());
-  nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
+export async function seedPersonaDoc(repo: Repo, personaBagId: string): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
+  await nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] PersonaDoc seeded url=${handle.url}`);
   return handle;
 }

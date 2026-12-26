@@ -2,29 +2,23 @@
  * device-daemon-docs — the per-device daemon documents, each filed by the face that OWNS it, never by the face lit now.
  *
  * The vessel's fixed-title state (`vessel-state`, its secret home) names the daemon wiki's device slots
- * (`daemon-slot/<kind>/<group>`) and each face's daemon canon (`daemon-canon/<face>`), one tiddler each, rewritten in place. A slot's group, or a canon's face, owns the document: a group's slot seals under that group's
- * face key, and only while that face stands lit. A document of a face that does not stand lit now (an earlier face after an
- * in-process face change, or a face not yet lit) maps held: its saves wait in memory and its loads wait, never clear and
- * never under another face's key. A slot the daemon island announces before its registry names it maps held until it does.
+ * (`daemon-slot/<kind>/<group>`) and each face's daemon canon (`daemon-canon/<face>`), one tiddler each, rewritten in place.
+ * A slot's group, or a canon's face, owns the document. A slot the daemon island announces before its registry names it
+ * files with no owner until it does.
  *
  * THE FLOOR'S REGISTRY RESTS IN THE PLACE'S DAEMON DOCUMENT (the-veil-ladder#/the-base-model, in-house ruling 2026-11-12). A
  * place holds no secret home until a face lands (operator ruling 2026-11-09), and the floor stands before any face,
  * so the floor's own documents take their names where the place already keeps its pointers: the daemon document, under
- * `FLOOR_REGISTRY_ROOT`. A floor tiddler names a document id and nothing of its content; the document itself seals under the
- * floor's rest key (`floorRestKey`), lit or not. `readFloor` files those tiddlers; `readState` files a face's.
+ * `FLOOR_REGISTRY_ROOT`. `readFloor` files those tiddlers; `readState` files a face's.
  *
  * A document keeps its first owner: a later entry naming it under another group or face moves nothing.
  *
- * ONE TABLE, EVERY VESSEL CLASS (operator ruling: idempotent-by-intent and isomorphic-by-intent parity). The node and the
- * browser vessel both file their device documents here, so the two cannot drift on which key seals which document.
- *
- * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store
+ * ONE TABLE, EVERY VESSEL CLASS (operator ruling: idempotent-by-intent and isomorphic-by-intent parity).
  */
 import { DAEMON_BAG_ID, bagUri } from "./lar-uris.js";
 import { VESSEL_STATE_HOME } from "./vessel-state.js";
 import { daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { type SealedBag } from "./sealed-rest.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { ownEntry, plainField, type StoredTiddlers } from "./stored-value.js";
 
@@ -33,15 +27,14 @@ export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
 /**
  * THE VEIL FLOOR'S WIKI SLOTS (the-veil-ladder#/the-base-model: every vessel holds "its own local content, no group"). A wiki's
  * working layer a vessel stands with no face, and the canon document of a wiki it mints there, each rest in a floor document
- * the daemon document names (`floor/slot/<slug>/<kind>`, kind `working` or `canon`); the vessel owns it, so it seals under
- * the floor's rest key, on every vessel class, and waits held from its announce until the daemon document names it.
+ * the daemon document names (`floor/slot/<slug>/<kind>`, kind `working` or `canon`); the vessel owns it.
  */
 export const FLOOR_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}slot/`;
 /**
  * THE FLOOR DOCUMENTS A FACE LIFTED (`floor/lifted/<group>/<documentId>`): each names that document until a later stand of the
  * vessel burns it. The floor slot it left stands free, so no mount and no other face reaches the document by that slot. Its
- * `floor-slot` field (`<slug>/<kind>`) keeps the document filed under the floor's rest key; a document no floor slot named
- * carries none and files nowhere here.
+ * `floor-slot` field (`<slug>/<kind>`) keeps the document filed as the floor's; a document no floor slot named carries none
+ * and files nowhere here.
  */
 export const FLOOR_LIFTED_ROOT = `${FLOOR_REGISTRY_ROOT}lifted/`;
 /** The floor tiddler naming a floor document `group` lifted. */
@@ -94,19 +87,13 @@ type Owner =
   | { readonly kind: "canon"; readonly relation: string }
   | { readonly kind: "unnamed" };
 
-/** One face lit now, as the device table reads it: its group, its relation, and the face subject its saves seal under. */
+/** One face lit now, as the device table reads it: its group and its relation. */
 export interface LitDeviceFace {
   readonly group: string | null;
   readonly relation: string | null;
-  readonly face: string | null;
 }
 
-/**
- * THE LIT SET as the device table reads it: every face open on this vessel now (the worn one among them). A node vessel
- * carries each face its pūlama holds lit; a browser vessel carries its one lit face (a set of one), so the two read
- * one table. Each document files under its OWNER alone: a member of the set seals it under that member's own face, and a
- * document whose owner stands outside the set waits held, never under another member's key.
- */
+/** THE LIT SET as the device table reads it: every face open on this vessel now (the worn one among them). */
 export type LitDeviceFaces = readonly LitDeviceFace[];
 
 export interface DeviceDaemonDocs {
@@ -116,17 +103,12 @@ export interface DeviceDaemonDocs {
   readFloor(daemonDoc: LarDoc | null | undefined): boolean;
   /** The daemon island announced a device slot's document before its first byte: held until the vessel state names its owner. */
   announced(bagId: string, documentId: string): boolean;
-  /** A face's daemon canon minted (its document named before its first byte), owned by `relation`. */
-  canonMinted(bagId: string, documentId: string, relation: string): boolean;
   /** The group whose daemon WORKING slot `documentId` holds, as the vessel state names it; null for every other document
    *  (a draft or personal slot, a canon, a floor slot, a slot no registry names yet). The hearth's share verdict reads it. */
   workingGroupOf(documentId: string): string | null;
   /** The document the vessel state's latest read names as `group`'s daemon WORKING slot, or null: the CURRENT binding, never
    *  a document an earlier tiddler named. The hearth's fleet gate reads it. */
   workingOf(group: string): string | null;
-  /** The sealed bag of a device document under the lit set: the OWNER's face where the owner stands in `lit`, else a null face
-   *  (held); undefined where the document files as none (or as the floor's, which the vessel's held homes answer). */
-  bagOf(documentId: string, lit: LitDeviceFaces): SealedBag | undefined;
   /** The documents of `bagId` some face of the lit set owns, in filing order. */
   docsOf(bagId: string, lit: LitDeviceFaces): string[];
   /** Is `documentId` a device document of any owner (the vessel-only share verdict reads this)? */
@@ -141,23 +123,19 @@ export interface DeviceDaemonDocs {
   floorWiki(documentId: string): boolean;
   /**
    * THE LIFT RELEASES A FLOOR DOCUMENT (the-veil-ladder#/the-base-model, in-house Ruling 2): a wiki's canon document the veil
-   * floor minted leaves the vessel's class when a face lifts it with the same document id, so the vessel's sealed map files
-   * it under the face. Only a veil floor's WIKI document releases (never a daemon device slot, a group's slot or a canon of a
-   * face); a released document never files as the floor's again in this process, whatever a stale state tiddler still names.
-   * Answers the bag it stood filed under, or null where nothing released.
+   * floor minted leaves the vessel's class when a face lifts it with the same document id. Only a veil floor's WIKI document
+   * releases (never a daemon device slot, a group's slot or a canon of a face); a released document never files as the
+   * floor's again in this process, whatever a stale state tiddler still names. Answers the bag it stood filed under, or null
+   * where nothing released.
    */
   release(documentId: string): string | null;
 }
 
-export function deviceDaemonDocs(io: {
-  readonly enrollFloor: (documentId: string, bagId: string) => void;
-  /** A released floor document leaves the vessel's held homes too (`SecretHomeRest.release`). */
-  readonly releaseFloor?: (documentId: string) => void;
-}): DeviceDaemonDocs {
+export function deviceDaemonDocs(): DeviceDaemonDocs {
   const owners = new Map<string, { readonly bagId: string; readonly owner: Owner }>();
   const released = new Set<string>();
   // THE CURRENT WORKING BINDING per group (road line `L4f`): the latest state read's `daemon-slot/working/<group>` tiddler. A slot the
-  // tiddler moves leaves its old document filed (its sealed bag still answers) yet outside the group's working slot.
+  // tiddler moves leaves its old document filed yet outside the group's working slot.
   const working = new Map<string, string>();
   const floorWikiFiled = (documentId: string): { readonly bagId: string; readonly owner: Owner } | null => {
     const filed = owners.get(documentId);
@@ -169,7 +147,6 @@ export function deviceDaemonDocs(io: {
     if (filed !== undefined && filed.owner.kind !== "unnamed") return false;
     if (filed !== undefined && owner.kind === "unnamed") return false;
     owners.set(documentId, { bagId: filed?.bagId ?? bagId, owner });
-    if (owner.kind === "floor") io.enrollFloor(documentId, filed?.bagId ?? bagId);
     return true;
   };
   const ownedBy = (owner: Owner, lit: LitDeviceFace): boolean =>
@@ -220,12 +197,6 @@ export function deviceDaemonDocs(io: {
       return moved;
     },
     announced: (bagId, documentId) => file(documentId, bagId, { kind: "unnamed" }),
-    canonMinted: (bagId, documentId, relation) => file(documentId, bagId, { kind: "canon", relation }),
-    bagOf(documentId, lit) {
-      const filed = owners.get(documentId);
-      if (filed === undefined || filed.owner.kind === "floor") return undefined;
-      return { bagId: filed.bagId, face: ownerIn(filed.owner, lit)?.face ?? null };
-    },
     docsOf: (bagId, lit) => [...owners].filter(([, f]) => f.bagId === bagId && ownerIn(f.owner, lit) !== null).map(([id]) => id),
     has: (documentId) => owners.has(documentId),
     workingGroupOf(documentId) {
@@ -240,21 +211,8 @@ export function deviceDaemonDocs(io: {
       if (filed === null) return null;
       owners.delete(documentId);
       released.add(documentId);
-      io.releaseFloor?.(documentId);
       return filed.bagId;
     },
     ids: () => [...owners.keys()],
   };
-}
-
-/**
- * THE VESSEL-HELD BAG OF A DOCUMENT, in the one order every vessel class reads it: a device document by its owner first (the
- * held homes' table never forgets, so a group's slot never reads from it), then the held homes (the secret home and the
- * control document under the secret home's key, the floor's slots under the floor's rest key). Undefined: neither files it,
- * and the vessel's sealed map decides.
- */
-export function vesselHeldBagOf(
-  device: Pick<DeviceDaemonDocs, "bagOf">, held: { bagOf(documentId: string): SealedBag | null }, lit: LitDeviceFaces, documentId: string,
-): SealedBag | undefined {
-  return device.bagOf(documentId, lit) ?? held.bagOf(documentId) ?? undefined;
 }

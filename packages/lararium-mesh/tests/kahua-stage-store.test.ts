@@ -72,7 +72,7 @@ describe("verify on read", () => {
   test("RED: a doc other than the face's derived stage, another face's group or no face read nothing; CONTROL: the derived doc under its own face reads", async () => {
     const { face, lift } = await fixture();
     const repo = new Repo({ network: [] });
-    const elsewhere = repo.create<LarDoc>(emptyLarDoc());
+    const elsewhere = await repo.create<LarDoc>(emptyLarDoc());
     const act = await lift("t", "x", null);
     land(elsewhere, act);
     expect(await kahuaStageStore({ handle: elsewhere, face: () => face }).listVisible()).toEqual([]);

@@ -22,8 +22,8 @@ class PlainStore implements LarTiddlerStore {
 describe("landed composite laws", () => {
   test("F2: a base follows a named bag only when that bag is the write target", async () => {
     const repo = new Repo({ network: [] });
-    const readHandle = repo.create<LarDoc>(emptyLarDoc());
-    const writeHandle = repo.create<LarDoc>(emptyLarDoc());
+    const readHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const writeHandle = await repo.create<LarDoc>(emptyLarDoc());
     const readOnly = new AutomergeDocStore(readHandle, "readonly");
     const writable = new AutomergeDocStore(writeHandle, "working");
     const composite = new CompositeStore();

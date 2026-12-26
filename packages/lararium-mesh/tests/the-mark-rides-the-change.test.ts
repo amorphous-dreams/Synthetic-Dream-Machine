@@ -1,25 +1,23 @@
 /**
  * THE MARK RIDES THE CHANGE (lar:///ha.ka.ba/memory/forge/design/the-mark-rides-the-change): a write may carry a `message`, the
  * Automerge change's own message written in the same atomic change as the words, and `carriesMessage` reads it back from the
- * document's change metadata. The checks: it rides every road (plain, face actor, stale base, tombstone), it outlives a save,
- * identical words write no change and so no message, a compaction cut drops it, and the read stays quick on a big document.
+ * document's change metadata. The checks: it rides every road (plain, stale base, tombstone), it outlives a save,
+ * identical words write no change and so no message, and the read stays quick on a big document.
  */
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import * as A from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { changeUnderActor } from "../src/wire-identity.js";
-import { cutCompactBase } from "../src/sealed-doc-store.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
 
 const BAG = "lar:///ha.ka.ba/bags/the-mark";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "the-mark" };
-const rig = () => { const repo = new Repo({ network: [] }); const handle = repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
+const rig = async () => { const repo = new Repo({ network: [] }); const handle = await repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
 
 describe("a write's message rides the change that wrote it", () => {
   test("every road carries it: plain, stale base, tombstone; an unmarked write and an unknown mark read false", async () => {
-    const r = rig();
+    const r = await rig();
     const title = "lar:///t/mark/page";
     await r.store.put({ tiddler: { title, text: "one" } }, origin);
     const first = (await r.store.getHeads())!;
@@ -34,23 +32,17 @@ describe("a write's message rides the change that wrote it", () => {
     await r.repo.shutdown();
   });
 
-  test("the face's actor road carries it, plain and at a stale base, and the mark outlives a save and a load", async () => {
-    const r = rig();
-    const title = "lar:///t/mark/face";
-    await r.store.put({ tiddler: { title, text: "words" } }, origin);
-    const at = [...A.getHeads(r.handle.doc()!)];
-    changeUnderActor(r.handle, "ab".repeat(16), (doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///t/mark/other"] = { tiddler: { title: "other", text: "x" } }; }, undefined, "votum:f");
-    changeUnderActor(r.handle, "cd".repeat(16), (doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///t/mark/late"] = { tiddler: { title: "late", text: "y" } }; }, at, "votum:g");
-    expect(await r.store.carriesMessage("votum:f")).toBe(true);
-    expect(await r.store.carriesMessage("votum:g"), "the stale-base form carries it").toBe(true);
-    const again = rig();
-    again.handle.update(() => A.load<LarDoc>(A.save(r.handle.doc()!)));
-    expect(await again.store.carriesMessage("votum:f"), "a loaded copy still reads it").toBe(true);
-    await r.repo.shutdown(); await again.repo.shutdown();
+  test("the mark outlives a save and a load", async () => {
+    const r = await rig();
+    await r.store.put({ tiddler: { title: "lar:///t/mark/saved", text: "words" } }, origin, { message: "votum:f" });
+    const again = new Repo();
+    const loaded = new AutomergeDocStore(await again.import<LarDoc>(A.save(r.handle.doc()!)), BAG);
+    expect(await loaded.carriesMessage("votum:f"), "a loaded copy still reads it").toBe(true);
+    await r.repo.shutdown(); await again.shutdown();
   });
 
   test("identical words write no change and so no message: the repeat finds the words and answers the same", async () => {
-    const r = rig();
+    const r = await rig();
     const title = "lar:///t/mark/same";
     await r.store.put({ tiddler: { title, text: "same words" } }, origin);
     const before = A.getChangesMetaSince(r.handle.doc()!, []).length;
@@ -60,19 +52,8 @@ describe("a write's message rides the change that wrote it", () => {
     await r.repo.shutdown();
   });
 
-  test("a compaction cut starts the document over and drops the message (the plane's recorded outcome fences a leave whose receipt rested)", async () => {
-    const r = rig();
-    await r.store.put({ tiddler: { title: "lar:///t/mark/cut", text: "words" } }, origin, { message: "votum:cut" });
-    const cut = cutCompactBase(A.save(r.handle.doc()!));
-    expect(cut).not.toBeNull();
-    const after = rig();
-    after.handle.update(() => A.load<LarDoc>(cut!.plaintext));
-    expect(await after.store.carriesMessage("votum:cut"), "the cut keeps the records and none of the history").toBe(false);
-    await r.repo.shutdown(); await after.repo.shutdown();
-  });
-
   test("the read is quick on a document of thousands of changes", async () => {
-    const r = rig();
+    const r = await rig();
     for (let i = 0; i < 3000; i++) await r.store.put({ tiddler: { title: `lar:///t/mark/bulk/${i % 40}`, text: `v${i}` } }, origin, i === 100 ? { message: "votum:old" } : undefined);
     const t0 = performance.now();
     expect(await r.store.carriesMessage("votum:old")).toBe(true);
@@ -84,7 +65,7 @@ describe("a write's message rides the change that wrote it", () => {
   });
 
   test("the read on a document of the daemon's size (about 5,600 changes, about 900,000 ops) stays far under a second", async () => {
-    const r = rig();
+    const r = await rig();
     const base = "big";
     r.handle.change((doc) => { for (let n = 0; n < 8; n++) (doc.tiddlers as Record<string, unknown>)[`${base}${n}`] = { tiddler: { title: `${base}${n}`, text: "" } }; });
     const body = "x".repeat(160);

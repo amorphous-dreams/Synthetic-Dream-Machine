@@ -20,12 +20,12 @@ const rec = (text: string): LarTiddlerRecord => ({ tiddler: { title: TITLE, text
 /** Two devices over one document: a first write at the origin, then a fork each. */
 async function twoDevices(editedBefore: boolean) {
   const repoA = new Repo({ network: [] });
-  const a = repoA.create<LarDoc>(emptyLarDoc());
+  const a = await repoA.create<LarDoc>(emptyLarDoc());
   const sa = new AutomergeDocStore(a, "bag-k");
   await sa.put(rec("first"), origin);
   if (editedBefore) await sa.put(rec("second"), origin);
   const repoB = new Repo({ network: [] });
-  const b = repoB.import<LarDoc>(save(a.doc()!));
+  const b = await repoB.import<LarDoc>(save(a.doc()!));
   const sb = new AutomergeDocStore(b, "bag-k");
   return { a, b, sa, sb };
 }
@@ -54,7 +54,7 @@ describe("a kāpae and an edit never collide", () => {
   test("a page with or without a meta map keeps the mark against a tombstone at older heads, both arrival orders", async () => {
     for (let round = 0; round < 12; round++) {
       const repo = new Repo({ network: [] });
-      const handle = repo.create<LarDoc>(emptyLarDoc());
+      const handle = await repo.create<LarDoc>(emptyLarDoc());
       const store = new AutomergeDocStore(handle, "bag-k");
       const withMeta = round % 2 === 0;
       await store.put({ tiddler: { title: TITLE, text: "first" }, ...(withMeta ? { meta: { changeId: "c1" } } : {}) }, origin);
@@ -69,7 +69,7 @@ describe("a kāpae and an edit never collide", () => {
 
   test("an edit leaves the page's meta map standing: a tombstone raised at the version before it keeps its mark", async () => {
     const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-k");
+    const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-k");
     await store.put(rec("one"), origin);
     await store.put(rec("two"), origin);
     const base = (await store.getHeads())!;
@@ -82,7 +82,7 @@ describe("a kāpae and an edit never collide", () => {
 
   test("an edit writes no mark: the first edit of a page leaves meta.deleted unwritten", async () => {
     const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bag-k");
     await store.put(rec("first"), origin);
     await store.put(rec("second"), origin);
@@ -128,22 +128,22 @@ describe("a kāpae and an edit never collide", () => {
   test("a kāpae over a live canon copy, two devices at once: the canon copy never surfaces from the race", async () => {
     for (let round = 0; round < 8; round++) {
       const canonRepo = new Repo({ network: [] });
-      const canonDoc = canonRepo.create<LarDoc>(emptyLarDoc());
+      const canonDoc = await canonRepo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(canonDoc, "canon").put(rec("canon words"), origin);
-      const workA = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+      const workA = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
       const sa = new AutomergeDocStore(workA, "working");
       await sa.put(rec("working first"), origin);
       await sa.put(rec("working second"), origin);
-      const workB = new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
+      const workB = await new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
       const sb = new AutomergeDocStore(workB, "working");
-      const lay = (working: AutomergeDocStore) => {
-        const canon = new AutomergeDocStore(new Repo({ network: [] }).import<LarDoc>(save(canonDoc.doc()!)), "canon");
+      const lay = async (working: AutomergeDocStore) => {
+        const canon = new AutomergeDocStore(await new Repo({ network: [] }).import<LarDoc>(save(canonDoc.doc()!)), "canon");
         const composite = new CompositeStore();
         composite.addLayer({ bagId: "canon", store: canon, writable: false, defaultWritable: false });
         composite.addLayer({ bagId: "working", store: working, writable: true, defaultWritable: true });
         return composite;
       };
-      const ca = lay(sa), cb = lay(sb);
+      const ca = await lay(sa), cb = await lay(sb);
       const base = (await sa.getHeads())!;
       await sa.tombstone(TITLE, origin, { base });
       await sb.put(rec("working newer"), origin, { base });
@@ -160,10 +160,10 @@ describe("a kāpae and an edit never collide", () => {
 
   test("a kāpae raised where the working layer held no page, against a first write at another device: the mark holds and the canon copy stays hidden", async () => {
     for (let round = 0; round < 12; round++) {
-      const canonDoc = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+      const canonDoc = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(canonDoc, "canon").put(rec("canon words"), origin);
-      const workA = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
-      const workB = new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
+      const workA = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+      const workB = await new Repo({ network: [] }).import<LarDoc>(save(workA.doc()!));
       const sa = new AutomergeDocStore(workA, "working");
       const sb = new AutomergeDocStore(workB, "working");
       const base = (await sa.getHeads())!;
@@ -181,8 +181,8 @@ describe("a kāpae and an edit never collide", () => {
 
   test("a write to another bag leaves the shadow standing: the kāpae stays raised in its own bag", async () => {
     const repo = new Repo({ network: [] });
-    const upper = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "upper");
-    const lower = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lower");
+    const upper = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "upper");
+    const lower = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lower");
     await upper.put(rec("first"), origin);
     await upper.tombstone(TITLE, origin);
     await lower.put(rec("another bag"), origin);

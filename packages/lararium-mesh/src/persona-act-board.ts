@@ -9,8 +9,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/research/identity-invariants-2026
  */
 
-import * as A from "@automerge/automerge";
-import { parseAutomergeUrl, type AutomergeUrl, type Repo, type DocStorageChunk, type DocStorage } from "./automerge-repo.js";
+import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "./automerge-repo.js";
 import type { LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
@@ -109,100 +108,6 @@ export async function signFoundingLog(parts: {
 export function heldDocOf(repo: Repo, url: string): LarDoc | undefined {
   const handle = repo.handles[parseAutomergeUrl(url as AutomergeUrl).documentId];
   return handle?.isReady() ? (handle.doc() as LarDoc | undefined) : undefined;
-}
-
-/** The most chunks one resting plane may carry before its read refuses `over-cap` (a persona plane holds a face's few acts). */
-export const RESTING_DOC_MAX_CHUNKS = 4096;
-/** The most bytes one resting plane may carry before its read refuses `over-cap`, checked before the concatenation allocates. */
-export const RESTING_DOC_MAX_BYTES = 32 * 1024 * 1024;
-
-/** Why a resting read answered no document. Each reads as its own name, so a caller can tell `over-cap` from nothing at rest. */
-export type RestingAbsence =
-  | "url-malformed" | "refused" | "nothing-rests" | "chunk-unread" | "chunk-empty" | "over-cap" | "torn";
-export type RestingRead = { readonly doc: LarDoc } | { readonly absent: RestingAbsence };
-
-/** One adapter read waiting, and the callers listening for it. */
-interface PendingRead { readonly listeners: Set<(chunks: DocStorageChunk[] | null) => void> }
-/** The adapter reads still waiting on each store, by document and scope (the caller's custody opening). */
-const pendingReads = new WeakMap<object, Map<string, PendingRead>>();
-
-/** Join the key's waiting read, or start one: one adapter call per key serves every caller listening while it waits. */
-function joinRead(storage: Pick<DocStorage, "loadRange">, documentId: string, key: string): { readonly pending: PendingRead; readonly reads: Map<string, PendingRead> } {
-  let reads = pendingReads.get(storage);
-  if (reads === undefined) { reads = new Map(); pendingReads.set(storage, reads); }
-  const standing = reads.get(key);
-  if (standing !== undefined) return { pending: standing, reads };
-  const pending: PendingRead = { listeners: new Set() };
-  reads.set(key, pending);
-  let read: Promise<DocStorageChunk[] | null>;
-  try { read = Promise.resolve(storage.loadRange([documentId])).catch(() => null); }
-  catch { read = Promise.resolve(null); }   // an adapter that throws on the call refuses, as one that rejects does
-  const held = reads;
-  void read.then((chunks) => {
-    if (held.get(key) === pending) held.delete(key);
-    for (const listener of [...pending.listeners]) listener(chunks);
-    pending.listeners.clear();
-  });
-  return { pending, reads };
-}
-
-/**
- * A plane doc as this replica's own STORE rests it, read from the storage adapter's bytes alone and loaded into a scratch
- * document: never a Repo handle, never the network, never a peer. A lit sibling's persona plane rests so (the composition
- * mounts the worn face's plane alone), and its proof reads it here before anything admits it anywhere: a plane that fails
- * its proof never reached the live Repo, since this read never touches one. Pass the vessel's own face-gated store as
- * `storage`: a chunk sealed under a face outside the open set refuses there (`refused`).
- *
- * NO CLOCK DECIDES ABSENCE (causal-island law): the read waits on the adapter's own answer, its chunks or its refusal; a
- * cold store still loading keeps the read waiting. The decode runs synchronously after the answer and the byte cap bounds it.
- *
- * ONE ADAPTER READ PER KEY: callers of one document and one `scope` (the custody opening) share the key's one waiting
- * adapter read, and each hears its answer; a different opening never joins.
- *
- * ABSENT NEVER MEANS PARTIAL: a reported chunk that did not read (`chunk-unread`) or carries no bytes (`chunk-empty`) refuses
- * the whole plane, so an older snapshot never stands in for a missing incremental; a change whose parent no chunk carries
- * leaves a dependency unresolved and refuses `torn`, even with every reported chunk read, and so does a chunk that does not
- * decode whole (a truncated trailing incremental never leaves the snapshot before it reading complete); more than `RESTING_DOC_MAX_CHUNKS` chunks or
- * `RESTING_DOC_MAX_BYTES` bytes refuses `over-cap` before the concatenation allocates (the adapter has already loaded those
- * chunks by then: its interface lists no sizes before it loads them, so the cap bounds the decode, not the adapter's own load).
- */
-export async function readRestingDoc(
-  storage: Pick<DocStorage, "loadRange">, url: string, opts: { readonly scope?: string } = {},
-): Promise<RestingRead> {
-  let documentId: string;
-  try { documentId = parseAutomergeUrl(url as AutomergeUrl).documentId; } catch { return { absent: "url-malformed" }; }
-  const key = `${documentId}\u0000${opts.scope ?? ""}`;
-  const { pending } = joinRead(storage, documentId, key);
-  {
-    const chunks = await new Promise<DocStorageChunk[] | null>((resolve) => { pending.listeners.add(resolve); });
-    if (chunks === null) return { absent: "refused" };
-    // The engine's own order (`StorageSubsystem.loadDocData`): snapshots, then incrementals; no other role carries the doc.
-    const role = (c: DocStorageChunk): number => (c.key[1] === "snapshot" ? 0 : c.key[1] === "incremental" ? 1 : -1);
-    const parts = chunks.filter((c) => role(c) >= 0);
-    if (parts.length === 0) return { absent: "nothing-rests" };
-    if (parts.length > RESTING_DOC_MAX_CHUNKS) return { absent: "over-cap" };
-    let total = 0;
-    for (const c of parts) {
-      if (!(c.data instanceof Uint8Array)) return { absent: "chunk-unread" };
-      if (c.data.length === 0) return { absent: "chunk-empty" };
-      total += c.data.length;
-      if (total > RESTING_DOC_MAX_BYTES) return { absent: "over-cap" };
-    }
-    try {
-      const ordered = [...parts].sort((a, b) => role(a) - role(b));
-      const bytes = new Uint8Array(total);
-      let at = 0;
-      for (const c of ordered) { bytes.set(c.data!, at); at += c.data!.length; }
-      // EVERY CHUNK DECODES WHOLE: the engine's strict load refuses a chunk that ends short (`not enough data`), where an
-      // incremental load keeps the prefix it could parse and drops a truncated trailing chunk silently.
-      const doc = A.load<LarDoc>(bytes);
-      // A CHANGE WHOSE PARENT NEVER READ QUEUES, IT DOES NOT APPLY: the engine keeps the heads it could reach and holds the rest
-      // aside, so a snapshot beside a later incremental whose parent chunk is missing would read as the snapshot alone. Any
-      // dependency left unresolved refuses the whole plane, never a stale prefix standing in for it.
-      if (A.getMissingDeps(doc, []).length > 0) return { absent: "torn" };
-      return A.getHeads(doc).length > 0 ? { doc: doc as LarDoc } : { absent: "torn" };
-    } catch { return { absent: "torn" }; }
-  }
 }
 
 export async function landPersonaActs(board: Landing<LarDoc>, acts: readonly SignedAct[]): Promise<void> { await landOn(board, (draft) => { for (const act of acts) writePersonaAct(draft, act); }); }

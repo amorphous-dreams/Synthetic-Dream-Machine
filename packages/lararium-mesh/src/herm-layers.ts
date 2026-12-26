@@ -13,6 +13,7 @@ import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "./base-
 import { deterministicDocUrl } from "./deterministic-doc.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
 import { ownEntry } from "./stored-value.js";
+import { makingOf, oneMaking } from "./catalog-entry.js";
 import { pinnedDoc } from "./pinned-doc.js";
 import { storedRecord } from "./stored-record.js";
 import { HERM_WIKI_SLUG } from "./lar-uris.js";
@@ -37,24 +38,27 @@ function hermLayerFields(url: string, placeKey: string): Record<string, string> 
 }
 
 /** Lay the blank document at `url`: every maker lays the same bytes, and over a standing document it merges and adds nothing. */
-export function layBlankAt(repo: Pick<Repo, "import">, url: AutomergeUrl): DocHandle<LarDoc> {
-  return repo.import<LarDoc>(save(pinnedDoc(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: interpretAsDocumentId(url) as DocumentId });
+export function layBlankAt(repo: Pick<Repo, "import">, url: AutomergeUrl): Promise<DocHandle<LarDoc>> {
+  return oneMaking(repo, url, () => repo.import<LarDoc>(save(pinnedDoc(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: interpretAsDocumentId(url) as DocumentId }));
 }
 
 /** Stand the herm's three layers from the place's own document: read each name, and name what stands unnamed. */
 export async function standHermLayers(repo: Pick<Repo, "import" | "flush">, place: DocHandle<LarDoc>, placeKey: string): Promise<HermLayers> {
   const fresh: DocumentId[] = [];
-  const stand = (kind: HermLayer): { url: string; recorded: boolean } => {
+  const stand = async (kind: HermLayer): Promise<{ url: string; recorded: boolean }> => {
     const title = floorSlotTitle(HERM_WIKI_SLUG, kind);
     const named = tiddlerText(ownEntry(place.doc()?.tiddlers, title));
-    if (named) return { url: named, recorded: true };
+    // A name another call wrote may still await its blank, so this call waits on that lay.
+    if (named) { await makingOf(repo, named); return { url: named, recorded: true }; }
     const url = hermLayerUrl(kind, placeKey);
     // THE NAME STANDS BEFORE THE FIRST BYTE: the vessel files the document as its own off this record, and only then does it rest.
-    place.change((doc) => { doc.tiddlers[title] = storedRecord(mutableLarRecord(title, { ...hermLayerFields(url, placeKey), kind: "registry", "face-reach": "vessel-only" }, "slot-doc:floor")); });
-    fresh.push(layBlankAt(repo, url).documentId);
+    const written = place.change((doc) => { doc.tiddlers[title] = storedRecord(mutableLarRecord(title, { ...hermLayerFields(url, placeKey), kind: "registry", "face-reach": "vessel-only" }, "slot-doc:floor")); });
+    const [, laid] = await Promise.all([written, layBlankAt(repo, url)]);
+    fresh.push(laid.documentId);
     return { url, recorded: false };
   };
-  const working = stand("working"), draft = stand("draft"), personal = stand("personal");
+  // Every name lands in this one synchronous stretch, ahead of any blank.
+  const [working, draft, personal] = await Promise.all([stand("working"), stand("draft"), stand("personal")]);
   if (fresh.length > 0) await repo.flush([place.documentId, ...fresh]);
   return { workingUrl: working.url, draftUrl: draft.url, personalUrl: personal.url, recorded: working.recorded };
 }
