@@ -109,7 +109,10 @@ export function linkOverGate(channel: GateSessionChannel, end: "caller" | "answe
     try { channel.send("session", utf8Bytes(JSON.stringify(mkLarSessionMsg(kind, body)))); return true; } catch { return false; }
   };
   const wirePorts = {
-    frame: (bytes: Uint8Array): void => { try { channel.send("sync", bytes); } catch { /* a channel that ended takes nothing; its reader ends the link */ } },
+    frame: (bytes: Uint8Array): void => { try { channel.send("sync", bytes); } catch (error) {
+      // A channel that ended takes nothing, and its reader ends the link. A message past the link's bound gets named.
+      if (error instanceof RangeError) ports.fault("gate-link", error);
+    } },
     stood: (peer: string): void => {
       const made: PieceLink = { peer, send: (message) => { wire?.send(message); } };
       link = made;

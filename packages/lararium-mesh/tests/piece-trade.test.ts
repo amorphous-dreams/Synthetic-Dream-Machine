@@ -1,7 +1,7 @@
 /** Vessels that trade sealed pieces: over links that cut at any message, through a relay, with a peer who lies. */
 import { describe, expect, it } from "vitest";
 import { utf8Bytes } from "../src/crypto.js";
-import { PieceTrade, pieceName, type PieceLink, type PieceRest } from "../src/piece-trade.js";
+import { PART_BYTES, PieceTrade, pieceName, type PieceLink, type PieceRest } from "../src/piece-trade.js";
 
 const STORE = "store-a";
 interface Vessel { readonly id: string; trade: PieceTrade; readonly held: Map<string, Uint8Array>; readonly heard: string[]; readonly faults: unknown[]; sent: number; stand(): void }
@@ -49,6 +49,23 @@ describe("piece-trade", () => {
       expect(same(a, b)).toBe(true);
       expect([...a.faults, ...b.faults]).toEqual([]);
     }
+  });
+
+  it("a piece larger than one message crosses in parts, whole after a cut at any of them", async () => {
+    const large = new Uint8Array(2 * PART_BYTES + 7).map((_, i) => i * 31 % 251), name = pieceName(large);
+    for (let cutAt = 0; cutAt < 9; cutAt += 1) {
+      const [a, b] = [vessel("a"), vessel("b")];
+      await a.trade.add(STORE, large); await a.trade.add(STORE, utf8Bytes("small")); await b.trade.hold(STORE);
+      const first = await join(a, b, cutAt);
+      await first.settle(); first.cut();
+      await (await join(a, b)).settle();
+      expect([same(a, b), b.held.get(name)?.length, b.heard.filter((n) => n === name).length], `cut at ${cutAt}`).toEqual([true, large.length, 1]);
+      expect([...a.faults, ...b.faults]).toEqual([]);
+    }
+    // Live: a new large piece reaches a standing link the same way.
+    const [a, b] = [vessel("a"), vessel("b")], link = await join(a, b);
+    await b.trade.hold(STORE); await a.trade.add(STORE, large); await link.settle();
+    expect(b.held.has(name)).toBe(true);
   });
 
   it("vessels that already match each say one sum and one answer, then stop", async () => {

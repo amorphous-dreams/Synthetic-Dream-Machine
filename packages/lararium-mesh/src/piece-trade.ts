@@ -23,6 +23,9 @@
  * WHAT A PEER LACKS TRAVELS IN WAVES. One GIVE carries as many pieces as fit in {@link WAVE_BYTES}; they rest side by side and the
  * caller hears them together, so a document can take a week's words as one change. A piece larger than that travels alone.
  *
+ * A PIECE HAS NO SIZE LIMIT; A MESSAGE HAS ONE. A piece past {@link PART_BYTES} crosses in parts, end to end, and rests only once
+ * its last part came and the whole hashes to its name. A cut link drops the parts it had; the next link's sum asks again.
+ *
  * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -65,12 +68,15 @@ type Talk =
   | { readonly t: "sum"; readonly store: string; readonly count: number; readonly sum: string }
   | { readonly t: "names" | "want"; readonly store: string; readonly names: readonly string[] }
   | { readonly t: "give"; readonly store: string; readonly sizes: readonly number[] }
+  | { readonly t: "part"; readonly store: string; readonly name: string; readonly size: number; readonly at: number }
   | { readonly t: "none"; readonly store: string }
   | { readonly t: "news"; readonly store: "" };
 
 const HEX64 = /^[0-9a-f]{64}$/;
 /** A wave stops growing once it holds this much. */
 const WAVE_BYTES = 256 * 1024;
+/** The most of one piece that one message carries: well under the link's own bound on a message. */
+export const PART_BYTES = 4 * 1024 * 1024;
 export const pieceName = (piece: Uint8Array): string => hex(sha256(piece));
 
 /** Format byte, header length (four bytes), header, then the bytes of a wave's pieces, or of news, end to end. */
@@ -82,6 +88,11 @@ function spoken(talk: Talk, ...parts: readonly Uint8Array[]): Uint8Array {
   return hiveFramed(body);
 }
 const given = (store: string, pieces: readonly Uint8Array[]): Uint8Array => spoken({ t: "give", store, sizes: pieces.map((piece) => piece.length) }, ...pieces);
+/** One piece in as many messages as its size asks for. */
+function* inParts(store: string, piece: Uint8Array): Iterable<Uint8Array> {
+  const name = pieceName(piece), size = piece.length;
+  for (let at = 0; at < size; at += PART_BYTES) yield spoken({ t: "part", store, name, size, at }, piece.subarray(at, at + PART_BYTES));
+}
 function read(message: Uint8Array): { readonly talk: Talk; readonly bytes: Uint8Array } {
   const body = hiveUnframed(message, "a peer's message"), malformed = (): never => { throw new Error("piece-talk-malformed"); };
   if (body.length < 4) malformed();
@@ -92,6 +103,7 @@ function read(message: Uint8Array): { readonly talk: Talk; readonly bytes: Uint8
   if (talk.t === "names" || talk.t === "want") { if (!Array.isArray(talk.names) || !talk.names.every((n) => typeof n === "string" && HEX64.test(n))) malformed(); }
   else if (talk.t === "sum") { if (!Number.isSafeInteger(talk.count) || !HEX64.test(talk.sum)) malformed(); }
   else if (talk.t === "give") { if (!Array.isArray(talk.sizes) || !talk.sizes.every((n) => Number.isSafeInteger(n) && n > 0) || talk.sizes.reduce((sum, n) => sum + n, end) !== body.length) malformed(); }
+  else if (talk.t === "part") { if (!HEX64.test(talk.name) || !Number.isSafeInteger(talk.size) || !Number.isSafeInteger(talk.at) || talk.at < 0 || end === body.length || talk.at + body.length - end > talk.size) malformed(); }
   else if (talk.t !== "none" && talk.t !== "news") malformed();
   return { talk, bytes: body.slice(end) };
 }
@@ -116,6 +128,8 @@ export class PieceTrade {
   readonly #fallen = new WeakSet<PieceLink>();
   /** The stores whose sum a link heard and has not yet answered. */
   readonly #unanswered = new WeakMap<PieceLink, Set<string>>();
+  /** The large piece each link has begun: its parts so far, which come in order. */
+  readonly #begun = new WeakMap<PieceLink, { readonly name: string; readonly parts: Uint8Array[]; at: number }>();
   constructor(private readonly ports: PieceTradePorts) {}
 
   /** Take a store up: it now answers peers, and every linked peer who may share it hears its sum. */
@@ -172,10 +186,16 @@ export class PieceTrade {
     const held = this.#shelves.get(store), none = (): void => { if (talk.t === "sum") link.send(spoken({ t: "none", store })); };
     if (held === undefined) { none(); return; }
     const shelf = await held;
-    if (talk.t === "give") {
+    if (talk.t === "give" || talk.t === "part") {
       if (!(await this.ports.may(link.peer, store, "take"))) return;
-      let at = 0;
-      const pieces = talk.sizes.map((size) => { const piece = bytes.slice(at, at += size); return { name: pieceName(piece), piece }; });
+      let given = bytes, at = 0;
+      const sizes = talk.t === "give" ? talk.sizes : [talk.size];
+      if (talk.t === "part") {
+        const whole = this.#joined(link, talk, bytes);
+        if (whole === null) return;
+        given = whole;
+      }
+      const pieces = sizes.map((size) => { const piece = given.slice(at, at += size); return { name: pieceName(piece), piece }; });
       const rested = await Promise.allSettled(pieces.map(({ name, piece }) => this.#rest(store, name, piece)));
       const fresh = pieces.filter((_, i) => { const one = rested[i]!; if (one.status === "rejected") this.ports.fault(link.peer, one.reason); return one.status === "fulfilled" && one.value; });
       if (fresh.length === 0) return;
@@ -207,11 +227,27 @@ export class PieceTrade {
       if (theirs.has(name) !== (talk.t === "want")) continue;
       const own = await this.ports.rest.read(store, name);
       if (own === null) continue;
+      if (own.length > PART_BYTES) { for (const part of inParts(store, own)) link.send(part); continue; }
       if (weight + own.length > WAVE_BYTES) send();
       wave.push(own); weight += own.length;
     }
     send();
     link.send(spoken({ t: "none", store }));
+  }
+
+  /** Take one part of a large piece; answers the piece once whole and true to its name. */
+  #joined(link: PieceLink, talk: { readonly name: string; readonly size: number; readonly at: number }, bytes: Uint8Array): Uint8Array | null {
+    let begun = this.#begun.get(link);
+    if (talk.at === 0) { begun = { name: talk.name, parts: [], at: 0 }; this.#begun.set(link, begun); }
+    if (begun === undefined || begun.name !== talk.name || begun.at !== talk.at) { this.#begun.delete(link); throw new Error("piece-part-out-of-turn"); }
+    begun.parts.push(bytes); begun.at += bytes.length;
+    if (begun.at < talk.size) return null;
+    this.#begun.delete(link);
+    const whole = new Uint8Array(talk.size);
+    let at = 0;
+    for (const part of begun.parts) { whole.set(part, at); at += part.length; }
+    if (pieceName(whole) !== talk.name) throw new Error("piece-part-untrue: the parts do not hash to the name they came under");
+    return whole;
   }
 
   #shelf(store: string): Promise<Shelf> {
@@ -231,8 +267,12 @@ export class PieceTrade {
     return shelf.add(name);
   }
   async #pass(store: string, pieces: readonly Uint8Array[], from: string | null): Promise<void> {
-    const message = given(store, pieces);
-    for (const link of [...this.#links.values()]) if (link.peer !== from && await this.ports.may(link.peer, store, "give")) this.#send(link, message);
+    const small = pieces.filter((piece) => piece.length <= PART_BYTES), large = pieces.filter((piece) => piece.length > PART_BYTES);
+    for (const link of [...this.#links.values()]) {
+      if (link.peer === from || !(await this.ports.may(link.peer, store, "give"))) continue;
+      if (small.length > 0) this.#send(link, given(store, small));
+      for (const piece of large) for (const part of inParts(store, piece)) this.#send(link, part);
+    }
   }
   async #sayUnder(link: PieceLink, store: string): Promise<void> {
     if (!(await this.ports.may(link.peer, store, "give"))) return;

@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 import { linkOverGate } from "@lararium/mesh/gate-link";
 import type { GateSessionChannel } from "@lararium/mesh/gate-session-channel";
+import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { standVessel } from "./hive-acts.mjs";
 
@@ -13,7 +14,7 @@ function channels(): [GateSessionChannel, GateSessionChannel] {
   const close = (): void => { for (const at of [0, 1]) if (!ends[at]!.shut) { ends[at]!.shut = true; give(at, null); } };
   const end = (at: number): GateSessionChannel => ({
     get state() { return ends[at]!.shut ? "closed" as const : "open" as const; }, closedBy: null, close,
-    send: (kind, bytes) => { give(1 - at, { kind, messageId: 0, bytes: Uint8Array.from(bytes) }); },
+    send: (kind, bytes) => { if (bytes.length > SEALED_MESSAGE_MAX_BYTES) throw new RangeError("a message outgrew its bound"); give(1 - at, { kind, messageId: 0, bytes: Uint8Array.from(bytes) }); },
     recv: () => ends[at]!.held.length > 0 ? Promise.resolve(ends[at]!.held.shift()!) : new Promise((resolve) => { ends[at]!.waits.push(resolve); }),
   });
   return [end(0), end(1)];
@@ -64,6 +65,30 @@ test("two devices linked over a gate read each other's words, and nothing either
   expect([...faults, ...await laptop.acts.faults(), ...await phone.acts.faults()]).toEqual([]);
 });
 
+test("a long history and a text larger than one message both reach a fresh device, and a small document beside them too", async () => {
+  const rests = [memoryRest(), memoryRest()], seeds = [91, 92];
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
+  const [laptop, phone] = vessels as [typeof vessels[0], typeof vessels[0]];
+  const cards = await Promise.all(vessels.map((v) => v.acts.card()));
+  await laptop.acts.meet(cards[1]); await phone.acts.meet(cards[0]);
+  const made: { url: string; heads: string }[] = [];
+  for (const [times, size] of [[50, 1_000_000], [1, 34_000_000], [3, 100]] as const) {
+    const before = new Set(rests[0]!.pieces.keys()), { url } = await laptop.acts.create();
+    await laptop.acts.seat([...rests[0]!.pieces.keys()].find((lock) => !before.has(lock))!, phone.id, "read");
+    made.push({ url, heads: await laptop.acts.rewrite(url, times, size) });
+  }
+  // CONTROL: one history weighs more than a message holds, and so does one single piece.
+  const weights = [...rests[0]!.pieces.values()].map((shelf) => [...shelf.values()].map((piece) => piece.length));
+  expect(weights.map((shelf) => shelf.reduce((sum, n) => sum + n, 0) > SEALED_MESSAGE_MAX_BYTES)).toEqual([true, true, false]);
+  expect(Math.max(...weights.flat())).toBeGreaterThan(SEALED_MESSAGE_MAX_BYTES);
+
+  const ends = channels(), faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
+  linkOverGate(ends[0]!, "caller", { key: wireKey(new Uint8Array(32).fill(seeds[0]!)), backend: laptop.backend, fault });
+  linkOverGate(ends[1]!, "answerer", { homes: () => [{ key: wireKey(new Uint8Array(32).fill(seeds[1]!)), backend: phone.backend }], fault });
+  for (const { url, heads } of [...made].reverse()) expect((await phone.acts.text(url, heads)) === (await laptop.acts.text(url, heads))).toBe(true);
+  expect([...faults, ...await laptop.acts.faults(), ...await phone.acts.faults()]).toEqual([]);
+}, 90_000);
+
 test("a guest with one seat overhears nothing of the rest: no other document's address, lock, piece or device crosses the link", async () => {
   const rests = [memoryRest(), memoryRest(), memoryRest()], seeds = [81, 82, 83];
   const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
@@ -87,7 +112,8 @@ test("a guest with one seat overhears nothing of the rest: no other document's a
   };
   const link = (at: number, vessel: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
     const backend = vessel === 0 ? heard(vessels[0]!.backend) : vessels[vessel]!.backend;
-    linkOverGate(ends[at]!, end, { key: wireKey(new Uint8Array(32).fill(seeds[vessel]!)), backend, stood, fault });
+    const home = { key: wireKey(new Uint8Array(32).fill(seeds[vessel]!)), backend };
+    if (end === "caller") linkOverGate(ends[at]!, end, { ...home, stood, fault }); else linkOverGate(ends[at]!, end, { homes: () => [home], stood, fault });
   });
   await Promise.all([link(0, 2, "caller"), link(1, 0, "answerer")]);
   await guest.acts.until(shared.url, 2);

@@ -2,6 +2,8 @@
  * What one vessel under test can do, over whatever shelf and wire its home gives it: files and sockets for a process, IndexedDB and
  * message ports for a browser's worker. A wire keeps frames whole and in order: `{ send(bytes), hear(frame), closed(then), close() }`.
  */
+import { randomBytes } from "node:crypto";
+import { ImmutableString } from "@automerge/automerge";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ProvenWire, wireKey } from "@lararium/mesh/proven-wire";
@@ -44,6 +46,19 @@ export async function standVessel(seed, rest, weigh = async () => null) {
     create: async () => { const made = await repo.create({ words: {} }); docs.set(made.url, made); await repo.flush(); return { url: made.url, store: await rest.first() }; },
     carry: async (store) => backend.carry(store),
     write: async (url, from, count, size) => { const at = await doc(url); for (let n = from; n < from + count; n += 1) await at.change((d) => { d.words[`${seed}-${n}`] = "w".repeat(size); }); await repo.flush(); return count; },
+    /** Save one text over and over, each time in new random words, the way a tiddler's text rests. */
+    rewrite: async (url, times, size) => {
+      const at = await doc(url);
+      for (let n = 0; n < times; n += 1) await at.change((d) => { d.text = new ImmutableString(`${n} ${randomBytes(size / 2).toString("hex")}`); });
+      await repo.flush();
+      return at.heads().join();
+    },
+    /** Answers the text once the document stands at `heads`. */
+    text: async (url, heads) => {
+      const at = await doc(url);
+      await new Promise((r) => { const look = () => { if (at.heads().join() === heads) { at.off("change", look); r(); } }; at.on("change", look); look(); });
+      return at.doc().text.val;
+    },
     read: async (url) => Object.keys((await doc(url)).doc().words).length,
     /** Answers once the document holds `count` words. */
     until: async (url, count) => {
