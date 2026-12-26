@@ -9,6 +9,14 @@
       "import": "./dist/src/index.js",
       "types": "./dist/src/index.d.ts"
     },
+    "./hive": {
+      "import": "./dist/src/hive.js",
+      "types": "./dist/src/hive.d.ts"
+    },
+    "./hive-backend": {
+      "import": "./dist/src/hive-backend.js",
+      "types": "./dist/src/hive-backend.d.ts"
+    },
     "./operator-daemon-behavior": {
       "import": "./dist/src/operator-daemon-behavior.js",
       "types": "./dist/src/operator-daemon-behavior.d.ts"
