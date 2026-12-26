@@ -27,7 +27,7 @@ import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } 
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeOracleCastReactor } from "../src/oracle-cast-verb.js";
-import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
+import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -71,8 +71,10 @@ function shelfIndex(kind: string): Rec {
   const body = new Uint8Array(readFileSync(join(realmShelf(kind), "hexagram-15.mem")));
   const cid = sha256HexBytesSync(body);
   BODIES.set(cid, body);
-  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: `oracles/${kind}`, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/oracles/${kind}/hexagram-15.mem` } }]);
-  return { title: libraryIndexTitle(`oracles/${kind}`), text: `! Library — ${kind}\n\n${table}\n` };
+  const catalogue = new TextEncoder().encode(renderShelfCatalogue(`oracles/${kind}`, [{ cid, name: "hexagram-15.mem", kind: `oracles/${kind}`, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/oracles/${kind}/hexagram-15.mem` } }]));
+  const named = sha256HexBytesSync(catalogue);
+  BODIES.set(named, catalogue);
+  return { title: libraryIndexTitle(`oracles/${kind}`), text: renderIndexPage(`oracles/${kind}`, niUriSha256FromHex(named)) };
 }
 
 /** Every record a carrier stands, read through the vessel's own deserializer. */

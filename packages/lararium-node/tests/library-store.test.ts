@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   LibraryRefusal, libraryBagHome, libraryShelvesHome, libraryShelfDir, libraryIndexPath, resolveLibraryRef, readLibraryBody,
-  acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
+  acquireIntoLibrary, libraryCataloguePath, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
 } from "../src/library-store.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
@@ -62,6 +62,21 @@ afterEach(() => {
 });
 const body = (name: string, text: string): string => { const p = join(src, name); writeFileSync(p, text, "utf8"); return p; };
 
+type Entry = Record<string, string>;
+/** The entries a shelf's catalogue holds, by title. */
+const entriesOf = (kind: string): Record<string, Entry> => (JSON.parse(readFileSync(libraryCataloguePath(kind), "utf8")) as { tiddlers: Record<string, Entry> }).tiddlers;
+/** Forge one entry of a catalogue by hand, the page beside it left as it stood. */
+function forge(kind: string, title: string, change: (entry: Entry) => Entry): void {
+  const plugin = JSON.parse(readFileSync(libraryCataloguePath(kind), "utf8")) as { tiddlers: Record<string, Entry> };
+  plugin.tiddlers[title] = change(plugin.tiddlers[title]!);
+  writeFileSync(libraryCataloguePath(kind), JSON.stringify(plugin), "utf8");
+}
+/** An index the way an older shelf rests it: one page, one table, no catalogue. */
+function tableIndex(kind: string, lines: readonly string[]): void {
+  mkdirSync(join(libraryIndexPath(kind), ".."), { recursive: true });
+  writeFileSync(libraryIndexPath(kind), ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|", ...lines].join("\n") + "\n", "utf8");
+}
+
 describe("the library rests as a realm", () => {
   test("★ it rests at <root>/realms/library — a realm pool beside the hearth, never inside it ★", () => {
     expect(larLibraryRoot()).toBe(join(larRealmsHome(), "library"));
@@ -91,7 +106,10 @@ describe("acquire lands a body on its shelf under its own name", () => {
     expect(readdirSync(libraryShelfDir("books/mark-twain"))).toEqual(["The Fly by Mark Twain.txt"]);
     const index = readFileSync(libraryIndexPath("books/mark-twain"), "utf8");
     expect(index).toContain("to=`lar:///ha.ka.ba/lares/library/books/mark-twain`");
-    expect(index).toContain("| The Fly by Mark Twain.txt | 6 | `" + out.meta.integrity + "` | `library@" + out.meta.rests!.commit + ":shelves/books/mark-twain/The Fly by Mark Twain.txt` | Project Gutenberg | //(unrecorded)// |");
+    expect(index).not.toContain("The Fly");
+    expect(index).toContain(`Catalogue anchor: \`ni:///sha-256;${createHash("sha256").update(readFileSync(libraryCataloguePath("books/mark-twain"))).digest("base64url")}\``);
+    expect(entriesOf("books/mark-twain")).toEqual({ "lar:///books.mark-twain.the-fly-by-mark-twain": {
+      size: "6", anchor: out.meta.integrity, rests: "shelves/books/mark-twain/The Fly by Mark Twain.txt", source: "Project Gutenberg", tags: "lar:///ha.ka.ba/lares/library/books/mark-twain" } });
   });
 
   test("★ acquiring MOVES — leaving the original where it was cures nothing ★", () => {
@@ -193,15 +211,13 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
     }
   });
 
-  test("the index carries names, digests and anchors — and NO path", () => {
+  test("the index carries names, digests and anchors, and no path of this machine; `out` writes the catalogue there and leaves the realm alone", () => {
     acquireIntoLibrary(body("b.txt", "body"), { kind: "x/c", origin: "somewhere" });
-    const out = join(root, "c.index.mem");
-    writeLibraryIndex("x/c", out);
-    const wire = readFileSync(out, "utf8");
-    expect(wire).toContain("| b.txt | 4 |");
-    expect(wire).toContain("library:x/c");
-    expect(wire).not.toContain(root);
-    // The in-place re-render reads back the same lines.
+    const out = join(root, "c.json");
+    writeLibraryIndex("x/c", { out });
+    expect(readFileSync(out, "utf8")).toBe(readFileSync(libraryCataloguePath("x/c"), "utf8"));
+    expect(readFileSync(out, "utf8")).not.toContain(root);
+    expect(readFileSync(libraryIndexPath("x/c"), "utf8")).not.toContain(root);
     writeLibraryIndex("x/c");
     expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", cid: sha("body") })]);
   });
@@ -228,7 +244,7 @@ describe("git heads serve each body; the shelf file projects", () => {
     expect(createHash("sha256").update(atCommit).digest("hex")).toBe(out.meta.cid);
     // CONTROL: the line reads back whole from the carrier, so the pin travels with the index.
     expect(listShelf("books/mark-twain")[0]?.rests).toEqual(out.meta.rests);
-    expect(readFileSync(libraryIndexPath("books/mark-twain"), "utf8")).toContain("`library@" + out.meta.rests!.commit + ":shelves/books/mark-twain/The Fly by Mark Twain.txt`");
+    expect((JSON.parse(readFileSync(libraryCataloguePath("books/mark-twain"), "utf8")) as { commit: string }).commit).toBe(out.meta.rests!.commit);
   });
 
   test("RED: a read serves the bytes out of git at the named commit, the projection gone or rewritten; CONTROL: the bytes hash to the cid", () => {
@@ -247,8 +263,8 @@ describe("git heads serve each body; the shelf file projects", () => {
     acquireIntoLibrary(body("b.txt", "second"), { kind: "x/c" });
     const second = listShelf("x/c").find((e) => e.name === "b.txt")!;
     // Forge the a.txt line to name b.txt's path at its commit: the bytes there digest to another cid.
-    const carrier = readFileSync(libraryIndexPath("x/c"), "utf8").replace(`library@${first.meta.rests!.commit}:shelves/x/c/a.txt`, `library@${second.rests!.commit}:shelves/x/c/b.txt`);
-    writeFileSync(libraryIndexPath("x/c"), carrier, "utf8");
+    expect(first.meta.rests!.commit).not.toBe(second.rests!.commit);
+    forge("x/c", "lar:///x.c.a", (entry) => ({ ...entry, name: "a.txt", rests: `library@${second.rests!.commit}:shelves/x/c/b.txt` }));
     expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/digest/);
     expect(readLibraryBlob(sha("first"))).toBeNull();
   });
@@ -271,23 +287,21 @@ describe("git heads serve each body; the shelf file projects", () => {
   test("RED: an unpinned line whose bytes the realm's head carries reads by scan, never refusing; `index` pins it to the commit that carries them", () => {
     const out = acquireIntoLibrary(body("a.txt", "pin me"), { kind: "x/c" });
     const pinned = out.meta.rests!.commit;
-    writeFileSync(libraryIndexPath("x/c"), readFileSync(libraryIndexPath("x/c"), "utf8").replace("`library@" + pinned + ":shelves/x/c/a.txt`", "//(unpinned)//"), "utf8");
+    forge("x/c", "lar:///x.c.a", ({ rests: _pin, ...entry }) => ({ ...entry, name: "a.txt" }));
     expect(listShelf("x/c")[0]?.rests).toBeUndefined();
     // The sleeping cast's road: no vessel tended the line, and the read still serves the bytes git carries, re-hashed.
     expect(Buffer.from(readLibraryBody("library:x/c/a.txt").bytes).toString("utf8")).toBe("pin me");
     expect(Buffer.from(readLibraryBlob(sha("pin me"))!).toString("utf8")).toBe("pin me");
     expect(resolveLibraryRef("library:x/c/a.txt")).toBe(out.path);
-    expect(verifyShelf("x/c")[0]?.ok).toBe(true);
+    expect(verifyShelf("x/c").find((v) => v.name === "a.txt")?.ok).toBe(true);
     writeLibraryIndex("x/c");
     expect(listShelf("x/c")[0]?.rests).toEqual({ realm: "library", commit: pinned, path: "shelves/x/c/a.txt" });
   });
 
   test("RED: an unpinned line whose bytes no commit carries refuses by name, and its cure names no shelf", () => {
     const out = acquireIntoLibrary(body("a.txt", "committed"), { kind: "x/c" });
-    writeFileSync(libraryIndexPath("x/c"), readFileSync(libraryIndexPath("x/c"), "utf8").replace("`library@" + out.meta.rests!.commit + ":shelves/x/c/a.txt`", "//(unpinned)//"), "utf8");
     writeFileSync(out.path, "loose bytes", "utf8");
-    const forged = readFileSync(libraryIndexPath("x/c"), "utf8").replace(out.meta.integrity, `ni:///sha-256;${Buffer.from(sha("loose bytes"), "hex").toString("base64url")}`);
-    writeFileSync(libraryIndexPath("x/c"), forged, "utf8");
+    forge("x/c", "lar:///x.c.a", ({ rests: _pin, ...entry }) => ({ ...entry, name: "a.txt", anchor: anchor("loose bytes") }));
     expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/no commit at the library realm.s head carries its bytes/);
     expect(() => readLibraryBody("library:x/c/a.txt")).toThrow(/`lares library index` tends every shelf/);
     expect(readLibraryBlob(sha("loose bytes"))).toBeNull();
@@ -326,9 +340,7 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     writeFileSync(join(dir, "stray.txt"), "no line names me", "utf8");
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", "the old era's shelf");
     const line = (name: string, text: string) => `| ${name} | ${Buffer.byteLength(text)} | \`ni:///sha-256;${Buffer.from(sha(text), "hex").toString("base64url")}\` | //(unpinned)// | //(unrecorded)// | //(unrecorded)// |`;
-    mkdirSync(join(libraryIndexPath(kind), ".."), { recursive: true });
-    writeFileSync(libraryIndexPath(kind), ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|",
-      line("a.txt", "alpha"), line("b.txt", "beta"), line("gone.txt", "a body nobody holds")].join("\n") + "\n", "utf8");
+    tableIndex(kind, [line("a.txt", "alpha"), line("b.txt", "beta"), line("gone.txt", "a body nobody holds")]);
   }
 
   test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and commits once", () => {
@@ -411,17 +423,17 @@ describe("a folder lands in one wave", () => {
     const before = commits();
     const { bodies, unnamed } = folderBodies(src, [entry("lorc-anvil.svg", "<svg>a</svg>"), entry("delapouite-bow.svg", "<svg>b</svg>", { licence: "CC0-1.0" })]);
     expect(unnamed).toEqual(["license.txt", "seed.txt"]);
-    const out = acquireAllIntoLibrary(bodies, { kind: "game-icons/icons", keep: true });
+    const out = acquireAllIntoLibrary(bodies, { kind: "glyphs/game-icons", keep: true });
     expect(commits()).toBe(before + 1);
     expect(out.map((o) => o.meta.name)).toEqual(["delapouite-bow.svg", "lorc-anvil.svg"]);
-    expect(listShelf("game-icons/icons").map((e) => [e.name, e.licence, e.origin])).toEqual([
+    expect(listShelf("glyphs/game-icons").map((e) => [e.name, e.licence, e.origin])).toEqual([
       ["delapouite-bow.svg", "CC0-1.0", "https://example.org/delapouite-bow.svg"], ["lorc-anvil.svg", "CC-BY-3.0", "https://example.org/lorc-anvil.svg"]]);
-    expect(new Set(listShelf("game-icons/icons").map((e) => e.rests?.commit)).size).toBe(1);
-    expect(verifyShelf("game-icons/icons").every((v) => v.ok)).toBe(true);
+    expect(new Set(listShelf("glyphs/game-icons").map((e) => e.rests?.commit)).size).toBe(1);
+    expect(verifyShelf("glyphs/game-icons").every((v) => v.ok)).toBe(true);
     expect(existsSync(join(src, "lorc/anvil.svg"))).toBe(true);
     // The same wave again lands nothing new.
     const head = realmGit("rev-parse", "HEAD");
-    expect(acquireAllIntoLibrary(bodies, { kind: "game-icons/icons", keep: true }).every((o) => o.held)).toBe(true);
+    expect(acquireAllIntoLibrary(bodies, { kind: "glyphs/game-icons", keep: true }).every((o) => o.held)).toBe(true);
     expect(realmGit("rev-parse", "HEAD")).toBe(head);
   });
 
@@ -462,11 +474,7 @@ describe("a shelf moves under its custody", () => {
     for (const [name, text] of Object.entries(texts)) writeFileSync(join(dir, name), text, "utf8");
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", `bodies ${one}`);
     const at = realmGit("rev-parse", "HEAD");
-    const index = join(libraryBagHome(), "ha.ka.ba", "lares", "library", `${one}.mem`);
-    mkdirSync(join(index, ".."), { recursive: true });
-    writeFileSync(index, ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|",
-      ...Object.entries(texts).map(([n, t]) => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${one}/${n}\` | from ${n} | terms ${n} |`)].join("\n") + "\n", "utf8");
-    writeLibraryIndex(one);
+    tableIndex(one, Object.entries(texts).map(([n, t]) => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${one}/${n}\` | from ${n} | terms ${n} |`));
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", `index ${one}`);
   }
 
@@ -541,5 +549,72 @@ describe("a shelf moves under its custody", () => {
     expect(Buffer.from(readLibraryBody("library:kumulipo/The Fly.txt").bytes).toString("utf8")).toBe("fly");
     expect(Buffer.from(readLibraryBlob(sha("the chant"))!).toString("utf8")).toBe("the chant");
     expect(code(() => acquireIntoLibrary(body("x.txt", "x"), { kind: "kumulipo" }))).toBe("library-kind-malformed");
+  });
+});
+
+describe("a standing table turns into a catalogue, nothing it told lost", () => {
+  const GLYPHS = "glyphs/game-icons";
+  const pinned = (n: string, t: string, at: string): string => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${GLYPHS}/${n}\` | from ${n} | CC-BY-3.0 |`;
+  function icons(...more: string[]): void {
+    const dir = libraryShelfDir(GLYPHS);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "lorc-anvil.svg"), "<svg>a</svg>", "utf8");
+    writeFileSync(join(dir, "lorc-quill.svg"), "<svg>q</svg>", "utf8");
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "icons");
+    const at = realmGit("rev-parse", "HEAD");
+    tableIndex(GLYPHS, [pinned("lorc-anvil.svg", "<svg>a</svg>", at), pinned("lorc-quill.svg", "<svg>q</svg>", at), ...more]);
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "index");
+  }
+
+  test("★ RED: the lines read the same before and after, no body moves, the manifest's words join, a stand leaves a table alone, a second run writes nothing ★", () => {
+    icons();
+    const before = listShelf(GLYPHS), verdicts = verifyShelf(GLYPHS);
+    expect(tendLibrary().committed, "a stand converts no shelf").toBeNull();
+    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
+    writeLibraryIndex(GLYPHS);
+    expect(listShelf(GLYPHS)).toEqual(before);
+    expect(verifyShelf(GLYPHS)).toEqual(verdicts);
+    expect(realmGit("status", "--porcelain", "--", "shelves")).toBe("");
+    writeLibraryIndex(GLYPHS, { manifest: [{ name: "lorc-quill.svg", ni: anchor("<svg>q</svg>"), size: 12, origin: "elsewhere", fields: { artist: "lorc" } }] });
+    expect(entriesOf(GLYPHS)["lar:///game-icons.lorc.quill"], "the line's own origin outranks the manifest's").toMatchObject({ artist: "lorc", source: "from lorc-quill.svg", textCid: sha("<svg>q</svg>") });
+    const bytes = readFileSync(libraryCataloguePath(GLYPHS), "utf8"), page = readFileSync(libraryIndexPath(GLYPHS), "utf8");
+    writeLibraryIndex(GLYPHS);
+    expect(readFileSync(libraryCataloguePath(GLYPHS), "utf8")).toBe(bytes);
+    expect(readFileSync(libraryIndexPath(GLYPHS), "utf8")).toBe(page);
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "catalogue");
+    expect(tendLibrary().committed, "a tend over a written catalogue moves nothing").toBeNull();
+    // The house serves the catalogue by the cid its page names, beside the bodies.
+    expect(Buffer.from(readLibraryBlob(sha(bytes))!).toString("utf8")).toBe(bytes);
+    expect(Buffer.from(readLibraryBlob(sha("<svg>q</svg>"))!).toString("utf8")).toBe("<svg>q</svg>");
+    // A move carries the entry's own words, and every file of the old index leaves.
+    moveShelf(GLYPHS, "glyphs/borrowed");
+    expect(entriesOf("glyphs/borrowed")["lar:///borrowed.lorc.quill"]).toMatchObject({ artist: "lorc", rests: "shelves/glyphs/borrowed/lorc-quill.svg" });
+    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
+    expect(realmGit("status", "--porcelain")).toBe("");
+  });
+
+  test("RED: a table line that would not read stops the rewrite by code, and a manifest that disagrees or names a stranger does too", () => {
+    icons("| torn.svg | many | no anchor | — | — | — |");
+    const was = readFileSync(libraryIndexPath(GLYPHS), "utf8");
+    expect(code(() => writeLibraryIndex(GLYPHS))).toBe("library-index-unread");
+    expect(verifyShelf(GLYPHS).filter((v) => !v.ok)).toHaveLength(1);
+    expect(tendLibrary().kinds[0]!.broken).toHaveLength(1);
+    expect(code(() => writeLibraryIndex(GLYPHS, { manifest: [{ name: "lorc-quill.svg", ni: anchor("other") }] }))).toBe("library-manifest-differs");
+    expect(code(() => writeLibraryIndex(GLYPHS, { manifest: [{ name: "nope.svg" }] }))).toBe("library-body-absent");
+    expect(readFileSync(libraryIndexPath(GLYPHS), "utf8")).toBe(was);
+    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
+  });
+
+  test("RED: a page whose catalogue left, or that names another, says so; one such shelf stops no other's tend", () => {
+    acquireIntoLibrary(body("a.txt", "a"), { kind: "x/a" });
+    const gone = acquireIntoLibrary(body("b.txt", "b"), { kind: "x/b" });
+    forge("x/a", "lar:///x.a.a", (entry) => ({ ...entry, licence: "slipped in" }));
+    expect(verifyShelf("x/a").filter((v) => !v.ok).map((v) => v.name)).toEqual(["catalogues/x/a.json"]);
+    rmSync(libraryCataloguePath("x/a"));
+    expect(code(() => listShelf("x/a"))).toBe("library-catalogue-absent");
+    rmSync(gone.path);
+    const kinds = tendLibrary().kinds;
+    expect(kinds.find((k) => k.kind === "x/a")!.broken).toHaveLength(1);
+    expect(kinds.find((k) => k.kind === "x/b")!.projected).toEqual(["b.txt"]);
   });
 });
