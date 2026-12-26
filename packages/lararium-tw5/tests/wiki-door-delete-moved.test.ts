@@ -12,7 +12,7 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type CoveredWords, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { coveredMsgOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import { shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
+import { shrineOf } from "../src/msg-wire.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
@@ -65,7 +65,7 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     expect(answer["note"]).toContain("stands empty");
     await r.stop();
   });
-  test("a covering tells its face: the vower's msg lands over kilo's own wire pass at the covered face's shrine, naming the title and the heads, and the heads read the words back", async () => {
+  test("a covering tells its face: the vower's msg lands once in the covered face's shrine, naming the title and the heads, and the heads read the words back", async () => {
     const r = await shoreRig();
     seatShore(r.engine, r.adaptor);
     await r.adaptor.armSeedCheckpoint();
@@ -77,12 +77,12 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     await r.adaptor.landingIdle();
     const covered = (await makeTiddlerDeleteReactor(opts)({ title, base: read }, ctx()))["covered"] as CoveredWords;
     await r.adaptor.landingIdle();
-    // THE WIRE STANDS OVER THE REAL WIKI; the msg door writes the entry alone, kilo's pass lands the addressee's msg.
+    // THE WIRE STANDS OVER THE REAL WIKI, and the msg door lands the one msg in the addressee's shrine.
     standKilo(r.engine.wiki as unknown as KiloTw5Wiki, { triad: () => true, wires: () => undefined });
     const sent = await makeMsgReactor(opts)(coveredMsgOf("steward", "engineer", title, covered)!, ctx());
     await r.adaptor.landingIdle();
     await turns(4);
-    const at = shrineMsgTitle("engineer", shrineOf("steward"), String(sent["title"]));
+    const at = String(sent["title"]);
     const heard = r.engine.wiki.getTiddler(at)?.getFieldStrings();
     expect(heard, `the msg stands at ${at}`).toMatchObject({ "msg-to": shrineOf("engineer"), listenable: "msg", subscribable: "hear" });
     expect(heard?.["note"]).toContain(title);

@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`the breath card, on a hum${skipNote}`, () => {
     const at = `lar://forge/${OWN.slice(7)}`;
     seat(OWN, { breath: "om", text: "the brief", "msg-from": "kolea", "msg-to": at });
     const landed = await back(OWN);
-    expect(landed["messages"]).toMatchObject([{ type: "tm-lares-call", word: "msg", title: expect.stringMatching(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/kolea-[0-9a-f]{8}-return$/) }]);
+    expect(landed["messages"]).toMatchObject([{ type: "tm-lares-call", word: "msg", title: expect.stringMatching(/^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/kolea\/msg\/hear\/[0-9a-f]{14}$/) }]);
     const entry = (landed["messages"] as Array<{ title: string }>)[0]!.title;
     expect(c.wiki.getTiddler(entry)!.fields).toMatchObject({ stream: "kolea", about: at, note: `return from pueo: its words landed in ${at}` });
     expect(String(landed["human"]).split("\n")).toEqual([`returned: ${at}`, expect.stringContaining("words landed: 26 chars"), `  msg: ${entry} on kolea`]);
