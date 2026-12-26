@@ -120,7 +120,8 @@ async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previ
   const bag = words(bagAnswer);
   const bagFields = ((bagAnswer["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? {});
   const working = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
-  if (bag !== null && bag !== text && bag !== previous) {
+  const lastWritten = bag !== null && bagFields["lar-library-page-digest"] === sha256HexBytesSync(Buffer.from(bag, "utf8"));
+  if (bag !== null && bag !== text && bag !== previous && !lastWritten) {
     throw new LibraryRefusal("library-page-conflict", `${title}: the library bag holds other words; the page stays untouched`);
   }
   if (working !== null && working !== text) {
@@ -132,7 +133,7 @@ async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previ
 /** Put one page through the wiki and carry it into its library bag. */
 export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null, fields: Readonly<Record<string, string>> = {}): Promise<"moved" | "held"> {
   const { title, bag, bagFields, working, call } = await checkLibraryPage(ask, kind, text, previous);
-  const expectedFields = { ...fields, type: "text/memetic-wikitext+tiddlywiki" };
+  const expectedFields = { ...fields, "lar-library-page-digest": sha256HexBytesSync(Buffer.from(text, "utf8")), type: "text/memetic-wikitext+tiddlywiki" };
   const fieldsMatch = Object.entries(expectedFields).every(([name, value]) => String(bagFields[name] ?? "") === value);
   if (bag === text && working === null && fieldsMatch) return "held";
   if (working === null) {

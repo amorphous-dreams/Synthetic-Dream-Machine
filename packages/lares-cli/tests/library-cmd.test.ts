@@ -238,6 +238,24 @@ describe("the library page crosses the door", () => {
     expect(calls).toEqual(["tiddler-get", "tiddler-get"]);
   });
 
+  test("a retry recognizes the last page written after its catalogue advanced", async () => {
+    const old = "the prior page", digest = createHash("sha256").update(old).digest("hex");
+    let bag: Record<string, string> = { text: old, "lar-library-page-digest": digest }, working: Record<string, string> | null = null;
+    const ask: houseDoor.HouseAsk = async (verb, args) => {
+      let output: Record<string, unknown> = {};
+      if (verb === "tiddler-get") {
+        const fields = String(args["bag"]).endsWith("/working") ? working : bag;
+        output = { tiddler: fields === null ? null : { fields } };
+      } else if (verb === "tiddler-put") {
+        working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) };
+        output = { decision: "put" };
+      } else if (verb === "wiki-act" && working !== null) { bag = working; working = null; }
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
+    };
+    expect(await landLibraryPage(ask, "x/c", "new page", "already advanced catalogue")).toBe("moved");
+    expect(bag.text).toBe("new page");
+  });
+
   test("a bag with another hand's words refuses before either write", async () => {
     const calls: string[] = [];
     const ask: houseDoor.HouseAsk = async (verb, args) => {
