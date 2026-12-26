@@ -30,7 +30,7 @@ import { carriedCharterHome } from "../src/carried-set.js";
 import { cofoundRecordFile, readCofoundRecord } from "../src/cofound-record.js";
 import { cadenceKeyFile, heldCadenceKey } from "../src/cadence-key-store.js";
 import { nexusCharterDocPath, readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { signLicensedInception } from "../src/seal-ceremony.js";
 import { heldSeatKey, listSeatKeys } from "../src/seat-key-store.js";
@@ -53,7 +53,7 @@ const courier = <T>(v: T): Record<string, unknown> => JSON.parse(JSON.stringify(
 async function vault(label: string, seedKey: number): Promise<{ readonly c: SeatedScratchCustody; readonly seedBytes: string }> {
   const c = await seatScratchCustody(label);
   drops.push(c);
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   writeNexusDoc(larSealHome(), heldCharter({ keys: [fixtureKey(seedKey)], threshold: 1, successors: { keys: [fixtureKey(seedKey + 1)], threshold: 1 } }).doc());
   return { c, seedBytes: readFileSync(nexusCharterDocPath(larSealHome()), "utf8") };
 }

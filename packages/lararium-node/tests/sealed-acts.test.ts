@@ -31,7 +31,8 @@ import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { sealRollBytes } from "@lararium/mesh/wax-stamp";
 import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { handleBookFile } from "../src/node-circle-store.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadPersonaGroupRootSeed, vesselPlaceSignerDoor, setMountedFace } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadPersonaGroupRootSeed, vesselPlaceSignerDoor, setMountedFace } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { LABEL_ARG_LIMIT, SEALED_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, SNAPSHOT_ARG_LIMIT, SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
@@ -108,7 +109,7 @@ describe("the sealed-act table", () => {
 
   test("T3 — the roster reads as one answer, and seal.sign signs no image on its form alone", async () => {
     await vessel("acts-t3");
-    const root = await generateOrLoadPersonaGroupRoot(0);
+    const root = await landTestRoot(0);
     const roots = await runSealedAct("persona.roots", {}, ctx);
     // A root whose face holds no anchors record names no PersonaGroup: `group` reads null, never a guess.
     expect(roots).toEqual({ roots: [{ handleIndex: 0, verifyingKey: root.verifyingKey, group: null }], orphans: [] });
@@ -140,7 +141,7 @@ describe("the sealed-act table", () => {
   test("T4 — no act hands out a seed", async () => {
     await vessel("acts-t4");
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     const seeds = [hex(await loadPersonaGroupRootSeed(0))];
     expect((await vesselPlaceSignerDoor()).key).toMatch(/^[0-9a-f]{64}$/);
     expect(seeds.every((s) => s.length === 64)).toBe(true);

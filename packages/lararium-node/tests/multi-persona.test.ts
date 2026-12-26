@@ -20,10 +20,11 @@ import { join } from "node:path";
 import * as ed25519 from "@noble/ed25519";
 import { assembleQuorum, reconstructFromQuorum, decodeShareBytes, type RecoveryShare } from "@lararium/mesh/recovery-share";
 import {
-  generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed,
+  loadPersonaGroupRootSeed,
   personaRootExists, listPersonaRoots,
   setMountedFace, sovereignStands,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { FaceNotNamed, FaceNotOpen, resolveFace } from "../src/face-selector.js";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, type IdentityAnchors } from "../src/identity-anchors.js";
 import { readFaceMount } from "../src/worn-mount.js";
@@ -92,7 +93,7 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("UNIFORM keying — the founding persona spells `-h0`, its mint records the explicit roster, a command resolves the sole unlocked face", async () => {
-    const founding = await generateOrLoadPersonaGroupRoot();   // default index 0
+    const founding = await landTestRoot();   // default index 0
     expect(founding.created).toBe(true);
 
     const idDir = larIdentityDir();
@@ -109,13 +110,13 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("a vessel HOLDS two distinct persona-roots (multitude-of-one), each its own sovereign key", async () => {
-    const p0 = await generateOrLoadPersonaGroupRoot(0);
-    const p1 = await generateOrLoadPersonaGroupRoot(1);
+    const p0 = await landTestRoot(0);
+    const p1 = await landTestRoot(1);
     expect(p0.created && p1.created).toBe(true);
     expect(p0.verifyingKey).not.toBe(p1.verifyingKey);       // two DISTINCT quorum-identities
 
     // Idempotent per index — a reload returns the SAME key, created:false, and never crosses indices.
-    const p1b = await generateOrLoadPersonaGroupRoot(1);
+    const p1b = await landTestRoot(1);
     expect(p1b.created).toBe(false);
     expect(p1b.verifyingKey).toBe(p1.verifyingKey);
 
@@ -130,8 +131,8 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("NAME a mask — with two faces open a named face wins, and the worn face sets the default reach", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
 
     await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);   // two open, none worn, none named — no inference
     expect(await resolveFace(1)).toBe(1);   // the mask the command names
@@ -141,8 +142,8 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("THE SEAT ACTS AS THE WORN FACE — several open and none named resolve to the mounted face; a named face answers only while open", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     try {
       setMountedFace(undefined);
       await expect(resolveFace(undefined, { worn: true })).rejects.toThrow(/wears none of them[\s\S]*lares wear N/);
@@ -159,7 +160,7 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("custody wall in mask form — a mount naming a face whose root the vessel does not hold stands no composition", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     expect(await personaRootExists(7)).toBe(false);
     setMountedFace(7);
     expect(sovereignStands()).toBe(false);
@@ -169,7 +170,7 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("custody wall — a face standing open with no root held here (a joinee's) mounts, and no root act signs as it: a root must be held", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await seedFaceAtom(1, "group-joinee");               // a face the vessel joined: atom and anchors, no root
     expect(await unlockedFaceOrdinals()).toEqual([0, 1]); // the wall below reads the root, never whether the face stands open
     expect(await personaRootExists(1)).toBe(false);
@@ -181,13 +182,13 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   test("handle-index guard rejects out-of-range indices (SLIP-0010 hardened ceiling)", async () => {
-    await expect(generateOrLoadPersonaGroupRoot(-1)).rejects.toThrow(/out of range/);
-    await expect(generateOrLoadPersonaGroupRoot(0x80000000)).rejects.toThrow(/out of range/);
+    await expect(landTestRoot(-1)).rejects.toThrow(/out of range/);
+    await expect(landTestRoot(0x80000000)).rejects.toThrow(/out of range/);
   });
 
   test("recovery splits PER persona — persona-1's quorum reconstructs persona-1's root, not persona-0's", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
 
     const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(dataDir(), seededRng(11), 1, 1, undefined, fixtureWard());
 
@@ -222,8 +223,8 @@ describe("multi-persona-per-vessel (#63)", () => {
    */
   describe("the unlock mount — a boot lights the face the unlock NAMED, from that face's own entry", () => {
     test("a mounted NON-founding persona resolves ITS OWN mount entry from anchors-hN", async () => {
-      await generateOrLoadPersonaGroupRoot(0);
-      await generateOrLoadPersonaGroupRoot(1);
+      await landTestRoot(0);
+      await landTestRoot(1);
       await persistIdentityAnchors(anchorsFor(1, true), 1);
       setMountedFace(1);
 
@@ -237,7 +238,7 @@ describe("multi-persona-per-vessel (#63)", () => {
     });
 
     test("RED before the burn: the FOUNDING face lights from its OWN entry too, named or unnamed", async () => {
-      await generateOrLoadPersonaGroupRoot(0);
+      await landTestRoot(0);
       await persistIdentityAnchors(anchorsFor(0, true), 0);
       setMountedFace(0);
       const named = await readFaceMount(dataDir());
@@ -247,15 +248,15 @@ describe("multi-persona-per-vessel (#63)", () => {
     });
 
     test("CONTROL — an entry carrying NO mount material refuses (a half entry never lights a face)", async () => {
-      await generateOrLoadPersonaGroupRoot(0);
-      await generateOrLoadPersonaGroupRoot(1);
+      await landTestRoot(0);
+      await landTestRoot(1);
       await persistIdentityAnchors(anchorsFor(1, false), 1);   // doc-ids only — no signer, prefix or edge
       setMountedFace(1);
       expect(await readFaceMount(dataDir()), "a half entry lights nothing").toBeNull();
     });
 
     test("CONTROL — naming no face lights h0 where h0 holds an entry, and nothing on a faceless place", async () => {
-      await generateOrLoadPersonaGroupRoot(0);
+      await landTestRoot(0);
       expect(await readFaceMount(dataDir())).toBeNull();
       await persistIdentityAnchors(anchorsFor(0, true), 0);
       expect((await readFaceMount(dataDir()))?.handleIndex).toBe(0);

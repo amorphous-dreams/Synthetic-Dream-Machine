@@ -40,7 +40,7 @@ import {
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { dispatch } from "../src/bin/lares.js";
-import { generateOrLoadPersonaGroupRoot } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -55,7 +55,7 @@ beforeEach(async () => {
   priorRoot = process.env["LAR_ROOT"];
   process.env["LAR_ROOT"] = root;
   custody = await seatScratchCustody();
-  await generateOrLoadPersonaGroupRoot(0);   // each face keeps its own recognition book: a recognition needs a face standing
+  await landTestRoot(0);   // each face keeps its own recognition book: a recognition needs a face standing
 });
 afterEach(async () => {
   await custody.drop();

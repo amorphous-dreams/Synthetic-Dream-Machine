@@ -20,12 +20,12 @@ import { Repo } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import {
-  generateOrLoadBrowserVesselIdentity,
-  generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed,
+  generateOrLoadBrowserVesselIdentity, loadBrowserPersonaRootSeed,
   wearBrowserPersona, loadBrowserActivePersona, listBrowserPersonaRoots,
   browserPersonaRootExists, browserJoineePersonaIndex,
   makeBrowserIdbPersonaVault, keepBrowserFaceMount, wearFaceOfVessel,
 } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import type { IdentityAnchors } from "@lararium/mesh/anchor-store";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { LarDid } from "@lararium/mesh/lar-did";
@@ -58,9 +58,9 @@ describe("the browser persona multitude over IndexedDB", () => {
   test("one root per face — the founding handle mints under the face the vessel wears; a second handle names no face and refuses", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    const h0 = await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    const h0 = await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     expect(h0.created).toBe(true);
-    await expect(generateOrLoadBrowserPersonaRoot(name, 1)).rejects.toMatchObject({ reading: "face-names-a-handle" });
+    await expect(landTestBrowserRoot(name, 1)).rejects.toMatchObject({ reading: "face-names-a-handle" });
     expect(await listBrowserPersonaRoots(name)).toEqual([0]);
     expect(await browserPersonaRootExists(name, 0)).toBe(true);
     expect(await browserPersonaRootExists(name, 1)).toBe(false);
@@ -69,9 +69,9 @@ describe("the browser persona multitude over IndexedDB", () => {
   test("generate-or-load is idempotent per index — a re-mint LOADS, never a fresh key", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    const first  = await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    const first  = await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     await bindSyntheticBrowserCustodySlot(name);
-    const second = await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    const second = await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(second.verifyingKey).toBe(first.verifyingKey);
@@ -81,7 +81,7 @@ describe("the browser persona multitude over IndexedDB", () => {
   test("wears the face's root — the selector moves, the root never does", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
     expect(await loadBrowserActivePersona(name)).toBe(0);
     await expect(wearBrowserPersona(name, 1), "a second handle names no face").rejects.toThrow();
@@ -91,7 +91,7 @@ describe("the browser persona multitude over IndexedDB", () => {
   test("custody-by-type — wearing a persona whose root this vessel does NOT hold REFUSES", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     await expect(wearBrowserPersona(name, 5)).rejects.toThrow(/cannot wear persona h5|no persona-root/);
     expect(await loadBrowserActivePersona(name)).toBe(0);   // the refusal moved nothing: the one root held is still the face worn
   });
@@ -99,7 +99,7 @@ describe("the browser persona multitude over IndexedDB", () => {
   test("the seed loads only where a root is HELD; an unheld index throws", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const seed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     expect(seed).toBeInstanceOf(Uint8Array);
     expect(seed.length).toBe(32);
@@ -119,7 +119,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     // persona-root signs the edge; the vessel wears the founded root.
     const device = await generateOrLoadBrowserVesselIdentity(name, "Test Operator");
     await bindSyntheticBrowserCustodySlot(name);
-    const root = await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    const root = await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signerSeed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
 
@@ -152,7 +152,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
 
     const device = await generateOrLoadBrowserVesselIdentity(name, "Op");
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signer0 = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
     await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
@@ -161,7 +161,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     });
 
     // ONE ROOT PER FACE: a second root names a second face, which founds through its own founding; the worn root stays h0.
-    await expect(generateOrLoadBrowserPersonaRoot(name, 1, FIXTURE_WARD)).rejects.toMatchObject({ reading: "face-names-a-handle" });
+    await expect(landTestBrowserRoot(name, 1, FIXTURE_WARD)).rejects.toMatchObject({ reading: "face-names-a-handle" });
     expect(await browserJoineePersonaIndex(name)).toBe(0);
     expect(await loadBrowserActivePersona(name)).toBe(0);
     expect(await listBrowserPersonaRoots(name)).toEqual([0]);
@@ -204,7 +204,7 @@ describe("the joinee-wear path — a joinee reads its persona through the anchor
   test("a founded face's mount entry lights it on the next boot (ceremony-e2e K2: the founding wrote none, so h0 refused to mount)", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
     const edge: DeviceDelegationTiddler = { kind: "device-delegation", personaRootDid: "0xdid0" as LarDid, deviceDid: "0xbb22" as LarDid, deviceVerifyingKey: "cc".repeat(32), hearthTrueName: "", boundEpoch: "1", signature: "dd".repeat(64), atomSignature: "ee".repeat(64) };
     const worn = (await import("../src/browser-vessel-identity.js")).faceOfVessel(name);
@@ -242,7 +242,7 @@ describe("the face mount over the browser IDB vault", () => {
   test("RED before the burn: the FOUNDING face lights from its OWN entry", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const vault = await makeBrowserIdbPersonaVault(name);
 
     vault.anchors.save(0, anchorsFor(0, true));

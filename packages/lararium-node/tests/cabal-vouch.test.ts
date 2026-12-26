@@ -21,9 +21,10 @@ import { verifiedVouchesFromBoard } from "@lararium/mesh/vouch-board";
 import { vouchDagFromInvites } from "@lararium/mesh/vouch-dag";
 import { decideCabalJoin, DEFAULT_JOIN_POLICY } from "@lararium/mesh/cabal-invite";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
+  generateOrLoadVesselIdentity,
   loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { seatOwnCharter, presentFace } from "./acting-face-fixture.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { runCabalVouch, CabalVouchError } from "../src/commands/cabal-vouch.js";
@@ -44,7 +45,7 @@ const verify = (bytes: Uint8Array, sigHex: string, did: string) =>
 // default on a loaded runner. Each case takes its own copy, so no case reads another's vouches.
 const house = keepHouse("lares-vouch-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });   // the REALM's key — scopes the board
-  await generateOrLoadPersonaGroupRoot(); // the HUMAN's face — the hand that stakes
+  await landTestRoot(); // the HUMAN's face — the hand that stakes
   await seedFaceAtom(0);
   await seatOwnCharter([0]);              // the Nexus the realm stands under
   face = await presentFace(0);            // the acting face's key there — the key that signs

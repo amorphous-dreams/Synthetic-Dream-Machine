@@ -15,7 +15,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody-fixture.js";
-import { generateOrLoadBrowserPersonaRoot, generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet } from "../src/browser-vessel-identity.js";
+import { generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { browserFleetJoinLand, browserFleetJoinRequest } from "../src/browser-fleet-join.js";
 import { browserWalkLeaf, browserWalkStore } from "../src/browser-walk.js";
 import { lockBrowserCustody, readBrowserCustody, readKeystoreRecord, unlockBrowserCustody } from "../src/browser-custody.js";
@@ -89,7 +90,7 @@ describe("browser secret census", () => {
     const idbName = name();
     await generateOrLoadBrowserVesselIdentity(idbName);
     const own = await bindSyntheticBrowserCustodySlot(idbName);
-    await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(idbName, 0, FIXTURE_WARD);
 
     // The per-Nexus key: the walk leaf returns its seed.
     const leaf = await browserWalkLeaf(idbName, NEXUS, own);

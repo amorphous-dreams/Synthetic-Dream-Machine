@@ -43,7 +43,8 @@ import { charterHomeFor, carriedCharterHome } from "../src/carried-set.js";
 import { NexusContractError, runNexusCarryFor, runNexusContractOpen, runNexusContractPartial } from "../src/commands/nexus-contract.js";
 import { takeCarryBundle, type CarryBundle } from "../src/carry-bundle.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
@@ -69,7 +70,7 @@ async function vault(label: string): Promise<Vault> {
   const c = await seatScratchCustody(label);
   drops.push(c);
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   return { c, repo: restingRepo(larDataDir()) };
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.c.root; };

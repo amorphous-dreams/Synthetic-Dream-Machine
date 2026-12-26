@@ -25,7 +25,8 @@ import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
-import { carriedCharterHome, generateOrLoadPersonaGroupRoot, listSeatKeys, readFaceIndexSync, readNexusDoc } from "@lararium/node";
+import { carriedCharterHome, listSeatKeys, readFaceIndexSync, readNexusDoc } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { cidV1Sha256, cidV1Sha256FromHex } from "@lararium/mesh/crypto";
 import { offerFingerprint, type CofoundOffer } from "@lararium/mesh/cofound";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
@@ -54,7 +55,7 @@ async function vault(label: string): Promise<Vault> {
   const root = mkdtempSync(join(tmpdir(), `lares-cofound-${label}-`));
   process.env["LAR_ROOT"] = root;
   const custody = await seatScratchCustody();
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   const v = { root, custody };
   vaults.push(v);
   return v;

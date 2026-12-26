@@ -14,7 +14,8 @@ import { edgeKapaeActsFromBoard, foldEdgeReadings, countEdgeActs } from "@larari
 import { hex } from "@lararium/mesh/crypto";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { readRealmFrontier, realmRaiseCids } from "@lararium/mesh/realm-frontier";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome, larBootstrapPath } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -50,13 +51,13 @@ beforeAll(async () => {
 });
 const houses = [0, 1].map((face) => keepHouse(`lares-edge-cosign-h${face}-`, async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(face);
+  await landTestRoot(face);
   await seedFaceAtom(face);
   await seatChairs([face]);
   if (face !== 0) await seedFaceAtom(0);
-  await generateOrLoadPersonaGroupRoot(8);
+  await landTestRoot(8);
   await seedFaceAtom(8);
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   writeNexusDoc(larSealHome(), genesis!.doc());
   await ownedStore(larDataDir(), async (repo) => {
     const daemon = await import("@lararium/mesh/social-seed").then((m) => m.seedDaemonDoc(repo));

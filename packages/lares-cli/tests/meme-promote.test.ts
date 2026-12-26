@@ -42,7 +42,8 @@ import { verifyPromotionReceipt, promotionReceiptPath } from "../src/promotion-r
 import { promoteCarrier, type PromotionSeat } from "../src/commands/meme-promote.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
 import { runPromoteCheckBytes } from "@lararium/node";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../../lararium-node/src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../../lararium-node/src/node-vessel-identity.js";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { larSealHome } from "../../lararium-node/src/vessel-paths.js";
 import { writeNexusDoc } from "../../lararium-node/src/nexus-doc.js";
 import { seatSuiteWard } from "../../lararium-node/tests/support/scratch-custody-setup.js";
@@ -157,7 +158,7 @@ describe("lares meme promote — the crossing moves residency, and the address h
     process.env["LAR_ROOT"] = root;
     try {
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-      await generateOrLoadPersonaGroupRoot(0);
+      await landTestRoot(0);
       const chair = (await seatChairs([0])).keys[0]!;
       const charter = heldCharter({ keys: [chair], threshold: 1, successors: { keys: [await chairKey(0, 1)], threshold: 1 } });
       writeNexusDoc(larSealHome(), charter.doc());

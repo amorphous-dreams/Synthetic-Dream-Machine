@@ -41,7 +41,8 @@ import { seatDutiesAskRefusal, signSeatDutiesAsk } from "@lararium/mesh/seat-dut
 import { IslandAskAbandoned, askSeatDuties } from "../src/island-verb-ask.js";
 import { storeDoorReactors } from "../src/store-door-verbs.js";
 import { runEdgeSeatFacts } from "../src/commands/edge-seats.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { seatScratchCustody } from "./custody-seat-fixture.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 
@@ -132,7 +133,7 @@ describe("who may ask the island's seat-duties verb", () => {
     const c = await seatScratchCustody("seat-duties-q4");
     try {
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-      const root = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey;
+      const root = (await landTestRoot(0)).verifyingKey;
       await seedFaceAtom(0);
       const asked: unknown[] = [];
       const repo = new Repo({});

@@ -19,8 +19,9 @@ import { hex } from "@lararium/mesh/crypto";
 import { CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { removeCustodyRecord } from "../src/custody-seat.js";
 import {
-  generateOrLoadPersonaGroupRoot, landPersonaRoot, listPersonaRosterLines, loadPersonaGroupRootSeed, orphanPersonaRootKey,
+  landPersonaRoot, listPersonaRosterLines, loadPersonaGroupRootSeed, orphanPersonaRootKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { faceRecordNames, handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
@@ -51,7 +52,7 @@ describe("a restore lands a carried root", () => {
   });
 
   test("L2 — another key standing at the index refuses `names-another-key`, and its bytes stay", async () => {
-    const minted = await generateOrLoadPersonaGroupRoot(0);
+    const minted = await landTestRoot(0);
     const before = bytesOf();
     expect(await readingOf(landPersonaRoot(0, await pairOf(3)))).toBe("names-another-key");
     expect(bytesOf()).toEqual(before);

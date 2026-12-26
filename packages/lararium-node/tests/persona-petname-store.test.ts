@@ -18,8 +18,8 @@ import { publishPersonaGlamour, publicHandleViewOf } from "@lararium/mesh/person
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import {
   makeNodePersonaPetnameStore, makeNodePublicHandleStore, makeNodeFsPersonaVault,
-  generateOrLoadPersonaGroupRoot,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody } from "./custody-seat-fixture.js";
 
@@ -72,8 +72,8 @@ describe("node persona pet-name stores", () => {
   });
 
   test("the MULTITUDE-VIEW over the real fs vault: held roots + private labels + the one federated glamour", async () => {
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     const petnames = await makeNodePersonaPetnameStore();
     const publicStore = await makeNodePublicHandleStore();
     await renameOwnPersona(petnames, 0, "work");

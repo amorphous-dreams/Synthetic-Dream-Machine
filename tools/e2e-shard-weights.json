@@ -383,7 +383,6 @@
     "tests/persona-kel-ring.test.ts": 1,
     "tests/persona-lease-verb.test.ts": 12,
     "tests/persona-petname-store.test.ts": 11,
-    "tests/persona-root-writers.test.ts": 1,
     "tests/persona-selves-plane.test.ts": 1,
     "tests/place-founding.test.ts": 9,
     "tests/place-rotation.test.ts": 10,

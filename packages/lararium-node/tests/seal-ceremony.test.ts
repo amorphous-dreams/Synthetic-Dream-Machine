@@ -53,7 +53,7 @@ import { sealLineageHead, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { seatNextDigest } from "@lararium/mesh/cold-key-card";
 import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { nexusCharterDocPath, readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
-import { generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { verifyReserveTransition, type ReserveTransition } from "../src/reserve-transition.js";
 import { TRANSITIONS_FILE, TRANSITION_PENDING_FILE, boundCore, dropPendingCrossing, keepCrossingMark, readCrossing, sealCrossing } from "../src/seal-ceremony.js";
 import { SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
@@ -129,7 +129,7 @@ describe("a roll signs only under the charter that licenses it", () => {
   test("L1/L2 — the licensed roll signs; every well-formed roll the standing state does not license refuses by name", async () => {
     await custody("ceremony-l");
     const [k0, k1, k2] = await seats(3);
-    const root = (await generateOrLoadPersonaGroupRoot(0)).verifyingKey.toLowerCase();
+    const root = (await landTestRoot(0)).verifyingKey.toLowerCase();
     // The genesis seats faces 0 and 1 at 2-of-2 and commits their generation-1 keys, one digest per seat.
     const [n0, n1] = await seats(2, 1);
     const genesis = bookedGenesis([k0!, k1!], 2, await commitOf([k0!, k1!], [n0!, n1!], 2));
@@ -250,8 +250,8 @@ describe("the growth rite's records", () => {
   async function founded(label: string): Promise<{ c: SeatedScratchCustody; keys: string[]; witness: string; genesis: SealEpoch }> {
     const c = await custody(label);
     const keys = await seats(3);
-    for (let i = 0; i < 4; i++) await generateOrLoadPersonaGroupRoot(i);
-    const witness = (await generateOrLoadPersonaGroupRoot(3)).verifyingKey.toLowerCase();
+    for (let i = 0; i < 4; i++) await landTestRoot(i);
+    const witness = (await landTestRoot(3)).verifyingKey.toLowerCase();
     const genesis = bookedGenesis(keys, 2, await commitOf(keys, await seats(3, 1), 2));
     charter(keys, 2, [genesis]);
     generation = 0;

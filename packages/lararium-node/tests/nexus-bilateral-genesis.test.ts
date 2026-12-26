@@ -51,9 +51,10 @@ import {
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { mintNexusKey, nexusKeyPublicOf } from "../src/face-key-custody.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
+  generateOrLoadVesselIdentity,
   loadVesselVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { writeNexusDoc, readNexusDoc, nexusCharterDocPath } from "../src/nexus-doc.js";
 import { importCarriedCharter, carriedSet } from "../src/carried-set.js";
@@ -109,7 +110,7 @@ interface Hearth {
 async function standHearth(root: string, threshold = 2): Promise<Hearth> {
   return asRoot(root, async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+    await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
     const nexusPubkey = await loadVesselVerifyingKey();
     const { keys } = await seatChairs([0, 1, 2], { family: root });           // each hearth's chairs hold keys of their own
     const bags = join(root, "state", "nexus");

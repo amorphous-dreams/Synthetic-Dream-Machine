@@ -37,7 +37,8 @@ import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { type LarSessionMsg, type LeafIdentity } from "@lararium/mesh/leaf-presentation";
 import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { writeCustodyRecord } from "../src/custody-seat.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { listWalkRecords, nodeWalkStore, walkRecordFile, WalksElsewhere } from "../src/node-walk-store.js";
 import { runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { handleRecordPath, faceRecordNames } from "./face-paths.js";
@@ -187,8 +188,8 @@ describe("a walk record at rest", () => {
   test("W6 — the walk acts keep, answer and re-present through the door's context", async () => {
     await custody("walk-w6");
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     const epoch = await mintHostingAct({ leafSeed: HEARTH, nexusAid: AID, prev: null, cap: 3 });
     const invite = (gate = GATE): string => encodeInvite({ nexusAid: AID, gatePubKey: gate, token: mintHostToken(epoch), relay: RELAY });
     let represented = 0;

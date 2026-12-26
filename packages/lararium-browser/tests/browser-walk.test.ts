@@ -15,7 +15,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { encodeInvite, type HostingGrant, type InviteToken } from "@lararium/mesh/hosting";
 import { takeInvite, walkArm, popInvite } from "@lararium/mesh/walk-client";
 import { browserWalkStore, browserWalkLeaf } from "../src/browser-walk.js";
-import { generateOrLoadBrowserPersonaRoot } from "../src/browser-vessel-identity.js";
+import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { readKeystoreRecord } from "../src/browser-custody.js";
 
 let created = 0;
@@ -34,7 +34,7 @@ describe("the browser walk", () => {
   test("the invite is kept before any dial; the token presents until the invite settles, then the grant", async () => {
     const name = idb();
     const face = await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const store = browserWalkStore(name);
     const carried = encodeInvite({ nexusAid: AID, gatePubKey: GATE, token: TOKEN });
     const taken = await takeInvite(store, carried);
@@ -90,7 +90,7 @@ describe("the browser walk", () => {
   test("one persona root, a different leaf in each Nexus", async () => {
     const name = idb();
     const face = await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const a = await browserWalkLeaf(name, AID, face);
     const b = await browserWalkLeaf(name, "nexus-" + "b".repeat(64), face);
     expect(a.verifyingKey).toMatch(/^[0-9a-f]{64}$/);
@@ -101,7 +101,7 @@ describe("the browser walk", () => {
   test("RED: a face's key at a Nexus rests as the 32 bytes it signs with, in its own store, and a face this vessel holds no root for presents nowhere", async () => {
     const name = idb();
     const face = await bindSyntheticBrowserCustodySlot(name);
-    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const a = await browserWalkLeaf(name, AID, face);
     const kept = await readKeystoreRecord(name, `nexus-key/${face}/${AID}`);
     expect(kept).toEqual(a.seed);

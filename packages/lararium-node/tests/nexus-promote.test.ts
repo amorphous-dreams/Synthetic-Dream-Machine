@@ -21,7 +21,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exactBytesHash, promotionApprovalBytes, type PromotionApproval } from "@lararium/mesh/promotion-approval";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter, bookSeat } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -45,7 +46,7 @@ beforeAll(async () => {
 });
 const houses = [0, 1].map((face) => keepHouse(`lares-nexus-promote-h${face}-`, async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(face);
+  await landTestRoot(face);
   await seatChairs([face]);
   writeNexusDoc(larSealHome(), genesis.doc());
 }));

@@ -117,7 +117,7 @@ The ruling names three, and they differ by ''what holds the presenting key'', ne
 
 !!! The carriage contract — distinct from a member's contract-in, on purpose
 
-''A member's contract-in knows exactly one way to seat a vessel, and it runs through a persona root.'' `runNexusContract` requires an admit to carry the operator's own "accepts carriage" seal, and `resolveContractIn` obtains it two ways only — a supplied out-of-band token, or a self-sign from a HELD persona seed (`packages/lararium-node/src/commands/nexus-contract.ts:124-146`). Both walk `generateOrLoadPersonaGroupRoot` / `loadPersonaGroupRootSeed` (`nexus-contract.ts:132-136`). A Herm holds neither, so `resolveContractIn` refuses with the doctrine's own line: //"A Nexus never conscripts an operator into carriage"// (`nexus-contract.ts:138-142`, quote license). ''The refusal reads correct and reaches the wrong subject'': it guards against conscripting a PERSON, and a Herm stands as a place.
+''A member's contract-in knows exactly one way to seat a vessel, and it runs through a persona root.'' `runNexusContract` requires an admit to carry the operator's own "accepts carriage" seal, and `resolveContractIn` obtains it two ways only — a supplied out-of-band token, or a self-sign from a HELD persona seed (`packages/lararium-node/src/commands/nexus-contract.ts:124-146`). Both walk `loadPersonaGroupRootSeed` (`nexus-contract.ts:132-136`). A Herm holds neither, so `resolveContractIn` refuses with the doctrine's own line: //"A Nexus never conscripts an operator into carriage"// (`nexus-contract.ts:138-142`, quote license). ''The refusal reads correct and reaches the wrong subject'': it guards against conscripting a PERSON, and a Herm stands as a place.
 
 ''So the relation a Herm enters reads as a CARRIAGE contract, and canon already named it.'' `identity-classes#/herm-establishment` rules that an operator "establishes a Herm by signing a Nexus carriage contract from a node vessel" and that the Herm's authority "rides the wax-stamped carriage contract … a frozen causal edge attesting //this operator carriage-contracted this Herm under epoch N//, never a live persona in the Herm" (`identity-classes.mem`, quote license). ''The word carriage already means this; the code has only ever meant the member's contract-in by it'' (`packages/lararium-mesh/src/carriage-registry.ts:78-84` — `contractSig.signer` MUST equal the entry's `nym`).
 
@@ -174,7 +174,7 @@ Ordered so each step's red stands alone and its CONTROL rides beside it. Spirit-
 !!! Step 2 · The founder's door accepts a carrier ~ 3 spirit-hours
 
 * ''RED'' (`packages/lararium-node/tests/nexus-contract-carrier.test.ts`, new): `runNexusContract({ action: "carry", nym: <herm vessel key>, carrierSig })` lands an entry the carrier fold counts; `runNexusMembersList().members` does NOT contain it; a `carrier=` admit with NO seal REFUSES with a named error.
-* ''CURE'': a `carry` action beside `admit`/`revoke`, resolving its seal through a `resolveCarrierIn` that reads a supplied token ONLY — never `generateOrLoadPersonaGroupRoot`, never `loadPersonaGroupRootSeed` (the whole point; `nexus-contract.ts:124-146` stays untouched for `admit`).
+* ''CURE'': a `carry` action beside `admit`/`revoke`, resolving its seal through a `resolveCarrierIn` that reads a supplied token ONLY — never `loadPersonaGroupRootSeed` (the whole point; `nexus-contract.ts:124-146` stays untouched for `admit`).
 * ''CONTROL'': `personaSlotCeiling("herm") === 0` and `refuseSlot("herm", …) === "faceless-by-class"` stay green (`packages/lararium-mesh/tests/vessel-standing.test.ts`); `lares persona new 0` on a Herm still refuses (`packages/lares-cli/src/commands/persona.ts:88-91`).
 
 !!! Step 3 · The realm leg opens for a carrier, at PUBLIC only ~ 4 spirit-hours
@@ -242,6 +242,6 @@ Ordered so each step's red stands alone and its CONTROL rides beside it. Spirit-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XmmlKrGAA2TMtCUbPHrtfPGfnrJhZMflRNJOM93MWfk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lqVBHbezYr11ANu-XQv6dTYrGQkleg-zpA0zZiFWcWs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

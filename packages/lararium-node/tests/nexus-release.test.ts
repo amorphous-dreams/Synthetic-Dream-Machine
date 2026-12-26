@@ -32,7 +32,8 @@ import { readPromotionApproval } from "@lararium/mesh/promotion-approval";
 import { cutFloor } from "@lararium/mesh/floor-manifest";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { readCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
@@ -55,7 +56,7 @@ const withRoot = <T>(index: number, run: (repo: Repo) => Promise<T>): Promise<T>
 let charter: ReturnType<typeof heldCharter>;
 const steward = keepHouse("lares-release-a-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   const chair = (await seatChairs([0])).keys[0]!;
   charter = heldCharter({ keys: [chair], threshold: 1, successors: { keys: [await chairKey(0, 1)], threshold: 1 } });
   writeNexusDoc(larSealHome(), charter.doc());

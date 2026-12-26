@@ -22,9 +22,10 @@ import { readCharterSeal } from "../src/commands/nexus-seal.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore,
+  makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore,
   writeNexusKahu, writeNexusSeal, nexusCharterDocPath,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { charterSealState, emptyFoundingCharterDoc, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
@@ -154,7 +155,7 @@ describe("lares nexus seal — an unsealed charter is named, never read as absen
     const declarations = await makeNodePersonaDeclarationStore();
     const keys: string[] = [];
     for (let i = 0; i < 3; i++) {
-      const rt = await generateOrLoadPersonaGroupRoot(i);
+      const rt = await landTestRoot(i);
       await renameOwnPersona(petnames, i, `compartment-${i}`);
       await declarePersonaHandle(declarations, i, `Kahu ${i}`);
       await standForKahuSeat(declarations, i, true);

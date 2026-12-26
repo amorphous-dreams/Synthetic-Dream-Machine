@@ -36,10 +36,10 @@ import {
 } from "../src/index.js";
 import {
   loadPersonaGroupRootVerifyingKey as loadPersonaRootKey,
-  generateOrLoadPersonaGroupRoot,
   generateOrLoadVesselIdentity,
   loadVesselVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larRealmsHome } from "../src/vessel-paths.js";
 import { heldRef, holdBodies, holdingRealm } from "../src/held-git.js";
 import { execFileSync } from "node:child_process";
@@ -143,7 +143,7 @@ async function seedSignedGift(): Promise<{ readonly dir: string; readonly offero
 
 async function standPersona(): Promise<void> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
 }
 
 describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", () => {
@@ -206,7 +206,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
     const source = seedUnsignedSource();
     seedMinimalGenesis();
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    for (const face of [0, 1]) { await generateOrLoadPersonaGroupRoot(face); await seedFaceAtom(face); }
+    for (const face of [0, 1]) { await landTestRoot(face); await seedFaceAtom(face); }
 
     const unnamed = direct(runNexusPublishPlugins)({ source, storageDir: larDataDir() });
     await expect(unnamed).rejects.toBeInstanceOf(NexusPublishError);

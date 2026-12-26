@@ -19,8 +19,8 @@
  * never a held/citizen principal's), so N roots widen the self-surface, never a custodial honeypot. The
  * seal that protects secret material at rest lives in the platform adapter — the core never sees it.
  *
- * ROOT-ON-FOUNDER: `generateOrLoadPersonaRoot` mints the operator-root, a FOUNDER-ONLY caller contract.
- * A joining vessel NEVER calls it — it receives the founder's public DID + a signed edge at admit, so its
+ * ROOT-ON-FOUNDER: a root lands founder-side only, grown from the face's card (`face-card`).
+ * A joining vessel NEVER lands one — it receives the founder's public DID + a signed edge at admit, so its
  * vault holds anchors at its admitted index while listRoots() reads empty.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/persona-vault
@@ -30,7 +30,6 @@ import {
   generateOrLoadKeypair,
   signingSeedFromHex,
   type KeypairStore,
-  type KeypairCrypto,
 } from "./vessel-identity-core.js";
 import type { AnchorStore } from "./anchor-store.js";
 import type { DeviceDelegationTiddler } from "./device-delegation.js";
@@ -68,14 +67,6 @@ export interface PersonaVault {
   readonly recovery: RecoveryShareStore | null;
 }
 
-/** A persona-root's public face + whether THIS call minted it. */
-export interface PersonaRoot {
-  /** Hex-encoded 32-byte Ed25519 verifying key — the operator-root DID peers pin (`0x`+hex). */
-  verifyingKey: string;
-  /** True when this call minted a fresh root; false when it loaded an existing one. */
-  created: boolean;
-}
-
 /** The SLIP-0010 hardened-index ceiling — the persona-HD scheme derives handles below it. */
 export const HANDLE_INDEX_CEILING = 0x80000000;
 
@@ -93,44 +84,13 @@ export function assertHandleIndex(handleIndex: number): void {
 }
 
 /**
- * generateOrLoadPersonaRoot — mint or load the PersonaGroup-root at `handleIndex` (the operator-root
- * delegation capability). FOUNDER-ONLY: a joining vessel NEVER calls this; it receives the founder's
- * public DID + a signed delegation edge at admit instead.
- *
- * Idempotent per index: loads an existing root, mints one only on first call for that index. A fresh mint
- * persists through the slot BEFORE returning (so any layer keying off the root runs strictly AFTER it
- * reaches durable storage), and the slot's save records the index into the roster — the founding persona
- * becomes an EXPLICIT written record, never inferred. Keeps the root's stricter load-time verifyingKey
- * guard (it is the more pin-worthy identity). Returns only the public verifyingKey; the signing seed
- * surfaces via `loadPersonaRootSeed`.
- */
-export async function generateOrLoadPersonaRoot(
-  vault: PersonaVault,
-  crypto: KeypairCrypto,
-  handleIndex = 0,
-): Promise<PersonaRoot> {
-  assertHandleIndex(handleIndex);
-  const slot = vault.rootSlot(handleIndex);
-  const existing = await slot.load();
-  if (existing) {
-    if (existing.verifyingKey.length !== 64) {
-      throw new Error(`[persona-vault] malformed verifyingKey at persona-root h${handleIndex}`);
-    }
-    return { verifyingKey: existing.verifyingKey, created: false };
-  }
-  const fresh = await crypto.generate();
-  await slot.save(fresh);
-  return { verifyingKey: fresh.verifyingKey, created: true };
-}
-
-/**
  * loadPersonaRootSeed — load the PersonaGroup-root 32-byte Ed25519 SIGNING seed at `handleIndex`
  * (founder-only). The founding ceremony signs device-delegation edges with this seed; recovery splits it.
  *
  * SECURITY: the returned bytes ARE the operator-root private key — the most sensitive secret on the vessel
  * (it authorizes PersonaGroup membership). The caller MUST NOT log it, persist it elsewhere, or cross a
- * trust boundary with it. Throws when the slot is empty — mint via `generateOrLoadPersonaRoot` first
- * (founding only; a joinee never holds this).
+ * trust boundary with it. Throws when the slot is empty: a founding lands the root
+ * first (a joinee never holds this).
  */
 export async function loadPersonaRootSeed(vault: PersonaVault, handleIndex = 0): Promise<Uint8Array> {
   assertHandleIndex(handleIndex);
@@ -149,9 +109,8 @@ export async function loadPersonaRootSeed(vault: PersonaVault, handleIndex = 0):
 
 /**
  * loadPersonaRootVerifyingKey — read the PersonaGroup-root's PUBLIC verifying key at `handleIndex`
- * WITHOUT minting. The persona root names the HUMAN; the vessel key names the PLACE. A caller that
- * wants to SHOW which human a vessel delegates through reads this one — never `generateOrLoadPersonaRoot`,
- * which would stand a sovereign key up as a side effect of a read.
+ * and open no seed. The persona root names the HUMAN; the vessel key names the PLACE. A caller that
+ * wants to SHOW which human a vessel delegates through reads this one.
  *
  * Returns undefined when this vessel holds no root at that index — a joinee holds none (it carries the
  * founder's public DID plus a signed edge instead), and a vessel before founding holds none either.

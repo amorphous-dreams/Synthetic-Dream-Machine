@@ -35,7 +35,8 @@ import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { epochSeats } from "@lararium/mesh/wax-stamp";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadPlaceAid, vesselPlaceSignerDoor, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, loadPlaceAid, vesselPlaceSignerDoor, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { runNexusCarryFor, runNexusContract } from "../src/commands/nexus-contract.js";
 import { takeCarryBundle, type CarryBundle } from "../src/carry-bundle.js";
@@ -86,7 +87,7 @@ async function filedHere(): Promise<readonly string[]> {
 async function carryBoth(rolled = false): Promise<{ herm: string; reader: string; readerBundle: CarryBundle; lastHop?: string }> {
   at(roots.hearth);
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  if (rolled) for (const face of [0, 1, 2]) await generateOrLoadPersonaGroupRoot(face);
+  if (rolled) for (const face of [0, 1, 2]) await landTestRoot(face);
   const seated = await seatChairs([0, 1, 2]);
   const successors = rolled ? await seatChairs([0, 1, 2], { generation: 1 }) : null;
   const genesis = heldCharter({ keys: seated.keys, threshold: 2,

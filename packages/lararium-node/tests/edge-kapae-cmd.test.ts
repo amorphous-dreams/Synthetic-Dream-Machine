@@ -12,9 +12,10 @@ import { keptFromLedger } from "@lararium/mesh/edge-ledger";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
+  generateOrLoadVesselIdentity,
   loadPersonaGroupRootVerifyingKey, loadPersonaGroupRootSeed,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { runEdgeKapae, EdgeKapaeError } from "../src/commands/edge-kapae-cmd.js";
 import { runCabalVouch } from "../src/commands/cabal-vouch.js";
@@ -33,7 +34,7 @@ const EDGE = "a".repeat(64), REALM = "b".repeat(64), MEMBER = "c".repeat(64), DE
 // default on a loaded runner. Each case takes its own copy, so no case reads another's acts.
 const house = keepHouse("lares-ekc-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   await seedFaceAtom(0);
   await seedFleet(0);
 });
@@ -70,7 +71,7 @@ describe("runEdgeKapae", () => {
   });
 
   it("RED: an unnamed device act with two faces held refuses by name, never the first root held; CONTROL: the face named signs as its own root", async () => {
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(1);
     await seedFaceAtom(1);
     await seedFleet(1);
     const root0 = await loadPersonaGroupRootVerifyingKey(0), root1 = await loadPersonaGroupRootVerifyingKey(1);

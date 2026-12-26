@@ -56,7 +56,8 @@ import { SEALED_ACT_NAMES, SESSION_ACTS, runSealedAct } from "../src/sealed-acts
 import { writePersonaSelfName } from "@lararium/tw5";
 import { personaSelvesPlaneOver } from "../src/persona-selves-plane.js";
 import type { PlaneRest } from "../src/sealed-acts.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { makeUdsSeat, serveUdsFront, type UdsFront } from "../src/uds-channel.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
@@ -224,8 +225,8 @@ describe("an act frame and the daemon's document", () => {
     const c: SeatedScratchCustody = await seatScratchCustody("act-leak-mirror");
     drops.push(() => c.drop());
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     const logs: string[] = [];
     let v!: Awaited<ReturnType<typeof stand>>;
     const door = custodyFrameHandler({
@@ -279,8 +280,8 @@ describe("an act frame and the daemon's document", () => {
     const c: SeatedScratchCustody = await seatScratchCustody("act-leak-clear");
     drops.push(() => c.drop());
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
-    await generateOrLoadPersonaGroupRoot(1);
+    await landTestRoot(0);
+    await landTestRoot(1);
     let v!: Awaited<ReturnType<typeof stand>>;
     let lend = true;
     const door = custodyFrameHandler({
@@ -328,7 +329,7 @@ describe("an act frame and the daemon's document", () => {
     const c: SeatedScratchCustody = await seatScratchCustody("act-leak-clear-rest");
     drops.push(() => c.drop());
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     let v!: Awaited<ReturnType<typeof stand>>;
     const door = custodyFrameHandler({
       holder: c.holder, testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},

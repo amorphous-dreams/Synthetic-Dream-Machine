@@ -101,9 +101,10 @@ vi.mock("../src/store-door.js", async (importOriginal) => {
 
 import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc,
+  makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc,
   nexusCharterDocPath, NexusContractError,
 } from "@lararium/node";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { sealLineageHead } from "@lararium/mesh/nexus-seal-seed";
@@ -161,7 +162,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     const declarations = await makeNodePersonaDeclarationStore();
     const keys: string[] = [];
     for (let i = 0; i < KAHU.length; i++) {
-      const rt = await generateOrLoadPersonaGroupRoot(i);
+      const rt = await landTestRoot(i);
       await renameOwnPersona(petnames, i, `compartment-${i}`);
       await declarePersonaHandle(declarations, i, KAHU[i]!);
       await standForKahuSeat(declarations, i, true);

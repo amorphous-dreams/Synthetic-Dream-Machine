@@ -44,8 +44,9 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { keptSeatRolls, raisesSeenThrough } from "@lararium/mesh/edge-ledger";
 import { signSeatRoll, type SeatRoll } from "@lararium/mesh/seat-duties";
 import {
-  generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { runEdgeKapae } from "../src/commands/edge-kapae-cmd.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, type EdgeSeatFacts } from "../src/commands/edge-seats.js";
 import { makeEdgeShadowRing, type EdgeShadowFold } from "../src/edge-shadow-ring.js";
@@ -72,7 +73,7 @@ describe("a fold of the fleet's board settles the key side", () => {
 
   const house = keepHouse("lares-seat-settle-", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    await generateOrLoadPersonaGroupRoot(0);
+    await landTestRoot(0);
     await seedFaceAtom(0);
   });
   beforeEach(async () => {

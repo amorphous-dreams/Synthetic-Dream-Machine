@@ -36,7 +36,8 @@ import { charterHomeFor, importCarriedCharter, primaryNexusAid } from "../src/ca
 import { runNexusRollAnchorOpen, runNexusRollAnchorPartial } from "../src/commands/nexus-contract.js";
 import { nexusCharterDocRelPath, readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
+import { landTestRoot } from "./support/test-face-root.js";
 import { SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { heldSeatKey, listSeatKeys } from "../src/seat-key-store.js";
 import { readRollCircleRecord } from "../src/roll-circle-record.js";
@@ -64,7 +65,7 @@ async function vault(label: string): Promise<Vault> {
   const c = await seatScratchCustody(label);
   drops.push(c);
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-  await generateOrLoadPersonaGroupRoot(0);
+  await landTestRoot(0);
   return { c, repo: restingRepo(larDataDir()) };
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.c.root; };
