@@ -348,9 +348,11 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await landed(page);
   const { first, last } = await run(mineAt);
   await drag({ x: first.x + 1, y: first.y + first.height / 2 }, { x: last.x + last.width - 1, y: last.y + last.height / 2 });
+  await own.locator(".lar-note-this").waitFor({ state: "visible", timeout: STEP }).catch(async () => { await shot(page, "own-page-offers-nothing"); throw new Error(`no offer: ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { held: document.getSelection()!.toString(), said: $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()) }; }))} ${await own.innerText()}`); });
   await own.locator(".lar-note-this").click();
   await own.locator("textarea").fill("A question on my own page?");
   await own.locator(".lar-note-save").click();
+  await own.locator(".lar-note-badge").waitFor({ state: "visible", timeout: STEP }).catch(async () => { await shot(page, "own-page-no-badge"); throw new Error(`no badge: ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/]] [has[note-of]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()); }))} ${await own.innerText()}`); });
   await own.locator(".lar-note-badge").click();
   await own.locator(".lar-note-answer").click();
   await own.locator("textarea").fill("The walk answers itself.");
