@@ -65,7 +65,7 @@ async function faceAndOffers(): Promise<{ inception: PersonaKelEvent; keys: stri
 describe("the weld: enrolment, the seed-share card and the recovery rotation, by their public names", () => {
   test("enrolment: the set digest, the typed event and its signing bytes", async () => {
     const { inception, keys, offers } = await faceAndOffers();
-    const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(seed(5)), head: inception, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)) });
+    const r = await enrolRecoveryContacts({ recoverySigner: { signer: await pubOf(seed(5)), sign: signerOf(seed(5)) }, head: inception, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)) });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.recoveryContactSetHash).toBe(recoverySetCommitment(inception.prefix, keys, 2));
@@ -80,7 +80,7 @@ describe("the weld: enrolment, the seed-share card and the recovery rotation, by
     const { inception, keys, offers } = await faceAndOffers();
     const sign = signerOf(seed(11));
     const refusal = async (o: typeof offers, threshold: number, held = [] as { handleIndex: number; keys: string[] }[]) =>
-      (await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(seed(5)), head: inception, recoveryContacts: o, threshold, heldByOtherFaces: held, sign }) as { refusal?: string }).refusal;
+      (await enrolRecoveryContacts({ recoverySigner: { signer: await pubOf(seed(5)), sign: signerOf(seed(5)) }, head: inception, recoveryContacts: o, threshold, heldByOtherFaces: held, sign }) as { refusal?: string }).refusal;
     expect(await refusal([offers[0]!, offers[0]!, offers[1]!], 2)).toBe("recovery-contact-key-repeated");
     expect(await refusal([{ ...offers[0]!, possessionSig: offers[1]!.possessionSig }, offers[1]!, offers[2]!], 2)).toBe("possession-unproven");
     // The 2-of-3 law (the next commit) moved this one refusal: an unmeetable threshold now reads threshold-not-two.
@@ -109,7 +109,7 @@ describe("the weld: enrolment, the seed-share card and the recovery rotation, by
 
   test("the recovery rotation: the quorum rotates the enrolled set under the same prefix", async () => {
     const { inception, keys, offers } = await faceAndOffers();
-    const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(seed(5)), head: inception, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)) });
+    const r = await enrolRecoveryContacts({ recoverySigner: { signer: await pubOf(seed(5)), sign: signerOf(seed(5)) }, head: inception, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)) });
     if (!r.ok) throw new Error(r.reason);
     const fresh = `0x${await pubOf(seed(22))}`;
     const rot = await attestAndRotate({

@@ -50,7 +50,7 @@ async function offer(contact: Uint8Array, prefix: string, slot: "contact-a" | "c
 async function enrol(face: Face, contacts: readonly Uint8Array[] = CONTACTS) {
   const slots = ["contact-a", "contact-b", "contact-c"] as const;
   const r = await enrolRecoveryContacts({
-    head: face.inception, threshold: 2, heldByOtherFaces: [], selfRecoveryKey: await pubOf(face.self), sign: signerOf(face.op),
+    head: face.inception, threshold: 2, heldByOtherFaces: [], recoverySigner: { signer: await pubOf(face.self), sign: signerOf(face.self) }, sign: signerOf(face.op),
     recoveryContacts: await Promise.all(contacts.map((c, i) => offer(c, face.inception.prefix, slots[i]!))),
   });
   if (!r.ok) throw new Error(`${r.refusal}: ${r.reason}`);

@@ -27,12 +27,13 @@
 
 import { gatherWardRoute } from "../ward-door.js";
 import {
-  faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
+  faceStands, compartmentStands, recoveryContactOffer, signRecoveryContactEnrolment, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
-import { RECOVERY_CONTACT_THRESHOLD } from "@lararium/mesh/persona-kel";
+import { RECOVERY_CONTACT_THRESHOLD, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
+import type { QuorumSignature } from "@lararium/mesh/kapae-antigen";
 import { declarePersonaHandle, standForKahuSeat, defaultChairLabel } from "@lararium/mesh/persona-declare";
 import { refuseSlot, personaSlotCeiling, type VesselClass } from "@lararium/mesh/vessel-standing";
 import { PERSONA_SLOTS_TITLE, configNumber, type ConfigReading } from "@lararium/mesh/config-defaults";
@@ -270,7 +271,8 @@ export function recoveryContactEnrolmentSpeech(): readonly string[] {
  * print the card the recovery contact keeps and the offer line the face's holder enrols. The key never rests on a vessel.
  *
  * `lares persona recovery-contact enrol <index> threshold=<k> <offer>…` — the face at `<index>` enrols its FIRST recovery contact
- * set: its own key signs one typed event on its key history, and the set's record rests sealed here. A key another
+ * set: its own key and the recovery key off its card sign one typed event on its key history, and the set's record rests
+ * sealed here. A key another
  * face of this vessel already holds refuses (`recovery-contact-key-serves-another-face`); every later change to the set
  * takes the recovery contacts' quorum. Three recovery contacts, a threshold of two: two of the three, together, restore your Handle.
  */
@@ -323,8 +325,8 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
     if (!Number.isFinite(threshold)) throw new UsageError("`persona recovery-contact enrol` reads threshold= as a number; the rule asks for two");
     const offers = args.positional.slice(3);
     if (offers.length === 0) throw new UsageError("`persona recovery-contact enrol` takes the three recovery contacts' offer lines");
-    const recoveryKey = await ownRecoveryKey(index);
-    const r = await sealedAct("persona.recovery-contact.enrol", { handleIndex: index, offers: offers.join(" "), threshold, recoveryKey, ward: await gatherWardRoute(`lares persona recovery-contact enrol ${index}`, index) });
+    const recovery = await signOwnEnrolment(index, offers, threshold);
+    const r = await sealedAct("persona.recovery-contact.enrol", { handleIndex: index, offers: offers.join(" "), threshold, recoveryKey: recovery.signer, recoverySig: recovery.sig, ward: await gatherWardRoute(`lares persona recovery-contact enrol ${index}`, index) });
     emit(args, {
       ok: true,
       data: r,
@@ -366,16 +368,18 @@ let readOwnFaceCard: () => Promise<Uint8Array> = () => readFaceCard("lares perso
 export function setFaceCardPrompt(read: () => Promise<Uint8Array>): void { readOwnFaceCard = read; }
 
 /**
- * The public half of the face's own recovery key, off its card. The face's prefix proves the card: the inception that prefix
- * names commits this key, so another person's card, or a card of another face, refuses here.
+ * The enrolment signed by the face's own recovery key, off its card, in this process alone: the signature crosses to the
+ * vessel and the card stays here. The face's prefix proves the card: the inception that prefix names commits this key, so
+ * another person's card, or a card of another face, refuses here.
  */
-async function ownRecoveryKey(index: number): Promise<string> {
-  const prefix = String((await sealedAct("persona.recovery-contact.show", { handleIndex: index }))["prefix"]);
+async function signOwnEnrolment(index: number, offers: readonly string[], threshold: number): Promise<QuorumSignature> {
+  const { prefix, head } = await sealedAct("persona.recovery-contact.show", { handleIndex: index }) as { prefix: string; head: PersonaKelEvent | null };
+  if (head === null) throw new UsageError(`kel-unread: this vessel reads no one head on the key history of ${faceWho(index)}; nothing moved`);
   const cardSeed = await readOwnFaceCard();
   const face = await findFaceOnCard(cardSeed, { prefix }).finally(() => cardSeed.fill(0));
   if (face === null) throw new UsageError(`card-another-face: this card grew another face than ${faceWho(index)}; nothing moved`);
-  for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
-  return face.recovery.verifyingKey;
+  try { return await signRecoveryContactEnrolment({ head: { ...head, prefix }, offers, threshold, recoverySeed: face.recovery.seed }); }
+  finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }
 }
 
 /** The recovery contact's card, read hidden on a terminal; a test installs its own. */

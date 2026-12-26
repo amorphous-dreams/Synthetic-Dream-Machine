@@ -23,6 +23,8 @@ const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const pubOf = (s: Uint8Array): Promise<string> => ed.getPublicKeyAsync(s).then(hex);
 const signerOf = (s: Uint8Array) => async (bytes: Uint8Array): Promise<string> => hex(await ed.signAsync(bytes, s));
 const SELF = seed(5);
+/** The recovery key on the face's card, signing beside the op-key. */
+const card = async () => ({ signer: await pubOf(SELF), sign: signerOf(SELF) });
 
 async function face(): Promise<PersonaKelEvent> {
   return mintPersonaInception(`0x${await pubOf(seed(11))}`, sealKeySetHash([await pubOf(SELF)], 1));
@@ -34,7 +36,7 @@ async function offerOf(s: Uint8Array, prefix: string): Promise<RecoveryContactEn
 async function enrol(seeds: Uint8Array[], threshold: number) {
   const head = await face();
   const offers = await Promise.all(seeds.map((s) => offerOf(s, head.prefix)));
-  return enrolRecoveryContacts({ head, recoveryContacts: offers, threshold, heldByOtherFaces: [], sign: signerOf(seed(11)), selfRecoveryKey: await pubOf(SELF) });
+  return enrolRecoveryContacts({ head, recoveryContacts: offers, threshold, heldByOtherFaces: [], sign: signerOf(seed(11)), recoverySigner: await card() });
 }
 const contacts = (n: number): Uint8Array[] => Array.from({ length: n }, (_, i) => seed(i + 1));
 
@@ -96,7 +98,7 @@ describe("P1 — the self-recovery key is excluded by the key itself, whatever s
     const selfPub = await pubOf(SELF);
     const head = mintPersonaInception(`0x${await pubOf(seed(11))}`, sealKeySetHash([selfPub, await pubOf(seed(9))], 1));
     const offers = await Promise.all([SELF, seed(1), seed(2)].map((s) => offerOf(s, head.prefix)));
-    const r = await enrolRecoveryContacts({ head, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)), selfRecoveryKey: selfPub });
+    const r = await enrolRecoveryContacts({ head, recoveryContacts: offers, threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)), recoverySigner: await card() });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.refusal).toBe("self-recovery-key-offered");
   });
@@ -106,7 +108,7 @@ describe("P1 — the self-recovery key is excluded by the key itself, whatever s
     const head = await face();
     const offers = await Promise.all([SELF, seed(1), seed(2)].map((s) => offerOf(s, head.prefix)));
     const loud = { ...offers[0]!, registration: { ...offers[0]!.registration, recoveryPubKey: selfPub.toUpperCase() } };
-    const r = await enrolRecoveryContacts({ head, recoveryContacts: [loud, offers[1]!, offers[2]!], threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)), selfRecoveryKey: selfPub });
+    const r = await enrolRecoveryContacts({ head, recoveryContacts: [loud, offers[1]!, offers[2]!], threshold: 2, heldByOtherFaces: [], sign: signerOf(seed(11)), recoverySigner: await card() });
     expect(r.ok).toBe(false);
   });
 });
@@ -114,14 +116,15 @@ describe("P1 — the self-recovery key is excluded by the key itself, whatever s
 describe("P2 — the KEL verifier decides: an enrolment event carries its count and threshold and refuses any but three-at-two", () => {
   async function realEnrolment() {
     const inception = await face();
-    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: sealKeySetHash(contacts(3).map((_, i) => `${i}`.padStart(64, "a")), 2), sign: signerOf(seed(11)) });
+    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: sealKeySetHash(contacts(3).map((_, i) => `${i}`.padStart(64, "a")), 2), sign: signerOf(seed(11)), recoverySigner: await card() });
     if (!r.ok) throw new Error(r.reason);
     return { inception, event: r.event };
   }
   /** Re-address and re-sign past the cid and the signature, so the probe meets the shape rule alone. */
   async function resigned(e: PersonaKelEvent): Promise<PersonaKelEvent> {
     const readdressed = { ...e, eventCid: personaEventCidOf(e) };
-    return { ...readdressed, enrolSig: await signerOf(seed(11))(personaEventBytes(readdressed)) };
+    const bytes = personaEventBytes(readdressed);
+    return { ...readdressed, enrolSig: await signerOf(seed(11))(bytes), rotationSigs: [{ signer: await pubOf(SELF), sig: await signerOf(SELF)(bytes) }] };
   }
 
   test("CONTROL: the minted three-at-two enrolment verifies", async () => {
@@ -147,7 +150,7 @@ describe("P2 — the reveal decides: a rotation revealing the enrolled set refus
   async function enrolledOver(keys: Uint8Array[], threshold: number) {
     const inception = await face();
     const pubs = await Promise.all(keys.map(pubOf));
-    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: recoverySetCommitment(inception.prefix, pubs, threshold), sign: signerOf(seed(11)) });
+    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: recoverySetCommitment(inception.prefix, pubs, threshold), sign: signerOf(seed(11)), recoverySigner: await card() });
     if (!r.ok) throw new Error(r.reason);
     return { inception, enrolment: r.event, pubs };
   }
@@ -202,7 +205,7 @@ describe("P2 — the law describes the standing set: every rotation on a log tha
     const inception = await face();
     const first = contacts(3);
     const pubs = await Promise.all(first.map(pubOf));
-    const en = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: recoverySetCommitment(inception.prefix, pubs, 2), sign: signerOf(seed(11)) });
+    const en = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: recoverySetCommitment(inception.prefix, pubs, 2), sign: signerOf(seed(11)), recoverySigner: await card() });
     if (!en.ok) throw new Error(en.reason);
     const nextPubs = await Promise.all(graftKeys.map(pubOf));
     const fresh1 = `0x${await pubOf(seed(22))}`;

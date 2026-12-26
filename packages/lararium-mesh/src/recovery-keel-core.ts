@@ -31,7 +31,7 @@ import { sealKeySetHash } from "./wax-stamp.js";
 import type { RecoveryContactRegistration } from "./recovery-registration.js";
 import type { QuorumSignature } from "./kapae-antigen.js";
 import {
-  RECOVERY_CONTACT_COUNT, RECOVERY_CONTACT_THRESHOLD, mintRecoveryContactEnrolment, mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes, recoverySetCommitment,
+  RECOVERY_CONTACT_COUNT, RECOVERY_CONTACT_THRESHOLD, RECOVERY_KEY_DID_NOT_SIGN, mintRecoveryContactEnrolment, mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes, recoverySetCommitment,
   type PersonaKelEvent, type PersonaRotateResult, type SealedEnrolment,
 } from "./persona-kel.js";
 
@@ -300,8 +300,8 @@ export async function attestAndRotate(input: {
 }
 
 // ── RECOVERY CONTACT ENROLMENT — the verb's core (stable-founding-road#/rulings, "Recovery contact enrolment's shape") ──────────
-// A face founds one-of-one; its first recovery contact set lands by ONE typed event its own current op-key signs
-// (`mintRecoveryContactEnrolment`), and every later change takes the recovery contacts' quorum (`attestAndRotate`). The core below
+// A face founds one-of-one; its first recovery contact set lands by ONE typed event its own current op-key and its own
+// recovery key both sign (`mintRecoveryContactEnrolment`), and every later change takes the recovery contacts' quorum (`attestAndRotate`). The core below
 // checks what the vessel and the recovery contacts owe before that event mints: each recovery contact proves it holds its key, no
 // key repeats, the threshold meets the set, and no key serves another face this vessel holds
 // (persona-policy#/distinct-recovery). The count and the threshold stand ruled: three recovery contacts, two of whom
@@ -359,6 +359,7 @@ export type RecoveryContactEnrolRefusal =
   | "recovery-contact-key-repeated"             // one key offered twice
   | "possession-unproven"               // a recovery contact's proof fails over this face's prefix and its own key
   | "recovery-contact-key-serves-another-face"  // a key this vessel holds in another face's set
+  | typeof RECOVERY_KEY_DID_NOT_SIGN    // the recovery key the face's inception committed did not sign the event
   | "enrolment-refused";                // the log refused the event itself (a provisional head, a bad signature)
 
 /** An enrolment's outcome: the typed event and the digest it committed, or a refusal by name. */
@@ -370,8 +371,8 @@ export type RecoveryContactEnrolResult =
  * ENROL a one-of-one face's first recovery contact set. Checks in order, each refusing by name before anything mints: the face
  * still holds its genesis set alone; exactly three recovery contacts stand offered; the threshold reads two; no key repeats;
  * none is the face's own self-recovery key; every recovery contact proves
- * possession over THIS face's prefix; no key serves another face. Then the face's own current op-key signs the typed
- * event (`mintRecoveryContactEnrolment`). The caller writes the event to the face's KEL board and keeps the registrations:
+ * possession over THIS face's prefix; no key serves another face. Then the face's own current op-key and its recovery key
+ * sign the typed event (`mintRecoveryContactEnrolment`). The caller writes the event to the face's KEL board and keeps the registrations:
  * a later rotation reveals them against the digest.
  */
 export async function enrolRecoveryContacts(input: {
@@ -379,8 +380,8 @@ export async function enrolRecoveryContacts(input: {
   readonly recoveryContacts:        readonly RecoveryContactEnrolmentOffer[];
   readonly threshold:        number;
   readonly heldByOtherFaces: readonly RecoveryContactKeysOfFace[];
-  /** The face's own self-recovery key (its public half): it counts as none of the three, whatever shape the genesis set holds. */
-  readonly selfRecoveryKey:  string;
+  /** The face's own recovery key, off its card: it signs the event beside the op-key, and counts as none of the three. */
+  readonly recoverySigner:   RecoveryContactSigner;
   /** The face's CURRENT op-key's signer. */
   readonly sign:             (bytes: Uint8Array) => Promise<string>;
 }): Promise<RecoveryContactEnrolResult> {
@@ -398,7 +399,7 @@ export async function enrolRecoveryContacts(input: {
   const keys = recoveryContacts.map((g) => g.registration.recoveryPubKey.toLowerCase());
   if (new Set(keys).size !== keys.length) return refuse("recovery-contact-key-repeated", "one recovery contact key stands twice in the offered set");
   // The face's own self-recovery key counts as none of the three: excluded by the key itself, never by the genesis shape.
-  const self = keys.find((k) => k === input.selfRecoveryKey.toLowerCase());
+  const self = keys.find((k) => k === input.recoverySigner.signer.toLowerCase());
   if (self !== undefined) {
     return refuse("self-recovery-key-offered", `the key ${self.slice(0, 16)}… is this face's own self-recovery key: it counts as none of the three recovery contacts`);
   }
@@ -415,6 +416,7 @@ export async function enrolRecoveryContacts(input: {
   // THE SET COMMITS UNDER THIS FACE'S PREFIX (`recoverySetCommitment`): the same three contacts enrolled by another face,
   // on this vessel or any other, commit an unrelated digest there.
   const recoveryContactSetHash = recoverySetCommitment(head.prefix, keys, threshold);
-  const minted = await mintRecoveryContactEnrolment({ head, recoveryContactSetHash, sign: input.sign });
-  return minted.ok ? { ok: true, event: minted.event, recoveryContactSetHash } : refuse("enrolment-refused", minted.reason);
+  const minted = await mintRecoveryContactEnrolment({ head, recoveryContactSetHash, sign: input.sign, recoverySigner: input.recoverySigner });
+  if (minted.ok) return { ok: true, event: minted.event, recoveryContactSetHash };
+  return refuse(minted.reason.startsWith(RECOVERY_KEY_DID_NOT_SIGN) ? RECOVERY_KEY_DID_NOT_SIGN : "enrolment-refused", minted.reason);
 }
