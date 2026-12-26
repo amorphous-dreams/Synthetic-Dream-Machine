@@ -17,7 +17,9 @@
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD } from "./browser-custody-fixture.js";
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import {
@@ -114,7 +116,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
 
   test("a fresh browser founds ONE persona — signerDid is the ROOT, never the device (no self-sign floor)", async () => {
     const name = idb();
-    repo = new Repo({ sharePolicy: async () => true });
+    repo = openRepo({ backend: new MemoryBackend() });
 
     // The exact subsequence open-browser-vessel runs on FOUND: the face atom inits Keyhive; a distinct
     // persona-root signs the edge; the vessel wears the founded root.
@@ -124,7 +126,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     const signerSeed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
 
-    const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+    const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
       repo,
       placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Test Operator",
@@ -149,14 +151,14 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
 
   test("the worn root selects which binding feeds the worker — found h0; a second root refuses", async () => {
     const name = idb();
-    repo = new Repo({ sharePolicy: async () => true });
+    repo = openRepo({ backend: new MemoryBackend() });
 
     const device = await generateOrLoadBrowserVesselIdentity(name, "Op");
     await bindSyntheticBrowserCustodySlot(name);
     await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signer0 = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
-    await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+    await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
       repo, placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
     });

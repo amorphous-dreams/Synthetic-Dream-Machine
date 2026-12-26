@@ -32,10 +32,6 @@ vi.mock("@lararium/keyhive", async (orig) => {
   // The rig's admit rests a stand-in Archive no hive wrote; a second admit of one face reads it as another atom's and keeps none.
   return { ...(await orig<object>()), runApplyAdmitPayload: async (input: never) => rig.fakeAdmitResult(input), archiveIsOf: async () => false };
 });
-vi.mock("../../lararium-mesh/src/lar-ws-client-adapter.ts", async (orig) => {
-  const rig = await import("./wire-vessel-rig.js");
-  return { ...(await orig<object>()), LarWSClientAdapter: rig.FakeRelayAdapter };
-});
 
 const hearth = "cd".repeat(32);
 const named = { [LARARIUM_DOC_URI]: generateAutomergeUrl() };

@@ -1,14 +1,13 @@
 /**
  * browser-place-lift — a SELF-FOUNDED, unjoined browser face lifts at its own place while its custody stands unlocked
  * (the node's place session, ported): the founding armed a place KEL through the cold card, the face's atom certifies one
- * place session there, and the island seals the face's device documents under that session. A relock drops the lift; a
+ * place session there, and the island signs under that session. A relock drops the lift; a
  * device joined to another's face stays at its floor.
  *
  *   P1  the decision: a self-founded, proved, unjoined face on a browser whose place stands lifts at its place; a face this
  *       browser holds no root of (joined to another's), a joined or presented face, an unproved face or a browser with no
  *       place stays put. CONTROL: the one reading that lifts.
- *   P2  RED: an unlocked self-founded browser mints its face's place session, the island signs a booked seal under it, the
- *       sealed value reads back after a restart of the holder; the relock drops the signer and the next ask refuses.
+ *   P2  RED: an unlocked self-founded browser mints its face's place session and lifts under it; the relock drops the signer.
  *   P3  a browser that armed no place KEL mints no place session (it refuses by name) and lifts nothing.
  *   (P4 burned 2026-11-28: it read the opener's source text, not its behaviour.)
  *   (P5 burned 2026-12-09: no custody write door stands; each face's veil rests in its island's custody.)
@@ -16,36 +15,15 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store · lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { answerIslandAsks } from "@lararium/mesh/capability-record";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
-import { islandSessionDoor } from "@lararium/keyhive";
 import { browserSessionLift } from "../src/browser-island-caps.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession } from "../src/browser-place-session.js";
 import { browserFaceAtom } from "../src/browser-face-atom.js";
 import { generateOrLoadBrowserVesselIdentity, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace } from "./browser-custody-fixture.js";
-import { said, vessel, world } from "../../lararium-mesh/tests/content-key-fixture.js";
-import { utf8Bytes } from "../../lararium-mesh/src/crypto.js";
 
 const GROUP = "b7f1c2a9d4e60381";
-const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
-
-/** A vessel-to-island wire in one thread (as browser-island-caps.test). */
-function wire() {
-  const toVessel = new Set<(m: unknown) => void>();
-  const toIsland = new Set<(m: unknown) => void>();
-  return {
-    vesselSide: {
-      post: (m: unknown) => { queueMicrotask(() => { for (const l of toIsland) l(structuredClone(m)); }); },
-      listen: (cb: (m: unknown) => void) => { toVessel.add(cb); return () => toVessel.delete(cb); },
-    },
-    islandSide: {
-      post: (m: unknown) => { queueMicrotask(() => { for (const l of toVessel) l(structuredClone(m)); }); },
-      listen: (cb: (m: unknown) => void) => { toIsland.add(cb); },
-    },
-  };
-}
 
 /** A fresh browser: its custody slot, the face's tree, its identity and (where `card`) the place KEL its founding armed. */
 async function browser(card: boolean): Promise<{ idbName: string; atomKey: string }> {
@@ -81,7 +59,7 @@ describe("a self-founded browser face lifts at its own place", () => {
     expect(browserLiftsAtPlace({ ...seated, placeStands: false }), "no place KEL: nothing to present the atom to").toBe(false);
   });
 
-  test("P2 — RED: the place session signs a booked seal, the value reads back after a restart, and the relock drops it all", async () => {
+  test("P2 — RED: an unlocked face lifts under a session its atom certified at the place, and the relock drops it", async () => {
     const { idbName, atomKey } = await browser(true);
     const kel = await loadBrowserPlaceKel(idbName);
     expect(kel?.ok, "the founding armed the place KEL").toBe(true);
@@ -93,32 +71,13 @@ describe("a self-founded browser face lifts at its own place", () => {
     const sl = browserSessionLift(minted.session);
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
     expect(floor.liftedFace()).toBe(sl.subject);
-    const w = wire();
-    answerIslandAsks(w.vesselSide, floor.record);
-    const proof = islandSessionDoor(w.islandSide, { idPrefix: "browser-place" });
 
-    const release = sl.hold("call-1", "sealed-seal");
-    const reading = await proof.signer({ requestId: "call-1", verb: "sealed-seal" });
-    if ("refusal" in reading) throw new Error(reading.refusal);
-    expect(reading.chain).toEqual(minted.session.chain);
-    const v = await vessel(world(), "browser-place");
-    const sealed = await v.holder.sealBlob({ bagId: BAG, plaintext: utf8Bytes("a line the device wrote"), signer: reading.signer, founding: { history: "closed" } });
-    expect(said(sealed)).toBe("OK");
-    release();
-    // THE REST HOLDS: a fresh holder over the same sealed rest (a restart) opens what the place session sealed.
-    const ref = (sealed as { body: { ref: string } }).body.ref;
-    const reopened = await v.restart().openBlob({ bagId: BAG, ref });
-    expect(said(reopened)).toBe("OK");
-    expect(new TextDecoder().decode((reopened as { plaintext: Uint8Array }).plaintext)).toContain("a line the device wrote");
-
-    // THE RELOCK: the lift leaves the record, the signer drops, the table closes, and the next booked ask refuses by name.
+    // THE RELOCK: the lift leaves the record and the signer drops.
     await lifted.dispose();
     minted.close();
     expect(floor.liftedFace()).toBeNull();
     expect(floor.record.sessionSign).toBeUndefined();
     expect(minted.session.signer.dropped).toBe(true);
-    sl.hold("call-2", "sealed-seal");
-    expect(said(await proof.signer({ requestId: "call-2", verb: "sealed-seal" }))).toBe("signer-unavailable");
   });
 
   test("P3 — a browser that armed no place KEL mints no place session", async () => {

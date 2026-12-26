@@ -15,7 +15,7 @@ class StandInWorker extends EventTarget {
   private readonly hear: Hear = islandBody((m) => this.say(m));
   private gone = false;
   constructor() { super(); this.say({ type: "ready" }); }
-  private say(data: unknown): void { setImmediate(() => { if (!this.gone) this.dispatchEvent(new MessageEvent("message", { data })); }); }
+  private say(data: unknown): void { setTimeout(() => { if (!this.gone) this.dispatchEvent(new MessageEvent("message", { data })); }); }
   postMessage(m: unknown): void { this.hear(m); }
   terminate(): void { this.gone = true; }
 }
