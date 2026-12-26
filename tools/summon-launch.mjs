@@ -271,11 +271,11 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   // body hears its words before the line, Claude and Codex alike.
   // A porch reader wakes in an empty room, so its turn names the checkout its file tools reach, and the one line its shell takes:
   // a body refused a plain command reads its whole shell as shut, and leaves its stream open.
-  const whereItReads = doorsOnly && reads && cap === "claude-cli" ? `The checkout you read stands at ${reads}: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included: land your words with \`lares spirit ah\` and end with \`lares spirit hum\`, and a shell refused for another command still takes those two.\n\n` : "";
+  const whereItReads = doorsOnly && reads && cap === "claude-cli" ? `The checkout you read stands at ${reads}: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included, so land your words through the lares tool.\n\n` : "";
   const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${whereItReads}${turnOf(cap, prompt, carded ? card : null)}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](turn, model, reads) : held.argv(model);
-  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
-  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
+  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded, doorsOnly === true)] : []));
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded, doorsOnly === true))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
   // Copilot reads its opening turn from `-p` alone; the others read it from stdin (body-wake `turnFd`).
   return { cap, bin: held.bin, argv, turn: cap === "copilot-cli" ? null : turn, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
