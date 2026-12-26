@@ -43,3 +43,73 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 	font-size: 0.85em;
 }
+
+/* lar-mark — a carrier boundary drawn as one quiet word (templates/meme/marks); the literal sigil the file holds there shows on
+   hover, in a tip that floats over the words beneath and moves nothing. */
+.lar-marks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.75em;
+	align-items: baseline;
+	font-family: var(--lar-mono, monospace);
+	font-size: 0.75em;
+	line-height: 1.4;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-mark {
+	position: relative;
+	opacity: 0.7;
+}
+
+.lar-mark:hover {
+	opacity: 1;
+}
+
+.lar-mark .lar-mark-word,
+.lar-mark a.lar-mark-word {
+	color: inherit;
+	font-style: normal;
+	font-weight: normal;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+span.lar-mark-word {
+	cursor: help;
+}
+
+.lar-mark-sigil {
+	display: none;
+	position: absolute;
+	left: 0;
+	top: 100%;
+	z-index: 100;
+	white-space: pre-wrap;
+	width: max-content;
+	max-width: min(70em, 80vw);
+	padding: 0.2em 0.5em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 0.2em;
+	background: <<colour tiddler-background>>;
+	color: <<colour foreground>>;
+}
+
+.lar-mark:hover .lar-mark-sigil {
+	display: block;
+}
+
+.lar-meme-meta summary {
+	opacity: 0.7;
+	cursor: pointer;
+}
+
+.lar-meme-meta[open] {
+	flex-basis: 100%;
+}
+
+.lar-meme-meta pre {
+	margin: 0.2em 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}

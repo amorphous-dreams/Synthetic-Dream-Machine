@@ -30,6 +30,9 @@ module-type: filteroperator
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { projectCarrierText, recomposeMeme, wikiResolver } from "../meme-project.js";
 import { resolveWeaveTarget, submissionTitleOf } from "../weave/index.js";
+import { CARRIER_DECLARATION, headSigil, markSigil, releaseSigil } from "@lararium/memetic-frame";
+import { isCarrierType } from "@lararium/mesh/carrier-type";
+import { carrierHeadOf, rootMetaBlock, worksiteSigils, type TiddlerFields } from "../deserializer.js";
 
 const OPERANDS = new Set(["mem", "md", "md.meta"]);
 
@@ -69,5 +72,50 @@ export function memeProject(
   return results;
 }
 
-// TW5 registers a filter operator by its EXPORTED BINDING; the hyphenated name binds here.
-export { memeProject as "meme-project" };
+/** The marks `lar.sigil` answers, each a carrier boundary the file holds. */
+const SIGIL_MARKS = new Set(["declaration", "head", "stx", "meta", "etx", "eot", "ahu-open", "ahu-close"]);
+
+/**
+ * lar.sigil — `[<title>lar.sigil[head]]`: the literal sigil a meme's file holds at one carrier boundary, for the drawn page's marks.
+ *
+ * Every answer comes from the hand that writes the file: the frame writer for the declaration, the head, the body's opening mark
+ * and the release (`@lararium/memetic-frame`), the recompose for a root's meta fence and a worksite's opener and closer
+ * (`deserializer.ts`). The page spells none of them.
+ *
+ *   declaration · head · stx · meta · etx · eot   a carrier root (a title with no fragment); `meta` answers nothing where the root
+ *                                                 writes no meta
+ *   ahu-open · ahu-close                          a worksite (a title with a `#/` fragment)
+ *
+ * `etx` answers the bare closing mark. The file's own carries the block check in its `bcc` slot, computed over the whole framed
+ * span; `meme-project[mem]` recomposes that line where a reader needs it.
+ *
+ * A title that stands as no carrier record of the asked kind answers nothing; a mark outside the list THROWS.
+ */
+export function larSigil(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const mark = operator.operand || "head";
+  if (!SIGIL_MARKS.has(mark)) throw new Error(`lar.sigil: unknown mark "${mark}" — marks: ${[...SIGIL_MARKS].join(" · ")}`);
+  const reader = (title: string): TiddlerFields | undefined => (options.wiki.getTiddler(title) as { fields?: TiddlerFields } | undefined)?.fields;
+  const results: string[] = [];
+  source((_tiddler, title: string) => {
+    const f = reader(title), at = title.indexOf("#/");
+    if (!f || !isCarrierType(f["type"])) return;
+    if (mark === "ahu-open" || mark === "ahu-close") {
+      if (at < 0) return;
+      const marks = worksiteSigils(reader, title, title.slice(at));
+      results.push(mark === "ahu-open" ? marks.open : marks.close);
+      return;
+    }
+    if (at >= 0) return;
+    const said = mark === "declaration" ? CARRIER_DECLARATION
+      : mark === "head" ? headSigil(carrierHeadOf(f, title))
+      : mark === "stx" ? markSigil("STX")
+      : mark === "etx" ? markSigil("ETX")
+      : mark === "eot" ? releaseSigil()
+      : rootMetaBlock(f);
+    if (said !== "") results.push(said);
+  });
+  return results;
+}
+
+// TW5 registers a filter operator by its EXPORTED BINDING; the hyphenated and dotted names bind here.
+export { memeProject as "meme-project", larSigil as "lar.sigil" };

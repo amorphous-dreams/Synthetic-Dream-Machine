@@ -87,6 +87,16 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }] });
     await g.settle();
     expect([g.adaptor.canonHidden("lar:///t/page"), g.adaptor.canonOf("lar:///t/page")]).toEqual([[], "held"]);
+    // A snapshot marks a meme's root for the whole meme: a root resting in canon's bag beside a hidden section still reads held alone.
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page", fields: { text: "canon's words" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "edited" }, { title: "lar:///t/page#/part", fields: {}, deleted: true, canon: "edited" }] });
+    await g.settle();
+    expect([g.adaptor.canonOf("lar:///t/page"), g.adaptor.canonOf("lar:///t/page", true), g.adaptor.canonHidden("lar:///t/page")]).toEqual(["edited", "held", ["lar:///t/page#/part"]]);
+    // CONTROL: a root whose own copy rests in the working layer reads edited alone.
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page", fields: { text: "a hand's words" }, bag: WORKING, canon: "edited" }] });
+    await g.settle();
+    expect(g.adaptor.canonOf("lar:///t/page", true)).toBe("edited");
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page", fields: { text: "canon's words" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "lar:///t/page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }] });
+    await g.settle();
     // A save of the page carries its fields alone.
     g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("lar:///t/page")!.fields, text: "a person's words" }));
     await g.settle();

@@ -47,6 +47,7 @@ import {
   frameShape,
   verdictOf,
   type FrameRead,
+  type FrameHeadSpec,
 } from "@lararium/memetic-frame";
 import { renderMetaTomlLine } from "./meme-normalize.js";
 import { lendHostGlobals } from "./host-globals-lend.js";
@@ -558,8 +559,8 @@ function splitRecursive(
     const openBytes  = text.slice(block.openStart, block.bodyStart);
     const closeBytes = text.slice(block.bodyEnd, block.closeEnd);
     allChildren.push(
-      ...(openBytes  === `<<~ ahu slot=\`${slot}\`>>` ? [] : carriageRecord(childUri, "worksite-open",  openBytes)),
-      ...(closeBytes === `<<~/ahu>>`         ? [] : carriageRecord(childUri, "worksite-close", closeBytes)),
+      ...(openBytes  === worksiteOpenSigil(slot) ? [] : carriageRecord(childUri, "worksite-open",  openBytes)),
+      ...(closeBytes === WORKSITE_CLOSE_SIGIL    ? [] : carriageRecord(childUri, "worksite-close", closeBytes)),
       ...carriageRecord(childUri, "preamble",  childStructure.preamble  ?? ""),
       ...carriageRecord(childUri, "postamble", childStructure.postamble ?? ""),
     );
@@ -966,6 +967,33 @@ function carriageText(reader: FieldsReader, carrierUri: string, part: CarriagePa
   return r && typeof r["text"] === "string" ? (r["text"] as string) : "";
 }
 
+/** The canonical worksite opener for `slot`: the one spelling the split compares authored bytes against and the recompose mints. */
+export const worksiteOpenSigil = (slot: string): string => "<<~ ahu slot=`" + slot + "`>>";
+/** The canonical worksite closer. */
+export const WORKSITE_CLOSE_SIGIL = "<<~/ahu>>";
+
+/**
+ * The opener and closer a worksite's file holds: the authored delimiters where a carriage record keeps them, else the canonical
+ * pair. The recompose and the drawn page's marks (`lar.sigil`) read this one answer.
+ */
+export function worksiteSigils(reader: FieldsReader, childUri: string, slot: string): { readonly open: string; readonly close: string } {
+  return {
+    open: carriageText(reader, childUri, "worksite-open") || worksiteOpenSigil(slot),
+    close: carriageText(reader, childUri, "worksite-close") || WORKSITE_CLOSE_SIGIL,
+  };
+}
+
+/** What a carrier root's head names, read off its record: the address, the namespace glyphs, the Kapu variant. */
+export function carrierHeadOf(f: TiddlerFields, memeUri: string): FrameHeadSpec {
+  return { uri: memeUri, namespace: typeof f["namespace"] === "string" ? f["namespace"] : "", kapu: f["$carrier-soh"] === "0011" };
+}
+
+/** A carrier root's meta fence as its file holds it, or the empty string where the root writes no meta. */
+export function rootMetaBlock(f: TiddlerFields): string {
+  const meta = emitMetaToml(f, META_DENY);
+  return meta ? "```toml meta\n" + meta + "```" : "";
+}
+
 /**
  * Splice child definition blocks back over their kahea markers, full depth.
  * Quoted markers (fenced/inline-code) stay verbatim — the operator SHOWS
@@ -1005,11 +1033,8 @@ function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentF
     }
     // Both spellings reach one worksite record shape. Worksite carriage bytes hold authored delimiters;
     // an absent carriage uses the shared ahu opener and closer.
-    const spelt = slot;
-    const open = carriageText(reader, rootUri + slotPath, "worksite-open");
-    const close = carriageText(reader, rootUri + slotPath, "worksite-close");
-    const canonicalOpen = "<<~ ahu slot=`" + spelt + "`>>";
-    return `${open || canonicalOpen}${opened}\n\n${close || "<<~/ahu>>"}`;
+    const marks = worksiteSigils(reader, rootUri + slotPath, slot);
+    return `${marks.open}${opened}\n\n${marks.close}`;
   });
 }
 
@@ -1031,8 +1056,7 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
     return null;
   }
 
-  const str = (k: string): string => (typeof f[k] === "string" ? (f[k] as string) : "");
-  const meta = emitMetaToml(f, META_DENY);
+  const meta = rootMetaBlock(f);
 
   // THE BODY IS THIS READER'S; THE FRAME IS THE FRAME WRITER'S. Root metadata, carried root content
   // and the root text travel inside STX..ETX — the root follows the same metadata/body pattern as an
@@ -1042,7 +1066,7 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
     expandRefs(reader, memeUri, carriageText(reader, memeUri, "header-text"), f),
   ].filter((s) => s.trim() !== "").join("\n\n");
   const body =
-    (meta ? "```toml meta\n" + meta + "```\n\n" : "")
+    (meta ? meta + "\n\n" : "")
     + (carriedRootContent ? carriedRootContent + "\n\n" : "")
     + expandRefs(reader, memeUri, String(f.text ?? ""), f);
 
@@ -1052,7 +1076,7 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
   // check goes stale the moment the bytes move). What the author wrote above the declaration and past
   // the release rides its own carriage record and lands in its position.
   return frameCarrier({
-    head: { uri: memeUri, namespace: str("namespace"), kapu: f["$carrier-soh"] === "0011" },
+    head: carrierHeadOf(f, memeUri),
     body,
     prologue: carriageText(reader, memeUri, "prologue"),
     postamble: carriageText(reader, memeUri, "postamble"),
