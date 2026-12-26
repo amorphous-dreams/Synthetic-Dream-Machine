@@ -10,8 +10,8 @@
  * seats them in the library bag of a library wiki of their own. The daemon wiki holds no shelf record. The record shape
  * stands as a fixture too (a carrier whose `#/record` calls a law naming four slots): canon's own record words meet the verb
  * in oracle-cast-verb.test.ts, and this witness reads no checkout `.mem` as text. One cast per shelf kind lands its record in
- * the daemon wiki, whose readings slot transcludes the shelf's reading, and renders to the shelf's own words where the
- * library wiki composes it. The inline words the answer carries serve as BODIES by cid: the shelf's index line names the cid,
+ * the daemon wiki, whose readings slot quotes the shelf's reading, and renders the shelf's own words there, in a wiki that
+ * holds no shelf. The inline words the answer carries serve as BODIES by cid: the shelf's index line names the cid,
  * and `resolveByCid` answers the bytes the scratch realm's git holds at the pinned commit, read through the node's own reader.
  */
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -124,7 +124,7 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
   });
 
   for (const kind of KINDS) {
-    test(`a cast jing=oracle/${kind}/hexagram lands its record, whose readings slot transcludes the shelf's ${kind} reading and renders the shelf's words`, async () => {
+    test(`a cast jing=oracle/${kind}/hexagram lands its record, whose readings slot quotes the shelf's ${kind} reading and renders its words in the caster's own wiki`, async () => {
       const shelf = shelfRecords(kind);
       const record = recordCanon();
       expect(kaheaTarget(String(record[1]!["text"]))?.uri, "the carrier calls the law").toBe(LAW);
@@ -152,13 +152,9 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
       const title = String(out["title"]);
       expect(engine.wiki.getTiddler(title)?.fields["method"]).toBe("three-coins");
       const readings = String(engine.wiki.getTiddler(`${title}${slotNames[3]!}`)?.fields["text"] ?? "");
-      const reading = readingTitle(kind, 15);
-      expect(readings).toContain(`{{${reading}#/reading}}`);
-      expect(readings).toContain(`{{${reading}!!attribution}}`);
-
-      // The transclusion lands on the shelf's own words where the library wiki composes them: the rendered slot carries the
-      // fixture reading's prose and caption.
-      const rendered = library.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
+      // Rendered where the cast rests: the caster's wiki holds no shelf, so only words the record keeps can show.
+      const rendered = engine.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
+      expect(rendered).toContain(`the ${kind} fixture, authored by this witness`);
       expect(rendered).toContain(proseOf(kind).slice(0, 40));
       expect(rendered).toContain("15. Modesty");
     });
