@@ -5,7 +5,7 @@
 import { afterEach, expect, test } from "vitest";
 import { applyChanges, change, clone, decodeChange, from, getAllChanges, getChanges, getConflicts, getHeads, merge, type Doc } from "@automerge/automerge";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
-import { Hive, type Sealed } from "../src/hive.js";
+import { Hive, countedWords, type Opened, type Sealed } from "../src/hive.js";
 
 type Layer = { tiddlers: Record<string, { text: string; tags?: string }> };
 const hives: Hive[] = [];
@@ -125,4 +125,27 @@ test("a guest's own lock that seats our circle opens, and still counts for nothi
   const [piece] = [...stranger.pieces.values()], word = await laptop.hive.open(stranger.lock, piece!.sealed.bytes);
   expect(word?.seated, "its writer does hold a seat, on its own lock").toBe(true);
   expect(await familyLock(laptop, circle, stranger, stranger.lock)).toBe(false);
+});
+
+test("a lost phone's lock and its honest words stay once the laptop follows them; what the thief writes later counts for nothing", async () => {
+  const { circle, laptop, phone } = await family(0x51), cold = hives[0]!, B = phone.lock, sealed: { lock: string; word: Sealed }[] = [];
+  const say = async (by: Hive, lock: string, text: string, after: Sealed[] = [], beside: string[] = []): Promise<Sealed> => {
+    const word = await by.seal(lock, new TextEncoder().encode(text), after, beside); sealed.push({ lock, word }); return word;
+  };
+  const counts = async (hive: Hive): Promise<string[]> => {
+    const open = (await Promise.all(sealed.map(({ lock, word }) => hive.open(lock, word.bytes)))).filter((w): w is Opened => w !== null), counted = countedWords(open);
+    return open.filter((w) => counted.has(w.ref)).map((w) => new TextDecoder().decode(w.plain));
+  };
+  const round = async (): Promise<void> => { const all = [cold, laptop.hive, phone.hive]; for (let n = 0; n < 2; n += 1) for (const a of all) for (const b of all) if (a !== b) await tell(a, b); };
+  const first = await say(phone.hive, B, "soup"), second = await say(phone.hive, B, "salt", [first]);
+  await round();
+  expect(await counts(laptop.hive)).toEqual(["soup", "salt"]);
+  // The keeping word: sealed under the laptop's own lock, it follows the newest word under the phone's.
+  await say(laptop.hive, laptop.lock, "kept", [], [second.ref]);
+  await cold.unseat(circle, phone.hive.id);
+  await round();
+  expect([await laptop.hive.power(B, phone.hive.id), await laptop.hive.power(B, laptop.hive.id)], "the phone made this lock, and still loses it").toEqual([null, "edit"]);
+  await say(phone.hive, B, "thief", [second]).catch(() => null);
+  await round();
+  expect(await counts(laptop.hive)).toEqual(["soup", "salt", "kept"]);
 });

@@ -195,13 +195,14 @@ export class Hive {
   /**
    * Seal one word for a store. `after` hands over the sealed words it follows, so a reader of this one can walk back to them. A
    * hive stood again holds no key for a word sealed since its archive, so it opens that word first and learns the key anew.
+   * `beside` names words sealed under another store that this one follows too: the writer signs those names, and no key passes.
    */
-  seal(store: string, plain: Uint8Array, after: readonly Sealed[] = []): Promise<Sealed> {
+  seal(store: string, plain: Uint8Array, after: readonly Sealed[] = [], beside: readonly string[] = []): Promise<Sealed> {
     return this.#act(async () => {
       const doc = this.#doc(store), at = (sealed: Sealed): KH.ChangeId => new KH.ChangeId(hexToBytes(sealed.ref));
       for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(hiveUnframed(prior.bytes, "a sealed word")));
       const ref = crypto.getRandomValues(new Uint8Array(32));
-      const signed = (await this.kh.trySign(written(store, ref, after.map((prior) => prior.ref), plain))).toBytes();
+      const signed = (await this.kh.trySign(written(store, ref, [...after.map((prior) => prior.ref), ...beside], plain))).toBytes();
       const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), signed);
       return { ref: hex(ref), bytes: hiveFramed(out.encryptedContent().toBytes()) };
     });
