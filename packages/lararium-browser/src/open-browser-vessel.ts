@@ -987,6 +987,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE SECRET HOME (placement over patterns): this vessel's own secret document maps sealed under its held key, with no
   // face and no session, from the moment an enrollment or an open names it (`browser-secret-home`). The device table and the
   // held homes file through one composition (`browserDeviceFiling`), the path a suite stands.
+  // ── Keypair (WebCrypto substrate) + founding (the personaGroup capability) ───
+  // THE FOUNDING ARMS THE PLACE KEL (W29): a browser that holds no face yet reads its place card back before its first key
+  // writes, as the node's `found` does; one that founded already keeps the place it stands on (a founding torn before its face
+  // stood asks the card again, and a KEL that stands is kept). The card's ceremony rides the vessel's own thread.
+  // THE VEIL FLOOR ARMS NO PLACE KEL (the-veil-ladder#/the-base-model, in-house ruling U3): an unbound veil stands at canon's
+  // throwaway rung on its bare device key, with no card to write down. The place KEL arms, and its card reads back, at the
+  // first join or founding (an admit or the founding ask rides this boot); a KEL that already stands is kept.
+  const founding = placeFoundingCard !== undefined && (admit !== undefined || (opts.foundFace !== undefined && opts.foundFace !== false));
+  const vesselIdentity = await generateOrLoadBrowserVesselIdentity(idbName, displayName, founding ? { placeFoundingCard } : {});
+  const vesselVerifyingKey      = vesselIdentity.verifyingKey;
+
   const filing = browserDeviceFiling();
   const deviceDocs = filing.deviceDocs;
   const secretHomes = filing.secretHomes;
@@ -1227,17 +1238,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     return bag === null || bag.held !== undefined ? sealedCells.session : sessionOfSubject(bag.face);
   });
   emit("repo-open");
-
-  // ── Keypair (WebCrypto substrate) + founding (the personaGroup capability) ───
-  // THE FOUNDING ARMS THE PLACE KEL (W29): a browser that holds no face yet reads its place card back before its first key
-  // writes, as the node's `found` does; one that founded already keeps the place it stands on (a founding torn before its face
-  // stood asks the card again, and a KEL that stands is kept). The card's ceremony rides the vessel's own thread.
-  // THE VEIL FLOOR ARMS NO PLACE KEL (the-veil-ladder#/the-base-model, in-house ruling U3): an unbound veil stands at canon's
-  // throwaway rung on its bare device key, with no card to write down. The place KEL arms, and its card reads back, at the
-  // first join or founding (an admit or the founding ask rides this boot); a KEL that already stands is kept.
-  const founding = placeFoundingCard !== undefined && (admit !== undefined || (opts.foundFace !== undefined && opts.foundFace !== false));
-  const vesselIdentity = await generateOrLoadBrowserVesselIdentity(idbName, displayName, founding ? { placeFoundingCard } : {});
-  const vesselVerifyingKey      = vesselIdentity.verifyingKey;
 
   // ── THE ISLAND THIS LEAF STANDS IN — the SAME mesh ruling the node composes ──────────────────────────
   // Isomorphic by intent (`nexusIdentity`, @lararium/mesh): one ruling, every vessel class. A leaf supplies an
