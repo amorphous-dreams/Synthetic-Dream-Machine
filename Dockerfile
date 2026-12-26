@@ -18,7 +18,7 @@ ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca9
 
 # Python and Node both ride Debian Bookworm in the combined serve image. Pin
 # the Python image digest so a mutable tag cannot silently change its ABI.
-FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS sensorium-python-seat
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS sensorium-python-seat
 WORKDIR /app
 COPY mempalace/pyproject.toml mempalace/README.md ./mempalace/
 COPY mempalace/mempalace/ ./mempalace/mempalace/
@@ -237,7 +237,7 @@ CMD ["--root", "/workspace", "--genesis", "/app/genesis"]
 
 # Bounded custody witness. This stdlib-only trial seat is separate from the
 # product holder until the pinned Python/MemPalace dependency closure lands.
-FROM python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 AS sensorium-trial
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS sensorium-trial
 WORKDIR /app/packages/lararium-sensorium/scripts
 COPY packages/lararium-sensorium/scripts/trial_inventory.py ./
 COPY packages/lararium-sensorium/scripts/trial_intake.py ./

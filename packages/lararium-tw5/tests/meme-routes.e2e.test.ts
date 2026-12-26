@@ -543,7 +543,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
       expect(seen.filter((t) => t.startsWith("lar:///t/client"))).toEqual([uri, `${uri}#/a`, "lar:///t/client-plain"]);
       // The shelf holds the root SPLIT — the door ran, the native PUT never landed it whole.
       const shelf = JSON.parse((await http("GET", `/recipes/default/tiddlers/${encodeURIComponent(uri)}`)).body) as { text: string };
-      expect(shelf.text).toBe("<<~ kahea ahu slot=`#/a`>>");
+      expect(shelf.text).toBe(`<<~ kahea ahu slot=\`${uri}#/a\`>>`);
     } finally {
       await page.close();
     }
