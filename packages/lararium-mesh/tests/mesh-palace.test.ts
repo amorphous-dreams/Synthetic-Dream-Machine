@@ -158,13 +158,13 @@ describe("the public read-face (Two-Faced Substrate)", () => {
 describe("the live MeshPalace surface", () => {
   test("put/get round-trips through a real DocHandle; the public snapshot verifies", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
+    const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
     const palace = new MeshPalace(handle, AUTH);
 
-    palace.putDial({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "e".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" });
-    palace.putDial({ bearing: "lar:///ha.ka.ba/bags/daemon", verifyingKeyHex: "f".repeat(64), endpoint: "ws://local/q" }); // no scale → local
-    palace.putVessel({ vesselId: "v9", held: ["tuber", "rhizome"], expressed: ["rhizome.forward"] });
-    palace.putRoute({ bearing: "lar:///ha.ka.ba/bags/floor", r: 7, theta: 2 });
+    await palace.putDial({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "e".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" });
+    await palace.putDial({ bearing: "lar:///ha.ka.ba/bags/daemon", verifyingKeyHex: "f".repeat(64), endpoint: "ws://local/q" }); // no scale → local
+    await palace.putVessel({ vesselId: "v9", held: ["tuber", "rhizome"], expressed: ["rhizome.forward"] });
+    await palace.putRoute({ bearing: "lar:///ha.ka.ba/bags/floor", r: 7, theta: 2 });
 
     expect(palace.getDial("lar:///ha.ka.ba/bags/floor")?.endpoint).toBe("ws://relay/p");
     expect(palace.dials()).toHaveLength(2);

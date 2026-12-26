@@ -31,23 +31,23 @@ const origin: ChangeOrigin = { kind: "lares-verb", requestId: "role" };
 const substrateStub = (composite: CompositeStore): CapModule => ({ id: "substrate", requires: [], build: () => ({ composite }) });
 
 /** The substrate as the vessel core mounts it: writable by name, never the default (`open-vessel-core`). */
-function assembly(repo: Repo): CompositeStore {
+async function assembly(repo: Repo): Promise<CompositeStore> {
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: SUBSTRATE, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), SUBSTRATE), writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: SUBSTRATE, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), SUBSTRATE), writable: true, defaultWritable: false });
   return composite;
 }
 
-const VESSELS: ReadonlyArray<readonly [string, (repo: Repo) => CapModule[], readonly string[]]> = [
-  ["the node hearth's assembly composite", (repo) => [meshPalaceCap({ repo, vesselKey: NEXUS }), whoFaceCap({ repo, crossroadsHandle: repo.create<LarDoc>(emptyLarDoc()), nexusPubkey: NEXUS })], [MESH_PALACE_BAG, nexusHandlesUri(NEXUS)]],
-  ["the browser vessel's composite", (repo) => [whoFaceCap({ repo, crossroadsHandle: repo.create<LarDoc>(emptyLarDoc()), nexusPubkey: NEXUS })], [nexusHandlesUri(NEXUS)]],
+const VESSELS: ReadonlyArray<readonly [string, (repo: Repo) => Promise<CapModule[]>, readonly string[]]> = [
+  ["the node hearth's assembly composite", async (repo) => [meshPalaceCap({ repo, vesselKey: NEXUS }), whoFaceCap({ repo, crossroadsHandle: await repo.create<LarDoc>(emptyLarDoc()), nexusPubkey: NEXUS })], [MESH_PALACE_BAG, nexusHandlesUri(NEXUS)]],
+  ["the browser vessel's composite", async (repo) => [whoFaceCap({ repo, crossroadsHandle: await repo.create<LarDoc>(emptyLarDoc()), nexusPubkey: NEXUS })], [nexusHandlesUri(NEXUS)]],
 ];
 
 describe("a capability's layer never takes the working role", () => {
   for (const [name, caps, bags] of VESSELS) {
     test(`${name}: a bagless write refuses by name; a write that names a cap's bag lands`, async () => {
       const repo = new Repo({ sharePolicy: async () => true });
-      const composite = assembly(repo);
-      await composeVessel([substrateStub(composite), ...caps(repo)]);
+      const composite = await assembly(repo);
+      await composeVessel([substrateStub(composite), ...(await caps(repo))]);
       for (const bag of bags) expect(composite.layerIds).toContain(bag);
 
       expect(composite.defaultWritableBagId(), "no layer holds the working role").toBeNull();
@@ -62,9 +62,9 @@ describe("a capability's layer never takes the working role", () => {
 
     test(`${name}: CONTROL, the working layer the vessel named keeps the role when a capability composes after it`, async () => {
       const repo = new Repo({ sharePolicy: async () => true });
-      const composite = assembly(repo);
-      composite.addLayer({ bagId: WORKING, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), WORKING), writable: true, defaultWritable: true });
-      await composeVessel([substrateStub(composite), ...caps(repo)]);
+      const composite = await assembly(repo);
+      composite.addLayer({ bagId: WORKING, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING), writable: true, defaultWritable: true });
+      await composeVessel([substrateStub(composite), ...(await caps(repo))]);
       expect(composite.defaultWritableBagId()).toBe(WORKING);
       await composite.put({ tiddler: { title: "lar:///t/role/bagless", text: "to working" } }, origin);
       expect((await composite.storeForBag(WORKING)!.get("lar:///t/role/bagless"))?.tiddler.text).toBe("to working");

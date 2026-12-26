@@ -223,9 +223,9 @@ describe("both hosts", () => {
       let canon: OfferRecordReader & CanonWriter;
       if (binding === "node") {
         const repo = new Repo();
-        const handle = repo.create<LarDoc>(emptyLarDoc());
+        const handle = await repo.create<LarDoc>(emptyLarDoc());
         board = { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
-        const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
+        const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG);
         await store.put({ tiddler: { ...canonEntry.tiddler } }, { kind: "lares-verb", requestId: "seed" });
         canon = { get: (t) => store.get(t), put: (r) => store.put(r, { kind: "lares-verb", requestId: "checkout" }) };
       } else {

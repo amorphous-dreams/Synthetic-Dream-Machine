@@ -23,9 +23,9 @@ import { parseAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo"
 type DocHandle = import("@automerge/automerge-repo").DocHandle<LarDoc>;
 
 /** This device's ceremony entries into one shared document; true where a new entry landed. An entry standing is never overwritten. */
-function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", atomKey: string, displayName?: string): boolean {
+async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", atomKey: string, displayName?: string): Promise<boolean> {
   let wrote = false;
-  handle.change((doc: LarDoc) => {
+  await handle.change((doc: LarDoc) => {
     for (const t of buildCeremonyTiddlers(atomKey, displayName)) {
       if ((t.bag === IDENTITIES_NAMESPACE) !== (which === "identities")) continue;
       const standing = plainRecordOrNull(ownEntry(doc.tiddlers, t.title));
@@ -50,15 +50,18 @@ function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", ato
 }
 
 /** Write this device's ceremony entries into each shared document the replica holds; answers which documents took a write. */
-export function joinFaceDocuments(
+export async function joinFaceDocuments(
   repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string, displayName?: string,
-): { readonly identities: boolean; readonly circles: boolean } {
+): Promise<{ readonly identities: boolean; readonly circles: boolean }> {
   const wrote = { identities: false, circles: false };
+  // The two documents stand apart, so both writes start at once and the answer waits on both.
+  const landing: Promise<void>[] = [];
   for (const which of ["identities", "circles"] as const) {
     if (!heldDocOf(repo, urls[which])) continue;
     const handle = repo.handles[parseAutomergeUrl(urls[which] as AutomergeUrl).documentId];
-    if (handle) wrote[which] = writeOwnEntries(handle as DocHandle, which, atomKey, displayName);
+    if (handle) landing.push(writeOwnEntries(handle as DocHandle, which, atomKey, displayName).then((did) => { wrote[which] = did; }));
   }
+  await Promise.all(landing);
   return wrote;
 }
 
@@ -79,7 +82,9 @@ export function joinFaceDocumentsOnArrival(
     const arrive = (state: ReturnType<typeof progress.peek>): void => {
       if (stopped || written || state.state !== "ready") return;
       written = true;
-      writeOwnEntries(state.handle as unknown as DocHandle, which, atomKey, displayName);
+      // A progress listener cannot wait, so a refused store ends here, in the log.
+      void writeOwnEntries(state.handle as unknown as DocHandle, which, atomKey, displayName)
+        .catch((e: unknown) => console.warn(`[join-face-documents] the ${which} document refused this device's entry: ${e instanceof Error ? e.message : String(e)}`));
     };
     unsubscribes.push(progress.subscribe(arrive));
     arrive(progress.peek());

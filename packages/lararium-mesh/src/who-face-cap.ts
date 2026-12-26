@@ -40,7 +40,7 @@ export interface WhoFaceComponent {
   readonly handle: DocHandle<LarDoc>;
   readonly ingest: (book: HandleBook) => Promise<Map<string, CardVerdict>>;
   /** Publish a card onto the board — a deliberate act the holder chooses, NEVER a boot side-effect. */
-  readonly announce: (card: HandleCard) => void;
+  readonly announce: (card: HandleCard) => Promise<void>;
 }
 
 /**

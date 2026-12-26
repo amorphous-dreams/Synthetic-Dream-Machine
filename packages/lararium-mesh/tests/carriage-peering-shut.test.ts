@@ -14,7 +14,7 @@ const PEER = { endpoint: "http://peer.test", gatePubKey: "ab".repeat(32) } as un
 
 async function stand(deps: Partial<Parameters<typeof carriageCap>[0]>): Promise<{ pullOnce: () => Promise<number>; logs: string[]; handle: MeshPalaceComponent["handle"]; dispose: () => Promise<void> }> {
   const repo = new Repo({ sharePolicy: async () => true });
-  const handle = repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
+  const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
   const mesh: CapModule = { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle }) as MeshPalaceComponent };
   const logs: string[] = [];
   const vessel = await composeVessel([mesh, carriageCap({ peers: [PEER], onLog: (l) => logs.push(l), ...deps })]);

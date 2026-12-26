@@ -100,7 +100,7 @@ export async function carryPersonaKelUpTheGradient(opts: {
       continue;
     }
     if (!chain || chain.length === 0) continue;
-    destination.change((draft) => { for (const event of chain!) writePersonaKelEvent(draft, event); });
+    await destination.change((draft) => { for (const event of chain!) writePersonaKelEvent(draft, event); });
     console.log(`[persona-kel] carried ${chain.length} event(s) for ${prefix.slice(0, 20)}… up the gradient `
               + `— from the island below (${island.slice(0, 18)}…) onto ${nexusPubkey.slice(0, 18)}…. `
               + "The island CLIMBED and the Binding Gate walks the board it resolved.");

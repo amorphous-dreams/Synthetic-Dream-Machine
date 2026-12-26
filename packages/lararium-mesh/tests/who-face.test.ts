@@ -38,7 +38,7 @@ describe("announce onto the per-Nexus WHO board at its derived address", () => {
     const who = await materializeSharedLarDoc(repo, whoBoardDocUrl(NEXUS), "board:who-face");
 
     const card = await publish(FASTJACK_SEED, "FastJack");
-    announceToWhoFace(who, card);
+    await announceToWhoFace(who, card);
 
     const book = new HandleBook();
     await ingestAnnounceDoc(book, who.doc()!);

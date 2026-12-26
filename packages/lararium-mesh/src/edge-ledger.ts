@@ -316,16 +316,19 @@ export async function readLedgeredEdgeBoard(opts: {
     authorityFor: opts.authorityFor, ...(opts.charter !== undefined ? { charter: opts.charter } : {}),
   });
   const noted = opts.kind === "realm" && !ledgerRealms(ledger.doc()).includes(opts.scope.trim().toLowerCase());
+  // Neither write leans on the other's store, so both start in one stretch and the read waits on them together.
+  let keeping: Promise<void> | undefined, restoring: Promise<void> | undefined;
   if (noted || read.counted.acts.length + read.counted.anchors.length > 0) {
-    ledger.change((d) => {
+    keeping = ledger.change((d) => {
       if (opts.kind === "realm") noteRealm(d, opts.scope);
       keepInLedger(d, opts.scope, read.counted, opts.charter?.head.sealEpochCid);
     });
   }
   let restored = 0;
   if (read.missing.acts.length + read.missing.anchors.length > 0) {
-    handle.change((d) => { restored = restoreToBoard(d, read.missing); });
+    restoring = handle.change((d) => { restored = restoreToBoard(d, read.missing); });
   }
+  await Promise.all([keeping, restoring]);
   return { ...read, handle, ledger, restored };
 }
 
@@ -357,8 +360,10 @@ export async function readLedgeredVouches(opts: {
   const keptEdges = new Set(kept.map(vouchEdgeId)), boardEdges = new Set(onBoard.map(vouchEdgeId));
   const toKeep = onBoard.filter((i) => !keptEdges.has(vouchEdgeId(i)));
   const noted = !ledgerRealms(ledger.doc()).includes(realm);
+  // Neither write leans on the other's store, so both start in one stretch and the read waits on them together.
+  let keeping: Promise<void> | undefined, restoring: Promise<void> | undefined;
   if (toKeep.length > 0 || noted) {
-    ledger.change((d) => {
+    keeping = ledger.change((d) => {
       noteRealm(d, realm);
       for (const i of toKeep) {
         const key = entryKey(realm, "vouch", vouchEdgeId(i));
@@ -368,13 +373,14 @@ export async function readLedgeredVouches(opts: {
   }
   const missing = kept.filter((i) => !boardEdges.has(vouchEdgeId(i)));
   if (missing.length > 0) {
-    handle.change((d) => {
+    restoring = handle.change((d) => {
       for (const i of missing) {
         // Never overwrite a record standing at the vouch's own key: a re-issue by the same voucher lives there.
         if (ownEntry(d.tiddlers, vouchEntryKey(i.realmDocIdHex, i.voucherDid, i.joinerIdentityHex)) === undefined) writeVouch(d, i);
       }
     });
   }
+  await Promise.all([keeping, restoring]);
   return { invites: [...byEdge.values()], handle, restored: missing.length };
 }
 
