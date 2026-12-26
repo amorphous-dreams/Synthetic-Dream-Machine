@@ -74,7 +74,6 @@ import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { dyadId, signDyadBindingWithSeed, writeDyad, type DyadRecord, type DyadRef } from "@lararium/mesh/dyad";
 import { mintFaceAtomSeed, faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { FACE_CHECKPOINT_INFO, DYAD_ID_DOMAIN } from "@lararium/mesh/domains";
-import { deriveSelfRecoveryKey } from "@lararium/mesh/persona-identity";
 import { provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-keel-core";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { enrolDevice, sealGroupSecret, groupSecretSealTitle, type GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
@@ -161,6 +160,7 @@ export type FoundingBinding =
       readonly mode:       "self-stood";
       /** The 32-byte seed that SIGNS the edge — a persona root, or the vessel's own for an anon. */
       readonly signerSeed: Uint8Array;
+      readonly recoveryVerifyingKey: string;
     }
   | {
       readonly mode:             "contracted";
@@ -566,6 +566,10 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const edgeVerdict = await verifyDeviceDelegation(founderEdge, signerDid);
   if (!edgeVerdict.ok) throw new Error(`[founding] face delegation refused (${edgeVerdict.reason})`);
 
+  if (input.binding.mode === "self-stood" && input.binding.recoveryVerifyingKey === verifyingKeyFromDid(signerDid as never)) {
+    throw new Error("[founding:recovery-key-matches-root] the recovery key matches the signer key");
+  }
+
   // ── The persona-KEL INCEPTION — the continuity anchor (identity-classes#the-continuity-anchor) ──
   // Seat seq-0 over the founding op-key (== signerDid, the edge's personaRootDid). The identifier PREFIX derives
   // from (founding op-key + the recovery-set pre-commit); it stays FIXED across every future Reading-B rotation,
@@ -575,17 +579,11 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // unarmed inception still walks to a head, and at inception the head IS signerDid (zero behavior change today).
   // SELF-STOOD mints its own inception. CONTRACTED mints NONE — the contracting operator's identifier
   // already stands, and minting a second one here would fork the very continuity the pin exists to hold.
-  // NO PREFIX INCEPTS UNARMED. Self-stood, the inception pre-commits the
-  // founder's OWN 1-of-1 self-recovery digest — a key derived off the persona seed at its own
-  // domain-separated leaf. The multitude-of-one, NAMED: whoever holds the seed holds recovery,
-  // which an empty commit already meant in practice while forbidding the rotation that acts on it.
-  // `mintPersonaRotation` therefore works from day one (lose the device, hold the seed, rotate);
-  // a real recovery contact set arrives by the face's typed first enrolment, which its own current key signs
-  // (`mintRecoveryContactEnrolment`), and every later change takes the recovery contacts' rotation.
+  // The card supplies a separate recovery key for the inception.
   const seatedEvents: readonly PersonaKelEvent[] = input.binding.mode === "self-stood"
     ? [provisionThresholdRecoveryAtFounding({
         foundingOpKeyDid:  signerDid,
-        recoveryContacts:         [recoveryContactRegistrationCard("mine", (await deriveSelfRecoveryKey(input.binding.signerSeed)).verifyingKey, null)],
+        recoveryContacts:         [recoveryContactRegistrationCard("mine", input.binding.recoveryVerifyingKey, null)],
         recoveryThreshold: 1,
       }).inception]
     : input.binding.personaKelChain;
