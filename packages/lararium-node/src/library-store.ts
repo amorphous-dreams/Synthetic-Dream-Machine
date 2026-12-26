@@ -289,6 +289,8 @@ export interface AcquireOptions {
   readonly licence?: string | undefined;
   /** Leave the source where it stands. Default MOVES, because moving is the point. */
   readonly keep?:    boolean;
+  /** Leave the page projection for the caller's record door. */
+  readonly writePage?: boolean;
 }
 
 /** One body a wave takes in: where it stands, the name it lands under, and what its manifest claims about it. */
@@ -470,7 +472,7 @@ export function acquireAllIntoLibrary(bodies: readonly FolderBody[], opts: Acqui
     return { meta, path: w.path, held: w.held, moved: opts.keep !== true };
   });
   for (const { meta } of out) lines.set(meta.name, meta);
-  writeIndex(kind, [...lines.values()]);
+  writeIndex(kind, [...lines.values()], opts.writePage !== false);
 
   // The MOVE completes after the bodies stand safely on the shelf — never before, so a failure mid-act leaves
   // the operator with the originals rather than with neither.

@@ -39,7 +39,7 @@ import {
 } from "@lararium/node";
 import { LIBRARY_REF_PREFIX, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { emit, exitFor, refuseUsage } from "../render.js";
@@ -65,10 +65,13 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     switch (v) {
       case "list":    return libraryList(args);
       case "show":    return libraryShow(args);
-      case "acquire":
+      case "acquire": {
+        const ask = await requireLibraryDoor();
+        return await libraryAcquire(args, ask);
+      }
       case "move":
         await requireLibraryDoor();
-        return v === "acquire" ? libraryAcquire(args) : libraryMove(args);
+        return libraryMove(args);
       case "verify":  return libraryVerify(args);
       case "index": {
         const ask = await requireLibraryDoor();
@@ -201,7 +204,7 @@ function libraryShow(args: ParsedArgs): number {
   return 0;
 }
 
-function libraryAcquire(args: ParsedArgs): number {
+async function libraryAcquire(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const file = args.positional[1];
   const to   = (args.options["to"] ?? "").trim().toLowerCase();
   if (!file) throw new LibraryUsageError("acquire wants a file or a folder");
@@ -213,39 +216,51 @@ function libraryAcquire(args: ParsedArgs): number {
     kind: to,
     ...(args.options["origin"] ? { origin: args.options["origin"] } : {}),
     ...(licence ? { licence } : {}),
-    ...(args.flags["keep"] === true ? { keep: true } : {}),
+    keep: true,
+    writePage: false,
   };
+  const keep = args.flags["keep"] === true;
+  const previous = pageFromCatalogue(to);
   const manifest = args.options["manifest"];
-  if (statSync(file).isDirectory()) return acquireFolder(args, file, manifest, opts);
+  if (statSync(file).isDirectory()) return await acquireFolder(args, file, manifest, opts, keep, ask, previous);
   if (manifest) throw new LibraryUsageError("manifest= names the bodies of a folder, and this source names one file");
   const out = acquireIntoLibrary(file, opts);
+  const page = await publishCataloguePage(ask, to, previous);
+  if (!keep) removeSources([{ path: file, target: out.path, cid: out.meta.cid }]);
   emit(args, {
-    ok: true, data: { ...out, ref: libraryRef(to, out.meta.name) },
+    ok: true, data: { ...out, moved: !keep, page, ref: libraryRef(to, out.meta.name) },
     human: () => {
       console.log(`${out.held ? "HELD (the same bytes already rest under this name)" : "ACQUIRED"} → ${libraryRef(to, out.meta.name)}`);
       console.log(`  ${(out.meta.size / 1024).toFixed(0)} KiB · cid ${out.meta.cid}`);
       console.log(`  anchor: ${out.meta.integrity}`);
       console.log(`  path:   ${out.path}`);
-      console.log(out.moved ? `  the source left its old home — which is the point.` : `  keep=true: the source stands where it was.`);
+      console.log(keep ? `  keep=true: the source stands where it was.` : `  the source left its old home — which is the point.`);
+      console.log(`  page ${page}`);
     },
   });
   return 0;
 }
 
 /** `lares library acquire <folder>`: every body in one wave, one commit; what the manifest names none of stays out, and is named. */
-function acquireFolder(args: ParsedArgs, folder: string, manifest: string | undefined, opts: Parameters<typeof acquireAllIntoLibrary>[1]): number {
+async function acquireFolder(args: ParsedArgs, folder: string, manifest: string | undefined, opts: Parameters<typeof acquireAllIntoLibrary>[1], keep: boolean, ask: HouseAsk, previous: string | null): Promise<number> {
   const { bodies, unnamed } = folderBodies(folder, manifest ? readFolderManifest(manifest) : undefined);
   if (bodies.length === 0) throw new LibraryUsageError(`${folder} holds no body to acquire`);
   const out = acquireAllIntoLibrary(bodies, opts);
+  const page = await publishCataloguePage(ask, opts.kind, previous);
+  if (!keep) removeSources(bodies.map((body) => {
+    const entry = out.find((one) => one.meta.name === body.name)!;
+    return { path: body.path, target: entry.path, cid: entry.meta.cid };
+  }));
   const held = out.filter((o) => o.held).length, bytes = out.reduce((n, o) => n + o.meta.size, 0);
   const commits = [...new Set(out.map((o) => o.meta.rests!.commit))];
   emit(args, {
-    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: opts.keep !== true },
+    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: !keep, page },
     human: () => {
       console.log(`ACQUIRED ${out.length - held} bodies → ${libraryRef(opts.kind)}${held > 0 ? ` (${held} already stood)` : ""}`);
       console.log(`  ${(bytes / 1024 / 1024).toFixed(1)} MiB · ${commits.length === 1 ? `commit ${commits[0]}` : `${commits.length} commits`}`);
       if (unnamed.length > 0) console.log(`  the manifest names ${unnamed.length} of the folder's files nowhere, and they stayed: ${unnamed.slice(0, 8).join(", ")}${unnamed.length > 8 ? ", … (json=true lists each)" : ""}`);
-      console.log(opts.keep === true ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+      console.log(keep ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+      console.log(`  page ${page}`);
     },
   });
   return 0;
@@ -282,6 +297,27 @@ function libraryVerify(args: ParsedArgs): number {
     },
   });
   return bad.length === 0 ? 0 : exitFor("error");
+}
+
+/** Keep changed sources where their hand left them after the door answered. */
+function removeSources(sources: readonly { path: string; target: string; cid: string }[]): void {
+  for (const source of sources) {
+    if (existsSync(source.path) && realpathSync(source.path) === realpathSync(source.target)) {
+      throw new LibraryRefusal("library-source-is-shelf", `${source.path}: the source already names the shelf body; it stays where it stands`);
+    }
+    if (!existsSync(source.path) || sha256HexBytesSync(readFileSync(source.path)) !== source.cid) {
+      throw new LibraryRefusal("library-source-changed", `${source.path}: the source changed while the page moved; it stays where it stands`);
+    }
+  }
+  for (const source of sources) rmSync(source.path);
+}
+
+async function publishCataloguePage(ask: HouseAsk, kind: string, previous: string | null): Promise<"moved" | "held"> {
+  const page = pageFromCatalogue(kind);
+  if (page === null) throw new LibraryRefusal("library-catalogue-absent", `${kind}: the catalogue did not stand after the shelf write`);
+  const entries = listShelf(kind);
+  const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
+  return landLibraryPage(ask, kind, page, previous, fields);
 }
 
 function pageFromCatalogue(kind: string): string | null {

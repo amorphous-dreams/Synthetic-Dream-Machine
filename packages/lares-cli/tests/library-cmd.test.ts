@@ -45,7 +45,13 @@ beforeEach(() => {
     } else if (verb === "tiddler-put") { working.set(title, { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }); output = { decision: "put" }; }
     else if (verb === "wiki-act") {
       const t = String((args["args"] as Record<string, unknown>)["title"]);
-      const value = working.get(t); if (value !== undefined) { bag.set(t, value); working.delete(t); }
+      const value = working.get(t);
+      if (value !== undefined) {
+        bag.set(t, value); working.delete(t);
+        const projected = join(root, "realms", "library", "bags", "library", `${t.slice("lar:///".length)}.mem`);
+        mkdirSync(join(projected, ".."), { recursive: true });
+        writeFileSync(projected, value["text"] ?? "");
+      }
     }
     return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
   });
@@ -89,7 +95,35 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "list"])).out).toContain("library:chants/kumulipo");
   });
 
-  test("a named index sends its page through the door without rewriting its projection", async () => {
+  test("an acquire keeps its source when the page put refuses", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb) => verb === "tiddler-put"
+      ? { status: "error", requestId: "scratch", errorMessage: "door-refused: no page landed" }
+      : { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { tiddler: null } } } });
+    const answer = await run(["library", "acquire", source, "to=x/c", "json=true"]);
+    expect(answer.code).not.toBe(0);
+    expect(readFileSync(source, "utf8")).toBe("body");
+    expect(existsSync(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem"))).toBe(false);
+  });
+
+  test("a repeated acquire holds the page and keeps the same body commit", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    const args = ["library", "acquire", source, "to=x/c", "keep=true", "json=true"];
+    const first = await run(args), second = await run(args);
+    expect(first.code, first.err).toBe(0);
+    expect(second.code, second.err).toBe(0);
+    const a = JSON.parse(first.out).data, b = JSON.parse(second.out).data;
+    expect(a.page).toBe("moved");
+    expect(b.page).toBe("held");
+    expect(b.meta.rests.commit).toBe(a.meta.rests.commit);
+    expect(readFileSync(source, "utf8")).toBe("body");
+  });
+
+  test("a named index sends its page through the door and holds on a second run", async () => {
     mkdirSync(join(root, "in"));
     const source = join(root, "in", "b.txt");
     writeFileSync(source, "body");
@@ -101,7 +135,7 @@ describe("lares library reads the realm", () => {
     const first = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
     expect(first.code, first.err).toBe(0);
     expect(JSON.parse(first.out).data.page).toBe("moved");
-    expect(readFileSync(page, "utf8")).toBe(before);
+    expect(readFileSync(page, "utf8")).not.toBe(before);
     const second = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
     expect(second.code, second.err).toBe(0);
     expect(JSON.parse(second.out).data.page).toBe("held");
