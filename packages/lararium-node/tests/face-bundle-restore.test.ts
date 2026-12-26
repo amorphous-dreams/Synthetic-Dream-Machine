@@ -77,15 +77,13 @@ import { readNexusDoc } from "../src/nexus-doc.js";
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { SealedActRefused, runSealedAct } from "../src/sealed-acts.js";
 import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anchors.js";
-import { islandVeilRest } from "../src/veil-island-rest.js";
-import { veilRestName } from "@lararium/mesh/veil-rest";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { loadNodeHandleBook, saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
   listPersonaRosterLines, loadVesselVerifyingKey, makeNodePersonaDeclarationStore,
   makeNodePersonaPetnameStore,
 } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { readLocalPersonaKelChain, readLocalPersonaKelEvents, seatLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
 import { larDataDir, larIdentityDir, larSealHome } from "../src/vessel-paths.js";
@@ -101,7 +99,7 @@ import { grownFace } from "./support/test-face-card.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
-const withRepo = <T>(act: Parameters<typeof ownedStore<T>>[1]): Promise<T> => ownedStore(larDataDir(), act);
+const withRepo = async <T>(act: Parameters<typeof ownedStore<T>>[2]): Promise<T> => ownedStore(larDataDir(), await vesselPlace(), act);
 const secretOf = (fill: number): Uint8Array => Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + fill) & 0xff);
 const publicOf = async (secret: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(secret));
 
@@ -284,11 +282,10 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const anchors = (await loadIdentityAnchors(1))!;
     expect(anchors.personaKelPrefix).toBe(a.prefix);
     expect(anchors.signerDid?.toLowerCase().replace(/^0x/, "")).toBe(a.rootKey);
-    // A new seat has another group and atom, its own archive, and an edge for its atom.
+    // A new seat has another group and atom, and an edge for its atom.
     expect(anchors.personaGroupId).not.toBe(a.group);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(a.atomKey);
-    expect(await islandVeilRest().get("own", veilRestName(anchors.personaGroupId)), "its archive rests at its island").not.toBeNull();
     // The restored face binds THIS hearth: its edge names the seed charter this vessel founded.
     expect(anchors.deviceEdge!.hearthTrueName).toBe((await loadIdentityAnchors(0))!.deviceEdge!.hearthTrueName);
     const here = await loadVesselVerifyingKey();

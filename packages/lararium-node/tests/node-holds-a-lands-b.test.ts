@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from "vitest";
 import { runDeviceAdmitEdge, foundTheFace, foundThePlace } from "@lararium/keyhive";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { Repo } from "@automerge/automerge-repo";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
@@ -20,14 +20,7 @@ import { runFoundTheFace, runInit } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { loadFaceAtomOfGroup, keepFaceAtom, standFaceAtom } from "../src/face-atom-store.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
-import { openCeremonyVeil } from "../src/veil-island-rest.js";
-
-/** A face's Archive as its island's rest holds it, opened under its own atom. */
-async function loadVeilArchive(group: string): Promise<Uint8Array | null> {
-  const seed = await loadFaceAtomOfGroup(group);
-  return seed ? openCeremonyVeil(group, seed) : null;
-}
-import { ownedStore } from "../src/owned-store.js";
+import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
@@ -68,7 +61,7 @@ function packedBootstrap(): Record<string, { text: string }> {
 async function daemonMountPins(): Promise<Record<string, string>> {
   const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]?.text;
   if (!daemonUrl) throw new Error("the place names no daemon doc");
-  return ownedStore(larDataDir(), async (repo) => {
+  return ownedStore(larDataDir(), await vesselPlace(), async (repo) => {
     const daemon = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
     return Object.fromEntries(mountPins.map((title) => [title, JSON.stringify(daemon.doc()!.tiddlers[title] ?? null)]));
   });
@@ -76,13 +69,13 @@ async function daemonMountPins(): Promise<Record<string, string>> {
 
 async function founderForB() {
   // A second repo founds B and signs the edge to the atom held by the joining place.
-  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const founderRepo = new Repo({ network: [] });
   const vesselSeed = new Uint8Array(32).fill(91);
   const signerSeed = new Uint8Array(32).fill(92);
   const atomSeed = new Uint8Array(32).fill(93);
   const founderKey = faceAtomKeyFromSeed(vesselSeed, "founder-vessel").key;
   const hearthTrueName = "hearth-for-face-b";
-  const place = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     placeVerifyingKey: founderKey, vesselDisplayName: "founder B",
@@ -128,8 +121,7 @@ describe("a node holds A while B lands", () => {
       const groupA = faceA.personaGroupId;
       const anchorsA = await loadIdentityAnchors(0);
       const seedA = await loadFaceAtomOfGroup(groupA);
-      const archiveA = await loadVeilArchive(groupA);
-      if (!anchorsA || !seedA || !archiveA) throw new Error("face A did not finish founding");
+      if (!anchorsA || !seedA) throw new Error("face A did not finish founding");
       const atomA = faceAtomKeyFromSeed(seedA, groupA);
       const before = packedBootstrap();
       const planesA = personaScopedBagIds(groupA);
@@ -148,10 +140,9 @@ describe("a node holds A while B lands", () => {
 
       await land({ storageDir: larDataDir(), genesisDir, force: true, admitPayload: payload, custody: { slots: [] } });
 
-      // A's anchors (its mount entry), atom, archive and planes remain exactly as they stood.
+      // A's anchors (its mount entry), atom and planes remain exactly as they stood.
       expect(await loadIdentityAnchors(0)).toEqual(anchorsA);
       expect(await loadFaceAtomOfGroup(groupA)).toEqual(seedA);
-      expect(await loadVeilArchive(groupA)).toEqual(archiveA);
       const after = packedBootstrap();
       for (const title of planeTitlesA) expect(after[title]).toEqual(planeEntriesA[title]);
       expect(await daemonMountPins(), "B's admit seats no singular pin").toEqual(NO_PINS);
@@ -160,9 +151,6 @@ describe("a node holds A while B lands", () => {
       expect((await loadIdentityAnchors(1))?.personaGroupId).toBe(groupB);
       expect(await loadFaceAtomOfGroup(groupB)).toEqual(seedB);
       expect(seedB).not.toEqual(seedA);
-      const archiveB = await loadVeilArchive(groupB);
-      expect(archiveB?.length).toBeGreaterThan(0);
-      expect(archiveB).not.toEqual(archiveA);
       const planesB = personaScopedBagIds(groupB);
       for (const title of [planesB.identities, planesB.circles, planesB.sessions, planesB.persona]) {
         expect(after[title]?.text).toBeTruthy();
@@ -182,7 +170,6 @@ describe("a node holds A while B lands", () => {
       await keepFaceAtom(payload.personaGroupId, sharedSeedB);
       await land({ storageDir: larDataDir(), genesisDir, force: true, admitPayload: payload, custody: { slots: [] } });
       expect((await loadIdentityAnchors(0))?.personaGroupId).toBe(payload.personaGroupId);
-      expect((await loadVeilArchive(payload.personaGroupId))?.length).toBeGreaterThan(0);
       const packed = packedBootstrap();
       const planes = personaScopedBagIds(payload.personaGroupId);
       for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) {
