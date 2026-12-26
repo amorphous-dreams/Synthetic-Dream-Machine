@@ -63,7 +63,7 @@ describe("the node's standing vessel holds its Repo on the composed rest", () =>
     await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
     await withLarRoot(root, () => foundSeedCharter({ name: "rest by fate founder", readBack: async () => {} }));
     await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
-    vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "rests-by-fate", wikiId: "rests-by-fate", storageDir, genesisDir, wss: new EventEmitter() as never }));
+    vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "rests-by-fate", wikiId: "rests-by-fate", storageDir, genesisDir, }));
     await withLarRoot(root, () => vessel!.daemon.workerEa);
 
     const prefix = await working;

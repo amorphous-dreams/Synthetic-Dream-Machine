@@ -61,7 +61,7 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
   let vessel: NodeVesselResult;
   try {
-    vessel = await openNodeVessel({ hostId: "one-ask", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never });
+    vessel = await openNodeVessel({ hostId: "one-ask", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, });
   } catch (err) { release(); throw err; }
   let gone = false;
   const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };

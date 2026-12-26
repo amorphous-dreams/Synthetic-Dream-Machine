@@ -103,7 +103,7 @@ async function compose(at: Staged, wikiId: string, floor: boolean): Promise<{ ph
   const phases: NodeOpenPhase[] = [];
   // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
   const { value: vessel, release } = await holdLarRoot(at.root, () => openNodeVessel({
-    hostId: "floor-user-wiki", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+    hostId: "floor-user-wiki", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, 
     ...(floor ? { sovereign: null } : {}), onPhase: (p) => { phases.push(p); },
   }));
   let gone = false;

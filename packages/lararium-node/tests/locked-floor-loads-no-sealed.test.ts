@@ -53,7 +53,7 @@ describe("a locked floor reaches for no sealed document", () => {
     vi.spyOn(console, "error").mockImplementation(hear);
     vi.spyOn(console, "warn").mockImplementation(hear);
     herm = await withLarRoot(root, () => openNodeHerm({ hostId: "locked-floor", wikiId: "locked-floor", storageDir, genesisDir, sovereign: null,
-      wss: new EventEmitter() as never, httpServer, dispatcher: undefined as never }));
+      httpServer, dispatcher: undefined as never }));
     await withLarRoot(root, () => herm!.daemon.workerEa);
     await new Promise((r) => setTimeout(r, 500));
 
@@ -74,7 +74,7 @@ describe("a locked floor reaches for no sealed document", () => {
       return holder.isUnlocked();
     });
     expect(unlocked).toBe(true);
-    const vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "locked-floor", wikiId: "locked-floor", storageDir, genesisDir, wss: new EventEmitter() as never }));
+    const vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "locked-floor", wikiId: "locked-floor", storageDir, genesisDir, }));
     leaving.push(async () => { await withLarRoot(root, () => vessel.teardown()); });
     await withLarRoot(root, () => vessel.daemon.workerEa);
     expect(await vessel.daemon.answers.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();

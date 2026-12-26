@@ -51,7 +51,7 @@ describe("one composition reads one floor key", () => {
       if (holder) { await holder.lock(); seatCustody(holder, async (h) => { await h.unlock(route()); }); }
     });
     herm = await withLarRoot(root, () => openNodeHerm({ hostId: "one-reading", wikiId: "one-reading", storageDir, genesisDir, sovereign: null,
-      wss: new EventEmitter() as never, httpServer, dispatcher: undefined as never }));
+      httpServer, dispatcher: undefined as never }));
     await withLarRoot(root, () => herm!.daemon.workerEa);
     expect(herm.floorKey, "the composition reads the key its control document read under").toBe("stands");
     const recipeTrace = { wikiDocId: herm.daemon.daemonHandle.url, libraryBagDocIds: [] as readonly string[] };

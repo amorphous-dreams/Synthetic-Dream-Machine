@@ -68,7 +68,7 @@ async function found(): Promise<{ root: string; storageDir: string; genesisDir: 
 /** Each vessel holds `LAR_ROOT` from its open to its teardown (islands spawn after `openNodeVessel` returns): `down` tears it down and releases the root. */
 const releases = new WeakMap<NodeVesselResult, () => void>();
 async function open(at: { root: string; storageDir: string; genesisDir: string }): Promise<NodeVesselResult> {
-  const held = await holdLarRoot(at.root, () => openNodeVessel({ hostId: "place-seal", wikiId: WIKI, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never }));
+  const held = await holdLarRoot(at.root, () => openNodeVessel({ hostId: "place-seal", wikiId: WIKI, storageDir: at.storageDir, genesisDir: at.genesisDir, }));
   releases.set(held.value, held.release);
   await held.value.daemon.workerEa;
   return held.value;

@@ -46,7 +46,7 @@ async function compose(owesRaise: boolean): Promise<{ root: string; vessel: Node
   await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
   if (owesRaise) await withLarRoot(root, () => direct(runEdgeKapae)({ device: "ab".repeat(32), raised: true }));
   // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
-  const held = await holdLarRoot(root, () => openNodeVessel({ hostId: "mounts", wikiId: "mounts", storageDir, genesisDir, wss: new EventEmitter() as never }));
+  const held = await holdLarRoot(root, () => openNodeVessel({ hostId: "mounts", wikiId: "mounts", storageDir, genesisDir, }));
   vessel = held.value;
   release = held.release;
   return { root, vessel };

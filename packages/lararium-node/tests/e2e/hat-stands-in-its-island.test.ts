@@ -77,7 +77,7 @@ async function composeLit(at: Staged, worn: number): Promise<{ vessel: NodeVesse
   let vessel: NodeVesselResult;
   try {
     vessel = await openNodeVessel({
-      hostId: "hat-stands-in-its-island", wikiId: "lararium", storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+      hostId: "hat-stands-in-its-island", wikiId: "lararium", storageDir: at.storageDir, genesisDir: at.genesisDir, 
     });
   } catch (err) { release(); throw err; }
   let gone = false;

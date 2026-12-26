@@ -18,6 +18,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/open-daemon-vm
  */
 
+import { hearSlotNotices, type SlotNoticeMark } from "@lararium/mesh/slot-notice";
 import { daemonDiskMirrors } from "./bag-paths.js";
 import { loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
@@ -118,6 +119,8 @@ export interface DaemonVmOptions {
   projectionRoot?:   string;
   /** The island's end of its hive's port (`DaemonVmCoreOptions.hivePort`). */
   hivePort?:          DaemonVmCoreOptions["hivePort"];
+  /** The island named a slot's document, before that document's first byte (`slot-notice`). */
+  onSlot?:            (bagId: string, documentId: string, mark: SlotNoticeMark) => void;
   /** Override the daemon island script URL (tests). */
   workerScriptUrl?:  URL;
 }
@@ -196,7 +199,11 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
 
   const host: DaemonVmHost = {
     newDocsChannel: nodeNewDocsChannel,
-    spawnWorker:    (url) => nodeSpawnDaemonWorker(url, caps, casData),
+    spawnWorker:    (url) => {
+      const handle = nodeSpawnDaemonWorker(url, caps, casData);
+      if (opts.onSlot) hearSlotNotices(handle, opts.onSlot);
+      return handle;
+    },
   };
 
   // The wrapper IS the shore — host pieces + recipe/storage + merge-on-arrival daemonHandle;

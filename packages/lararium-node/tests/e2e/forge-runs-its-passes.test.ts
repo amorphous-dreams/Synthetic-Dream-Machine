@@ -127,7 +127,7 @@ async function composeLit(at: Staged, wikiId: string, extra: Partial<Parameters<
   const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
   let vessel: NodeVesselResult;
   try {
-    vessel = await openNodeVessel({ hostId: "forge-runs-passes", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never, ...extra });
+    vessel = await openNodeVessel({ hostId: "forge-runs-passes", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, ...extra });
   } catch (err) { release(); throw err; }
   // One door serves every ask of this vessel, so an ask that holds leaves room for the next. A session's ask names the face its door verified.
   const front = serveUdsFront({ claim: vessel.storeClaim });

@@ -63,7 +63,7 @@ async function compose(founded: boolean, wikiId: string): Promise<{ root: string
     await withLarRoot(root, () => foundSeedCharter({ name: "face cell founder", readBack: async () => {} }));
     await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
   }
-  vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "face-cell", wikiId, storageDir, genesisDir, wss: new EventEmitter() as never }));
+  vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "face-cell", wikiId, storageDir, genesisDir, }));
   await withLarRoot(root, () => vessel!.daemon.workerEa);
   return { root, vessel };
 }
