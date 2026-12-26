@@ -1204,6 +1204,10 @@
       "import": "./dist/promote.js",
       "types": "./dist/promote.d.ts"
     },
+    "./worn-catalog": {
+      "import": "./dist/worn-catalog.js",
+      "types": "./dist/worn-catalog.d.ts"
+    },
     "./slip39": {
       "import": "./dist/slip39.js",
       "types": "./dist/slip39.d.ts"

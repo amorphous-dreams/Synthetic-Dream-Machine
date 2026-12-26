@@ -755,3 +755,4 @@ export * from "./document-backend.js";
 export * from "./backend-port.js";
 export * from "./record-session.js";
 export * from "./home-dials.js";
+export * from "./worn-catalog.js";

@@ -32,7 +32,8 @@ import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
-import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
+import { facelessWikiWaits, FLOOR_WIKI, makeCatalogView, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
+import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
 import { SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { bindBrowserPlace, openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
@@ -40,7 +41,6 @@ import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js"
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import type { DocHandle, AutomergeUrl } from "@automerge/automerge-repo";
 import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
@@ -1364,14 +1364,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
-  const catalogHandle: DocHandle<LarDoc> = await bootCatalog({
+  // The floor names public entries; the worn face's own catalog lies over it once its home lights (`worn-catalog`).
+  let wornCatalog: WornCatalog | null = null;
+  const catalogHandle: DocHandle<LarDoc> = makeCatalogView(await bootCatalog({
     repo,
     authority: "browser-boot",
     url: bootKeys.catalogUrl,
     find: (url) => repo.find<LarDoc>(url),
     keep: (url) => { bootKeyWrites.catalogUrl = url; },
     refoundLost: (message) => console.error(message),
-  });
+  }));
   emit("catalog-ready");
 
   // The uniform pin-selector's ONE live pointer (BA·HA braid): which VM surface owns the singleton #projection
@@ -1711,6 +1713,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const wornAddressSecretBytes = await readBrowserFaceAddressSecret(idbName, wornGroup);
         const wornAddressSecret = wornAddressSecretBytes ? hex(wornAddressSecretBytes) : null;
         wornAddressSecretBytes?.fill(0);
+        // THE FACE'S CATALOG STANDS AHEAD OF ITS PROOF: a face other than the founding one finds its intents plane there.
+        wornCatalog = wornAddressSecret ? expectWornCatalog(catalogHandle, wornAddressSecret) : null;
+        if (wornCatalog) held.stood.push({ what: "the face's catalog", down: await wornCatalog.stand({
+          repo, begins: (documentId) => { hives.begins(documentId, wornAtom.key); }, log: (line) => { console.log(line); } }) });
         const placeKel = await loadBrowserPlaceKel(idbName).catch(() => null);
         const faceAnchor = await requireBrowserFaceAnchor(idbName, wornGroup);
         const personaKelPrefix = wornMount?.personaKelPrefix ?? social.personaKelPrefix;
@@ -2113,6 +2119,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wikiUrl:   social.daemonUrl,
           // ACCESS grant, not a LOAD slot — the worker reaches the catalog registry via the accessor.
           catalogUrl: catalogHandle.url,
+          ...(wornCatalog ? { faceCatalogUrl: wornCatalog.url } : {}),
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
           // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
           ...(provenKahuaUrl ? { kahuaUrl: provenKahuaUrl } : {}),

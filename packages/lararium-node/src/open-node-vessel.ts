@@ -84,7 +84,6 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
 import { tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { editBases } from "@lararium/mesh/canon-under-edit";
@@ -120,16 +119,13 @@ import {
   faceViewBook,
   makeCatalogView,
   catalogViewOf,
-  openFaceCatalog,
   faceCatalogDocUrl,
   facelessWikiWaits,
   FLOOR_WIKI,
   type FloorWikiRefusal,
-  liftFaceCatalogEntries,
-  catalogEntryHalf,
-  standLitFaceCatalog,
   faceCatalogUrlOf,
 } from "@lararium/mesh/catalog-view";
+import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
 import { personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { coupleMesh } from "@lararium/mesh/mesh-couple";
 import { crystallize } from "@lararium/mesh/crystallization";
@@ -1457,7 +1453,7 @@ async function prepareNodeBootOn(
     keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, url, "utf8"); } catch { /* quota */ } },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
-  // entries over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
+  // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each
   // write lands on the half its entry class names. The `catalog-url` file names the floor alone.
   const catalogHandle: DocHandle<LarDoc> = makeCatalogView(catalogFloor);
   vesselPrivate.add(catalogHandle.url);      // the catalog keeps its class from the moment it stands
@@ -3007,38 +3003,12 @@ async function prepareNodeBootOn(
     // memory, never on the floor), stands the island and its holder, then opens the face's catalog, binds it (the held
     // entries land in it), lifts the floor's face entries into it and re-asks the island's registration with the bags it names.
     // A herm and a locked floor stand none.
-    let faceCatalogExpected: string | null = null;
+    let wornCatalog: WornCatalog | null = null;
     const expectFaceCatalog = (secretHex: string): void => {
-      const view = catalogViewOf(assembly.catalogHandle);
-      if (!view || view.faceHandle()) return;
-      const secret = Buffer.from(secretHex, "hex");
-      try { faceCatalogExpected = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
-      faceCatalogDocId = documentIdOfUrl(faceCatalogExpected);
-      vesselPrivate.add(faceCatalogExpected);
-      view.expectFace();
-    };
-    const standFaceCatalog = async (secretHex: string): Promise<void> => {
-      const view = catalogViewOf(assembly.catalogHandle);
-      if (!view || view.faceHandle() || !faceCatalogExpected) return;
-      const secret = Buffer.from(secretHex, "hex");
-      let face: DocHandle<LarDoc>;
-      if (hatAtom) hives.begins(faceCatalogDocId!, hatAtom.key);   // the face's own document, so it begins in the face's own home
-      // THE OPEN NAMES ITS WAIT: the sealed catalog hydrates only once the daemon island's holder stands and holds the face's key.
-      try {
-        face = await bootWait("face-catalog", "the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands",
-          openFaceCatalog(repo, faceCatalogExpected, secret), (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`);
-      } finally { secret.fill(0); }
-      view.bindFace(face);
-      // THE FLOOR LETS GO ONLY OF WHAT RESTS: the face's change flushes into its own hive first.
-      const restsSealed = async (): Promise<boolean> => { await repo.flush([face.documentId]); return true; };
-      const moved = await liftFaceCatalogEntries(view.floorHandle, face, { restsSealed });
-      if (moved.length) console.log(`[catalog] ${moved.length} face entry(s) left the floor for the face's own catalog`);
-      else if (Object.keys(view.floorHandle.doc()?.tiddlers ?? {}).some((title) => catalogEntryHalf(title, ownEntry(view.floorHandle.doc()?.tiddlers, title) as never) === "face")) {
-        console.log("[catalog] the face's own catalog holds its entries in memory until its seal rests; the floor keeps them for the next lift");
-      }
-      const unstand = standLitFaceCatalog(assembly.catalogHandle.url, face.url);
-      standForHat({ what: "the face's catalog", down: () => { unstand(); view.bindFace(null); } });
-      console.log(`[catalog] the face's own catalog stands: ${face.url}`);
+      wornCatalog = expectWornCatalog(assembly.catalogHandle, secretHex);
+      if (!wornCatalog) return;
+      faceCatalogDocId = wornCatalog.documentId;
+      vesselPrivate.add(wornCatalog.url);
     };
     const placeAid = await loadPlaceAid().catch(() => null);
     if (hatAtom && deviceEdge && hatAtom.key !== deviceEdge.deviceVerifyingKey) throw new Error("this face's atom differs from its device edge");
@@ -3938,7 +3908,7 @@ async function prepareNodeBootOn(
           // so the kernel never layers it; the worker reaches it via the accessor.
           catalogUrl: catalogHandle.url,
           // The lit face's own catalog, laid over the floor's (U1); none at the floor.
-          ...((faceCatalogUrlOf(catalogHandle) ?? faceCatalogExpected) ? { faceCatalogUrl: (faceCatalogUrlOf(catalogHandle) ?? faceCatalogExpected)! } : {}),
+          ...((faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url) ? { faceCatalogUrl: (faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url)! } : {}),
           // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
           ...(standingStage() !== null ? { kahuaUrl: standingStage()! } : {}),
           // The daemon mount's daemon canon (`bags/daemon-<F>`), the document its catalog names; none at the floor.
@@ -4025,8 +3995,15 @@ async function prepareNodeBootOn(
     // THE FACE'S CATALOG OPENS AFTER ITS HOLDER STANDS (T2): the island stood with its holder, so the sealed catalog
     // hydrates; the island then registers every bag it names beyond the set its open carried (the face's user bags, a
     // wiki's entries), since nothing at the floor read them.
-    if (faceCatalogExpected && faceAddressSecret && hatAtom) {
-      await standFaceCatalog(faceAddressSecret);
+    const faceCatalog = wornCatalog as WornCatalog | null;   // set inside a closure above, which the checker cannot follow
+    if (faceCatalog && hatAtom) {
+      const home = hatAtom.key;
+      // THE OPEN NAMES ITS WAIT.
+      const down = await faceCatalog.stand({
+        repo, begins: (documentId) => { hives.begins(documentId, home); }, log: (line) => { console.log(line); },
+        waits: (open) => bootWait("face-catalog", "the face's own catalog, which opens through the face's home", open, (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`),
+      });
+      standForHat({ what: "the face's catalog", down });
       const sent = new Set(sentRegisterBags);
       const late = deriveRegisterBags({
         fleets: personaGroupId && wornFaceProved ? [{ personaGroupId, catalogNamed: catalogNamedBags(assembly.catalogHandle.doc()) }] : [],
