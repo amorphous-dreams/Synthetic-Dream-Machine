@@ -12,9 +12,13 @@ module-type: filteroperator
  *   [[lar:///a/page]lar.notes[]]          the notes on that title, the longest words first, so a shorter note draws over a longer one
  *   [[lar:///a/page]lar.notes[lost]]      of those, the ones that answer that place
  *   [[lar:///a/page]lar.notes:family[]]   the notes on that title and on every section beneath it
- *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes
+ *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
+ *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes; `twin`
+ *                                         rides where the words stand more than once
  *
- * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them.
+ * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
+ * or, the neighbours having changed, the words stand there exactly once and stood once when the note took them (`annotate-twin`
+ * marks the words that stood more than once, which only their neighbours tell apart).
  * The words come off a drawn page, so the measure draws the title too: the text of the same render, in a document with no screen.
  * A section drawn inside another title reads there as one mark (U+FFFC), its boundary marks with it, since its words belong to its
  * own notes. `arriving` names a record that stands with no text yet. Every other note answers `lost`, a note that names nothing among them.
@@ -66,7 +70,20 @@ function placeOf(wiki: Wiki, note: string): "placed" | "lost" | "arriving" {
   if (of === "" || text === "") return "lost";
   const words = wordsOf(wiki, of);
   if (words === null) return wiki.getTiddler(of) ? "arriving" : "lost";
-  return words.includes(field(wiki, note, "annotate-prefix") + text + field(wiki, note, "annotate-suffix")) ? "placed" : "lost";
+  return words.includes(field(wiki, note, "annotate-prefix") + text + field(wiki, note, "annotate-suffix")) || standsAlone(wiki, note, words, text) ? "placed" : "lost";
+}
+
+const standsOnce = (words: string, text: string): boolean => words.includes(text) && words.indexOf(text) === words.lastIndexOf(text);
+const standsAlone = (wiki: Wiki, note: string, words: string, text: string): boolean => field(wiki, note, "annotate-twin") !== "yes" && standsOnce(words, text);
+
+function loose(source: Source, _operator: Operator, options: Options): string[] {
+  const { wiki } = options, out: string[] = [];
+  source((_tiddler, note) => {
+    const text = field(wiki, note, "annotate-text"), words = text === "" ? null : wordsOf(wiki, field(wiki, note, "note-of"));
+    if (words === null || words.includes(field(wiki, note, "annotate-prefix") + text + field(wiki, note, "annotate-suffix"))) return;
+    if (standsAlone(wiki, note, words, text)) out.push(note);
+  });
+  return out;
 }
 
 function place(source: Source, _operator: Operator, options: Options): string[] {
@@ -142,7 +159,7 @@ function cutOf(wiki: Wiki, selection: string): string | null {
   const drawn = before + text + after;
   for (let count = NEIGHBOURS; ; count *= 2) {
     const prefix = lastWords(left, count), suffix = firstWords(right, count), whole = prefix + text + suffix;
-    if (own.indexOf(whole) + prefix.length === best && drawn.indexOf(whole) + prefix.length === before.length) return JSON.stringify({ text, prefix, suffix });
+    if (own.indexOf(whole) + prefix.length === best && drawn.indexOf(whole) + prefix.length === before.length) return JSON.stringify({ text, prefix, suffix, ...(standsOnce(own, text) ? {} : { twin: "yes" }) });
     if (prefix === left && suffix === right) return null;
   }
 }
@@ -153,4 +170,4 @@ function cut(source: Source, _operator: Operator, options: Options): string[] {
   return out;
 }
 
-export { place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut" };
+export { loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut" };

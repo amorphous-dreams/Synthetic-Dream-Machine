@@ -5,7 +5,8 @@ type: text/vnd.tiddlywiki
 
 <!-- NO NOTE DROPS OUT OF SIGHT (lar:///ha.ka.ba/memory/rulings/the-house-shows-its-seams). Beneath a page's body stands each note
      whose words changed or whose place left, the notes on its sections among them: a section that left draws nothing, so its notes
-     show here. The page itself may stand missing; its frame still draws this block. -->
+     show here. The page itself may stand missing; its frame still draws this block. A card still being written shows here too,
+     where the section it names has left. -->
 \whitespace trim
 <$list filter="[<currentTiddler>lar.notes:family[lost]]" variable="note">
 <div class="lar-note lar-note-lost" data-lar-note=<<note>>>
@@ -19,6 +20,11 @@ type: text/vnd.tiddlywiki
 </div>
 </div>
 </$list>
+<$let page=<<currentTiddler>> lar-note-flow="yes">
+<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]split[#/]first[]match<page>] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/>
+</$list>
+</$let>
 <$list filter="[<currentTiddler>lar.notes:family[arriving]count[]!match[0]]" variable="waiting">
 <div class="lar-note-waiting"><$text text=<<waiting>>/>&#32;of this page's notes wait for their words to arrive</div>
 </$list>

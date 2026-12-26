@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { expandMemeRefs } from "../src/deserializer.js";
 import { doorOver, MEME, memeText, rig } from "./door-rig.js";
 
 const DATE = /^\d{17}$/;
@@ -7,7 +8,7 @@ const DATE = /^\d{17}$/;
 async function house() {
   const at = await rig({ relink: true });
   const fieldsOf = (title: string): Record<string, string> => at.wiki.getTiddler(title)!.getFieldStrings() as Record<string, string>;
-  return { door: doorOver(at.opts), fieldsOf };
+  return { door: doorOver(at.opts), fieldsOf, at };
 }
 
 test("a put dates its words, a save that moves none keeps the date, and a date the writer names wins", async () => {
@@ -37,4 +38,14 @@ test("each section of a meme wears its own date, and the base a put answers lets
   expect(fieldsOf(`${MEME}#/a`)["modified"]! > "20010203040506007").toBe(true);
   expect(fieldsOf(`${MEME}#/b`)).toEqual(still);
   expect(await door.put({ title: `${MEME}#/a`, text: "and on", base: String(next["canonicalHash"]) })).toMatchObject({ decision: "put" });
+});
+
+test("a meme put new wears one date with its sections, the writer's own where the writer names it", async () => {
+  const { door, fieldsOf, at } = await house();
+  const date = "20260101000000000", dated = memeText(["a", "b"]).replace("```toml meta\n", `\`\`\`toml meta\ncreated = "${date}"\nmodified = "${date}"\n`);
+  expect(dated).toContain(date);
+  await door.put({ title: MEME, text: dated });
+  for (const title of [MEME, `${MEME}#/a`, `${MEME}#/b`]) expect(fieldsOf(title), title).toMatchObject({ created: date, modified: date });
+  // The file says each date once, in the meme's own fence.
+  expect(expandMemeRefs((title) => (at.wiki.tiddlerExists(title) ? fieldsOf(title) : undefined), MEME)!.split(date)).toHaveLength(3);
 });
