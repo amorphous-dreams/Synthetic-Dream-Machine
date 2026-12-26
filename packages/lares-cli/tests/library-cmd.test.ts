@@ -112,7 +112,7 @@ describe("lares library reads the realm", () => {
     mkdirSync(join(root, "in"));
     const source = join(root, "in", "b.txt");
     writeFileSync(source, "body");
-    let bag: Record<string, string> | null = null, working: Record<string, string> | null = null, sourceAtProjection = false;
+    let bag: Record<string, string> | null = null, working: Record<string, string> | null = null, sourceAtProjection = false, commitsAtProjection = "";
     vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
       let output: Record<string, unknown> = {};
       if (verb === "tiddler-get" && args["bag"] !== undefined) {
@@ -124,6 +124,7 @@ describe("lares library reads the realm", () => {
         const text = bag["text"] ?? "";
         setTimeout(() => {
           sourceAtProjection = existsSync(source);
+          commitsAtProjection = execFileSync("git", ["-C", join(root, "realms", "library"), "rev-list", "--count", "HEAD"], { encoding: "utf8" }).trim();
           const page = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem");
           mkdirSync(join(page, ".."), { recursive: true });
           writeFileSync(page, text);
@@ -134,6 +135,8 @@ describe("lares library reads the realm", () => {
     const answer = await run(["library", "acquire", source, "to=x/c", "json=true"]);
     expect(answer.code, answer.err).toBe(0);
     expect(sourceAtProjection).toBe(true);
+    expect(commitsAtProjection).toBe("1");
+    expect(execFileSync("git", ["-C", join(root, "realms", "library"), "rev-list", "--count", "HEAD"], { encoding: "utf8" }).trim()).toBe("2");
     expect(existsSync(source)).toBe(false);
   });
 
@@ -142,9 +145,13 @@ describe("lares library reads the realm", () => {
     const source = join(root, "in", "b.txt");
     writeFileSync(source, "body");
     const args = ["library", "acquire", source, "to=x/c", "keep=true", "json=true"];
-    const first = await run(args), second = await run(args);
+    const first = await run(args);
+    const realm = join(root, "realms", "library");
+    const firstHead = execFileSync("git", ["-C", realm, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const second = await run(args);
     expect(first.code, first.err).toBe(0);
     expect(second.code, second.err).toBe(0);
+    expect(execFileSync("git", ["-C", realm, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(firstHead);
     const a = JSON.parse(first.out).data, b = JSON.parse(second.out).data;
     expect(a.page).toBe("moved");
     expect(b.page).toBe("held");

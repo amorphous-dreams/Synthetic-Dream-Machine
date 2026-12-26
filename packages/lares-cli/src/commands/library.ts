@@ -41,7 +41,8 @@ import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, rend
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { join, relative } from "node:path";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -319,6 +320,7 @@ async function publishCataloguePage(ask: HouseAsk, kind: string, previous: strin
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
   const moved = await landLibraryPage(ask, kind, page, previous, fields);
   await waitForPageProjection(kind);
+  commitProjectedPage(kind);
   return moved;
 }
 
@@ -335,6 +337,25 @@ async function waitForPageProjection(kind: string): Promise<void> {
     if (Date.now() >= deadline) throw new LibraryRefusal("library-projection-pending", `${kind}: the page record landed, and its projected file has not yet named the catalogue; run index again once the projector catches up`);
     await new Promise<void>((resolve) => setTimeout(resolve, 25));
   }
+}
+
+/** Commit only the projected page and its catalogue once the projection answers. */
+function commitProjectedPage(kind: string): void {
+  const realm = larLibraryRoot();
+  const catalogue = libraryCataloguePath(kind);
+  const paths = [catalogue, `${catalogue}.meta`, libraryIndexPath(kind)].map((path) => relative(realm, path));
+  const git = (...args: string[]) => spawnSync("git", ["-C", realm, ...args], { encoding: "utf8" });
+  const status = git("status", "--porcelain=v1", "--untracked-files=all", "--", ...paths);
+  if (status.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm could not read its index status: ${(status.stderr || status.error?.message || "no answer").trim()}`);
+  if (status.stdout.trim() === "") return;
+  const staged = git("diff", "--cached", "--quiet", "--", ...paths);
+  const unstaged = git("diff", "--quiet", "--", ...paths);
+  if (staged.status === null || unstaged.status === null || staged.status > 1 || unstaged.status > 1) throw new LibraryRefusal("library-commit-refused", "the library realm could not compare the staged index");
+  if (staged.status !== 0 && unstaged.status !== 0) throw new LibraryRefusal("library-index-staged", `${kind}: the index has different staged and unstaged words; both stay as they stood`);
+  const added = git("add", "--", ...paths);
+  if (added.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused its index: ${(added.stderr || added.error?.message || "no answer").trim()}`);
+  const committed = git("commit", "-q", "-m", `lar:///library.index.settles/${kind} — the projected page names its catalogue`, "--", ...paths);
+  if (committed.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused its index commit: ${(committed.stderr || committed.stdout || committed.error?.message || "no answer").trim()}`);
 }
 
 function pageFromCatalogue(kind: string): string | null {
@@ -364,7 +385,7 @@ async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const entries = listShelf(kind);
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
   const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous, fields);
-  if (page !== null) await waitForPageProjection(kind);
+  if (page !== null) { await waitForPageProjection(kind); commitProjectedPage(kind); }
   emit(args, {
     ok: true, data: { kind, path, entries: entries.length, ...(moved === null ? {} : { page: moved }) },
     human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),
