@@ -37,14 +37,9 @@ Seshat, the Egyptian lady of writing and measure, notches the years on a palm ri
 
 ''Place.'' `verifyShelf` and `tendLibrary` (`packages/lararium-node/src/library-store.ts`), reached by `lares library verify` and run at each stand of the vessel.
 
-''Stands today (2026-12-26).'' `verify` digests every body, checks the page's catalogue anchor against the catalogue's own bytes, and prints its count. A read of one body digests it again before answering. The stand runs the tend, which measures every entry that names a commit. No module carries Seshat's name.
+''Bounds.'' Seshat spends no token, and carries a pet-name and no key. She answers yes or no and hands every other question on. A failed measure goes by msg to a person or a summoned spirit, who decides what follows. The parting of measure from mending, and the one line at each stand, speak intent. No module carries Seshat's name, and no pass wakes her.
 
-''Bounds.'' Seshat spends no token, and carries a pet-name and no key. She answers yes or no and hands every other question on. A failed measure goes by msg to a person or a summoned spirit, who decides what follows. The parting of measure from mending, and the one line at each stand, speak intent.
-
-* Owed: measure apart from mending. Today the tend also pins entries, commits bodies and writes lost files back; Ops-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>) takes up that keeping.
-* Owed: the one line at each stand. Today a clean tend that moves nothing prints nothing, and a tend that never ran prints the same.
-* Owed: the page as the wiki holds it. `verify` reads files alone; <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>> asks it to name a page whose record and file disagree.
-* Owed: her room as a module.
+''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
 
 <<~/ahu>>
 
@@ -54,15 +49,11 @@ Seshat, the Egyptian lady of writing and measure, notches the years on a palm ri
 
 ''Myth (proposed).'' No tale of Seshat's fall reached the hand that wrote this, so the rite gives the warning: the cord lays out a temple before its walls rise, and says nothing of the walls that come after.
 
-''Class it predicts.'' A true measure of the wrong thing: every file on the shelf passes while the wiki draws from a record that says otherwise.
-
-''Seen.'' On 2026-12-26 the index pages, written as files, waited in the house as drafts beside the older records; a later landing then left the oracle with no readings (<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>).
+''Class it predicts.'' A true measure of the wrong thing: a record and its file disagree while every digest reads right.
 
 ''Guard:''
 * `packages/lararium-node/tests/library-store.test.ts` ~ a changed file fails with its entry untouched · a file no entry names fails · a page naming another catalogue than the one standing says so.
 * `packages/lararium-tw5/tests/library-shelf-cap.test.ts` ~ bytes that miss their address show as refused where the words would stand.
-
-''Owed:'' a test that reds where an index page's record and its file disagree.
 
 <<~/ahu>>
 
@@ -84,7 +75,6 @@ Seshat, the Egyptian lady of writing and measure, notches the years on a palm ri
 
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
-<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
@@ -92,6 +82,6 @@ Seshat, the Egyptian lady of writing and measure, notches the years on a palm ri
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F_aLIImTYA2AlYSmuenMeMbHgnRrXSWFs1JBcgi0YkQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eLhUc14Lbsd9o3QEALn9xOAeNGRuhFbKm3ZlfNtPxoQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

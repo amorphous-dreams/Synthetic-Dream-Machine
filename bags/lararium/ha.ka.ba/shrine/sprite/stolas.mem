@@ -25,7 +25,7 @@ The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first a
 
 * ''Keeps a catalogue per shelf:'' one TiddlyWiki plugin, one small shadow tiddler per body, each at a three-term address: `lar:///oracles.e-jing.hexagram-01`, `lar:///game-icons.lorc.quill`.
 * ''Gives no version:'' the catalogue's content address names its bytes and the shelf's pet-name names it for people; a counting number would act as a clock.
-* ''Keeps the shelf's page:'' a short page that names its catalogue by its anchor, so a reader learns what the shelf holds without holding it.
+* ''Keeps the shelf's page:'' a short page that names its catalogue by its anchor, so a reader learns what the shelf holds without holding it. The page lands through the house's door and moves into the library bag; no hand writes it as a file.
 * ''Serves a body by its address:'' by pet-name (`library:<custody>/<content>/<name>`) or by content address, the same body either way.
 * ''Answers "where does it rest, who made it?"'' from the entry alone, and says "not recorded" where the entry says nothing.
 * ''Carries meanings and tags'' that people and spirits give a body. He relates them; he invents none.
@@ -38,14 +38,9 @@ The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first a
 
 ''Place.'' The catalogue and the page (`packages/lararium-mesh/src/library-tier.ts`), and the library wiki, where the shelf cap lays each catalogue's entries as shadows that rest in memory alone (`packages/lararium-tw5/src/library-shelf-cap.ts`).
 
-''Stands today (2026-12-26).'' Each shelf's page names its catalogue's anchor and draws a table of bodies, sizes, digests, resting places, sources and licences. An image's entry rides skinny, and the wiki draws its bytes by content address on first use; any other body's entry carries its anchor. Tags a manifest gives ride into the entry. No module carries Stolas's name.
+''Bounds.'' Stolas spends no token, and carries a pet-name and no key. He tells what the entry holds and never fills a gap: what a body means, or whether a tag fits, goes by msg to a person or a summoned spirit. No entry of his joins one person's ids or pet-names. The page landing through the door on every road, and the one answer to "where does it rest, who made it?", speak intent. No module carries Stolas's name, and no pass wakes him.
 
-''Bounds.'' Stolas spends no token, and carries a pet-name and no key. He tells what the entry holds and never fills a gap: what a body means, or whether a tag fits, goes by msg to a person or a summoned spirit. No entry of his joins one person's ids or pet-names. The one answer to "where does it rest, who made it?" speaks intent.
-
-* Owed: that one answer for one body. Today `show` prints a whole shelf, and the page's table names no maker.
-* Owed: a way to give a standing body a meaning or a tag other than a manifest.
-* Owed: his page landing by the road of <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>: through the house's door, then into the library bag, never written as a file by hand.
-* Owed: his room as a module.
+''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
 
 <<~/ahu>>
 
@@ -60,8 +55,6 @@ The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first a
 ''Guard:''
 * `packages/lararium-mesh/tests/library-tier.test.ts` ~ a page names its catalogue by anchor, and the read answers only bytes that digest to it.
 * `packages/lararium-tw5/tests/library-shelf-cap.test.ts` ~ a catalogue the house holds none of refuses by name.
-
-''Owed:'' the refusal shown on the page itself, so an empty shelf and an unreached catalogue never look alike to a reader.
 
 <<~/ahu>>
 
@@ -83,7 +76,6 @@ The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first a
 
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
-<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-shelves-project`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
@@ -92,6 +84,6 @@ The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xhBfO3oEG1Yl6hBC98HGPJLgTgbwtbgQ27v4p4CARVI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rNRG1cy2Z_jNMgyB0nT1ckV863bDknoDBJMPM_2Uxxk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -38,14 +38,9 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 ''Place.'' The shelves' way in: `acquireAllIntoLibrary` and `moveShelf` (`packages/lararium-node/src/library-store.ts`), reached by `lares library acquire` and `lares library move`.
 
-''Stands today (2026-12-26).'' A wave refuses whole on one bad entry, or on a name that already holds other bytes. A manifest carries each body's own origin, licence and further words, such as an icon's `artist`. The bodies land in one commit, and each catalogue entry names the commit that holds its bytes. Acquiring moves the source; `keep=true` copies it. No module carries Anansi's name.
+''Bounds.'' Anansi spends no token, and carries a pet-name and no key. He never settles whether a work belongs, whose custody a shelf names, or what a licence permits: each goes by msg to a person or a summoned spirit. The asking first, and the plain "nobody told me", speak intent. No module carries Anansi's name, and no pass wakes him.
 
-''Bounds.'' Anansi spends no token, and carries a pet-name and no key. He never settles whether a work belongs, whose custody a shelf names, or what a licence permits: each goes by msg to a person or a summoned spirit. The asking first, and the plain "nobody told me", speak intent; nothing below does them yet.
-
-* Owed: the ask. Today `acquire` takes a body with no source and no terms, and says nothing.
-* Owed: an entry that says its terms came unrecorded. Today `show` says so for a missing origin and stays silent on a missing licence.
-* Owed: a page that shows a body's maker beside its source and terms.
-* Owed: his room as a module, landing its index page by the road of <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>.
+''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
 
 <<~/ahu>>
 
@@ -60,8 +55,6 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 ''Guard:''
 * `packages/lararium-node/tests/library-store.test.ts` ~ each body a manifest names lands with its own origin and licence, and a shelf that moves keeps both.
 * `packages/lararium-mesh/tests/library-tier.test.ts` ~ a manifest's word rides into the entry unless the catalogue writes that field itself.
-
-''Owed:'' a test that reds when a body lands with no maker, no source or no terms and the shelf says nothing of it.
 
 <<~/ahu>>
 
@@ -83,7 +76,6 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
-<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
 <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-shelves-project`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
 <<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
@@ -92,6 +84,6 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NCYQdQ0m3dpturea-YOGPSRhdQQp2x0FHG0ywgExZJc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TwDohKbF2T5lv09oM9OlWlDcgsl-u2NfS1IOgHt3sI8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
