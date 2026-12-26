@@ -31,19 +31,6 @@ export interface IslandMsg_CasArrived {
   type: "cas:arrived";
 }
 
-/**
- * Island → vessel: THE REST ASK (sealed-store#/owed, V2). The daemon island asks whether the vessel's rest holds a document
- * sealed before each secret act on it (`vesselRestAsker`); no island keeps a store, so every document reaches rest by sync,
- * in the vessel's store.
- */
-export interface IslandMsg_RestAsk {
-  type: "rest:ask";
-  requestId: string;
-  documentId: string;
-  /** `named`: ask whether the vessel's map names the document, sealed or clear (a visit's ask); absent: whether its rest holds it sealed. */
-  reads?: "named";
-}
-
 /** Island → vessel: which plugins does this wiki's recipe load? The daemon island asks before it composes a wiki's engine. */
 export interface IslandMsg_PluginsAsk {
   type: "plugins:ask";
@@ -57,17 +44,4 @@ export interface IslandMsg_PluginsRead {
   requestId: string;
   verdict: RecipePluginsVerdict;
 }
-
-/** The refusals a rest answer names in place of a reading: the vessel's rest faulted (`rest-fault`), the ask named no
- *  document (`ask-malformed`), or the vessel stands no rest door to read (`rest-unread`). A refusal never reads unsealed:
- *  the island rests no byte of the document. */
-export const REST_ASK_REFUSALS = ["rest-fault", "ask-malformed", "rest-unread"] as const;
-export type RestAskRefusalName = (typeof REST_ASK_REFUSALS)[number];
-
-/** Vessel → island: the rest answer: the vessel's rest holds the document sealed (`sealed`), or not, or the vessel
- *  `refused` to read it, by name. */
-export type IslandMsg_RestAnswer =
-  | { type: "rest:answer"; requestId: string; sealed: boolean }
-  | { type: "rest:answer"; requestId: string; named: boolean }
-  | { type: "rest:answer"; requestId: string; refused: RestAskRefusalName };
 

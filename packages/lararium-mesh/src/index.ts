@@ -332,7 +332,7 @@ export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBy
 export { nameSlotDoc, nameSlotDocFiled, hearSlotNotices, type SlotNoticeMark, type SlotMsg_Named, type SlotMsg_Filed } from "./slot-notice.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";
 export type { CapabilityRecord, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
-export { answerDyad, answerSessionSign, answerRestAsk, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, RECORD_ASKS } from "./capability-record.js";
+export { answerDyad, answerSessionSign, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, RECORD_ASKS } from "./capability-record.js";
 export { SessionSignBook, standingSessionSeat, type BookedSession, type BookedSessionSigner, type FaceFold } from "./session-sign-book.js";
 export { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey, docPrototypeKeyFault, assertNoPrototypeKeys, type PrototypeKeyRefusal } from "./prototype-key-shore.js";
 export { assembleVessel, mountWikiSlot } from "./open-vessel-core.js";

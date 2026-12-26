@@ -22,21 +22,20 @@ export interface HeldLayer { readonly url: string; readonly owner: string | null
 export interface LayerStanding { readonly stands: HeldLayer; readonly aside: readonly HeldLayer[] }
 
 export interface LayerStandingPorts {
-  readonly hive: Pick<HiveDoor, "id" | "power">;
+  /** This face's hive, asked for only where a share stands to be judged. */
+  hive(): Promise<Pick<HiveDoor, "id" | "power">>;
   readonly catalog: LarDoc | null | undefined;
   /** The computed address of this face's own layer of a wiki. */
   own(slug: string): string;
-  /** The locks a share handed over for one document, first the one new words seal under. A read alone: asking the backend would begin one. */
-  handed(documentId: string): readonly string[];
-  /** Whether that layer holds a word on this device. It reads and begins nothing. */
+  /** Whether that layer holds a word on this device. Asked only where a share stands beside it; it reads and begins nothing. */
   begun(url: string): boolean | Promise<boolean>;
 }
 
 /** Read where a face stands in one wiki. It seats nobody and begins no document. */
-export async function layerStanding({ hive, catalog, own, handed, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
-  const shared: HeldLayer[] = [];
-  for (const [owner, stores] of sharedWikiStores(catalog, slug)) for (const { documentId, url } of stores) {
-    const powers = await Promise.all(handed(documentId).map((lock) => hive.power(lock, hive.id)));
+export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+  const shared: HeldLayer[] = [], named = sharedWikiStores(catalog, slug), seats = named.size > 0 ? await hive() : null;
+  if (seats) for (const [owner, stores] of named) for (const { locks, url } of stores) {
+    const powers = await Promise.all(locks.map((lock) => seats.power(lock, seats.id)));
     if (powers.some((power) => power !== null && power !== "relay")) shared.push({ url, owner, writes: powers[0] === "edit" || powers[0] === "admin" });
   }
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true };

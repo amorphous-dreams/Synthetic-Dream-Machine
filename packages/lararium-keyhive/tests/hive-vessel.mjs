@@ -15,13 +15,15 @@ const shelf = (kind, store) => { const dir = join(home, kind, store); mkdirSync(
 const names = (kind, store) => readdirSync(shelf(kind, store)).filter((n) => !n.endsWith(".new"));
 const drop = (kind) => async (store) => rmSync(shelf(kind, store), { recursive: true, force: true });
 const read = (path) => existsSync(path) ? new Uint8Array(readFileSync(path)) : null;
-const archive = join(home, "archive"), circle = join(home, "circle");
+const archive = join(home, "archive"), circle = join(home, "circle"), locks = join(home, "locks");
+const noted = () => existsSync(locks) ? JSON.parse(readFileSync(locks, "utf8")) : [];
 mkdirSync(home, { recursive: true });
 
 const { id, acts, wired } = await standVessel(Number(seed), {
   archive: { read: async () => read(archive), swap: async (next) => rested(archive, next) },
   pieces: { names: async (s) => names("pieces", s), read: async (s, n) => read(join(shelf("pieces", s), n)), write: async (s, n, piece) => rested(join(shelf("pieces", s), n), piece), drop: drop("pieces") },
   folds: { read: async (s) => names("folds", s).map((n) => JSON.parse(readFileSync(join(shelf("folds", s), n), "utf8"))), write: async (s, fold) => rested(join(shelf("folds", s), fold.name), Buffer.from(JSON.stringify(fold))), drop: drop("folds") },
+  locks: { all: async () => noted(), add: async (store, lock) => rested(locks, Buffer.from(JSON.stringify([...noted(), [store, lock]]))) },
   circle: { read: async () => existsSync(circle) ? readFileSync(circle, "utf8") : undefined, write: async (named) => rested(circle, Buffer.from(named)) },
   first: async () => readdirSync(join(home, "pieces"))[0],
 }, async () => ({ rss: Math.round(process.memoryUsage().rss / 2 ** 20), archive: readFileSync(archive).length }));

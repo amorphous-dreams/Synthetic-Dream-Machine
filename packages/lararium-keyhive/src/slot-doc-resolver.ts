@@ -12,12 +12,10 @@
  *
  *   draft    — face binding when seated; else the FLOOR doc keyed by the vessel DID in the catalog
  *              registry (`wikiDraftDocKey`: `wikis/{slug}/drafts/{did}`, `face-reach: vessel-only`).
- *   working  — EVERY WIKI BUT THE DAEMON'S rests its working layer in the wiki's REALM WORKING LAYER (cabal-realm#/the-working-layer):
- *              the face's first stand founds a private cabal of one (`workingLayerRealm`, mint) and the vessel ledger notes it;
- *              the slot then reads the realm's fixed address (`realmWorkingLayerDocUrl`). A share seats more faces in the same
- *              Document and never moves the address. ONE working layer stands for a wiki on a vessel: a face no realm seats
- *              mounts none where another face of the vessel already stands the wiki, and a face that holds no writer's
- *              seat (seated `read`, or nowhere) writes its own `personal` layer (`writeSlot`). A vessel with no face stands
+ *   working  — A FACE ALWAYS STANDS IN ONE WORKING LAYER OF A WIKI (`layer-standing`): its own, at an address it computes from its
+ *              private name, or one another face shared and the hive seats it on. Every device of the face computes the same
+ *              address, so nothing founds and no ledger binds. A face that only reads the shared layer writes its own
+ *              `personal` layer (`writeSlot`). A vessel with no face stands
  *              the VEIL FLOOR's own document instead, where its floor key stands (`floor/slot/<slug>/working` in the
  *              place's daemon document, the-veil-ladder#/the-base-model), its rest key gating every write; where it does
  *              not stand (a locked floor, a herm that derives none) no working layer stands and a mint refuses `no-face`. A seat that lands lifts the
@@ -52,13 +50,13 @@ import {
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
 import { mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
-import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
+import { requireLarDid } from "@lararium/mesh/lar-did";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@lararium/tw5";
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
+import type { HeldLayer } from "./layer-standing.js";
 import { resolveOrMintBinding, standFreshDoc, type BindingKind, type DocMinter } from "./resolve-binding.js";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -67,9 +65,8 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 export type SlotDocRepo = DocMinter;
 
 /**
- * The layer a face's saves of a wiki land in: `working` where it holds a writer's seat in the working layer (or the veil floor's own
- * working document stands), `personal` where a seated face holds none (seated `read`, or seated nowhere while another face
- * of the vessel stands the wiki), and null where no layer takes a write (a locked floor).
+ * The layer a face's saves of a wiki land in: `working` where it writes the working layer it stands in (or the veil floor's own
+ * working document stands), `personal` where a share lets it read that layer alone, and null where no layer takes a write (a locked floor).
  */
 export type WikiWriteSlot = "working" | "personal" | null;
 
@@ -100,7 +97,7 @@ export interface SlotDocResolverArgs {
   readonly announceFloor?: (slug: string, kind: FloorSlotKind, documentId: string) => void;
   /**
    * Name a face's WORKING LAYER document to the vessel before anyone may write there (`slot-notice`): the address
-   * derives from the realm, so it reads before the document materializes.
+   * computes, so it reads before the document materializes.
    */
   readonly announceWorking?: (slug: string, url: string) => void;
   /** The Lift carried a veil-minted wiki's canon in place: tell the vessel, which files it under the face (`slot-notice`, `lifted`). */
@@ -124,26 +121,17 @@ export interface SlotDocResolverArgs {
   readonly seatSettled?: () => Promise<void>;
   readonly faceDoor?: FaceBagDoor;
   /**
-   * THE WORKING LAYER PORT (cabal-realm#/the-working-layer): the realm a wiki's working layer rests in under THIS face, read off the
-   * vessel's own ledger where the face's hive holds a seat in the realm's Document; with `mint`, a wiki that holds no realm yet
-   * founds its private cabal of one under the face's hive. Null where no realm answers (no mint, or no seat for this face).
+   * Which layer of a wiki THIS face stands in and whether it writes there (`layerStanding`): its own, at an address it computes, or
+   * one another face shared and the hive seats it on. A face always stands in one, so nothing founds.
    */
-  readonly workingLayerRealm?: (slug: string, mint: boolean) => Promise<string | null>;
-  /**
-   * Whether a write from THIS face founds the wiki's working layer (`workingLayerFoundsOnWrite`): no realm seats the face and the
-   * vessel's ledger binds the slug under no other face's realm. Such a face writes `working`, and the write's mint founds.
-   */
-  readonly workingLayerFounds?: (slug: string) => Promise<boolean>;
-  /**
-   * Whether THIS face holds a writer's seat in the wiki's working layer (`workingLayerWriterSeat`). Absent, a face that mounts a
-   * working layer writes it (a rig with no roster). A face that answers false writes its `personal` layer of the wiki.
-   */
-  readonly workingLayerWrites?: (slug: string) => Promise<boolean>;
+  readonly workingLayer?: (slug: string) => Promise<HeldLayer>;
+  /** Whether that layer rests on this device already (a read names only what stands). Absent, it reads as standing. */
+  readonly workingLayerRests?: (url: string) => Promise<boolean>;
   /** Find or materialize the working layer document at its fixed address, and rest it. */
   readonly workingLayerDoc?: (url: string, slug: string) => Promise<{ readonly documentId: string }>;
 }
 
-/** A wiki's working slot stands no working layer here: no face (`no-face`), or the floor's lift asked for one no realm answers (`no-working-layer`). */
+/** A wiki's working slot stands no working layer here: no face (`no-face`). */
 export class WorkingSlotRefusal extends Error {
   override readonly name = "WorkingSlotRefusal";
   constructor(readonly reason: string, detail: string) { super(`working slot: ${reason}: ${detail}`); }
@@ -247,25 +235,21 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   /** The working layer documents this resolver materialized, so one process materializes each once. */
   const stood = new Set<string>();
   /**
-   * THE ONE PATH: a wiki's working layer rests in its realm. A face stands it; a vessel with no face stands none. With
-   * `mint`, a wiki that holds no realm founds its private cabal of one. Wherever a realm answers, read or mint, the working layer
-   * document materializes at its fixed address and rests before the slot answers: a cold wiki whose realm a mint founded while
-   * no mount stood it (the hold budget full) answers a document its read and its put both find.
+   * THE ONE PATH: a face stands in one working layer of a wiki (`workingLayer`), and a vessel with no face stands the floor's. The
+   * document materializes at its address and rests before the slot answers. A read that mints nothing answers null for a layer
+   * this device never began.
    */
   const workingDoc = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
     if (isPlaceWiki(slug)) return placeWorking(slug, mint);   // the place's own, whatever face sits and under none
     // leaf-fleet (Leaf-Finisher): a face pinned and not yet seated stands the floor's working layer, as a faceless vessel does.
-    if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) {
+    if (!args.personaGroupId || !args.workingLayer || !(await seated())) {
       // No face: the veil floor's own document where the floor's rest key stands, and none where it does not.
       const floorDoc = await floorWorking(slug, mint);
       if (floorDoc || !mint) return floorDoc;
-      throw new WorkingSlotRefusal("no-face", `"${slug}" rests its working layer in a realm, and a realm seats a face: this vessel wears none`);
+      throw new WorkingSlotRefusal("no-face", `"${slug}" rests its working layer under a face, and this vessel wears none`);
     }
-    // NO REALM ANSWERS: no mint, or another face of the vessel stands the wiki and seats this face nowhere. No working layer
-    // stands for this face, and its saves rest in its own `personal` layer (`writeSlot`).
-    const realmId = await args.workingLayerRealm(slug, mint);
-    if (!realmId) return null;
-    const url = realmWorkingLayerDocUrl(realmId, slug);
+    const { url } = await args.workingLayer(slug);
+    if (!mint && !stood.has(url) && !((await args.workingLayerRests?.(url)) ?? true)) return null;
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);
     if (args.workingLayerDoc && !stood.has(url)) {
@@ -286,14 +270,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return binding("personal", fingerprint, recipeTrace);
   };
 
-  /**
-   * A seated face's write layer: `working` where it holds a writer's seat in a working layer that answers, and where no working layer
-   * stands for the wiki on this vessel, so the face's own write founds one (`workingLayerFounds`); `personal` otherwise.
-   */
-  const seatedWriteSlot = async (slug: string, working: SlotDoc | null): Promise<"working" | "personal"> => {
-    if (working === null) return (await args.workingLayerFounds?.(slug)) === true ? "working" : "personal";
-    return (args.workingLayerWrites ? await args.workingLayerWrites(slug) : true) ? "working" : "personal";
-  };
+  /** A seated face's write layer: `working` where it writes the layer it stands in, `personal` where that layer only lets it read. */
+  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
 
   const draftDoc = async (slug: string, fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> =>
     resolveSlotDoc({
@@ -364,14 +342,14 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    * group"). A vessel that wears no face and whose floor key stands stands a wiki's working layer in a floor document
    * the floor registry names (`floor/slot/<slug>/working`), named before its first byte, exactly as the daemon wiki's
    * floor device slot stands. A vessel whose floor key does not stand (a locked hearth, a herm that derives none)
-   * stands none and answers null. The Lift moves its entries into the face's realm working layer when a seat lands (`anon-lift`).
+   * stands none and answers null. The Lift moves its entries into the face's working layer when a seat lands (`anon-lift`).
    */
   const floorMints = new Map<string, Promise<SlotDoc | null>>();
   /** Whether the floor's rest key stands on this vessel now (its registry refuses nothing). */
   const floorStands = (): boolean => floorRegistry.refusal() === null;
   const floorWorking = (slug: string, mint: boolean): Promise<SlotDoc | null> => floorSlot(slug, "working", mint);
   /**
-   * THE WORKING LAYER THE PLACE HOLDS (`isPlaceWiki`), under every face and under none: no realm seat gates it, no face's personal
+   * THE WORKING LAYER THE PLACE HOLDS (`isPlaceWiki`), under every face and under none: no seat gates it, no face's personal
    * layer stands in for it, and no seat's lift carries it off. The herm's rests in the floor's own document. The crossroads' reads the
    * document the Nexus key derives, which the vessel's catalog names (`registerCrossroadsPointer`): it mints none, so every vessel of
    * one Nexus opens the same pages, and a vessel that names no Nexus stands none.
@@ -439,8 +417,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   const standingBindings = async (slug: string): Promise<SlotBindings> => {
     const urlOf = async (kind: "personal" | "draft" | "working"): Promise<string | null> => (await slotDoc(slug, kind, { mint: false }))?.url ?? null;
     const personalUrl = await urlOf("personal"), draftUrl = await urlOf("draft"), workingUrl = await urlOf("working");
-    const byRealm = !args.deviceScoped?.(slug) && !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayerRealm && await seated();
-    const writeSlot = byRealm ? await seatedWriteSlot(slug, workingUrl === null ? null : { url: workingUrl, reach: "face" }) : "working";
+    const byRealm = !args.deviceScoped?.(slug) && !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayer && await seated();
+    const writeSlot = byRealm ? await seatedWriteSlot(slug) : "working";
     return { personalUrl, draftUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}) };
   };
 
@@ -462,17 +440,17 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       }
       const personal = await personalDoc(slug, fingerprint, recipeTrace);
       const draft    = await draftDoc(slug, fingerprint, recipeTrace);
-      // A PLACE WIKI'S WORKING LAYER STANDS AT THE PLACE, under every face and under none: no realm founds for it, and its saves
+      // A PLACE WIKI'S WORKING LAYER STANDS AT THE PLACE, under every face and under none: and its saves
       // land there (no `personal` write slot), as the daemon wiki's land in its device slot.
       if (isPlaceWiki(slug)) return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await placeWorking(slug, true))?.url ?? null };
-      // THE FACELESS FLOOR: a realm seats a face, so no working layer stands here. Where the floor's rest key stands, the
+      // THE FACELESS FLOOR: a working layer belongs to a face, so none stands here. Where the floor's rest key stands, the
       // veil floor stands the wiki's working layer in its own floor document (`floorWorking`); where it does not (a locked
       // floor, a herm that derives none), the wiki boots on its canon, draft and personal alone with no default writable.
-      if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await floorWorking(slug, true))?.url ?? null };
+      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await floorWorking(slug, true))?.url ?? null };
       // A SEATED FACE: the working layer that seats it, or none where another face of the vessel stands the wiki. A face that
       // holds no writer's seat writes its `personal` layer, and the mount hears so (`writeSlot`).
       const working  = await workingDoc(slug, true);
-      const personalWrites = (await seatedWriteSlot(slug, working)) === "personal";
+      const personalWrites = (await seatedWriteSlot(slug)) === "personal";
       return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: working?.url ?? null, ...(personalWrites ? { writeSlot: "personal" as const } : {}) };
     })() as Promise<never>,
     writeSlot: async (slug) => {
@@ -480,8 +458,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       await args.seatSettled?.();
       if (args.deviceScoped?.(slug)) return "working";
       if (isPlaceWiki(slug)) return (await placeWorking(slug, false)) ? "working" : null;
-      if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) return floorStands() ? "working" : null;
-      return seatedWriteSlot(slug, await workingDoc(slug, false));
+      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return floorStands() ? "working" : null;
+      return seatedWriteSlot(slug);
     },
     slotDoc,
     draft: async (slug) => (await slotDoc(slug, "draft"))!,
@@ -494,11 +472,9 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         mintedByHex: args.mintedByHex(), vesselDid: String(await args.vesselDid()), personaGroupId: args.personaGroupId,
         ...(args.stand ? { stand: args.stand } : {}), ...(opts?.landed ? { landed: opts.landed } : {}),
         ...(args.floorMinter ? { floor: args.floorMinter() } : {}),
-        // THE WORKING FLOOR lifts into the face's realm working layer, stood on ask (`workingDoc` with mint).
-        ...(args.floor && args.workingLayerRealm ? { working: { floor: args.floor, workingLayer: async (slug: string) => {
-          const stood = await workingDoc(slug, true);
-          if (!stood) throw new WorkingSlotRefusal("no-working-layer", `no realm answers for "${slug}" under this face (another face of the vessel stands its working layer, and seats this face nowhere)`);
-          return stood.url;
+        // THE WORKING FLOOR lifts into the face's working layer, stood on ask (`workingDoc` with mint).
+        ...(args.floor && args.workingLayer ? { working: { floor: args.floor, workingLayer: async (slug: string) => {
+          return (await workingDoc(slug, true))!.url;
         }, keeps: isPlaceWiki } } : {}),
         // THE FLOOR'S DRAFT AND PERSONAL LAYER lift into the face's own binding of that kind, stood on ask.
         ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "draft" | "personal") => {
@@ -512,59 +488,5 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         traceOf: (slug) => traceOf(slug).catch(() => null),
       });
     },
-  };
-}
-
-/** One LIT face as the lit set's slot resolvers read it: its group, its own hive and door, and its own working layer port. */
-export interface LitFaceSlotSpec {
-  readonly group: string;
-  /** The face's own atom key: its slots' `minted-by` label and DID, as a lit worn face labels its own (never the place key). */
-  readonly atomKey: string;
-  readonly keyhive?: CapabilityProvider;
-  readonly faceDoor?: FaceBagDoor;
-  /** The working layer port under THIS face: a realm answers only where the face's hive holds a seat in the realm's Document. */
-  readonly workingLayerRealm?: (slug: string, mint: boolean) => Promise<string | null>;
-  /** Whether THIS face holds a writer's seat in a wiki's working layer. */
-  readonly workingLayerWrites?: (slug: string) => Promise<boolean>;
-  /** Whether a write from THIS face founds a wiki's working layer (no realm seats it, and the ledger binds the slug nowhere else). */
-  readonly workingLayerFounds?: (slug: string) => Promise<boolean>;
-}
-
-/** The lit set's slot resolvers: one per lit face, each under that face's own group, secret, hive and door. */
-export interface LitFaceSlotDocs {
-  /** The resolver for one lit face (cached by group; a face that changes its inputs drops first). */
-  of(spec: LitFaceSlotSpec): SlotDocResolver;
-  /** A face left the lit set: its resolver drops, and nothing of it resolves until it lights again. */
-  drop(group: string): void;
-}
-
-/**
- * THE LIT SET'S SLOTS (sealed-store#/the-lit-set): every LIT face resolves its own instance slots under its OWN group, hive and
- * door, never the worn face's. A lit sibling stands no floor document, so its resolver takes no floor registry. A sibling's working slot reads the realm working layer its own hive holds a seat in, and its daemon
- * wiki's device slots stand under the sibling's group in the vessel state (`daemon-slot/<kind>/<group>`), so each face's
- * memory lands in its own documents. A lit face is seated by being lit: its hive holds its group.
- */
-export function litFaceSlotDocs(base: Omit<SlotDocResolverArgs, "floor" | "personaGroupId" | "faceDoor" | "keyhive" | "faceSeated" | "seatSettled" | "workingLayerRealm" | "workingLayerWrites" | "workingLayerFounds" | "mintedByHex" | "vesselDid">): LitFaceSlotDocs {
-  const byGroup = new Map<string, SlotDocResolver>();
-  return {
-    of(spec) {
-      const known = byGroup.get(spec.group);
-      if (known) return known;
-      const resolver = makeSlotDocResolver({
-        ...base,
-        personaGroupId: spec.group,
-        mintedByHex: () => spec.atomKey,
-        vesselDid: () => didFromVerifyingKey(spec.atomKey),
-        faceSeated: async () => true,
-        ...(spec.keyhive ? { keyhive: spec.keyhive } : {}),
-        ...(spec.faceDoor ? { faceDoor: spec.faceDoor } : {}),
-        ...(spec.workingLayerRealm ? { workingLayerRealm: spec.workingLayerRealm } : {}),
-        ...(spec.workingLayerWrites ? { workingLayerWrites: spec.workingLayerWrites } : {}),
-        ...(spec.workingLayerFounds ? { workingLayerFounds: spec.workingLayerFounds } : {}),
-      });
-      byGroup.set(spec.group, resolver);
-      return resolver;
-    },
-    drop(group) { byGroup.delete(group); },
   };
 }

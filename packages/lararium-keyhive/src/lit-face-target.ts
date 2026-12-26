@@ -17,6 +17,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import type { HeldLayer } from "./layer-standing.js";
 import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri, type HatLayers } from "@lararium/mesh/wiki-recipe";
 import { daemonCanonTitle, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -156,16 +157,15 @@ export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
  * the WRITER (`writes`: a writer's seat, never a reader's) refuses `leave-seat-reads-only`, since an ordinary put by a reader falls to its
  * personal layer and a leave never reaches personal; then the layer opens. A refusal passes through whole, so the sender reads why.
  */
-export function namedWorkingOver<Seat extends { readonly realmId: string }>(ports: {
-  readonly seat: (face: number, slug: string) => Promise<Seat>;
-  readonly writes: (face: number, slug: string, seated: Seat) => Promise<boolean>;
-  readonly open: (face: number, slug: string, bag: string, realmId: string) => Promise<LarTiddlerStore>;
+export function namedWorkingOver(ports: {
+  readonly seat: (face: number, slug: string) => Promise<{ readonly layer: HeldLayer }>;
+  readonly open: (face: number, slug: string, bag: string, url: string) => Promise<LarTiddlerStore>;
 }): NonNullable<LitFaceTargetDeps["namedWorking"]> {
   return async (face, slug, bag) => {
-    const seated = await ports.seat(face, slug);
-    if (!(await ports.writes(face, slug, seated))) {
+    const { layer } = await ports.seat(face, slug);
+    if (!layer.writes) {
       throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds no writer's seat in the wiki ${slug}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${slug} write=<face>\`)`);
     }
-    return ports.open(face, slug, bag, seated.realmId);
+    return ports.open(face, slug, bag, layer.url);
   };
 }

@@ -1,0 +1,6 @@
+/** The one working layer port a rig hands the resolver: a face's own layer, at the address its private name computes. */
+import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import type { HeldLayer } from "../src/layer-standing.js";
+
+export const ownLayerUrl = (slug: string, fill = 7): string => layerDocUrl(wikiAddressKey(new Uint8Array(32).fill(fill), slug), "working");
+export const ownLayer = (fill = 7) => async (slug: string): Promise<HeldLayer> => ({ url: ownLayerUrl(slug, fill), owner: null, writes: true });

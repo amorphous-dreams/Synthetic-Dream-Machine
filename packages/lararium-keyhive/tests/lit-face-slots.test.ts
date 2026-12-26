@@ -3,9 +3,8 @@
  * under its OWN group, hive and door, and a face-named INGEST's target lands in THAT face's own document, the owner read off
  * the control document.
  *
- *   L1 — FIRST: each face's working slot answers through its OWN working layer port (cabal-realm#/the-working-layer): the worn face,
- *        seated in the wiki's realm, reads the realm's working layer; a sibling its realm never seated reads none. The daemon wiki's
- *        device slots stand under each face's own group in the control document
+ *   L1 — each face's working slot stands at the address its own private name computes. The daemon wiki's device slots stand under
+ *        each face's own group in the control document
  *   L2 — a named sibling's daemon slot opens at its own wear alone: under another face's wear the target resolves nothing and
  *        names no document for it (the island seals under the worn face's session alone)
  *   L3 — the worn face (or no face named) resolves the composite's own layer, owner the worn face
@@ -18,84 +17,66 @@
  */
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
+import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { daemonFaceCanonBag, wikiSlotUri, computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { MemoryTiddlerStore } from "@lararium/tw5";
-import { litFaceSlotDocs } from "../src/slot-doc-resolver.js";
+import { makeSlotDocResolver, type SlotDocResolverArgs } from "../src/slot-doc-resolver.js";
+import type { HeldLayer } from "../src/layer-standing.js";
+import { ownLayer, ownLayerUrl } from "./own-layer.js";
 import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
 
+const faceDoor = { mint: async () => ({ docId: `0x${"d".repeat(64)}` }) } as never;
+/** One seated face's resolver over the vessel's shared stores. */
+const faceSlots = (repo: ReturnType<typeof memoryRepo>, home: CompositeStore, group: string, fill: number, more: Partial<SlotDocResolverArgs> = {}) => makeSlotDocResolver({
+  repo, daemonStore: home, state: home, catalog: null, deviceScoped: (slug) => slug === "daemon", personaGroupId: group, faceDoor,
+  mintedByHex: () => "a0".repeat(32), vesselDid: () => didFromVerifyingKey("ab".repeat(32)), faceSeated: async () => true, workingLayer: ownLayer(fill), ...more,
+});
+
 function stand() {
   const repo = memoryRepo();
   const control = new CompositeStore();
   control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
-  const slots = litFaceSlotDocs({
-    repo, daemonStore: control, state: control, catalog: null,
-    deviceScoped: (slug) => slug === "daemon",
-  });
-  return { repo, control, slots };
+  return { repo, control };
 }
 
 describe("every lit face resolves its own slots", () => {
-  test("L0 — a face that holds no writer's seat in a wiki's working layer writes its own personal layer, and its mount hears so", async () => {
+  test("L0 — a face that only reads the shared layer it stands in writes its own personal layer, and its mount hears so", async () => {
     // The binding entries rest in the daemon document: this rig lays that bag beside the control home.
     const repo = memoryRepo();
     const home = new CompositeStore();
     home.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: false });
     home.addLayer({ bagId: bagUri("daemon"), store: new MemoryTiddlerStore(bagUri("daemon")), writable: true, defaultWritable: true });
-    const slots = litFaceSlotDocs({ repo, daemonStore: home, state: home, catalog: null, deviceScoped: (slug) => slug === "daemon" });
-    const REALM = "e".repeat(64);
-    const door = { mint: async () => ({ docId: `0x${"d".repeat(64)}` }) } as never;
-    const writer = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: door, workingLayerRealm: async () => REALM, workingLayerWrites: async () => true });
-    const reader = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: door, workingLayerRealm: async () => REALM, workingLayerWrites: async () => false });
-    const unseated = slots.of({ group: "group-h2", atomKey: "a2".repeat(32), faceDoor: door, workingLayerRealm: async () => null, workingLayerWrites: async () => false });
-    expect(await writer.writeSlot("garden"), "CONTROL: a writer's seat writes the working layer").toBe("working");
-    expect(await reader.writeSlot("garden"), "a reader's seat writes personal").toBe("personal");
-    expect(await unseated.writeSlot("garden"), "no seat writes personal").toBe("personal");
-    // A slug no face of the vessel stood: the first write founds the working layer, so the write layer reads `working` before any realm answers.
-    const first = slots.of({ group: "group-h3", atomKey: "a3".repeat(32), faceDoor: door, workingLayerRealm: async (_slug, mint) => mint ? REALM : null, workingLayerFounds: async () => true, workingLayerWrites: async () => false });
-    expect(await first.writeSlot("book"), "RED: a write that founds the working layer lands in it").toBe("working");
+    const writer = faceSlots(repo, home, "group-h0", 1);
+    const reader = faceSlots(repo, home, "group-h1", 2, { workingLayer: async (slug) => ({ url: ownLayerUrl(slug, 1), owner: "group-h0", writes: false }) });
+    expect(await writer.writeSlot("garden"), "CONTROL: a face writes its own working layer").toBe("working");
+    expect(await reader.writeSlot("garden"), "a reader writes personal").toBe("personal");
     const trace = { wikiDocId: "automerge:2ZcLTyZGscnNvcFcXGyuAuuXVpd6", libraryBagDocIds: [] as readonly string[] };
     const fingerprint = await computeRecipeFingerprint(trace);
-    const w = await writer.bindings(fingerprint, trace, "garden");
-    expect(w.workingUrl).toBe(realmWorkingLayerDocUrl(REALM, "garden"));
+    const w = await writer.bindings(fingerprint, trace, "garden"), r = await reader.bindings(fingerprint, trace, "garden");
     expect(w.writeSlot, "CONTROL: a writer's mount names no other write slot").toBeUndefined();
-    const r = await reader.bindings(fingerprint, trace, "garden");
-    expect(r.workingUrl, "a reader mounts the working layer it reads").toBe(realmWorkingLayerDocUrl(REALM, "garden"));
     expect(r.writeSlot).toBe("personal");
-    const u = await unseated.bindings(fingerprint, trace, "garden");
-    expect(u.workingUrl, "a face no realm seats mounts no working layer, and the mount stands").toBeNull();
-    expect(u.writeSlot).toBe("personal");
-    expect(new Set([w.personalUrl, r.personalUrl, u.personalUrl]).size, "each face binds its own personal document").toBe(3);
+    expect([w.workingUrl, r.workingUrl], "both mount the one layer").toEqual([ownLayerUrl("garden", 1), ownLayerUrl("garden", 1)]);
+    expect(r.personalUrl, "each face binds its own personal document").not.toBe(w.personalUrl);
   });
 
-  test("L1 — each face's working slot answers through its own working layer port; device slots stand under each group", async () => {
-    const { control, slots } = stand();
-    const REALM = "e".repeat(64);
-    // The worn face's hive holds a seat in the wiki's realm; the sibling's holds none (the realm never seated it).
-    const worn = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: { mint: async () => {} } as never, workingLayerRealm: async () => REALM });
-    const sibling = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: { mint: async () => {} } as never, workingLayerRealm: async () => null });
-    const a = await worn.slotDoc("garden", "working", { mint: false });
-    expect(a).toEqual({ url: realmWorkingLayerDocUrl(REALM, "garden"), reach: "face" });
-    expect(await sibling.slotDoc("garden", "working", { mint: false }), "a face the realm never seated reads no working layer").toBeNull();
-    expect(await sibling.slotDoc("garden", "working"), "and a mint founds it none: another face of the vessel stands the wiki").toBeNull();
-    const d0 = await worn.slotDoc("daemon", "working");
-    const d1 = await sibling.slotDoc("daemon", "working");
+  test("L1 — each face's working slot stands at its own address; device slots stand under each group", async () => {
+    const { repo, control } = stand();
+    const worn = faceSlots(repo, control, "group-h0", 1), sibling = faceSlots(repo, control, "group-h1", 2);
+    expect((await worn.slotDoc("garden", "working"))?.url).toBe(ownLayerUrl("garden", 1));
+    expect((await sibling.slotDoc("garden", "working"))?.url).toBe(ownLayerUrl("garden", 2));
+    const d0 = await worn.slotDoc("daemon", "working"), d1 = await sibling.slotDoc("daemon", "working");
     expect(d1?.url).not.toBe(d0?.url);
     expect((await control.get(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h0`))?.tiddler.text).toBe(d0?.url);
     expect((await control.get(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h1`))?.tiddler.text).toBe(d1?.url);
-    // The cache answers one resolver per face; a drop forgets it.
-    expect(slots.of({ group: "group-h1", atomKey: "a1".repeat(32) })).toBe(sibling);
-    slots.drop("group-h1");
-    expect(slots.of({ group: "group-h1", atomKey: "a1".repeat(32) })).not.toBe(sibling);
   });
 
   async function targetRig() {
@@ -151,7 +132,6 @@ describe("every lit face resolves its own slots", () => {
     const notices: Array<{ bagId: string; documentId: string; sibling?: true }> = [];
     const door = { post: (msg: unknown) => { notices.push(msg as never); } };
     const wornNotices = slotAnnouncer(door, "worn");
-    const faceDoor = { mint: async () => {} } as never;
     const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
     const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
     const target = makeLitFaceTarget({
@@ -168,8 +148,7 @@ describe("every lit face resolves its own slots", () => {
     expect(notices, "neither wave posts a slot notice").toEqual([]);
     // CONTROL: the worn face's own resolver names its slot unmarked.
     notices.length = 0;
-    const own = await wornNotices.announcing(litFaceSlotDocs({ repo, daemonStore: control, state: control, catalog: null, deviceScoped: (slug) => slug === "daemon", announceDevice: wornNotices.device })
-      .of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor })).slotDoc("daemon", "working");
+    const own = await wornNotices.announcing(faceSlots(repo, control, "group-h0", 1, { announceDevice: wornNotices.device })).slotDoc("daemon", "working");
     expect(notices.length).toBeGreaterThan(0);
     for (const n of notices) { expect(n.bagId).toBe(WORKING); expect(n.sibling, "the worn face's slot rides unmarked").toBeUndefined(); }
     expect(notices.some((n) => `automerge:${n.documentId}` === own!.url)).toBe(true);
@@ -202,12 +181,12 @@ describe("every lit face resolves its own slots", () => {
     const bag = wikiSlotUri("mine", "working");
     const opened: string[] = [];
     const store = new MemoryTiddlerStore(bag);
-    const over = (seat: () => Promise<{ realmId: string }>, writes: boolean) => namedWorkingOver({ seat, writes: async () => writes, open: async (_f, slug) => { opened.push(slug); return store; } });
-    const seated = async () => ({ realmId: "realm-1" });
-    expect(await over(seated, true)(1, "mine", bag), "a writer's seat opens the layer").toBe(store);
-    await expect(over(seated, false)(1, "mine", bag)).rejects.toMatchObject({ reason: "leave-seat-reads-only" });
+    const over = (seat: () => Promise<{ layer: HeldLayer }>) => namedWorkingOver({ seat, open: async (_f, slug) => { opened.push(slug); return store; } });
+    const seated = (writes: boolean) => async () => ({ layer: { url: ownLayerUrl("mine"), owner: null, writes } });
+    expect(await over(seated(true))(1, "mine", bag), "a writer's seat opens the layer").toBe(store);
+    await expect(over(seated(false))(1, "mine", bag)).rejects.toMatchObject({ reason: "leave-seat-reads-only" });
     for (const reason of ["face-not-open", "cross-face-wiki-unseated", "cross-face-wiki-unreached"]) {
-      await expect(over(async () => { throw new VerbRefusal(reason, `${reason}: named`); }, true)(1, "mine", bag), reason).rejects.toMatchObject({ reason });
+      await expect(over(async () => { throw new VerbRefusal(reason, `${reason}: named`); })(1, "mine", bag), reason).rejects.toMatchObject({ reason });
     }
     expect(opened, "only the writer's seat opened a layer").toEqual(["mine"]);
   });

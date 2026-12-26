@@ -22,11 +22,10 @@ import { describe, test, expect } from "vitest";
 import { type Repo } from "@lararium/mesh/automerge";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
-import { computeRecipeFingerprint, wikiBagUri, wikiDraftDocKey, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { computeRecipeFingerprint, wikiBagUri, wikiDraftDocKey } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { realmWorkingLayerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { ledgerWorkingLayers, workingLayerKeyDocs } from "@lararium/mesh/working-layer";
+import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf } from "@lararium/mesh/floor-registry";
@@ -35,20 +34,13 @@ import { MemoryTiddlerStore, makeCatalogAccessor, makeInitWikiReactor, makePrune
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
-import { faceWorkingLayerRealm } from "../src/working-layer-realm.js";
+import { ownLayer, ownLayerUrl } from "./own-layer.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 const DID = didFromVerifyingKey(VERIFYING_KEY);
 
-/** The vessel ledger the working layer port reads: one plain document per rig, shared by every resolver a test stands over it. */
-type Ledger = { d: LarDoc; doc(): LarDoc; change(fn: (d: LarDoc) => void): void };
-const ledgerDoc = (): Ledger => { const d = { tiddlers: {} } as LarDoc; return { d, doc: () => d, change: (fn) => fn(d) }; };
-
-/** The working layer port as the daemon composes it (`faceWorkingLayerRealm`): the realm that seats this face's hive, founded on mint. */
-const workingLayerPort = (kh: KeyhiveProvider, ledger: Ledger, face: string) => (slug: string, mint: boolean): Promise<string | null> => faceWorkingLayerRealm(kh, ledger, slug, face, mint);
-
-async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; ledger?: Ledger; doorMints?: string[]; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; ledger: Ledger; group: string }> {
+async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; resting?: Set<string>; doorMints?: string[]; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; group: string }> {
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const group = await kh.createGroup();
@@ -60,7 +52,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
-  const ledger = opts.ledger ?? ledgerDoc();
+  const materialized = opts.resting ?? new Set<string>();
   const resolver = makeSlotDocResolver({
     repo, daemonStore: daemon, keyhive: kh,
     catalog: makeCatalogAccessor(repo, catalogHandle.url),
@@ -69,12 +61,13 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
     ...(opts.faceless ? {} : {
       personaGroupId: group.groupId,
       faceDoor: ((door) => (opts.doorMints ? { ...door, mint: async (url: string, level: never) => { opts.doorMints!.push(url); return door.mint(url, level); } } : door))(makeFaceBagDoor({ face: kh, groupId: group.groupId })) as never,
-      workingLayerRealm: workingLayerPort(kh, ledger, group.groupId),
-      workingLayerDoc: (url: string) => { opts.order?.push(`materialize:${url}`); return materializeSharedLarDoc(repo, url as never, "board:working-layer"); },
+      workingLayer: ownLayer(),
+      workingLayerRests: async (url: string) => materialized.has(url),
+      workingLayerDoc: (url: string) => { opts.order?.push(`materialize:${url}`); materialized.add(url); return materializeSharedLarDoc(repo, url as never, "board:working-layer"); },
       announceWorking: (slug: string, url: string) => { opts.order?.push(`announce:${slug}:${url}`); },
     }),
   });
-  return { resolver, repo, catalogUrl: catalogHandle.url, daemon, kh, wikiUrl: wikiHandle.url, ledger, group: group.groupId };
+  return { resolver, repo, catalogUrl: catalogHandle.url, daemon, kh, wikiUrl: wikiHandle.url, group: group.groupId };
 }
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
@@ -203,12 +196,12 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const fp = await computeRecipeFingerprint(trace);
     const catalog = makeCatalogAccessor(r.repo, r.catalogUrl);
     const stands = async () => JSON.stringify([
-      (await catalog.handle())!.doc(), r.ledger.d, (await r.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()), Object.keys(r.repo.handles).sort(), doorMints,
+      (await catalog.handle())!.doc(), (await r.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()), Object.keys(r.repo.handles).sort(), doorMints,
     ]);
     const before = await stands();
     const read = await r.resolver.bindings(fp, trace, "garden", { mint: false });
     expect(read).toMatchObject({ personalUrl: null, draftUrl: null, workingUrl: null });
-    expect(await stands(), "every plane, ledger and document reads as it did").toBe(before);
+    expect(await stands(), "every plane and document reads as it did").toBe(before);
     const opened = await r.resolver.bindings(fp, trace, "garden");
     expect(opened.personalUrl && opened.draftUrl, "a person's opening still mints").toBeTruthy();
     if (seated) expect(opened.workingUrl).toBeTruthy();
@@ -239,33 +232,22 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown(); await f.kh.dispose(); await f.repo.shutdown();
   });
 
-  test("K1 — a realm a mint founded while no mount stood its working layer (a cold wiki past the hold budget) answers a read with a document that stands", async () => {
-    const order: string[] = [];
-    const r = await rig({ seated: true, order });
-    const realmId = await faceWorkingLayerRealm(r.kh, r.ledger, "garden", r.group, true);
-    expect(realmId, "the mint founds the realm").not.toBeNull();
-    const read = (await r.resolver.slotDoc("garden", "working", { mint: false }))!;
-    expect(read.url).toBe(realmWorkingLayerDocUrl(realmId!, "garden"));
-    expect(order, "the read materializes the realm's working layer document once").toEqual([`announce:garden:${read.url}`, `materialize:${read.url}`]);
-    expect((await r.repo.find<LarDoc>(read.url as never)).doc(), "the document the read names stands in the repo").toBeDefined();
+  test("K1 — a layer resting from an earlier run answers a read with a document that stands", async () => {
+    const order: string[] = [], url = ownLayerUrl("garden");
+    const r = await rig({ seated: true, order, resting: new Set([url]) });
+    expect((await r.resolver.slotDoc("garden", "working", { mint: false }))!.url).toBe(url);
+    expect(order, "the read materializes the layer once").toEqual([`announce:garden:${url}`, `materialize:${url}`]);
+    expect((await r.repo.find<LarDoc>(url as never)).doc(), "the document the read names stands in the repo").toBeDefined();
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
-  test("RED S5 — the one path: a wiki's working slot rests in its realm working layer, founded once on the first stand", async () => {
+  test("RED S5 — the one path: a face's working slot rests at the address it computes, and no record binds it", async () => {
     const r = await rig({ seated: true });
-    expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand founds nothing").toBeNull();
+    expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand begins nothing").toBeNull();
     const doc = await r.resolver.slotDoc("garden", "working");
-    const entries = ledgerWorkingLayers(r.ledger.doc());
-    expect(entries).toHaveLength(1);
-    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(entries[0]!.realmId, "garden"), reach: "face" });
-    // The working bag rides this vessel's key Document for the realm: the face's own hive holds its seat there.
-    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), entries[0]!.realmId, "garden")[0]}`);
+    expect(doc).toEqual({ url: ownLayerUrl("garden"), reach: "face" });
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     expect((await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).workingUrl).toBe(doc?.url);
-    // A replay founds nothing new: the ledger still names one realm, and the slot the same document.
-    expect((await r.resolver.slotDoc("garden", "working"))?.url).toBe(doc?.url);
-    expect(ledgerWorkingLayers(r.ledger.doc())).toHaveLength(1);
-    // No binding record names the working document: the ledger's realm and the slug alone find it.
     expect((await r.daemon.listVisible()).filter((t) => t.includes("working"))).toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
   });
@@ -274,7 +256,6 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const r = await rig({ seated: false, faceless: true });
     await expect(r.resolver.slotDoc("garden", "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "no-face" });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false })).toBeNull();
-    expect(ledgerWorkingLayers(r.ledger.doc()), "nothing founds").toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
@@ -285,7 +266,6 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     expect(out.workingUrl, "a floor stands no wiki working layer").toBeNull();
     expect(out.draftUrl).toMatch(/^automerge:/);
     expect(out.personalUrl).toMatch(/^automerge:/);
-    expect(ledgerWorkingLayers(r.ledger.doc()), "nothing founds").toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
   });
 

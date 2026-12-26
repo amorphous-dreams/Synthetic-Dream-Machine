@@ -2536,7 +2536,7 @@ async function prepareNodeBootOn(
   // THE FLOOR COMPOSES (slice 5b): one record through the one composer, before any island stands. Its stand-down runs
   // after the islands shut (T27): its resource phase follows their shutdown phase, so their final asks still read the floor.
   const islandFloor = await composeVessel(islandFloorStack({
-    cas: resolveCid, dyad: dyadDoor, restsNamed: async (documentId) => docBooks.bagOf(documentId) !== null,
+    cas: resolveCid, dyad: dyadDoor,
     plugins: (recipe) => recipePlugins(recipe),
   }));
   const islandVessel = larVesselOf(islandFloor);

@@ -26,10 +26,10 @@ test("catalogs met in either order name both stores, and every device puts the s
 test("a wiki shared under a name this face already uses stands apart from its own", async () => {
   const repo = stand(), catalog = await fresh(repo), mine = await fresh(repo), theirs = await fresh(repo), owner = "ab".repeat(32);
   await nameWikiStore(catalog, "recipes", mine.url, "test");
-  await nameWikiStore(catalog, "recipes", theirs.url, "test", owner);
+  await nameWikiStore(catalog, "recipes", theirs.url, "test", { owner, locks: ["cd".repeat(32), "ef".repeat(32)] });
   await nameWikiStore(catalog, "recipes-2", theirs.url, "test");
   expect(ownWikiStores(catalog.doc(), "recipes").map((s) => s.url)).toEqual([mine.url]);
-  expect([...sharedWikiStores(catalog.doc(), "recipes")].map(([by, stores]) => [by, stores.map((s) => s.url)])).toEqual([[owner, [theirs.url]]]);
+  expect([...sharedWikiStores(catalog.doc(), "recipes")].map(([by, stores]) => [by, stores.map((s) => [s.url, s.locks])])).toEqual([[owner, [[theirs.url, ["cd".repeat(32), "ef".repeat(32)]]]]]);
 });
 
 test("a store's name rests on the face's half; one whose title and address disagree counts for nothing", async () => {

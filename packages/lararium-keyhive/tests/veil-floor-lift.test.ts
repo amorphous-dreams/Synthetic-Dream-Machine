@@ -5,11 +5,12 @@
  *        registry names (`floor/slot/<slug>/working` in the place's daemon document), announced as the vessel's own BEFORE
  *        the floor entry lands; no control document stands or gets asked
  *   V2b — a floor whose key stays shut (a locked floor) stands none: the mount answers no working url
- *   V3 — a seat that lands lifts the floor's entries into the face's realm working layer at its derived address; the floor document
+ *   V3 — a seat that lands lifts the floor's entries into the face's working layer at its derived address; the floor document
  *        and its control entry leave; the personal layer lifts under the face beside it
  *   V4 — a replayed lift moves nothing
  *   V5 — a title the working layer already holds otherwise stays at the floor and gets named; a replay still moves nothing
  */
+import { ownLayer, ownLayerUrl } from "./own-layer.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
 import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog-view";
@@ -19,8 +20,7 @@ import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle, floorDaemonSlotTitle, FLOOR_LIFTED_ROOT } from "@lararium/mesh/device-daemon-docs";
-import { realmWorkingLayerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { privateCabalRealmId, ledgerWorkingLayers } from "@lararium/mesh/working-layer";
+import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -30,12 +30,10 @@ import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
 import { lateWords } from "../src/anon-lift.js";
-import { faceWorkingLayerRealm } from "../src/working-layer-realm.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 const DID = didFromVerifyingKey(VERIFYING_KEY);
-type Ledger = { d: LarDoc; doc(): LarDoc; change(fn: (d: LarDoc) => void): void };
 
 async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyRefusal | null; daemon?: CompositeStore } = {}) {
   const kh = new KeyhiveProvider();
@@ -51,9 +49,6 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   const floorRegistry = floorRegistryOf(daemon, () => opts.floorKey ?? null);
   // The vessel's fixed-title state (its secret home); `null`, a place that opened none (a faceless or locked floor).
   const control = opts.state === null ? null : opts.state ?? (() => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; })();
-  const d = { tiddlers: {} } as LarDoc;
-  const ledger: Ledger = { d, doc: () => d, change: (fn) => fn(d) };
-  const workingLayerRealm = (slug: string, mint: boolean): Promise<string | null> => faceWorkingLayerRealm(kh, ledger, slug, group.groupId, mint);
   const order: string[] = [];
   const base = { repo, daemonStore: daemon, ...(control ? { state: control } : {}), floor: floorRegistry, keyhive: kh, deviceScoped: (slug: string) => slug === "daemon", catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY };
   // The veil floor: no face.
@@ -62,19 +57,19 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   const lifted: string[] = [];
   // The same vessel once a face's seat lands.
   const faced = (stand = "stand-one") => makeSlotDocResolver({ ...base, stand, personaGroupId: group.groupId, faceSeated: async () => true,
-    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workingLayerRealm,
+    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workingLayer: ownLayer(),
     announceLifted: (slug: string, documentId: string) => { lifted.push(`${slug}:${documentId}`); },
     workingLayerDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:working-layer") });
   // The same vessel with a face pinned (its join landed) and not yet seated (no seat grant read): leaf-fleet.
   const pinned = () => makeSlotDocResolver({ ...base, personaGroupId: group.groupId, faceSeated: async () => false,
-    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workingLayerRealm,
+    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workingLayer: ownLayer(),
     workingLayerDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:working-layer") });
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
   const write = async (url: string, title: string, text: string) => { const h = await repo.find<LarDoc>(url as never); await h.change((doc) => { doc.tiddlers[title] = mutableLarRecord(title, { text }, "test"); }); };
   const read = async (url: string, title: string) => { const h = await repo.find<LarDoc>(url as never); const r = h.doc()?.tiddlers[title]; return r ? tiddlerText(r) : null; };
   const done = async () => { await kh.dispose(); await repo.shutdown(); };
-  return { kh, group, repo, control, daemon, ledger, floor, faced, pinned, trace, fingerprint, order, write, read, done, catalogHandle, lifted };
+  return { kh, group, repo, control, daemon, floor, faced, pinned, trace, fingerprint, order, write, read, done, catalogHandle, lifted };
 }
 
 describe("★ the veil floor stands its own wiki content, and a seat's landing lifts it ★", () => {
@@ -92,7 +87,6 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(h.order.length, "the floor's three documents each announce once (working, draft, personal: F1)").toBe(3);
     expect((await h.floor.bindings(h.fingerprint, h.trace, "garden")).workingUrl, "one floor document per wiki").toBe(out.workingUrl);
     expect((await h.floor.slotDoc("garden", "working", { mint: false }))?.reach).toBe("vessel-only");
-    expect(ledgerWorkingLayers(h.ledger.doc()), "a floor founds no realm").toEqual([]);
     await h.done();
   });
 
@@ -125,7 +119,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     await h.done();
   });
 
-  test("RED V3 · V4 — the seat's landing lifts the floor's entries into the face's realm working layer, once", async () => {
+  test("RED V3 · V4 — the seat's landing lifts the floor's entries into the face's working layer, once", async () => {
     const h = await house();
     const at = await h.floor.bindings(h.fingerprint, h.trace, "garden");
     await h.write(at.workingUrl!, "Tabs", "C F G7");
@@ -135,7 +129,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(lifted.moved).toContain(floorSlotTitle("garden", "working"));
     expect(lifted.kept ?? []).toEqual([]);
     // The address every device of the face derives.
-    const bench = realmWorkingLayerDocUrl(privateCabalRealmId(h.group.groupId, "garden"), "garden");
+    const bench = ownLayerUrl("garden");
     expect((await faced.slotDoc("garden", "working"))?.url).toBe(bench);
     expect(await h.read(bench, "Tabs")).toBe("C F G7");
     expect(await h.daemon.get(floorSlotTitle("garden", "working")), "the floor's entry leaves the registry").toBeNull();
@@ -186,7 +180,6 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(faceSlot.url).not.toBe(at.url);
     expect(await h.read(faceSlot.url, "Memory")).toBe("the veil remembers");
     expect(await h.daemon.get(floorSlot), "the floor's daemon slot entry leaves").toBeNull();
-    expect(ledgerWorkingLayers(h.ledger.doc()).filter((b) => b.slug === "daemon"), "the daemon wiki never rests in a working layer").toEqual([]);
     const again = await faced.liftFloor();
     expect(again.moved).toEqual([]);
     expect(await h.read(faceSlot.url, "Memory")).toBe("the veil remembers");
@@ -204,7 +197,6 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(await h.control!.get(`${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent(h.group.groupId)}`), "no slot of the face mints").toBeNull();
     const out = await pinned.bindings(h.fingerprint, h.trace, "garden");
     expect(out.workingUrl, "the wiki's working layer stands at the floor").toBe(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "working"))));
-    expect(ledgerWorkingLayers(h.ledger.doc()), "no working layer realm founds while the face stands unseated").toEqual([]);
     await h.write(daemonAt.url, "Memory", "pinned words");
     await h.write(out.workingUrl!, "Note", "written while pinned");
     const faced = h.faced();

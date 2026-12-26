@@ -17,19 +17,21 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { edgeLedgerDocUrl, materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
-import { landWorkingLayer, retireWorkingLayer, standWorkingLayer } from "../src/working-layer-realm.js";
-import { InMemoryEventStore } from "../src/index.js";
+import { Hive } from "../src/hive.js";
+import { serveHives } from "../src/hive-port.js";
+import { nameWikiStore } from "@lararium/mesh/wiki-stores";
+import { ownLayerUrl } from "./own-layer.js";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { deterministicDocUrl, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
+import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { VerbTable } from "@lararium/tw5";
 import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wiring.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -70,7 +72,7 @@ beforeAll(async () => {
 
 afterAll(async () => { if (repo) await repo.shutdown(); });
 
-async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean } = {}) {
+async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean; hivePort?: MessagePort } = {}) {
   const composite = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
@@ -96,7 +98,7 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
   const daemonAuth = {
     placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
     ...(options.floor ? {} : {
-      personaGroupId: ceremony.personaGroupId, meshCabalDocIdHex: ceremony.meshCabalDocIdHex,
+      personaGroupId: ceremony.personaGroupId, faceAddressSecret: "7a".repeat(32), meshCabalDocIdHex: ceremony.meshCabalDocIdHex,
       signerDid: ceremony.signerDid, personaKel: kel, deviceEdge: ceremony.founderEdge,
       faceAnchor: mintFaceAnchor({ personaGroup: ceremony.personaGroupId, personaKelPrefix: ceremony.personaKelPrefix,
         personaRootDid: ceremony.founderEdge.personaRootDid, edge: ceremony.founderEdge, leaseEpoch: 0 }),
@@ -104,7 +106,7 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
-  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const });
+  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const, ...(options.hivePort ? { hivePort: options.hivePort } : {}) });
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
     stateHandle,
@@ -210,53 +212,43 @@ function vesselOver(slug: string, bind: Awaited<ReturnType<typeof island>>["bind
 }
 
 describe("the vessel's kept specs follow the seat this island reads", () => {
-  test("the first ask lays every layer and a second changes nothing in the face's records, hive or ledger; a working layer that leaves the ledger names its wiki to the vessel", async () => {
+  test("the first ask lays every layer and a second changes nothing in the face's records or documents", async () => {
     const { bind, stand, posts, daemonDoc } = await island();
     await stand();
-    const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(verifyingKey), "ledger:working-layer");
-    const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), ledger.doc()?.tiddlers ?? {}, Object.keys(repo.handles).sort()]);
+    const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), Object.keys(repo.handles).sort()]);
     const first = await bind("garden");
     expect(first.personalUrl && first.draftUrl && first.workingUrl).toBeTruthy();
     const before = stands();
     expect(await bind("garden")).toEqual(first);
     expect(stands(), "a second ask lays nothing").toBe(before);
-    const moved = () => posts().filter((m) => m.type === "daemon:wiki-seats-moved");
-    expect(moved(), "the vessel already holds the answer it asked for").toEqual([]);
-    await retireWorkingLayer(ledger as never, "garden", ceremony.personaGroupId);
-    await vi.waitFor(() => expect(moved()).toHaveLength(1));
-    expect(moved()[0]!.slugs).toEqual(["garden"]);
+    expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved"), "the vessel already holds the answer it asked for").toEqual([]);
   });
 
-  test("a writer's seat that lands in the face's hive mounts the wiki's standing island again on the shared working layer", async () => {
-    const { bind, stand, hear } = await island();
-    const listens = vi.spyOn(KeyhiveProvider.prototype, "onMembership");
+  test("a share another face lands moves the wiki's standing island onto the shared layer, once the hive seats this face there", async () => {
+    const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
+    const mine = await open(0x71), owner = await open(0x72), { port1, port2 } = new MessageChannel();
+    const home = { hive: mine, backend: { locks: async () => [], holds: async () => true, news: async () => {} } };
+    const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, onDark: () => () => {} }, port1 as unknown as MessagePort);
+    const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
     await stand();
-    const hive = listens.mock.contexts[0] as KeyhiveProvider;   // the daemon's own hive, which its hook listens to
-    listens.mockRestore();
-    // Another face stands the wiki first: this face holds no seat in it, so its mount writes its own personal layer.
-    const owner = new KeyhiveProvider();
-    await owner.init({ seed: new Uint8Array(32).fill(0x5d), eventStore: new InMemoryEventStore() });
-    const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(verifyingKey), "ledger:working-layer");
-    const realm = await standWorkingLayer(owner, ledger as never, "orchard", "group-owner");
-
     const { pool, cap, grants } = vesselOver("orchard", bind, hear);
     expect((await cap.ensureActive("orchard")).ok).toBe(true);
-    expect(grants).toHaveLength(1);
-    expect(grants[0]!["writeSlot"]).toBe("personal");
+    const own = grants[0]!["workingUrl"], shared = ownLayerUrl("orchard", 0x72);
+    expect([own === shared, grants[0]!["writeSlot"]], "the wiki wakes on the face's own layer, and writes it").toEqual([false, undefined]);
 
-    // THE EVENT: the owner seats this face as a writer, and the face's hive takes the membership act.
-    const agent = (await owner.receiveContactCard(await hive.contactCard())).id;
-    await landWorkingLayer({ slug: "orchard" }, [{ face: ceremony.personaGroupId, agentHex: agent, access: "write" }], { provider: owner, ledger: ledger as never, ownerFace: "group-owner" });
-    // The ledger's own change reads first, while this hive holds no seat yet: it moves nothing.
+    const catalog = await repo.find<LarDoc>((ctx as unknown as { faceCatalogUrl: string }).faceCatalogUrl as AutomergeUrl);
+    const lock = await owner.storeBorn(), name = (locks: string[]) => nameWikiStore(catalog, "orchard", shared, "test", { owner: "0x" + "72".repeat(32), locks });
+    await name([lock]);
     for (let i = 0; i < 20; i++) await hostTask();
-    await cap.ensureActive("orchard");
-    expect(grants).toHaveLength(1);
-    await hive.ingestPeerEvents(await owner.eventsForPeer(agent));
+    expect(grants, "a name in the catalog seats nobody").toHaveLength(1);
+    await owner.meet(await mine.card()); await mine.meet(await owner.card());
+    await owner.seat(lock, mine.id, "read");
+    await mine.hear(await owner.eventsFor(mine.id));
+    await name([lock, "ee".repeat(32)]);
     await vi.waitFor(() => { expect(grants).toHaveLength(2); expect(pool.has("orchard")).toBe(true); });
-    expect(grants[1]!["writeSlot"]).toBeUndefined();
-    expect(grants[1]!["workingUrl"]).toBe(realmWorkingLayerDocUrl(realm.realmId, "orchard"));
+    expect([grants[1]!["workingUrl"], grants[1]!["writeSlot"]], "a reader mounts the shared layer and writes its own personal one").toEqual([shared, "personal"]);
     await pool.disposeAll();
-    await owner.dispose();
+    shut(); port1.close(); await mine.close(); await owner.close();
   });
 
   test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
@@ -284,6 +276,9 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await stand();
     const { pool, cap } = vesselOver("willow", bind, hear);
     expect((await cap.ensureActive("willow")).ok).toBe(true);
+    // The face's own mint left the wiki's name in its half of the catalog.
+    const half = await repo.find<LarDoc>((ctx as unknown as { faceCatalogUrl: string }).faceCatalogUrl as AutomergeUrl);
+    await half.change((d) => { d.tiddlers[wikiBagUri("willow")] = storedLarRecord(wikiBagUri("willow"), { text: deterministicDocUrl("willow-canon") }, "test"); });
     const registry = new VerbTable();
     const wired = new Proxy(ctx, { get: (target, key) => key === "tw5" ? {} : Reflect.get(target, key) });   // the verbs wire past the engine boot
     options_.wireWorkerVerbs!(registry, wired as never);

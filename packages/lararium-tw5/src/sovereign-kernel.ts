@@ -124,8 +124,6 @@ export interface IslandHostShore {
   post(msg: IslandToVesselMsg): void;
   /** Transport in: register the inbound message listener. */
   listen(onMessage: (raw: unknown) => void): void;
-  /** Ask the vessel's rest whether it holds a document sealed (`vesselRestAsker`). This kernel reads it nowhere. */
-  restsAtVessel?: (documentId: string) => Promise<boolean>;
   /** Optional IoC handshake fired after the listener registers (browser mkReady). */
   ready?(): void;
   /**

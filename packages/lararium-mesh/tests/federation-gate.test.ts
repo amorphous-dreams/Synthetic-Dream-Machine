@@ -100,11 +100,11 @@ describe("DeterministicFederationGate — a carried key set", () => {
     // Fixture: the doc ids the single-key gate derives for NX, in derivation order
     // (crossroads, WHO, kapae-antigen, carriage, persona-KEL).
     const FIXTURE = [
-      "2YKrMmP1oUfj9tSwU4gjQvsYaH6D",
-      "2qLnbUoKqBJoLUjjJBrw9reSvFdm",
-      "3jupdHYA97djCGEwNrxSvM48bdt6",
-      "2b46DoPViN4et3KRcDiZtdZP5nwq",
-      "3JX3V9i8cQPLD8pfAXWVrM7E9qih",
+      "2YKrMmP1oUfj9tSwUEYcCAEfX7Z6",
+      "2qLnbUoKqBJoLUjjJ4y7sFt84Z7G",
+      "3jupdHYA97djCGEwPAD3yEEEqJwh",
+      "2b46DoPViN4et3KRcnXJAAUTUFzW",
+      "3JX3V9i8cQPLD8pfAivQ4bYmx55u",
     ] as DocumentId[];
     expect(fiveBoards(NX)).toEqual(FIXTURE);
     const single = new DeterministicFederationGate(NX);

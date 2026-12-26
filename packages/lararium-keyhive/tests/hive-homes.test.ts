@@ -30,7 +30,7 @@ const stands = async (hive: Hive): Promise<string> => hive.storeBorn();
 test("an island seats, reads and unseats through the port; news follows each act before it answers", async () => {
   const mine = await home(0x11), guest = await home(0x12), [vessel, island] = channel();
   let news = 0;
-  serveHive({ hive: mine.hive, backend: { locks: (id) => mine.backend.locks(id), news: async () => { news += 1; } } }, vessel);
+  serveHive({ hive: mine.hive, backend: { locks: (id) => mine.backend.locks(id), holds: (id) => mine.backend.holds(id), news: async () => { news += 1; } } }, vessel);
   const door = await hiveOverPort(island), store = await stands(mine.hive);
   expect(await door.knows(guest.hive.id)).toBe(false);
   const id = await door.meet(await guest.hive.card());

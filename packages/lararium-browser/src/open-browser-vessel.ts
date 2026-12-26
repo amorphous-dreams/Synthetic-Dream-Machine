@@ -2119,11 +2119,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const islandFloor = await composeVessel(islandFloorStack({
         cas: readCasBlobFromOpfs,
         dyad: browserDyadDoor(() => [...(wornFleet ? [wornFleet] : []), ...siblingFleets.values()]),
-        // The daemon island's secret home asks before each secret act: the hive seals every document it holds.
-        restsSealed: async () => true,
         plugins: (recipe) => recipePlugins(recipe),
-        // A VISIT asks the vessel's books before it opens another face's working layer, as the node answers.
-        restsNamed: async (documentId) => docBooks.bagOf(documentId) !== null,
       }));
       const islandVessel = larVesselOf(islandFloor);
       const islandCaps = islandVessel.record;

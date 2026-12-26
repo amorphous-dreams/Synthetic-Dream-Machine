@@ -22,7 +22,7 @@
 import type { EdgeStanding } from "./edge-kapae.js";
 import type {
   IslandMsg_CasBlock, IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_PluginsAsk, IslandMsg_PluginsRead,
-  IslandMsg_RestAnswer, IslandMsg_RestAsk, IslandMsg_SessionSign, IslandMsg_SessionSigned, SessionOwnChain,
+  IslandMsg_SessionSign, IslandMsg_SessionSigned, SessionOwnChain,
 } from "./island-protocol.js";
 import type { WikiRecipe } from "./wiki-recipe.js";
 
@@ -50,11 +50,6 @@ export interface CapabilityRecord {
    *  vessel's Repo seals and opens through the holder there, and the island asks the vessel for a bag's live document.
    *  The answer is the detach. Absent → the vessel's sealed rest reaches no island. */
   docStore?: ((port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }) => () => void) | undefined;
-  /** Does the vessel's rest hold a document sealed? The daemon island's secret home asks before each secret act
-   *  (`vesselRestAsker`, `sealed-rest.ts`). Absent → the rest reads unread (`rest-unread`). */
-  restsSealed?: ((documentId: string) => Promise<boolean>) | undefined;
-  /** Does the vessel's map name a document, sealed or clear? A visit asks before it opens another face's working layer (`vesselRestAsker` with `reads: "named"`). */
-  restsNamed?: ((documentId: string) => Promise<boolean>) | undefined;
   /** The vessel's plugin resolver, the one its mounts read. The daemon island asks it before it composes a wiki's engine. */
   plugins?: RecipePlugins | undefined;
 }
@@ -89,22 +84,6 @@ export async function answerSessionSign(caps: CapabilityRecord, ask: Partial<Isl
     const answer = await door({ op: ask.op, ask: ask.ask, verb: ask.verb, ...(ask.payload ? { payload: ask.payload } : {}), ...(typeof ask.face === "string" ? { face: ask.face } : {}) });
     return { ...base, ...answer } as IslandMsg_SessionSigned;
   } catch { return { ...base, refusal: ask.op === "sign" ? "signer-refused" : "signer-unavailable" }; }
-}
-
-/** Answer one `rest:ask`. A vessel that stands no `restsSealed` door reads nothing, so it answers `rest-unread` and the
- *  island's guard rests no byte; a malformed ask or a fault of the rest answers its refusal by name. Only the door's own
- *  reading answers unsealed. */
-export async function answerRestAsk(caps: CapabilityRecord, ask: Partial<IslandMsg_RestAsk> & { requestId: string }): Promise<IslandMsg_RestAnswer> {
-  const base = { type: "rest:answer" as const, requestId: ask.requestId };
-  if (typeof ask.documentId !== "string" || ask.documentId.length === 0) return { ...base, refused: "ask-malformed" };
-  if (ask.reads === "named") {
-    const restsNamed = caps.restsNamed;
-    if (!restsNamed) return { ...base, refused: "rest-unread" };
-    try { return { ...base, named: (await restsNamed(ask.documentId)) === true }; } catch { return { ...base, refused: "rest-fault" }; }
-  }
-  const restsSealed = caps.restsSealed;
-  if (!restsSealed) return { ...base, refused: "rest-unread" };
-  try { return { ...base, sealed: (await restsSealed(ask.documentId)) === true }; } catch { return { ...base, refused: "rest-fault" }; }
 }
 
 /** Answer one `plugins:ask` through the record's `plugins`; a record without it, or a fault, answers a refusal. */
@@ -194,9 +173,6 @@ export function answerIslandAsks(port: { post(msg: unknown): void; listen(cb: (m
         return;
       case "session:sign":
         void answerSessionSign(caps, m as Partial<IslandMsg_SessionSign> & { requestId: string }).then(reply);
-        return;
-      case "rest:ask":
-        void answerRestAsk(caps, m as Partial<IslandMsg_RestAsk> & { requestId: string }).then(reply);
         return;
       case "plugins:ask":
         void answerPluginsAsk(caps, { requestId, recipe: m["recipe"] as WikiRecipe }).then(reply);

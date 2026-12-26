@@ -57,6 +57,10 @@ export function privateCabalRealmId(face: string, slug: string): string {
 
 /** Why a share of a wiki through a working layer refuses, by name. */
 export type WorkingLayerRefusalReason =
+  /** This island holds no private name for the face, so none of its layers has an address here. */
+  | "face-name-absent"
+  /** A share names a layer and this island reaches no hive to judge it. */
+  | "hive-unreached"
   /** The daemon wiki (and each face's `daemon-<F>` folder) holds one face's memory: it never shares. */
   | "working-layer-face-private"
   /** A face that holds a seat in two realms for one wiki: no realm mounts for it until a person settles which. */

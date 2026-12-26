@@ -2,8 +2,7 @@
  * slot-announcer — THE SLOT RESOLVER NAMES EACH DOCUMENT IT ANSWERS (V3), AS WHOSE IT STANDS.
  *
  * Every slot document the daemon island's resolvers answer reaches the vessel's books before its first byte moves
- * (`slot-notice`). The island holds two kinds of resolver: the WORN face's own (`slotDocsOf`), and one per SIBLING of
- * the lit set (`litFaceSlotDocs`), which a face-named wave reaches through `siblingSlot`. A sibling's announcement rides
+ * (`slot-notice`). The worn face's resolver (`slotDocsOf`) names its own. A sibling's announcement rides
  * marked (`announceSiblingSlotDoc`): the vessel files it as any slot, and the host's working layer follows the
  * worn face's own slot alone, never another face's document (a face's daemon layer belongs to that face, opened at its
  * own wear).

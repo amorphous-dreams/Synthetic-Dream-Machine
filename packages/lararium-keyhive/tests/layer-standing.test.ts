@@ -35,13 +35,13 @@ test("a face stands in its own layer with nothing founded; a share stands in onl
   const catalog = await repo.create<LarDoc>(emptyLarDoc());
   const locks = new Map<string, readonly string[]>(), mine = { url: layerOf(5), owner: null, writes: true };
   let words = false;
-  const stands = () => layerStanding({ hive: guest.device, catalog: catalog.doc(), own: () => mine.url, handed: (id) => locks.get(id) ?? [], begun: () => words }, "recipes");
+  const stands = () => layerStanding({ hive: async () => guest.device, catalog: catalog.doc(), own: () => mine.url, begun: () => words }, "recipes");
   expect(await stands()).toEqual({ stands: mine, aside: [] });
 
   const share = async (giver: typeof owner, name: number, access: "read" | "write"): Promise<void> => {
     const url = layerOf(name), lock = locks.get(documentIdOfUrl(url)!)?.[0] ?? await giver.device.storeBorn(giver.circle);
     locks.set(documentIdOfUrl(url)!, [lock]);
-    await nameWikiStore(catalog, "recipes", url, "test", giver.circle);
+    await nameWikiStore(catalog, "recipes", url, "test", { owner: giver.circle, locks: [lock] });
     if (name === 6 && access === "read") expect((await stands()).stands, "a name in the catalog seats nobody").toEqual(mine);
     await landLayerSeats(giver.device, { slug: "recipes", stores: [lock], keeps: [giver.circle], members: [{ circle: guest.circle, access }] });
     await guest.device.hear(await giver.device.eventsFor(guest.device.id));
