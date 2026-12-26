@@ -109,7 +109,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain(`git ls-remote origin bench/${PET}/<bearing>`);
     // CATFOOD: a body runs the tests it writes or touches, pushes, hums; the familiar and Talos land; no floor gate
     expect(card).toContain("Run the tests you write or touch until green, then push without force");
-    expect(card).toContain("the familiar and Talos's crest land the head into develop");
+    expect(card).toContain("Talos lands a pushed head on develop unasked");
     expect(card).not.toContain("lares floor run");
     expect(card).not.toContain(`to=${WAVE}`);
     // The hand acts ride the weave's #/two-hands as its first line: each hand's kuleana

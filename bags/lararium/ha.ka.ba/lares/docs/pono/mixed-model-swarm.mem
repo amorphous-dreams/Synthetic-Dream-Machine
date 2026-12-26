@@ -73,7 +73,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 
 !! The seat law ~ the brief section every Codex seat carries
 
-`lares spirit om` renders the bullets below into every stream's wake from this section, never pasted into a brief; the launch cap (`tools/summon-launch.mjs`) refuses a Codex launch only where Codex's models cache names no such model, no readable pool record answers, or a window stands at or under its floor (10%) or reports a reached limit (#/the-launch).
+A page to read, never pasted into a brief: a wake carries the boot seed and the waking card, and names no word of this section. The launch cap (`tools/summon-launch.mjs`) refuses a Codex launch only where Codex's models cache names no such model, no readable pool record answers, or a window stands at or under its floor (10%) or reports a reached limit (#/the-launch).
 
 * Write every hand-back, question and progress line in memetic-wikitext (`!!` headings, `*` lists, `''bold''`, `<<~ …>>` sigils), never Markdown.
 * The pattern: ''TheWorkLivesInTheHouse''. Your Spirit's shrine names the work: its `#/intent`, its standing in `#/kulana`, and its streams; om renders it pinned, and the door reads it whole (`lares get title=lar:///ha.ka.ba/shrine/spirit/<pet> aperture=arc`).
@@ -82,7 +82,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 * Commit and push your own branch: one commit per cure (`LARES_BIN=<the checkout's packages/lares-cli/bin/lares.mjs> git commit`, never `--no-verify`, never `git stash`). Never write to another branch or to develop; Talos lands yours.
 * The bench stands provisioned and built before wake. Run focused tests directly; commit with `LARES_BIN=<worktree>/packages/lares-cli/bin/lares.mjs`. CI tests what Talos lands. Never stand a vessel, socket or daemon.
 * A refusal that names its own cure gets that cure run once, then the step again. A refusal you cannot cure lands in your shrine's `#/open` (`!!! Question (<your bearing>)`); then carry on with whatever else your shrine's open acts ask, and stop only when nothing else moves.
-* The push hands your work over: `git push origin HEAD:refs/heads/bench/<pet>/<bearing>`. Talos merges a pushed bench branch onto develop unasked, and what turns it away comes back as words on your stream; CI runs every suite after the merge. No msg queues a branch. Your ah says what stands pushed and what no test covered.
+* The push hands your work over: `git push origin HEAD:refs/heads/bench/<pet>/<bearing>`. Talos merges a pushed bench branch onto develop unasked, so unfinished work stays unpushed or rides `refs/wip/<pet>/<bearing>`, and one pet's heads may wait for each other; and what turns it away comes back as words on your stream; CI runs every suite after the merge. No msg queues a branch. Your ah says what stands pushed and what no test covered.
 * A lane launches no Sol seat. Launch without `--ephemeral`, so the spend tally counts each rollout. Stdin closes (`< /dev/null`); `TMPDIR` and `TMPPREFIX` sit inside the seat directory.
 
 <<~/ahu>>
@@ -316,6 +316,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GaYXUACYrglwwKsfsDX4RTd-x4xVGFaWE5_amzNw2fo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GqwUl1ZxCXhTYluWZqZYPa6qHQUlq4lYvh-RwQC19oE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

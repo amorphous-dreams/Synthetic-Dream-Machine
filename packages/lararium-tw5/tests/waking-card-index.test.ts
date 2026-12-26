@@ -64,10 +64,11 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     const card = render("measure");
     expect(card).toContain(`Your shrine index (${SHRINE}; kinds read from fields):`);
     expect(card).toContain(`Slots: #/intent 20 bytes · #/kulana 15 bytes · read one: lares get title='${SHRINE}' slot='#/<name>' aperture=arc`);
-    expect(card).toMatch(new RegExp(`^\\* hum: stream\\.rests\\.quiet \\(0 ah\\) lares get filter='\\[\\[${esc(QUIET)}\\]\\] \\[prefix\\[${esc(QUIET)}/ah/\\]sort\\[created\\]\\]'$`, "m"));
-    expect(card).toMatch(new RegExp(`^\\* om: card\\.reads\\.the-index \\(3 ah\\) lares get filter=`, "m"));
-    expect(card).toContain(`Msgs pending (1): msg/hear/0f68a1c4e484d5 from lar:///ha.ka.ba/shrine/spirit/luna lares get title='${SHRINE}/msg/hear/0f68a1c4e484d5'`);
-    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17'`);
+    expect(card).toContain("\n* hum: stream.rests.quiet (0 ah)\n");
+    expect(card).toContain("\n* om: card.reads.the-index (3 ah)\n");
+    expect(card.split(`Read one stream with its ahs: lares get filter='[[${SHRINE}/<bearing>]] [prefix[${SHRINE}/<bearing>/ah/]sort[created]]'`)).toHaveLength(2);
+    expect(card).toContain(`Msgs landed: 1, newest first: msg/hear/0f68a1c4e484d5 from lar:///ha.ka.ba/shrine/spirit/luna · all: lares get filter=`);
+    expect(card).toContain(`Notes and other: 1, among them: notes/2026-12-17 · read one: lares get title='${SHRINE}/<name>'`);
     // The circle names streams alone: no note, no msg, no entry.
     const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
     expect(circle).not.toContain("notes/");
@@ -82,19 +83,31 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     expect(circle).not.toContain("ah/");
   });
 
-  test("a crossed stream's line names the island it breathes on and reads there", () => {
+  test("a crossed stream's line names the island it breathes on and the read road says how", () => {
     const card = render("measure");
-    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge) lares get title=lar://forge/ filter='[[${TWIN}]] [prefix[${TWIN}/ah/]sort[created]]'`);
+    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge)\n`);
   });
 
   test("a shrine holding no msg says so on its own line", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("lone-fixture", "measure")!);
-    expect(card).toContain("Streams: none breathes here.\nMsgs pending: none.\nNotes and other: notes/only");
+    expect(card).toContain("Streams: none breathes here.\nMsgs landed: none.\nNotes and other: 1, among them: notes/only");
+  });
+
+  test("a shrine with many msgs counts them all and names the newest few, by the entry that caused each", () => {
+    const many = "lar:///ha.ka.ba/shrine/spirit/many-fixture", day = (n: number): string => `202612${String(n).padStart(2, "0")}000000000`;
+    // The titles sort against the days, so an order by title would name the oldest.
+    for (let n = 1; n <= 20; n++) {
+      e.wiki.addTiddler({ title: `lar:///ha.ka.ba/memory/stream/many-${n}`, created: day(n), text: `words of day ${n}` });
+      e.wiki.addTiddler({ title: `${many}/msg/hear/${String(99 - n)}`, "msg-to": many, "msg-from": "a", "caused-by": `lar:///ha.ka.ba/memory/stream/many-${n}`, text: "" });
+    }
+    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("many-fixture", "measure")!);
+    expect(card).toContain("Msgs landed: 20, newest first: msg/hear/79 from a · msg/hear/80 from a · msg/hear/81 from a · msg/hear/82 from a · msg/hear/83 from a · all: ");
+    expect([20, 19, 18, 17, 16, 15].map((n) => card.includes(`words of day ${n}\n`) || card.includes(`words of day ${n}`))).toEqual([true, true, true, true, true, false]);
   });
 
   test("every read the index hands reaches the worn face, naming none", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure")!);
-    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17'`);
+    expect(card).toContain(`Notes and other: 1, among them: notes/2026-12-17 · read one: lares get title='${SHRINE}/<name>'`);
     expect(card).not.toContain("face=");
   });
 });
