@@ -1,5 +1,6 @@
 /** A READ answers what stands: a record, a card or a page of it, a meme whole or by its slot, a filter paged to its end, a render. */
 import { beforeEach, describe, expect, test } from "vitest";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
@@ -239,9 +240,9 @@ describe.skipIf(wikiSkip)(`a render and a status${skipNote}`, () => {
 
   test("a status names each layer and whether this face writes it", async () => {
     for (const [by, write] of [[writer, true], [reader, false]] as const) {
-      expect((await r.status({}, by))["layers"]).toEqual([{ bag: CANON, mounted: "read-only", read: true, write: false }, { bag: DAEMON, mounted: "writable", read: true, write, working: true, ...(write ? {} : { why: "read-only-seat" }) }]);
+      expect((await r.status({}, by))["layers"]).toEqual([{ bag: bagUri("floor"), mounted: "read-only", read: true, write: false }, { bag: CANON, mounted: "read-only", read: true, write: false }, { bag: DAEMON, mounted: "writable", read: true, write, working: true, ...(write ? {} : { why: "read-only-seat" }) }]);
     }
     const named = doorOver({ ...r.opts, wiki: { slug: "lararium", gate: DAEMON } });
-    expect((await named.status({ recipe: "lararium" }))["layers"][1]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
+    expect((await named.status({ recipe: "lararium" }))["layers"][2]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
   });
 });

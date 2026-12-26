@@ -40,6 +40,7 @@ import { casBlobPreloads } from "../../src/module-pins.js";
 import { makeTiddlerRenameReactor } from "../../src/tiddler-verbs.js";
 import type { VerbContext } from "../../src/verb-dispatcher.js";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "../../tests/test-wiki.js";
+import { bagOfLayers, seatLayerAnswers } from "../../src/bag-of.js";
 
 interface SourceBlob { readonly id: string; readonly version: string; readonly sha256: string; readonly provenance: PluginProvenance; readonly file: string }
 interface SourceDescriptor { readonly blobs: readonly SourceBlob[] }
@@ -133,7 +134,6 @@ describe("the relink offering's pinned bytes", () => {
 // pinned), and the door's dry run captures each record Relink's relinkers rewrite before anything moves.
 
 const DAEMON = bagUri("daemon");
-const HOME = { "$origin-bag": DAEMON } as const;
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const OLD = "lar:///t/old";
 const NEW = "lar:///t/new";
@@ -154,27 +154,29 @@ const pairText = (title: string): string =>
 async function island(withRelink: boolean, dry?: "summary" | "diff") {
   const blob = descriptor.blobs[0]!;
   const bytes = new Uint8Array(readFileSync(new URL(`./${blob.file}`, import.meta.url)));
+  const pages = [
+    { title: OLD, type: "text/vnd.tiddlywiki", text: "the record that moves" },
+    { title: "Linker", type: "text/vnd.tiddlywiki", text: `see [[${OLD}]] today` },
+    { title: "Handover", type: "text/vnd.tiddlywiki", text: `Tonight: {{${OLD}}}` },
+    { title: SLOT, type: CARRIER_TYPE, text: slotText(OLD) },
+    { title: "Pair", type: CARRIER_TYPE, text: pairText(OLD) },
+    { title: "Caller", type: CARRIER_TYPE, text: `<<~ kahea uri=\`${OLD}\`>>\n` },
+    { title: "Bystander", type: CARRIER_TYPE, text: "<<~ loulou uri=`lar:///t/older`>>\n\n[[lar:///t/older]]\n" },
+  ];
   const engine = await bootTestWiki({
     ...(withRelink ? { extraPlugins: casBlobPreloads(bytes, blob.sha256) } : {}),
-    tiddlers: [
-      { title: WORKING_POINTER, text: DAEMON },
-      { title: OLD, type: "text/vnd.tiddlywiki", text: "the record that moves", ...HOME },
-      { title: "Linker", type: "text/vnd.tiddlywiki", text: `see [[${OLD}]] today`, ...HOME },
-      { title: "Handover", type: "text/vnd.tiddlywiki", text: `Tonight: {{${OLD}}}`, ...HOME },
-      { title: SLOT, type: CARRIER_TYPE, text: slotText(OLD), ...HOME },
-      { title: "Pair", type: CARRIER_TYPE, text: pairText(OLD), ...HOME },
-      { title: "Caller", type: CARRIER_TYPE, text: `<<~ kahea uri=\`${OLD}\`>>\n`, ...HOME },
-      { title: "Bystander", type: CARRIER_TYPE, text: "<<~ loulou uri=`lar:///t/older`>>\n\n[[lar:///t/older]]\n", ...HOME },
-    ],
+    tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...pages],
   });
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
+  for (const tiddler of pages) await composite.storeForBag(DAEMON)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+  seatLayerAnswers(engine.wiki, { bagOf: bagOfLayers(composite), canonOf: () => undefined });
   // The shore: each change the store takes lands in the island's wiki before the write answers.
   const landings: Promise<void>[] = [];
   composite.subscribe((change) => {
     landings.push((async () => {
       const top = await composite.resolveLayered(change.title);
-      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>), ...HOME });
+      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>) });
       else engine.wiki.deleteTiddler(change.title);
     })());
   });
