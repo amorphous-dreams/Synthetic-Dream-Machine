@@ -35,7 +35,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const RECOVERED = "5d2c9e70-1b3a-4f68-8a47-c0e91d3b7a25";
 
 async function founded(n: number, relation?: string) {
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const vesselSeed = new Uint8Array(32).fill(80 + n), signerSeed = new Uint8Array(32).fill(90 + n), atomSeed = new Uint8Array(32).fill(100 + n);
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
   const input = {
@@ -82,7 +82,7 @@ describe("the founding pins the face's relation id", () => {
 
 type Act = { body: { seq: number } };
 async function admitWith(extra: (head: { seq: number; cid: string }, group: string, epoch: number, signerSeed: Uint8Array) => Promise<unknown[]>) {
-  const founderRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const founderSeed = new Uint8Array(32).fill(61), signerSeed = new Uint8Array(32).fill(62);
   const atomSeed = new Uint8Array(32).fill(63), joineeAtom = new Uint8Array(32).fill(64);
   const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
@@ -100,7 +100,7 @@ async function admitWith(extra: (head: { seq: number; cid: string }, group: stri
     edgeFrontier: await frontierFromFoundingSeed(signerSeed), hearthTrueName: "hearth", personaGroupId: face.personaGroupId,
     meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: founder.daemonUrl, personaUrl: face.personaUrl,
   });
-  const joineeRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const joineeRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), secretHandle: seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   return { ...applied, founderRelation: (face as unknown as { faceRelation: string }).faceRelation };
 }

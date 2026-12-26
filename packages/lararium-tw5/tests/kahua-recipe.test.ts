@@ -161,7 +161,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
     const posted: IslandMsg_Manifest[] = [];
     const host: DaemonVmHost = {
       spawnWorker: () => ({ post: (msg) => { posted.push(msg as IslandMsg_Manifest); }, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
-      newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+      newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
     };
     const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
     core.workerEa.catch(() => {});

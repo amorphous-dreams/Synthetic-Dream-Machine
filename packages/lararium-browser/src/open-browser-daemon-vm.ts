@@ -4,7 +4,7 @@
  * The lifecycle lives in @lararium/tw5 `openDaemonVmCore` — ONE core both
  * vessels compose. This file supplies the browser platform pieces:
  *   - spawnWorker  : Web Worker (type: module) (.addEventListener / .postMessage)
- *   - newSyncChannel: global MessageChannel
+ *   - newDocsChannel: global MessageChannel
  *   - daemonHandle  : find-or-create strategy
  *
  * The browser vessel does not yet wire the node-ahead capability proxies
@@ -30,7 +30,7 @@ import {
   type DaemonVmHost,
   type DaemonVmCore, type DaemonVmCoreOptions,
 } from "@lararium/tw5";
-import { browserNewSyncChannel, browserSpawnWorker } from "./worker-handle.js";
+import { browserNewDocsChannel, browserSpawnWorker } from "./worker-handle.js";
 
 export interface BrowserDaemonVmOptions {
   repo:             Repo;
@@ -63,7 +63,7 @@ export interface BrowserDaemonVmOptions {
   /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
-   *  island's `cas:want`, `receipt:request`, `dyad:ask` and `session:sign` through it, read at ask time. */
+   *  island's `cas:want`, `dyad:ask` and `session:sign` through it, read at ask time. */
   caps:             CapabilityRecord;
 }
 
@@ -137,7 +137,7 @@ export async function openBrowserDaemonVm(
   })();
 
   const host: DaemonVmHost = {
-    newSyncChannel: browserNewSyncChannel,
+    newDocsChannel: browserNewDocsChannel,
     // Each island this VM spawns asks through the record, and its answers leave with the worker.
     spawnWorker:    (url) => islandAskingThroughRecord(spawnWorker ? spawnWorker(url) : browserSpawnWorker(url, "daemon"), caps),
     awaitReady:     true,

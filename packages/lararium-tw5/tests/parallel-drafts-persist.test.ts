@@ -85,7 +85,7 @@ afterEach(() => { for (const c of channels.splice(0)) { c.port1.close(); c.port2
 function stand() {
   const channel = new MessageChannel();
   channels.push(channel);
-  const repo = makeIslandRepo({ syncPort: channel.port1 as never });
+  const repo = makeIslandRepo({ docsPort: channel.port1 as never });
   const ha: DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
   const hb: DocHandle<LarDoc> = repo.clone(ha);
   const shared = new AutomergeDocStore(ha, SHARED);

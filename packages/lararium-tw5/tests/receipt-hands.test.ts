@@ -14,16 +14,6 @@ import { FACE_STORY_TITLE } from "@lararium/mesh/face-story";
 // (lar:///story.layouts.two/each-river-its-titles).
 const STORY = FACE_STORY_TITLE;
 
-test("a durable acknowledgement refuses an unknown bag; an empty request needs no document", async () => {
-  const posted: unknown[] = [];
-  const receipt = makeReceiptCapability({ post: (message) => posted.push(message), handles: () => new Map() });
-  await expect(receipt.ack([])).resolves.toBeUndefined();
-  expect(posted).toHaveLength(0);
-  await expect(receipt.ack(["missing-draft-bag"])).rejects.toThrow();
-  expect(posted).toHaveLength(0);
-  receipt.close();
-});
-
 test("a required durable acknowledgement with no receipt capability refuses by name and keeps the title owed", async () => {
   const r = await shoreRig();
   await r.adaptor.armSeedCheckpoint();
@@ -52,15 +42,9 @@ describe.skipIf(wikiSkip)(`the receipt capability covers the hands a confirm lea
     for (const withReceipt of [true, false]) {
       const boundary = new ManualBoundary();
       const r = await shoreRig({ boundary, upperSlots: true });
-      const asks: Array<{ requestId: string; documentIds: string[] }> = [];
-      let nextId = 0;
-      let settleSetup = true;
+      const asks: string[] = [];
       if (withReceipt) {
-        r.adaptor.caps = { receipt: makeReceiptCapability({
-          post: (m) => { if (m.type === "receipt:request") { asks.push(m as unknown as { requestId: string; documentIds: string[] }); if (settleSetup) queueMicrotask(() => r.adaptor.caps.receipt?.answer({ type: "receipt:issued", requestId: m.requestId, issued: true })); } },
-          handles: () => new Map(Object.entries(r.handles)),
-          mintId: () => `q${++nextId}`,
-        }) };
+        r.adaptor.caps = { receipt: makeReceiptCapability({ handles: () => new Map(Object.entries(r.handles)), flush: async (ids) => { asks.push(...ids); } }) };
       }
       const x = `lar:///t/hands/${withReceipt}`;
       await standing(r, x);
@@ -69,7 +53,6 @@ describe.skipIf(wikiSkip)(`the receipt capability covers the hands a confirm lea
       await afterDispatch();
       boundary.fire();
       await turns(16);
-      settleSetup = false;
       asks.length = 0;
       const mark = r.calls.length;
       saveSequence(r, d);
@@ -78,13 +61,10 @@ describe.skipIf(wikiSkip)(`the receipt capability covers the hands a confirm lea
       const personalOf = () => r.calls.slice(mark).filter((c) => c.bag === personalBag && c.puts.includes(STORY));
       await turns(24);
       if (withReceipt) {
-        expect(asks.some((ask) => ask.documentIds.includes(r.handles[workingBag]!.documentId)), "the target asks for durable acknowledgement").toBe(true);
-        for (let turn = 0; turn < 6; turn++) {
-          for (const ask of asks) r.adaptor.caps.receipt!.answer({ type: "receipt:issued", requestId: ask.requestId, issued: true });
-          await turns(12);
-        }
+        expect(asks.includes(r.handles[workingBag]!.documentId), "the target asks for durable acknowledgement").toBe(true);
+        await turns(24);
         expect(personalOf(), "the story list reaches the personal bag").toHaveLength(1);
-        expect(asks.some((ask) => ask.documentIds.includes(r.handles[personalBag]!.documentId)), "the personal bag receives a receipt request").toBe(true);
+        expect(asks.includes(r.handles[personalBag]!.documentId), "the personal bag receives a receipt request").toBe(true);
         r.adaptor.caps.receipt!.close();
       } else {
         expect(personalOf(), "CONTROL: with no receipt capability the idle drain writes the story list").toHaveLength(1);
@@ -100,11 +80,9 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
     const r = await shoreRig({ boundary: new ManualBoundary() });
     const titles = ["lar:///test.receipt.submit/first", "lar:///test.receipt.submit/second"];
     await r.adaptor.armSeedCheckpoint();
-    const asks: string[] = [];
-    const receipt = makeReceiptCapability({
-      post: (message) => { if (message.type === "receipt:request") asks.push(message.requestId); },
-      handles: () => new Map(Object.entries(r.handles)),
-    });
+    let asks = 0;
+    const answer = Promise.withResolvers<void>();
+    const receipt = makeReceiptCapability({ handles: () => new Map(Object.entries(r.handles)), flush: () => { asks++; return answer.promise; } });
     r.adaptor.caps = { receipt };
     r.adaptor.receiptRequired = true;
     try {
@@ -113,8 +91,8 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
       const stopping = r.adaptor.stop();
       try {
         await turns(64);
-        expect(asks, "both asks leave before either answer").toHaveLength(2);
-        for (const requestId of asks) receipt.answer({ type: "receipt:issued", requestId, issued: true });
+        expect(asks, "both asks leave before either answer").toBe(2);
+        answer.resolve();
         await stopping;
         for (const title of titles) {
           expect(r.wiki.getTiddler(`$:/temp/lares/alert/unsaved/${title}`)).toBeUndefined();
@@ -127,16 +105,14 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
     }
   });
 
-  test("a title whose receipt closes during teardown remains named as unsaved", async () => {
+  test("a title whose vessel leaves during teardown remains named as unsaved", async () => {
     const r = await shoreRig({ boundary: new ManualBoundary() });
     const title = "lar:///test.receipt.stand-down/owed";
     await r.adaptor.armSeedCheckpoint();
     let asked!: () => void;
     const request = new Promise<void>((resolve) => { asked = resolve; });
-    const receipt = makeReceiptCapability({
-      post: (message) => { if (message.type === "receipt:request") asked(); },
-      handles: () => new Map(Object.entries(r.handles)),
-    });
+    const gone = Promise.withResolvers<void>();
+    const receipt = makeReceiptCapability({ handles: () => new Map(Object.entries(r.handles)), flush: () => { asked(); return gone.promise; } });
     r.adaptor.caps = { receipt };
     r.adaptor.receiptRequired = true;
     try {
@@ -144,7 +120,7 @@ describe.skipIf(wikiSkip)(`receipt stand-down reports an owed title${skipNote}`,
       await afterDispatch();
       const stopping = r.adaptor.stop();
       await request;
-      receipt.close();
+      gone.reject(new Error("the vessel left"));
       await stopping;
       const alert = r.wiki.getTiddler(`$:/temp/lares/alert/unsaved/${title}`);
       expect(alert?.fields).toMatchObject({ "alert-kind": "unsaved-hand", "hand-title": title });

@@ -41,25 +41,6 @@ export interface DocMinter {
   import?(binary: Uint8Array, args: { docId: never }): { readonly url: string; readonly documentId: string; whenReady?(): Promise<unknown> };
 }
 
-/**
- * A minter whose `flush` also waits on a SECOND store's acknowledgment. An island's Repo may keep no store for a
- * document it mints (the vessel's Repo saves it), so its own `flush` proves nothing about rest; `rest` asks the
- * store that does save it. `flush` resolves only after both, and rejects when either does.
- */
-export function restingMinter(repo: DocMinter, rest: (documentIds: readonly string[]) => Promise<void>): DocMinter {
-  const more = repo as unknown as { find?: (url: string) => unknown; delete?: (url: string) => unknown; import?: DocMinter["import"] };
-  return {
-    create: (initialValue) => repo.create(initialValue),
-    flush: async (documents) => {
-      await repo.flush(documents);
-      await rest(documents ?? []);
-    },
-    // The lift reads and deletes documents through the same repo that mints them.
-    ...(typeof more.find === "function" ? { find: (url: string) => more.find!.call(repo, url) } : {}),
-    ...(typeof more.import === "function" ? { import: (binary: Uint8Array, args: { docId: never }) => more.import!.call(repo, binary, args) } : {}),
-    ...(typeof more.delete === "function" ? { delete: (url: string) => more.delete!.call(repo, url) } : {}),
-  } as DocMinter;
-}
 
 /** The binding kinds — one tiddler `kind` field per slot. */
 export type BindingKind = "personal-binding" | "draft-binding";

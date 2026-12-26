@@ -67,7 +67,7 @@ const summons = (deviceEdge: Awaited<ReturnType<typeof edgeFor>>, force?: boolea
 describe("the gate — a signature, never a list", () => {
   test("a healthy second device joins through the founded fleet board", async () => {
     const edge = await edgeFor();
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(edge.personaRootDid), "board:edge-kapae");
       const fx = await fleetFixture(FOUNDER_SEED);

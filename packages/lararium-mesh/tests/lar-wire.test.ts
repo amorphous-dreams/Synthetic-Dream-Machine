@@ -105,7 +105,7 @@ function scriptedHost() {
         terminate: () => {},
       };
     },
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, syncPort: port2 }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, docsPort: port2 }; },
   };
   return { host, posted, reply: (msg: unknown) => { for (const l of [...listeners]) l(msg); } };
 }

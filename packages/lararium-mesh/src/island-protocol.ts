@@ -5,7 +5,7 @@
  *
  * ## Island Sovereignty Law (isomorphic across all vessel types)
  *
- *   1. Every island boots a Repo-in-island via a transferred `syncPort` (MessagePort). A SESSION's island
+ *   1. Every island boots a Repo-in-island via a transferred `docsPort` (MessagePort). A SESSION's island
  *      (a manifest that carries `view`) reaches the vessel's Repo through that session's scoped document
  *      view: the port carries the documents its recipe resolved and no other, its replica stays ephemeral,
  *      it asks the vessel for a catalog name or for content by address over `view:catalog` / `view:content`,
@@ -16,9 +16,9 @@
  *      applies each change synchronously. No frame, no timer and no raw-message-receipt drain
  *      decides when a change lands.
  *   4. No frame-completion ACK signal — drain timing stays island-internal.
- *   5. No vessel oracle delta delivery: CRDT sync via `syncPort` is the sole
+ *   5. No vessel oracle delta delivery: CRDT sync via `docsPort` is the sole
  *      source of tiddler truth for causal islands.
- *   6. `IslandMsg_Manifest` carries `syncPort` (transferred, not cloned), `recipe` (WikiRecipe
+ *   6. `IslandMsg_Manifest` carries `docsPort` (transferred, not cloned), `recipe` (WikiRecipe
  *      slot structure), `grants` (IslandGrants — typed structural capabilities), and `coreHash`
  *      (content-address intent vector; null = pre-CAS). TW5 core bytes are NOT transferred
  *      in the manifest — islands read them from `LarDoc.blobs[ENGINE_CORE_ID]` on the

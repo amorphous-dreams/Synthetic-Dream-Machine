@@ -49,7 +49,7 @@ export function islandRig(script: { held?: Held[]; failMounts?: number[]; awaitR
   };
   const host: VesselIslandHost = {
     ...(script.awaitReady ? { awaitReady: true } : {}), spawnWorker,
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, syncPort: port2 }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, docsPort: port2 }; },
   };
   return { host, islands, held };
 }

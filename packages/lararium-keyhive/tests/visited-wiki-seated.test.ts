@@ -63,7 +63,7 @@ describe("a seated B's notes working layer opens through the vessel's map", () =
 
     // The realm's working layer, with B's words in it, rests in a real Repo.
     const channel = new MessageChannel();
-    const repo = makeIslandRepo({ syncPort: channel.port1 as never });
+    const repo = makeIslandRepo({ docsPort: channel.port1 as never });
     const url = realmWorkingLayerDocUrl(stood.realmId, "notes");
     const layer = await materializeSharedLarDoc(repo, url, "board:working-layer");
     layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });

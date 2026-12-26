@@ -115,10 +115,6 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
   events?: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<Record<string, unknown>>;
   /** `journalAppend` — daemon-owned vessel journal writes from non-daemon islands; the invocation names who placed it. */
   journalAppend?: (args: Record<string, unknown>, invocation: { readonly requestedBy?: string; readonly listenable?: string }) => Promise<Record<string, unknown>>;
-  /** `askReceipt` — the receipt capability's island half. This island's Repo may keep no store for a slot document it mints; the
-   *  host injects the ask that resolves once the vessel's own store holds the named documents durably. Present →
-   *  every slot mint waits on it before its binding lands. Absent → the island's own Repo flush stands alone. */
-  askReceipt?: (documentIds: readonly string[], gateClear?: Promise<void>, heads?: Record<string, string[]>) => Promise<void>;
   /** `restsAtVessel` — does the vessel's own map name this document (`vesselRestAsker`, answered by `SealedDocumentStore.namesDocument`, sealed or clear)?
    *  A visit to a lit face's named wiki asks it BEFORE it opens that wiki's working layer, so a document the map leaves out refuses
    *  `cross-face-wiki-unreached` and nothing waits on a find the vessel cannot answer. Absent: the visit reaches no named wiki. */
@@ -297,23 +293,13 @@ import { readKeyVersionId, readSealedAddress } from "@lararium/mesh/sealed-chunk
 import { utf8Bytes } from "@lararium/mesh/crypto";
 import { type ContentKeyHolderPorts } from "@lararium/mesh/content-key-holder";
 import { type SealedRecord } from "@lararium/mesh/sealed-records";
-import { unboundMints, restingMinter } from "./resolve-binding.js";
+import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
 
 /** A daemon boot cannot stand without the daemon wiki's working layer. */
 /** The word a line speaks for a joined face; one that carries no handle reads as such. */
 const litWho = (face: { readonly handleIndex?: number }): string => (typeof face.handleIndex === "number" ? faceWho(face.handleIndex) : "a face with no handle");
-
-/** The heads this island's Repo holds of each named document: the rest ask names them, so the vessel's copy must come to hold every one before it answers. */
-function islandHeadsOf(repo: { readonly handles: Readonly<Record<string, { doc(): unknown } | undefined>> }, ids: readonly string[]): Record<string, string[]> {
-  const heads: Record<string, string[]> = {};
-  for (const id of ids) {
-    const handle = repo.handles[id];
-    if (handle) heads[id] = replicaHeads(handle);
-  }
-  return heads;
-}
 
 export class WorkingLayerAttachRefusal extends Error {
   constructor(slot: string, cause: unknown) {
@@ -357,7 +343,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const {
     routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
-    bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
+    bagTier, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
@@ -782,12 +768,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
     return [...litSiblings.entries()].find(([key]) => bare(key) === presenter)?.[1] ?? null;
   };
-  /** A face's plane at rest: the vessel's store holds every head this island's copy holds (the island's own flush where no vessel answers receipts). */
-  const planeRestsOf = (ctx: IslandContext): PlaneRests => async (plane) => {
-    const ids = [plane.documentId];
-    if (askReceipt) await askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids));
-    else await ctx.repo.flush(ids);
-  };
+  /** A face's plane at rest: this island's flush ends once the vessel holds it. */
+  const planeRestsOf = (ctx: IslandContext): PlaneRests => (plane) => ctx.repo.flush([plane.documentId]);
   const leaveOver = (ctx: IslandContext) => async (input: LeaveInput): Promise<LeaveAnswer> => {
     const vowerGroup = callingFace(input.ctx as { presenter?: string })?.personaGroupId;
     if (vowerGroup === undefined || vowerGroup === null || !vowSeats.has(vowerGroup)) {
@@ -1051,7 +1033,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...(ctx.hearth ? { hearth: ctx.hearth } : {}),
         // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
         // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
-        ...(askReceipt ? { askReceipt: (ids: readonly string[]) => askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids)) } : {}),
+        flush: (ids: readonly string[]) => ctx.repo.flush([...ids] as never[]),
       }, slug, need);
     }, reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}));
   /**
@@ -1264,8 +1246,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     announceCtx = ctx;
     if (slotDocs) return slotDocs;
     slotDocs = mintsHeard(announcing(makeSlotDocResolver({
-      repo: askReceipt ? restingMinter(ctx.repo, (ids) => askReceipt(ids,
-        gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids))) : ctx.repo,
+      repo: ctx.repo,
       deviceScoped: (slug) => slug === DAEMON_WIKI_SLUG, ...(ctx.vesselState ? { state: ctx.vesselState } : {}), floor: floorOf(ctx),
       // The hearth's daemon working document, where the vessel granted one (a leaf at its own hearth, road entry `L4f`).
       hearthWorking: () => ctx.hearthWorkingUrl ?? null,

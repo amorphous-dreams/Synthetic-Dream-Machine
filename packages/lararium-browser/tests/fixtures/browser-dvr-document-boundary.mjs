@@ -15,7 +15,7 @@ self.addEventListener("message", (event) => {
   if (!msg) return;
   if (msg.type === "manifest") {
     wikiUri = msg.wikiUri;
-    primary = new Repo({ network: [new MessageChannelNetworkAdapter(msg.syncPort)] });
+    primary = new Repo({ network: [new MessageChannelNetworkAdapter(msg.docsPort)] });
     void (async () => {
       const ordinary = await primary.find(msg.grants.islandUrl);
       const daemon = await primary.find(msg.grants.wikiUrl);

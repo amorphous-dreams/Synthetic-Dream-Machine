@@ -53,7 +53,7 @@ describe("runSovereignKernel — breath emission during mount", () => {
     const { port1, port2 } = new MessageChannel();
     const manifest = mkManifest(
       WIKI,
-      port2 as unknown as IslandMsg_Manifest["syncPort"],
+      port2 as unknown as IslandMsg_Manifest["docsPort"],
       { wikiSlug: "test" },
       { islandUrl: "automerge:bogus-slot-url" },
       null,

@@ -50,7 +50,7 @@ let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
-  repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const probe = new KeyhiveProvider();
   await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");
@@ -173,7 +173,7 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
   const pool = new VesselIslandPoolCore({
     resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
     host: {
-      newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, syncPort: port2 }; },
+      newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, docsPort: port2 }; },
       spawnWorker: () => {
         const heard = new Set<(raw: unknown) => void>();
         return {

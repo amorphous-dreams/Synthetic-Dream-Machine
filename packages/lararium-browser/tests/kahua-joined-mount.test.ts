@@ -48,7 +48,7 @@ import { testFaceCard } from "./test-face-card.js";
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const newRepo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
+const newRepo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
 const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const TOP = wikiSlotUri("daemon", "working");

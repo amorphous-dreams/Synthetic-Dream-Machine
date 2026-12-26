@@ -129,7 +129,7 @@ import { browserGatePins, type BrowserFacePresentation, fileFloorCard, fileOwnHe
 import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
-import { browserIslandReceipt, browserSessionLift, sessionAnchorOf, type BrowserUnlockedSession } from "./browser-island-caps.js";
+import { browserSessionLift, sessionAnchorOf, type BrowserUnlockedSession } from "./browser-island-caps.js";
 import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
@@ -2396,7 +2396,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         await worn.read();
       }
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
-      // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
+      // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (cas, the document store
       // door, the sealed-rest reading, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
       // island's `dyad:ask` off the fleet read above, as the node's ring answers its island), and the LIFT
       // as a nested stack on unlock. The lift seats `sessionSign` while this vessel's custody stands
@@ -2405,17 +2405,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // `placeSessionCell` ported). Its dispose IS the lock: the door leaves the record and the session's signer drops. A vessel
       // at its floor carries neither (a device joined to another's face stays there until admitted, ruling 2026-10-16),
       // and its island's `session:sign` answers `signer-unavailable`.
-      // THE RECEIPT WAITS ON THE ISLAND'S LEG, as the node's does: the daemon island stands below, so a receipt asked before
-      // it stands waits for its sync leg (the island's peer), and the stand-down ends every wait still holding.
-      const receiptClosers = new Set<() => void>();
-      let standDaemonIsland: () => void = () => {};
-      const daemonIslandStood = new Promise<void>((resolve) => { standDaemonIsland = resolve; });
-      held.stood.push({ what: "the receipt waits", down: () => { for (const close of [...receiptClosers]) close(); receiptClosers.clear(); } });
       const islandFloor = await composeVessel(islandFloorStack({
-        receipt: browserIslandReceipt(repo, {
-          ready: daemonIslandStood.then(() => daemon.syncLegReady()),
-          onClose: (fn) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; },
-        }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId), looseOf: (documentId) => sealedRest.store.loose(documentId) }),
         cas: readCasBlobFromOpfs,
         dyad: browserDyadDoor(() => [...(wornFleet ? [wornFleet] : []), ...siblingFleets.values()]),
         docStore: (port) => docStorePort.attach(port),
@@ -2661,7 +2651,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (keeperOfLives) held.stood.push({ what: "the lit set's close", down: keeperOfLives.onClosing((custodyId) => lives.closing(custodyId)) });
         daemonHolder.onRestarted(() => lives.recomposed());
       }
-      standDaemonIsland();
       // THE ISLAND TEARS DOWN ON ITS OWN ANSWER (L29 mirror): its settlement round runs before the floor stands down (the floor,
       // pushed earlier, comes down after it). The step ends on the island's ack, its fault or its exit.
       // A WEDGED ISLAND NEVER ACKS (sol-deep B-H3): the step names what the island stands waiting on, and the person's end

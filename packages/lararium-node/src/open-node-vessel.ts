@@ -20,8 +20,6 @@ import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandS
  */
 import { provedComposedRelation } from "./composed-relation.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
-import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
-import { repoHeadsRestAt, restedOnSave } from "./heads-rest.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
@@ -215,7 +213,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictRecord, ShareVerdictSink } from "@lararium/mesh/federation-gate";
-import type { CapabilityRecord, DyadReader, ReceiptIssuer, RecipePlugins } from "@lararium/mesh/capability-record";
+import type { CapabilityRecord, DyadReader, RecipePlugins } from "@lararium/mesh/capability-record";
 import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -245,7 +243,6 @@ import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon
 import { dialRelationOf, seatDialPeer, unseatDialPeer, type DialRelation, type DialSeatMaps } from "./dial-relation.js";
 import { assemblePersonaGroupRing }       from "@lararium/keyhive";
 import { armedLight, recardArms } from "./recard-arms.js";
-import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
@@ -1576,21 +1573,12 @@ async function prepareNodeBootOn(
   // V2: the daemon island's secret home asks this rest before each secret act (`vesselRestAsker`).
   const restsSealedDoor: NonNullable<CapabilityRecord["restsSealed"]> = (documentId) => sealedRest.restsSealed(documentId);
   const restsNamedDoor: NonNullable<CapabilityRecord["restsNamed"]> = (documentId) => sealedRest.namesDocument(documentId);
-  // THE BASE PINS WHAT SEALED: each island's Synced tree asks whether the heads a pin read rest here before the pin reaches
-  // its directory. This replica holds them, that one document's flush lands, and no save of it waits in memory.
-  // The Repo stands further down this boot, so the door reads it at each ask, never at composition.
-  const restsAtDoor: NonNullable<CapabilityRecord["restsAt"]> = (...ask) =>
-    repoHeadsRestAt(repo as never, (documentId) => sealedRest.store.waiting(documentId))(...ask);
-  // THE SAVE BOOK'S REST, TOLD: once a save of a document lands and none of its saves waits in memory, every island hears it,
-  // and each pending pin of that document asks again (`rest:rested`).
-  const restedDoor: NonNullable<CapabilityRecord["rested"]> = (listener) => { restedListeners.add(listener); return () => { restedListeners.delete(listener); }; };
   // THE TRAP-NAMED DOCUMENTS HOLD ON EVERY LOAD PATH (`engine-fall`): each document a resting engine fall names in flight
   // reaches the engine through no path, the storage source's included, until the hand clears the count.
   const heldBack = heldInFlight(readEngineFalls(storageDir));
   // THE REST-OWED WATCH (No silent loss): every save held back numbers here, so a write door reads, after its flush, which
   // documents its call wrote still wait unsealed, and answers `owed` rather than a bare ok (`restOwedAfter`).
   const owedWatch = restOwedWatch({ waiting: (documentId) => sealedRest.store.waiting(documentId) });
-  const restedListeners = new Set<(documentId: string) => void>();
   // EACH HELD SAVE'S SENTENCE PRINTS ONCE PER DOCUMENT AND FATE while that document waits (`heldFateLine`): a signer that
   // refuses for a whole boot names itself once, never once per save. The document's next rest clears its told fates.
   const heldTold = new Map<string, Set<string>>();
@@ -1606,8 +1594,6 @@ async function prepareNodeBootOn(
     inner: restedOnSave(holdBackStorage(vesselFate, heldBack, (line) => console.warn(`[lararium] ${line}`)), (documentId) => {
       if (vesselFate.transits(documentId)) return;
       if (sealedRest.store.waiting(documentId) === 0) heldTold.delete(documentId);
-      if (restedListeners.size === 0 || sealedRest.store.waiting(documentId) > 0) return;
-      for (const listener of [...restedListeners]) listener(documentId);
     }),
     bagOf: sealedBagOf,
     sessionFace: () => sealedCells.face(),
@@ -2180,21 +2166,6 @@ async function prepareNodeBootOn(
       else if (e.type === "doc-denied")           console.log(`[wire] denied doc=${e.documentId}`);
     });
   }
-  // THE RECEIPT CAPABILITY. An island mints a slot document its own Repo keeps no store for; this Repo saves it. The
-  // island asks for a receipt before it records the binding, and the answer waits until the document has reached this
-  // Repo and rests in its store — so no binding names a document a hard stop could leave unsaved.
-  const receiptClosers = new Set<() => void>();
-  const onReceiptClose = (fn: () => void): (() => void) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; };
-  // THE STOP'S RECEIPT FENCE (`fenceReceiptAtStop`): from the stop's first step, a receipt whose document holds a save in
-  // memory refuses `held-in-memory`, so a write that lands after the stop sealed (its session dropped, the lift lifted) never
-  // reads as resting.
-  let stopping = false;
-  const receiptDoor: ReceiptIssuer = fenceReceiptAtStop(
-    (documentIds, heads) => receiptInStore(repo, documentIds, { ready: daemonVmStood.then(() => daemonVm.syncLegReady()), onClose: onReceiptClose }, heads, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId), looseOf: (documentId) => sealedRest.store.loose(documentId) }),
-    { stopping: () => stopping, held: () => sealedRest.store.held() },
-  );
-  stood.push({ what: "the receipt waits", down: () => { for (const close of [...receiptClosers]) close(); receiptClosers.clear(); } });
-  stood.push({ what: "the stop's receipt fence", phase: "producers", down: () => { stopping = true; } });
   houseIslands = islandPeersOf(repo);
   // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), beneath its compaction: each island loads and saves its own
   // documents there, the vessel tells an island of a document that island opened or one the store lacks, and a document the vessel opened
@@ -3450,7 +3421,7 @@ async function prepareNodeBootOn(
   // THE FLOOR COMPOSES (slice 5b): one record through the one composer, before any island stands. Its stand-down runs
   // after the islands shut (T27): its resource phase follows their shutdown phase, so their final asks still read the floor.
   const islandFloor = await composeVessel(islandFloorStack({
-    receipt: receiptDoor, cas: resolveCid, dyad: dyadDoor, docStore: docStoreDoor, restsSealed: restsSealedDoor, restsNamed: restsNamedDoor, restsAt: restsAtDoor, rested: restedDoor,
+    cas: resolveCid, dyad: dyadDoor, docStore: docStoreDoor, restsSealed: restsSealedDoor, restsNamed: restsNamedDoor, ,
     plugins: (recipe) => recipePlugins(recipe),
   }));
   const islandVessel = larVesselOf(islandFloor);

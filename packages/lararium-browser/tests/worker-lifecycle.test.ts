@@ -64,9 +64,9 @@ describe("browser worker lifecycle — GP-5 contract", () => {
       (msgs) => (msgs as { type: string }[]).some((m) => m.type === "ea"),
     );
 
-    // syncPort: browser MessageChannel is available globally in dedicated islands.
-    const { port1: _main, port2: syncPort } = new MessageChannel();
-    worker.postMessage(mkManifest(wikiUri, syncPort, { wikiSlug: "test-wiki" }, { islandUrl: "automerge:fixture-lararium-url" }), [syncPort]);
+    // docsPort: browser MessageChannel is available globally in dedicated islands.
+    const { port1: _main, port2: docsPort } = new MessageChannel();
+    worker.postMessage(mkManifest(wikiUri, docsPort, { wikiSlug: "test-wiki" }, { islandUrl: "automerge:fixture-lararium-url" }), [docsPort]);
     _main.close();
     const msgs = await msgsPromise;
 

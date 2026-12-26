@@ -15,7 +15,7 @@ const seed = new Uint8Array(32).fill(97);
 async function fixture() {
   const root = await ed25519VerifyingKeyFromSeed(seed);
   const own = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(98));
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
   const ledger = repo.create(emptyLarDoc());
   const lineage = makeHandLineage([{ epoch: 0, signers: [root], threshold: 1 }])!;

@@ -156,7 +156,7 @@ describe("the vessel's secret home rests sealed from its first byte", () => {
     bindSecretHomeRest(vessel, holder.rest);
     const home = await enrollSecretHome(vessel, mintSecretHomeAddress());
     const { port1, port2 } = new MessageChannel();
-    const island = makeIslandRepo({ syncPort: port1 as never });
+    const island = makeIslandRepo({ docsPort: port1 as never });
     const detach = attachMessageChannelSync(vessel, port2 as never);
     try {
       const door = islandSecretHome(island, home.url, (documentId) => holder.rest.restsSealed(documentId));

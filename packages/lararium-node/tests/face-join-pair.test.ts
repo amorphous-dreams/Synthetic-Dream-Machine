@@ -265,7 +265,7 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
 
     const HEARTH_DOOR = "automerge:2fakeHearthDoorUrl000000000";
     const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-    const founderRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const founderSeed = new Uint8Array(32).fill(81), signerSeed = new Uint8Array(32).fill(82);
     const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(72);
     const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);

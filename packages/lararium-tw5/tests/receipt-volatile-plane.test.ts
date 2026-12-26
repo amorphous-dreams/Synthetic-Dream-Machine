@@ -20,13 +20,9 @@ describe.skipIf(wikiSkip)(`an act's receipt hold beside the volatile plane${skip
     await turns();
     await r.adaptor.armSeedCheckpoint();
     await r.adaptor.landingIdle();
-    const asked: string[][] = [];
     const verdicts: Array<Promise<boolean>> = [];
     const named: Array<readonly string[] | null> = [];
-    const receipt = makeReceiptCapability({
-      post: (m) => { if (m.type === "receipt:request") { asked.push([...m.documentIds]); queueMicrotask(() => receipt.answer({ type: "receipt:issued", requestId: m.requestId, issued: true })); } },
-      handles: () => new Map(Object.entries(r.handles)),
-    });
+    const receipt = makeReceiptCapability({ handles: () => new Map(Object.entries(r.handles)), flush: async () => {} });
     const begin = receipt.begin.bind(receipt);
     receipt.begin = () => { const hold = begin(); return { done: (slots, end) => { named.push(slots); const v = hold.done(slots, end); verdicts.push(v); return v; } }; };
     r.adaptor.caps = { receipt };

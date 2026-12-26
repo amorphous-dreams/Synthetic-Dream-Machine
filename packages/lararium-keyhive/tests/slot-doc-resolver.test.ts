@@ -52,7 +52,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const group = await kh.createGroup();
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
@@ -79,7 +79,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   test("device-scoped slots stay in each vessel state with a seated face", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const store = () => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; };
     const control = store(), otherControl = store();
     const mints: string[] = [];
@@ -97,7 +97,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   });
 
   test("RED: a device slot's document is named to the vessel's sealed map and in the vessel state BEFORE its first byte rests", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
     const events: string[] = [];
@@ -128,7 +128,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   });
 
   test("RED (locked floor mints no device slot): over a locked vessel's floor (its key stays shut) the device slot refuses `vessel-locked`; no id announces, no document mints", async () => {
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     // A locked floor opened no vessel state: the resolver holds none, and the floor's registry refuses by the floor key's name.
     const control = new CompositeStore();
     const events: string[] = [];

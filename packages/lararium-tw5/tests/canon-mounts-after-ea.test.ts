@@ -3,7 +3,7 @@
  *
  * The canon (`recipe.canonBag`) rests sealed under the face, and its values open only through the island's document-store
  * door, which stands with the island's holder at `onEa`. A boot that resolved it among the pre-ea slots waited on itself on
- * every restart (e2e `kahua-founding-stage` CONTROL: the slot "never arrived over syncPort", the unlock refused). The kernel
+ * every restart (e2e `kahua-founding-stage` CONTROL: the slot "never arrived over docsPort", the unlock refused). The kernel
  * defers it and mounts it once ea has gone out. Static: the order lives in one function body.
  */
 import { readFileSync } from "node:fs";

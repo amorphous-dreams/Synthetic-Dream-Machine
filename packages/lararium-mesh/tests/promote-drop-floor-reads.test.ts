@@ -167,7 +167,7 @@ describe("F4 re-read: an overwrite lifts no drop, and the history read stays bou
 
   test("RED: on the repo's own board handle, a put over a drop's key, an edit of its text, and an overwrite followed by a delete each keep the drop through promoteBoardRecords. CONTROL: an honest second drop stands beside the first", async () => {
     const a = await signer(2);
-    const repo = mesh.makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = mesh.makeIslandRepo({ docsPort: new MessageChannel().port1 });
     const keyOf = (act: Parameters<typeof writePromoteAct>[1]) => mesh.promoteActKey(GROUP, mesh.promoteActCid(act));
     for (const lift of ["overwrite", "text-edit", "overwrite-then-delete"] as const) {
       const handle = await mesh.materializeSharedLarDoc(repo, mesh.promoteBoardDocUrl(`${GROUP}-${lift}`), "promote:board");

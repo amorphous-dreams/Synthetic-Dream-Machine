@@ -76,7 +76,7 @@ async function daemonMountPins(): Promise<Record<string, string>> {
 
 async function founderForB() {
   // A second repo founds B and signs the edge to the atom held by the joining place.
-  const founderRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const vesselSeed = new Uint8Array(32).fill(91);
   const signerSeed = new Uint8Array(32).fill(92);
   const atomSeed = new Uint8Array(32).fill(93);

@@ -92,7 +92,7 @@ const holds = (hay: Buffer, needle: Buffer): boolean => hay.indexOf(needle) >= 0
 
 /** A founder B on its own storage-less Repo, signing an admit to a joinee atom. */
 async function founderForB() {
-  const founderRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const vesselSeed = new Uint8Array(32).fill(71);
   const signerSeed = new Uint8Array(32).fill(72);
   const atomSeed = new Uint8Array(32).fill(73);

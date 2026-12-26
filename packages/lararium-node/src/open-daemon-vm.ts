@@ -4,7 +4,7 @@
  * The lifecycle lives in @lararium/tw5 `openDaemonVmCore` — ONE core both
  * vessels compose. This file supplies the node platform pieces:
  *   - spawnWorker  : worker_threads Worker (.on / .postMessage)
- *   - newSyncChannel: worker_threads MessageChannel
+ *   - newDocsChannel: worker_threads MessageChannel
  *   - daemonHandle  : waitHandle (merge-on-late-arrival strategy)
  *   - recipe       : built here from libraryBags; storage = nodefs dir
  *
@@ -31,7 +31,7 @@ import {
   type DaemonVmCore,
 } from "@lararium/tw5";
 import { isStillJoining, resolveBootDoc } from "./repo-helpers.js";
-import { nodeNewSyncChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
+import { nodeNewDocsChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
@@ -189,7 +189,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   const rest = storageDir ? { type: "nodefs" as const, dir: storageDir } : undefined;
 
   const host: DaemonVmHost = {
-    newSyncChannel: nodeNewSyncChannel,
+    newDocsChannel: nodeNewDocsChannel,
     spawnWorker:    (url) => nodeSpawnDaemonWorker(url, caps, casData),
   };
 

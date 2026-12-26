@@ -66,5 +66,5 @@ export function runBrowserSovereignWorker(
     resolveByCid: browserCidShore({ readLocal: readCasBlobFromOpfs, origin: workerHouseOrigin() }),
   };
 
-  runSovereignKernel(host, behaviorOrFactory, opts?.caps?.receipt ? { caps: { receipt: true } } : undefined);
+  runSovereignKernel(host, behaviorOrFactory);
 }

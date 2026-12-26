@@ -26,4 +26,4 @@ import { makeWikiBehavior, browserWikiIslandOnBoot, hasWikiSensorium } from "@la
 runBrowserSovereignWorker(makeWikiBehavior({
   onBoot: browserWikiIslandOnBoot,
   caps: [hasWikiSensorium()],
-}), undefined, { caps: { receipt: true } });
+}));

@@ -66,7 +66,7 @@ describe("a private body seals on real Keyhive identities, end to end", () => {
   it("a founded fleet board leaves a healthy sibling in the content-key wrap", async () => {
     const { devices: [f, sibling] } = await fleet(0x08, ["founder", "sibling"]);
     const root = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(6));
-    const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
       const fx = await fleetFixture(new Uint8Array(32).fill(6));

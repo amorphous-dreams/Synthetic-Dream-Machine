@@ -131,7 +131,7 @@ describe("the vessel keeps each face's label and bases", () => {
     const door = seatRestDoor(vessel, store as never);
     const channel = new MessageChannel();
     const detach = attachMessageChannelSync(vessel, channel.port1);
-    const island = makeIslandRepo({ syncPort: channel.port2, restDoor: true });
+    const island = makeIslandRepo({ docsPort: channel.port2, restDoor: true });
     while (!(island.peers.length === 1 && vessel.peers.includes(island.peerId))) await turn();
     type Working = { tiddlers: Record<string, { meta: Record<string, unknown> }> };
     const working = island.create<Working>({ tiddlers: { pond: { meta: { overrideBase: B1 } } } });
@@ -212,7 +212,7 @@ describe("the vessel keeps each face's label and bases", () => {
       (async () => {
         await import(workerData.entry);
         const { makeIslandRepo } = await import("@lararium/mesh/island-repo-door");
-        const repo = makeIslandRepo({ syncPort: workerData.port, restDoor: true });
+        const repo = makeIslandRepo({ docsPort: workerData.port, restDoor: true });
         const handle = repo.create({ tiddlers: { pond: { meta: { overrideBase: workerData.base } } } });
         await repo.flush();
         parentPort.postMessage({ type: "test:held", documentId: handle.documentId });

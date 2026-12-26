@@ -26,7 +26,7 @@ function event(present) {
 async function open(msg) {
   wikiUri = msg.wikiUri;
   const opts = { sharePolicy: async () => true };
-  opts.network = [new MessageChannelNetworkAdapter(msg.syncPort)];
+  opts.network = [new MessageChannelNetworkAdapter(msg.docsPort)];
   repo = new Repo(opts);
   try {
     // The island's one peer is the vessel's main thread; a Repo with no peer standing settles a find "unavailable"

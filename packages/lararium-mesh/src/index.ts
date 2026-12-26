@@ -335,10 +335,8 @@ export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type W
 export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
 export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";
 export type { WireIdentity, WireAlias, WireLegAt, WireLegSeat, WireLegRefusal, WornFace } from "./wire-identity.js";
-export { answerReceiptWithHeads, receiptInStore, RECEIPT_STALL_ROUNDS } from "./receipt-with-heads.js";
-export type { CapabilityRecord, ReceiptIssuer, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
-export { answerReceipt, answerDyad, answerSessionSign, answerRestAsk, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, islandReceiptAsker, receiptSettlement, RECORD_ASKS } from "./capability-record.js";
-export type { IslandReceiptAsker } from "./capability-record.js";
+export type { CapabilityRecord, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
+export { answerDyad, answerSessionSign, answerRestAsk, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, RECORD_ASKS } from "./capability-record.js";
 export { SessionSignBook, standingSessionSeat, type BookedSession, type BookedSessionSigner, type FaceFold } from "./session-sign-book.js";
 export { GatedSyncLeg, oneWayDocumentsGate, carriesPrototypeKeyReason } from "./gated-sync-leg.js";
 export { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey, docPrototypeKeyFault, assertNoPrototypeKeys, type PrototypeKeyRefusal } from "./prototype-key-shore.js";

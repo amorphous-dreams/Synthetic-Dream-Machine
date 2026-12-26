@@ -388,7 +388,7 @@ function islandHost(opts: HostOptions = {}): { host: VesselIslandHost; islands: 
         terminate: () => { island.terminated = true; },
       };
     },
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, syncPort: port2 }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); return { mainPort: port1, docsPort: port2 }; },
   };
   return { host, islands };
 }
@@ -410,7 +410,7 @@ function poolOver(v: Vessel, opts: HostOptions & { hearth?: string } = {}) {
 }
 /** Stand an adversary Repo where the island stands: on the manifest's own port, under the ID the manifest names. */
 function standIsland(island: FakeIsland): Repo {
-  const repo = makeIslandRepo({ syncPort: island.manifest.syncPort, ...(island.manifest.view ? { peerId: island.manifest.view.peerId } : {}) });
+  const repo = makeIslandRepo({ docsPort: island.manifest.docsPort, ...(island.manifest.view ? { peerId: island.manifest.view.peerId } : {}) });
   repos.push(repo);
   return repo;
 }
@@ -462,7 +462,7 @@ describe("the island pool keys by the whole session key", () => {
     const { pool, islands } = poolOver(v);
     const firstRecipe = await resolved(inputOf(v, "player"));
     const live = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: firstRecipe });
-    const liveManifest = structuredClone({ ...islands[0]!.manifest, syncPort: undefined });
+    const liveManifest = structuredClone({ ...islands[0]!.manifest, docsPort: undefined });
     const posted = islands[0]!.posted.length;
 
     // ANOTHER vessel of the same operator writes the recipe; sync alone carries it to this owner.
@@ -479,7 +479,7 @@ describe("the island pool keys by the whole session key", () => {
     // The live island heard nothing: no message after its manifest, and its manifest reads as it did.
     await quiet();
     expect(islands[0]!.posted.length).toBe(posted);
-    expect({ ...islands[0]!.manifest, syncPort: undefined }).toEqual(liveManifest);
+    expect({ ...islands[0]!.manifest, docsPort: undefined }).toEqual(liveManifest);
     expect(pool.has(live)).toBe(true);
     // The NEXT mount reads the write: a new revision, a new key, a new island that lays the new bag.
     const nextRecipe = await resolved(inputOf(v, "player"));

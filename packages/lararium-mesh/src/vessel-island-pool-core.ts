@@ -73,11 +73,9 @@ import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.
 import { facetsOfSurfaceRecipe, resolvedSlotsOf, type SurfaceRecipe } from "./surface-recipe.js";
 import { FLOOR_BAG } from "./wiki-recipe.js";
 import { verifyCidBytes } from "./cas-transit.js";
-import { answerReceiptWithHeads } from "./receipt-with-heads.js";
-import { receiptSettlement } from "./capability-record.js";
 import { makePortDoor, type PortPlacement, type PortPolicy } from "./port-lease.js";
 import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type PortIslandToVesselMsg } from "./record-port.js";
-import type { IslandGrants, IslandMsg_ReceiptRequest, IslandMsg_ViewCatalog, IslandMsg_ViewContent, IslandMsg_ViewSettle } from "./island-protocol.js";
+import type { IslandGrants, IslandMsg_ViewCatalog, IslandMsg_ViewContent, IslandMsg_ViewSettle } from "./island-protocol.js";
 
 // ── Slots — two-state thermal axis (wela/anu) + orthogonal pin flag ──────────
 
@@ -1132,7 +1130,7 @@ export class VesselIslandPoolCore {
       if (landing) landing.view = view;
     }
 
-    const { mainPort, syncPort } = this._host.newSyncChannel();
+    const { mainPort, docsPort } = this._host.newDocsChannel();
     // A session island's port rides its view and nothing wider; an island outside any session rides the port bare.
     if (this._mainRepo) {
       // EVERY POOL ISLAND IS A WIKI ISLAND: it renders pages and syncs no custody document (`markWikiIslandPeer`).
@@ -1167,7 +1165,7 @@ export class VesselIslandPoolCore {
     const diskMirrors = plan.surface ? [] : plan.hat ? (plan.hat.diskMirrors ?? []) : resolveDiskMirrors(this._diskMirrorGrant, plan.recipe.mirrorBags, plan.recipe.wikiSlug);
 
     const manifestMsg = mkManifest(
-      plan.wikiUri, syncPort, plan.recipe, plan.grants, plan.coreHash,
+      plan.wikiUri, docsPort, plan.recipe, plan.grants, plan.coreHash,
       {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
@@ -1210,7 +1208,7 @@ export class VesselIslandPoolCore {
           rejectOnTypes:   ["fault"],
           subscribe:      (h) => worker.listen(h),
           subscribeError: failed,
-          send: () => worker.post(manifestMsg, [syncPort]),
+          send: () => worker.post(manifestMsg, [docsPort]),
           signal:         wake.signal,
         });
       } finally {
@@ -1668,7 +1666,6 @@ export class VesselIslandPoolCore {
   private _wireWorkerListeners(
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
-    const settlement = receiptSettlement(() => { try { worker.post({ type: "receipt:close" }); } catch { /* the worker already left */ } });
     const slots = this._mainRepo ? slotSourceAnswers(this._mainRepo, {
       privateSource: url => {
         const grants = this._slotGrants.get(worker)?.grants;
@@ -1689,7 +1686,6 @@ export class VesselIslandPoolCore {
     worker.listen((raw: unknown) => {
       if (!isIslandToVesselMsg(raw)) return;
       if (raw.type === "slot:ask") { slots?.ask(raw as SlotAsk); return; }
-      if (raw.type === "receipt:asks-done") { settlement.asksDone(); return; }
       if (isPortKind(raw.type)) {
         const msg = raw as PortIslandToVesselMsg;
         const holder = this._portDoor.holderOf(wikiId, msg.portId);
@@ -1732,22 +1728,6 @@ export class VesselIslandPoolCore {
           answer(settled);
         };
         void this._answerSettle(ask, view).then(land, () => land(false));
-        return;
-      }
-      // ONE ANSWERER PER RECEIPT ASK. The pool answers only where the asking island's bound record grants `receipt`
-      // (read now, off the handle); otherwise it stays silent, never reads its main Repo, and the island's own worker
-      // answers with the named refusal. A durable "acked" never races a refusal on one requestId.
-      if (raw.type === "receipt:request" && !view && worker.grants?.().receipt === true) {
-        const ask = raw as IslandMsg_ReceiptRequest;
-        if (typeof ask.requestId !== "string") return;
-        this._moveRest({ asked: this._restState.asked + 1 });
-        void settlement.answering(answerReceiptWithHeads(this._mainRepo, ask, this._islandPeerOf.get(wikiId)).then((answer) => {
-          this._moveRest(answer.issued ? { rested: this._restState.rested + 1 } : answer.stalled ? { stalled: this._restState.stalled + 1 } : {});
-          try { worker.post({ type: "receipt:issued", requestId: ask.requestId, ...answer }); }
-          catch { /* the island went away: nothing to answer */ }
-        }, () => {
-          try { worker.post({ type: "receipt:issued", requestId: ask.requestId, issued: false }); } catch { /* the worker already left */ }
-        }));
         return;
       }
       if (raw.type === "view:content") {

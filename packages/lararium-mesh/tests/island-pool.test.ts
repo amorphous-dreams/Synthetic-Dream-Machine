@@ -335,9 +335,9 @@ describe("an island mounts what its spec grants", () => {
     for (const { hat, doc, canon } of hats) {
       const spec = mountSpec({ personalUrl: doc.url, canonUrl: canon.url }, "daemon");
       await v.pool.mountWiki(hatWikiId(`key${hat}`), { ...spec, recipe: { ...spec.recipe, mirrorBags: [personal] }, hat: { diskMirrors: [{ bagId: personal, mirrorRoot: `/h${hat}`, scope: "personal" }], hearth: `hat-${hat}` } });
-      const { diskMirrors, hearth, syncPort } = v.islands.at(-1)!.posted[0]! as never as { diskMirrors: { mirrorRoot: string }[]; hearth: string; syncPort: never };
+      const { diskMirrors, hearth, docsPort } = v.islands.at(-1)!.posted[0]! as never as { diskMirrors: { mirrorRoot: string }[]; hearth: string; docsPort: never };
       expect([diskMirrors.map((m) => m.mirrorRoot), hearth]).toEqual([[`/h${hat}`], `hat-${hat}`]);
-      islands.push(new Repo({ network: [new MessageChannelNetworkAdapter(syncPort)], peerId: `island-h${hat}` as PeerId }));
+      islands.push(new Repo({ network: [new MessageChannelNetworkAdapter(docsPort)], peerId: `island-h${hat}` as PeerId }));
     }
     const reads = async (island: Repo, url: AutomergeUrl) => island.find<{ words: string }>(url).then((h) => h.doc()?.words ?? null, () => null);
     expect(await Promise.all(islands.map(async (island) => await Promise.all(hats.flatMap(({ doc, canon }) => [reads(island, doc.url), reads(island, canon.url)]))))).toEqual([["h0", "canon 0", null, null], [null, null, "h2", "canon 2"]]);

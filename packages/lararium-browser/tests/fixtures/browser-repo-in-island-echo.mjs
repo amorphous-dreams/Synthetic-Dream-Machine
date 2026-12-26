@@ -2,7 +2,7 @@
  * browser-repo-in-island-echo.mjs — browser island gate fixture.
  *
  * Proves CRDT sync path in browser workers without TW5:
- *   manifest (syncPort transferred) -> wire island-side Repo -> ea
+ *   manifest (docsPort transferred) -> wire island-side Repo -> ea
  *   [doc arrives via CRDT sync]      -> handle.on("change") -> event(repo:change)
  *   teardown                         -> teardown:ack
  */
@@ -48,14 +48,14 @@ self.addEventListener("message", (e) => {
 
   if (msg.type === "manifest") {
     wikiUri = msg.wikiUri;
-    const syncPort = msg.syncPort;
-    if (!syncPort) {
-      self.postMessage({ type: "fault", wikiUri, error: "manifest missing syncPort" });
+    const docsPort = msg.docsPort;
+    if (!docsPort) {
+      self.postMessage({ type: "fault", wikiUri, error: "manifest missing docsPort" });
       return;
     }
 
     const repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(syncPort)],
+      network: [new MessageChannelNetworkAdapter(docsPort)],
       sharePolicy: async () => true,
     });
 

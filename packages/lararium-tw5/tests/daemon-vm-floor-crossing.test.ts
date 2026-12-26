@@ -32,11 +32,11 @@ describe("the daemon VM floor crossing", () => {
     const channel = () => {
       const { port1, port2 } = new MessageChannel();
       ports.push(port1, port2);
-      return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] };
+      return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] };
     };
     const host: DaemonVmHost = {
       spawnWorker: () => ({ post: () => {}, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
-      newSyncChannel: channel,
+      newDocsChannel: channel,
     };
     const core = openDaemonVmCore(host, {
       repo, daemonHandle, standing: null, rest: { type: "nodefs", dir: "/unused-rest" },
@@ -63,7 +63,7 @@ test("face drop waits for the island acknowledgement", async () => {
   const listeners: Array<(msg: any) => void> = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({ post: () => {}, listen: (fn) => { listeners.push(fn); return () => {}; }, onError: () => () => {}, terminate: () => {} }),
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
   };
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
   core.workerEa.catch(() => {});
@@ -85,7 +85,7 @@ test("B4 — a manifest face the island's open refused reaches the vessel by nam
   const listeners: Array<(msg: any) => void> = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({ post: () => {}, listen: (fn) => { listeners.push(fn); return () => {}; }, onError: () => () => {}, terminate: () => {} }),
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
   };
   const heard: Array<{ atomKey: string; reason: string }> = [];
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused"),
@@ -107,7 +107,7 @@ test("a face change asked after the island ended rejects at once", async () => {
   const ports: MessagePort[] = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({ post: () => {}, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
   };
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
   core.workerEa.catch(() => {});
@@ -126,7 +126,7 @@ test.each(["dropped", "bags"] as const)("B2 — a face change under op %s settle
   const listeners: Array<(msg: any) => void> = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({ post: () => {}, listen: (fn) => { listeners.push(fn); return () => {}; }, onError: () => () => {}, terminate: () => {} }),
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
   };
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
   core.workerEa.catch(() => {});
@@ -149,7 +149,7 @@ test("the persona plane stays outside the daemon composite", async () => {
   const ports: MessagePort[] = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({ post: () => {}, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
-    newSyncChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] }; },
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
   };
   const bagId = "lar:///ha.ka.ba/bags/private-group";
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, personaHandle, personaBagId: bagId, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });

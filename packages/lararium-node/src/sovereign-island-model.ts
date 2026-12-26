@@ -38,7 +38,7 @@ import {
   type IslandMsg_CasBlock,
 } from "@lararium/mesh/island-protocol";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
-import { islandDyadAsker, islandReceiptAsker, type IslandReceiptAsker } from "@lararium/mesh/capability-record";
+import { islandDyadAsker } from "@lararium/mesh/capability-record";
 import type { IslandBehavior } from "@lararium/tw5";
 import { islandSessionDoor, type IslandSessionProof } from "@lararium/keyhive";
 import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
@@ -98,14 +98,6 @@ export function vesselDyadAsker(
  */
 export function vesselSessionDoor(port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void }): IslandSessionProof {
   return islandSessionDoor({ post: (msg) => port.postMessage(msg), listen: (cb) => { port.on("message", cb); } }, { idPrefix: `session-sign-${process.pid}` });
-}
-
-/**
- * THE RECEIPT CAPABILITY, worker side, over this worker's `worker_threads` channel (`islandReceiptAsker`, the one asker a
- * browser daemon island asks through too).
- */
-export function vesselReceiptAsker(port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void }, gateClear?: Promise<void>): IslandReceiptAsker {
-  return islandReceiptAsker({ post: (msg) => port.postMessage(msg), listen: (cb) => { port.on("message", cb); } }, { idPrefix: `receipt-${process.pid}`, ...(gateClear ? { gateClear } : {}) });
 }
 
 // ── runSovereignWorker — node host shore over the shared kernel ──────────────
@@ -183,5 +175,5 @@ export function runSovereignWorker(
     ),
   };
 
-  runSovereignKernel(host, behaviorOrFactory, { caps: { receipt: true } });
+  runSovereignKernel(host, behaviorOrFactory);
 }

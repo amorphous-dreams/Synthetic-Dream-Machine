@@ -70,7 +70,7 @@ import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-b
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
-import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
+import { type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
@@ -144,7 +144,6 @@ export interface IslandHostShore {
 export function runSovereignKernel(
   host: IslandHostShore,
   behaviorOrFactory: IslandBehavior | ((manifest: IslandMsg_Manifest) => IslandBehavior),
-  opts?: { caps?: { receipt?: true } },
 ): void {
   const _post = (msg: IslandToVesselMsg) => host.post(msg);
   const handler = new IslandKernel(_post);
@@ -164,9 +163,6 @@ export function runSovereignKernel(
   let _repo:      Repo | null                    = null;
   let _handles:   Map<string, DocHandle<LarDoc>> = new Map();
   let _receipt:   ReceiptCapability | null = null;
-  let _receiptDoorClosed = false;
-  /** This island has said `receipt:asks-done`: only then may the vessel's `receipt:close` end its receipts. */
-  let _asksDonePosted = false;
   let _composite: CompositeStore | null = null;
   /** The daemon island's answer store (`grants.answers`); null on every wiki island. */
   let _answers: CompositeStore | null = null;
@@ -203,13 +199,9 @@ export function runSovereignKernel(
   host.listen((raw: unknown) => {
     if (!isVesselToIslandMsg(raw)) return;
     if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
-    // The vessel's close answers THIS island's asks-done, and nothing else: a bare close mid-life (a forwarded tab's, a replay)
-    // ends no receipt. The sync port closing stays the local event that ends them at any time.
-    if (raw.type === "receipt:close") { if (_asksDonePosted) { _receiptDoorClosed = true; _receipt?.close(); } return; }
     // The vessel's store took a body this island asked for: a floor that still lacks pages tries them again.
     if (raw.type === "cas:arrived") { _floorArrived?.(); return; }
     if (_view?.settleAnswer(raw)) return;
-    if (_receipt?.answer(raw)) { _mountBreath?.advance(); return; }
 
     if (raw.type === "manifest") {
       void _handleManifest(raw as IslandMsg_Manifest);
@@ -299,7 +291,6 @@ export function runSovereignKernel(
   // Each slot names its held ask on the mount's progress; actual inbound sync advances it.
   let _mountBreath: { slot(slot: string): void; advance(): void } | null = null;
   const _markSyncHeard = (): void => { _mountBreath?.advance(); };
-  const SETTLE_BATCH = 64;
 
   async function _resolveSlot(repo: Repo, docUrl: string, slot: string, wikiUri: string): Promise<DocHandle<LarDoc> | null> {
     _mountBreath?.slot(`joining ${slot}`);
@@ -328,7 +319,7 @@ export function runSovereignKernel(
     // and this port's actual close withdraws every slot ask for this manifest.
     _slotLife.abort();
     _slotLife = new AbortController();
-    const tapPort = msg.syncPort as unknown as {
+    const tapPort = msg.docsPort as unknown as {
       addEventListener?: (t: string, h: () => void) => void;
       on?: (t: string, h: () => void) => void;
     };
@@ -336,25 +327,13 @@ export function runSovereignKernel(
     // tap whichever face the platform holds (both coexist with the adapter's own).
     if (typeof tapPort.addEventListener === "function") tapPort.addEventListener("message", _markSyncHeard);
     else tapPort.on?.("message", _markSyncHeard);
-    _receiptDoorClosed = false;
-    _asksDonePosted = false;
-    const closeReceipts = (): void => { _slotLife.abort(); _receiptDoorClosed = true; _receipt?.close(); };
+    const closeReceipts = (): void => { _slotLife.abort(); _receipt?.close(); };
     if (typeof tapPort.addEventListener === "function") tapPort.addEventListener("close", closeReceipts);
     else tapPort.on?.("close", closeReceipts);
-    // NO ISLAND OWNS A DOCUMENT (custody follows the keys): every island's Repo holds an EPHEMERAL replica on every
-    // platform, the daemon island's too, and the vessel's Repo, its one peer, rests what it holds. The daemon island's
-    // rest grant (`msg.rest`) reaches its holder's shelves alone, never this Repo. A SESSION ISLAND (`msg.view`) announces
-    // the one peer ID its scoped view admits.
+    // NO ISLAND OWNS A DOCUMENT: every record this Repo reads or writes crosses the port to the vessel's one backend, which rests,
+    // seals and carries it, and which decides what this island may open. A session island adds its view for names and bodies.
     _view = msg.view ? makeViewChannel(_post) : null;
-    _repo = makeIslandRepo({
-      syncPort: msg.syncPort,
-      ...(msg.view ? { peerId: msg.view.peerId } : {}),
-      // EVERY ISLAND THE VESSEL ATTACHED STANDS ON THE VESSEL'S ONE STORE (`rest-door`): it loads and saves its own documents
-      // there through this port, so the vessel's thread opens none of them. A session island's gated leg carries no door.
-      ...(msg.view ? {} : { restDoor: true }),
-    });
-    // Each thread pays for its own loads in its own engine, so each names its own.
-    watchDocumentLoads(_repo, (r) => console.warn(heavyLoadLine(msg.wikiUri, r)));
+    _repo = makeIslandRepo({ docsPort: msg.docsPort });
     // A SESSION ISLAND HOLDS NO CONTENT STORE: every content read asks its view, and the vessel's owner answers
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
     // bytes against the address, as it does for bytes from any store.
@@ -665,16 +644,12 @@ export function runSovereignKernel(
               tick("recipe");
               const { adaptor } = mountIslandShore(tw5, laid, seed);
               _adaptor = adaptor;
-              // THE RECEIPT CAPABILITY, for a host whose vessel declares it. A save act's result waits for the vessel to hold and flush
-              // what the act wrote; a session island keeps no store and settles through its view at teardown instead.
-              _receipt = view || opts?.caps?.receipt !== true ? null : makeReceiptCapability({
-                post: _post,
-                handles: () => _handles,
-                flushOwn: async () => { await _repo?.flush(); },
-              });
-              if (_receiptDoorClosed) _receipt?.close();
+              // A save act's result waits until what it wrote rests at the vessel; a session island settles through its view at teardown.
+              const repo = _repo!;
+              _receipt = view ? null : makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as DocumentId[]) });
+              if (_slotLife.signal.aborted) _receipt?.close();
               adaptor.caps = { receipt: _receipt };
-              adaptor.receiptRequired = opts?.caps?.receipt === true && view === null;
+              adaptor.receiptRequired = view === null;
               // The bridge compares wiki notifications with the landed ledger and sends hands through the gate.
               _bridgeUnsub = bridgeWikiToAdaptor(tw5, adaptor);
               // Await the shore's seed checkpoint before arming behavior: onEa observes the seed fully drained,
@@ -761,51 +736,19 @@ export function runSovereignKernel(
     if (_adaptor) await _adaptor.awaitWikiDispatch();
     _bridgeUnsub?.();
     _bridgeUnsub = null;
-    // THE SETTLEMENT ROUND (L29, no island clock). The receipt door stays open while stop submits every owed write; the vessel
-    // answers each ask as it comes. Once every ask has left (owed writes, removals behind their targets, acts), the island says
-    // `receipt:asks-done`; the vessel answers what remains and sends `receipt:close`. That close, the sync port closing, or the worker
-    // leaving ends every wait still out: a refused wait leaves its title owed and named unsaved. A worker wedged alive meets the
-    // vessel's own force-kill, the one liveness.
+    // Everything this island wrote rests before it leaves: the owed titles, the acts still out, then each document it holds, since a
+    // verb's direct edit rides no owed title. What the vessel's store refused reads unsaved by name, so the teardown never acks over it.
     const receipt = _receipt;
     let unsaved: readonly string[] = [];
-    let asksDone = false;
-    // EVERY ISLAND SETTLES ITS LAST HEADS, since none keeps a store of its own. What it wrote rests only once the vessel's Repo holds it, and a
-    // change that rode no owed write (a verb's direct edit) reaches the vessel by sync alone. So once its owed asks have left, the
-    // island asks one more receipt over every document it laid, naming the heads it holds; the vessel answers once its own copy
-    // holds them and has flushed. The ask leaves before `receipt:asks-done`, so the round's close answers it. It rides in asks of
-    // at most SETTLE_BATCH documents, the most one receipt names. A settle the vessel refuses names its documents' slots among the
-    // unsaved, so the teardown faults by name rather than acking over a change no store holds.
-    let settling: Promise<void> | null = null;
-    const unsettled: string[] = [];
-    const settleLastHeads = (): void => {
-      if (settling || !receipt || _handles.size === 0) return;
-      const slots = [..._handles.keys()];
-      const asks: Promise<void>[] = [];
-      for (let at = 0; at < slots.length; at += SETTLE_BATCH) {
-        const batch = slots.slice(at, at + SETTLE_BATCH);
-        asks.push(receipt.ack(batch).catch((err: unknown) => {
-          console.warn(`[sovereign-kernel] teardown settle: the vessel holds no receipt for this island's last heads (${String(err)})`);
-          unsettled.push(...batch.map((slot) => `the last heads of ${slot}`));
-        }));
-      }
-      settling = Promise.all(asks).then(() => undefined);
-    };
-    const announce = async (): Promise<void> => {
-      if (!receipt) return;
-      await receipt.asked();
-      if (asksDone || _receiptDoorClosed) return;
-      asksDone = true;
-      _asksDonePosted = true;
-      try { host.post({ type: "receipt:asks-done" }); } catch { /* the vessel went away: its close ends the waits */ }
-    };
     try {
-      if (_adaptor) unsaved = (await _adaptor.stop(() => { settleLastHeads(); void announce(); })) ?? [];
-      settleLastHeads();
-      await announce();
-      await settling;
+      if (_adaptor) unsaved = (await _adaptor.stop()) ?? [];
       await receipt?.idle();
-      // A port write or act whose receipt refused or closed never reached durable storage either: it joins the drain's titles by name.
-      if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...unsettled])];
+      const refused: string[] = [];
+      if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
+        console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
+        refused.push(`the last heads of ${slot}`);
+      })));
+      if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {
       receipt?.close();
     }

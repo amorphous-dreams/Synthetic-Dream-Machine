@@ -63,12 +63,10 @@ export interface FaceEngineSource {
    *  `FloorHold` swaps live, and the read face speaks each moved title to the engine. */
   readonly floorBags?: readonly FloorBag[] | FloorHold;
   /**
-   * The island's receipt asker (the daemon's `askReceipt`): it resolves once the vessel's own store holds the named documents at
-   * rest, and rejects naming why not. Present, the engine's shore stands a receipt capability over its own documents, so a put
-   * answers `rested` only once the vessel's store answered for it; absent, a put answers `rested: false` by name, and its edit
-   * stands in the island's memory alone until the island's Repo syncs it.
+   * The island's Repo flush: it ends once the named documents rest at the vessel, and throws where they do not. Present, a put answers
+   * `rested` after it; absent, a put answers `rested: false` by name.
    */
-  readonly askReceipt?: (documentIds: readonly string[]) => Promise<void>;
+  readonly flush?: (documentIds: readonly string[]) => Promise<void>;
 }
 
 /** One face's engine and the composition it answers over: the tiddler door's options for that face. */
@@ -113,7 +111,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const { adaptor } = mountIslandShore(tw5, laid, seed);
   // THE ENGINE'S OWN RECEIPT: each document a binding names (a handle's, or the store's it stands on) answers for its rest
   // through the island's asker; a binding naming none (a floor, a packed library) holds no replica, so a write there asks nothing.
-  const receipt = source.askReceipt ? makeReceiptCapability({ ask: source.askReceipt, handles: () => documentsOf(source.ready) }) : null;
+  const receipt = source.flush ? makeReceiptCapability({ flush: source.flush, handles: () => documentsOf(source.ready) }) : null;
   if (receipt) adaptor.caps = { ...adaptor.caps, receipt };
   const unbridge = bridgeWikiToAdaptor(tw5, adaptor);
   let closed: Promise<void> | null = null;

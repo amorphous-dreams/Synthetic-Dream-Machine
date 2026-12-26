@@ -76,7 +76,7 @@ function collectUntil(
 
 describe("WikiRecipe + grants — manifest payload shape", () => {
   test("mkManifest carries recipe + typed grants in message", () => {
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     const recipe: WikiRecipe = {
       wikiSlug: "test",
       libraryBags: ["lar:///ha.ka.ba/bags/sdm"],
@@ -90,11 +90,11 @@ describe("WikiRecipe + grants — manifest payload shape", () => {
     };
     const msg = mkManifest(
       "lar:///test",
-      syncPort as unknown as globalThis.MessagePort,
+      docsPort as unknown as globalThis.MessagePort,
       recipe,
       grants,
     );
-    syncPort.close();
+    docsPort.close();
     expect(msg.recipe.wikiSlug).toBe("test");
     expect(msg.recipe.libraryBags).toHaveLength(1);
     expect(msg.grants.wikiUrl).toBe("automerge:xyz");
@@ -104,14 +104,14 @@ describe("WikiRecipe + grants — manifest payload shape", () => {
   });
 
   test("mkManifest with minimal recipe produces valid manifest (cold boot)", () => {
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     const msg = mkManifest(
       "lar:///test-cold",
-      syncPort as unknown as globalThis.MessagePort,
+      docsPort as unknown as globalThis.MessagePort,
       { wikiSlug: "cold" },
       { islandUrl: "automerge:engine" },
     );
-    syncPort.close();
+    docsPort.close();
     expect(msg.recipe.wikiSlug).toBe("cold");
     expect(msg.grants.islandUrl).toBe("automerge:engine");
     expect(msg.grants.wikiUrl).toBeUndefined();
@@ -148,12 +148,12 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
     if (!selection.ok) return;
 
     if (!selection.ok) throw new Error("setup: the selection refused");
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     const msg = mkManifest(
-      "lar:///demo", syncPort as unknown as globalThis.MessagePort, recipe,
+      "lar:///demo", docsPort as unknown as globalThis.MessagePort, recipe,
       { islandUrl: "automerge:engine" }, null, { pluginCids: selectedPluginCids(selection.blobs) },
     );
-    syncPort.close();
+    docsPort.close();
     expect(msg.pluginCids).toEqual([blob.sha256]);
     expect(msg.recipe.pluginOfferings).toEqual([cid]);
   });
@@ -164,12 +164,12 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
     expect(selection).toEqual({ ok: true, blobs: [] });
 
     if (!selection.ok) throw new Error("setup: the selection refused");
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     const msg = mkManifest(
-      "lar:///demo", syncPort as unknown as globalThis.MessagePort, recipe,
+      "lar:///demo", docsPort as unknown as globalThis.MessagePort, recipe,
       { islandUrl: "automerge:engine" }, null, { pluginCids: selectedPluginCids(selection.blobs) },
     );
-    syncPort.close();
+    docsPort.close();
     expect(msg.pluginCids).toBeUndefined(); // mkManifest omits an empty pluginCids list entirely
   });
 });
@@ -178,17 +178,17 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
 
 describe("IslandRestGrant — the island's rest, apart from every document", () => {
   test("mkManifest carries the rest grant and names no document store", () => {
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     const rest: IslandRestGrant = { type: "nodefs", dir: "/data/vessel" };
     const msg = mkManifest(
       "lar:///test-rest",
-      syncPort as unknown as globalThis.MessagePort,
+      docsPort as unknown as globalThis.MessagePort,
       { wikiSlug: "test-rest" },
       { islandUrl: "automerge:engine" },
       null,
       { rest },
     );
-    syncPort.close();
+    docsPort.close();
     expect(msg.rest).toEqual({ type: "nodefs", dir: "/data/vessel" });
     expect("storage" in msg).toBe(false);
     expect("ownedDocument" in msg).toBe(false);
@@ -365,10 +365,10 @@ describe("GP-5 — teardown handshake (integration)", () => {
       (msgs) => (msgs as { type: string }[]).some((m) => m.type === "ea"),
     );
 
-    const { port2: syncPort } = new MessageChannel();
+    const { port2: docsPort } = new MessageChannel();
     worker.postMessage(
-      mkManifest(wikiUri, syncPort as unknown as globalThis.MessagePort, { wikiSlug: "test" }, { islandUrl: "automerge:engine" }),
-      [syncPort],
+      mkManifest(wikiUri, docsPort as unknown as globalThis.MessagePort, { wikiSlug: "test" }, { islandUrl: "automerge:engine" }),
+      [docsPort],
     );
     const msgs = await msgsPromise;
 

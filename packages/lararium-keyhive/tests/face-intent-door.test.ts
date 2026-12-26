@@ -338,9 +338,9 @@ describe("the boundary acquires asynchronously, then observes in one synchronous
 
   test("RED: the daemon's intent door reads its chain and standings LIVE, never the boot's captured chain or an async port; CONTROL: the census finds planted forms", () => {
     const source = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
-    const captured = /kelChain\s*:\s*daemonAuth\.personaKel!?\.chain\b/, asyncPort = /\bstanding\s*:\s*async\b/, live = /kelChain\s*:\s*\(\)\s*=>/;
+    const captured = /kelChain\s*:\s*daemonAuth\.personaKel!?\.chain\b/, adocsPort = /\bstanding\s*:\s*async\b/, live = /kelChain\s*:\s*\(\)\s*=>/;
     expect(captured.test("kelChain: daemonAuth.personaKel!.chain, anchor")).toBe(true);
-    expect(asyncPort.test("standing: async (device) => x")).toBe(true);
+    expect(adocsPort.test("standing: async (device) => x")).toBe(true);
     expect(live.test("kelChain: () => chainNow()")).toBe(true);
     // ONE DOOR SHAPE FOR EVERY FACE: the mounted door and each lit sibling's stand through `faceIntentDoorOver`.
     const start = source.indexOf("const faceIntentDoorOver = async");
@@ -349,7 +349,7 @@ describe("the boundary acquires asynchronously, then observes in one synchronous
     expect(end).toBeGreaterThan(start);
     const block = source.slice(start, end);
     expect(block).not.toMatch(captured);
-    expect(block).not.toMatch(asyncPort);
+    expect(block).not.toMatch(adocsPort);
     expect(block).toMatch(live);
     expect(source.match(/makeFaceIntentDoor\(\{/g), "no door stands outside the one shape").toHaveLength(1);
   });

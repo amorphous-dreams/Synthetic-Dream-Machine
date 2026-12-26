@@ -82,7 +82,7 @@ describe("browser verb breathing — verb tiddler surfaces as IslandMsg_Event vi
     });
 
     try {
-      // mountWiki transfers the syncPort + manifest and awaits the island's `ea`.
+      // mountWiki transfers the docsPort + manifest and awaits the island's `ea`.
       await pool.mountWiki(WIKI_ID, {
         coreHash: null,
         recipe:   { wikiSlug: "test" },

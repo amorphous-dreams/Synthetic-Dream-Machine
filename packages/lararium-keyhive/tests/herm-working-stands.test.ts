@@ -56,7 +56,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: noopStore });
   const group = await kh.createGroup();
-  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "registry" }, "test"); });

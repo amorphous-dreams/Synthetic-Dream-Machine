@@ -114,7 +114,7 @@ function mountIsland(v: ReturnType<typeof vessel>, profile: CapabilityProfile = 
   ports.push(port1, port2);
   const tap = tapPort(port2);
   view.attach(v.owner, port1);
-  const island = makeIslandRepo({ syncPort: port2, peerId: opts.islandPeerId ?? view.peerId });
+  const island = makeIslandRepo({ docsPort: port2, peerId: opts.islandPeerId ?? view.peerId });
   repos.push(island);
   return { view, island, tap, refusals, port2 };
 }
@@ -125,7 +125,7 @@ function mountBroadIsland(v: ReturnType<typeof vessel>) {
   ports.push(port1, port2);
   const tap = tapPort(port2);
   attachMessageChannelSync(v.owner, port1);
-  const island = makeIslandRepo({ syncPort: port2 });
+  const island = makeIslandRepo({ docsPort: port2 });
   repos.push(island);
   return { island, tap };
 }
@@ -346,13 +346,13 @@ describe("the leg rides the carrier, never the peer ID the far end claims", () =
     const v = vessel();
     const first = new MessageChannel(); ports.push(first.port1, first.port2);
     attachMessageChannelSync(v.owner, first.port1);
-    const trusted = makeIslandRepo({ syncPort: first.port2, peerId: "daemon-island" });
+    const trusted = makeIslandRepo({ docsPort: first.port2, peerId: "daemon-island" });
     repos.push(trusted);
     expect(await until(() => v.owner.peers.includes("daemon-island" as PeerId))).toBe(true);
     const second = new MessageChannel(); ports.push(second.port1, second.port2);
     const tap = tapPort(second.port2);
     attachMessageChannelSync(v.owner, second.port1);
-    const impostor = makeIslandRepo({ syncPort: second.port2, peerId: "daemon-island" });
+    const impostor = makeIslandRepo({ docsPort: second.port2, peerId: "daemon-island" });
     repos.push(impostor);
     expect((await tryFind(impostor, v.planeB.url))?.doc()?.tiddlers["plane-b"]).toBe("plane-b body");
     expect(tap.messages.some((m) => m.type === "sync")).toBe(true);
@@ -413,7 +413,7 @@ describe("the leg rides the carrier, never the peer ID the far end claims", () =
     expect(await until(() => refusals.some((r) => r.reason === "message-too-large" && r.documentId === v.workingA.documentId))).toBe(true);
     expect(A.getHeads(v.workingA.doc()!)).toEqual(before);
     // CONTROL: a real island under the same bound still reads and writes its working layer.
-    const island = makeIslandRepo({ syncPort: (() => { const c = new MessageChannel(); ports.push(c.port1, c.port2); const second = new SessionDocumentView({ profile: "face", facets: v.facetsA, maxInboundBytes: 4096, mintPeerId: () => "second-island" }); second.attach(v.owner, c.port1); return c.port2; })(), peerId: "second-island" });
+    const island = makeIslandRepo({ docsPort: (() => { const c = new MessageChannel(); ports.push(c.port1, c.port2); const second = new SessionDocumentView({ profile: "face", facets: v.facetsA, maxInboundBytes: 4096, mintPeerId: () => "second-island" }); second.attach(v.owner, c.port1); return c.port2; })(), peerId: "second-island" });
     repos.push(island);
     const local = await tryFind(island, v.workingA.url);
     local!.change((d) => { d.tiddlers["small"] = "within the bound"; });
