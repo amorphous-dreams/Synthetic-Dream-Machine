@@ -70,10 +70,10 @@ import { bindingFlight } from "./resolve-binding.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** One document as the lift reads and writes it. */
-export interface LiftDoc { readonly documentId: string; whenReady?(): Promise<unknown>; doc(): LarDoc | undefined; change(fn: (doc: LarDoc) => void): unknown }
+export interface LiftDoc { readonly documentId: string; doc(): LarDoc | undefined; change(fn: (doc: LarDoc) => void): unknown }
 /** The repo surface the lift needs: mint, read, flush and delete a document. */
 export interface LiftRepo {
-  create<T = LarDoc>(initialValue: T): LiftDoc & { readonly url: string };
+  create<T = LarDoc>(initialValue: T): Promise<LiftDoc & { readonly url: string }>;
   find(url: string): Promise<LiftDoc>;
   flush(documents?: string[]): Promise<void>;
   delete(url: string): unknown;
@@ -88,7 +88,6 @@ export function lateWords(repo: Pick<LiftRepo, "find">, wait: WaitingDoc): Promi
   if (standing) return standing;
   const word = (async () => {
     const handle = await repo.find(wait.url) as LiftDoc & { on(event: "change", hear: () => void): unknown; off(event: "change", hear: () => void): unknown };
-    await handle.whenReady?.();
     if (!sameHeads(wait.heads as Heads, headsOf(handle.doc()))) return;
     await new Promise<void>((resolve) => { const hear = (): void => { handle.off("change", hear); resolve(); }; handle.on("change", hear); });
   })().finally(() => { waits.delete(wait.url); });
@@ -134,7 +133,7 @@ export interface LiftArgs {
   };
   /**
    * THE CANON OF A WIKI THE VEIL MINTED (in-house Ruling 2): the floor registry that names it (`floor/slot/<slug>/canon`) and
-   * the word the vessel hears once a canon stands under the face (`announceLiftedDoc`: its seal re-files from the floor's
+   * the word the vessel hears once a canon stands under the face (`slot-notice`, `lifted`: it files from the floor's
    * key to the face's). The document never moves.
    */
   readonly canon?: {
@@ -151,7 +150,7 @@ export interface LiftArgs {
 
 /**
  * The document a skipped record waits on, and WHAT it waits for: `arrival` (a read of a document peers have not delivered yet: its
- * `whenReady` wakes the next pass) or `rest` (a flush storage has not confirmed, or a floor document that still took words when the pass
+ * its arrival wakes the next pass) or `rest` (a flush storage has not confirmed, or a floor document that still took words when the pass
  * ended: its flush wakes the next pass). A waker that mapped every skip to a READY document's arrival would resolve at once and re-run the lift every bound.
  */
 export interface SkippedDoc { readonly url: string; readonly waits: "arrival" | "rest" }
@@ -265,17 +264,12 @@ async function libraryRead<T>(_args: LiftArgs, url: string, waits: SkippedDoc["w
 }
 
 async function openDoc(args: LiftArgs, url: string): Promise<LiftDoc> {
-  return libraryRead(args, url, "arrival", async () => {
-    const handle = await args.repo.find(url);
-    await handle.whenReady?.();
-    return handle;
-  });
+  return libraryRead(args, url, "arrival", () => args.repo.find(url));
 }
 
 /** Mint a fresh document under the face and carry the floor document's tiddlers into it; answers the heads that copy read. */
 async function rehome(args: LiftArgs, old: LiftDoc): Promise<{ url: string; keyhiveDocId: string; doc: LiftDoc; heads: Heads }> {
-  const fresh = args.repo.create<LarDoc>(emptyLarDoc());
-  await fresh.whenReady?.();
+  const fresh = await args.repo.create<LarDoc>(emptyLarDoc());
   const { docId } = await args.faceDoor.mint(fresh.url, "admin");
   const { heads } = await carryWords(old, fresh, null, new Set());
   await libraryRead(args, fresh.url, "rest", () => args.repo.flush([fresh.documentId]));

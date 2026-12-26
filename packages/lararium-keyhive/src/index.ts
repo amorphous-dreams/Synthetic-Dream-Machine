@@ -21,16 +21,6 @@ export { proposeDraftsToKahua, pageTitleList, KahuaProposeRefused, type PageProp
 export { registerBagsDurably, daemonBagDocLedger, planeBagDocLedger } from "./bag-doc-ledger.js";
 export type { DurableRegistration } from "./bag-doc-ledger.js";
 export type { BagDocLedger } from "./bag-doc-ledger.js";
-export { keyhiveLockboxShore, encodeLockboxBox, readLockboxBox } from "./keyhive-lockbox.js";
-export type { LockboxProvider } from "./keyhive-lockbox.js";
-export { seatContentKeys } from "./content-key-seat.js";
-export { REALM_WORKING_LAYER_HISTORY, RealmWriterBook, realmRestBag, realmRestPort, realmWorkingLayerFounding, rosterReaders, WAIT_FOR_OWNER_CURE } from "./realm-rest.js";
-export type { RealmFace, RealmRestBag, RealmRestPort } from "./realm-rest.js";
-export type { ContentKeySeat, ContentKeySeatInput, ContentKeyProvider, SessionProof } from "./content-key-seat.js";
-export { certificateUnderChain, chainName, faceStanding, ownChainStanding } from "./island-session-proof.js";
-export type { RealmWriters } from "./island-session-proof.js";
-export type { IslandSessionProof, SessionAsk, SessionReading } from "./island-session-proof.js";
-export { islandSessionDoor } from "./island-session-proof.js";
 export { packPersonaCrossing, applyPersonaCrossing } from "./persona-crossing.js";
 export type { PersonaCrossingBundle, CrossingContent, CrossingPlaintext } from "./persona-crossing.js";
 export { runFaceJoin, gateFaceJoin } from "./face-join.js";

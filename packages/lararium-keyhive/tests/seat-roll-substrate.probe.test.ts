@@ -13,7 +13,7 @@
  *   3. A revocation runs forward only: the removed party keeps what it read and opens nothing sealed after.
  *   4. A second revocation of a seat already gone signs a second certificate and moves nothing.
  *   5. A FRESH SEAT AFTER A REVOCATION OPENS THE SPAN IT MISSED. Every add hands the document's earlier keys to the
- *      newcomer. What must stay shut to a returned party rides a content key of its own (`keyhive-lockbox.ts`).
+ *      newcomer. What must stay shut to a returned party rides a key Document of its own.
  *   6. A party seated by two hands leaves both seats under either hand.
  *   7. A junior whose own seat hangs from its senior meets this house's refusal (`RevocationStrandsMembers`), since
  *      that act would cut the junior off too.

@@ -1532,6 +1532,14 @@
       "import": "./dist/wiki-activation.js",
       "types": "./dist/wiki-activation.d.ts"
     },
+    "./slot-notice": {
+      "import": "./dist/slot-notice.js",
+      "types": "./dist/slot-notice.d.ts"
+    },
+    "./wait-handle": {
+      "import": "./dist/wait-handle.js",
+      "types": "./dist/wait-handle.d.ts"
+    },
     "./wiki-island-reach": {
       "import": "./dist/wiki-island-reach.js",
       "types": "./dist/wiki-island-reach.d.ts"

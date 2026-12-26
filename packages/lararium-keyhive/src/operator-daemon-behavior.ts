@@ -45,7 +45,7 @@ import {
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
-import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, seatedWorkingLayers, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
+import { adoptWorkingLayer, faceWorkingLayerRealm, landWorkingLayer, seatedWorkingLayers, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
 import { workingLayerKeyDocs, ledgerWorkingLayerRealms, ledgerWorkingLayers, privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { isWorkingLayerBag } from "@lararium/mesh/override-base";
@@ -55,7 +55,6 @@ import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
@@ -95,7 +94,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  Absent → the cap stays inert (sink not wired / no projection mount).
  *
  *  THE VEIL ARCHIVE RESTS HERE, never on the vessel (custody follows the keys): each face's Archive rests at this island's own
- *  rest grant (`sealedStore.rest`), sealed under the key that face's atom seed derives inside the island (`@lararium/mesh/veil-rest`),
+ *  rest (`archives`), sealed under the key that face's atom seed grows inside the island (`@lararium/mesh/hive-rest`),
  *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
 /** A lit face as the island knows it: its ordinal and relation. */
 export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null; readonly keyId?: string }
@@ -133,31 +132,11 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  and the join gate refuses a summons, each by name (`requireDyadReader`): a gate that could ask nobody
    *  binds and seats nobody. A faceless island asks nothing and stands without one. */
   dyadReading?: DyadReader;
-  /** `sealedStore` — the SAME inversion for the sealed store (lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store):
-   *  keyhive stays fs-blind, so the shore injects the rest for lockboxes, records and index entries, the sealed
-   *  values' own rest, and the cleartext-local tier a staged body reads from and an opened one lands in. Present →
-   *  the content-key holder stands beside this island's Keyhive identities and its roll subscribes to this
-   *  island's seat rolls. Absent → no holder stands, and the `sealed-*` verbs refuse by name. */
-  sealedStore?: SealedStoreShore;
-  /** `sessionProof` — the vessel's answer for the session that placed one ask: its signer (which signs on the
-   *  vessel's main thread alone), its proof subject and the vessel's own verified face chain, from which this island
-   *  reads who may write a bag (`island-session-proof.ts`). Absent → no session reaches this island: every sealed
-   *  verb a session places refuses `signer-unavailable`, and the holder counts no record. No vessel key and no daemon
-   *  key signs in its place. */
-  sessionProof?: IslandSessionProof;
-  /** `docStoreDoor` — the port the vessel's document store asks across (sealed-store#/owed): the vessel's Repo hands
-   *  this island a body to seal under the ask its session sign book booked for the session that wrote the change, and
-   *  a reference to open; the island answers addresses and bodies, never a key, on this port alone. Absent → the
-   *  vessel's sealed rest reaches no holder, and every seal it asks refuses at once by name (`holder-locked`). */
-  docStoreDoor?: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void };
-  /** `freshBase` — the document store's cut of a from-now admission's fresh base (`@lararium/mesh` `freshBasePort`),
-   *  over the bag's live document as the vessel's Repo holds it. Absent → every from-now admission refuses
-   *  `fresh-base-unavailable`. */
-  freshBase?: import("@lararium/mesh/content-key-holder").ContentKeyHolderPorts["freshBase"];
-  /** `countedRaises` — the raises the vessel's own ledger counts on one fleet's board, asked of the vessel's own
-   *  fold. Absent → a raise counts where this island's own count answered it (each roll its seat took, each
-   *  kept roll handed back under the vessel's receipt). */
-  countedRaises?: (fleetRootDid: string) => ReadonlySet<string> | Promise<ReadonlySet<string>>;
+  /** `archives` — where each face's one keyhive Archive rests: sealed bytes this island seals under a key its own atom seed grows
+   *  (`hive-rest`), swapped whole, beside the public card a gate reads. Absent → no Archive rests and no card mints. */
+  archives?: FaceArchives;
+  /** `slotNotices` — the port this island names each slot's document on (`slot-notice`), ahead of that document's first byte. */
+  slotNotices?: SlotNoticeDoor;
   /** `kahuCabal` — the shore's reader of the Kahu cabal board: the charter's Nexus and seated roster, and the
    *  admission acts its carriage board carries. This island adds the sentinel read and the group, and hands every
    *  write door the composed source. Absent → every door reads a stranger and refuses a house canon bag (fail closed). */
@@ -176,7 +155,11 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
   realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 };
 
-/** What a shore injects so the content-key holder can stand in the daemon island. */
+/** One face's sealed Archive and the public card it presents, by PersonaGroup. A swap writes the new Archive whole, then the card. */
+export interface FaceArchives {
+  read(face: string): Promise<Uint8Array | null>;
+  swap(face: string, sealed: Uint8Array, card: Uint8Array | null): Promise<void>;
+}
 
 /** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
 export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PLACE_HELD_BAGS.has(bag);
@@ -185,26 +168,6 @@ export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PL
  *  writers (the face-join grant and its operation record, the face seat's grants, the face-bag ledger) take the home road. */
 const homeStoreOf = (catalog: { storeOf(bag: string): Promise<LarTiddlerStore | null>; homeStoreOf?(bag: string): Promise<LarTiddlerStore | null> }, bag: string): Promise<LarTiddlerStore | null> =>
   catalog.homeStoreOf ? catalog.homeStoreOf(bag) : catalog.storeOf(bag);
-
-export interface SealedStoreShore {
-  /** Durable rest for lockboxes, signed records and index entries. It holds no secret. */
-  readonly rest:   SealedStoreRest;
-  /** The sealed values' own rest: bytes by address (the `cad/` tier). */
-  readonly values: ContentKeyHolderPorts["values"];
-  /** The cleartext-local tier: a staged body by its plaintext address, and the landing of a body this vessel
-   *  opened. It answers the plaintext's own address. */
-  readonly staged: { read(cid: string): Uint8Array | null | Promise<Uint8Array | null>; write(plaintext: Uint8Array): string | Promise<string> };
-  /** Every sealed value's address this rest holds (names alone, no byte opened): the held set the vessel's re-share names. */
-  readonly held?: () => readonly string[] | Promise<readonly string[]>;
-}
-
-/** No holder stands in this island: the shore injected no sealed store, or no Keyhive stands yet. */
-export class SealedStoreUnavailable extends Error {
-  override readonly name = "SealedStoreUnavailable";
-  constructor(verb: string) {
-    super(`[daemon] ${verb}: no content-key holder stands in this island — the shore injected no sealed store, or this vessel rests at the floor; unlock it with \`lares wear\` (nothing sealed, nothing opened).`);
-  }
-}
 
 /** The island's ask for one device's standing in one fleet, answered by the vessel's own fold of that fleet's board. */
 export type DyadReader = (fleetRootDid: string, deviceVerifyingKey: string) => import("@lararium/mesh/edge-kapae").EdgeStanding | Promise<import("@lararium/mesh/edge-kapae").EdgeStanding>;
@@ -226,8 +189,6 @@ import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landReca
 import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
 import { persistArchiveFloor } from "./archive-floor-write.js";
 import { requireArchiveOf } from "./archive-is-of.js";
-import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
-import { replicaHeads } from "@lararium/mesh/island-repo-door";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { nexusOfferSigner } from "@lararium/mesh/canon-offer";
@@ -237,12 +198,11 @@ import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/c
 import { DaemonEventStore, absorbCapEvents } from "./daemon-event-store.js";
 import { readLeaseUnderFace, stateLayerOf, type LeaseFrontier } from "./lease-frontier.js";
 import { readFace } from "@lararium/mesh/face-reading";
-import { answerDocStoreAsks, announceSlotDoc, announceLiftedDoc } from "@lararium/mesh/sealed-rest";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
-import { slotAnnouncer } from "./slot-announcer.js";
+import { type SlotNoticeDoor, slotAnnouncer } from "./slot-announcer.js";
 import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
 import { bootForRecipe, composeCrossFaceViewSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
@@ -262,37 +222,18 @@ import { buildIntent } from "@lararium/mesh/intent-issue";
 import { mkDaemonFaceSettled, mkDaemonWikiSeatsMoved } from "@lararium/mesh/island-protocol";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
-import { base64ToBytes, bytesToBase64 } from "./bytes-base64.js";
-import {
-  MEMORY_CUT_SHADOW_READ,
-  memoryAskRefusal,
-  mintMemoryKeypair,
-  openMemorySecret,
-  type MemoryAct,
-  type MemoryKeypair,
-} from "@lararium/mesh/memory-section";
+import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
-import { hex as memoryHex } from "@lararium/mesh/crypto";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
 import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
-import { seatContentKeys, type ContentKeySeat } from "./content-key-seat.js";
-import { faceSeatTable, standSiblingEntry, type FaceSeat } from "./face-seat-table.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
-import { faceStanding, type IslandSessionProof } from "./island-session-proof.js";
-import { RealmWriterBook, realmRestPort, type RealmFace } from "./realm-rest.js";
-// The island side of the session sign door, for an island entry that composes this behaviour.
-export { islandSessionDoor } from "./island-session-proof.js";
-import type { RecordSigner } from "@lararium/mesh/sealed-records";
-import { SealedStore, readOutboxKey, readCarriedRecord, type SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
-import { readKeyParcel, encodeKeyParcel, type KeyParcel } from "@lararium/mesh/lockbox-wrap";
-import { readKeyVersionId, readSealedAddress } from "@lararium/mesh/sealed-chunk-door";
-import { utf8Bytes } from "@lararium/mesh/crypto";
-import { type ContentKeyHolderPorts } from "@lararium/mesh/content-key-holder";
-import { type SealedRecord } from "@lararium/mesh/sealed-records";
+import { HiveRefused, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
+import { waitHandle } from "@lararium/mesh/wait-handle";
+import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
@@ -343,7 +284,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const {
     routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
-    bagTier, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
+    bagTier, recipePlugins, restsAtVessel, dyadReading, archives, slotNotices, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
@@ -358,7 +299,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** Each face's write in flight: the next write of that face waits on it, so two saves never cross. */
   const veilWrites = new Map<string, Promise<void>>();
   const sealVeilAtRest = async (bytes: Uint8Array, face: string): Promise<void> => {
-    if (!sealedStore) throw new Error("veil-rest-absent: this island stands no rest grant, so no Archive rests");
+    if (!archives) throw new Error("archive-rest-absent: this island stands no rest for an Archive, so none rests");
     if (routesVeilArchive && !routesVeilArchive(face)) throw new Error("face-archive-unrouted: this island rests no Archive for this face");
     const seedHex = veilSeeds.get(face);
     if (!seedHex) throw new Error(`archive-unproven: face ${face.slice(0, 8)}… holds no atom on this island, so no Archive proves itself its own and none rests`);
@@ -366,10 +307,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     try {
       // THE SEAL PROVES THE BYTES ARE THE FACE'S OWN: an Archive restoring another identity refuses before anything moves.
       await requireArchiveOf(seed, bytes);
-      await restVeilArchive(sealedStore.rest, seed, face, bytes, veilCards.get(face) ?? null);
+      const key = hiveRestKey(seed);
+      try { await archives.swap(face, sealHiveArchive(key, bytes), veilCards.get(face) ?? null); } finally { key.fill(0); }
     } finally { seed.fill(0); }
   };
-  const persistVeilArchive = sealedStore ? (bytes: Uint8Array, face: string): Promise<void> => {
+  const persistVeilArchive = archives ? (bytes: Uint8Array, face: string): Promise<void> => {
     const run = (veilWrites.get(face) ?? Promise.resolve()).catch(() => undefined).then(() => sealVeilAtRest(bytes, face));
     veilWrites.set(face, run);
     void run.finally(() => { if (veilWrites.get(face) === run) veilWrites.delete(face); }).catch(() => undefined);
@@ -377,13 +319,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   } : undefined;
   /** One face's Archive as this island's rest holds it, or undefined: the face then stands from its seed. */
   const readVeilAtRest = async (seedHex: string, face: string, handle: string): Promise<Uint8Array | undefined> => {
-    if (!sealedStore) return undefined;
+    if (!archives) return undefined;
     await veilWrites.get(face)?.catch(() => undefined);
     const seed = meshHexToBytes(seedHex);
     try {
-      const reading = await readVeilRest(sealedStore.rest, seed, face);
-      if (reading.state === "opens") return reading.archive;
-      console.warn(reading.state === "shut"
+      const sealed = await archives.read(face);
+      if (sealed !== null) {
+        // An Archive of a format this build cannot read stays as it lies: the light stops here, and no later card writes over it.
+        hiveUnframed(sealed, `the archive of face ${handle}`);
+        const key = hiveRestKey(seed);
+        try { return openHiveArchive(key, sealed); } catch (error) { if (!(error instanceof HiveRefused)) throw error; } finally { key.fill(0); }
+      }
+      console.warn(sealed !== null
         ? `[daemon] face ${handle}: the veil archive at this island's rest does not open under the face's atom; the face stands from its seed and its next card re-mints its veil`
         : `[daemon] face ${handle}: no veil archive rests at this island's rest; the face stands from its seed, and where its bags name an earlier card it refuses until \`${recardCommand()}\` re-mints its veil`);
       return undefined;
@@ -421,10 +368,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   let clearGate!: () => void;
   let refuseGate!: (reason: Error) => void;
-  let gateCleared = false;
   const gateClear = new Promise<void>((resolve, reject) => { clearGate = resolve; refuseGate = reject; });
   // A faceless island has no binding verdict to wait for.
-  if (!daemonAuth?.deviceEdge || !daemonAuth.personaGroupId) { gateCleared = true; clearGate(); }
+  if (!daemonAuth?.deviceEdge || !daemonAuth.personaGroupId) clearGate();
   void gateClear.catch(() => undefined);
   if (!daemonAuth) {
     return {
@@ -542,11 +488,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       litInputs.set(key, faceInputsDigest(face));
       // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
       litSiblings.set(key, face);
-      // EACH HAT ITS OWN HOLDER: the sibling seats its own content-key holder beside its own identity, once the mounted
-      // holder stood (a sibling lit earlier seats at that standing).
-      if (holderCtx !== null) standSiblingSeat(holderCtx, key, face, joined.keyhive);
-      // ONE BAG, ONE DOCUMENT, HOWEVER THE FACE STANDS: a lit face reads the ledger its worn stand writes, on its own plane, which rests
-      // sealed and opens through the holder just seated. A recard holds its entries back until its Archive rests, as the ground's.
+      // ONE BAG, ONE DOCUMENT, HOWEVER THE FACE STANDS: a lit face reads the ledger its worn stand writes, on its own plane. A recard holds its entries back until its Archive rests, as the ground's.
       const ownBags = face.registerBags.filter(facesOwnBag);
       const ledger = await siblingLedger(face, ctx, part);
       let own: DurableRegistration | null = null;
@@ -632,13 +574,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   let faceLedger: BagDocLedger | null = null;
   const faceGroupOf = (): { group?: string } => daemonAuth?.personaGroupId ? { group: daemonAuth.personaGroupId } : {};
-  // THE CONTENT-KEY HOLDER, seated beside the face identity (sealed-store#/the-store). Bare
-  // content keys live in it, in this island's memory alone: no verb answers one, and none crosses the port.
-  // THE FACE SEATS (face-seat-table): each face's content-key seat and the vessel's reading of that face, one entry per face.
-  const faces = faceSeatTable({ proof: () => sessionProof });
-  const mountedFace = faces.mounted;
-  /** The document store's door, answered while this island stands (one subscription; a re-wire replaces it). */
-  let stopDocStoreDoor: (() => void) | null = null;
   const faceDoor = () => kh && daemonAuth.personaGroupId
     ? makeFaceBagDoor({ face: kh, groupId: daemonAuth.personaGroupId, ...(faceLedger ? { ledger: faceLedger } : {}) }) : null;
   const faceAtom = () => {
@@ -960,12 +895,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }
   };
   // V3: every slot document the resolver answers reaches the vessel's bag map before any write lands in it
-  // (`announceSlotDoc`): the face's derived working address and a draft binding stand under no catalog entry.
+  // (`slot-notice`): the face's derived working address and a draft binding stand under no catalog entry.
   // A FACE'S OWN LAYER OF A WIKI (its `personal` layer, its `draft` binding) registers on the mounted face's hive before the
   // vessel hears its name (`registerLateFaceBags`), so the vessel seals it under that face from its first byte. The floor
   // wears no face: its layers file as the vessel's own (`announceFloor`) and register nothing here.
   let announceCtx: IslandContext | null = null;
-  const wornSlots = slotAnnouncer(docStoreDoor, "worn", {
+  const wornSlots = slotAnnouncer(slotNotices, "worn", {
     registers: async (bagId) => {
       if (!daemonAuth?.atom || announceCtx === null) return;
       await registerLateFaceBags(daemonAuth.atom.key, [bagId], announceCtx);
@@ -1191,9 +1126,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const hive = provider();
     if (!hive) return null;
     const realmId = await faceWorkingLayerRealm(hive, asLedgerDoc(await workingLayerLedgerOf(ctx)), slug, face, mint);
-    // The mount reads the roster, so the realm's writer book follows it. THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer):
-    // a face seated in another face's realm mounts the working layer here too, and its holder opens the realm's lockbox.
-    if (realmId !== null) await readRealmBook(ctx, slug);
     return realmId;
   };
   /** Whether one face's hive holds a writer's seat in a wiki's working layer (`workingLayerWriterSeat`): a face that holds none writes `personal`. */
@@ -1246,10 +1178,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       deviceScoped: (slug) => slug === DAEMON_WIKI_SLUG, ...(ctx.vesselState ? { state: ctx.vesselState } : {}), floor: floorOf(ctx),
       // The hearth's daemon working document, where the vessel granted one (a leaf at its own hearth, road entry `L4f`).
       hearthWorking: () => ctx.hearthWorkingUrl ?? null,
-      ...(docStoreDoor ? { announceDevice: wornSlots.device } : {}),
+      ...(slotNotices ? { announceDevice: wornSlots.device } : {}),
       // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
-      ...(docStoreDoor ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => announceSlotDoc(docStoreDoor, wikiSlotUri(slug, kind), documentId, true) } : {}),
-      ...(docStoreDoor ? { announceLifted: (slug: string, documentId: string) => announceLiftedDoc(docStoreDoor, wikiBagUri(slug), documentId) } : {}),
+      ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
+      ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
       // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
       announceWorking: (slug: string, url: string) => announced(slug, "working", url),
       daemonStore: ctx.composite, ...(kh ? { keyhive: kh } : {}),
@@ -1409,147 +1341,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     writableStands.set(ctx, fresh);
     return fresh;
   };
-  // THE SESSION THAT PLACED THE ASK (island-session-proof.ts). Only an ask the vessel's own channel placed names
-  // one; the vessel answers from that session alone, at whichever anchor it met its face (a Nexus, or the vessel's
-  // own place). The session must wear this island's own face, the subject of the vessel's own chain at that anchor,
-  // or nothing seals and nothing opens (`session-face-foreign`). The chain the reading carries is what the seat's standing reads.
-  const sessionOf = async (verb: string, context: { readonly invocation?: { readonly requestId?: string }; readonly local?: boolean }): Promise<RecordSigner> => {
-    const requestId = context.invocation?.requestId;
-    const ask = context.local === true && typeof requestId === "string" && requestId.length > 0 ? { requestId, verb } : null;
-    return (await faces.session(verb, ask)).signer;
-  };
-  /** The vessel's own chain and fold for an act no session asked (the memory section's cut and import). */
-  const ownReading = (verb: string): Promise<void> => faces.own(verb);
-  // THE CONTENT-KEY SEAT OF ONE FACE (each hat its own holder): its own Keyhive identity, its own key group and fleet scope,
-  // the bags it registers, its own dyad reading, the vessel's chain and fold of THAT face (its entry), and its Archive rested
-  // in its own entry. The mounted face and every lit sibling stand one each; none borrows another's.
-  /** The context the mounted holder stood in; a sibling lit after it seats its own holder in the same. */
-  let holderCtx: IslandContext | null = null;
-  // THE REALM'S WRITER BOOK (realm-rest): for each realm working layer bag, the faces of this vessel its roster seats as writers,
-  // read ahead at each mount and each landing; every face's writer standing reads it at the ask, with each face's chain.
-  const realmBook = new RealmWriterBook();
-  const readRealmBook = async (ctx: IslandContext, slug: string): Promise<void> => {
-    const hives: KeyhiveProvider[] = [];
-    const lit: RealmFace[] = [];
-    for (const [key, { provider, group }] of providers) {
-      const mounted = provider === kh;
-      hives.push(provider);
-      // EACH FACE NAMES ITS GROUP: the realm's owner reads as the lit face whose group derives the realm.
-      lit.push({ agent: await provider.vesselIdentifierHex(), group, chain: () => (mounted ? mountedFace.chain : faces.lit(key)?.chain ?? null) });
-    }
-    await realmBook.read(wikiSlotUri(slug, "working"), hives, (await workingLayerLedgerOf(ctx)).doc(), lit);
-  };
-  /** A wrap one face's holder made for a realm's roster: each reader that stands lit on this vessel ingests its operations. */
-  const handRealmOpsOn = async (wrapperHive: KeyhiveProvider, served: readonly string[], wrapper: { eventsForPeer(id: string): Promise<Uint8Array[]> }): Promise<void> => {
-    const named = new Set(served.map((id) => id.trim().toLowerCase().replace(/^0x/, "")));
-    for (const { provider } of providers.values()) {
-      if (provider === wrapperHive) continue;
-      const id = (await provider.vesselIdentifierHex()).trim().toLowerCase().replace(/^0x/, "");
-      if (named.has(id)) await provider.ingestPeerEvents(await wrapper.eventsForPeer(`0x${id}`));
-    }
-  };
-  const seatOfFace = (ctx: IslandContext, keyhive: KeyhiveProvider, entry: FaceSeat, face: {
-    readonly groupId: string | null; readonly fleetRoot: string | null; readonly atomKey: () => string;
-    readonly bags: () => readonly string[]; readonly dyad: () => DyadReader | undefined;
-    /** The face's PersonaGroup, whose own entry its Archive rests in: the mounted face's and each lit sibling's alike. */
-    readonly archiveFace: string | null;
-  }): ContentKeySeat => {
-    const bareId = (id: string): string => id.trim().toLowerCase().replace(/^0x/, "");
-    const fleetRoot = face.fleetRoot;
-    return seatContentKeys({
-      providers: [keyhive],
-      rest: sealedStore!.rest,
-      values: sealedStore!.values,
-      // One subscription: its roll takes this island's seat rolls (kapae#/keys). A wrap rests the wrapping identity's
-      // Archive through the SAME door as the floor, in the face's own entry, and only where the archive opens: a locked
-      // vessel rests nothing, so it wraps nothing.
-      restArchive: async (_provider) => {
-        if (daemonAuth.archiveOpens !== true) throw new Error("the archive holds shut: a locked vessel rests no Archive, so no lockbox wraps");
-        const write = persistVeilArchive;
-        if (!write) throw new Error("no Archive writer stands on this shore, so a wrap could not open again");
-        // EACH ARCHIVE NAMES ITS FACE: the hive that exports names the entry its bytes rest in, never an entry the vessel holds
-        // as its current one. A seat whose face names no PersonaGroup rests nothing, so its wrap seals nothing.
-        if (!face.archiveFace) throw new Error("face-not-named: this seat's face names no PersonaGroup, so its Archive rests nowhere");
-        // A FACE THE WRITER ROUTES NOT EXPORTS NOTHING: the export mints the stand's card, which no entry would keep.
-        if (routesVeilArchive && !routesVeilArchive(face.archiveFace)) throw new Error("face-archive-unrouted: this shore rests no Archive for this face, so a wrap could not open again");
-        const archive = await exportVeil(keyhive, face.archiveFace);
-        await write(archive, face.archiveFace);
-      },
-      group: face.groupId && fleetRoot ? { groupId: face.groupId, scope: fleetRoot } : null,
-      bags: face.bags,
-      // A face's seat reads every standing through the dyad's guard: with no reader composed each ask
-      // throws by name, so the seat wraps for nobody and performs no key act. It never reads the absence
-      // as `clear`.
-      ...(fleetRoot ? {
-        standingOf: async (member: string) => requireDyadReader(face.dyad(), "the content-key seat")(fleetRoot, bareId(member)),
-        ownEdgeShadowed: async () => (await requireDyadReader(face.dyad(), "the content-key seat")(fleetRoot, face.atomKey())) === "aside",
-      } : {}),
-      // THE VESSEL'S OWN FOLD OF THIS FACE: a shore that injects `countedRaises` names them; else the face's last reading.
-      countedRaises: countedRaises && fleetRoot ? () => countedRaises(fleetRoot) : () => entry.counted,
-      unansweredRaises: () => entry.unanswered,
-      ...(freshBase ? { freshBase } : {}),
-      // THE SEAT'S STANDING READS THE VESSEL'S CHAIN OF THIS FACE, as its last reading carried it: before any session of
-      // the face asked, no writer stands. A seat roll names no session, so it takes no signer and stays owed by name; a
-      // session's own act signs through the door its verb reads (`faces.session`).
-      // A REALM WORKING LAYER'S BAG reads the realm's writer book (realm-rest): any face the roster seats as a writer stands,
-      // and a revoked writer stands for the versions before its removal (u2). Every other bag reads the face's own chain.
-      session: { signer: () => null, standing: faceStanding({ own: () => entry.chain, bags: face.bags, realmWriters: (bagId) => realmBook.writers(bagId), realmMark: () => realmBook.mark() }) },
-      // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer): a realm working layer's bag wraps for every hive its
-      // realm seats now, and founds only under the realm owner's seat; a wrap's operations reach each lit sibling's hive here.
-      ...(face.archiveFace ? { realm: realmRestPort({
-        provider: () => keyhive, ledger: async () => (await workingLayerLedgerOf(ctx)).doc(), face: face.archiveFace,
-        // THE OWNER'S HANDLE, read off the lit faces: the face whose own derived realm this bag rests in, so the wait names a runnable line.
-        ownerHandle: (realmId, slug) => {
-          const lit = [{ group: daemonAuth.personaGroupId ?? null, handleIndex: daemonAuth.handleIndex }, ...litSiblingFaces().map((f) => ({ group: f.group as string | null, handleIndex: f.handleIndex as number | undefined }))];
-          return lit.find((f) => f.group !== null && privateCabalRealmId(f.group, slug) === realmId)?.handleIndex ?? null;
-        },
-      }) } : {}),
-      handOn: (served, wrapper) => handRealmOpsOn(keyhive, served, wrapper),
-      // A report names a result, a founding's opaque locator and a key version: no key, and no bag's name.
-      report: (o) => console.log(`[daemon] content-key roll: ${o.result}${o.founding ? ` founding ${o.founding.slice(0, 12)}…` : ""}${o.keyVersion ? ` → version ${o.keyVersion.slice(0, 12)}…` : ""} (${o.raises.length} raise(s))`),
-    });
-  };
-  /** A lit sibling's own seat, in its own entry; its identity's dispose closes the entry whole. */
-  const standSiblingSeat = (ctx: IslandContext, key: string, face: JoinedFaceAuth, keyhive: KeyhiveProvider): void => {
-    if (!sealedStore || faces.lit(key)?.seat) return;
-    // THE CLEANUP REGISTERS BEFORE THE SEAT STANDS (standSiblingEntry): a seat that throws leaves with its identity.
-    standSiblingEntry(faces, key, keyhive, (entry) => seatOfFace(ctx, keyhive, entry, {
-      groupId: face.personaGroupId, fleetRoot: face.deviceEdge.personaRootDid, atomKey: () => face.atom.key,
-      bags: () => face.registerBags, dyad: () => dyadReading, archiveFace: face.personaGroupId,
-    }));
-  };
-  // THE HOLDER AND ITS DOOR STAND BEFORE ANY READ OF A SEALED DOCUMENT (the working-layer-first rule, red 3): the face's
-  // catalog rests sealed, and the vessel opens its chunks only through this door, so a boot that read the catalog
-  // before its holder stood would wait on itself. The door says when it stands (`docstore:answering`), and the vessel's
-  // asks cross only then.
-  const standHolder = (ctx: IslandContext, keyhive: KeyhiveProvider): void => {
-    // ── THE CONTENT-KEY HOLDER STANDS HERE, beside the face identity ──────────
-    // One subscription: its roll takes this island's seat rolls (kapae#/keys). A wrap rests the wrapping
-    // identity's Archive through the SAME door as the floor above, and only where the archive opens: a locked
-    // vessel rests nothing, so it wraps nothing.
-    if (sealedStore) {
-      const fleetRoot = daemonAuth.deviceEdge?.personaRootDid;
-      mountedFace.seat = seatOfFace(ctx, keyhive, mountedFace, {
-        groupId: daemonAuth.personaGroupId ?? null, fleetRoot: fleetRoot ?? null, atomKey: () => faceAtom().key,
-        bags: () => daemonAuth.registerBags, dyad: () => dyadReading, archiveFace: daemonAuth.personaGroupId ?? null,
-      });
-      // THE HOLDER LEAVES WITH ITS IDENTITY: a disposed provider opens no lockbox, so the seat unsubscribes
-      // and overwrites every key in the same breath.
-      const seat = mountedFace.seat;
-      keyhive.whenDisposed(() => { seat.lock(); if (mountedFace.seat === seat) mountedFace.seat = null; });
-      holderCtx = ctx;
-      // EACH HAT ITS OWN HOLDER: a sibling lit before the holder stood seats its own now.
-      for (const [key, face] of litSiblings) {
-        const lit = providers.get(key);
-        if (lit) standSiblingSeat(ctx, key, face, lit.provider);
-      }
-    }
-    // THE DOCUMENT STORE'S DOOR (sealed-store#/owed): the vessel's Repo seals each save here under the session that
-    // booked its change, through the ask the vessel's book holds for it, and opens each value for hydration. The
-    // answers ride the port alone and carry addresses and bodies, never a key; no outcome rests in the daemon wiki.
-    stopDocStoreDoor?.();
-    stopDocStoreDoor = docStoreDoor ? answerDocStoreAsks(docStoreDoor, faces.docStoreHolder()) : null;
-  };
   const standCustodyOnce = (ctx: IslandContext): Promise<WorkingStand> => (async () => {
       // THE BINDING GATE'S OWN LEASE READ — the same fold, done once here (boot only re-runs the gate at
       // boot, so a single read at this moment is exactly as fresh as the gate itself). An UNAVAILABLE frontier
@@ -1596,12 +1387,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const { keyhive } = booted;
       if (daemonAuth.deviceEdge && daemonAuth.personaGroupId) {
         ctx.post({ type: "gate:clear", edgeDigest: deviceEdgeDigest(daemonAuth.deviceEdge), personaRoot: daemonAuth.deviceEdge.personaRootDid });
-        gateCleared = true;
         clearGate();
       }
       kh = keyhive;
       keyhive.onMembership(() => seatWatch?.moved());
-      standHolder(ctx, keyhive);
       if (daemonAuth.atom) mintedByHex = daemonAuth.atom.key;
       if (daemonAuth.atom) {
         faceLedger = null;
@@ -1692,10 +1481,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
         if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
         if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
-        // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`whenReady`); a
+        // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`waitHandle`); a
         // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
-        const arrivals = lifted.skippedDocs.map(({ url, waits }) => ctx.repo.find<LarDoc>(url as never).then((handle) =>
-          waits === "arrival" ? (handle as { whenReady?: () => Promise<unknown> }).whenReady?.() : ctx.repo.flush([handle.documentId])));
+        const arrivals = lifted.skippedDocs.map(({ url, waits }) => waits === "arrival" ? waitHandle(ctx.repo, url)
+          : ctx.repo.find<LarDoc>(url as never).then((handle) => ctx.repo.flush([handle.documentId])));
         // A floor document that still stands may take a word from an island not yet moved: that word wakes the pass that carries it.
         return { skipped: lifted.skipped.length, arrivals, lateWords: lifted.waiting.map((wait) => lateWords(ctx.repo as unknown as LiftRepo, wait)) };
       },
@@ -1723,7 +1512,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       group, selfVerifyingKey: edge.deviceVerifyingKey,
       urlOf: () => catalog.urlOf(personaBagIdFor(group)),
       open: async (url): Promise<GroupDocHandle> => {
-        const handle = await ctx.repo.findWithProgress<LarDoc>(url as AutomergeUrl).whenReady();
+        const handle = await waitHandle<LarDoc>(ctx.repo, url);
         return { on: (e, l) => handle.on(e, l as never), off: (e, l) => handle.off(e, l as never), titles: () => Object.keys(handle.doc()?.tiddlers ?? {}) };
       },
       subscribeCatalog: async (onChange) => {
@@ -2300,14 +2089,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               sink: announceSeatRoll,
               signReceipt: faceAtom().sign,
             });
-            // A ROLL THE ANSWER LEFT OWED SETTLES UNDER THE SESSION THAT BOOKED THIS ASK, inside the act: a seat roll names no
-            // signer, and under placement the verb's own outcome waits in the answer store, so no face-sealed save follows
-            // to settle it. An ask no session booked settles nothing here, and the roll stays owed for the next session act.
-            if (mountedFace.seat) {
-              let signer: RecordSigner | null = null;
-              try { signer = await sessionOf("seat-duties", context); } catch { signer = null; }
-              if (signer) await mountedFace.seat.settle(signer).catch(() => undefined);
-            }
             return { verb: "seat-duties", ran: true, ...answered };
           });
           faceJoinEffect = async (args, at) => {
@@ -2400,221 +2181,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // in the daemon bag + $:/tags/Alert into the operator's pinned VM.
       registry.register("ward-alert", makeWardAlertReactor(ctx.composite, ctx.post));
 
-      // ── THE SEALED STORE'S VERBS (sealed-store#/the-store) ───────────────────────────────────────────────
-      // The content-key holder lives in this island, so every act that needs a content key runs here. No verb
-      // answers a key, a plaintext or a parcel: an outcome rests in the daemon wiki, so each answers addresses,
-      // opaque ids and counts alone. A body arrives as a staged address (or inline text) and an opened body
-      // lands in the cleartext-local tier, the same tier the wake reads. A parcel carries the key shore's
-      // public operations, which name readers: it rests in this vessel's own outbox for the member lane, sealed
-      // whole under the outbox key an unlock handed this island, under a random name (custody#/the-table, the outbox).
-      const holderFor = (verb: string): ContentKeySeat => {
-        if (!kh) throw new VerbRefusal("waking-floor", `[daemon] ${verb}: lightAFace before opening a face's content key`);
-        if (!mountedFace.seat) throw new SealedStoreUnavailable(verb);
-        return mountedFace.seat;
-      };
-      /** The memory import's signer: the import judges its own door whole (`signer-unavailable` first), so a reading
-       *  that refuses hands it none rather than refusing ahead of that door. The face gate holds all the same. */
-      const signerOrNone = async (verb: string, context: Parameters<typeof sessionOf>[1]): Promise<RecordSigner | null> => {
-        try { return await sessionOf(verb, context); }
-        catch (error) { if (error instanceof VerbRefusal && error.reason === "session-face-foreign") throw error; return null; }
-      };
-      const refusedBy = (verb: string, r: { readonly refusal: string; readonly cause?: string }): never => {
-        throw new VerbRefusal(r.refusal, `[daemon] ${verb}: ${r.refusal}${r.cause ? ` (${r.cause})` : ""} — nothing sealed, nothing opened.`);
-      };
-      const bagOf = (verb: string, args: Record<string, unknown>): string => {
-        const bag = args["bag"];
-        if (typeof bag !== "string" || bag.length === 0) throw new Error(`[daemon] ${verb}: \`bag\` required — a private body seals under its own bag's content key.`);
-        return bag;
-      };
-      registry.register("sealed-seal", async (args, context) => {
-        const seat = holderFor("sealed-seal");
-        const bag = bagOf("sealed-seal", args);
-        // The session reads first: a place, foreign or absent session learns nothing of the cleartext-local tier.
-        const signer = await sessionOf("sealed-seal", context);
-        const cid = typeof args["cid"] === "string" ? args["cid"] : "";
-        const text = typeof args["text"] === "string" ? args["text"] : "";
-        const plaintext = cid ? await sealedStore!.staged.read(cid) : text ? utf8Bytes(text) : null;
-        if (plaintext === null) throw new Error(cid ? `[daemon] sealed-seal: no staged body at ${cid} in the cleartext-local tier.` : "[daemon] sealed-seal: `cid` (a staged body) or `text` (an inline body) required.");
-        const history = args["history"] === "shareable" || args["history"] === "closed" ? args["history"] : undefined;
-        const sealed = await seat.seal({ bagId: bag, plaintext, signer, ...(history ? { founding: { history } } : {}) });
-        if ("refusal" in sealed) return refusedBy("sealed-seal", sealed);
-        return {
-          verb: "sealed-seal", cid: sealed.body.cid, keyVersion: sealed.body.keyVersion, ref: sealed.body.ref, founding: sealed.founding, manifest: sealed.manifest,
-          ...(sealed.founded ? { founded: true, unserved: sealed.founded.unserved.length } : {}), ...(sealed.joined ? { joined: sealed.joined.keyVersion } : {}),
-        };
-      }, { summary: "Seal one private body under its bag's content key; answers the sealed address, the key version and the body's digest.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("sealed-open", async (args, context) => {
-        const seat = holderFor("sealed-open");
-        await sessionOf("sealed-open", context);
-        const opened = await seat.holder.openBlob({ bagId: bagOf("sealed-open", args), ref: typeof args["ref"] === "string" ? args["ref"] : "" });
-        if ("refusal" in opened) return refusedBy("sealed-open", opened);
-        // The body lands in the cleartext-local tier; the outcome names its address and its length alone.
-        return { verb: "sealed-open", cid: await sealedStore!.staged.write(opened.plaintext), bytes: opened.plaintext.length, keyVersion: opened.keyVersion };
-      }, { summary: "Open one private body by the digest its pointer names, into the cleartext-local tier.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      // THE VESSEL'S DOOR TO THE SEALED VALUES (one owner: the island's rest grant holds the `cad/` tier, and the vessel reads it
-      // only here). A sealed value carries ciphertext alone, under an address a relay recomputes holding no key, so these two
-      // reads ask no session and no seated holder: only the island's rest.
-      registry.register("sealed-value", async (args) => {
-        if (!sealedStore) throw new SealedStoreUnavailable("sealed-value");
-        const cid = readSealedAddress(args["cid"]);
-        if (cid === null) throw new Error("[daemon] sealed-value: `cid` required (a sealed value's `blake3:` address).");
-        const bytes = await sealedStore.values.read(cid);
-        return bytes === null ? { verb: "sealed-value", cid, held: false } : { verb: "sealed-value", cid, held: true, sealed: bytesToBase64(bytes) };
-      }, { summary: "Read one sealed value (ciphertext) by its address from the island's rest; answers held:false where none rests.", surfaces: [VERB_SURFACE.agent] });
-      registry.register("sealed-held", async () => {
-        if (!sealedStore) throw new SealedStoreUnavailable("sealed-held");
-        return { verb: "sealed-held", cids: [...(await sealedStore.held?.() ?? [])] };
-      }, { summary: "Name every sealed value's address the island's rest holds (names alone).", surfaces: [VERB_SURFACE.agent] });
-      registry.register("sealed-reading", async (args, context) => {
-        holderFor("sealed-reading");
-        await sessionOf("sealed-reading", context);
-        const reading = await holderFor("sealed-reading").holder.reading(bagOf("sealed-reading", args));
-        if ("refusal" in reading) return refusedBy("sealed-reading", reading);
-        return { verb: "sealed-reading", ...reading };
-      }, { summary: "Read one bag's key lineage: each founding, its heads, forks, rival foundings and unserved readers.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("sealed-choose-head", async (args, context) => {
-        holderFor("sealed-choose-head");
-        await sessionOf("sealed-choose-head", context);
-        const head = readKeyVersionId(args["head"]);
-        if (head === null) throw new Error("[daemon] sealed-choose-head: `head` (a key version id) required.");
-        const chose = await holderFor("sealed-choose-head").holder.chooseHead({ bagId: bagOf("sealed-choose-head", args), head });
-        if ("refusal" in chose) return refusedBy("sealed-choose-head", chose);
-        return { verb: "sealed-choose-head", ...chose };
-      });
-      /** The outbox, open under the key this unlock handed the island, or a refusal by name before any key act: a
-       *  verb that would hand parcels on asks here first, so a shut outbox wraps nothing it could not rest. */
-      const outboxFor = (verb: string): SealedStore => {
-        const outboxKey = readOutboxKey(daemonAuth.outboxKey);
-        if (outboxKey === null) {
-          throw new VerbRefusal("outbox-shut", `[daemon] ${verb}: the outbox holds shut — no unlock handed this island its outbox key, so no parcel seals; unlock the vessel with \`lares wear\` (nothing handed over, nothing rests).`);
-        }
-        return new SealedStore(sealedStore!.rest, { outboxKey });
-      };
-      /** Seal each parcel whole into the outbox, its reader inside the seal; answer the random names alone. */
-      const parcelsOut = async (outbox: SealedStore, reader: string | null, parcels: readonly KeyParcel[]): Promise<string[]> => {
-        const names: string[] = [];
-        for (const parcel of parcels) names.push(await outbox.putOutbox(reader ?? "every-reader", encodeKeyParcel(parcel)));
-        return names;
-      };
-      registry.register("sealed-hand-over", async (args, context) => {
-        const reader = typeof args["reader"] === "string" ? args["reader"] : "";
-        if (!reader) throw new Error("[daemon] sealed-hand-over: `reader` (a seat's identifier on the key shore) required.");
-        const from = args["from"] === undefined ? undefined : readKeyVersionId(args["from"]);
-        if (from === null) throw new Error("[daemon] sealed-hand-over: `from` reads as no key version id.");
-        const holder = holderFor("sealed-hand-over").holder;
-        const outbox = outboxFor("sealed-hand-over");
-        const signer = await sessionOf("sealed-hand-over", context);
-        await holderFor("sealed-hand-over").settle(signer);
-        const handed = await holder.handOver({ bagId: bagOf("sealed-hand-over", args), reader, signer, ...(from ? { from } : {}) });
-        if ("refusal" in handed) return refusedBy("sealed-hand-over", handed);
-        // The hand-over record rests with the other records; the parcels rest in the outbox for the member lane.
-        return { verb: "sealed-hand-over", outbox: await parcelsOut(outbox, reader, handed.parcels), versions: handed.record.body.versions, missing: handed.missing };
-      });
-      registry.register("sealed-admit", async (args, context) => {
-        const act = typeof args["act"] === "string" ? args["act"] : "";
-        // A REALM-DERIVED ACT opens only at the share door, under the realm owner's hand: this door refuses it by name.
-        const reserved = sealedAdmitRefusal(act);
-        if (reserved !== null) return refusedBy("sealed-admit", reserved);
-        const history = args["history"] === "shareable" ? "shareable" as const : "closed" as const;
-        const holder = holderFor("sealed-admit").holder;
-        const signer = await sessionOf("sealed-admit", context);
-        await holderFor("sealed-admit").settle(signer);
-        const admitted = await holder.admitFromNow({ bagId: bagOf("sealed-admit", args), act, history, signer });
-        if ("refusal" in admitted) return refusedBy("sealed-admit", admitted);
-        return { verb: "sealed-admit", minted: admitted.map((one) => ({ keyVersion: one.keyVersion, founding: one.founding, unserved: one.unserved.length })) };
-      });
-      registry.register("sealed-parcels", async (args, context) => {
-        const reader = typeof args["reader"] === "string" ? args["reader"] : "";
-        const holder = holderFor("sealed-parcels").holder;
-        await sessionOf("sealed-parcels", context);
-        const outbox = outboxFor("sealed-parcels");
-        const parcels = await holder.parcelsFor({ bagId: bagOf("sealed-parcels", args), reader });
-        if ("refusal" in parcels) return refusedBy("sealed-parcels", parcels as { refusal: string });
-        return { verb: "sealed-parcels", outbox: await parcelsOut(outbox, reader, parcels as readonly KeyParcel[]) };
-      });
-      registry.register("sealed-receive", async (args, context) => {
-        holderFor("sealed-receive");
-        await sessionOf("sealed-receive", context);
-        const read = <T>(list: unknown, one: (bytes: Uint8Array) => T | null): T[] =>
-          (Array.isArray(list) ? list : []).map((entry) => (typeof entry === "string" ? one(base64ToBytes(entry)) : null)).filter((x): x is T => x !== null);
-        const parcels = read(args["parcels"], readKeyParcel);
-        const records = read<SealedRecord>(args["records"], readCarriedRecord);
-        const took = await holderFor("sealed-receive").holder.receive({ parcels, records });
-        if ("refusal" in took) return refusedBy("sealed-receive", took);
-        return { verb: "sealed-receive", parcels: parcels.length, records: records.length, bags: took.bags.length };
-      });
-      registry.register("sealed-serve", async (_args, context) => {
-        const holder = holderFor("sealed-serve").holder;
-        await sessionOf("sealed-serve", context);
-        const outbox = outboxFor("sealed-serve");
-        const served = await holder.serveUnserved();
-        if ("refusal" in served) return refusedBy("sealed-serve", served);
-        return { verb: "sealed-serve", outbox: await parcelsOut(outbox, null, served.parcels), owed: served.owed };
-      });
-      // ── A BACKUP BUNDLE'S MEMORY SECTION (sealed-store#/the-store; custody#/the-bundle) ────────────────────
-      // The section leaves and enters the holder SEALED: a cut takes a public key and answers ciphertext, and an
-      // import takes the section and its pair's secret half sealed to a key this island named for that one import.
-      // No bare content key crosses the port, and no outcome names one. Each verb answers its own vessel's main
-      // thread alone: the ask carries the vessel key's signature over this request and what it hands in.
-      // ONE SIGNED ASK RUNS ONCE. This island keeps each request it answered for its own life, so the same signed
-      // invocation placed again refuses. A replay after a restart gains nothing either way: a cut seals to the
-      // key its own ask named, a door stands for an import its replayer cannot seal to, and an import meets no door.
-      const memoryAsked = new Set<string>();
-      const memoryAsk = (verb: string, act: MemoryAct, facts: unknown, args: Record<string, unknown>, requestId: unknown): void => {
-        const unlicensed = memoryAskRefusal({ requestId, act, facts, ask: args["ask"], vesselVerifyingKey: faceAtom().key });
-        if (unlicensed) throw new VerbRefusal("memory-ask-unlicensed", `[daemon] ${verb}: ${unlicensed}`);
-        if (memoryAsked.has(requestId as string)) throw new VerbRefusal("memory-ask-spent", `[daemon] ${verb}: this island already answered that request; a fresh ask carries a fresh request id.`);
-        memoryAsked.add(requestId as string);
-      };
-      /** The pair this island named for ONE import. The next `sealed-memory-door` replaces it; an import spends it. */
-      let memoryDoor: MemoryKeypair | null = null;
-      registry.register("sealed-memory-cut", async (args, context) => {
-        const to = typeof args["to"] === "string" && /^[0-9a-f]{64}$/.test(args["to"]) ? args["to"] : null;
-        // THE ACT'S ONE SHADOW READ. The vessel's main thread reads its own edge's shadow at the entry of a
-        // backup's cut, before any entry opens, and says so inside the ask it signs. The holder then reads none of
-        // its own, so a raise that lands while the cut runs binds the next act. An ask that says nothing of a
-        // read leaves the holder to read at its own entry.
-        const shadowRead = args["shadow"] === MEMORY_CUT_SHADOW_READ;
-        memoryAsk("sealed-memory-cut", "cut", shadowRead ? { to, shadow: MEMORY_CUT_SHADOW_READ } : { to }, args, context.invocation.requestId);
-        if (to === null) throw new Error("[daemon] sealed-memory-cut: `to` (the section pair's public half, 64 lower hex) required.");
-        await ownReading("sealed-memory-cut");
-        const cut = await holderFor("sealed-memory-cut").holder.cutMemory({ bags: daemonAuth.registerBags, to: meshHexToBytes(to), ...(shadowRead ? { shadowRead: true } : {}) });
-        if ("refusal" in cut) return refusedBy("sealed-memory-cut", cut);
-        return { verb: "sealed-memory-cut", section: bytesToBase64(cut.section), holds: cut.holds.map((one) => ({ ...one })) };
-      });
-      registry.register("sealed-memory-door", async (args, context) => {
-        memoryAsk("sealed-memory-door", "door", {}, args, context.invocation.requestId);
-        holderFor("sealed-memory-door");
-        memoryDoor?.secret.fill(0);
-        memoryDoor = mintMemoryKeypair();
-        return { verb: "sealed-memory-door", door: memoryHex(memoryDoor.public) };
-      });
-      registry.register("sealed-memory-import", async (args, context) => {
-        const section = typeof args["section"] === "string" ? args["section"] : null;
-        const sealedSecret = typeof args["secret"] === "string" ? args["secret"] : null;
-        memoryAsk("sealed-memory-import", "import", { section, secret: sealedSecret }, args, context.invocation.requestId);
-        const seat = holderFor("sealed-memory-import");
-        await ownReading("sealed-memory-import");
-        if (section === null || sealedSecret === null) throw new Error("[daemon] sealed-memory-import: `section` and `secret` (each base64) required.");
-        const door = memoryDoor;
-        memoryDoor = null;   // one door, one import
-        if (door === null) throw new VerbRefusal("memory-door-unnamed", "[daemon] sealed-memory-import: this island named no door for this import — ask `sealed-memory-door` first; nothing imported.");
-        let secret: Uint8Array | null = null;
-        try {
-          secret = openMemorySecret(base64ToBytes(sealedSecret), door.secret);
-          if (secret === null) throw new VerbRefusal("memory-malformed", "[daemon] sealed-memory-import: the section's key did not open under this import's door — nothing imported.");
-          const imported = await seat.holder.importMemory({ section: base64ToBytes(section), secret, signer: await signerOrNone("sealed-memory-import", context) });
-          if ("refusal" in imported) return refusedBy("sealed-memory-import", imported);
-          return { verb: "sealed-memory-import", results: imported.results.map((one) => ({ ...one })) };
-        } finally { secret?.fill(0); door.secret.fill(0); }
-      });
-      // The vessel hands back the rolls it kept (`keptSeatRolls`), each under its own receipt: a founding or a
-      // head that arrived after a raise settled still takes its roll, and a forged roll moves nothing.
-      registry.register("sealed-rolls", async (args) => {
-        const rolls = Array.isArray(args["rolls"]) ? args["rolls"] : [];
-        return { verb: "sealed-rolls", ...(await holderFor("sealed-rolls").catchUp(rolls, faceAtom().key)) };
-      });
-
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));
       if (events) {
@@ -2681,7 +2247,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           veilFloor: {
             mintedBy: daemonAuth.placeVerifyingKey,
             nameCanon: async (slug: string, documentId: string, url: string) => {
-              if (docStoreDoor) announceSlotDoc(docStoreDoor, wikiBagUri(slug), documentId, true);
+              if (slotNotices) nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { floor: true });
               await floorOf(ctx).put(floorSlotTitle(slug, "canon"), { text: url, "minted-by": daemonAuth.placeVerifyingKey }, "wiki-init:floor");
             },
           },
@@ -2775,45 +2341,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // SHARING BY DELEGATION, NEVER A COPY: the owner face's hive delegates a bag it holds to a grantee face, both lit in this
       // island; the grantee's hive ingests the delegation's events. An owner or grantee that stands shut refuses by name, and the
       // vessel keeps the grant owed behind an opaque flag until both stand lit.
-      /**
-       * THE KEY HOLDER A LANDING HANDS A NEW SEAT ITS LOCKBOX THROUGH (u3): the realm owner's own seat, under the session of
-       * the ask, which must wear that owner face. A working layer whose rest holds no founding answers null (its first seal wraps
-       * for the roster); a seat that can hand nothing answers the cure by name.
-       */
-      const ownerCure = (slug: string, owner: { readonly handleIndex: number }) =>
-        ({ cure: `wear the realm's owner face (\`lares wear ${owner.handleIndex}\`) and land the share again (\`lares wiki share ${slug}\`)` });
-      /** The realm owner's own seat under the session of the ask, which must wear that owner face; null where it does not. */
-      const ownerUnderSession = async (owner: { readonly group: string }, context: Parameters<typeof sessionOf>[1] & { readonly asker?: Hand }) => {
-        // A landing signs only under a hand: any other asker leaves the cure to the person (the socket refuses a seat first).
-        if (!landsUnderAHand(context)) return null;
-        const requestId = context.invocation?.requestId;
-        const ask = context.local === true && typeof requestId === "string" && requestId.length > 0 ? { requestId, verb: "share-apply" } : null;
-        let worn: Awaited<ReturnType<typeof faces.session>>;
-        try { worn = await faces.session("share-apply", ask, "lit"); } catch { return null; }
-        const ownerEntry = owner.group === daemonAuth.personaGroupId ? mountedFace
-          : [...litSiblings].filter(([, f]) => f.personaGroupId === owner.group).map(([key]) => faces.lit(key)).find((e) => e !== undefined);
-        const seat = ownerEntry?.seat;
-        return seat && worn.face === ownerEntry ? { seat, signer: worn.signer } : null;
-      };
-      const realmKeyholder = async (slug: string, owner: { readonly handleIndex: number; readonly group: string }, context: Parameters<typeof sessionOf>[1] & { readonly asker?: Hand }, memberIndexOf: (agentHex: string) => number | undefined = () => undefined) => {
-        const bagId = wikiSlotUri(slug, "working");
-        const cure = ownerCure(slug, owner);
-        const under = await ownerUnderSession(owner, context);
-        if (under === null) return cure;
-        const { seat, signer } = under;
-        const reading = await seat.holder.reading(bagId);
-        if ("refusal" in reading) return cure;
-        if (reading.foundings.every((f) => f.heads.length === 0)) return null;
-        return {
-          // A WORKING LAYER FOUNDED CLOSED (before its realm bound it) admits the roster from now here, under this same hand. The
-          // writer book reads the landed roster and its owner first: the admission counts only under the owner's own chain.
-          handOver: async (agentHex: string) => {
-            await readRealmBook(ctx, slug);
-            const handed = await seat.handOverRealm(bagId, agentHex, signer);
-            if ("refusal" in handed) throw new VerbRefusal("seat-needs-keyholder", `seat-needs-keyholder: the owner's holder handed the new seat no lockbox (${handed.refusal}${handed.cause ? `: ${handed.cause}` : ""}); ${handOverCure(slug, handed.refusal, cure.cure, memberIndexOf(agentHex))}`);
-          },
-        };
-      };
       const holderOf = (group: string | null) => {
         if (group === null) return null;
         if (kh && daemonAuth.personaGroupId === group) return kh;
@@ -2930,24 +2457,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const landed = await landWorkingLayer(entry, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
               provider: ownerHive, ledger: asLedgerDoc(await workingLayerLedgerOf(ctx)), ownerFace: owner.group,
               checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)),
-              // A MEMBER'S CURE NAMES ITS OWN HANDLE: the seat's agent reads back to the member face that took it.
-              keyholder: () => realmKeyholder(entry.slug, owner, context, (agentHex) => members.find((m) => m.group === seats.find((one) => one.agentHex === agentHex)?.face)?.handleIndex),
+              ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
             }).catch(async (error: unknown) => { await tell().catch(() => {}); throw error; });
             await tell();
             const keyDoc = workingLayerKeyDocs((await workingLayerLedgerOf(ctx)).doc(), landed.realmId, entry.slug)[0];
             if (keyDoc) for (const seat of seats) adoptWorkingLayer(seat.hive, entry.slug, keyDoc);
-            // The landing moved the roster: the realm's writer book reads it again.
-            await readRealmBook(ctx, entry.slug);
-            // ROLL NOW (a revoke rotates at once, not at the next write): the owner's seat rolls the head the removed faces
-            // held, under the share's own session; where none can sign here, the next seal derives the same roll from state.
-            if (landed.removed.length > 0) {
-              const under = await ownerUnderSession(owner, context);
-              const rolled = under === null ? null : await under.seat.rollNow(wikiSlotUri(entry.slug, "working"), under.signer);
-              if (rolled === null || "refusal" in rolled) console.log(`[working layer] ${entry.slug}: ${landed.removed.length} seat(s) left the realm; the working layer's key rolls at its next seal${rolled !== null && "refusal" in rolled ? ` (roll-now refused: ${rolled.refusal})` : " (no owner session signs here)"}`);
-            }
-            const unhanded = landed.unhanded.map((u) => ({ handleIndex: members.find((m) => m.group === u.face)?.handleIndex ?? null, cause: u.cause }));
             return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed,
-              demoted: landed.demoted.flatMap((face) => members.find((m) => m.group === face)?.handleIndex ?? []), ...(unhanded.length > 0 ? { unhanded } : {}) };
+              demoted: landed.demoted.flatMap((face) => members.find((m) => m.group === face)?.handleIndex ?? []) };
           },
           // THE UNSHARE TAKES THE READER BACK: the owner's hive revokes the grantee's agent from the bag, by the pair (the delegation id
           // lived only in the process that made it).
@@ -3086,8 +2602,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
-            // CLOSING A FACE DROPS ITS ENTRY WHOLE: its seat locks, its chain and fold leave, before its identity goes.
-            faces.drop(key);
             await Promise.allSettled([...(inFlight.get(face.provider) ?? [])]);
             await face.provider.dispose();
           }
@@ -3155,9 +2669,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               if (!doorShutSaid) console.log("[daemon] the intent door holds shut: the manifest names no persona-KEL board to read the face's lineage from");
               doorShutSaid = true; return;
             }
-            const plane = await ctx.repo.findWithProgress<LarDoc>(intentsUrl as AutomergeUrl).whenReady();
-            const personaPlane = await ctx.repo.findWithProgress<LarDoc>(personaUrl as AutomergeUrl).whenReady();
-            const kelBoard = await ctx.repo.findWithProgress<LarDoc>(kel.board as AutomergeUrl).whenReady();
+            const plane = await waitHandle<LarDoc>(ctx.repo, intentsUrl);
+            const personaPlane = await waitHandle<LarDoc>(ctx.repo, personaUrl);
+            const kelBoard = await waitHandle<LarDoc>(ctx.repo, kel.board);
             const atom = faceAtom();
             const ownKey = daemonAuth.atom?.key ?? atom.key;
             const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(ownKey), "ledger:edge");

@@ -71,8 +71,8 @@ export type WorkingLayerRefusalReason =
   | "working-layer-not-a-member"
   /** A workspace name outside the name grammar. */
   | "working-layer-workspace-malformed"
-  /** A face the landing would seat needs the working layer's key handed over, and no holder of that key stands lit to hand it. */
-  | "seat-needs-keyholder";
+  /** The working layer already stands, and a new seat reads all of it: a person gives that seat by hand. */
+  | "seat-needs-a-hand";
 
 export class WorkingLayerRefusal extends Error {
   override readonly name = "WorkingLayerRefusal";

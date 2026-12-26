@@ -6,8 +6,8 @@
  * the seat's own events open the original ciphertext, and the house re-seals nothing.
  *
  * THE SAME REACH RUNS PAST A REMOVAL. A device seated again after a lift opens what was sealed in the span it missed, as
- * long as that content rides the bag's own Document. Content that must stay shut to it rides a content key wrapped per
- * reader (`keyhive-lockbox.ts`), where `kapae#/re-admission` holds.
+ * long as that content rides the bag's own Document. Content that must stay shut to it rides a fresh key Document
+ * (`kapae#/re-admission`).
  *
  * The provider is the REAL KeyhiveProvider — the crypto answers, never a stub. The direct pattern (a leaf holds
  * its own PersonaGroup, seals, then seats) mirrors leaf-fleet-admit, where the seat holds the group itself.

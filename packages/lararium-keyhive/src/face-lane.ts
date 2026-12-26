@@ -6,7 +6,7 @@
  *   · A LIT SIBLING runs it on ITS OWN LANE: the one bag of its own the lit set resolves for that face (`lit-face-target`,
  *     its daemon canon by its own relation, or a daemon slot its own wear named), whose document that face owns. Its session
  *     booked the call under its own face key, so whatever the verb writes seals under that face's own chain and holder
- *     (face-seat-table). A container naming anything else (a recipe, another bag, a realm, a lane another face owns) refuses
+ *     (its own hive). A container naming anything else (a recipe, another bag, a realm, a lane another face owns) refuses
  *     `face-lane-holds-its-own`.
  *   · A PRESENTER NEITHER MOUNTED NOR LIT (a shut face) refuses `face-not-open`, and nothing runs.
  *

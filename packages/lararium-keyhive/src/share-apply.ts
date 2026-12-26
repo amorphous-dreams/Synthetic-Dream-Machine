@@ -122,8 +122,6 @@ export interface ShareWorkingLayerLanded {
   readonly seated?: number;
   /** The handle index of the face that owns the working layer on this vessel: a vessel-local answer for the operator's own door. */
   readonly owner?: number;
-  /** Each seated member face whose hand-over refused this landing (it holds no lockbox yet), with the refusal and its cure. */
-  readonly unhanded?: readonly { readonly handleIndex: number | null; readonly cause: string }[];
 }
 
 export interface ShareApplied {
@@ -434,9 +432,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const tw = performance.now();
       const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group }, members);
       workingLayers.push({ ...bench, owner: owner.handleIndex });
-      // A SEAT THAT TOOK NO LOCKBOX reads by name, never as landed.
-      for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${entry.slug}: ${u.handleIndex === null ? "a seated face" : faceWho(u.handleIndex)} took no lockbox: ${u.cause}`);
-      deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) ${(bench.unhanded ?? []).length > 0 ? `seated, ${(bench.unhanded ?? []).length} without a lockbox,` : "landed"} in ${Math.round(performance.now() - tw)}ms`);
+      deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) landed in ${Math.round(performance.now() - tw)}ms`);
     }
   }
   const waiting = new Set<string>();
