@@ -62,18 +62,19 @@ function skipPast(rule: WalkedRule): void {
 }
 
 export function report(this: WalkedRule, _text: string, callback: (title: string, blurb: string) => void): void {
-  let refs: Array<{ title: string; blurb: string }>;
+  let refs: Array<{ title: string; value: string; blurb: string }>;
   try {
     const { start, openEnd, resume } = spanOf(this);
     const opener = this.parser.source.slice(start, openEnd);
     this.parser.pos = resume;
     const head = /^<<[~^!]?\s*([^\s>]*)/.exec(opener)?.[1] ?? "";
-    refs = sigilReferences(opener).map((ref) => ({ title: ref.title, blurb: `<<${head} ${ref.name}>>` }));
+    refs = sigilReferences(opener).map((ref) => ({ title: ref.title, value: ref.value, blurb: `<<${head} ${ref.name}>>` }));
   } catch {
     skipPast(this);
     return;
   }
-  for (const ref of refs) callback(ref.title, ref.blurb);
+  // A value that names a section names the record over it too, as a bare address does.
+  for (const ref of refs) { callback(ref.title, ref.blurb); if (ref.value !== ref.title) callback(ref.value, ref.blurb); }
 }
 
 export function relink(this: WalkedRule, _text: string, fromTitle: string, toTitle: string): { output?: string; impossible?: true } | undefined {

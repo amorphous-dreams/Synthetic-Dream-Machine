@@ -9,7 +9,7 @@ heleuma       = "ka"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"
 role          = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
 source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts"
-source-sha256 = "sha256:a8bb99a7636159ac22e10392192a271350979546c9681e2ea572de2c28d3b82e"
+source-sha256 = "sha256:3a3ef3521ad194650bf3eb63c37d4895c8eadef9a5e75f3c86b9332cf0a5d9b7"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
@@ -32,6 +32,8 @@ All three stand inert where Relink stands absent: only Relink reads their module
 <<~ ahu slot=`#/unrelinked`>>
 
 !! What Stays
+
+A section answers by its whole name: rename one alone and each sigil, link and transclusion naming it follows. The fields `about`, `caused-by`, `prev`, `forward-to` and `note-of` follow too, and so do `$lar-wiki`, `$action-meme-place` and `$edit-lar-text`; each stands as one settings tiddler under `$:/config/flibbles/relink/`. A file renamed on disk takes the same road: `rename-beside` lends the engine a small wiki holding the records that name it, and the wave lands as one change.
 
 * The session form `lar://alias:grant@host/…`: it names an exchange, never a record.
 * A realm's or another wiki's address (`herm:lar:///…`, `lar://herm/…`): it names another island's record.
@@ -66,6 +68,6 @@ All three stand inert where Relink stands absent: only Relink reads their module
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UtrpQU8GgCUygtzz9LHECUqdaXDFnsBbiCGgIl8f1mQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bcldv16cDvDjZjRpJIFLpbFbsWvT3_YUtt4gFJPD1dQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

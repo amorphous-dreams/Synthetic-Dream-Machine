@@ -5,8 +5,8 @@ module-type: relinker
 \*/
 /**
  * sections-follow: A MEME'S SECTIONS FOLLOW ITS ROOT. TiddlyWiki's rename moves the root, then asks every `relinker` module to carry what
- * names it; a section names its root by its title. Each section beneath the old address takes the new one, and the engine relinks its own
- * name in turn, so a link to a section follows too. A root that still stands moved nowhere: the hand asked for links alone, and no section moves.
+ * names it; a section names its root by its title. Each section beneath `from` takes its place beneath `to`, and the engine relinks its
+ * own name in turn, so a link to a section follows too. A root that still stands moved nowhere: the hand asked for links alone, and no section moves.
  */
 import { retitleSlotsInWiki, type FamilyRenameWiki } from "../place-meme.js";
 

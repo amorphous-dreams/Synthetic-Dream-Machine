@@ -101,6 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { forwarderText } from "./rename-beside.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
@@ -3236,9 +3237,6 @@ function messageOf(event: ActEvent): ActMessage {
 }
 
 // ── tiddler-rename ────────────────────────────────────────────────────────────────────────────────────
-
-/** The forwarder's text: a transclusion of the new title, so an old road renders what the new one holds. */
-const forwarderText = (to: string): string => `<$transclude $tiddler=\`\`\`${to}\`\`\` mode="block"/>`;
 
 /**
  * A SYSTEM TITLE TAKES NO RENAME, for a seat and a hand alike. A rename leaves a forwarder at the title it moves from and
