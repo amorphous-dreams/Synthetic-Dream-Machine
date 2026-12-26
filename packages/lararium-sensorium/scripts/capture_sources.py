@@ -290,9 +290,31 @@ def _classify(role: str, text: str) -> tuple:
     return "harness", "scaffold"
 
 
+def _queued_command_blocks(entry: dict) -> Iterator[tuple]:
+    """Yield (speaker, function, text, bi) for a `queued_command` attachment's prompt: a bare string
+    or a list of text blocks. Speaker and function stay None here; the sender hook names them."""
+    payload = entry.get("attachment")
+    prompt = payload.get("prompt") if isinstance(payload, dict) else None
+    if isinstance(prompt, str):
+        yield None, None, prompt, 0
+    elif isinstance(prompt, list):
+        for bi, b in enumerate(prompt):
+            if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str):
+                yield None, None, b["text"], bi
+
+
 def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
-                        source_positions: "list[tuple[int, int, int]] | None" = None) -> list:
-    """Parse Claude JSONL lines into typed blocks from either a file or custody bytes."""
+                        source_positions: "list[tuple[int, int, int]] | None" = None,
+                        sender_hook: "Callable[[dict, int, str | None, str | None], dict] | None" = None,
+                        ) -> list:
+    """Parse Claude JSONL lines into typed blocks from either a file or custody bytes.
+
+    `sender_hook`, when a caller hands one in, receives (entry, block ordinal, speaker, function)
+    for each block and returns fields to lay over that block, so the caller names the speaker from
+    what the entry states instead of the opener list. The hook also admits `queued_command`
+    attachments, which carry words through the harness queue and which the hookless path skips.
+    With no hook the parser reads exactly as it did before the hook arrived.
+    """
     blocks: list = []
     for entry_index, line in enumerate(lines):
         line = line.strip()
@@ -311,7 +333,9 @@ def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
                 stats["non_object_entries"] = stats.get("non_object_entries", 0) + 1
             continue
         rtype = str(entry.get("type", ""))
-        if rtype not in ("user", "assistant"):
+        payload = entry.get("attachment") if sender_hook is not None and rtype == "attachment" else None
+        queued = isinstance(payload, dict) and payload.get("type") == "queued_command"
+        if rtype not in ("user", "assistant") and not queued:
             continue
         if stats is not None:
             stats["eligible_entries"] = stats.get("eligible_entries", 0) + 1
@@ -319,11 +343,14 @@ def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
         uuid = str(entry.get("uuid") or "")
         parent = str(entry.get("parentUuid") or "")
         ts = str(entry.get("timestamp") or "")
-        for speaker, function, text, bi in _claude_blocks(rtype, entry.get("message")):
+        native = _queued_command_blocks(entry) if queued else _claude_blocks(rtype, entry.get("message"))
+        for speaker, function, text, bi in native:
             if not text.strip():
                 continue
             block = {"uuid": uuid, "bi": bi, "parent": parent, "speaker": speaker,
                      "function": function, "text": text, "ts": ts}
+            if sender_hook is not None:
+                block.update(sender_hook(entry, bi, speaker, function))
             if source_positions is not None:
                 source_entry, byte_start, byte_length = source_positions[entry_index]
                 block.update({"source_entry": source_entry, "byte_start": byte_start,
