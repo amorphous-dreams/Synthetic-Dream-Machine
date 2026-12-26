@@ -13,6 +13,8 @@ EXCLUDED_SESSION = "5bbead2c"
 
 def select_window(root: Path, end_date: date) -> dict[str, list[dict[str, str]]]:
     """Return paths relative to root; both boundary calendar dates count in UTC."""
+    if EXCLUDED_SESSION in str(root.resolve()).lower():
+        raise ValueError("excluded session root")
     if not root.is_dir():
         raise ValueError("session root must be a directory")
     start = datetime.combine(end_date - timedelta(days=89), time.min, timezone.utc)
