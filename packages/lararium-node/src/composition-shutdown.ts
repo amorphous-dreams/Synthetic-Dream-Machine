@@ -15,17 +15,13 @@ export class CompositionShutdownError extends AggregateError {
 /** Flush failures retain their evidence even when the Repo closes successfully. */
 export async function closeCompositionRepo(owner: {
   flush(): Promise<void>;
-  seal(): Promise<void>;
-  endHydration(): void;
   shutdown(): Promise<void>;
 }): Promise<void> {
   const errors: unknown[] = [];
   let closed = false;
   try {
     try { await owner.flush(); } catch (e) { errors.push(e); }
-    try { await owner.seal(); } catch (e) { errors.push(e); }
   } finally {
-    try { owner.endHydration(); } catch (e) { errors.push(e); }
     try { await owner.shutdown(); closed = true; } catch (e) { errors.push(e); }
   }
   if (errors.length > 0) throw new CompositionShutdownError(errors, closed);
