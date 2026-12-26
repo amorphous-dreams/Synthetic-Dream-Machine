@@ -52,7 +52,7 @@ import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { fixtureKey } from "./fixture-keys.js";
 import { loadPersonaGroupRootVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { openVesselSecretHome } from "../src/secret-home-store.js";
 import { heldSeatKey, listSeatKeys } from "../src/seat-key-store.js";
 import { armGenesis } from "../src/seal-ceremony.js";

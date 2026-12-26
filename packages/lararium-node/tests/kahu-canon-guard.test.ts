@@ -41,7 +41,7 @@ import { bridgeBooks } from "../src/face-fleet-view.js";
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
 import { runCabalAct } from "../src/commands/nexus-cabal.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
