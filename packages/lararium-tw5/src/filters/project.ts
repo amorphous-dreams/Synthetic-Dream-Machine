@@ -32,7 +32,7 @@ import { projectCarrierText, recomposeMeme, wikiResolver } from "../meme-project
 import { resolveWeaveTarget, submissionTitleOf } from "../weave/index.js";
 import { CARRIER_DECLARATION, headSigil, markSigil, releaseSigil } from "@lararium/memetic-frame";
 import { isCarrierType } from "@lararium/mesh/carrier-type";
-import { carrierHeadOf, rootMetaBlock, worksiteSigils, type TiddlerFields } from "../deserializer.js";
+import { carrierHeadOf, worksiteSigils, type TiddlerFields } from "../deserializer.js";
 
 const OPERANDS = new Set(["mem", "md", "md.meta"]);
 
@@ -73,18 +73,17 @@ export function memeProject(
 }
 
 /** The marks `lar.sigil` answers, each a carrier boundary the file holds. */
-const SIGIL_MARKS = new Set(["declaration", "head", "stx", "meta", "etx", "eot", "ahu-open", "ahu-close"]);
+const SIGIL_MARKS = new Set(["declaration", "head", "stx", "etx", "eot", "ahu-open", "ahu-close"]);
 
 /**
  * lar.sigil — `[<title>lar.sigil[head]]`: the literal sigil a meme's file holds at one carrier boundary, for the drawn page's marks.
  *
  * Every answer comes from the hand that writes the file: the frame writer for the declaration, the head, the body's opening mark
- * and the release (`@lararium/memetic-frame`), the recompose for a root's meta fence and a worksite's opener and closer
+ * and the release (`@lararium/memetic-frame`), the recompose for a worksite's opener and closer
  * (`deserializer.ts`). The page spells none of them.
  *
- *   declaration · head · stx · meta · etx · eot   a carrier root (a title with no fragment); `meta` answers nothing where the root
- *                                                 writes no meta
- *   ahu-open · ahu-close                          a worksite (a title with a `#/` fragment)
+ *   declaration · head · stx · etx · eot   a carrier root (a title with no fragment)
+ *   ahu-open · ahu-close                   a worksite (a title with a `#/` fragment)
  *
  * `etx` answers the bare closing mark. The file's own carries the block check in its `bcc` slot, computed over the whole framed
  * span; `meme-project[mem]` recomposes that line where a reader needs it.
@@ -106,13 +105,11 @@ export function larSigil(source: TW5FilterSource, operator: TW5FilterOperator, o
       return;
     }
     if (at >= 0) return;
-    const said = mark === "declaration" ? CARRIER_DECLARATION
+    results.push(mark === "declaration" ? CARRIER_DECLARATION
       : mark === "head" ? headSigil(carrierHeadOf(f, title))
       : mark === "stx" ? markSigil("STX")
       : mark === "etx" ? markSigil("ETX")
-      : mark === "eot" ? releaseSigil()
-      : rootMetaBlock(f);
-    if (said !== "") results.push(said);
+      : releaseSigil());
   });
   return results;
 }
