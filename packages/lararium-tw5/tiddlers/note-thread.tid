@@ -4,6 +4,9 @@ type: text/vnd.tiddlywiki
 <!-- WHAT STANDS UNDER A NOTE'S WORDS: its foot, then each answer in the order of who answered whom (`lar.note.thread`), each with
      a foot of its own. A date shows as its writer's word, and orders nothing.
 
+     THE MSG DOOR LANDS IN THE CALLER'S OWN WIKI, whatever wiki the page draws, so an answer to a note in a wiki beside the face
+     would stand under nothing here. The foot says so and offers no Answer there.
+
      LETTING GO rides the doors, one press for each road. A note on this face's own trail leaves by the delete door; an answer this
      face wrote leaves by the msg door's own withdrawal. Where an answer names the note, no press shows, since the answer would
      stand under nothing.
@@ -34,7 +37,9 @@ type: text/vnd.tiddlywiki
 <div class="lar-note-foot">
 <$list filter="[<note>get[stream]!match[daemon]]" variable="by"><span class="lar-note-by"><$text text=<<by>>/></span>&#32;·&#32;</$list>
 <$list filter="[<note>get[created]format:date[YYYY-0MM-0DD]]" variable="day"><span class="lar-note-day" title="The writer's own date"><$text text=<<day>>/></span>&#32;·&#32;</$list>
-<%if [<card>is[blank]] :else[[$:/temp/lares/note/speaks]!is[tiddler]] %>
+<%if [<lar-wiki>!is[blank]] %>
+<%if [<note>match<root>] %><span class="lar-note-stays">An answer cannot reach this wiki yet</span>&#32;·&#32;<%endif%>
+<%elseif [<card>is[blank]] :else[[$:/temp/lares/note/speaks]!is[tiddler]] %>
 <$button class="tc-btn-invisible tc-tiddlylink lar-note-answer" actions=<<lar-note-answer>>>Answer</$button>&#32;·&#32;
 <%endif%>
 <$link to=<<note>>>Open</$link>

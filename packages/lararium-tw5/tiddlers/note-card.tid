@@ -6,7 +6,7 @@ type: text/vnd.tiddlywiki
      finds them and no badge takes them early.
 
      THE HOUSE LANDS THE NOTE. Save calls the breath door (lar:///face.spirit.breathes) on the person's own trail, and the door
-     names whose trail; an answer (`caused-by`) calls the msg door. The answer rests at `$:/temp/lares/note/answer/<draft>`, and
+     names whose trail. The address names the wiki the text stands in, so the note lands beside it; an answer (`caused-by`) calls the msg door. The answer rests at `$:/temp/lares/note/answer/<draft>`, and
      the draft stays until the landed note stands in this wiki (`modules/note-landing`). A refusal shows by its code, and an
      answer reading that nothing new landed says the note already stands; both leave the draft.
 
@@ -15,7 +15,7 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 \function lar.note.landing() [<answer>get[answer]jsonget[wrote],[0]] ~[<answer>get[answer]jsonget[decision]match[put]then<answer>get[answer]jsonget[title]]
 \procedure lar-note-save()
-<$action-call $word="lar:///face.spirit.breathes" $result=<<answer>> title="lar:///ha.ka.ba/shrine/daemon" words={{{ [<draft>get[text]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
+<$action-call $word="lar:///face.spirit.breathes" $result=<<answer>> title={{{ [<lar-wiki>!is[blank]addprefix[lar://]addsuffix[/ha.ka.ba/shrine/daemon]] ~[[lar:///ha.ka.ba/shrine/daemon]] }}} words={{{ [<draft>get[text]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
 \end
 \procedure lar-note-send()
 <$action-call $word="lar:///engine.msg.lands" $result=<<answer>> stream="daemon" from="lar:///ha.ka.ba/shrine/daemon" prev={{{ [lares.heads[daemon]] }}} note={{{ [<draft>get[text]] }}} caused-by={{{ [<draft>get[caused-by]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>

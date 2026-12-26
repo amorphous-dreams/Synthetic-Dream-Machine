@@ -12,7 +12,8 @@
  *       "This same note already stands".
  *   N2  the page reloads: the badge stands again, a press on it unfolds the note in the margin and moves no word of the text, and a
  *       second press folds it. A press on the tinted words unfolds it too, and a press outside the note folds it.
- *   N9  "Answer" lands a msg naming the note, and it stacks under the note; no second badge stands.
+ *   N9  on a page in the person's own wiki, "Answer" lands a msg naming the note, and it stacks under the note; no second badge
+ *       stands. The answer leaves by its own press, and then the note does.
  *   N10 "Let this note go" shows on the person's own note, by the trail key the vessel names, and the delete door takes it.
  *   N7  notes past three on one line fan as three badges and a count; each press on the count unfolds the next of the rest, one at a
  *       time, bounded in height with its own scroll. A house Persona's line inside a note leads with its glyph.
@@ -115,6 +116,15 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
     await line.waitFor({ state: "visible", timeout: STEP }).catch(async () => { throw new Error(`the card still reads: ${await rail.innerText()}`); });
     assert.equal(await line.getAttribute("data-code"), code, await line.innerText());
   };
+  /** Press Save and wait for the landed note to take the card's place; a card that stays says what it reads and what the door answered. */
+  const save = async (): Promise<void> => {
+    await card.locator(".lar-note-save").click();
+    await card.waitFor({ state: "detached", timeout: STEP }).catch(async () => {
+      await shot(page, "save-stays");
+      const door = await page.evaluate(() => { const { herm, $tw } = window as unknown as Tw; return { key: $tw.lares.trailKey(), answers: herm.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => herm.getTiddler(t).getFieldStrings()), notes: herm.filterTiddlers("[has[note-of]]"), unkept: $tw.lares.wikis.unkept() }; });
+      throw new Error(`the card stays: ${await rail.innerText()} ${JSON.stringify(door)}`);
+    });
+  };
   const standing = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).herm.filterTiddlers("[[]lar.notes:every[]]") as string[]);
   // N0
   await open();
@@ -165,8 +175,7 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await card.waitFor({ state: "visible", timeout: STEP });
   assert.equal(await card.locator("textarea").inputValue(), WORDS, "a reload keeps the typing");
   const storyBefore = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/StoryList"));
-  await card.locator(".lar-note-save").click();
-  await card.waitFor({ state: "detached", timeout: STEP });
+  await save();
   assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/StoryList")), storyBefore, "saving a note keeps the story river in place");
   await light.waitFor({ state: "visible", timeout: STEP });
   await badge.waitFor({ state: "visible", timeout: STEP });
@@ -201,8 +210,7 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await select();
   await offer.click();
   await card.locator("textarea").fill("a passing thought");
-  await card.locator(".lar-note-save").click();
-  await card.waitFor({ state: "detached", timeout: STEP });
+  await save();
   const passing = rail.locator(`.lar-note-badge:not([data-lar-note="${mine}"])`);
   await passing.click();
   await aside.locator(".lar-note-release").waitFor({ state: "visible", timeout: STEP });
@@ -224,20 +232,6 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await page.mouse.click(tinted.x + 20, tinted.y + tinted.height / 2);
   await aside.waitFor({ state: "visible", timeout: STEP });
   await page.mouse.click(held.x + 10, held.y + held.height + 4);
-  await aside.waitFor({ state: "detached", timeout: STEP });
-  // N9
-  await badge.click();
-  await aside.locator(".lar-note-answer").click();
-  await aside.locator("textarea").fill("The walk answers itself.");
-  await aside.locator(".lar-note-send").click();
-  const reply = aside.locator(".lar-note-reply");
-  await reply.waitFor({ state: "visible", timeout: STEP });
-  assert.match(await reply.innerText(), /The walk answers itself\./);
-  assert.equal(await badge.count(), 1, "one badge stands for the note and its answer");
-  assert.equal(await aside.locator("textarea").count(), 0, "the answer's card left");
-  assert.equal(await aside.locator(".lar-note-release").count(), 0, "no way to let go a note an answer names");
-  await shot(page, "n9-answer");
-  await badge.click();
   await aside.waitFor({ state: "detached", timeout: STEP });
   // N7
   await page.evaluate((title) => {
@@ -333,6 +327,33 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await lost.waitFor({ state: "detached", timeout: STEP });
   await light.waitFor({ state: "visible", timeout: STEP });
   await shot(page, "n4-placed-again");
+  // N9
+  const OWN = "lar:///walk.keeps.notes/page";
+  await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "This page rests in the wiki of the person who wrote it." })); new $tw.Story({ wiki: $tw.wiki }).navigateTiddler(title); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([title]) })); }, OWN);
+  const mineAt = page.locator(`.dynannotate-chunk[id="lar-note:${OWN}"]`).first(), own = mineAt.locator("xpath=..");
+  await mineAt.waitFor({ state: "visible", timeout: STEP });
+  await landed(page);
+  const { first, last } = await run(mineAt);
+  await drag({ x: first.x + 1, y: first.y + first.height / 2 }, { x: last.x + last.width - 1, y: last.y + last.height / 2 });
+  await own.locator(".lar-note-this").click();
+  await own.locator("textarea").fill("A question on my own page?");
+  await own.locator(".lar-note-save").click();
+  await own.locator(".lar-note-badge").click();
+  await own.locator(".lar-note-answer").click();
+  await own.locator("textarea").fill("The walk answers itself.");
+  await own.locator(".lar-note-send").click();
+  const reply = own.locator(".lar-note-reply");
+  await reply.waitFor({ state: "visible", timeout: STEP }).catch(async () => { await shot(page, "answer-stays"); throw new Error(`the card stays: ${await own.innerText()}`); });
+  assert.match(await reply.innerText(), /The walk answers itself\./);
+  assert.equal(await own.locator(".lar-note-badge").count(), 1, "one badge stands for the note and its answer");
+  await own.locator("textarea").waitFor({ state: "detached", timeout: STEP });
+  await shot(page, "n9-answer");
+  assert.match(await own.locator(".lar-note-foot").first().innerText(), /An answer names this, so it stays/);
+  await reply.locator(".lar-note-release").click();
+  await reply.waitFor({ state: "detached", timeout: STEP });
+  await own.locator(".lar-note-release").click();
+  await own.locator(".lar-note-badge").waitFor({ state: "detached", timeout: STEP });
+  await landed(page);
   assert.deepEqual(faults, [], "the page raised no error");
   await context.close();
 });

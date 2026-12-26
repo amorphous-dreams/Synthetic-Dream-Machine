@@ -25,7 +25,8 @@ function landedOf(fields: Readonly<Record<string, unknown>> | undefined): string
   if (fields?.["band"] !== "answered") return null;
   const answer = JSON.parse(String(fields["answer"])) as { wrote?: unknown; decision?: unknown; title?: unknown };
   const landed = Array.isArray(answer.wrote) ? answer.wrote[0] : answer.decision === "put" ? answer.title : undefined;
-  return typeof landed === "string" ? landed : null;
+  // The house may name the wiki in the address it answers; the store beneath the card is that wiki, and holds the title hostless.
+  return typeof landed === "string" ? landed.replace(/^lar:\/\/[^/]+\//, "lar:///") : null;
 }
 
 const followed = new WeakSet<Store>();

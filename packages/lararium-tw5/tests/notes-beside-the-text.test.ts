@@ -255,6 +255,20 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail()).toContain("lar-note-badge");
   });
 
+  test("in a wiki beside the face, Save names that wiki, its landed address clears the draft, and no Answer shows", async () => {
+    followLandings(e.wiki as never);
+    drafted();
+    const calls: Array<Record<string, string>> = [];
+    await press({ draft: DRAFT, "lar-wiki": "camp" }, "card", "lar-note-save", (_word, params) => { calls.push(params); return { wrote: [N1.replace("lar:///", "lar://camp/")] }; });
+    expect(calls[0]!["title"]).toBe("lar://camp/ha.ka.ba/shrine/daemon");
+    note(SECTION, { text: "holds a stone" });
+    await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
+    e.setTiddler({ title: "foot", text: `${GLOBAL_IMPORT}<$let note="${N1}" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/thread" $mode="block"/></$let>` });
+    const foot = e.wiki.renderTiddler("text/html", "foot") as string;
+    expect(foot).toContain("An answer cannot reach this wiki yet");
+    expect(foot).not.toContain("lar-note-answer");
+  });
+
   test("a refusal reads by its code and keeps the words; a note that already stands says so", async () => {
     followLandings(e.wiki as never);
     drafted();
