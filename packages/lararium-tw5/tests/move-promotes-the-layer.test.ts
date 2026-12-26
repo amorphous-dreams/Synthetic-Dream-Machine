@@ -19,7 +19,6 @@
  *   L6  a delete that lands after the landing stands on the layer; the MOVE removes no tombstone.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -27,6 +26,8 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const canonBag = "lar:///ha.ka.ba/bags/probe";
 const workingBag = "lar:///ha.ka.ba/wikis/probe/working";
@@ -40,11 +41,11 @@ const TWO = "lar:///ha.ka.ba/other/two";
 const FAMILIES = ["lar:///ha.ka.ba/bags/probe", "lar:///ha.ka.ba/bags/probe#/$postamble", "lar:///ha.ka.ba/probe/docs/one", "lar:///ha.ka.ba/other/two"];
 
 async function rig(titles: readonly string[] = FAMILIES) {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [canonBag, workingBag]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }

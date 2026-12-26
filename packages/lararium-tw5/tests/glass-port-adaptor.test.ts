@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { pump, realPort, WORKING } from "./record-port-real-rig.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 type Rig = Awaited<ReturnType<typeof realPort>>;
 const opened: Rig[] = [];
@@ -113,10 +114,9 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
   });
 
   it("a page saved from a draft loses no words another hand saved meanwhile: both saves surface; CONTROL: with none, the save stands as typed", async () => {
-    const { Repo } = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo");
     for (const theirs of ["Kalo by the wall.\nTaro soup on Friday.\nBring rope.", undefined]) {
       const g = await glass();
-      const layer = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), "note" as never);
+      const layer = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), "note" as never);
       g.rig.composite.addLayer({ bagId: "note", store: layer, writable: true });
       const other = { kind: "tw-local", instanceId: "foreign" } as const;
       await g.rig.composite.put({ tiddler: { title: "lar:///t/note", text: "Kalo by the wall.\nTaro soup.\nBring rope." } }, other);

@@ -12,7 +12,6 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { IslandAdaptor } from "../src/island-adaptor.js";
@@ -20,6 +19,8 @@ import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bootTestWiki } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 export const canonBag = wikiBagUri("shore-road");
 export const workingBag = wikiSlotUri("shore-road", "working");
@@ -35,7 +36,6 @@ export function plainDoc(doc: LarDoc | undefined): PlainDoc {
 }
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-export const Repo = meshRequire("@automerge/automerge-repo").Repo as new () => RepoType;
 const automerge = meshRequire("@automerge/automerge") as {
   save(doc: LarDoc): Uint8Array;
   getAllChanges(doc: LarDoc): unknown[];
@@ -105,8 +105,8 @@ export async function shoreRig(opts: RigOptions = {}) {
   for (const [name, value] of [["bag", workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["draft", draftBag], ["personal", wikiSlotUri("shore-road", "personal")]]) {
     wiki.addTiddler(new Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: opts.pointers?.[name!] ?? value }));
   }
-  const repo = new Repo();
-  const open = (saved: Uint8Array | undefined) => saved ? repo.import<LarDoc>(saved) : repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const open = async (saved: Uint8Array | undefined) => saved ? await repo.import<LarDoc>(saved) : await repo.create<LarDoc>(emptyLarDoc());
   const canonHandle = await open(opts.docs?.canon);
   const workingHandle = await open(opts.docs?.working);
   const draftHandle = await open(opts.docs?.draft);
@@ -199,7 +199,7 @@ export function landWhole(adaptor: IslandAdaptor, store: AutomergeDocStore): voi
 
 /** A second actor over its own Repo: imports the bag's doc, writes, and merges back into the shore's handle. */
 export async function peerWrite(r: Rig, bag: string, records: readonly LarTiddlerRecord[], beforeMerge?: () => void): Promise<void> {
-  const peerRepo = new Repo();
+  const peerRepo = openRepo({ backend: new MemoryBackend() });
   const peerHandle = await peerRepo.import<LarDoc>(automerge.save(r.handles[bag]!.doc()!));
   const peerStore = new AutomergeDocStore(peerHandle, bag);
   for (const record of records) await peerStore.put(record, { kind: "crdt-remote", edgeIsland: `peer-of-${r.instanceId}` });
@@ -319,7 +319,7 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
   let stopped: Promise<void> | null = null, spent = false;
   const stop = (): Promise<void> => stopped ??= (async () => {
     standingNow.delete(stop);
-    open();
+    await open();
     r.failures.family = r.failures.tombstone = r.failures.deleteTitle = null;
     r.unbridge();
     // A case that leaves a write owed says so itself; every case answers for a write outside the wiki's own slots.
@@ -342,7 +342,7 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
     spend: (): void => { spent = true; },
     /** Hold the landing queue: what a store changes stands there while the page has not heard it. */
     hold: (): void => { gate = new Promise<void>((resolve) => { open = resolve; }); },
-    release: async (): Promise<void> => { gate = null; open(); await turns(24); await rest(); },
+    release: async (): Promise<void> => { gate = null; await open(); await turns(24); await rest(); },
     /** Type on the page: the standing fields under the new ones, one `addTiddler`. */
     type: (title: string, change: string | Record<string, unknown>): void => r.wiki.addTiddler(new r.Tiddler(fields(title), { title }, typeof change === "string" ? { text: change } : change)),
     /** Lay records into the page whole. */
@@ -384,7 +384,7 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
     sent: (mark = 0): string[] => r.calls.slice(mark).map((call) => `${Object.entries(BAGS).find(([, bag]) => bag === call.bag)?.[0] ?? (call.bag === tempBag ? "temp" : call.bag)}: ${[...call.puts, ...call.deletes.map((t) => `-${t}`), ...(call.retracts ?? []).map((t) => `x${t}`)].join(" ")}`),
     /** Another device over the same bag's history: it acts apart, then its document meets this one. */
     peer: async (layer: Layer, act: (store: AutomergeDocStore) => Promise<void>, meanwhile?: () => Promise<void>): Promise<void> => {
-      const repo = new Repo();
+      const repo = openRepo({ backend: new MemoryBackend() });
       const handle = await repo.import<LarDoc>(automerge.save(r.handles[BAGS[layer]]!.doc()!));
       await act(new AutomergeDocStore(handle, BAGS[layer]));
       await meanwhile?.();

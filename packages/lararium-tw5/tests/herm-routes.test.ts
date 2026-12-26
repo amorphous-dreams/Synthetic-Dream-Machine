@@ -24,7 +24,7 @@ function fakeHandle(): DocHandle<LarDoc> {
   const doc = { tiddlers: {} } as unknown as LarDoc;
   return {
     url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
-    change: (fn: (d: LarDoc) => void) => fn(doc),
+    change: async (fn: (d: LarDoc) => void) => fn(doc),
   } as unknown as DocHandle<LarDoc>;
 }
 

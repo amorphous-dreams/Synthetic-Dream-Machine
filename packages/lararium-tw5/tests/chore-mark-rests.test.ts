@@ -8,7 +8,6 @@
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { describe, test, expect } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
@@ -20,6 +19,8 @@ import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { makeLocalAskBook } from "../src/daemon-behavior.js";
 import { type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -88,13 +89,13 @@ describe("the chore mark rests in the durable outcome", () => {
   });
 
   test("RED: one cross-wiki read: the seat writes two wikis, and each outcome names the mark beside the bag and layer its put named", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
       const working = (slug: string) => `lar:///ha.ka.ba/wikis/${slug}/working`;
       const stores = new Map<string, AutomergeDocStore>();
       const composite = new CompositeStore();
       for (const slug of ["notes", "works"]) {
-        const store = new AutomergeDocStore(repo.create(emptyLarDoc()), working(slug));
+        const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), working(slug));
         stores.set(slug, store);
         composite.addLayer({ bagId: working(slug), store, writable: true });
       }

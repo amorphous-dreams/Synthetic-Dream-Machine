@@ -6,7 +6,6 @@
  * (it fails toward the face, never toward F); the reactor stamps it at once anyway and the test pins that it does.
  */
 import { describe, test, expect } from "vitest";
-import { createRequire } from "node:module";
 import { makeCatalogView, openFaceCatalog, faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -14,17 +13,17 @@ import { catalogNamedBags } from "@lararium/mesh/register-bags";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { plainField } from "@lararium/mesh/stored-value";
 import { type CapTier } from "@lararium/mesh/cap-tier";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { network: [] }) => RepoType;
 import { makeRestampBagTierReactor } from "../src/bag-tier-restamp.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 async function stand() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const secret = new Uint8Array(32).fill(0xa1);
-  const floor = repo.create<LarDoc>(emptyLarDoc());
+  const floor = await repo.create<LarDoc>(emptyLarDoc());
   const face = await openFaceCatalog(repo, faceCatalogDocUrl(secret), secret);
   const view = makeCatalogView(floor, face);
   const accessor = { handle: async () => view } as unknown as CatalogAccessor;

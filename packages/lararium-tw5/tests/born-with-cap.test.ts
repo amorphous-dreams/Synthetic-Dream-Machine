@@ -43,14 +43,14 @@ function makeFakeRepo(): { repo: Repo; mintedUrls: string[] } {
       url,
       doc: () => doc,
       on: () => {},
-      whenReady: async () => {},
-      change: (fn: (d: LarDoc) => void) => fn(doc),
+      heads: () => [],
+      change: async (fn: (d: LarDoc) => void) => fn(doc),
     } as unknown as DocHandle<LarDoc>);
 
   docs.set(CATALOG_URL, mkHandle(CATALOG_URL, { tiddlers: {} } as unknown as LarDoc));
 
   const repo = {
-    create: (doc?: LarDoc) => {
+    create: async (doc?: LarDoc) => {
       const url = `automerge:MINTED-${++counter}`;
       mintedUrls.push(url);
       const h = mkHandle(url, (doc ?? { tiddlers: {} }) as LarDoc);
@@ -326,7 +326,7 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
 describe("CREATE — a bag that resolves elsewhere stands already", () => {
   test("★ a house canon bag the realm resolves answers the steward alreadyStood and mints nothing ★", async () => {
     const { repo, mintedUrls } = makeFakeRepo();
-    const realmDoc = repo.create({ tiddlers: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x", text: "x" } } } } as unknown as LarDoc);
+    const realmDoc = await repo.create({ tiddlers: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x", text: "x" } } } } as unknown as LarDoc);
     mintedUrls.length = 0;
     const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", { tw5,

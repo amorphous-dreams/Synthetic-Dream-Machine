@@ -2,7 +2,6 @@
  * dry-proof — a dry door proves the store's heads stood still (source over report).
  * Fakes for the readers; one real Automerge store for the course-leave preview. No live house.
  */
-import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { AutomergeDocStore } from '@lararium/mesh/automerge-doc-store';
 import { emptyLarDoc } from '@lararium/mesh/base-doc';
@@ -10,8 +9,9 @@ import type { ChangeOrigin } from '@lararium/mesh/tiddler-store';
 import { provingDry } from '../src/dry-proof.js';
 import { COURSE, leaveCourse } from '../src/course-leaving.js';
 import { storeGroundOf, WORKING_BAG, type CourseStore } from '../src/course-leave-verb.js';
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve('@lararium/mesh'))('@automerge/automerge-repo').Repo as new (o: { network: [] }) => { create<T>(d: T): unknown; shutdown(): Promise<void> };
 const origin: ChangeOrigin = { kind: 'lares-verb', requestId: 'dry-proof-test' };
 
 describe('provingDry', () => {
@@ -30,8 +30,8 @@ describe('provingDry', () => {
     expect(proof.why).toMatch(/no heads/);
   });
   it('a real store: the course-leave preview leaves the heads level; the real cut moves them', async () => {
-    const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()) as never, WORKING_BAG);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()) as never, WORKING_BAG);
     await store.put({ tiddler: { title: COURSE, text: "!! Rank\n\n# ''A.'' Alpha.\n" } }, origin);
     const ground = storeGroundOf(store as unknown as CourseStore, WORKING_BAG, origin);
     const dry = await provingDry(() => store.headsNow(), () => leaveCourse(ground, { title: 'A.', preview: true }));

@@ -70,7 +70,7 @@ function fakeHandle(): DocHandle<LarDoc> {
     heads:  () => [],
     view:   () => ({ doc: () => doc }),
     on:     () => {},
-    change: (fn: (d: LarDoc) => void) => fn(doc),
+    change: async (fn: (d: LarDoc) => void) => fn(doc),
   } as unknown as DocHandle<LarDoc>;
 }
 

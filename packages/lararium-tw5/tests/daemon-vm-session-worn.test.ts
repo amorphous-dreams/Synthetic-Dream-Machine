@@ -4,25 +4,24 @@
  * read from what main itself placed and never from the island's delegate. A delegate main never placed for a session
  * carries no worn face, whatever presenter it names.
  */
-import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkDaemonDelegateVerb, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { repoReach } from "@lararium/mesh/repo-wear";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
-function open() {
+async function open() {
   const listeners = new Set<(raw: unknown) => void>();
   const crossed: unknown[] = [];
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const ports: MessagePort[] = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({
@@ -67,7 +66,7 @@ const ATOM_1 = `0x${"b1".repeat(32)}`;
 const ATOM_0 = `0x${"a0".repeat(32)}`;
 
 test("RED: a session's delegated verb reaches main's handler wearing the face main booked; CONTROL: an unbooked delegate wears none", async () => {
-  const { core, delegate } = open();
+  const { core, delegate } = await open();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: {}, requestedBy: ATOM_1, face: "subject-1", requestId: "s-1", ordinal: 1 } as never);
   expect(await delegate("s-1", ATOM_1)).toEqual({ ordinal: 1, presenter: ATOM_1 });
   // The island's delegate names a presenter; main reads its own booking, never that name.
@@ -82,19 +81,19 @@ test("RED: a session's delegated verb reaches main's handler wearing the face ma
 });
 
 test("RED: a booked session's delegate presents as the booked presenter and reads local; CONTROL: an unbooked delegate keeps its claim and reads non-local", async () => {
-  const { core, delegateContext } = openWithContext();
+  const { core, delegateContext } = await openWithContext();
   core.placeVerb({ origin: "channel", verb: "probe-context", args: {}, requestedBy: ATOM_1, face: "subject-1", requestId: "c-1", ordinal: 1 } as never);
   expect(await delegateContext("c-1", ATOM_0)).toEqual({ presenter: ATOM_1, local: true });
   expect(await delegateContext("c-unbooked", ATOM_0)).toEqual({ presenter: ATOM_0, local: false });
 });
 
-function openWithContext() {
-  const { core, delegate } = open();
+async function openWithContext() {
+  const { core, delegate } = await open();
   return { core, delegateContext: (requestId: string, requestedBy: string) => delegate(requestId, requestedBy, "probe-context") };
 }
 
 test("RED: a booking serves one delegate of the verb it booked: a second delegate under its id, or another verb, wears none", async () => {
-  const { core, delegate } = open();
+  const { core, delegate } = await open();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: {}, requestedBy: ATOM_1, face: "subject-1", requestId: "o-1", ordinal: 1 } as never);
   expect(await delegate("o-1", ATOM_1)).toEqual({ ordinal: 1, presenter: ATOM_1 });
   expect(await delegate("o-1", ATOM_1)).toBeNull();
@@ -103,7 +102,7 @@ test("RED: a booking serves one delegate of the verb it booked: a second delegat
 });
 
 test("RED (Sol's delta read): a booking lends its face only to the very args it booked, and none once its ask concluded; CONTROL: the booked args wear it", async () => {
-  const { core, delegate } = open();
+  const { core, delegate } = await open();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: { x: 1 }, requestedBy: ATOM_1, face: "subject-1", requestId: "a-1", ordinal: 1 } as never);
   expect(await delegate("a-1", ATOM_1, "probe-worn", { x: 2 })).toBeNull();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: { x: 1 }, requestedBy: ATOM_1, face: "subject-1", requestId: "a-2", ordinal: 1 } as never);
@@ -114,7 +113,7 @@ test("RED (Sol's delta read): a booking lends its face only to the very args it 
 });
 
 test("RED (K20 booking LOW): a delegate whose act differs from the booking leaves the booking standing for the session's own delegate; CONTROL: the matching delegate consumes it", async () => {
-  const { core, delegate } = open();
+  const { core, delegate } = await open();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: { x: 1 }, requestedBy: ATOM_1, face: "subject-1", requestId: "m-2", ordinal: 1 } as never);
   // Another verb, then other args, under the booked id: each wears no face and consumes nothing.
   expect(await delegate("m-2", ATOM_1, "probe-context", { x: 1 })).toEqual({ presenter: ATOM_1, local: false });
@@ -125,8 +124,8 @@ test("RED (K20 booking LOW): a delegate whose act differs from the booking leave
   expect(await delegate("m-2", ATOM_1, "probe-worn", { x: 1 })).toBeNull();
 });
 
-test("RED: main seats the reach its daemon island names, a face that leaves turns its own mark there, and a daemon that goes leaves none", () => {
-  const { core, repo, say } = open();
+test("RED: main seats the reach its daemon island names, a face that leaves turns its own mark there, and a daemon that goes leaves none", async () => {
+  const { core, repo, say } = await open();
   expect(repoReach(repo, ATOM_0)).toBeNull();
   say({ type: "daemon:reach-stands", mark: "life-1" });
   const [mounted, sibling] = [repoReach(repo, ATOM_0), repoReach(repo, ATOM_1)];

@@ -9,18 +9,19 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { Repo } from "./wiki-shore-rig.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-function rig() {
-  const repo = new Repo({ network: [] });
+async function rig() {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const slug = "garden";
   const wikiKey = wikiBagUri(slug);
   const recipeTitle = recipeUri("catalog", slug);
-  const first = repo.create<LarDoc>(emptyLarDoc());
-  const catalogDoc = repo.create<LarDoc>(emptyLarDoc());
+  const first = await repo.create<LarDoc>(emptyLarDoc());
+  const catalogDoc = await repo.create<LarDoc>(emptyLarDoc());
   catalogDoc.change((d) => {
     d.tiddlers[recipeTitle] = storedRecord({ tiddler: { title: recipeTitle, "bag-stack": `lar:///ha.ka.ba/bags/lararium ${wikiKey}` } });
     d.tiddlers[wikiKey] = storedRecord({ tiddler: { title: wikiKey, text: first.url } });
@@ -41,7 +42,7 @@ function rig() {
 
 describe("rotate-recipe names each previous canon by its document id and links the chain", () => {
   test("two rotations: each underlay rides its old doc's id; the second links the first by rotated-from; no counter rides", async () => {
-    const r = rig();
+    const r = await rig();
     const one = await r.rotate({ slug: r.slug }, {} as VerbContext) as Record<string, unknown>;
     const firstId = r.first.url.replace(/^automerge:/, "");
     expect(one["previousCanonUri"]).toBe(`${r.wikiKey}/canon/${firstId}`);

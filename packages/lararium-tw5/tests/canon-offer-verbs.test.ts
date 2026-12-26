@@ -8,7 +8,6 @@
  *   · a `cap/**` title refuses as data (`offer-withheld-title`); a faceless floor refuses `waking-floor`.
  */
 import { beforeAll, describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -27,6 +26,8 @@ import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { pagePlaneEntries } from "../src/read-gradient.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 test("plane entries bound empty and many answers with a checked continuation", () => {
   expect(pagePlaneEntries([])).toEqual({ entries: [], count: 0, next: null });
@@ -58,10 +59,10 @@ async function atom(fill: number): Promise<OfferSigner> {
 }
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const composite = new CompositeStore();
-  const canon = new AutomergeDocStore(repo.create(emptyLarDoc()), CANON);
-  const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
+  const canon = new AutomergeDocStore(await repo.create(emptyLarDoc()), CANON);
+  const working = new AutomergeDocStore(await repo.create(emptyLarDoc()), WORKING);
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   // A live document that still names the bag says older words: every offer reads against git's canon, never against it.
@@ -70,7 +71,7 @@ async function rig() {
   const base = carrierHashOf(floor.read(T)!.tiddler as Record<string, unknown>);
   await working.put({ tiddler: { title: T, text: "the engineer says" }, meta: { [OVERRIDE_BASE_META]: base } }, hand);
   await working.put({ tiddler: { title: "lar:///ha.ka.ba/bags/daemon/cap/x", text: "k" } }, hand);
-  const boardHandle = repo.create<LarDoc>(emptyLarDoc());
+  const boardHandle = await repo.create<LarDoc>(emptyLarDoc());
   const opts = (reach: KahuReachSource | undefined, face: OfferSigner | null, shore: string | null = NEXUS): CanonOfferVerbOptions => ({
     composite, tw5, floorCanon: (bag) => (bag === CANON ? floor : null), ...(reach ? { kahuReach: reach } : {}),
     nexus: async () => shore,

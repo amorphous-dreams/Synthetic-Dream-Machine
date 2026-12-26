@@ -8,7 +8,6 @@
  * its root to the new address.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -19,6 +18,8 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeActionReactorFor, registerActionReactors } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const CARRIER = "text/memetic-wikitext+tiddlywiki";
 const canonBag = "lar:///ha.ka.ba/bags/probe";
@@ -37,11 +38,11 @@ const RECORDS = [
 const ALL = RECORDS.map((r) => r.tiddler.title);
 
 async function rig(verb: "MOVE" | "COPY") {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [canonBag, workingBag]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }

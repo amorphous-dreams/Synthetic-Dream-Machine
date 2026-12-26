@@ -3,14 +3,13 @@
  * hearth read a promoted record `not-found` from every face outside the Kahu cabal after `floor accept`: the daemon island's
  * manifest named no floor, so the island read its genesis seed's floor and the `--bag` read door answered the prior snapshot.
  */
-import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
@@ -18,8 +17,8 @@ afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 const ACCEPTED = "b2070fa57af5231b657eda593e93eea36f967f1b084624053dafe9ccb6258695";
 
 async function manifestOf(over: Record<string, unknown>): Promise<IslandMsg_Manifest> {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const ports: MessagePort[] = [];
   let posted: (m: IslandMsg_Manifest) => void = () => {};
   const manifest = new Promise<IslandMsg_Manifest>((resolve) => { posted = resolve; });

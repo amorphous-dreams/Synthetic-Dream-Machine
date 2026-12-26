@@ -30,9 +30,10 @@ import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "../src/draft-book.js";
 import { bootTestWiki, houseSkins, skipNote, wikiSkip } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import type { IslandAdaptor } from "../src/island-adaptor.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const automerge = meshRequire("@automerge/automerge") as { save(doc: LarDoc): Uint8Array };
 
 const SLUG = "wave-zero";
@@ -50,9 +51,9 @@ const PROBE = "$:/temp/seed/startup-ran";
 let saved: { canon: Uint8Array; working: Uint8Array };
 
 beforeAll(async () => {
-  const repo = new Repo({ network: [] });
-  const canonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const canonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const canon = new AutomergeDocStore(canonHandle, CANON);
   const working = new AutomergeDocStore(workingHandle, WORKING);
   for (const [i, title] of PLAIN.entries()) {
@@ -82,10 +83,10 @@ interface Stood {
 
 /** `batched` runs as the checkpoint settles. */
 async function stand(batched?: (engine: TW5Engine) => void): Promise<Stood> {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const ready = [
-    { slot: CANON, handle: repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
-    { slot: WORKING, handle: repo.import<LarDoc>(saved.working) as DocHandle<LarDoc> },
+    { slot: CANON, handle: await repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
+    { slot: WORKING, handle: await repo.import<LarDoc>(saved.working) as DocHandle<LarDoc> },
   ];
   const composite = new CompositeStore();
   const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready });
@@ -148,10 +149,10 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
   });
 
   test("(e) THE SEED ALONE TEACHES THE SHORE: the mount replays no layer and lands no seed title as an entry, yet the ledger reads every seed title as landed, so nothing raises a hand", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const ready = [
-      { slot: CANON, handle: repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
-      { slot: WORKING, handle: repo.import<LarDoc>(saved.working) as DocHandle<LarDoc> },
+      { slot: CANON, handle: await repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
+      { slot: WORKING, handle: await repo.import<LarDoc>(saved.working) as DocHandle<LarDoc> },
     ];
     const composite = new CompositeStore();
     const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready });
@@ -179,8 +180,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
   });
 
   test("a seed title the boot set already carries stays out of the seed: the boot set's own bytes stand", async () => {
-    const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     await new AutomergeDocStore(handle, WORKING).put({ tiddler: { title: "$:/core/modules/widgets/list.js", type: "application/javascript", "module-type": "widget", text: "exports.list = null;" } }, origin);
     await new AutomergeDocStore(handle, WORKING).put({ tiddler: { title: "seed/kept", text: "kept" } }, origin);
     const composite = new CompositeStore();
@@ -193,8 +194,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
 
   test("A STARTUP WRITE STANDS: a startup action that rewrites a seeded title at TW5's boot pass keeps its write in the wiki, leaves the store's value standing (native TW5 stands its syncer after the boot pass and reads boot state as synced), and runs once", async () => {
     const COUNTER = "seed/counter", ACT = "lar:///t/seed/startup-rewrites", RUNS = "$:/temp/seed/startup-runs";
-    const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const seeded = new AutomergeDocStore(handle, WORKING);
     await seeded.put({ tiddler: { title: COUNTER, text: "seeded" } }, origin);
     await seeded.put({ tiddler: { title: ACT, tags: ["$:/tags/StartupAction"],
@@ -224,8 +225,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
 
   test("(f) ONE ENTRY PER SYNCED TITLE: a startup action that CREATES a persisted title no layer holds keeps it in the wiki, the store never holds it, the bridge sends nothing, and nothing warns that a write reached no bag", async () => {
     const BORN = "seed/born-at-boot", ACT = "lar:///t/seed/startup-creates";
-    const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     await new AutomergeDocStore(handle, WORKING).put({ tiddler: { title: ACT, tags: ["$:/tags/StartupAction"], text: `<$action-setfield $tiddler="${BORN}" text="born"/>` } }, origin);
     const composite = new CompositeStore();
     const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: handle as DocHandle<LarDoc> }] });
@@ -266,8 +267,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
   });
 
   test("THE BOOT'S GAP: a preloaded record that leaves every layer while the engine boots leaves the wiki too", async () => {
-    const repo = new Repo({ network: [] });
-    const working = repo.import<LarDoc>(saved.working) as DocHandle<LarDoc>;
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const working = await repo.import<LarDoc>(saved.working) as DocHandle<LarDoc>;
     const composite = new CompositeStore();
     const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: working }] });
     const seed = await readIslandSeed(composite, houseSkins());

@@ -1,11 +1,9 @@
 import { RUN as CI_RUN, WORD as CI_WORD } from "../src/talos-ci.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKeyOf, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, seatWordOf } from "@lararium/mesh/config-defaults";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, HOUSE_FACT, TRUNK_FACTS, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
@@ -16,6 +14,8 @@ import { makeTiddlerGetReactor, makeTiddlerPutReactor } from "../src/tiddler-ver
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { KILO_POINTER, passesOf } from "../src/kilo-place.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const FORGE_SLUG = "forge";
 const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };
@@ -631,20 +631,19 @@ describe("RED kapae: a head the house set aside never crests", () => {
 });
 
 describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${skipNote}`, () => {
-  const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
   const downs: Array<() => Promise<unknown> | unknown> = [];
   afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
   function deps(): WikiEngineDeps {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
     const docs = new Map<string, AutomergeDocStore>();
-    const store = (bag: string): AutomergeDocStore => docs.get(bag) ?? docs.set(bag, new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), bag)).get(bag)!;
+    const store = async (bag: string): Promise<AutomergeDocStore> => docs.get(bag) ?? docs.set(bag, new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), bag)).get(bag)!;
     return {
       boot: () => async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
       recipeOf: async (slug) => ({ tiddler: { title: `lar:///ha.ka.ba/recipes/${slug}` } }) as unknown as LarTiddlerRecord,
-      slotStore: async (_slug, _kind, bag) => store(bag),
+      slotStore: async (_slug, _kind, bag) => await store(bag),
       writeSlot: async () => "working",
-      reach: async (_key, bag) => (bag === wikiBagUri(HERM_WIKI_SLUG) || bag === wikiBagUri(FORGE_SLUG) ? store(bag) : null),
+      reach: async (_key, bag) => (bag === wikiBagUri(HERM_WIKI_SLUG) || bag === wikiBagUri(FORGE_SLUG) ? await store(bag) : null),
     };
   }
 

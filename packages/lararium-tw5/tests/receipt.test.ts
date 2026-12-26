@@ -73,7 +73,7 @@ describe("a save's receipt", () => {
     const island = makeIslandRepo({ docsPort: port2 });
     const doc = await island.create<LarDoc>(emptyLarDoc());
     const receipt = makeReceiptCapability({ handles: () => new Map([[SLOT, doc]]), flush: (ids) => island.flush([...ids] as never) });
-    const write = (text: string): void => doc.change((d) => { d.tiddlers["A"] = { tiddler: { title: "A", text } } as never; });
+    const write = (text: string): Promise<unknown> => doc.change((d) => { d.tiddlers["A"] = { tiddler: { title: "A", text } } as never; });
     write("rests");
     expect(await receipt.begin().done([SLOT], { titles: ["A"] })).toBe(true);
     slow = true;

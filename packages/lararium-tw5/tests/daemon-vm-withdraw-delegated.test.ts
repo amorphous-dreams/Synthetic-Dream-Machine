@@ -1,13 +1,12 @@
 /** A verb the island delegates to main holds until its ask leaves: the withdrawal reaches main's own run. */
-import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkDaemonDelegateVerb, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
@@ -15,7 +14,7 @@ afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 async function open() {
   const listeners = new Set<(raw: unknown) => void>();
   const crossed: unknown[] = [];
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
   const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const ports: MessagePort[] = [];
   const host: DaemonVmHost = {

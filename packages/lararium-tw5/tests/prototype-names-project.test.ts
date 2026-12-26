@@ -7,24 +7,23 @@
  * carrier file, and the wiki's own deserializer reads that file back to the same fields, byte for byte.
  */
 import { describe, expect, test } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { exportCarrierFile } from "../src/meme-write.js";
 import { makeTw5Deserializer } from "../src/action-handler.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The Repo mesh holds: tw5 names no CRDT dependency of its own. */
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const sorted = (o: Record<string, unknown>): string => JSON.stringify(Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))));
 
 describe.skipIf(wikiSkip).each(["constructor", "prototype"])(`RED: a tiddler titled \`%s\` projects and reads back${skipNote}`, (title) => {
   test("store → wiki → carrier file → deserializer: the same fields", async () => {
     const fields = { title, text: `the ${title} body`, constructor: "a field named constructor", prototype: "a field named prototype" };
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
-      const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()));
+      const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()));
       await store.put({ tiddler: fields as never }, { kind: "lares-verb", requestId: "narrow" });
       const held = (await store.get(title))!;
       expect(sorted(held.tiddler as Record<string, unknown>)).toBe(sorted(fields));

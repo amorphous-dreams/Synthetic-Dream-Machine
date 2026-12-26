@@ -28,7 +28,9 @@ import { registerActionReactors } from "../src/action-handler.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
-import { openDraft, Repo, saveSequence, shoreRig, turns, typeInto, workingBag } from "./wiki-shore-rig.js";
+import { openDraft, saveSequence, shoreRig, turns, typeInto, workingBag } from "./wiki-shore-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const CARRIER = "text/memetic-wikitext+tiddlywiki";
 const SLOT = "#/a";
@@ -58,10 +60,10 @@ function putRig() {
   return { put, text, record };
 }
 
-function ingestRig() {
+async function ingestRig() {
   const WORKING = "lar:///ha.ka.ba/wikis/door-census/working";
-  const repo = new Repo({ network: [] });
-  const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const working = new AutomergeDocStore(await repo.create(emptyLarDoc()), WORKING);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   const table = new VerbTable();
@@ -116,7 +118,7 @@ describe("the tiddler door places a framed root", () => {
 describe.skipIf(wikiSkip)(`the INGEST door places a framed root${skipNote}`, () => {
   test("D3 — a memetic carrier lands split", async () => {
     const uri = "lar:///t/doors/ingest-mem";
-    const r = ingestRig();
+    const r = await ingestRig();
     const receipt = await r.wave({ uri, text: framed(uri), ext: ".mem" });
     expect(receipt["decision"]).toBe("ingest");
     standsSplit(uri, await r.record(uri), await r.record(`${uri}${SLOT}`));
@@ -125,7 +127,7 @@ describe.skipIf(wikiSkip)(`the INGEST door places a framed root${skipNote}`, () 
 
   test("D4 — a `.tid` naming the carrier type over a framed body refuses by name and lands nothing", async () => {
     const uri = "lar:///t/doors/ingest-tid";
-    const r = ingestRig();
+    const r = await ingestRig();
     const receipt = await r.wave({ uri, text: `title: ${uri}\ntype: ${CARRIER}\n\n${framed(uri)}`, ext: ".tid" });
     expect(receipt["decision"]).toBe("refuse");
     expect(String(receipt["reason"])).toMatch(/^framed-root-native: /);
@@ -135,7 +137,7 @@ describe.skipIf(wikiSkip)(`the INGEST door places a framed root${skipNote}`, () 
 
   test("D4b — LOAD of that same `.tid` refuses by name and lands nothing; CONTROL: its `.mem` twin lands split", async () => {
     const uri = "lar:///t/doors/load-tid";
-    const r = ingestRig();
+    const r = await ingestRig();
     await expect(r.load({ title: uri, text: `title: ${uri}\ntype: ${CARRIER}\n\n${framed(uri)}`, ext: ".tid" })).rejects.toThrow(/^framed-root-native: LOAD: /);
     expect(await r.record(uri)).toBeUndefined();
     await r.load({ title: uri, text: framed(uri), ext: ".mem" });

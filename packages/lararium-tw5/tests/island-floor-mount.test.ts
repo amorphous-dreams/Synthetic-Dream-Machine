@@ -3,7 +3,6 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { Repo } from "./wiki-shore-rig.js";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -12,6 +11,8 @@ import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { ARRIVING_PREFIX, floorBagOfTiddlers, floorHold } from "@lararium/mesh/floor-bag";
 import { cutFloor, floorCutMembers, resolveFloor } from "@lararium/mesh/floor-manifest";
 import { floorEnvelopeCid } from "@lararium/mesh/floor-envelope";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
@@ -27,7 +28,7 @@ function fakeHandle(tiddlers: Record<string, unknown> = {}): DocHandle<LarDoc> {
     heads: () => [],
     view: () => ({ doc: () => doc }),
     on: () => {},
-    change: (fn: (d: LarDoc) => void) => { fn(doc); doc = { ...doc }; },
+    change: async (fn: (d: LarDoc) => void) => { fn(doc); doc = { ...doc }; },
   } as unknown as DocHandle<LarDoc>;
 }
 
@@ -62,7 +63,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
   });
 
   test.each(["laid as the wiki wakes", "laid once the wiki stands"])("an edit saved in the herm's layer, %s, meets the floor that rewrites its page: both stand, and it leaves once canon carries it", async (road) => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
       const at = (text: string) => ({ [title]: { tiddler: { title, text } } });
       const page = "middle\n\nthe old closing", released = page.replace("the old closing", "a new closing");
@@ -70,7 +71,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       // A later cut of the bag opens an older page through the CAS, as a mounted floor does.
       const later = (records: Record<string, LarTiddlerRecord>) => ({ ...floorBagOfTiddlers("lararium", records), openCid: first.openCid });
       const composite = new CompositeStore(), slot = wikiSlotUri("herm", "working");
-      const handle = repo.create(emptyLarDoc()) as never, late = road.endsWith("stands");
+      const handle = await repo.create(emptyLarDoc()) as never, late = road.endsWith("stands");
       const laid = layIslandComposition({
         composite, recipe: { wikiSlug: "herm" }, floorBags: hold,
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, ...(late ? [] : [{ slot, handle }])],

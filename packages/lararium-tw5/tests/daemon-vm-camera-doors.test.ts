@@ -6,7 +6,6 @@
  * the island to paint a camera whole. A scripted island stands in for the worker: it records what crosses its
  * boundary and posts what the vector tells it to, so each assertion reads what crossed, never a clock.
  */
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import {
@@ -18,10 +17,10 @@ import {
   type LarMsg_Frame,
 } from "@lararium/mesh/lar-camera";
 import { type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 function scriptedIsland() {
   const listeners = new Set<(raw: unknown) => void>();
@@ -42,9 +41,9 @@ describe("the daemon VM's camera doors", () => {
   const cleanups: Array<() => void | Promise<void>> = [];
   afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
-  function open() {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  async function open() {
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const island = scriptedIsland();
     const ports: MessagePort[] = [];
     const host: DaemonVmHost = {
@@ -73,8 +72,8 @@ describe("the daemon VM's camera doors", () => {
     sensedRevision: { "12": 4 },
   });
 
-  test("RED: a lar:frame reaches onFrame whole — CONTROL: a malformed frame and the old scalar envelope reach nothing", () => {
-    const { core, island } = open();
+  test("RED: a lar:frame reaches onFrame whole — CONTROL: a malformed frame and the old scalar envelope reach nothing", async () => {
+    const { core, island } = await open();
     const seen: LarMsg_Frame[] = [];
     core.onFrame((f) => seen.push(f));
     island.say(frame);
@@ -84,8 +83,8 @@ describe("the daemon VM's camera doors", () => {
     expect(seen, "neither a malformed frame nor the old envelope paints").toEqual([frame]);
   });
 
-  test("RED: a lar:control-result reaches onControlResult — CONTROL: a result with no status reaches nothing", () => {
-    const { core, island } = open();
+  test("RED: a lar:control-result reaches onControlResult — CONTROL: a result with no status reaches nothing", async () => {
+    const { core, island } = await open();
     const seen: LarMsg_ControlResult[] = [];
     core.onControlResult((r) => seen.push(r));
     const result = mkLarControlResult({ eventId: "e-1", cameraId: LAR_CAMERA_STORY, mountEpoch: 7, renderId: "12", status: "refused", reason: "unclaimed" });
@@ -94,8 +93,8 @@ describe("the daemon VM's camera doors", () => {
     expect(seen).toEqual([result]);
   });
 
-  test("RED: sendControlEvent and resend post the contract's messages whole — CONTROL: the old door names stand absent", () => {
-    const { core, island } = open();
+  test("RED: sendControlEvent and resend post the contract's messages whole — CONTROL: the old door names stand absent", async () => {
+    const { core, island } = await open();
     const ev = mkLarControlEvent({ eventId: "e-1", cameraId: LAR_CAMERA_STORY, mountEpoch: 7, kind: "lar:act", renderId: "12", action: "lar:click", seenFrameRev: 3 });
     const before = island.crossed.length;
     core.sendControlEvent(ev);

@@ -6,7 +6,6 @@
  * `<who>@<slug>` crosses to the space who names; a session form still rests here.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { islandKeyOf, type IslandGroup } from "@lararium/mesh/island";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summons";
@@ -14,6 +13,8 @@ import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, recipeSlugsOf } f
 import { islandBookOfWiki, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { crossingOf } from "../src/wire-pass.js";
 import type { IslandContext } from "../src/island-context.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const FLEET: IslandGroup = { kind: "persona-group", id: "a3".repeat(32) };
 const shipped = (owner: string, slug: string) => ({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
@@ -71,9 +72,9 @@ describe("the book wires what stands, in the wiki VM", () => {
   });
 
   test("hasIslandBook lays the book off the recipe planes and the worn face, keys every label, and lays again as a plane moves or a face's catalog joins", async () => {
-    const repo = new Repo({ network: [] });
-    const floor = repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lararium"), recipe("floor", "herm")]) } as never);
-    const catalog = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "forge")]) } as never);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const floor = await repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lararium"), recipe("floor", "herm")]) } as never);
+    const catalog = await repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "forge")]) } as never);
     const { wiki, engine, laid } = shadowWiki();
     let joins!: () => Promise<void>;
     const ctx = {
@@ -91,7 +92,7 @@ describe("the book wires what stands, in the wiki VM", () => {
     await tick();
     expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("kahu"), "a recipe written later reads reachable").toBe("kahu");
     // A face lights after the island stood: its own wikis join the book, and the book never stands empty on the way.
-    const face = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "garden")]) } as never);
+    const face = await repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "garden")]) } as never);
     ctx.faceCatalogUrl = face.url;
     const joining = joins();
     expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("kahu")).toBe("kahu");

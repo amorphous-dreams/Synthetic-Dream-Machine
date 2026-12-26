@@ -1,18 +1,18 @@
-import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { AutomergeDocStore } from '@lararium/mesh/automerge-doc-store';
 import { emptyLarDoc } from '@lararium/mesh/base-doc';
 import type { ChangeOrigin } from '@lararium/mesh/tiddler-store';
 import { COURSE, leaveCourse } from '../src/course-leaving.js';
 import { storeGroundOf, WORKING_BAG, type CourseStore } from '../src/course-leave-verb.js';
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve('@lararium/mesh'))('@automerge/automerge-repo').Repo as new (o: { network: [] }) => { create<T>(d: T): unknown; shutdown(): Promise<void> };
 const origin: ChangeOrigin = { kind: 'lares-verb', requestId: 'course-leave-test' };
 const course = "!! Rank\n\n# ''A.'' Alpha.\n## child\n# ''B.'' Beta.\n";
 
 async function standing() {
-  const repo = new Repo({ network: [] });
-  const store = new AutomergeDocStore(repo.create(emptyLarDoc()) as never, WORKING_BAG);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const store = new AutomergeDocStore(await repo.create(emptyLarDoc()) as never, WORKING_BAG);
   await store.put({ tiddler: { title: COURSE, text: course } }, origin);
   return { repo, store };
 }

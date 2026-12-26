@@ -83,14 +83,14 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
 });
 
 test("a dry write at an older version keeps the words that moved since, as the real one does, and says what the real one says", async () => {
-  const h = historyRig({ lane: true }), title = "lar:///ha.ka.ba/probe/note";
+  const h = await historyRig({ lane: true }), title = "lar:///ha.ka.ba/probe/note";
   const base = (await h.put({ title, text: "read", create: true, leftId: "1" }))["base"];
   await h.put({ title, text: "the newer words" });
   const settled = h.heads();
   for (const ask of [{ text: "read", fields: { b: "2" }, base }, { text: "x", leftId: "1" }, { fields: { c: "3" }, base: "heads:never" }]) {
     const dry = await h.put({ title, ...ask, dry: "summary" });
     expect(h.heads()).toBe(settled);
-    const again = historyRig({ lane: true });
+    const again = await historyRig({ lane: true });
     const at = (await again.put({ title, text: "read", create: true, leftId: "1" }))["base"];
     await again.put({ title, text: "the newer words" });
     const real = await again.put({ title, ...ask, ...(ask.base === base ? { base: at } : {}) });

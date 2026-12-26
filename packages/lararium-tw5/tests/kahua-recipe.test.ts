@@ -8,7 +8,6 @@
  * Canon: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/the-recipe
  */
 import { describe, test, expect } from "vitest";
-import { createRequire } from "node:module";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -27,8 +26,9 @@ import type { DocHandle, Repo as RepoType } from "@lararium/mesh/automerge";
 import type { IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const WORKING = wikiSlotUri("daemon", "working");
@@ -37,7 +37,7 @@ const FACE = "0x" + "6b".repeat(16);
 
 /** The stage stood the way a device holds it: the face's derived doc carrying root-signed lifts, plus whatever a hand wrote. */
 async function standStage() {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const rootSeed = new Uint8Array(32).fill(21), atomSeed = new Uint8Array(32).fill(22);
   const root = { key: await ed25519VerifyingKeyFromSeed(rootSeed), sign: ed25519SignerFromSeed(rootSeed) };
   const atom = await ed25519VerifyingKeyFromSeed(atomSeed);
@@ -56,7 +56,7 @@ async function standStage() {
 async function stand(withKahua: boolean) {
   const { repo, stage, lift, face } = await standStage();
   const handles = new Map<SlotUri, DocHandle<LarDoc>>();
-  for (const slot of [FLOOR_BAG, WORKING] as SlotUri[]) handles.set(slot, repo.create<LarDoc>(emptyLarDoc()));
+  for (const slot of [FLOOR_BAG, WORKING] as SlotUri[]) handles.set(slot, await repo.create<LarDoc>(emptyLarDoc()));
   handles.set(KAHUA_BAG, stage);
   const store = (slot: SlotUri) => new AutomergeDocStore(handles.get(slot)!, slot);
   await store(FLOOR_BAG).put(rec("OnlyCanon", "canon"), origin);
@@ -74,7 +74,7 @@ async function stand(withKahua: boolean) {
 describe("the kahua layer reads the fold", () => {
   test("RED: a plain tiddler a synced member writes into the stage never reads through the recipe; CONTROL: a lifted item reads and shadows canon", async () => {
     const { repo, stage, lift, hand, face } = await standStage();
-    const floor = repo.create<LarDoc>(emptyLarDoc());
+    const floor = await repo.create<LarDoc>(emptyLarDoc());
     await new AutomergeDocStore(floor, FLOOR_BAG).put(rec("Lifted", "canon-lifted"), origin);
     await lift("Lifted", "kahua-lifted");
     hand("Poison", "a member's raw write");
@@ -92,7 +92,7 @@ describe("the kahua layer reads the fold", () => {
 
   test("GUARD: an island that reads no face mounts the stage empty, and the canon floor still reads", async () => {
     const { repo, stage, lift } = await standStage();
-    const floor = repo.create<LarDoc>(emptyLarDoc());
+    const floor = await repo.create<LarDoc>(emptyLarDoc());
     await new AutomergeDocStore(floor, FLOOR_BAG).put(rec("Lifted", "canon-lifted"), origin);
     await lift("Lifted", "kahua-lifted");
     const composite = new CompositeStore();
@@ -155,8 +155,8 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
   });
 
   test("the daemon VM manifest carries the kahua bag in its recipe, and stacks no crossroads: their own wiki holds them", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const ports: MessagePort[] = [];
     const posted: IslandMsg_Manifest[] = [];
     const host: DaemonVmHost = {
@@ -182,30 +182,30 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
 describe("a page proposes from the daemon surface, never from the pinned canon wiki", () => {
   const OUTCOME = `${OUTCOME_URI_PREFIX}walk-1`;
   const outcome = { tiddler: { title: OUTCOME, verb: "kahua-propose", status: "done" } };
-  const standOver = (recipe: ReturnType<typeof daemonRecipe>, repo: RepoType) => {
+  const standOver = async (recipe: ReturnType<typeof daemonRecipe>, repo: RepoType) => {
     const composite = new CompositeStore();
-    const ready = expandRecipe(recipe).filter((slot) => slot !== wikiSlotUri(recipe.wikiSlug, "temp")).map((slot) => ({ slot, handle: repo.create<LarDoc>(emptyLarDoc()) }));
+    const ready = await Promise.all(expandRecipe(recipe).filter((slot) => slot !== wikiSlotUri(recipe.wikiSlug, "temp")).map(async (slot) => ({ slot, handle: await repo.create<LarDoc>(emptyLarDoc()) })));
     layIslandComposition({ composite, recipe, ready });
     return composite;
   };
 
   test("THE SILENCE S4 READ: the `lares` recipe lays neither the daemon bag nor the kahua bag, so a dispatcher outcome, written into the daemon bag by name, finds no layer there", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const slots = expandRecipe({ wikiSlug: "lararium" });
     expect(slots).not.toContain(DAEMON_BAG_ID);
     expect(slots).not.toContain(KAHUA_BAG);
-    const lares = standOver({ wikiSlug: "lararium" }, repo);
+    const lares = await standOver({ wikiSlug: "lararium" }, repo);
     await expect(lares.put(outcome, origin, { bag: DAEMON_BAG_ID })).rejects.toThrow(/has no layer/);
     expect((await lares.listVisible()).filter((t) => t.startsWith(OUTCOME_URI_PREFIX))).toEqual([]);
     await repo.shutdown();
   });
 
   test("CONTROL: the daemon recipe lays both, the outcome lands in the daemon bag and lists under the prefix the page's `$list` reads", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const recipe = daemonRecipe({ wikiSlug: "daemon" });
     expect(expandRecipe(recipe)).toContain(DAEMON_BAG_ID);
     expect(expandRecipe(recipe)).toContain(KAHUA_BAG);
-    const daemon = standOver(recipe, repo);
+    const daemon = await standOver(recipe, repo);
     await daemon.put(outcome, origin, { bag: DAEMON_BAG_ID });
     expect((await daemon.resolveTopmost(OUTCOME))?.bagId).toBe(DAEMON_BAG_ID);
     expect((await daemon.listVisible()).filter((t) => t.startsWith(OUTCOME_URI_PREFIX))).toEqual([OUTCOME]);

@@ -7,18 +7,19 @@
  * and the ring read no records (e2e meme-two-vessel-bag ⑨, persona-ring-cross-operator-admit). `homeOf`/`homeStoreOf`
  * resolve the home by the url its entry names.
  */
-import { Repo } from "./wiki-shore-rig.js";
 import { describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { makeCatalogAccessorOver } from "../src/catalog-accessor.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("the private-synced home's road", () => {
   test("RED: storeOf passes the home by, and homeStoreOf reaches it by its entry's url", async () => {
-    const repo = new Repo({ network: [] });
-    const plane = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const plane = await repo.create<LarDoc>(emptyLarDoc());
     plane.change((d) => { d.tiddlers["grant/x"] = storedLarRecord("grant/x", { text: "{}" }, "test"); });
-    const catalog = repo.create<LarDoc>(emptyLarDoc());
+    const catalog = await repo.create<LarDoc>(emptyLarDoc());
     const bag = "lar:///ha.ka.ba/bags/persona-test";
     catalog.change((d) => { d.tiddlers[bag] = storedLarRecord(bag, { text: plane.url, kind: "private-synced" }, "test"); });
     const accessor = makeCatalogAccessorOver(repo, catalog);
