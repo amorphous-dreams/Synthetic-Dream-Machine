@@ -86,11 +86,12 @@ export interface SigilRelink {
 }
 
 /**
- * The opener once `from` moves to `to`: every value naming `from` (or a slot of it) names `to`. Undefined when no value
+ * The opener once `from` moves to `to`: every value naming `from` (or a slot of it) names `to`; a `from` that names one slot moves
+ * the values naming that slot alone. Undefined when no value
  * names `from`; `{ impossible: true }` when a value cannot hold the new title, and then the opener stays as written.
  */
 export function relinkSigilOpener(opener: string, from: string, to: string): SigilRelink | undefined {
-  const hits = sigilReferences(opener).filter((ref) => ref.title === from);
+  const hits = sigilReferences(opener).filter((ref) => ref.title === from || ref.value === from);
   if (hits.length === 0) return undefined;
   if (!to.startsWith(LOCAL)) return { impossible: true };
   let output = "";

@@ -97,4 +97,20 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
     expect(r.text(`${MEME}#/a`)).toContain("body of a");
     expect(r.wiki.getTiddler(`${TO}#/a`)).toBeUndefined();
   });
+
+  test.each([["a meme", MEME, TO], ["one section alone", `${MEME}#/a`, `${MEME}#/b`]])("every way a tiddler names a section follows a rename of %s", async (_what, from, to) => {
+    const at = `${MEME}#/a`, after = to + at.slice(from.length);
+    const forms = (title: string): Record<string, string>[] => [
+      ...["<<~ loulou uri=`@`>>", "<<~ kahea ahu slot=`@`>>", "[[@]]", "{{@}}", "@", '<$transclude $tiddler="@"/>', '<$list filter="[[@]get[text]]"/>',
+        '<$lar-wiki address="@"/>', '<$action-meme-place uri="@"/>', '<$edit-lar-text tiddler="@"/>'].map((form) => ({ text: form.replace("@", title) })),
+      ...["about", "forward-to", "prev", "caused-by", "note-of"].map((field) => ({ text: "words", [field]: title })),
+    ];
+    await r.family("a");
+    await r.seat(DAEMON, ...forms(at).map((fields, n) => ({ title: `Form ${n}`, ...fields })));
+    (r.wiki as unknown as { renameTiddler(from: string, to: string): void }).renameTiddler(from, to);
+    const { modified: _date, title: _title, ...first } = r.fields("Form 0")!;
+    expect(first["text"]).toBe(`<<~ loulou uri=\`${after}\`>>`);
+    for (const [n, wanted] of forms(after).entries()) expect(r.fields(`Form ${n}`), JSON.stringify(wanted)).toMatchObject(wanted);
+    expect(r.text(from === MEME ? TO : MEME)).toContain(after);
+  });
 });
