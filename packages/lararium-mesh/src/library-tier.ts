@@ -330,11 +330,11 @@ function lineOf(name: string, bytes: string, integrity: string, more: Omit<Shelf
 
 /** Read a catalogue's text back; null where it holds no plugin's JSON at all. */
 export function parseShelfCatalogue(text: string): ShelfIndexReading | null {
-  let read: { realm?: unknown; commit?: unknown; tiddlers?: unknown };
+  let read: { realm?: unknown; commit?: unknown; tiddlers?: Record<string, unknown> | null };
   try { read = JSON.parse(text) as typeof read; } catch { return null; }
   if (read === null || typeof read !== "object" || read.tiddlers === null || typeof read.tiddlers !== "object") return null;
   const lines: ShelfIndexLine[] = [], tiddlers: Record<string, string>[] = [], unread: string[] = [];
-  for (const [title, raw] of Object.entries(read.tiddlers as Record<string, unknown>)) {
+  for (const [title, raw] of Object.entries(read.tiddlers)) {
     const f = Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"));
     const spelled = f["rests"] ?? "";
     const rests = spelled === "" ? null : parseRests(spelled) ?? parseRests(`${String(read.realm)}@${String(read.commit)}:${spelled}`);
