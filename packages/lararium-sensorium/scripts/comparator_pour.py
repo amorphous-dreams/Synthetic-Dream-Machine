@@ -2,8 +2,10 @@
 """Build a private, local-only MemPalace comparator from a 90-day Claude window.
 
 Each changed snapshot gets a new generation; the current pointer changes only
-when mining succeeds. Old generations remain available for recovery. The
-receipt contains paths and counts, never conversation text.
+when mining succeeds. One generation rests at a time: the copy of the session
+files leaves once mining ends, and the old generation leaves once the new
+pointer stands, since the ground rebuilds any of it. The receipt contains
+paths and counts, never conversation text.
 """
 from __future__ import annotations
 
@@ -74,6 +76,18 @@ def copy_snapshot(source: Path, generation: Path, selected: list[dict[str, str]]
     return hashes
 
 
+def hash_snapshot(source: Path, selected: list[dict[str, str]]) -> dict[str, str]:
+    """Hash the chosen files in place, so an unchanged window copies nothing."""
+    hashes = {}
+    for item in selected:
+        digest = hashlib.sha256()
+        with open_session(source, Path(item['path'])) as src:
+            while block := src.read(1024 * 1024):
+                digest.update(block)
+        hashes[item['path']] = digest.hexdigest()
+    return hashes
+
+
 def mine(generation: Path, executable: str) -> tuple[int, int]:
     """Call upstream directly, keeping its potentially sensitive output off logs."""
     config = generation / 'config'
@@ -126,12 +140,6 @@ def pour(source: Path, scratch: Path, end_date: date, executable: str = 'mempala
         selection = select_window(source, end_date)
         generations = scratch / 'generations'
         generations.mkdir(mode=0o700, exist_ok=True)
-        generation = generations / uuid.uuid4().hex
-        generation.mkdir(mode=0o700)
-        hashes = copy_snapshot(source, generation, selection['taken'])
-        copied = select_window(generation / 'intake', end_date)
-        if {x['path'] for x in copied['taken']} != set(hashes):
-            raise RuntimeError('source changed during selection; retry with rested files')
         current = scratch / 'current'
         previous = None
         if current.is_symlink():
@@ -141,19 +149,32 @@ def pour(source: Path, scratch: Path, end_date: date, executable: str = 'mempala
             previous = json.loads((resolved / 'state.json').read_text(encoding='utf-8'))
         elif current.exists():
             raise ValueError('current must be a comparator pointer')
+        hashes = hash_snapshot(source, selection['taken'])
         same = previous is not None and previous['hashes'] == hashes
         if same:
-            # This temporary intake contains the same bytes as the current one.
-            shutil.rmtree(generation)
             drawers, peak = 0, 0
             active = current.resolve()
         else:
-            drawers, peak = mine(generation, executable)
-            write_json(generation / 'state.json', {'hashes': hashes, 'source': str(source)})
-            link = scratch / ('.current-' + uuid.uuid4().hex)
-            link.symlink_to(generation.relative_to(scratch), target_is_directory=True)
-            os.replace(link, current)
+            generation = generations / uuid.uuid4().hex
+            generation.mkdir(mode=0o700)
+            try:
+                if copy_snapshot(source, generation, selection['taken']) != hashes:
+                    raise RuntimeError('source changed during selection; retry with rested files')
+                drawers, peak = mine(generation, executable)
+                # The palace holds what mining took; the copy of the session files leaves.
+                shutil.rmtree(generation / 'intake')
+                write_json(generation / 'state.json', {'hashes': hashes, 'source': str(source)})
+                link = scratch / ('.current-' + uuid.uuid4().hex)
+                link.symlink_to(generation.relative_to(scratch), target_is_directory=True)
+                os.replace(link, current)
+            except BaseException:
+                shutil.rmtree(generation, ignore_errors=True)
+                raise
             active = generation
+            # The new pointer stands, so every other generation leaves.
+            for other in generations.iterdir():
+                if other != generation:
+                    shutil.rmtree(other, ignore_errors=True)
         receipt = {'end_date': end_date.isoformat(), 'window': '90 UTC calendar days inclusive',
                    'source': str(source), **selection, 'drawers_made': drawers,
                    'peak_rss_kib': peak, 'rebuilt': not same, 'palace': str(active / 'palace')}
