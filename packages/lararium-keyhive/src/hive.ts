@@ -108,6 +108,10 @@ const idOf = (id: { toString(): string }): string => bare(id.toString());
 export class Hive {
   #gate: Promise<void> = Promise.resolve();
   #shut = false;
+  #moves = 0;
+
+  /** How often this hive's keys or seats moved since it opened. A caller compares two readings to learn whether peers need news. */
+  get moves(): number { return this.#moves; }
 
   private constructor(private readonly kh: KH.Keyhive, private readonly rest: HiveRest, private readonly key: Uint8Array, private readonly heard: { moved: boolean }) {}
 
@@ -134,7 +138,7 @@ export class Hive {
     const turn = this.#gate.then(async () => {
       if (this.#shut) throw new Error("hive-shut: this hive closed; open it again from its rest");
       const answer = await run();
-      if (this.heard.moved) { await this.rest.swap(sealHiveArchive(this.key, (await this.kh.toArchive()).toBytes())); this.heard.moved = false; }
+      if (this.heard.moved) { this.#moves += 1; await this.rest.swap(sealHiveArchive(this.key, (await this.kh.toArchive()).toBytes())); this.heard.moved = false; }
       return answer;
     });
     this.#gate = turn.then(() => {}, () => {});
@@ -174,6 +178,12 @@ export class Hive {
       await this.kh.revokeMember(this.#person(who), false, at);
     });
   }
+  /** What `who` holds on a store, through a circle or alone; null for nothing. */
+  power(store: string, who: string): Promise<HivePower | null> { return this.#act(() => this.#power(this.#doc(store), who)); }
+  async #power(doc: KH.DocumentId, who: string): Promise<HivePower | null> {
+    // A relay knows a store's seats and holds no document for it, so the seats answer here and `hasDocument` never gets asked.
+    return ((await this.kh.accessForDoc(this.#person(who), doc))?.toString().toLowerCase() ?? null) as HivePower | null;
+  }
   /** Who holds a seat, each with its power. */
   seats(on: string): Promise<ReadonlyMap<string, HivePower>> {
     return this.#act(async () => new Map((await this.#members(on)).map((m) => [idOf(m.who), m.can.toString().toLowerCase() as HivePower])));
@@ -205,14 +215,14 @@ export class Hive {
       if (!signed.verify()) throw new HiveRefused("hive-word-unsigned: the word's signature fails");
       const said = read(store, signed.payload()), by = hex(signed.verifyingKey);
       if (said.ref !== ref) throw new HiveRefused("hive-word-malformed: the word stands sealed under another reference than its writer signed");
-      const power = (await this.kh.accessForDoc(this.#person(by), doc))?.toString().toLowerCase();
+      const power = await this.#power(doc, by);
       return { ...said, by, seated: power === "edit" || power === "admin" };
     });
   }
 
-  /** What `who` may hold of what this hive knows. */
+  /** What `who` may hold of what this hive knows; nothing for somebody it never met. */
   eventsFor(who: string): Promise<Uint8Array[]> {
-    return this.#act(async () => [...(await this.kh.eventsForAgent(await this.kh.getPrincipal(this.#person(who)))).values()] as Uint8Array[]);
+    return this.#act(async () => !(await this.kh.hasAgent(this.#person(who))) ? [] : [...(await this.kh.eventsForAgent(await this.kh.getPrincipal(this.#person(who)))).values()] as Uint8Array[]);
   }
   hear(events: readonly Uint8Array[]): Promise<number> {
     return this.#act(async () => { const waiting = await this.kh.ingestEventsBytes([...events]); this.heard.moved ||= events.length > 0; return waiting.length; });

@@ -4,6 +4,8 @@ import { HiveRefused } from "@lararium/mesh/hive-rest";
 import { Hive, countedWords, type HiveRest, type Opened, type Sealed } from "../src/hive.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+/** The same bytes with one byte turned. */
+const turned = (from: Uint8Array, at: number, to: number): Uint8Array => { const out = Uint8Array.from(from); out[at] = to; return out; };
 const words = (word: Opened | null): string | null => word === null ? null : new TextDecoder().decode(word.plain);
 
 /** A vessel's rest in memory, and how often the hive swapped it. */
@@ -113,12 +115,12 @@ test("the archive rests sealed, and an unknown format, another seed or an altere
   const stand = (n: number): Promise<Hive> => Hive.open({ seed: async () => new Uint8Array(32).fill(n), rest: port });
   const mine = await stand(30), store = await mine.storeBorn(), first = await mine.seal(store, bytes("same")), again = await mine.seal(store, bytes("same"));
   expect(first.ref, "one word sealed twice shows two references").not.toBe(again.ref);
-  await expect(mine.open(store, first.bytes.with(0, 2))).rejects.toThrow(/hive-format-unknown: a sealed word opens on format 2/);
+  await expect(mine.open(store, turned(first.bytes, 0, 2))).rejects.toThrow(/hive-format-unknown: a sealed word opens on format 2/);
   await mine.close();
   const held = rest!, stood = swaps;
   await expect(stand(31)).rejects.toThrow(HiveRefused);
-  rest = held.with(0, 2); await expect(stand(30)).rejects.toThrow(/hive-format-unknown: the archive/);
-  rest = held.with(40, held[40]! ^ 1); await expect(stand(30)).rejects.toThrow(/hive-rest-unopened/);
+  rest = turned(held, 0, 2); await expect(stand(30)).rejects.toThrow(/hive-format-unknown: the archive/);
+  rest = turned(held, 40, held[40]! ^ 1); await expect(stand(30)).rejects.toThrow(/hive-rest-unopened/);
   expect(swaps, "a refused rest gets no new archive written over it").toBe(stood);
   rest = held;
   const back = await stand(30);

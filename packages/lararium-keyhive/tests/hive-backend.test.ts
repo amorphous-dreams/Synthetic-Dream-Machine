@@ -1,0 +1,107 @@
+/** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
+import { expect, test } from "vitest";
+import { Repo, type DocHandle, type AutomergeUrl } from "automerge-repo-3";
+import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
+import { Hive, type HiveRest } from "../src/hive.js";
+import { HiveBackend } from "../src/hive-backend.js";
+
+type Note = { words: Record<string, string> };
+
+/** One vessel over its own two rests; `stand` opens it anew from them alone. */
+class Vessel {
+  hive!: Hive; backend!: HiveBackend; repo!: Repo;
+  readonly pieces = new Map<string, Map<string, Uint8Array>>();
+  readonly faults: string[] = [];
+  #archive: Uint8Array | null = null;
+  constructor(private readonly seed: number, private readonly circle?: () => string) {}
+  async stand(): Promise<this> {
+    const rest: HiveRest = { read: async () => this.#archive, swap: async (next) => { this.#archive = Uint8Array.from(next); } };
+    const at = (store: string): Map<string, Uint8Array> => this.pieces.get(store) ?? this.pieces.set(store, new Map()).get(store)!;
+    const pieces: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, p); }, drop: async (s) => { this.pieces.delete(s); } };
+    this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
+    const circle = this.circle?.();
+    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.repo = new Repo({ backend: this.backend });
+    return this;
+  }
+}
+
+/** A wire between two vessels. It drops everything past `last` messages; `settle` waits until nothing travels. */
+function wire(a: Vessel, b: Vessel, last = Infinity): { open(): Promise<void>; settle(): Promise<void>; cut(): void } {
+  let up = true, passed = 0, busy = 0;
+  const end = (to: Vessel, back: () => PieceLink): PieceLink => ({ peer: to.hive.id, send: (message) => {
+    if (!up || ++passed > last) { up = false; return; }
+    busy += 1; void to.backend.trade.hear(back(), Uint8Array.from(message)).finally(() => { busy -= 1; });
+  } });
+  const toB: PieceLink = end(b, () => toA), toA: PieceLink = end(a, () => toB);
+  return {
+    open: async () => { await Promise.all([a.backend.link(toB), b.backend.link(toA)]); },
+    settle: async () => { for (let quiet = 0; quiet < 5;) { await new Promise((r) => setImmediate(r)); quiet = busy === 0 ? quiet + 1 : 0; } },
+    cut: () => { up = false; a.backend.trade.shut(toB); b.backend.trade.shut(toA); },
+  };
+}
+const write = async (at: Vessel, doc: DocHandle<Note>, key: string, word: string): Promise<void> => { await doc.change((d) => { d.words[key] = word; }); await at.repo.flush(); };
+const words = (doc: DocHandle<Note>): Record<string, string> => ({ ...doc.doc()?.words });
+const reads = async (doc: DocHandle<Note>, wanted: Record<string, string>): Promise<void> => { await expect.poll(() => words(doc), { timeout: 5000, interval: 10 }).toEqual(wanted); };
+
+
+async function household(): Promise<{ laptop: Vessel; phone: Vessel; relay: Vessel; root: Hive; circle: string }> {
+  let circle = "";
+  const root = await Hive.open({ seed: async () => new Uint8Array(32).fill(90), rest: { read: async () => null, swap: async () => {} } });
+  const [laptop, phone, relay] = await Promise.all([new Vessel(91, () => circle).stand(), new Vessel(92, () => circle).stand(), new Vessel(93).stand()]);
+  const all = [root, laptop!.hive, phone!.hive, relay!.hive];
+  for (const x of all) for (const y of all) if (x !== y) await x.meet(await y.card());
+  circle = await root.circleBorn(laptop!.hive.id);
+  await laptop!.hive.hear(await root.eventsFor(laptop!.hive.id));
+  await laptop!.hive.seat(circle, phone!.hive.id, "edit");
+  await phone!.hive.hear(await laptop!.hive.eventsFor(phone!.hive.id));
+  await laptop!.stand(); await phone!.stand();
+  return { laptop: laptop!, phone: phone!, relay: relay!, root, circle };
+}
+
+test("two devices that never meet read alike through a relay that opens nothing, over links cut at any message, across restarts", async () => {
+  const { laptop, phone, relay } = await household();
+  let mine = await laptop.repo.create<Note>({ words: {} });
+  await write(laptop, mine, "a", "from the laptop");
+  const url: AutomergeUrl = mine.url, store = [...laptop.pieces.keys()][0]!;
+  await laptop.hive.seat(store, relay.hive.id, "relay");
+  await relay.backend.carry(store);
+  for (let last = 1; last <= 6; last += 1) { const cut = wire(laptop, relay, last); await cut.open(); await cut.settle(); cut.cut(); }
+  let up = wire(laptop, relay); await up.open(); await up.settle();
+  const down = wire(relay, phone); await down.open(); await down.settle();
+  let theirs = await phone.repo.find<Note>(url);
+  await reads(theirs, { a: "from the laptop" });
+  await write(phone, theirs, "b", "from the phone"); await reads(mine, { a: "from the laptop", b: "from the phone" });
+
+  up.cut(); down.cut();
+  await write(laptop, mine, "c", "apart"); await write(phone, theirs, "d", "apart too");
+  await laptop.stand(); await phone.stand(); await relay.stand(); await relay.backend.carry(store);
+  mine = await laptop.repo.find<Note>(url); theirs = await phone.repo.find<Note>(url);
+  await reads(mine, { a: "from the laptop", b: "from the phone", c: "apart" });
+  up = wire(laptop, relay); await up.open(); const last = wire(relay, phone); await last.open(); await up.settle(); await last.settle();
+  const all = { a: "from the laptop", b: "from the phone", c: "apart", d: "apart too" };
+  await reads(mine, all); await reads(theirs, all);
+  expect(await relay.hive.open(store, [...relay.pieces.get(store)!.values()][0]!)).toBeNull();
+  expect([...laptop.faults, ...phone.faults, ...relay.faults]).toEqual([]);
+});
+
+test("a removed device's honest words stay, its late ones never enter a document", async () => {
+  const { laptop, phone, root, circle } = await household();
+  const mine = await laptop.repo.create<Note>({ words: {} }), url = mine.url, store = [...laptop.pieces.keys()][0]!;
+  const link = wire(laptop, phone); await link.open(); await link.settle();
+  const theirs = await phone.repo.find<Note>(url);
+  await write(phone, theirs, "honest", "yes"); await reads(mine, { honest: "yes" });
+  await write(laptop, mine, "onward", "yes"); link.cut();
+
+  for (const at of [laptop, phone]) await root.hear(await at.hive.eventsFor(root.id));
+  await root.unseat(circle, phone.hive.id);
+  await write(phone, theirs, "late", "no");
+  await laptop.hive.hear(await root.eventsFor(laptop.hive.id));
+  // The thief hands its piece over by a friend's hand: the bytes simply rest on the laptop.
+  for (const [name, piece] of phone.pieces.get(store)!) laptop.pieces.get(store)!.set(name, piece);
+  await laptop.stand();
+  const again = await laptop.repo.find<Note>(url);
+  await reads(again, { honest: "yes", onward: "yes" });
+  await write(laptop, again, "after", "yes");
+  expect(words(again)).toEqual({ honest: "yes", onward: "yes", after: "yes" });
+});

@@ -10,7 +10,7 @@ function vessel(id: string, may: (peer: string, act: "give" | "take") => boolean
   const held = new Map<string, Uint8Array>();
   const rest: PieceRest = {
     names: async () => [...held.keys()], read: async (_, name) => held.get(name) ?? null,
-    write: async (_, name, piece) => { held.set(name, piece); },
+    write: async (_, name, piece) => { held.set(name, piece); }, drop: async () => { held.clear(); },
   };
   const at: Vessel = { id, held, heard: [], faults: [], sent: 0, trade: undefined as never, stand: () => {
     at.trade = new PieceTrade({ self: id, rest, may: (peer, _, act) => may(peer, act), heard: (_, name) => { at.heard.push(name); }, fault: (_, error) => { at.faults.push(error); } });

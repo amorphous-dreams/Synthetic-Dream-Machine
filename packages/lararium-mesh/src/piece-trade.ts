@@ -7,6 +7,8 @@
  * THE TALK. When a link opens, each side sends a SUM for every store both may hold: how many pieces, and one digest over their
  * names in any order. Equal sums end it. Where they differ, the side whose id sorts first sends its NAMES; the other GIVES what
  * the first lacks and WANTS what it lacks itself. After that each new piece goes to every linked peer the moment it rests.
+ * The caller may also `tell` a peer NEWS, whole and uninterpreted here. One link delivers in order, so news told before a piece
+ * arrives before it, and what `greet` answers leads everything a fresh link carries.
  *
  * The invariants:
  *   · A PIECE RESTS BEFORE ANYONE HEARS OF IT. `add` answers once the rest holds it, and only then does it travel.
@@ -26,6 +28,8 @@ export interface PieceRest {
   read(store: string, name: string): Promise<Uint8Array | null>;
   /** Answers once the piece rests durably. Writing a held piece again changes nothing. */
   write(store: string, name: string, piece: Uint8Array): Promise<void>;
+  /** Let every piece of one store go. */
+  drop(store: string): Promise<void>;
 }
 
 /** One open link to one peer. It delivers in order while it stands; what a cut loses, the next link's sum finds. */
@@ -38,6 +42,10 @@ export interface PieceTradePorts {
   may(peer: string, store: string, act: "give" | "take"): boolean | Promise<boolean>;
   /** A piece another peer gave now rests here. */
   heard(store: string, name: string, piece: Uint8Array): void;
+  /** The news a fresh link carries first. */
+  greet?(peer: string): Promise<Uint8Array | null>;
+  /** A peer told news. The link's next message waits until this settles. */
+  told?(peer: string, news: Uint8Array): Promise<void>;
   /** A message or an act failed; the link stands on. */
   fault(peer: string, error: unknown): void;
 }
@@ -45,7 +53,8 @@ export interface PieceTradePorts {
 type Talk =
   | { readonly t: "sum"; readonly store: string; readonly count: number; readonly sum: string }
   | { readonly t: "names" | "want"; readonly store: string; readonly names: readonly string[] }
-  | { readonly t: "give"; readonly store: string };
+  | { readonly t: "give"; readonly store: string }
+  | { readonly t: "news"; readonly store: "" };
 
 const HEX64 = /^[0-9a-f]{64}$/;
 export const pieceName = (piece: Uint8Array): string => hex(sha256(piece));
@@ -65,7 +74,7 @@ function read(message: Uint8Array): { readonly talk: Talk; readonly piece: Uint8
   if (typeof talk?.store !== "string") malformed();
   if (talk.t === "names" || talk.t === "want") { if (!Array.isArray(talk.names) || !talk.names.every((n) => typeof n === "string" && HEX64.test(n))) malformed(); }
   else if (talk.t === "sum") { if (!Number.isSafeInteger(talk.count) || !HEX64.test(talk.sum)) malformed(); }
-  else if (talk.t !== "give") malformed();
+  else if (talk.t !== "give" && talk.t !== "news") malformed();
   return { talk, piece: body.slice(end) };
 }
 
@@ -103,9 +112,21 @@ export class PieceTrade {
 
   /** A link opened. A second link to one peer takes the first one's place. */
   async open(link: PieceLink): Promise<void> {
+    const news = await this.ports.greet?.(link.peer) ?? null;
     this.#links.set(link.peer, link);
+    if (news !== null) this.#send(link, spoken({ t: "news", store: "" }, news));
     for (const store of this.#shelves.keys()) await this.#sayUnder(link, store);
   }
+  /** Say every sum to every link once more: who may share a store changed. */
+  async again(): Promise<void> { for (const link of [...this.#links.values()]) for (const store of this.#shelves.keys()) await this.#sayUnder(link, store); }
+  /** The peers a link stands to now. */
+  get peers(): readonly string[] { return [...this.#links.keys()]; }
+  /** Hand one linked peer news. */
+  tell(peer: string, news: Uint8Array): void { const link = this.#links.get(peer); if (link) this.#send(link, spoken({ t: "news", store: "" }, news)); }
+
+  names(store: string): Promise<ReadonlySet<string>> { return this.#shelf(store).then((shelf) => shelf.names); }
+  /** Let a store go from this vessel, pieces and all. A peer keeps its own. */
+  async drop(store: string): Promise<void> { this.#shelves.delete(store); await this.ports.rest.drop(store); }
   shut(link: PieceLink): void { if (this.#links.get(link.peer) === link) this.#links.delete(link.peer); }
 
   /** A message came over `link`. One link's messages take their turns; a message off a replaced link falls. */
@@ -119,7 +140,9 @@ export class PieceTrade {
   }
 
   async #answer(link: PieceLink, message: Uint8Array): Promise<void> {
-    const { talk, piece } = read(message), { store } = talk, held = this.#shelves.get(store);
+    const { talk, piece } = read(message), { store } = talk;
+    if (talk.t === "news") { await this.ports.told?.(link.peer, piece); return; }
+    const held = this.#shelves.get(store);
     if (held === undefined) return;   // this vessel holds no such store, and says nothing of it
     const shelf = await held;
     if (talk.t === "give") {
