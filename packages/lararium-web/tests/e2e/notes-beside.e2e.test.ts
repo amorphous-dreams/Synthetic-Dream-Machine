@@ -281,6 +281,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   for (const title of [`${trail}/msg/hear/walk-spirit`, `${trail}/msg/hear/walk-other`]) {
     await from(title).waitFor({ state: "visible", timeout: STEP });
     assert.equal(await from(title).locator(".lar-note-release").count(), 0, "another trail's answer offers no way to let it go");
+    assert.equal(await from(title).locator(".lar-note-stays").count(), 0, "and speaks no word of a note's own face");
   }
   assert.equal(await from(said11).locator(".lar-note-release").count(), 1);
   await shot(page, "n11-only-mine-lets-go");

@@ -44,7 +44,7 @@ type: text/vnd.tiddlywiki
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.record.removes]] }}} title={{{ [function[lar.note.at],<note>] }}} way="reveal"/>Let this note go</$button>
 <%elseif [<note>lar.note.mine[]] %>
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.msg.lands]] }}} stream="daemon" mu="00" title={{{ [function[lar.note.at],<note>] }}}/>Let this answer go</$button>
-<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
+<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]!has[msg-from]] %>
 <span class="lar-note-stays">&#32;· Only the face that wrote this note can let it go</span>
 <%endif%>
 </div>

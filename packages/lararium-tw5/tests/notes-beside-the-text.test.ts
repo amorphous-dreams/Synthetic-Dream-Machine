@@ -382,6 +382,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     for (const [key, from] of [[null, TRAIL], ["trail", `${TRAIL}s`], ["trail", "camp:lar:///ha.ka.ba/shrine/spirit/tern/river.runs.on"], ["trail", "camp:lar:///ha.ka.ba/shrine/daemon/trail"]] as const) {
       wears(key); answer(`${MSG}b`, N1, { "msg-from": from });
       expect([rail().includes(">Let this answer go<"), ask(`[[${MSG}b]lar.note.mine[]]`)], `${key} reads an answer from ${from}`).toEqual([false, []]);
+      expect(rail(), "the line on a note's own face speaks for notes alone").not.toContain("Only the face that wrote this note");
     }
     wears("trail"); answer(`${MSG}b`, N1);
     for (const [code, said] of [["msg-answered", "An answer stands under this one"], ["msg-not-yours", "only they can take it back"], ["bag-shut", "It stays. bag-shut: "]] as const) {
