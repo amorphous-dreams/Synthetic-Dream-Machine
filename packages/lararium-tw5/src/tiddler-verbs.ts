@@ -120,7 +120,7 @@ import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wi
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { STAMP_FIELDS, formOf, parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
@@ -2025,6 +2025,8 @@ const PLAIN_PLACE: Place = { position: "plain", family: null };
  * walls, the three-way gate, the pointer, the executable wall) reads the same on both.
  */
 interface PutSeat {
+  /** The moment this seat dates a hand's words by, as TW5 spells it. A bag's own store holds none: words laid there came from elsewhere and keep the dates they brought. */
+  readonly moment?: string;
   /** The container an answer names first: `recipe` for a wiki; a bag's answer names its `bag` alone. */
   readonly answered: Record<string, unknown>;
   /** The bag the put lands in, and the slot of a named wiki that bag stands as (`working`, `personal`, `draft`). */
@@ -2138,6 +2140,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       });
     },
     answered: { recipe: anchor.recipe },
+    moment: stringifyDate(new Date()),
     places: () => { const pointer = wiki.getTiddler(KILO_POINTER); return passesOf(pointer ? stringsOf(pointer.fields) : undefined).has("placement"); },
     landing: { bag: laneBag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
@@ -2581,7 +2584,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         // The record this round read still stands as it read; a record that moved sends the round back.
         const now = await seat.read(title);
         if ((now ? hashOf(now) : null) !== liveHash) continue;
-        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
+        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(seat.moment !== undefined ? { moment: seat.moment } : {}), ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
@@ -2607,8 +2610,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
     const crossed = basisHeads !== undefined ? crossingsOf(seat.sink, basisHeads, [next], leaver) : [];
     // THE SWAP: the record lands only where it still stands as this round read it.
-    if (!(await seat.swap(title, liveHash, next, basisHeads, mark))) continue;
-    const landed = (await seat.read(title)) ?? next;
+    const dated = seat.moment === undefined ? next : datedWords(standing || basis ? from : null, next, seat.moment);
+    if (!(await seat.swap(title, liveHash, dated, basisHeads, mark))) continue;
+    const landed = (await seat.read(title)) ?? dated;
     // A WRITE THAT LANDS BENEATH A MARK RAISED SINCE ITS READ keeps its words and tells its writer.
     const beneath = basisHeads !== undefined && (await seat.sink.setAside?.(title)) === true;
     const notes = [
@@ -2620,7 +2624,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     ].filter((note): note is string => note !== null);
     const hash = hashOf(landed);
     return {
-      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) }),
+      ...answer("put", { created: !standing, changed, hash, textHash: textHashOf(landed), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) }),
     };
   }
 }
@@ -3461,13 +3465,15 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         };
         const standsAs = (name: string): Record<string, string> => readRecord(captured.get(name) ?? wiki.getTiddler(name)!).fields;
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
+        // THE PAGE THAT MOVED AND EACH PAGE WHOSE LINKS FOLLOWED TAKE THE DATE, as TW5's own `renameTiddler` stamps them; a section carried along keeps its own.
+        const moment = stringifyDate(new Date());
         const leftBy = args["leftBy"];
         return {
           puts: [
-            ...members.map((member) => ({ title: target(member), fields: landing(member, retitled(standsAs(member), target(member))) })),
-            ...relinks.map((name) => ({ title: name, fields: landing(name, standsAs(name)) })),
+            ...members.map((member) => ({ title: target(member), fields: landing(member, { ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
+            ...relinks.map((name) => ({ title: name, fields: landing(name, { ...standsAs(name), modified: moment }) })),
             // WHO LEFT IT: a rename another face left names its sender on the forwarder, in the house's writer field.
-            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, ...(typeof leftBy === "string" && leftBy !== "" ? { modifier: leftBy } : {}) }) },
+            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, created: moment, modified: moment, ...(typeof leftBy === "string" && leftBy !== "" ? { modifier: leftBy } : {}) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
