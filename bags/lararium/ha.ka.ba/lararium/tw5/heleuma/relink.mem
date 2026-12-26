@@ -35,7 +35,7 @@ All three stand inert where Relink stands absent: only Relink reads their module
 
 * The session form `lar://alias:grant@host/…`: it names an exchange, never a record.
 * A realm's or another wiki's address (`herm:lar:///…`, `lar://herm/…`): it names another island's record.
-* The words of a session summary, an ah, a msg or a cast: they stay as said, and the forwarder answers the old name. `$:/config/lares/rename/said` names them; their tags and lists still follow.
+* The words of a session summary, an ah, a msg or a cast: they stay as said, and the forwarder answers the old name. `$:/config/lares/rename/said` names them, and `modules/said-words` holds the law on TiddlyWiki's own `th-relinking-tiddler` hook, so a page, a door and a file keep it alike. Their tags and lists still follow.
 * A digest (`bcc=`): the seal re-mints, it never relinks.
 * A positional value and a bare word (`<<~ has name=…>>`): a word reads the same as a title.
 * A typed value inside a sigil (`{{…}}`, `{{{…}}}`, `<<…>>`): it keeps its own grammar.
@@ -66,6 +66,6 @@ All three stand inert where Relink stands absent: only Relink reads their module
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FQ2-Tq6iOa_V5Cjzjx47ED9TvIH_TeJysm6-ADA6mxE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7J4WrZiZkfa-HhgxKXkBrdDGufdLNEc7GqkVQSCCBoc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
