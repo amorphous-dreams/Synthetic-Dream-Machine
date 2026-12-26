@@ -118,6 +118,8 @@ export const SEAT_NEXT_KEY_DOMAIN = mint("seat-next-key");
  *  people read to each other over it. Apart from `custodian-confirm`: a seat's card and a custodian's share never
  *  speak one phrase. */
 export const COLD_KEY_CARD_DOMAIN = mint("cold-key-card");
+/** The branch under a card's seed where every face's own keys grow. */
+export const FACE_CARD_INFO = mint("face-card");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
  *  digest, the charter law and the release manifest's addresses), and the OFFER FINGERPRINT that digests it. It
  *  signs nothing. Its own name: an offer's fingerprint never reads as a charter's. */

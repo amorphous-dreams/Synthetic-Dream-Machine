@@ -92,6 +92,10 @@
       "import": "./dist/family.js",
       "types": "./dist/family.d.ts"
     },
+    "./face-card": {
+      "import": "./dist/face-card.js",
+      "types": "./dist/face-card.d.ts"
+    },
     "./face-story": {
       "import": "./dist/face-story.js",
       "types": "./dist/face-story.d.ts"
