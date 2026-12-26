@@ -180,18 +180,25 @@ export async function readGitObject(gitDir: string, name: string): Promise<GitOb
   return readGitObjectSync(gitDir, name);
 }
 
-/** The oid a tree names for one entry, or null where it names none; refuses an entry that leads anywhere but a blob or a tree. */
-function treeEntry(tree: Buffer, want: string, width: number): { readonly mode: string; readonly oid: string } | null {
-  let at = 0;
-  while (at < tree.length) {
-    const space = tree.indexOf(0x20, at), nul = tree.indexOf(0, space);
-    if (space < 0 || nul < 0 || nul + 1 + width > tree.length) fail("a tree entry ends early");
-    const mode = tree.subarray(at, space).toString("latin1"), name = tree.subarray(space + 1, nul).toString("utf8");
-    const oid = tree.subarray(nul + 1, nul + 1 + width).toString("hex");
-    at = nul + 1 + width;
-    if (name === want) return { mode, oid };
+interface TreeEntry { readonly mode: string; readonly oid: string }
+/** Each tree's entries by name, held as long as its object: a walk over one wide folder scans its tree once, never once a body. */
+const treeEntries = new WeakMap<GitObject, ReadonlyMap<string, TreeEntry>>();
+
+/** The entry a tree names, or null where it names none. */
+function treeEntry(object: GitObject, want: string, width: number): TreeEntry | null {
+  let entries = treeEntries.get(object);
+  if (!entries) {
+    const read = new Map<string, TreeEntry>(), tree = object.data;
+    for (let at = 0; at < tree.length;) {
+      const space = tree.indexOf(0x20, at), nul = tree.indexOf(0, space);
+      if (space < 0 || nul < 0 || nul + 1 + width > tree.length) fail("a tree entry ends early");
+      const name = tree.toString("utf8", space + 1, nul);
+      if (!read.has(name)) read.set(name, { mode: tree.toString("latin1", at, space), oid: tree.toString("hex", nul + 1, nul + 1 + width) });
+      at = nul + 1 + width;
+    }
+    treeEntries.set(object, entries = read);
   }
-  return null;
+  return entries.get(want) ?? null;
 }
 
 /**
@@ -235,7 +242,7 @@ function blobAt(checkout: string, commit: string, path: string, read: (gitDir: s
   for (const [i, segment] of segments.entries()) {
     const tree = read(gitDir, oid);
     if (tree.type !== "tree") fail(`${segments.slice(0, i).join("/")} names a ${tree.type}, never a tree`);
-    const entry = treeEntry(tree.data, segment, width) ?? fail(`${commit} holds nothing at ${segments.slice(0, i + 1).join("/")}`);
+    const entry = treeEntry(tree, segment, width) ?? fail(`${commit} holds nothing at ${segments.slice(0, i + 1).join("/")}`);
     const last = i === segments.length - 1;
     if (last ? !/^100(644|755)$/.test(entry.mode) : entry.mode !== "40000") fail(`${commit} holds no ${last ? "regular blob" : "tree"} at ${segments.slice(0, i + 1).join("/")} (mode ${entry.mode})`);
     oid = entry.oid;
