@@ -36,7 +36,7 @@ def test_passage_preserves_words_and_ledger_without_writes(tmp_path):
     state, intake, rows = store(tmp_path)
     before = {p.name: p.read_bytes() for p in state.iterdir() if p.is_file()}
     passage = summon(state, rows[0][0])
-    assert passage == {"text": "A line\n  another 🌊\n", "sent_by": "unstated", "which": None, "basis": "unstated", "session_id": "session", "arm": None, "block_id": rows[0][0], "event_time": "2026-01-02T03:04:05Z", "ground_sha256": intake["revision_sha256"], "block_type": "text"}
+    assert passage == {"text": "A line\n  another 🌊\n", "sent_by": "unstated", "which": None, "basis": "unstated", "session_id": "session", "arm": None, "block_id": rows[0][0], "event_time": "2026-01-02T03:04:05Z", "ground_sha256": intake["revision_sha256"], "block_type": "text", "witness": [], "conflict": [], "reason": "message-content-missing", "arrived_empty": False}
     thought = summon(state, rows[1][0])
     assert thought["text"] == "invented thought"
     assert thought["block_type"] == "thinking"
