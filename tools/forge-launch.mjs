@@ -11,6 +11,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node:fs";
+import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
@@ -1323,7 +1324,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     let shoreHeld = null, shoreSaid = false;
     function armShore() {
       if (shoreHeld) return;
-      try { shoreHeld = watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
+      try { shoreHeld = watchFolders(SHORE, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
       catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
     }
     armShore();
