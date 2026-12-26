@@ -1,0 +1,40 @@
+import { expect, test } from "vitest";
+import { doorOver, MEME, memeText, rig } from "./door-rig.js";
+
+const DATE = /^\d{17}$/;
+
+/** A door over one wiki, and the fields a title rests with. */
+async function house() {
+  const at = await rig({ relink: true });
+  const fieldsOf = (title: string): Record<string, string> => at.wiki.getTiddler(title)!.getFieldStrings() as Record<string, string>;
+  return { door: doorOver(at.opts), fieldsOf };
+}
+
+test("a put dates its words, a save that moves none keeps the date, and a date the writer names wins", async () => {
+  const { door, fieldsOf } = await house();
+  const title = "lar:///t/dated";
+  expect(await door.put({ title, text: "one" })).toMatchObject({ created: true, changed: expect.not.arrayContaining(["modified"]) });
+  const first = fieldsOf(title);
+  expect([first["created"], first["modified"]]).toEqual([expect.stringMatching(DATE), expect.stringMatching(DATE)]);
+
+  expect(await door.put({ title, text: "one" })).toMatchObject({ decision: "noop" });
+  expect(fieldsOf(title)).toEqual(first);
+
+  await door.put({ title, fields: { modified: "20010203040506007" }, text: "two" });
+  expect(fieldsOf(title)).toMatchObject({ created: first["created"], modified: "20010203040506007", text: "two" });
+  await door.put({ title, text: "three" });
+  expect(fieldsOf(title)["modified"]! > "20010203040506007").toBe(true);
+});
+
+test("each section of a meme wears its own date, and the base a put answers lets its writer go on", async () => {
+  const { door, fieldsOf } = await house();
+  await door.put({ title: MEME, text: memeText(["a", "b"]) });
+  const still = fieldsOf(`${MEME}#/b`);
+  const put = await door.put({ title: `${MEME}#/a`, fields: { modified: "20010203040506007" } });
+  expect(put).toMatchObject({ decision: "put" });
+  const next = await door.put({ title: `${MEME}#/a`, text: "new words" });
+  expect(next).toMatchObject({ decision: "put" });
+  expect(fieldsOf(`${MEME}#/a`)["modified"]! > "20010203040506007").toBe(true);
+  expect(fieldsOf(`${MEME}#/b`)).toEqual(still);
+  expect(await door.put({ title: `${MEME}#/a`, text: "and on", base: String(next["canonicalHash"]) })).toMatchObject({ decision: "put" });
+});

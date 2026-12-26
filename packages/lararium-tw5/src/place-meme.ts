@@ -46,7 +46,7 @@ import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
-import { compareValue } from "@lararium/mesh/field-form";
+import { compareValue, datedWords } from "@lararium/mesh/field-form";
 
 import { carrierMarkPattern, headUriOf, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -228,6 +228,8 @@ export interface PlaceMemeInput {
   /** True where the caller holds its own answer for the settle (a syncer pass, the backstop): no `owed` answer at the pace, the
    *  write keeps waiting. Absent, a door hears `owed` at the pace and the write stays queued. */
   readonly holdAnswer?: boolean;
+  /** The moment a hand's words landed, as TW5 spells a date: each member whose words move wears it. A caller carrying words from elsewhere hands none. */
+  readonly moment?: string;
   /** An interrupt: aborting ends the wait by name (`family-turn-interrupted`) and moves nothing. */
   readonly signal?: AbortSignal;
   /** Reads every record an `ingest` decision would land, before the first lands; a throw lands nothing (a door's own wall). */
@@ -718,6 +720,9 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
       });
     }
   }
+  // EACH MEMBER WEARS ITS OWN DATE: a section whose words moved takes the moment, and its neighbours keep theirs.
+  const { moment } = input;
+  if (moment !== undefined) records = await Promise.all(records.map(async (fields) => datedWords(await sink.read(fields.title as string), fields, moment)));
   await input.vet?.(records);
   const landed = records.map((fields) => fields.title as string);
   const tombstoned = [...stale];
@@ -734,8 +739,8 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
   const fenced = decision.diagnostics.filter((d) => d.code === QUOTEBLOCKED_CODE);
   const warnings = fenced.map((d) => d.message);
   await sink.surface?.(uri, fenced.length === 0 ? null : { child: uri, codes: [QUOTEBLOCKED_CODE], why: warnings.join("; ") });
-  // A kept slot rides the render the records now carry, which the gate's candidate text never held: the base reads off the sink.
-  const canonicalHash = kept.length > 0 ? ((await readMeme(uri, sink, hash))?.canonicalHash ?? hash(decision.canonicalText)) : hash(decision.canonicalText);
+  // A kept slot and a new date ride the render the records now carry, which the gate's candidate text never held: the base reads off the sink.
+  const canonicalHash = kept.length > 0 || moment !== undefined ? ((await readMeme(uri, sink, hash))?.canonicalHash ?? hash(decision.canonicalText)) : hash(decision.canonicalText);
   return { uri, decision: "ingest", grade, landed, tombstoned, ...(input.keepAbsent ? { kept } : {}), canonicalHash, warnings, diagnostics: decision.diagnostics };
 }
 

@@ -12,6 +12,7 @@ import { coveredMsgOf } from "../src/msg-verbs.js";
 import { draftBag, shore, stopShores } from "./wiki-shore-rig.js";
 
 let r: Rig;
+const A_DATE = expect.stringMatching(/^\d{17}$/);
 const A_SLOT = `${MEME}#/a`, B_SLOT = `${MEME}#/b`, TAIL = `${A_SLOT}/$postamble`;
 const refuses = (ask: Promise<unknown>, reason: string): Promise<void> => expect(ask).rejects.toMatchObject({ reason });
 
@@ -24,7 +25,7 @@ describe.skipIf(wikiSkip)(`a put on a plain tiddler${skipNote}`, () => {
     expect(patched).toMatchObject({ decision: "put", bag: DAEMON, created: false, textHash: before.textHash });
     expect([...patched["changed"]].sort()).toEqual(["status", "tags"]);
     expect(await r.put({ title: "Note 03", text: "rewritten", unset: "priority absent" })).toMatchObject({ decision: "put" });
-    expect(r.fields("Note 03")).toEqual({ title: "Note 03", type: "text/vnd.tiddlywiki", tags: "reviewed [[two words]]", status: "done", text: "rewritten" });
+    expect(r.fields("Note 03")).toEqual({ title: "Note 03", type: "text/vnd.tiddlywiki", tags: "reviewed [[two words]]", status: "done", text: "rewritten", modified: A_DATE });
     expect(await r.put({ title: "Note 03", fields: { status: "done" } })).toMatchObject({ decision: "noop", changed: [] });
   });
 
@@ -32,7 +33,7 @@ describe.skipIf(wikiSkip)(`a put on a plain tiddler${skipNote}`, () => {
     const made = await r.put({ title: "Room 4", create: true, text: "bed by the window", fields: { todo: "open" } });
     expect(made).toMatchObject({ decision: "put", created: true });
     expect(await r.put({ title: "Room 4", create: true, text: "again" })).toMatchObject({ decision: "exists", hash: made["hash"] });
-    expect(r.fields("Room 4")).toEqual({ title: "Room 4", todo: "open", text: "bed by the window" });
+    expect(r.fields("Room 4")).toEqual({ title: "Room 4", todo: "open", text: "bed by the window", created: A_DATE, modified: A_DATE });
   });
 
   test("a card's base moves no text by any road; a base no layer holds lands and says so", async () => {
