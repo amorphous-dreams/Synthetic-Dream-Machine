@@ -82,6 +82,15 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
     expect(plain(fold).startsWith("```toml meta\n")).toBe(true);
   });
 
+  test("an edges section in a meme body draws once", () => {
+    const title = "lar:///test/one-edges";
+    const source = frameCarrier({ head: { uri: title, namespace: "⊙" }, body: `! Root\n\n<<~ ahu slot=\`#/edges\`>>\n\nOne edge witness.\n\n<<~/ahu>>` });
+    for (const record of deserializeCarrier(source, { title }).records) e.setTiddler(record as Record<string, string>);
+    const html = body(title);
+    expect(html.match(/One edge witness\./g)).toHaveLength(1);
+    expect(html.match(/data-uri="lar:\/\/\/test\/one-edges#\/edges"/g)).toHaveLength(1);
+  });
+
   test("a section drawn alone wears the same frame and marks", () => {
     const html = body(`${ROOT}#/first`);
     expect(tips(html)).toEqual(["<<~ ahu slot=`#/first`>>", "<<~/ahu>>"]);

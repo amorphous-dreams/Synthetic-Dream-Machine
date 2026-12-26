@@ -75,3 +75,31 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     expect(e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", wakingCardCall("tern", "beat")!)).toBe("my own card");
   });
 });
+
+describe.skipIf(wikiSkip)(`the house's red ink and starting story${skipNote}`, () => {
+  test("both palettes carry the fenced block and rubric colours; another palette keeps a fallback", async () => {
+    const e = await bootTestWiki({});
+    for (const shade of ["dark", "light"]) {
+      const title = `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`;
+      const palette = e.wiki.getTiddlerDataCached(title, {}) as Record<string, string>;
+      expect(palette["pre-background"]).toBe(palette["code-background"]);
+      expect(palette["pre-border"]).toBe(palette["code-border"]);
+      expect(palette["lar-rubric"]).toMatch(/^#[0-9a-f]{6}$/);
+      expect(palette["lar-rubric"]).not.toBe(palette["toolbar-delete-button"]);
+      e.setTiddler({ title: "$:/palette", text: title });
+      expect(e.wiki.renderTiddler("text/plain", "$:/core/ui/PageStylesheet")).toContain(`color: ${palette["lar-rubric"]};`);
+    }
+    e.setTiddler({ title: "$:/palette", text: "$:/palettes/Vanilla" });
+    const css = e.wiki.renderTiddler("text/plain", "$:/core/ui/PageStylesheet");
+    expect(css).toMatch(/color: [^;]+;\s*color: ;/);
+    expect(css).toContain("font-size: 0.9em");
+  });
+
+  test("the welcome precedes the seed's entry in a fresh story", async () => {
+    const e = await bootTestWiki({});
+    const filter = e.wiki.getTiddlerText("$:/DefaultTiddlers")!;
+    const story = e.wiki.filterTiddlers(filter);
+    expect(story[0]).toBe("lar:///ha.ka.ba/lares/docs/welcome");
+    expect(story[1]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry");
+  });
+});
