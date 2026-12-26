@@ -15,12 +15,14 @@
  * runs in Ichi the browser vessel. This suite lives in node because it runs in milliseconds there.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
-import type { AutomergeUrl } from "@automerge/automerge-repo";
+import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
 import { runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload, KeyhiveProvider, InMemoryEventStore } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
-import { seedDaemonDoc } from "@lararium/mesh/social-seed";
+import { seedDaemonDoc as seedDaemon } from "@lararium/mesh/social-seed";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { personaKelBoardDocUrl, materializeSharedLarDoc, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { edgeFrontierRecords, frontierSnapshots } from "@lararium/mesh/edge-frontier-board";
@@ -30,7 +32,7 @@ import { tiddlerText } from "@lararium/mesh/base-doc";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome as standSecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -63,9 +65,19 @@ const FOUNDER_SEED = new Uint8Array(32).fill(7);
 const JOINEE_SEED  = new Uint8Array(32).fill(11);
 const JOINEE_ATOM  = new Uint8Array(32).fill(12);
 
+/** A vessel's Repo with its secret home and daemon doc stood ahead, for a ceremony call to read by that Repo. */
+const stood = new WeakMap<Repo, { secretHandle: DocHandle<LarDoc>; daemon: Awaited<ReturnType<typeof seedDaemon>> }>();
+async function openVessel(): Promise<Repo> {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  stood.set(repo, { ...(await standSecretHome(repo)), daemon: await seedDaemon(repo) });
+  return repo;
+}
+const memorySecretHome = (repo: Repo) => ({ secretHandle: stood.get(repo)!.secretHandle });
+const seedDaemonDoc = (repo: Repo) => stood.get(repo)!.daemon;
+
 /** The founder's vessel: its own Repo, its own PersonaGroup. */
 async function found() {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = await openVessel();
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
@@ -105,7 +117,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     expect(carried, "the carriage must survive the round trip").toEqual(payload);
 
     // ── APPLY. A DIFFERENT Repo — a different vessel entirely.
-    const joineeRepo = new Repo({ sharePolicy: async () => true });
+    const joineeRepo = await openVessel();
     const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
       atomSeed: JOINEE_ATOM,
       vesselDisplayName:  "Ichi",
@@ -122,7 +134,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const lineage = makeHandLineage([{ epoch: 0, signers: [root], threshold: 1 }])!;
     expect(readFleetFrontier({ fleetRoot: root, board: landed.doc(), lineage, seenRaises: [], pinned: null }).status).toBe("known");
     expect(readFleetFrontier({ fleetRoot: root, board: undefined, lineage, seenRaises: [], pinned: null }).status).toBe("unknown");
-    const refusedRepo = new Repo({ sharePolicy: async () => true });
+    const refusedRepo = await openVessel();
     await expect(runApplyAdmitPayload({ repo: refusedRepo, daemonHandle: seedDaemonDoc(refusedRepo), ...memorySecretHome(refusedRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload: { ...carried, edgeFrontier: undefined } as never,
       nexusPubkey: await pubOf(JOINEE_SEED) })).rejects.toThrow("lacks edgeFrontier");
@@ -133,7 +145,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const kept = new KeyhiveProvider();
     await kept.init({ seed: JOINEE_ATOM, eventStore: new InMemoryEventStore(), archiveBytes: applied.archive });
     const marker = await kept.createSentinelDoc("lar:///t.witness/kept-by-the-joinee-archive");
-    const anotherRepo = new Repo({ sharePolicy: async () => true });
+    const anotherRepo = await openVessel();
     const again = await runApplyAdmitPayload({ repo: anotherRepo, daemonHandle: seedDaemonDoc(anotherRepo), ...memorySecretHome(anotherRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: await kept.exportArchive(),
     });
@@ -180,7 +192,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const capEvents = ["bWVtYmVyc2hpcC1vcC0x", "bWVtYmVyc2hpcC1vcC0y"];   // base64 blobs
     const payload = { ...base, capEvents };
 
-    const joineeRepo = new Repo({ sharePolicy: async () => true });
+    const joineeRepo = await openVessel();
     const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_ATOM,
       vesselDisplayName: "Ichi", payload, nexusPubkey: await pubOf(JOINEE_SEED),
     });
@@ -233,7 +245,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
 
   test("a joinee REFUSES a payload whose binding is incomplete — never a half-bound daemon doc", async () => {
     const founder = await found();
-    const repo    = new Repo({ sharePolicy: async () => true });
+    const repo    = await openVessel();
 
     // The binding IS the joinee's whole authority. A half-applied admit is the confused-deputy hole: a
     // vessel that believes it holds a delegation nobody signed.

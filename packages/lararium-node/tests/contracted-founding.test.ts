@@ -10,7 +10,9 @@
  * it carries rather than the hand that carried it.
  */
 import { describe, expect, it } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import * as ed from "@noble/ed25519";
 import { buildDeviceDelegationRootHalf } from "@lararium/mesh/device-delegation";
 import { hex } from "@lararium/mesh/crypto";
@@ -25,7 +27,7 @@ import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { testVesselTag, testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome as standSecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
 import { groupSecretSealOf } from "./fixtures/group-secret-seal.js";
 import { testFaceCard } from "./support/test-face-card.js";
@@ -61,7 +63,17 @@ async function bundleFor(deviceVerifyingKey: string, hearthTrueName = HEARTH) {
   return { edge, personaKelPrefix: inception.prefix, personaKelChain: [inception] as const, groupSecretSeal };
 }
 
-async function found(binding: Parameters<typeof runFoundingCeremony>[0]["binding"], _atomKey: string, repo = new Repo({ sharePolicy: async () => true })) {
+/** A vessel's Repo with its secret home stood ahead, for a founding to read by that Repo. */
+const stood = new WeakMap<Repo, DocHandle<LarDoc>>();
+async function openVessel(): Promise<Repo> {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  stood.set(repo, (await standSecretHome(repo)).secretHandle);
+  return repo;
+}
+const memorySecretHome = (repo: Repo) => ({ secretHandle: stood.get(repo)! });
+
+async function found(binding: Parameters<typeof runFoundingCeremony>[0]["binding"], _atomKey: string, repo?: Repo) {
+  repo ??= await openVessel();
   const placeKey = await pubOf(PLACE_SEED);
   return runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: placeKey,
@@ -128,7 +140,7 @@ describe("a contracted founding carries its binding instead of signing it", () =
   it("lands the PersonaGroup secret the operator sealed beside the edge — and it opens for this device alone", async () => {
     const deviceKey = await pubOf(HERM_SEED);
     const b = await bundleFor(deviceKey);
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = await openVessel();
     const f = await found({ mode: "contracted", ...b }, deviceKey, repo);
     expect(groupSecretSealOf(f)).toEqual(b.groupSecretSeal);
     const secret = await repo.find<LarDoc>(f.secretUrl as never);
@@ -164,7 +176,7 @@ describe("a contracted founding carries its binding instead of signing it", () =
   it("RED: the founded face's boot proof refuses `no-founding` by name; CONTROL: the operator's signed records, arriving with the edge, prove it", async () => {
     const deviceKey = await pubOf(HERM_SEED);
     const b = await bundleFor(deviceKey);
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = await openVessel();
     const f = await found({ mode: "contracted", ...b }, deviceKey, repo);
     const anchor = mintFaceAnchor({ personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix, personaRootDid: f.founderEdge.personaRootDid, edge: f.founderEdge, leaseEpoch: 0 });
     const plane = await repo.find<LarDoc>(f.personaUrl as never);
