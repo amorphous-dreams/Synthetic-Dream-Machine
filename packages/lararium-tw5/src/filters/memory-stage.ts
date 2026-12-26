@@ -31,7 +31,6 @@ import { kindIndex, kindOf } from "../memory-kinds.js";
 import { gapEntries, pinInventory, retainEntries, type PinRead } from "../memory-pins.js";
 import { aftermathPreview } from "../memory-aftermath.js";
 import { witnessEntries } from "../memory-witness.js";
-import { entryOf, headsOf, type StreamEntry } from "../msg-log.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (wiki: TW5Wiki, title: string): Fields | undefined => (wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields;
@@ -132,10 +131,8 @@ function retainOp(source: TW5FilterSource, operator: TW5FilterOperator, options:
 function witnessOp(_source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
   const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 0));
   const read = pinRead(options.wiki, options.widget);
-  if (profile.faults.length > 0) return witnessEntries(read, profile, schema, null, new Map(), []);
-  const entries: StreamEntry[] = [];
-  options.wiki.each((tiddler, title) => { const entry = entryOf(title, tiddler.fields as Fields); if (entry !== null) entries.push(entry); });
-  return witnessEntries(read, profile, schema, pinInventory(read, profile), kindIndex(profile, read.filter), headsOf(entries, entries));
+  if (profile.faults.length > 0) return witnessEntries(read, profile, schema, null, new Map());
+  return witnessEntries(read, profile, schema, pinInventory(read, profile), kindIndex(profile, read.filter));
 }
 
 /** A JSON preview through the same wiki read that runs the structural gates. Input titles name review requests. */

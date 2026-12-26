@@ -87,13 +87,13 @@ describe("the house's function text, with no wiki booted", () => {
   });
 
   test("an operator module counts only where the wiki registers it, never by a declared name; its refusal names the cure", () => {
-    expect(() => refuseUnknownHouseOperators("[lares.heads[]]")).toThrow(/names a house operator module .* this wiki never registered.*cure: lares vessel floor status grain=seed/);
-    const wiki = { getFilterOperators: () => ({ "lares.heads": () => [], "lares.inbox": () => [], tag: () => [], "lares.odd": "not a function" }) };
-    expect(registeredHouseOperatorsOf(wiki)).toEqual(["lares.heads", "lares.inbox"]);
+    expect(() => refuseUnknownHouseOperators("[lares.clues[]]")).toThrow(/names a house operator module .* this wiki never registered.*cure: lares vessel floor status grain=seed/);
+    const wiki = { getFilterOperators: () => ({ "lares.clues": () => [], "lares.inbox": () => [], tag: () => [], "lares.odd": "not a function" }) };
+    expect(registeredHouseOperatorsOf(wiki)).toEqual(["lares.clues", "lares.inbox"]);
     expect(registeredHouseOperatorsOf({})).toEqual([]);
     const known = houseNamesOf(CARRIER_TEXT, registeredHouseOperatorsOf(wiki));
-    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein]]"]) expect(() => refuseUnknownHouseOperators(ok, known)).not.toThrow();
-    expect(houseNamesOf(CARRIER_TEXT)).not.toContain("lares.heads");
+    for (const ok of ["[lares.clues[]]", "[lares.inbox[skein]]"]) expect(() => refuseUnknownHouseOperators(ok, known)).not.toThrow();
+    expect(houseNamesOf(CARRIER_TEXT)).not.toContain("lares.clues");
   });
 });
 

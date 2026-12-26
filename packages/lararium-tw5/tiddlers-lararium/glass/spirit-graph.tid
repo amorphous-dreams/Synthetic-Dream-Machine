@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/glass/spirit-graph
 caption: Streams around a spirit
-role: A TW5-Graph view of one spirit's stream: each entry a node, prev and caused-by as edges; a double-click (the engine's own gesture) opens the entry in the river, a dragged edge writes caused-by on the entry it leaves, and deleting an edge takes it off
+role: A TW5-Graph view of one spirit's stream: each entry a node, caused-by as its edge; a double-click (the engine's own gesture) opens the entry in the river, a dragged edge writes caused-by on the entry it leaves, and deleting an edge takes it off
 type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
@@ -29,9 +29,6 @@ A double-click on an entry opens it in the river. In the graph's edit mode, an e
 <$properties $for="nodes" actions=<<open-node>>>
 <$list filter="[all[tiddlers]prefix<root>] [all[tiddlers]prefix<root>get[caused-by]enlist-input[]is[tiddler]] +[unique[]]">
 <$node.default/>
-<$list filter="[{!!prev}is[tiddler]]" variable="toTiddler">
-<$edge $from=<<currentTiddler>> $to=<<toTiddler>> label="prev"/>
-</$list>
 <$properties $for="edges" delete=<<cut-edge>>>
 <$list filter="[enlist{!!caused-by}is[tiddler]]" variable="toTiddler">
 <$edge $from=<<currentTiddler>> $to=<<toTiddler>> label="caused by"/>

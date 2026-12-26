@@ -47,7 +47,11 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   });
 
   test("a msg no entry answered waits in the same answer", async () => {
-    c.wiki.addTiddler({ title: "lar:///ha.ka.ba/stream/kolea-1", stream: "kolea", to: "pueo", note: "the $(title)$ turns", tags: "" });
+    c.wiki.addTiddler({ title: `${SHRINE}/msg/hear/kolea-1`, stream: "kolea", "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/kolea", note: "the $(title)$ turns", tags: "" });
+    // A bearing opened on the pet inherits none of the pet's letters; it hears their count beside the filter that lists them.
+    const bearing = String((await breathe(OWN, "a second look"))["human"]);
+    expect(bearing).toContain("No msg pending.");
+    expect(bearing).toContain("1 letter rests on the bare pet pueo, no stream's debt: lares get filter='[lares.inbox[pueo]]' fields=msg-from,note all=true");
     expect(String((await breathe(SHRINE))["human"])).toContain("1 msg pending (answer one with `lares msg stream=pueo caused-by=<title> note=<words>`):\n  kolea-1 · from kolea · the $(title)$ turns");
   });
 

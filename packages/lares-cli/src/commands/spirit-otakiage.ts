@@ -153,4 +153,4 @@ async function burnMarked(door: OtakiageDoor, recipe: string, titles: readonly s
 }
 
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and sender (`from`), its marks, its text. */
-export const LANE_FIELDS = ["title", "stream", "prev", "caused-by", "to", "from", "note", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
+export const LANE_FIELDS = ["title", "stream", "caused-by", "to", "from", "note", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;

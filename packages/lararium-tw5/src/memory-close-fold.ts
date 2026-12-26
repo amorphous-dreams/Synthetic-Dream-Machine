@@ -186,13 +186,12 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const ready = entries.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && opts.talkOnly !== true));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);
   const ashReady = ready.filter((r) => !asked.includes(r.title));
-  // ONE LINE PER STREAM: its count and its last folded entry (the last one no other folded entry of the stream follows, by title), with its note.
+  // ONE LINE PER STREAM: its count and its last folded entry by title, with its note.
   const lines: string[] = [];
   const streamEntries = ashReady.filter((r) => r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "");
   for (const stream of [...new Set(streamEntries.map((r) => text(world.get(r.title)?.["stream"])))].sort()) {
     const mine = streamEntries.filter((r) => text(world.get(r.title)?.["stream"]) === stream).map((r) => r.title);
-    const followed = new Set(mine.map((t) => text(world.get(t)?.["prev"])));
-    const last = mine.filter((t) => !followed.has(t)).at(-1) ?? mine[mine.length - 1]!;
+    const last = mine.at(-1)!;
     const said = atSpan(text(world.get(last)?.["note"]).trim(), span);
     lines.push(`* ${stream} · ${mine.length} folded through [[${last}]]${said === "" ? "" : ` · ${said}`}`);
   }

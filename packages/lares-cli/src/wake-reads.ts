@@ -67,10 +67,10 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
 };
 
 /**
- * WHAT A STREAM OWES, READ OFF ITS SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.owed[<reader>]]` answers the
- * msgs its shrine holds for the reader (a stream address, or a pet) that no entry its stream wrote answers in `caused-by`; the
+ * WHAT A STREAM OWES, READ OFF ITS SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.inbox[<reader>]]` answers the
+ * letters on the reader's trail (a stream address, or a pet) that no entry of the reader answers in `caused-by`; the
  * ewer pours each one whole as it lands, and hearing answers nothing. `[findings]` narrows to the partner findings a return
  * answers first (weave#/close).  The read writes nothing.
  */
 /** The owed read: the reader (a stream address, or a pet), the partner findings alone where `findings` holds. */
-export const owedFilter = (reader: string, findings = false): string => `[lares.owed[${reader}]${findings ? ",[findings]" : ""}]`;
+export const owedFilter = (reader: string, findings = false): string => `[lares.inbox[${reader}]${findings ? ",[findings]" : ""}]`;

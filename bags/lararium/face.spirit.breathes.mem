@@ -90,7 +90,7 @@ Testimony: the door checks; this slot grants nothing.
 !! act ~ one tiddler, landed once where its stream rests; a hum rests the stream in the same run
 
 ```text/vnd.tiddlywiki template
-<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} entry={{{ [<minted>lares.breath.title<stream>,<kind>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.owed<title>,[findings]count[]] }}}>
+<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} entry={{{ [<minted>lares.breath.title<stream>,<kind>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
 <$list filter="[<own>!is[blank]then<speaker-key>is[blank]]" variable="nobody"><$action-sendmessage $message="tm-lares-refuse" $param="speaker-unknown" why="a person's trail opens on the key of a face that speaks, and none speaks here; nothing landed"/></$list>
 <$list filter="[<title>has[breath]] ~[<title>has[text]] ~[<own>!is[blank]then<stream>!is[blank]] :filter[<said>!is[blank]] :filter[<waits>match[0]] :filter[<hear>!match[home]]" variable="rests">
 <$list filter="[<entry>!is[tiddler]]" variable="fresh"><$let text=<<said>> breath=<<kind>> created=<<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">> bearing={{{ [<own>is[blank]then<title>split[/]last[]] }}} carries="text breath created bearing note-of annotate-text annotate-prefix annotate-suffix"><$action-setmultiplefields $tiddler=<<entry>> $timestamp="no" $fields="[enlist<carries>] :filter[getvariable[]!match[]]" $values="[enlist<carries>] :filter[getvariable[]!match[]] :map[getvariable[]]"/></$let></$list>
@@ -114,8 +114,8 @@ Testimony: the door checks; this slot grants nothing.
 ````text/vnd.tiddlywiki template
 \whitespace trim
 \procedure opens(of) <$let line={{{ [<of>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text=<<line>>/></$let>
-<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} landed-at={{{ [<minted>lares.breath.title<stream>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.owed<title>,[findings]count[]] }}}>
-<$list filter="[<kind>match[hum]]" variable="hums"><$list filter="[lares.owed<title>,[findings]]" variable="msg">
+<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} landed-at={{{ [<minted>lares.breath.title<stream>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
+<$list filter="[<kind>match[hum]]" variable="hums"><$list filter="[lares.inbox<title>,[findings]]" variable="msg">
 <$text text=<<msg>>/><$text text=` (${ [<msg>get[msg-from]!is[blank]] :else[<msg>get[from]!is[blank]] :else[<msg>get[stream]] }$: `/><$text text={{{ [<msg>get[note]search-replace:g:regexp[\s+],[ ]trim[]] }}}/><$text text=`)$(nl)$`/>
 </$list></$list>
 <$list filter="[<landed-at>is[tiddler]] :filter[<hear>!match[home]] :filter[<waits>match[0]]" variable="stands">
@@ -127,11 +127,12 @@ Testimony: the door checks; this slot grants nothing.
 </$list>
 </$list>
 <$list filter="[<hear>match[home]] ~[<landed-at>is[tiddler]] :filter[<kind>match[ah]] :filter[<own>is[blank]]" variable="hears">
-<$let stream=<<title>> spirits="lar:///ha.ka.ba/shrine/spirit/" pet={{{ [<stream>removeprefix<spirits>split[/]first[]] }}} shrine=`$(spirits)$$(pet)$` under=`$(shrine)$/` own={{{ [<stream>!match<shrine>addsuffix[/ah/]] :else[<landed-at>] }}} heard={{{ [prefix<under>search:title:literal[/ah/]has[breath]has[text]!prefix<own>sort[created]format:titlelist[]join[ ]] }}} count={{{ [enlist<heard>count[]] }}} inbox={{{ [all[tiddlers]lares.inbox<pet>format:titlelist[]join[ ]] }}} msgs={{{ [enlist<inbox>count[]] }}}>
+<$let stream=<<title>> spirits="lar:///ha.ka.ba/shrine/spirit/" pet={{{ [<stream>removeprefix<spirits>split[/]first[]] }}} shrine=`$(spirits)$$(pet)$` under=`$(shrine)$/` own={{{ [<stream>!match<shrine>addsuffix[/ah/]] :else[<landed-at>] }}} heard={{{ [prefix<under>search:title:literal[/ah/]has[breath]has[text]!prefix<own>sort[created]format:titlelist[]join[ ]] }}} count={{{ [enlist<heard>count[]] }}} mine={{{ [all[tiddlers]lares.inbox<stream>format:titlelist[]join[ ]] }}} msgs={{{ [enlist<mine>count[]] }}} held={{{ [all[tiddlers]lares.inbox<pet>count[]] }}}>
 <$text text=`Weave $(pet)$: ${ [<count>match[0]then[no sibling ah stands.]] :else[<count>match[1]then[1 sibling ah]] :else[<count>addsuffix[ sibling ahs]] }$${ [<count>compare:number:gt[5]subtract[5]addprefix[ (the newest 5 below; ]addsuffix[ older stand under the shrine)]] }$${ [<count>!match[0]then[:]] }$$(nl)$`/>
 <$list filter="[enlist<heard>last[5]]" variable="ah"><$text text=`  ${ [<ah>removeprefix<shrine>removeprefix[/ah/]addprefix[the shrine/ah/]] :else[<ah>removeprefix<under>] }$ · `/><$transclude $variable="opens" of={{{ [<ah>get[text]] }}}/><$text text=<<nl>>/></$list>
 <$text text=```${ [<msgs>match[0]then[No msg pending.]] :else[<msgs>] }$${ [<msgs>!match[0]then<pet>addprefix[ msg pending (answer one with `lares msg stream=]addsuffix[ caused-by=<title> note=<words>`):]] }$$(nl)$```/>
-<$list filter="[enlist<inbox>]" variable="msg"><$text text=`  ${ [<msg>split[/]last[]] }$ · from ${ [<msg>get[stream]] }$ · `/><$text text={{{ [<msg>get[note]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[enlist<mine>]" variable="msg"><$text text=`  ${ [<msg>split[/]last[]] }$ · from ${ [<msg>get[stream]] :else[<msg>get[msg-from]] }$ · `/><$text text={{{ [<msg>get[note]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<stream>!match<shrine>] :filter[<held>!match[0]]" variable="pets"><$text text=`$(held)$ ${ [<held>match[1]then[letter rests]] :else[[letters rest]] }$ on the bare pet $(pet)$, no stream's debt: lares get filter='[lares.inbox[$(pet)$]]' fields=msg-from,note all=true$(nl)$`/></$list>
 </$let>
 </$list>
 </$let>
@@ -164,6 +165,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oysSyBgpIgspSOpRyY1jewRBZxWljmYG4cwF_S0CG7U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fw-7wq3I65U66UXc4rHXwaz772zvfZS2eSIsp158BkE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

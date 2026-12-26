@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`[lares.living-lanes[]] in a booted house wiki${skipNo
     ].sort());
   });
   test("RED 8: composed under heads, a landed lane's head leaves the root and the others stay", () => {
-    const got = e.wiki.filterTiddlers(`[prefix[${M}stream/]lares.living-lanes[]lares.heads[]]`);
+    const got = e.wiki.filterTiddlers(`[prefix[${M}stream/]lares.living-lanes[]]`);
     expect(got).not.toContain(`${M}stream/landed-aaaaaaaa-first`);
     expect(got).toContain(`${M}stream/open-seat-aaaaaaaa-first`);
   });
