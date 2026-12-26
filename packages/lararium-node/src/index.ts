@@ -185,7 +185,6 @@ export { probeDocLoad, makeChildProcessDocLoadProbe, quarantineDoc, quarantineHo
 export type { QuarantineHold, QuarantineRelease, QuarantineReleaseAct } from "./doc-load-probe.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
 export { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, listFaceOrdinals, veilArchivePath, veilArchiveFile, type IdentityAnchors } from "./identity-anchors.js";
-export { islandVeilRest, landCeremonyVeil, openCeremonyVeil, readFaceVeilCard } from "./veil-island-rest.js";
 
 export type { DaemonVmOptions } from "./open-daemon-vm.js";
 export type { NodeVesselOptions, NodeVesselResult, NodeHermResult, NodeFloor, SovereignReaders, NodeOpenPhase } from "./open-node-vessel.js";
@@ -479,7 +478,6 @@ export { CARRIED_ROUTE } from "./herm-relay-port.js";
 // (list held sealed bodies to re-announce) teeth at the Herm's own tier — the `nexus-rekey` / `nexus-reshare` daemon verbs' cores.
 export { rollQuorumLeaseOnBoard, rollSignedLeaseEpochOnBoard } from "./lease-rekey.js";
 export type { LeaseRekeyResult } from "./lease-rekey.js";
-export { cadSealDir, islandRestTiers, listSealedCids } from "./sealed-store-island.js";
 // The BULB cap — the genesis seed + the CAS it names, named by the seed's CID and served by cid over the public
 // floor; and the two library doors (`pullBulb` by a bulb CID, `pullArrival` off a lararium's own Pronaos) that pull
 // it + kindle a NEW SOVEREIGN hearth (the device mints its OWN key — serve fire, never key). All-public OPEN path
