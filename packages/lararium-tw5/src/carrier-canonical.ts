@@ -27,7 +27,7 @@
  */
 
 import { memeticVerdict } from "./meta-parity.js";
-import { memeticIngestOps } from "./ingest-gate.js";
+import { memeticIngestOps, underItsAddress } from "./ingest-gate.js";
 import { withoutStamps } from "@lararium/mesh/field-form";
 
 /**
@@ -89,13 +89,15 @@ export function carrierRecords(uri: string, diskText: string): ReadonlyArray<Rea
  * THE WORDS A COLLAPSE WOULD LAND, read through the ingest gate's own grade before anything writes: the tiddlers they say,
  * or why the gate would refuse them. A fragment address, bare data (no frame), a parse that grades `error`, a render that
  * says nothing and a render that drops a slot the words declare each refuse, as `decideIngest` refuses them; a landing
- * never writes what a person's own `lares ingest` of the same words could not land.
+ * never writes what a person's own `lares ingest` of the same words could not land. `founds` reads true where the house and the file never
+ * agreed on a state: the address then names the words, as the gate reads a copied file.
  */
-export function carrierLanding(uri: string, text: string): { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>> } | { readonly why: string } {
+export function carrierLanding(uri: string, text: string, founds = false): { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>> } | { readonly why: string } {
   if (uri.includes("#")) return { why: `${uri}: a fragment address never founds a meme` };
   const frame = memeticVerdict(text);
   if (frame.kind === "bare") return { why: `${uri}: the words stand as bare data (no frame), which the ingest gate holds verbatim and never reads as a meme's tiddlers` };
-  const { records, diagnostics, declared } = memeticIngestOps.deserialize(uri, text, frame);
+  const { records: read, diagnostics, declared } = memeticIngestOps.deserialize(uri, text, frame);
+  const records = founds ? underItsAddress(uri, read) : read;
   if (memeticIngestOps.grade(diagnostics) === "error") {
     const faults = diagnostics.filter((d) => d.severity === "error").map((d) => d.message);
     return { why: `${uri}: the ingest grade refuses the words (${faults.join("; ") || "a fault of error grade"})` };

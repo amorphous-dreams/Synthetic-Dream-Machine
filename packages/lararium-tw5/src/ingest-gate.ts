@@ -61,7 +61,7 @@
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import type { TiddlerFields } from "./deserializer.js";
 import { deserializeCarrier, expandMemeRefs, quoteblockFloor, QUOTEBLOCKED_CODE, BARE_DATA_TYPE } from "./deserializer.js";
-import { collectAhuSlots } from "./meme-ast/ahu-scan.js";
+import { callsShort, callsWhole, collectAhuSlots } from "./meme-ast/ahu-scan.js";
 import { parseMemeText } from "./meme-ast/parse.js";
 import { failuresToDiagnostics, gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { MemeDiagnostic, DiagnosticSeverity } from "./meme-ast/diagnostics.js";
@@ -240,6 +240,29 @@ export const memeticIngestOps: IngestOps<TiddlerFields> = {
   frame: memeticVerdict,
 };
 
+/** One record under a new title: the address-bearing fields follow the title, and its calls to its own page's sections name the page it moved to. */
+export function retitled(fields: Record<string, unknown>, to: string): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...fields, title: to };
+  if (typeof fields["text"] === "string") next["text"] = callsWhole(to, callsShort(String(fields["title"] ?? to), fields["text"]));
+  if (typeof fields["uri-path"] === "string" && to.startsWith("lar:///")) next["uri-path"] = to.slice("lar:///".length);
+  return next;
+}
+
+/**
+ * WHERE NOTHING STANDS YET, THE ADDRESS NAMES THE MEME. A copied file still says the title of the page it came from; its family takes the
+ * address it arrived at, sections and all, and the page it came from stays as it stood. Over a standing meme a title that names another
+ * page may mean a rename or a slip, so the gate refuses that one and says both names.
+ */
+export function underItsAddress<R>(uri: string, records: readonly R[]): readonly R[] {
+  const titleOf = (record: R): string => String((record as Record<string, unknown>)["title"] ?? "");
+  const said = records.length === 0 ? uri : titleOf(records[0]!);
+  if (said === uri || said === "") return records;
+  return records.map((record) => {
+    const title = titleOf(record);
+    return title === said || title.startsWith(`${said}#`) ? retitled(record as Record<string, unknown>, uri + title.slice(said.length)) as R : record;
+  });
+}
+
 export interface IngestGateInput {
   /** The carrier-root lar: URI this disk path projects. */
   readonly uri: string;
@@ -311,7 +334,8 @@ export function decideIngest<R = TiddlerFields>(
     return settle(input, held, diskText, frameDiagnostics(uri, frame, diskText.length));
   }
 
-  const { records, diagnostics, declared } = congruence.deserialize(uri, diskText, frame);
+  const { records: read, diagnostics, declared } = congruence.deserialize(uri, diskText, frame);
+  const records = input.recordsAbsent === true && frame !== null ? underItsAddress(uri, read) : read;
   if (congruence.grade(diagnostics) === "error") {
     return {
       kind: "refuse",
@@ -321,7 +345,9 @@ export function decideIngest<R = TiddlerFields>(
   }
   const canonicalText = congruence.render(uri, records);
   if (canonicalText === "") {
-    return { kind: "refuse", warnings: [`${uri}: shore produced no canonical render`], diagnostics };
+    const said = String((records[0] as { readonly title?: unknown } | undefined)?.title ?? uri);
+    const why = said === uri ? "shore produced no canonical render" : `the title inside names ${said}, and another page already stands here; write this page's own title inside, or rename the page`;
+    return { kind: "refuse", warnings: [`${uri}: ${why}`], diagnostics };
   }
 
   // 3 — canonical-equivalence gate: the edit changed framing only.
