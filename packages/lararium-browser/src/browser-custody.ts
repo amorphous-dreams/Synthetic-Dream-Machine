@@ -102,7 +102,7 @@ export const CUSTODY_TREE_RECORD = "custody-slots";
 export const SEALED_RECORD_PREFIX = "sealed/";
 export const KEYSTORE_CARRIER_PREFIX = "browser-keystore/";
 
-/** The floor's rest seed record (`browser-floor-key.ts` `FLOOR_REST_RECORD`): 32 random bytes the floor's rest key derives from. */
+/** The floor's rest seed record: 32 random bytes the floor's rest key derives from. */
 const FLOOR_REST_RECORD = "floor-rest";
 const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|admitted-roots|walk\/.+)$/;
 

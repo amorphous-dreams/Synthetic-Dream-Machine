@@ -10,8 +10,8 @@ import { readBrowserFaceLabels } from "./browser-face-labels.js";
 // page-chrome widgets. The inherited render cap (hasProjection) stands inert with no onBoot.
 export function startIsland(scope?: BrowserIslandScope): void {
 const port = scope
-  ? { post: (msg: unknown) => scope.post(msg as never), listen: (cb: (msg: unknown) => void) => scope.listen(cb) }
-  : { post: (msg: unknown) => self.postMessage(msg), listen: (cb: (msg: unknown) => void) => self.addEventListener("message", (e: MessageEvent) => cb(e.data)) };
+  ? { post: (msg: unknown) => scope.post(msg as never), listen: (cb: (msg: unknown) => void) => { let hears = true; scope.listen((msg) => { if (hears) cb(msg); }); return () => { hears = false; }; } }
+  : { post: (msg: unknown) => self.postMessage(msg), listen: (cb: (msg: unknown) => void) => { const on = (e: MessageEvent) => cb(e.data); self.addEventListener("message", on); return () => self.removeEventListener("message", on); } };
 const dyadOnVessel = islandDyadAsker(port, { idPrefix: `dyad-${crypto.randomUUID()}` });
 const pluginsOnVessel = islandPluginsAsker(port, { idPrefix: `plugins-${crypto.randomUUID()}` });
 // THE FACES' REALMS, off the label shelf this origin's OPFS keeps (`browser-face-labels`), decided as the node decides them
@@ -30,6 +30,8 @@ runBrowserSovereignWorker((manifest) => {
     // The vessel answers each gate's dyad ask off the fleet board it folds; the island reads no edge ledger of its own.
     dyadReading: dyadOnVessel,
     recipePlugins: pluginsOnVessel,
+    // Each slot document this island opens gets named to the vessel ahead of its first byte.
+    slotNotices: port,
     faceRealms: (faces: Parameters<typeof faceRealmsOfLabels>[1]) => { rereadLabels(); return faceRealmsOfLabels(labels, faces); },
     // ONE SEED SITE: `makeDaemonBehavior` runs the cap-gated `seedDaemonProtocol` in onEa, so the daemon
     // protocol seed (Ui+Persona+Circle+Flow) stands identically on either boot. This ts-only browser vessel
