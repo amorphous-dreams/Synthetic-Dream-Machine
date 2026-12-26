@@ -1,7 +1,8 @@
 /**
  * refused-words — WHAT THE HOUSE TURNED DOWN SAYS SO ON THE PAGE. A save the island refuses stays on screen as the person typed it
- * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert beside it says which tiddler has not reached the house and why. The alert goes
- * once a later save of the title lands, or once the title leaves.
+ * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert says once which tiddler has not reached the house and why. The line at the foot of
+ * the page holds the refusal from there, with the way to send it again or let it go. The alert goes once a later save of the title lands,
+ * or once the title leaves.
  *
  * A refused delete stands the tiddler back beside an alert that names the reason. TiddlyWiki renames with a save of the target title and a
  * delete of the source title, in one write: refused, the source title stands back and the target title waits on screen.
@@ -24,7 +25,6 @@ export interface RefusedWrite { readonly title: string; readonly reason: string;
 
 interface WordsWiki {
   tiddlerExists(title: string): boolean;
-  getTiddlerList(title: string, field: string): string[];
   getTiddler(title: string): { readonly fields: Record<string, unknown> } | undefined;
   addTiddler(tiddler: unknown): void;
   deleteTiddler(title: string): void;
@@ -41,7 +41,6 @@ const WHY: Readonly<Record<string, string>> = {
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
   "canon-rests-in-git": "the house's shared pages take no edit in place; save it in the herm, where every face reads it",
-  "record-too-large": "it holds more than one tiddler may, about a million letters; split it into parts",
   "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
   "port-malformed": "no house could read it as it stands",
@@ -51,8 +50,9 @@ const WHY: Readonly<Record<string, string>> = {
 };
 
 /** What an alert says of the deletes held back beside its save. */
-const HELD_BACK = ` Until it does, these stay too: <$list filter="[list[!!behind]]" variable="held"><$link to=<<held>>><$text text=<<held>>/></$link> </$list>`
-  + `\n\n<$button><$action-setfield $tiddler=<<currentTiddler>> again="yes"/>Try again</$button>`;
+const HELD_BACK = ` Until it does, these stay too: <$list filter="[list[!!behind]]" variable="held"><$link to=<<held>>><$text text=<<held>>/></$link> </$list>`;
+/** Where every refusal stands until a person settles it (`saving-line.tid`). */
+export const FOOT_LINE = " The line at the foot of this page holds it, with the way to send it again or let it go.";
 
 /** Stand the hand over one page's engine: `keep` takes each word, `stop` lets the wiki go. */
 export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler: unknown }): { keep(refused: RefusedWrite): void; stop(): void } {
@@ -62,21 +62,9 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   const standing = new Map<string, string>();
   const settle = (title: string): void => { const alert = standing.get(title); if (standing.delete(title)) wiki.deleteTiddler(alert!); };
   let again: (() => void) | undefined;
-  /**
-   * WHAT CHANGED TOGETHER GOES AGAIN TOGETHER: the held deletes, and every refused save that names one of them. All of it happens in one
-   * tick, as the first time, so the port sends one write.
-   */
-  const together = (alert: string): void => {
-    const held = wiki.getTiddlerList(alert, "behind");
-    for (const [title, at] of standing) if (at !== ROAD_ALERT && wiki.getTiddlerList(at, "behind").some((each) => held.includes(each))) wiki.addTiddler(wiki.getTiddler(title));
-    for (const title of held) if (wiki.tiddlerExists(title)) wiki.deleteTiddler(title);
-  };
-  const pressed = (changes: Record<string, unknown>, alert: string): boolean => Object.hasOwn(changes, alert) && wiki.getTiddler(alert)?.fields["again"] === "yes";
   const onChange = (changes: Record<string, unknown>): void => {
-    const alert = [...standing.values()].find((at) => at !== ROAD_ALERT && pressed(changes, at));
-    if (alert !== undefined) together(alert);
     // "Try again" marks the road's own alert, and the alert stands until the road opens.
-    if (pressed(changes, ROAD_ALERT)) { const ask = again; again = undefined; ask?.(); }
+    if (Object.hasOwn(changes, ROAD_ALERT) && wiki.getTiddler(ROAD_ALERT)?.fields["again"] === "yes") { const ask = again; again = undefined; ask?.(); }
     for (const title of [...standing.keys()]) if (Object.hasOwn(changes, title) && !wiki.tiddlerExists(title)) settle(title);
   };
   wiki.addEventListener("change", onChange);
@@ -96,7 +84,7 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
       const act = left === "kapae" ? "hidden" : left ? "deleted" : "saved", at = left ? refusedDeleteAlertTitle(title) : refusedWordsAlertTitle(title);
       standing.set(title, at);
       wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: WHY[reason] ?? reason, "refused-title": title, ...(behind.length ? { behind: tw5List(behind) } : {}),
-        text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}${behind.length ? HELD_BACK : ""}` }));
+        text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}${behind.length ? HELD_BACK : ""}${FOOT_LINE}` }));
     },
     stop() { wiki.removeEventListener("change", onChange); },
   };

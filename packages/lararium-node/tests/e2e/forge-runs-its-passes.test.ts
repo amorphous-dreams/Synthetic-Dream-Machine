@@ -195,7 +195,7 @@ function roads(at: Staged, vessel: NodeVesselResult, answered: Answered): { byDo
   const byDoor: Ask = async (slug, filter) => outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] as string[];
   const byMount: Ask = async (slug, filter) => {
     const portId = `${slug}:${filter}`;
-    expect(vessel.ports.place(slug, "probe", { type: "port:open", portId, wikiUri: slug, width: "none", actor: "probe", maxRecordBytes: 4096, maxBatchBytes: 65536 })).toEqual({ ok: true });
+    expect(vessel.ports.place(slug, "probe", { type: "port:open", portId, wikiUri: slug, width: "none", actor: "probe", maxBatchBytes: 65536 })).toEqual({ ok: true });
     const answer = await new Promise<PortMsg_Answer>((resolve) => {
       answered.set(portId, resolve);
       expect(vessel.ports.place(slug, "probe", { type: "port:ask", portId, askId: portId, kind: "filter", subject: filter })).toEqual({ ok: true });

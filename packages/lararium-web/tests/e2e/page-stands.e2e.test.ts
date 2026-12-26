@@ -220,15 +220,15 @@ test("A3: a change still on its way holds the leave, and a landed one frees it",
   await landed(page, "A3 draft");
   assert.equal(await leaveHeld(), false, "the landed draft frees the leave");
 
-  // A3 GAP: a write the house refuses (here past the size one tiddler may hold) stays on screen as the person typed it, with a
+  // A3 GAP: a write the house refuses (here for more fields than the port reads) stays on screen as the person typed it, with a
   // stock alert, and stands only in this page. Those words hold the leave until the person lets them go.
-  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Too Large", text: "w".repeat(1_300_000) }));
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/alert/refused-words/Walk Too Large"), undefined, { timeout: 30_000 })
+  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Too Wide", text: "typed words", ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }));
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/alert/refused-words/Walk Too Wide"), undefined, { timeout: 30_000 })
     .catch(() => { throw new Error("A3 gap: the refused write raised no alert"); });
   await landed(page, "A3 refused write settles");
-  assert.equal((await textOf(page, "Walk Too Large"))?.length, 1_300_000, "the refused words stay on screen as typed");
+  assert.equal(await textOf(page, "Walk Too Wide"), "typed words", "the refused words stay on screen as typed");
   assert.equal(await leaveHeld(), true, "A3 gap: words the house refused hold the leave, with nothing in flight");
-  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.deleteTiddler("Walk Too Large"));
+  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.deleteTiddler("Walk Too Wide"));
   await landed(page, "A3 refused words let go");
   assert.equal(await leaveHeld(), false, "the leave goes free once the person lets the refused words go");
 

@@ -199,6 +199,67 @@ describe.skipIf(!!wikiSkip)(`the port adaptor's journal over the real island${sk
     expect([q.text("After"), q.text("Before"), q.says(), [...kept.keys()]]).toEqual([null, "words", [], []]);
   });
 
+  it("a refused save whose words no store could rest says so on the next page, offers no send, and clears at a press", async () => {
+    const kept = new Map<string, KeptWrite>([
+      ["Tome", { title: "Tome", fields: {}, refused: "too-many-fields", lost: 6_000_000, beside: ["Before"] }],
+      ["Before", { title: "Before", fields: {}, tombstone: true, mode: "reveal", refused: "save-refused", beside: ["Tome"] }],
+    ]);
+    const first = await page(new Map(), "p");
+    first.add("Before", "the source of a rename"); first.add("Tome", "the house's copy");
+    await first.settle();
+    const q = await page(kept, "q", first.rig);
+    await q.settle();
+    expect(q.says()).toEqual(["Tome: save refused (too-many-fields)"]);
+    expect(q.wiki.wiki.getTiddler(`${SAVING_PREFIX}Tome`)!.fields["lost"]).toBe("6000000");
+    // The delete that waited behind it would take the source while the target's words rest nowhere: it leaves the journal.
+    expect([...kept.keys()]).toEqual(["Tome"]);
+    expect([q.text("Before"), q.text("Tome")]).toEqual(["the source of a rename", "the house's copy"]);
+    const line = (): string => q.wiki.wiki.renderText("text/html", "text/vnd.tiddlywiki", "{{lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line}}");
+    q.press("Tome", "again");
+    await q.settle();
+    expect(q.writes(), "no words stand to send").toEqual([]);
+    q.press("Tome", "let-go");
+    await q.settle();
+    expect([q.says(), [...kept.keys()], q.text("Tome"), q.writes()]).toEqual([[], [], "the house's copy", []]);
+    expect(line()).not.toContain("not saved");
+  });
+
+  it("a refusal speaks once: neither a page that finds it at rest nor a press that meets the same code says it again; a hand's newer word does", async () => {
+    const kept = new Map<string, KeptWrite>(), may = { edit: false };
+    const p = await page(kept, "p", undefined, may);
+    const heard = (adaptor: typeof p.adaptor): string[] => { const said: string[] = []; adaptor.onRefused((word) => said.push(`${word.title}: ${word.kept ? "kept" : word.reason}`)); return said; };
+    const first = heard(p.adaptor);
+    p.add("Note", "turned down");
+    await p.settle();
+    expect(first).toEqual(["Note: edits-not-granted"]);
+    p.press("Note", "again");
+    await p.settle();
+    expect([p.writes().length, first]).toEqual([2, ["Note: edits-not-granted"]]);
+    p.end();
+    const q = await page(kept, "q", p.rig, may), next = heard(q.adaptor);
+    await q.settle();
+    q.press("Note", "again");
+    await q.settle();
+    expect([q.writes().length, next, q.says()]).toEqual([1, [], ["Note: save refused (edits-not-granted)"]]);
+    q.add("Note", "typed anew");
+    await q.settle();
+    expect(next).toEqual(["Note: edits-not-granted"]);
+  });
+
+  it("a saved tiddler past one sync message says it stays here, on this page and the next, until it shrinks; CONTROL: one of 3 MB says nothing", async () => {
+    const p = await page(new Map(), "p");
+    p.add("Picture", "x".repeat(3 * 1024 * 1024)); p.add("Tome", "x".repeat(17 * 1024 * 1024));
+    await p.settle();
+    expect(p.adaptor.quiescent()).toBe(true);
+    expect(p.says()).toEqual(["Tome: save here"]);
+    const q = await page(new Map(), "q", p.rig);
+    await q.settle();
+    expect([q.text("Tome")?.length, q.says()]).toEqual([17 * 1024 * 1024, ["Tome: save here"]]);
+    q.add("Tome", "short now");
+    await q.settle(); await p.settle();
+    expect([q.says(), p.says(), p.text("Tome")]).toEqual([[], [], "short now"]);
+  });
+
   it("a write an earlier page left reads as replaying until its answer", async () => {
     const kept = new Map<string, KeptWrite>([["Left", { title: "Left", fields: { text: "from before" } }]]);
     const first = await page(new Map(), "p");

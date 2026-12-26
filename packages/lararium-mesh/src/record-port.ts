@@ -13,7 +13,6 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract
  */
 import type { CapTier } from "./cap-tier.js";
-import { SKINNY_CARRIER_THRESHOLD } from "./content-handle.js";
 import type { DeleteMode } from "./family.js";
 import type { KahuReachFacts } from "./kahu-canon-reach.js";
 
@@ -95,7 +94,7 @@ export interface PortMsg_Open {
    * it booted from, verbatim, by CID) as `port:boot` chunks ahead of the snapshot, the way a server hands a browser its store.
    */
   boot?: boolean;
-  maxRecordBytes: number;
+  /** What one chunk of the snapshot weighs before the next begins. A record heavier than this rides a chunk alone, and no size refuses one. */
   maxBatchBytes: number;
 }
 
@@ -227,9 +226,9 @@ const boundedBytes = (v: unknown, max: number): boolean => {
   try { return new TextEncoder().encode(JSON.stringify(v)).length <= max; }
   catch { return false; }
 };
-/** Whether a record's fields cross the wire as they stand: a reader refuses the whole message around fields past this. */
+/** Whether a record's fields cross the wire as they stand: at most 256, each a string of any length. TiddlyWiki bounds no tiddler, so neither does the port. */
 export const isPortFields = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 256
-  && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= SKINNY_CARRIER_THRESHOLD);
+  && Object.values(v).every((x) => typeof x === "string");
 const isArgs = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 64
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 65_536);
 const PORT_BYTES_MAX = 16 * 1024 * 1024;
@@ -267,7 +266,6 @@ const wireRecord = (r: unknown): boolean =>
 /** Read a vessel-to-island port message whole, or null. */
 export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
   if (!isRecord(v) || typeof v["type"] !== "string" || !isName(v["portId"])) return null;
-  if (!boundedBytes(v, 17 * 1024 * 1024)) return null;
   switch (v["type"]) {
     case PORT_LEASE:
       return isGrant(v["grant"]) ? v as unknown as PortMsg_Lease : null;
@@ -281,7 +279,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (v["edits"] !== undefined && typeof v["edits"] !== "boolean") return null;
       if (v["presence"] !== undefined && typeof v["presence"] !== "boolean") return null;
       if (v["boot"] !== undefined && typeof v["boot"] !== "boolean") return null;
-      if (!isCount(v["maxRecordBytes"]) || v["maxRecordBytes"] < 1 || v["maxRecordBytes"] > PORT_BYTES_MAX) return null;
       if (!isCount(v["maxBatchBytes"]) || v["maxBatchBytes"] < 1 || v["maxBatchBytes"] > PORT_BYTES_MAX) return null;
       return v as unknown as PortMsg_Open;
     case PORT_WRITE:
@@ -330,7 +327,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
 /** Read an island-to-vessel port message whole, or null. */
 export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
   if (!isRecord(v) || typeof v["type"] !== "string" || !isName(v["portId"])) return null;
-  if (!boundedBytes(v, 17 * 1024 * 1024)) return null;
   switch (v["type"]) {
     case PORT_BOOT:
       if (typeof v["cid"] !== "string" || !/^[a-f0-9]{64}$/.test(v["cid"]) || (v["role"] !== "engine" && v["role"] !== "plugin")) return null;
@@ -355,7 +351,6 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
     case PORT_ANSWER:
       if (!isName(v["askId"]) || (v["status"] !== "answered" && v["status"] !== "refused")) return null;
       if (v["status"] === "refused" && !isName(v["reason"])) return null;
-      if (v["result"] !== undefined && !boundedBytes(v["result"], 4 * SKINNY_CARRIER_THRESHOLD)) return null;   // a load answers a whole book, escaped
       return v as unknown as PortMsg_Answer;
     case PORT_PRESENCE:
       return readPortVesselMsg(v) as PortMsg_Presence | null;

@@ -3,22 +3,48 @@ tags: $:/tags/PageTemplate
 list-after: $:/core/ui/PageTemplate/alerts
 type: text/vnd.tiddlywiki
 caption: what this page still owes the house
-role: One small line at the page's foot: how many writes travel to the house, how many an earlier page left, and each one the house refused, with the way to send it again or let it go. A saved page draws nothing
+role: One small line at the page's foot: how many writes travel to the house, how many an earlier page left, each one the house refused with the way to send it again or let it go, each edit that waits for a wiki this page has not opened, and each tiddler too large to reach the person's other devices. A page that owes nothing draws nothing
 
 <!-- The port adaptor stands one tiddler per unanswered write, `$:/temp/lares/saving/<title>` (`SAVING_PREFIX`,
-     glass-port-adaptor.ts): `saving-title`, `act`, `state` (saving, replaying, refused) and a refused one's `code`. Each button sets
-     `ask` on that tiddler, and the adaptor answers the press. A refusal that names a whole batch draws one line per title. -->
+     glass-port-adaptor.ts): `saving-title`, `act`, `state` (saving, replaying, refused, here), a refused one's `code`, and `lost` where
+     its words left with an earlier page. The wikis-beside door stands `left` for an edit whose wiki stands unopened. Each button sets
+     `ask` on that tiddler, and its writer answers the press. A refusal that names a whole batch draws one line per title. A line
+     draws the moment its tiddler stands: no clock holds it back. -->
 \whitespace trim
 \procedure saving-in(state) [all[tiddlers]prefix[$:/temp/lares/saving/]] :filter[get[state]match<state>]
+\procedure saving-link() <$link to={{{ [<entry>get[saving-title]] }}}><$text text={{{ [<entry>get[saving-title]] }}}/></$link>
+\procedure saving-code() (<$text text={{{ [<entry>get[code]] }}}/>)
+\procedure saving-let-go(label:"Let this edit go" tip:"Drop this change, and show the house's own copy again") <$button class="lar-saving-let-go" tooltip=<<tip>>><$action-setfield $tiddler=<<entry>> ask="let-go"/><$text text=<<label>>/></$button>
 <$list filter="[all[tiddlers]prefix[$:/temp/lares/saving/]limit[1]]" variable="-">
 <div class="lar-saving" role="status" aria-label="what this page still owes the house">
 <$let state="refused">
 <$list filter="[subfilter<saving-in>sort[saving-title]]" variable="entry">
 <div class="lar-saving-refused" data-lar-saving={{{ [<entry>get[saving-title]] }}} data-lar-code={{{ [<entry>get[code]] }}}>
-<$text text={{{ [<entry>get[act]match[delete]then[not deleted]] ~[<entry>get[act]match[hide]then[not hidden]] ~[[not saved]] }}}/>:&#32;<$link to={{{ [<entry>get[saving-title]] }}}><$text text={{{ [<entry>get[saving-title]] }}}/></$link>&#32;(<$text text={{{ [<entry>get[code]] }}}/>)&#32;
-<$button class="lar-saving-let-go" tooltip="Drop this change, and show the house's own copy again"><$action-setfield $tiddler=<<entry>> ask="let-go"/>Let this edit go</$button>&#32;
-<$button class="lar-saving-again" tooltip="Send this change to the house once more"><$action-setfield $tiddler=<<entry>> ask="again"/>Try again</$button>
+<$text text={{{ [<entry>get[act]match[delete]then[not deleted]] ~[<entry>get[act]match[hide]then[not hidden]] ~[[not saved]] }}}/>:&#32;<<saving-link>>&#32;<<saving-code>>
+<$list filter="[<entry>has[lost]]" variable="-">
+;&#32;its words left with the page&#32;<<saving-let-go label=`Clear this line` tip=`The house's own copy stands as it stood`>>
+<$list-empty>
+&#32;<<saving-let-go>>&#32;<$button class="lar-saving-again" tooltip="Send this change to the house once more"><$action-setfield $tiddler=<<entry>> ask="again"/>Try again</$button>
+</$list-empty>
+</$list>
 </div>
+</$list>
+</$let>
+<$let state="left">
+<$list filter="[subfilter<saving-in>sort[saving-title]]" variable="entry">
+<div class="lar-saving-left" data-lar-saving={{{ [<entry>get[saving-title]] }}} data-lar-code={{{ [<entry>get[code]] }}}>
+<$list filter="[<entry>has[code]]" variable="-">
+not saved:&#32;<<saving-link>>&#32;<<saving-code>>
+<$list-empty>waits for its wiki:&#32;<<saving-link>></$list-empty>
+</$list>&#32;
+<$button class="lar-saving-open" tooltip="Open the wiki this edit belongs to, which takes it up" message="tm-lar-wiki-open" param={{{ [<entry>get[saving-title]] }}}>Open its wiki</$button>&#32;
+<<saving-let-go tip=`Drop this change`>>
+</div>
+</$list>
+</$let>
+<$let state="here">
+<$list filter="[subfilter<saving-in>sort[saving-title]]" variable="entry">
+<div class="lar-saving-here" data-lar-saving={{{ [<entry>get[saving-title]] }}}><<saving-link>>:&#32;saved here; too large to reach your other devices yet</div>
 </$list>
 </$let>
 <$let state="replaying">

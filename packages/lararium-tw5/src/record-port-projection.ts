@@ -36,7 +36,7 @@ export function load(record: PortRecord, fields?: readonly string[]): PortRecord
 /** What a value weighs on the wire. */
 export const portBytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
 
-/** `records` in their order, cut so that no message carries more than one reader takes; a record heavier than `max` goes alone. */
+/** `records` in their order, cut so that each message stays light; a record heavier than `max` goes alone, at once. */
 export function portBatches<R>(records: readonly R[], max: number): R[][] {
   const batches: R[][] = [];
   let weight = Infinity;
@@ -48,5 +48,5 @@ export function portBatches<R>(records: readonly R[], max: number): R[][] {
   }
   return batches;
 }
-/** What one message of changes, answers or writes carries at most, well inside the wire's own bound. */
+/** Where one message of changes, answers or writes ends and the next begins; a record heavier than this rides alone. */
 export const PORT_MESSAGE_BYTES = 8 * 1024 * 1024;

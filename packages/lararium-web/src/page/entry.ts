@@ -235,7 +235,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (away !== null) made.alert("peer", away);
     showBuild();
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
-    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...(fell === null ? {} : { said: fell }), ...ports.options });
+    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...(fell === null ? {} : { said: fell }), ...ports.options,
+      left: { read: () => journalOf.left(), drop: (word, title) => journalOf(word).drop(title) } });
     if (fell !== null) made.alert("wiki", fell);
     // THE HERM STANDS BENEATH a page that draws another wiki: live in its own island, its records in a store of its own beside
     // this engine, its settings falling through at the lowest rank, and each canon page drawn by its `lar://herm/…` address. A

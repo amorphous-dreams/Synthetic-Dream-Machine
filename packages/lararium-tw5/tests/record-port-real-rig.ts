@@ -38,7 +38,7 @@ function shoreOver(engine: TW5Engine, composite: CompositeStore): () => Promise<
 
 export const pump = async () => { for (let i = 0; i < 20; i++) { await Promise.resolve(); await new Promise<void>((resolve) => setImmediate(resolve)); } };
 export const open = { type: "port:open", portId: "p", wikiUri: "wiki", actor: "p", width: "full", edits: true,
-  presence: false, renders: ["blocks"], maxRecordBytes: 4096, maxBatchBytes: 8192 } as const;
+  presence: false, renders: ["blocks"], maxBatchBytes: 8192 } as const;
 
 async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContext>, tick: () => Promise<void>, beforeEa?: (composite: CompositeStore) => void) {
   const composite = new CompositeStore();
@@ -82,7 +82,7 @@ export const sendAwait = async (r: { messages: unknown[]; send(msg: { type: stri
 };
 export const openMsg = (portId = "p", overrides: Partial<PortMsg_Open> = {}): PortMsg_Open => ({
   type: "port:open", portId, wikiUri: "wiki", actor: portId, width: "full",
-  edits: true, presence: true, maxRecordBytes: 4096, maxBatchBytes: 8192, ...overrides,
+  edits: true, presence: true, maxBatchBytes: 8192, ...overrides,
 });
 export const writeMsg = (title: string, fields: Record<string, string> = { text: "body" }): PortMsg_Write => ({
   type: "port:write", portId: "p", records: [{ title, fields }],

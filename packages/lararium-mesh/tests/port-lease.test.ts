@@ -4,7 +4,7 @@ import { makePortDoor } from "../src/port-lease.js";
 import type { PortGrant, PortMsg_Open } from "../src/record-port.js";
 
 const grant: PortGrant = { faceId: "face", actor: "actor", edits: true, bags: ["b"], admin: false };
-const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "skinny", actor: "page", edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 };
+const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "skinny", actor: "page", edits: true, maxBatchBytes: 8192 };
 const write = { type: "port:write", portId: "p", records: [{ title: "T", fields: {} }] };
 const refused = (reason: string) => ({ ok: false, reason });
 

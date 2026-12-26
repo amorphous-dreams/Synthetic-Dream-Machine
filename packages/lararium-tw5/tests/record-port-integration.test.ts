@@ -282,7 +282,7 @@ describe("browser info record tier", () => {
     await composite.put({ tiddler: { title: "$:/info/other/x", text: "visible" } }, origin);
     await composite.put({ tiddler: { title: "Ordinary", text: "visible" } }, origin);
     await send({ type: "port:open", portId: "p", wikiUri: "wiki", actor: "p", width: "full", edits: true,
-      maxRecordBytes: 4096, maxBatchBytes: 8192 });
+      maxBatchBytes: 8192 });
     const snapshot = messages.filter(message => message.type === "port:snapshot").flatMap(message => message.records);
     expect(snapshot.map(record => record.title)).not.toContain("$:/info/browser/seed");
     expect(snapshot.map(record => record.title)).not.toContain("$:/info/browser");

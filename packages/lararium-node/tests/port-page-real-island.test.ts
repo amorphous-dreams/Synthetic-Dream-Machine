@@ -60,7 +60,7 @@ describe("page port on the real island kernel", () => {
     try {
       const session = { sessionId: "port-page-session", generation: 0 };
       const key = await pool.mountSurface({ sessionId: "port-page-session", generation: 0, surfaceId: "page", recipe: verdict.recipe });
-      const open = { type: "port:open", portId: "p", wikiUri: wikiUri("port-page"), actor: "A", width: "full", edits: true, maxRecordBytes: 8_388_608, maxBatchBytes: 16_777_216 };
+      const open = { type: "port:open", portId: "p", wikiUri: wikiUri("port-page"), actor: "A", width: "full", edits: true, maxBatchBytes: 16_777_216 };
       expect(pool.placePort(key, "A", open, session)).toEqual({ ok: true });
       await until(() => received.some((msg) => msg.type === "port:snapshot"));
       expect(pool.placePort(key, "B", { type: "port:close", portId: "p" }, session)).toEqual({ ok: false, reason: "port-owned" });

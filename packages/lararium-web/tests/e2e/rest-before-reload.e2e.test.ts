@@ -17,6 +17,10 @@
  *   R5 — CONTROL: a write the house answered leaves nothing in the page's storage, so no later page sends it again.
  *   R6 — the page says it: a reload mid-save shows "sending 1 that an earlier page left"; a save the house refuses reads
  *        "not saved" with its title and code, on this page and the next one; "Let this edit go" clears it.
+ *   R7 — a tiddler of 3 MB saves, stands after a reload, and reaches a second tab; one of 17 MB does too, and the line says it
+ *        stays on this device.
+ *   R8 — a refused edit too large for the page's storage still says so after a reload, and that its words left.
+ *   R9 — an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki.
  *
  * Every wait reads the page's own word (the story painted, the port adaptor at rest); a timeout only bounds a wait.
  */
@@ -147,11 +151,11 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   const said = await page.evaluate(() => (window as unknown as { __larSaid: string[] }).__larSaid);
   assert.ok(said.includes("sending 1 that an earlier page left"), `R6: the page that loads says what an earlier one left; it said ${JSON.stringify(said)}`);
 
-  // Past the house's one size wall, so the save gets refused by code.
-  await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Refused", text: "w".repeat(1_300_000) }); });
+  // More fields than the port reads, so the save gets refused by code.
+  await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Refused", text: "typed words", ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }); });
   const line = page.locator('.lar-saving-refused[data-lar-saving="Reload Refused"]');
   await line.waitFor({ timeout: 30_000 });
-  assert.match(await line.innerText(), /^not saved: Reload Refused \(record-too-large\)/, "R6: the refused save shows its title and code");
+  assert.match(await line.innerText(), /^not saved: Reload Refused \(too-many-fields\)/, "R6: the refused save shows its title and code");
   if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused.png` });
   // The next page shows the same line and the words as typed, and sends nothing of it.
   await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; });
@@ -159,10 +163,76 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   await page.reload();
   await stands(page, "R6 refused, reloaded");
   await line.waitFor({ timeout: 30_000 });
-  assert.equal((await textOf(page, "Reload Refused"))?.length, 1_300_000, "R6: the next page shows the refused words as typed");
+  assert.equal(await page.locator(".tc-alert").count(), 0, "R6: the alert spoke on the page that heard the refusal, and says nothing here");
+  assert.equal(await textOf(page, "Reload Refused"), "typed words", "R6: the next page shows the refused words as typed");
   if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused-reloaded.png` });
   await line.getByRole("button", { name: "Let this edit go" }).click();
   await line.waitFor({ state: "detached", timeout: 30_000 });
   assert.equal(await textOf(page, "Reload Refused"), null, "R6: the house held no copy, so the tiddler leaves with its edit");
   assert.deepEqual(await unsent(page), [], "R6: nothing of it waits for a later page");
+}));
+
+/** Leave by a reload, once nothing of the leaving document can answer the next wait. */
+async function reload(page: Page, what: string): Promise<void> {
+  await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; });
+  await page.reload();
+  await stands(page, what);
+}
+const shot = async (page: Page, name: string): Promise<void> => { if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/${name}.png` }); };
+
+test("R7: a 3 MB tiddler saves, stands after a reload and reaches a second tab; a 17 MB one does too, and the line says it stays here", () => inContext("reload-large", async (context) => {
+  const page = await stoodPage(context, "first");
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  const add = (title: string, size: number): Promise<void> => page.evaluate(({ title, size }) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title, text: "kalo and rain\n".repeat(Math.ceil(size / 14)).slice(0, size) }); }, { title, size });
+  const MB = 1024 * 1024;
+  await add("Reload Picture", 3 * MB);
+  await landed(page, "R7 3 MB");
+  assert.equal(await page.locator(".lar-saving").count(), 0, "R7: a saved 3 MB tiddler owes nothing and draws no line");
+  assert.equal(await page.locator(".tc-alert").count(), 0, "R7: and raises no alert");
+  assert.deepEqual(await unsent(page), [], "R7: the house answered it");
+  await reload(page, "R7 reloaded");
+  assert.equal((await textOf(page, "Reload Picture"))?.length, 3 * MB, "R7: the page that loads reads it whole");
+  await add("Reload Tome", 17 * MB);
+  await landed(page, "R7 17 MB");
+  const line = page.locator('.lar-saving-here[data-lar-saving="Reload Tome"]');
+  await line.waitFor({ timeout: 30_000 });
+  assert.match(await line.innerText(), /^Reload Tome: saved here; too large to reach your other devices yet$/, "R7: the line says where it rests");
+  await shot(page, "here");
+  await reload(page, "R7 reloaded again");
+  await line.waitFor({ timeout: 30_000 });
+  assert.equal((await textOf(page, "Reload Tome"))?.length, 17 * MB, "R7: 17 MB stands after a reload");
+  const second = await stoodPage(context, "second");
+  assert.equal((await textOf(second, "Reload Picture"))?.length, 3 * MB, "R7: a second tab reads the 3 MB from the vessel");
+}));
+
+test("R8: a refused edit too large for the page's storage says so after a reload, and that its words left with the page", () => inContext("reload-lost", async (context) => {
+  const page = await stoodPage(context, "first");
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Lost", text: "w".repeat(6_000_000), ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }); });
+  const line = page.locator('.lar-saving-refused[data-lar-saving="Reload Lost"]');
+  await line.waitFor({ timeout: 30_000 });
+  assert.match(await line.innerText(), /^not saved: Reload Lost \(too-many-fields\) Let this edit go/, "R8: the words still stand on this page, so the line offers both buttons");
+  await reload(page, "R8 reloaded");
+  await line.waitFor({ timeout: 30_000 });
+  assert.match(await line.innerText(), /^not saved: Reload Lost \(too-many-fields\); its words left with the page/, "R8: the next page names the loss");
+  assert.equal(await textOf(page, "Reload Lost"), null, "R8: no words stand here");
+  await shot(page, "lost");
+  await line.getByRole("button", { name: "Clear this line" }).click();
+  await line.waitFor({ state: "detached", timeout: 30_000 });
+  assert.deepEqual(await unsent(page), [], "R8: nothing of it waits");
+}));
+
+test("R9: an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki", () => inContext("reload-left", async (context) => {
+  const page = await stoodPage(context, "first");
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  // The entry an earlier page of this tab leaves when it ends beside an open wiki, in the store's own form.
+  await page.evaluate(() => { localStorage.setItem(`lares:unsent:${sessionStorage.getItem("lares:unsent-tab")}:library:Reload Left`, JSON.stringify({ title: "Reload Left", fields: { text: "typed in another wiki" } })); });
+  await reload(page, "R9 reloaded");
+  const line = page.locator('.lar-saving-left[data-lar-saving="lar://library/#Reload%20Left"]');
+  await line.waitFor({ timeout: 30_000 });
+  assert.match(await line.innerText(), /^waits for its wiki: lar:\/\/library\/#Reload%20Left Open its wiki/, "R9: the line names the full address");
+  await shot(page, "left");
+  await line.getByRole("button", { name: "Open its wiki" }).click();
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: 30_000 })
+    .catch(() => { throw new Error("R9: the press opened no wiki"); });
 }));

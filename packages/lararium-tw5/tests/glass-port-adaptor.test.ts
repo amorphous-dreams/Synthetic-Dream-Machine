@@ -218,7 +218,7 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     await g.settle();
     expect([text("Page"), g.wiki.wiki.getTiddler(alert), g.adaptor.unkeptDrafts(), reasons.at(-1)]).toEqual(["granted", undefined, [], "Page: kept"]);
     hand.stop();
-    // A whole book saves; past the house's one wall the page answers its own write, since the port would read none.
+    // A whole book saves, and so does a shelf of them: no tiddler meets a size of the house's own.
     const book = await glass();
     const chapters = "kalo and rain\n".repeat(70_000);
     book.wiki.setTiddler({ title: "Book", text: chapters });
@@ -228,14 +228,16 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const again = await reader(book);
     await again.settle();
     expect((again.wiki.wiki.getTiddler("Book")?.fields.text as string | undefined)?.length, "the book arrives whole with its title").toBe(chapters.length);
-    const said: string[] = [];
+    const said: string[] = [], shelf = chapters.repeat(10);
     book.adaptor.onRefused(result => said.push(`${result.title}: ${result.reason}`));
-    book.wiki.setTiddler({ title: "Shelf", text: chapters + chapters });
+    // A small tiddler of the same tick: the heavy one goes out alone, and neither waits for the other.
+    book.wiki.setTiddler({ title: "Shelf", text: shelf });
+    book.wiki.setTiddler({ title: "Label", text: "a shelf" });
     await book.settle();
-    expect(said).toEqual(["Shelf: record-too-large"]);
-    expect((book.wiki.wiki.getTiddler("Shelf")?.fields.text as string).length).toBe(chapters.length * 2);
+    expect(said).toEqual([]);
+    expect(((await book.rig.composite.get("Shelf"))?.tiddler.text as string | undefined)?.length).toBe(shelf.length);
     expect(book.adaptor.waitingTitles()).toEqual([]);
-    expect(book.sent.filter(msg => msg.type === "port:write"), "the book goes out once").toHaveLength(1);
+    expect(book.sent.filter(msg => msg.type === "port:write").map(msg => (msg.records as Array<{ title: string }>).map(({ title }) => title))).toEqual([["Book"], ["Shelf"], ["Label"]]);
     const applied = await glass("full", { title: "Page", text: "base" });
     applied.wiki.setTiddler({ title: "Page", text: "accepted" });
     await applied.settle();

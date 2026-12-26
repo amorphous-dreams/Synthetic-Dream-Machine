@@ -26,7 +26,7 @@ function stand(script: Parameters<typeof islandRig>[0] = {}, opts: Partial<Vesse
     onPortMessage: (binding, _key, { type, portId, ...rest }) => { told.push({ binding, type, portId, ...("reason" in rest && rest.reason ? { reason: rest.reason } : {}) }); },
     onPortDrop: (_key, type, reason) => { dropped.push(`${type} ${reason}`); }, ...opts,
   });
-  const open = (binding: string, portId: string) => pool.placePort(WIKI, binding, { type: "port:open", portId, wikiUri: WIKI, width: "full", actor: "page", edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 }).ok;
+  const open = (binding: string, portId: string) => pool.placePort(WIKI, binding, { type: "port:open", portId, wikiUri: WIKI, width: "full", actor: "page", edits: true, maxBatchBytes: 8192 }).ok;
   return { ...rig, pool, told, dropped, open, call: () => words(pool.placeWikiVerb(WIKI, VERB)) };
 }
 afterEach(() => { vi.restoreAllMocks(); });
