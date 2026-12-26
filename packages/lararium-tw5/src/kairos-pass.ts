@@ -20,7 +20,8 @@
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import { CREST, HEARD } from "./talos-pass.js";
-import { HOUSE_FACT, RAISE, sameRevision } from "./vulcan-pass.js";
+import { HOUSE_FACT, RAISE } from "./raise/raise-proposal.ts";
+import { sameRevision } from "./raise/raise-revision.ts";
 
 export const KAIROS_PASS = "kairos";
 export const KAIROS_FROM = "lar:///ha.ka.ba/lararium/kilo/kairos";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { CREST, HEARD } from "../src/talos-pass.js";
-import { HOUSE_FACT, RAISE } from "../src/vulcan-pass.js";
+import { HOUSE_FACT, RAISE } from "../src/raise/raise-proposal.js";
 import { kairosPass, KAIROS_HOLDS, KAIROS_TRUNK_FAULT, type KairosWiki } from "../src/kairos-pass.js";
 
 const FORGE = "lar:///ha.ka.ba/shrine/spirit/ahi-nalu/forge-arm";

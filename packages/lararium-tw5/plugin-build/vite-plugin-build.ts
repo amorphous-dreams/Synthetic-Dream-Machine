@@ -26,6 +26,10 @@ export async function buildPluginCjsTiddlers(): Promise<void> {
   const manifests = new Map<SkinName, ModuleManifestEntry[]>(PLUGIN_SKINS.map((s) => [s.name, []]));
   const bundles: Array<{ title: string; text: string }> = [];
 
+  // A LIBRARY MODULE STANDS AS ONE TIDDLER: a relative import that reaches the file of another library module packs as a `require` of
+  // its title, so each small law gets carried once and overridden by title like any tiddler.
+  const libraries = new Map(modules.filter((mod) => mod.fields["module-type"] === "library").map((mod) => [mod.absPath, mod.fields["title"]!]));
+
   for (const mod of modules) {
     const skin = skinOf.get(mod)!;
     const outDir = skin.tiddlerSrcDir;
@@ -33,6 +37,16 @@ export async function buildPluginCjsTiddlers(): Promise<void> {
     await build({
       configFile: false,
       logLevel: "warn",
+      plugins: [{
+        name: "lararium-library-tiddlers",
+        enforce: "pre",
+        resolveId(source: string, importer: string | undefined) {
+          if (importer === undefined || !source.startsWith(".")) return null;
+          const at = path.resolve(path.dirname(importer), source.replace(/\.js$/, ".ts"));
+          const title = at === mod.absPath ? undefined : libraries.get(at);
+          return title === undefined ? null : { id: title, external: true };
+        },
+      }],
       build: {
         lib: {
           entry: mod.absPath,

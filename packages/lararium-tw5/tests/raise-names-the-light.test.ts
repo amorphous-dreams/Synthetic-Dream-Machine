@@ -10,7 +10,8 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, lightCardOf, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { HOUSE_REPO, NODE_FORGE, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, VULCAN_RAISE, forgeRepoTitle, trunkFactTitle } from "@lararium/mesh/config-defaults";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { HOUSE_FACT, RAISE, memoryWiki, raiseOwesLight, raisePass } from "../src/vulcan-pass.js";
+import { memoryWiki } from "../src/vulcan-pass.js";
+import { HOUSE_FACT, RAISE, raiseOwesLight, raisePass } from "../src/raise/raise-proposal.js";
 import { bootTestWiki, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };

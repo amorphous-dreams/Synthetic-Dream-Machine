@@ -5,7 +5,8 @@ module-type: startup
 \*/
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { talosPass, HEARD, TALOS_PASS } from "../talos-pass.js";
-import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL, RAISE, STREAMS, TRUNK_FACTS, VULCAN_PASS } from "../vulcan-pass.js";
+import { vulcanPass, BENCH_FACT, DISK, PROPOSAL, STREAMS, VULCAN_PASS } from "../vulcan-pass.js";
+import { HOUSE_FACT, RAISE, TRUNK_FACTS } from "../raise/raise-proposal.ts";
 import { kairosPass, KAIROS_HEARS, KAIROS_PASS } from "../kairos-pass.js";
 import { KILO_POINTER } from "../kilo-place.js";
 import * as gates from "../talos-gates.js";
