@@ -43,13 +43,14 @@ const whyOf = (error) => String(error?.stderr || error?.message || error).replac
 export const streamsOf = (landed) => [...new Set([...String(landed ?? '').matchAll(/(?:^|\s)bench\/([a-z0-9][a-z0-9-]*)\/([^\s@/]*)/g)]
   .map(([, pet, word]) => (/^[a-z0-9-]+(\.[a-z0-9-]+){2}$/.test(word) ? `${pet}/${word}` : pet)))];
 
-/** What one walk's end says: page-walk's exit and its own line. An exit it never names, or a fault with no line, walked no page. Pure. */
+/** What one walk's end says: page-walk's exit and its own line. An exit it never names, or a fault with no line, walked no page: Node's
+ *  own report then speaks, whose message starts its line (`browserType.launch: …`, `TypeError [CODE]: …`). Pure. */
 export function wordOf(code, stderr) {
   const line = /^page-walk: (.*)$/m.exec(stderr)?.[1] ?? '';
   if (code === 0) return { word: 'painted', line: 'painted' };
   if (code === 1 && line.startsWith('fault ')) return { word: 'fault', line };
   if (code === 2) return { word: 'none', line };
-  return { word: 'none', line: `the walk broke: ${stderr.split('\n').find((l) => /error/i.test(l))?.trim().slice(0, 300) || `exit ${code}`}` };
+  return { word: 'none', line: `the walk broke: ${/^[\w.$]+(?: \[\w+\])?: \S.*/m.exec(stderr)?.[0].slice(0, 300) || `exit ${code}`}` };
 }
 
 /** One walk on a fresh profile that leaves with it. `ended` (an AbortSignal) ends the walk; page-walk then leaves by its own road. */
