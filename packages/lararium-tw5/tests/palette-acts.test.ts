@@ -224,6 +224,6 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     e.wiki.addTiddler({ title: `${select}/cut`, text: JSON.stringify({ text: "the words", prefix: "", suffix: "" }) });
     e.wiki.addTiddler({ title: "$:/temp/lares/palette/noted", state: select, of: "Room 4" });
     tw().rootWidget.invokeActionString(command("Note this"));
-    expect(e.wiki.filterTiddlers("[tag[$:/tags/lares/Note]has[draft.of]get[note-of]]")).toEqual(["Room 4"]);
+    expect(e.wiki.filterTiddlers("[[]lar.notes:every,writing[]get[note-of]]")).toEqual(["Room 4"]);
   });
 });

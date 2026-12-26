@@ -99,7 +99,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, the words it points at, and the badges level with them
-  "filters/notes", "modules/note-crossing", "widgets/lar-note-rail",
+  "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
   // glyphs: the drawing every wiki shares, and the one filter that finds them
   "filters/glyph",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)

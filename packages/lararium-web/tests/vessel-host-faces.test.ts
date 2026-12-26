@@ -40,9 +40,9 @@ describe("the host reads each session's face from its hello", () => {
     await until("the face lit", () => log.includes(`lit ${face}`));
     expect(t.heard.some((m) => m.t === "ended"), "the face's own unlock admitted the session").toBe(false);
     // THE PAGE DRAWS HOME: a vessel that wears a face names that face's daemon wiki for the page, whatever wiki it mounted.
-    const drawn = (tab: { heard: Array<{ t: string; status?: { vessel?: { activeWikiId: string } } }> }) => tab.heard.flatMap((m) => m.t === "status" && m.status?.vessel ? [m.status.vessel.activeWikiId] : []);
+    const drawn = (tab: { heard: Array<{ t: string; status?: { vessel?: { activeWikiId: string; trailKey: string | null } } }> }) => tab.heard.flatMap((m) => m.t === "status" && m.status?.vessel ? [[m.status.vessel.activeWikiId, m.status.vessel.trailKey]] : []);
     await until("the faced vessel's status", () => stoodIn(t));
-    expect(drawn(t as never), "a worn face opens the page on its daemon wiki").toEqual(["daemon"]);
+    expect(drawn(t as never), "a worn face opens the page on its daemon wiki, under its own trail key").toEqual([["daemon", "0123456789ab"]]);
 
     const idb2 = `host-faces-wrong-${crypto.randomUUID()}`, face2 = await boundFace(idb2);
     const wrong = hostOver(idb2, fakeVessel([]))({ face: face2, route: "not this face's route" });
@@ -54,7 +54,7 @@ describe("the host reads each session's face from its hello", () => {
     const none = hostOver(`host-faces-none-${crypto.randomUUID()}`, fakeVessel([]))();
     await until("the vessel status", () => stoodIn(none));
     expect(none.asks().filter((a) => a.face !== null), "CONTROL: a hello with no face over no face asks no face").toEqual([]);
-    expect(drawn(none as never), "CONTROL: a faceless vessel opens the page on the wiki it mounted").toEqual(["w"]);
+    expect(drawn(none as never), "CONTROL: a faceless vessel opens the page on the wiki it mounted, on no trail").toEqual([["w", null]]);
   });
 
   test("HF2 RED the face's first admitted session lights its provider, and its last drops it", async () => {

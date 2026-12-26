@@ -228,6 +228,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;
     house["page"] = made;
+    // Whose trail this page writes on: the margin's "is this note mine" (`lar.note.mine`) asks the engine, and no tiddler holds the key.
+    ((made.tw as unknown as { lares: Record<string, unknown> }).lares)["trailKey"] = () => vessel?.trailKey ?? null;
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
