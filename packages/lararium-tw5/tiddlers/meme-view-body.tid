@@ -17,7 +17,7 @@ type: text/vnd.tiddlywiki
 <details class="lar-meme-meta"><summary class="lar-mark-word">meta</summary><pre><$text text=<<meta>>/></pre></details>
 </$list>
 </div>
-<div class="lar-meme-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div>
+<div class="lar-meme-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div>
 <div class="lar-marks lar-meme-close">
 <$transclude $variable="lar-mark" word="ETX" sigil={{{ [<currentTiddler>lar.sigil[etx]] }}}/>
 <$transclude $variable="lar-mark" word="EOT" sigil={{{ [<currentTiddler>lar.sigil[eot]] }}}/>
