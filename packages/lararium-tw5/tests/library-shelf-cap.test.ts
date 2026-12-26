@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     expect(wiki.getTiddler("lar:///game-icons.lorc.quill")?.fields).toMatchObject({ textCid: cid, _is_skinny: "yes", licence: "CC0-1.0", artist: "lorc" });
     expect(wiki.tiddlerExists("lar:///game-icons.lorc.quill"), "an entry rests as a shadow, never a record").toBe(false);
     const page = renderWikitext(e, wiki.getTiddler(libraryIndexTitle(kind))!.fields["text"] as string);
-    expect(page).toContain(niUriSha256FromHex(cid));
+    expect(page).toContain(cid);
     expect(page).toContain("Bodies: 1");
     const move = async (text: string): Promise<void> => {
       const changed = new Promise<void>((resolve) => { (wiki as unknown as { addEventListener(n: string, f: () => void): void }).addEventListener("change", () => resolve()); });

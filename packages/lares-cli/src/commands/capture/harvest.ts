@@ -50,10 +50,8 @@ function runWriteback(args: ParsedArgs, wing: string): number {
   return 0;
 }
 
-// The bulk `all=true` backfill + guest-comparator discovery/staging/mine now live in PYTHON
-// (session_discovery.py + guest_harvest.py; the sovereign sweep in capture_session.py). The python
-// guest lane owns discovery/stage/lock; `lares mempalace harvest` shells it, and `lares sense pour bulk=true`
-// routes the sovereign lane through the daemon.
+// The bulk `all=true` sweep lives in PYTHON (session_discovery.py and capture_session.py); `lares sense pour bulk=true`
+// routes it through the daemon.
 
 /** Recursively collect `.jsonl` files under a root whose basename passes `match`. */
 function walkJsonl(root: string, match: (name: string) => boolean, depth = 0, out: string[] = []): string[] {

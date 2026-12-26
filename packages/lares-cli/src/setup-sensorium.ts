@@ -4,7 +4,7 @@
  * the SAME enumerator `lares sense teardown` reads — so setup and teardown can never drift over
  * which organs exist.
  *
- * SOVEREIGN ONLY. The guest `~/.mempalace` stands in its own lane (`lares mempalace setup`), raised
+ * SOVEREIGN ONLY. The guest `~/.mempalace` stands in its own lane (`lares rite mempalace`), raised
  * by a deliberate operator act — the boot never writes the comparator it measures against.
  *
  * The registry stands, in dependency order:

@@ -31,6 +31,8 @@ export interface RunLocalVerbOptions {
   readonly surfaceOf?: (invocation: Verb) => boolean;
   /** The face a session wore for this ask, as the vessel's main thread booked it; absent where none. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
+  /** The lineage of the face this ask speaks as (`VerbContext.lineage`); undefined where none speaks. */
+  readonly lineageOf?: (invocation: Verb) => string | undefined;
   /** The asker's hand the island booked for this ask (`VerbContext.asker`); absent where none. */
   readonly askerOf?: (invocation: Verb) => Hand | undefined;
 }
@@ -197,8 +199,9 @@ export function verbContextOf(invocation: Verb, opts: Omit<RunLocalVerbOptions, 
   const local = opts.localOf?.(invocation) ?? false;
   const worn = opts.wornOf?.(invocation);
   const asker = opts.askerOf?.(invocation);
+  const lineage = opts.lineageOf?.(invocation);
   return { daemon: opts.daemon, invocation, cap: makeCapVerify(opts.verifier, presenter, local), presenter, local, surface: opts.surfaceOf?.(invocation) === true,
-    ...(worn ? { worn } : {}), ...(asker ? { asker } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
+    ...(worn ? { worn } : {}), ...(lineage ? { lineage } : {}), ...(asker ? { asker } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
 }
 
 export async function runLocalVerb(invocation: Verb, opts: RunLocalVerbOptions): Promise<Record<string, unknown>> {

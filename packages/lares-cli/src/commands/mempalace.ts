@@ -9,15 +9,11 @@
  * gracefully — PAUSE the hooks first (stop the minting), THEN SIGTERM-drain the
  * warm daemons (`quiesce`), and un-pause when the storm passes (`resume`).
  *
- * THE GUEST LANE. `~/.mempalace` is a GUEST — a standalone sidecar the operator raises deliberately,
- * never a runtime binding the vessel boots into. `lares vessel stand init=true` stands only the sovereign
- * sensorium; standing the guest from the boot wrote the very store the COMPARATOR ruling reserves
- * as an untouched baseline — a measurement never writes the thing it measures against. So every guest verb lives
- * HERE, behind an explicit operator act. Its uses: a sanity-check sidecar to compare the sovereign
- * sensorium against, and the source of the one-way import Act (`guest-import.ts`).
+ * THE GUEST LANE. `~/.mempalace` is a GUEST — a standalone sidecar, never a runtime binding the vessel boots into.
+ * `lares vessel stand init=true` stands only the sovereign sensorium. `lares rite mempalace` stands the guest and seats
+ * its Claude hooks; these verbs observe and drain it.
  *
  * Verbs:
- *   setup                raise the guest standalone: `mempalace init` + pin hooks.auto_save=false
  *   status               live table: every daemon/holder/mine/hook-leg + its SPAWNER
  *   quiesce [hold=true]     graceful stop-the-world: pause hooks → drain daemons → confirm zero
  *   resume               un-pause the hooks (the warm daemon re-spawns lazily on next use)
@@ -31,7 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { initGuestMempalace, guestMempalaceOrgan, organHealthy, resolveMempalaceExe } from "@lararium/node";
+import { resolveMempalaceExe } from "@lararium/node";
 import { livePalaceProcs, fmtUptime, procInPalaceScope, type PalaceProc, type ProcKind } from "../palace-procs.js";
 import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
 import { portHolderPids } from "../port-control.js";
@@ -39,8 +35,6 @@ import { recheckAfter } from "../recheck-cadence.js";
 import { larPort } from "../env.js";
 import { installMempalaceIntegration, type InstallStep } from "../integration-check.js";
 import { linkMempalaceBins } from "../link-bin.js";
-import { cmdMempalaceHarvest } from "./mempalace-harvest.js";
-import { cmdMempalaceRepave } from "./mempalace-repave.js";
 import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -272,7 +266,7 @@ export async function quiescePalace(opts: {
     ? scopedDrain(opts.palaceScope, opts.includeSpawners === true)
     : drainable;
 
-  const marker = manageHooks ? pauseHooks("quiesce").marker : hookPauseState().marker;
+  const marker = manageHooks ? pauseHooks("quiesce").marker : "";
   const { drained } = await drainHolders({ select });
   const holdersLeft = snapshot().filter(select);
   const quiet = holdersLeft.length === 0;
@@ -364,35 +358,6 @@ function cmdResume(args: ParsedArgs): number {
   return runResume(args, guestDoor());
 }
 
-/**
- * `lares mempalace setup` — raise the GUEST standalone: `mempalace init <repo> --yes --no-llm` when
- * no config exists, then pin `hooks.auto_save = false` (the re-pollution gate). Idempotent.
- *
- * The boot does NOT do this, by law. An operator runs it to stand the guest as a sanity-check sidecar
- * beside the sovereign sensorium, or to have something for the one-way import Act to read FROM.
- */
-function cmdSetup(args: ParsedArgs): number {
-  const organ = guestMempalaceOrgan();
-  const already = organHealthy(organ);
-  const steps = initGuestMempalace();
-  const ok = steps.every((s) => s.ok);
-  emit(args, {
-    ok,
-    data: { guest: organ.dir, already, steps },
-    human: () => {
-      const lines = [
-        `guest mempalace  ${organ.dir}${already ? "  (present)" : "  (raised)"}`,
-        "",
-        ...steps.map((s) => `  ${s.ok ? "✓" : "✗"} ${s.step.padEnd(26)} ${s.ran ? "ran" : "skip"}  ${s.detail}`),
-        "",
-        "A GUEST, not an organ: the vessel never boots into it. Compare against it, or import FROM it.",
-      ];
-      return lines.join("\n");
-    },
-  });
-  return ok ? 0 : 1;
-}
-
 // ── dispatch ──────────────────────────────────────────────────────────────────
 
 function printHelp(): void {
@@ -403,13 +368,7 @@ function printHelp(): void {
   console.log("  install             the LIBRARY deps (submodule + pip). Its own door —");
   console.log("                      it writes OUTSIDE the vessel root, so founding could never be isolated.");
   console.log("                      The sovereign organs stand separately: `lares sense setup`.");
-  console.log("  setup               raise the guest: `mempalace init` + pin hooks.auto_save=false (idempotent)");
-  console.log("  harvest [--wing w]  mine EVERY harness transcript into the guest through the vendored miner's");
-  console.log("                      OWN vanilla path — no lar_* metadata, no sensorium planes. The clean");
-  console.log("                      comparator. `dry-run=true` enumerates without staging or mining.");
-  console.log("  repave [confirm=true]  the RITE: quiesce → verify → tear → stand → harvest. Idempotent; a rite");
-  console.log("                      that dies halfway re-runs from the top. Preview by default. REFUSES while");
-  console.log("                      anything holds the store, or while the worldline KG still sits inside it.");
+  console.log("                      `lares rite mempalace` stands the guest and seats its Claude hooks.");
   console.log("  status              live topology: every daemon/holder/mine/hook-leg + its SPAWNER");
   console.log("  quiesce [hold=true]    graceful stop-the-world: pause hooks → drain daemons → confirm zero");
   console.log("  resume              un-pause the hooks (the warm daemon re-spawns lazily on next use)");
@@ -439,9 +398,6 @@ export async function cmdMempalace(args: ParsedArgs): Promise<number> {
   };
   switch (verb) {
     case "install": return cmdMempalaceInstall(inner);
-    case "setup":   return cmdSetup(inner);
-    case "harvest": return await cmdMempalaceHarvest(inner);
-    case "repave":  return await cmdMempalaceRepave(inner);
     case "status":  return cmdStatus(inner);
     case "quiesce": return await cmdQuiesce(inner);
     case "resume":  return cmdResume(inner);

@@ -99,7 +99,7 @@ describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
     const plugin = JSON.parse(text) as { tiddlers: Record<string, Record<string, string>> };
     expect(Object.keys(plugin.tiddlers)).toEqual(["lar:///game-icons.delapouite.bow", "lar:///game-icons.lorc.anvil", "lar:///game-icons.lorc.quill", "lar:///glyphs.game-icons.loose"]);
     expect(plugin.tiddlers["lar:///game-icons.lorc.quill"]).toEqual({
-      type: "image/svg+xml", _is_skinny: "yes", textCid: entries[0]!.cid, size: "12", anchor: entries[0]!.integrity, rests: "shelves/glyphs/game-icons/lorc-quill.svg",
+      type: "image/svg+xml", _is_skinny: "yes", textCid: entries[0]!.cid, size: "12", rests: "shelves/glyphs/game-icons/lorc-quill.svg",
       source: "https://x/lorc/quill.svg", licence: "CC-BY-3.0", artist: "lorc", tags: "lar:///ha.ka.ba/lares/library/glyphs/game-icons write [[old school]]",
     });
     expect(text.split(A).length - 1, "the commit most bodies share stands once").toBe(1);
@@ -110,6 +110,16 @@ describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
     expect(renderShelfCatalogue(GLYPHS, [...entries].reverse()), "the same bodies write the same bytes in any order").toBe(text);
     expect(text.split("\n").filter((l) => l.startsWith('"lar:')), "one line per body").toHaveLength(4);
     expect(text + renderCatalogueMeta(GLYPHS), "no counting number names a catalogue").not.toMatch(/version/);
+  });
+
+  test("★ an entry spells its digest once: a pointer's `textCid`, or the `ni:` anchor of a body that rides as text; the page says how a stranger checks each ★", () => {
+    const text = renderShelfCatalogue("a/b", [{ ...e("x.svg", "<svg/>"), kind: "a/b" }, { ...e("y.txt", "words"), kind: "a/b" }]);
+    const { tiddlers } = JSON.parse(text) as { tiddlers: Record<string, Record<string, string>> };
+    expect([tiddlers["lar:///a.b.x"]!["textCid"], "anchor" in tiddlers["lar:///a.b.x"]!]).toEqual([sha256HexSync("<svg/>"), false]);
+    expect([tiddlers["lar:///a.b.y"]!["anchor"], "textCid" in tiddlers["lar:///a.b.y"]!]).toEqual([niUriSha256FromHex(sha256HexSync("words")), false]);
+    expect(parseShelfCatalogue(text)!.lines.map((l) => [l.name, l.cid, l.integrity])).toEqual([["x.svg", "<svg/>"], ["y.txt", "words"]].map(([n, t]) => [n, sha256HexSync(t!), niUriSha256FromHex(sha256HexSync(t!))]));
+    const page = renderIndexPage("a/b", niUriSha256FromHex(sha256HexSync(text)));
+    for (const word of ["sha256sum", "textCid", "anchor"]) expect(page).toContain(word);
   });
 
   test("★ an address takes a body's last three facts; two names that spell one title both keep what sets them apart ★", () => {
@@ -126,7 +136,7 @@ describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
 
   test("an entry that names its bytes two ways, or describes no body, reads as unread; text that holds no plugin reads as null", () => {
     const text = renderShelfCatalogue(GLYPHS, [e("lorc-quill.svg", "q"), e("lorc-anvil.svg", "a")]);
-    const read = parseShelfCatalogue(text.replace(`"textCid":"${sha256HexSync("q")}"`, `"textCid":"${sha256HexSync("other")}"`))!;
+    const read = parseShelfCatalogue(text.replace(`"textCid":"${sha256HexSync("q")}"`, `"textCid":"${sha256HexSync("q")}","anchor":"${niUriSha256FromHex(sha256HexSync("other"))}"`))!;
     expect([read.lines.map((l) => l.name), read.unread]).toEqual([["lorc-anvil.svg"], ["lar:///glyphs.game-icons.lorc-quill"]]);
     for (const none of ["", "{}", "[]", "null", "| Name |"]) expect(parseShelfCatalogue(none), none).toBeNull();
   });

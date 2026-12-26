@@ -403,7 +403,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("which lane first?");
     expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, bag: DAEMON });
     expect(String(out["has"])).toContain(`carrier/${ORACLE_AFFORDANCE}${RECORD_SLOT}`);
-    expect(String(out["has"])).toContain(`bag/${DAEMON}`);
+    expect(String(out["has"])).toContain(`carrier-bag/${DAEMON}`);
     // CONTROL: the canon seat answers where no bare root stands; the floor names the pack where the stack answers nothing.
     const canon = await rig();
     const seat = await canon.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, canon.ctx);

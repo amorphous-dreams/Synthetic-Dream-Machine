@@ -104,11 +104,11 @@ export type {
 } from "./memetic-wikitext-sensorium.js";
 
 // The shared palace-organ registry — setup (`lares sense setup`) + teardown read the SAME list. SOVEREIGN
-// ONLY; the guest `~/.mempalace` rides its own lane (`guestMempalaceOrgan` / `initGuestMempalace`),
-// reached from `lares mempalace …`, never from the boot — the vessel must not write its comparator.
+// ONLY; the guest `~/.mempalace` rides its own lane (`guestMempalaceOrgan`),
+// stood by `lares rite mempalace`, never from the boot — the vessel must not write its comparator.
 export {
   palaceOrgans, setupPalaceOrgans, organHealthy,
-  guestMempalaceOrgan, initGuestMempalace,
+  guestMempalaceOrgan,
   materializeMemorySensorium, materializeMeshSensorium, materializeMemeticWikitextSensorium,
 } from "./palace-organs.js";
 export type { PalaceOrgan, PalaceSetupStep } from "./palace-organs.js";

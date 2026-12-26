@@ -203,7 +203,7 @@ export function sensoriumLenses(): Record<string, string> {
 /** The GUEST mempalace store dir — `MEMPALACE_PALACE_PATH` (override, the relocation lever) else the
  *  upstream-default `~/.mempalace`. NOT a cap of the memory sensorium: the lararium owns its content
  *  plane internally at {@link larContentDir}, so this store stays a comparator, never the `content`
- *  fiber. This store is a GUEST — raised deliberately (`lares mempalace setup`), read
+ *  fiber. This store is a GUEST — raised deliberately (`lares rite mempalace`), read
  *  as a comparator, imported FROM (`guest-import.ts`); never bound into at runtime, and never written
  *  by the boot (the S5 comparator ruling). This is the PARENT store (config.json + the `palace/` chroma
  *  dir + entities + locks + the worldline-KG knowledge_graph.sqlite3 that lives INSIDE it). The vendored

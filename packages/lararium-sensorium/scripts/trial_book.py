@@ -252,6 +252,11 @@ def _stable_descriptor(descriptor: dict) -> dict:
     return stable
 
 
+def _ni_of(digest: str) -> str:
+    """The RFC-6920 NI name of a hex SHA-256 digest."""
+    return "ni:///sha-256;" + base64.urlsafe_b64encode(bytes.fromhex(digest)).decode("ascii").rstrip("=")
+
+
 def _catalog_lines(catalog: Path) -> list[list[str]]:
     """Each body the collection's index names, as [filename, bytes, anchor].
 
@@ -260,7 +265,9 @@ def _catalog_lines(catalog: Path) -> list[list[str]]:
     """
     if catalog.suffix == ".json":
         entries = json.loads(catalog.read_text(encoding="utf-8"))["tiddlers"].values()
-        return [[e.get("name") or e.get("rests", "").rsplit("/", 1)[-1], e.get("size", ""), e.get("anchor", "")] for e in entries]
+        # An entry spells its digest once: the NI anchor, or the hex `textCid` of a body the wiki holds as a pointer.
+        return [[e.get("name") or e.get("rests", "").rsplit("/", 1)[-1], e.get("size", ""),
+                 e.get("anchor") or _ni_of(e.get("textCid", ""))] for e in entries]
     lines = []
     for line in catalog.read_text(encoding="utf-8").splitlines():
         if not line.startswith("|"):

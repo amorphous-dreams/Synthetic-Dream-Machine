@@ -66,10 +66,10 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   });
 
   test("a person's note stands on the trail of the face that speaks, whole, and no caller names the key", async () => {
-    const TRAIL = "lar:///ha.ka.ba/shrine/daemon", lineage = "EAbcLineage_of-one-face", worn = (device: string) => ({ worn: { ordinal: 1, presenter: `0x${device.repeat(32)}`, lineage } }), by = worn("cd");
+    const TRAIL = "lar:///ha.ka.ba/shrine/daemon", lineage = "EAbcLineage_of-one-face", worn = (device: string) => ({ worn: { ordinal: 1, presenter: `0x${device.repeat(32)}` }, lineage }), by = worn("cd");
     const passage = { "note-of": "Room 4", "annotate-text": " the  tide ", "annotate-prefix": "before ", "annotate-suffix": " after" };
     const ask = { title: TRAIL, words: "why here?", ...passage };
-    const first = await c.on("cli", CARD, ask, by), at = first["wrote"][0] as string;
+    const first = await c.on("cli", CARD, ask, { lineage }), at = first["wrote"][0] as string;
     expect(first["wrote"]).toHaveLength(1);
     expect(at.replace(/[0-9a-f]{8}$/, "")).toBe(`${TRAIL}/${trailKeyOf(lineage)}/ah/`);
     const fields = c.wiki.getTiddler(at)!.fields;
