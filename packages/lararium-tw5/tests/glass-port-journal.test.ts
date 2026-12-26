@@ -209,13 +209,14 @@ describe.skipIf(!!wikiSkip)(`the port adaptor's journal over the real island${sk
     await first.settle();
     const q = await page(kept, "q", first.rig);
     await q.settle();
-    expect(q.says()).toEqual(["Tome: save refused (too-many-fields)"]);
+    expect(q.says()).toEqual(["Before: delete refused (save-refused)", "Tome: save refused (too-many-fields)"]);
     expect(q.wiki.wiki.getTiddler(`${SAVING_PREFIX}Tome`)!.fields["lost"]).toBe("6000000");
-    // The delete that waited behind it would take the source while the target's words rest nowhere: it leaves the journal.
-    expect([...kept.keys()]).toEqual(["Tome"]);
+    // The delete that waited behind it would take the source while the target's words rest nowhere: its line says so, and neither press sends.
+    const line = (): string => q.wiki.wiki.renderText("text/html", "text/vnd.tiddlywiki", "{{lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line}}").replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+    expect(line()).toMatch(/not deleted: Before \(save-refused\); the save it waited beside left with the page/);
+    expect(line()).not.toContain("Try again");
     expect([q.text("Before"), q.text("Tome")]).toEqual(["the source of a rename", "the house's copy"]);
-    const line = (): string => q.wiki.wiki.renderText("text/html", "text/vnd.tiddlywiki", "{{lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line}}");
-    q.press("Tome", "again");
+    q.press("Tome", "again"); q.press("Before", "again");
     await q.settle();
     expect(q.writes(), "no words stand to send").toEqual([]);
     q.press("Tome", "let-go");

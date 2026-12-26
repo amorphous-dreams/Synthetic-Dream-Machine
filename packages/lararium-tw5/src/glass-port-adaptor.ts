@@ -571,12 +571,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   function again(): void {
     if (closed) return;
     const left = opts.journal?.read() ?? [];
-    // A LEAVE REFUSED BESIDE A SAVE WHOSE WORDS ARE LOST goes with them: sent alone, a rename would take its source while its target rests nowhere.
+    // A LEAVE REFUSED BESIDE A SAVE WHOSE WORDS ARE LOST has nothing to go beside (`lost` 0): sent alone, a rename would take its source while
+    // its target rests nowhere. Its line stands, says so and offers no send.
     const orphaned = new Set(left.flatMap((record) => record.lost === undefined ? [] : record.beside ?? []));
     for (const record of left) {
       const { title } = record;
-      if (record.tombstone && orphaned.has(title)) { opts.journal!.drop(title); continue; }
-      if (record.lost !== undefined && record.refused !== undefined && !mute(title)) { turnDown(record, title, record.refused, []); tell(title); continue; }
+      const lost = record.lost ?? (record.tombstone && orphaned.has(title) ? 0 : undefined);
+      if (lost !== undefined && record.refused !== undefined && !mute(title)) { turnDown({ ...record, lost }, title, record.refused, record.beside ?? []); tell(title); continue; }
       const own = mute(title) ? null : ownFields(wiki, title);
       if (mute(title) || (record.tombstone ? own === null : own !== null && sameFields(own, record.fields))) opts.journal!.drop(title);
       else if (record.refused !== undefined) {

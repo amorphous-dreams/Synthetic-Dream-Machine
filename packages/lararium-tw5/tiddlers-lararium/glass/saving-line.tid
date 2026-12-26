@@ -22,7 +22,7 @@ role: One small line at the page's foot: how many writes travel to the house, ho
 <div class="lar-saving-refused" data-lar-saving={{{ [<entry>get[saving-title]] }}} data-lar-code={{{ [<entry>get[code]] }}}>
 <$text text={{{ [<entry>get[act]match[delete]then[not deleted]] ~[<entry>get[act]match[hide]then[not hidden]] ~[[not saved]] }}}/>:&#32;<<saving-link>>&#32;<<saving-code>>
 <$list filter="[<entry>has[lost]]" variable="-">
-;&#32;its words left with the page&#32;<<saving-let-go label=`Clear this line` tip=`The house's own copy stands as it stood`>>
+;&#32;<$text text={{{ [<entry>get[act]match[save]then[its words left with the page]] ~[[the save it waited beside left with the page]] }}}/>&#32;<<saving-let-go label=`Clear this line` tip=`The house's own copy stands as it stood`>>
 <$list-empty>
 &#32;<<saving-let-go>>&#32;<$button class="lar-saving-again" tooltip="Send this change to the house once more"><$action-setfield $tiddler=<<entry>> ask="again"/>Try again</$button>
 </$list-empty>

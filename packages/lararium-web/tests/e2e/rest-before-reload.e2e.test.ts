@@ -15,7 +15,7 @@
  *   R4 — the tab ends with no `pagehide` (the renderer dies): another tab of this browser takes the write it left and
  *        sends it.
  *   R5 — CONTROL: a write the house answered leaves nothing in the page's storage, so no later page sends it again.
- *   R6 — the page says it: a reload mid-save shows "sending 1 that an earlier page left"; a save the house refuses reads
+ *   R6 — the page says it: an entry an earlier page left shows "sending 1 that an earlier page left"; a save the house refuses reads
  *        "not saved" with its title and code, on this page and the next one; "Let this edit go" clears it.
  *   R7 — a tiddler of 3 MB saves, stands after a reload, and reaches a second tab; one of 17 MB does too, and the line says it
  *        stays on this device.
@@ -28,6 +28,7 @@ import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 
@@ -86,6 +87,16 @@ async function inContext(label: string, walk: (context: BrowserContext) => Promi
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 }
+
+/** Leave by a reload, once nothing of the leaving document can answer the next wait. */
+async function reload(page: Page, what: string): Promise<void> {
+  await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; });
+  await page.reload();
+  await stands(page, what);
+}
+/** Rest one write in the page's storage as a page that ended would have left it. */
+const leaveEntry = (page: Page, wiki: string, record: { title: string; fields: Record<string, string> }): Promise<void> =>
+  page.evaluate(({ wiki, record }) => { localStorage.setItem(`lares:unsent:${sessionStorage.getItem("lares:unsent-tab")}:${wiki}:${record.title}`, JSON.stringify(record)); }, { wiki, record });
 
 test("R1: a new tiddler and a reload in the same turn: the page that loads reads it, and a second tab reads it from the vessel", () => inContext("reload-new", async (context) => {
   const page = await stoodPage(context, "first");
@@ -147,7 +158,11 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   });
   const page = await stoodPage(context, "first");
   assert.equal(await page.locator(".lar-saving").count(), 0, "R6 CONTROL: a page that owes nothing draws no line");
-  await changeThenReload(page, { title: "Reload Says", text: "typed, then the page left at once" }, "R6 replay");
+  // The entry an earlier page leaves, in the store's own form: a real reload races its write to the vessel, and either may win (R1).
+  await leaveEntry(page, HERM_WIKI_SLUG, { title: "Reload Says", fields: { text: "typed, then the page left at once" } });
+  await reload(page, "R6 replay");
+  await landed(page, "R6 replay");
+  assert.equal(await textOf(page, "Reload Says"), "typed, then the page left at once", "R6: the edit an earlier page left stands");
   const said = await page.evaluate(() => (window as unknown as { __larSaid: string[] }).__larSaid);
   assert.ok(said.includes("sending 1 that an earlier page left"), `R6: the page that loads says what an earlier one left; it said ${JSON.stringify(said)}`);
 
@@ -172,12 +187,6 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   assert.deepEqual(await unsent(page), [], "R6: nothing of it waits for a later page");
 }));
 
-/** Leave by a reload, once nothing of the leaving document can answer the next wait. */
-async function reload(page: Page, what: string): Promise<void> {
-  await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; });
-  await page.reload();
-  await stands(page, what);
-}
 const shot = async (page: Page, name: string): Promise<void> => { if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/${name}.png` }); };
 
 test("R7: a 3 MB tiddler saves, stands after a reload and reaches a second tab; a 17 MB one does too, and the line says it stays here", () => inContext("reload-large", async (context) => {
@@ -225,8 +234,8 @@ test("R8: a refused edit too large for the page's storage says so after a reload
 test("R9: an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki", () => inContext("reload-left", async (context) => {
   const page = await stoodPage(context, "first");
   page.on("dialog", (dialog) => { void dialog.accept(); });
-  // The entry an earlier page of this tab leaves when it ends beside an open wiki, in the store's own form.
-  await page.evaluate(() => { localStorage.setItem(`lares:unsent:${sessionStorage.getItem("lares:unsent-tab")}:library:Reload Left`, JSON.stringify({ title: "Reload Left", fields: { text: "typed in another wiki" } })); });
+  // As an earlier page of this tab leaves it when that page ends beside an open wiki.
+  await leaveEntry(page, "library", { title: "Reload Left", fields: { text: "typed in another wiki" } });
   await reload(page, "R9 reloaded");
   const line = page.locator('.lar-saving-left[data-lar-saving="lar://library/#Reload%20Left"]');
   await line.waitFor({ timeout: 30_000 });
