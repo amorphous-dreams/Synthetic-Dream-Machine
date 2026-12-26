@@ -11,7 +11,7 @@ import { enterFloor } from './floor-held.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
-export const USAGE = `usage: provision-worktree.mjs <empty-dir>  |  ${USAGE_EXISTING}  (an existing branch worktree: submodules, its own offline frozen pnpm install, then the TW5 vendor; the grammar wasm rides committed)  |  ${USAGE_SOURCE_ONLY}  (a tasked spirit's bench: the tracked tree alone)`;
+export const USAGE = `usage: provision-worktree.mjs <empty-dir>  |  ${USAGE_EXISTING}  (an existing branch worktree: submodules, its own frozen pnpm install, then the TW5 vendor; the grammar wasm rides committed)  |  ${USAGE_SOURCE_ONLY}  (a tasked spirit's bench: the tracked tree alone)`;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const canNest = (a, b) => b === a || b.startsWith(a + sep);
 
@@ -225,8 +225,8 @@ function seatVolumeStore({ store, storeSeed, log }) {
   return true;
 }
 
-/** Provision a branch worktree that already exists (`git worktree add`): seat its submodules, fill its OWN node_modules from the
- *  pnpm store, offline and frozen, then render the TW5 vendor its first build reads (the grammar wasm rides committed). It refuses a
+/** Provision a branch worktree that already exists (`git worktree add`): seat its submodules, fill its OWN node_modules by a
+ *  frozen install that reads the pnpm store first and the registry for what it lacks, then render the TW5 vendor its first build reads (the grammar wasm rides committed). It refuses a
  *  node_modules that links elsewhere, and it never hand-links another tree's modules. */
 export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk, store = process.env.pnpm_config_store_dir?.trim() || null, storeSeed = process.env.LARES_FORGE_STORE_SEED?.trim() || '/opt/forge-pnpm-store' }) {
   if (!worktree) throw new Error(USAGE_EXISTING);
@@ -240,9 +240,9 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   initSubmodules({ source: dirname(common), destination: worktree, run, log });
   // The install copies out of the volume store, so a bench holds its own inodes and the launcher's shared-inode law (tools/module-inodes.mjs) reads it clean.
   if (store?.startsWith('/') || store?.includes(sep)) seatVolumeStore({ store, storeSeed, log });
-  try { run('pnpm', ['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], worktree); }
-  catch (error) { throw new Error(`bench-install-failed: ${tailOf(error.message)}; nothing launches into this bench. Cure: seed the store (rebuild the forge image) and cut the bench again`, { cause: error }); }
-  log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline (copies from the store)');
+  try { run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--package-import-method=copy'], worktree); }
+  catch (error) { throw new Error(`bench-install-failed: ${tailOf(error.message)}; nothing launches into this bench. Cure: reach the package registry, or seed the store (rebuild the forge image), and cut the bench again`, { cause: error }); }
+  log('INSTALLED node_modules by pnpm install --frozen-lockfile --prefer-offline (copies from the store)');
   assertNoLinkedModules(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
   seatBuildInputs({ tree: worktree, run, log });
@@ -342,15 +342,15 @@ export function provision({ source = ROOT, destination, base = 'HEAD', run = def
   let rewritten = 0;
   let installed = false;
   try {
-    // The workspace's lockfile and the pnpm store already hold every package, so an offline frozen install fills the new
-    // tree without the network. It COPIES out of the store: a hardlink import would leave every lane, the main checkout and
+    // The store serves first and the registry only what the store lacks, each package held to the lockfile's checksum, so
+    // a branch that brings a new package fills its tree before any image carries it. It COPIES out of the store: a hardlink import would leave every lane, the main checkout and
     // the store holding one owner-writable inode per file, so a write in any tree would rewrite the tooling of all of them.
-    run('pnpm', ['install', '--offline', '--frozen-lockfile', '--package-import-method=copy'], destination);
+    run('pnpm', ['install', '--prefer-offline', '--frozen-lockfile', '--package-import-method=copy'], destination);
     installed = existsSync(join(destination, 'node_modules'));
-    if (installed) log('INSTALLED node_modules by pnpm install --offline --frozen-lockfile --package-import-method=copy (copies from the store)');
+    if (installed) log('INSTALLED node_modules by pnpm install --prefer-offline --frozen-lockfile --package-import-method=copy (copies from the store)');
     else log('pnpm install left no root node_modules; falling back to a copy from the source');
   } catch (error) {
-    log(`pnpm offline install refused: ${error.message.split('\n')[0]}; falling back to a copy from the source`);
+    log(`pnpm install refused: ${error.message.split('\n')[0]}; falling back to a copy from the source`);
   }
   if (!installed) {
     for (const rel of modulePaths) {

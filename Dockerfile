@@ -247,10 +247,10 @@ ENTRYPOINT ["python", "trial_intake.py"]
 
 # The disposable QA runner owns the exact walk bytes it executes. The official
 # image supplies Chromium; npm installs only the pinned client these walks import.
-FROM mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f AS browser-harness
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS browser-harness
 WORKDIR /app
 RUN printf '{"private":true,"type":"module"}\n' > package.json
-RUN npm install --no-save --no-package-lock --ignore-scripts playwright@1.64.1
+RUN npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
 COPY tools/browser-ci-smoke.mjs tools/browser-ci-join.mjs ./tools/
 COPY packages/lararium-web/tests/live-wiki.mjs ./packages/lararium-web/tests/
 COPY --from=build /app/packages/lararium-node/dist/probes/browser-test-custody.js ./packages/lararium-node/dist/probes/browser-test-custody.js

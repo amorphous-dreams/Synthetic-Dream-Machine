@@ -86,6 +86,8 @@ const FOREIGN = [
   /\b(?:local_)?row_time\b/g,
   // TiddlyWiki's own table classes, which a camera golden captures as the engine renders them.
   /\b(?:even|odd)Row\b/g,
+  // A field the Claude Code harness writes on its own session entries; the sender reader quotes its name to read it.
+  /\browSource\b/g,
 ];
 /** The textarea / TW5 edit-widget `rows` attribute, foreign only on a line that opens such an element. */
 const EDIT_ROWS = /\brows(?:=(?=["'{<])|: (?="\d))/g;

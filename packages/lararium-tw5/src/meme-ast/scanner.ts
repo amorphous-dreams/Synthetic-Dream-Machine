@@ -63,7 +63,7 @@ export interface ParseEvent {
 // (@lararium/memetic-frame marks.ts). (`sigil-frame-soh.tid` etc. DO carry a `lar-pattern` — a deliberately narrower
 // spec-side anchor frame-parity's OWN witness reads; it is not this file's independent recognizer.)
 /** One run of a call's attributes: a tick run (the triple first) is a value, and a `>` ends a call only doubled. */
-export const ATTR_RUN = "(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*";
+export const ATTR_RUN = "(?:```(?:(?!```)[\\s\\S])*```|`(?!``)[^`]*`|[^`>]|>(?!>))*";
 /**
  * THE ONE PRANALA OPENER, shared by the inline scan, the block scan and the block-span exclusion, so the
  * three cannot drift. The pair carries the relation (the kupono cut): `slot`, `from` and `to` are named,

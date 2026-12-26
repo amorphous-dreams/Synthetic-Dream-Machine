@@ -69,6 +69,8 @@ def replay_fixture(manifest_path: Path, trial_root: Path, *, source_host: str) -
                   "entries_without_event_time": 0, "invalid_json": 0,
                   "evidence": entry["path"], "evidence_bytes": entry["bytes"],
                   "evidence_sha256": entry["sha256"]}
+        if "agent_meta" in entry:
+            freeze["agent_meta"] = entry["agent_meta"]
         receipt_path = trial_root / "handoff" / entry["role"] / "freeze-receipt.json"
         receipt_path.write_text(json.dumps(freeze, sort_keys=True, indent=2) + "\n")
         intent = f"{fixture_id}:{entry['role']}:{entry['sha256']}"

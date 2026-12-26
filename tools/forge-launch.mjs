@@ -262,7 +262,7 @@ export async function refreshMirror({ checkout = "/checkout", repos = "/lar/real
 
 // A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
 // `lares` (the vessel layer links /app/packages/lares-cli/bin/lares.mjs; this file sits beside it at /app/tools) and the image's
-// offline pnpm store and metadata cache; the bench's tools/provision-worktree.mjs then installs and seats the inputs a first build reads.
+// pnpm store and metadata cache; the bench's tools/provision-worktree.mjs then installs and seats the inputs a first build reads.
 export function imageLares(env = process.env, here = HERE, exists = existsSync) {
   const named = env.LARES_BIN?.trim();
   if (named) return named;

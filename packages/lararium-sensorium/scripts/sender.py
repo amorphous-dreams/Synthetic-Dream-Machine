@@ -21,7 +21,7 @@ WHAT COMES BACK (a plain dict):
   conflict  field names whose claims point at different seats; both sides kept, none settled
             in silence; empty when the fields agree
   envelope  field names stating that the harness wrapped or injected an entry some other seat
-            sent (`isMeta`, a `system` prompt source, a scheduled fire, a harness row); kept
+            sent (`isMeta`, a `system` prompt source, a scheduled fire, a harness entry); kept
             beside the sender and never counted as a conflict, since a wrapper around a
             message disagrees with nobody about who sent it
   reason    a short enum word where the reading claims less than a full answer, else None
