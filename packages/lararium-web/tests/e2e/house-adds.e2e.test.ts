@@ -127,16 +127,16 @@ test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer l
   assert.notEqual(answer.outcome, "no-vessel");
 }));
 
-test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's lost-slots tab; with its parent it does not", () => inContext("house-orphans", async (context) => {
+test("H6 (L9): a page the house flags for sections left behind shows under the More sidebar's lost-sections tab; with the flag gone it does not", () => inContext("house-orphans", async (context) => {
   const page = await stoodPage(context);
-  const TAB = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans";
+  const TAB = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans", FLAG = "$:/temp/lares/alert/meme-orphan/lar:///ha.ka.ba/walk/lost";
   const words = (): Promise<string> => page.evaluate((tab) => (window as unknown as Tw).$tw.wiki.renderTiddler("text/plain", tab), TAB);
   assert.ok((await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/MoreSideBar]]"))).includes(TAB), "the More sidebar holds the tab");
-  assert.doesNotMatch(await words(), /walk\.lost\.slot/);
-  await page.evaluate(() => (window as unknown as Tw).$tw.wiki.addTiddler({ title: "$:/temp/walk.lost.slot#/a", text: "a slot", "$fragment-parent": "$:/temp/walk.lost.slot" }));
-  assert.match(await words(), /walk\.lost\.slot#\/a/, "the slot with no parent shows");
-  await page.evaluate(() => (window as unknown as Tw).$tw.wiki.addTiddler({ title: "$:/temp/walk.lost.slot", text: "the parent" }));
-  assert.doesNotMatch(await words(), /walk\.lost\.slot#\/a/, "CONTROL: with its parent standing, the slot leaves the tab");
+  assert.match(await words(), /No section stands without its page/, "CONTROL: with no flag the tab says so");
+  await page.evaluate((flag) => (window as unknown as Tw).$tw.wiki.addTiddler({ title: flag, root: "lar:///ha.ka.ba/walk/lost", orphans: "lar:///ha.ka.ba/walk/lost#/a lar:///ha.ka.ba/walk/lost#/b" }), FLAG);
+  assert.match(await words(), /walk\/lost:.*walk\/lost#\/a.*walk\/lost#\/b/s, "the flagged page shows with each section it left");
+  await page.evaluate((flag) => (window as unknown as Tw).$tw.wiki.deleteTiddler(flag), FLAG);
+  assert.doesNotMatch(await words(), /walk\/lost/, "with the flag gone the page leaves the tab");
 }));
 
 test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core's own unload task asks", () => inContext("house-dirty", async (context) => {

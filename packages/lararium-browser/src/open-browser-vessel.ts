@@ -1097,6 +1097,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const repo = openRepo({
     signer: null,
     storage: wire.storage,
+    // One whole copy per document at rest (`compacting-storage`), as the node vessel keeps: a peer that delivers a document
+    // while its load still runs leaves no spare copy behind.
+    compaction: {},
     peerId: wire.peerId,
     // The verdict seats on announce AND access (the announce-only lie the node measured in
     // share-policy-is-access.test.ts); `browserShareConfig` composes it through mesh's one law.
