@@ -4,11 +4,12 @@
  * Each home dials under its own hive wire key and feeds its own backend. One link proves one key, so a link belongs to one
  * home: a link merged over all homes would show a peer which faces share a device.
  *
- * A face's dial stands as the face lights and closes before the face's home darkens. The place's home keeps its own dial.
+ * A face's dial stands as the face lights and closes before the face's home darkens. The place's home dials only as the place:
+ * its own key and the carriage contract it holds, never a face's chain.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-home-dials
  */
-import { GateDial, type FacePresentation, type GateDialOptions } from "@lararium/mesh/gate-dial";
+import { GateDial, type DialPresentation, type GateDialOptions } from "@lararium/mesh/gate-dial";
 import type { LinkBackend } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
 
@@ -19,7 +20,7 @@ export interface HomeDialled {
   /** The home's 32-byte seed. The dial reads its wire key from it at once; the caller keeps and wipes its own copy. */
   readonly seed: Uint8Array;
   readonly backend: LinkBackend;
-  readonly presentation: FacePresentation;
+  readonly presentation: DialPresentation;
 }
 
 export interface HomeDials {

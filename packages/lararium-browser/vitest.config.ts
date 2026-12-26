@@ -60,6 +60,7 @@ const browserNode = {
       "tests/browser-flow-nexus.test.ts",
       "tests/browser-gate-pins.test.ts",
       "tests/browser-home-dials.test.ts",
+      "tests/browser-home-dials-place.test.ts",
       "tests/browser-island-caps.test.ts",
       "tests/browser-island-receipt.test.ts",
       "tests/browser-wiki-grant.test.ts",

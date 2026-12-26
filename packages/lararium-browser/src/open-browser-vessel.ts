@@ -1417,7 +1417,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the floor offers (`readFloor`). A hearth resting at its floor stands no sovereign gate, so its dial meets silence
   // and re-dials until a person unlocks it.
   let relayAdapter: GateDial | null = null;
-  // EACH LIT HOME DIALS FOR ITSELF (`browser-home-dials`): the place's home here, each face's home as the face lights.
+  // EACH LIT HOME DIALS FOR ITSELF (`browser-home-dials`): each face's home as the face lights, under that face's own key.
   const gateHeld = relayUrl && relayHeld !== null && sovereignNexus !== null;
   const homeDials = browserHomeDials(hives, gateHeld
     ? { url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus, audience: DAEMON_BAG_ID }
@@ -1432,10 +1432,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       : `the joined face presents nothing here (${presentationRefusal ?? "presentation-absent"})`;
     console.warn(`[lararium-browser] the relay dial is idle: ${why}`);
   }
-  if (gateHeld && social.contactCard && facePresentation !== null) {
-    const seed = await loadBrowserSigningSeed(idbName);
-    const adapter = homeDials.stand("place", { seed, backend: hives.place.backend, presentation: facePresentation })!;
-    seed.fill(0);
+  // THE PLACE NEVER SPEAKS AS A FACE. A gate admits a place by its own key and its carriage contract (`PlaceArm`). This
+  // browser holds no held root to read such a contract from, so the place's home dials nothing and the worn face's dial
+  // carries the crossing's standing, under that face's own key (`followRelay`).
+  const followRelay = (adapter: GateDial): void => {
+    if (relayAdapter === adapter) return;
     relayAdapter = adapter;
     const stopState = adapter.onState((state) => {
       if (state.state === "connected") {
@@ -1451,8 +1452,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (state.state === "refused") connectionState.transition({ status: "refused", gatePubKey, reason: state.reason });
     });
     held.stood.push({ what: "relay state", down: () => { stopState(); } });
-    adapter.connect();
-  }
+  };
   if (gateHeld) {
     const online = () => homeDials.represent();
     globalThis.addEventListener?.("online", online);
@@ -1801,7 +1801,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         });
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         if (social.contactCard && facePresentation !== null) {
-          homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: hives.face(wornAtom.key)!.backend, presentation: facePresentation })?.connect();
+          const dial = homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: hives.face(wornAtom.key)!.backend, presentation: facePresentation });
+          if (dial) { followRelay(dial); dial.connect(); }
         }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
         // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).

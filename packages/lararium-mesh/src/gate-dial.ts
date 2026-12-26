@@ -2,7 +2,8 @@
  * gate-dial: one vessel's call to another's gate, and the link that rides it. Node and browser run this one class.
  *
  * It dials the pinned gate through `dialFaceGate` (a Noise IK flight, a sealed presentation of the face's chain, a signed finish and
- * the gate's signed verdict). On `verified` it opens the gate's channel and links this vessel's backend over it (`gate-link`).
+ * the gate's signed verdict), or through `dialPlaceGate` where the caller presents a place: its own key and the carriage contract it
+ * holds. On `verified` it opens the gate's channel and links this vessel's backend over it (`gate-link`).
  *
  * THE PIN. A dial reaches only the gate it pinned. The caller injects the pair index (`pins`, a `hearthPinIndex`) and the hearth and
  * Nexus the dial stands at; the dial reads the pin at each call and keeps no global. A pin the index does not hold dials nothing.
@@ -26,7 +27,8 @@ import type { LarSessionMsg } from "./leaf-presentation.js";
 import { HEARTH_FLOOR_PINS_SESSION_KIND, type ClaimDoor, fileSessionClaims, readHearthFloorPinsBody, readHearthFloorProofBody } from "./hearth-floor-pins.js";
 import { hex } from "./crypto.js";
 import type { WithdrawalMemory } from "./face-authority.js";
-import { dialFaceGate, type DialSocket, type FaceDialOutcome } from "./face-dial.js";
+import { dialFaceGate, dialPlaceGate, type DialSocket, type FaceDialOutcome, type PlaceDialOutcome } from "./face-dial.js";
+import type { PlaceFlowPresentation } from "./flow-read-client.js";
 import type { FaceWithdrawal, VesselFaceCertificate } from "./face-proof-subjects.js";
 import type { PresentationArm } from "./gate-exchange.js";
 import type { GateBundlePin, GateTier } from "./gate-bundle.js";
@@ -51,6 +53,9 @@ export interface FacePresentation {
   readonly carry?:      readonly FaceWithdrawal[];
 }
 
+/** What one dial presents: a face, or a faceless place under its own key. */
+export type DialPresentation = FacePresentation | PlaceFlowPresentation;
+
 export interface GateDialOptions {
   /** ws:// or wss:// URL of the gate's route (`…/ws`). The knock the pin derives is appended as the last path segment. */
   url:        string;
@@ -67,7 +72,7 @@ export interface GateDialOptions {
   route?:     string;
   tier?:      GateTier;
   /** What the leaf presents. */
-  presentation: FacePresentation;
+  presentation: DialPresentation;
   /** The target the dial names (the presentation's audience). */
   audience:   string;
   /** A fresh dial socket per connect. A WebSocket to `url` with the knock and flight in its upgrade where none is named. */
@@ -100,7 +105,7 @@ interface Call { cut(): void; live: boolean; link: GateLink | null; done: Promis
 
 export class GateDial {
   readonly #opts: GateDialOptions;
-  #presentation: FacePresentation;
+  #presentation: DialPresentation;
   #state: GateDialState = { state: "idle" };
   #answer: GateDialAnswer = null;
   #session: LarLeafSession | null = null;
@@ -121,7 +126,7 @@ export class GateDial {
   /** What the gate named, unread; the caller folds each event before it believes one. */
   get answer(): GateDialAnswer { return this.#answer; }
   /** What the next call presents. */
-  get presentation(): FacePresentation { return this.#presentation; }
+  get presentation(): DialPresentation { return this.#presentation; }
 
   /** Hear each state from here on. Returns the way to stop. */
   onState(hearer: (state: GateDialState) => void): () => void { this.#stateHearers.add(hearer); return () => { this.#stateHearers.delete(hearer); }; }
@@ -142,7 +147,7 @@ export class GateDial {
   }
 
   /** Present anew: the caller's answer to a change in what it holds, or to a network edge. A dial the caller stopped keeps its rest. */
-  represent(presentation: FacePresentation): void {
+  represent(presentation: DialPresentation): void {
     this.#presentation = presentation;
     if (this.#stopped) return;
     this.#answer = null;
@@ -186,10 +191,13 @@ export class GateDial {
     let pin: GateBundlePin | null;
     try { pin = pins.get({ hearth, nexus, route, tier }); } catch { return { state: "refused", reason: "pin-unreadable" }; }
     if (pin === null) return { state: "refused", reason: "pin-absent" };
-    const { certificate, signer, arm, history, carry } = this.#presentation;
+    const shown = this.#presentation;
     const socket = this.#opts.dialSocket?.() ?? wsDialSocket(this.#opts.url);
     call.cut = () => { try { socket.close(); } catch { /* already gone */ } };
-    const outcome = await dialFaceGate({ pin, tier, socket, audience: this.#opts.audience, certificate, signer, arm, history, ...(carry ? { carry } : {}) });
+    const audience = this.#opts.audience;
+    const outcome: FaceDialOutcome | PlaceDialOutcome = "kind" in shown
+      ? await dialPlaceGate({ pin, tier, socket, audience, placeKey: shown.placeKey, sign: shown.sign, arm: shown.arm })
+      : await dialFaceGate({ pin, tier, socket, audience, certificate: shown.certificate, signer: shown.signer, arm: shown.arm, history: shown.history, ...(shown.carry ? { carry: shown.carry } : {}) });
     if (!call.live) { call.cut(); return { state: "disconnected" }; }
     switch (outcome.state) {
       case "closed": call.cut(); return this.#silent();
