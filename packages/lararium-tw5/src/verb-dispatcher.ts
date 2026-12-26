@@ -603,7 +603,10 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
   }
   const reader = await source.readerOf(ctx, params);
-  try { return { means: "run", plan: planCall(reader, verb, params, surface, source.now, speak, byAddress), reader, reach: atShore ? reach : null }; }
+  try {
+    const plan = planCall(reader, verb, params, surface, source.now, speak, byAddress), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
+    return { means: "run", plan: rests === undefined ? plan : { ...plan, params: { ...rests(plan.params, reach) } }, reader, reach: atShore ? reach : null };
+  }
   catch (fault) {
     // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
     if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {

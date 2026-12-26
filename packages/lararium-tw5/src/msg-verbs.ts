@@ -26,8 +26,14 @@
  * wherever a sender names it, `to` or none, so the shrine reads a reply as its stream's answer (`shrine-hearing`); no writer field
  * and no seat cursor ride a msg.
  *
- * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes local messages directly at the addressee's shrine;
- * for a crossing it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
+ * THE ADDRESS NAMES THE WIKI (`restsWhereAddressed`). A `to` in a wiki this caller reaches lands the msg there, whole, as one
+ * tiddler, and a `title` names the wiki a retract works in; so an answer in the herm rests beside the note it answers.
+ *
+ * A PERSON WRITES ON A STREAM OF THEIR OWN. `stream=daemon` reads as `daemon-<key>`, the key of the face that speaks, and the msg
+ * leaves from that person's trail; where no face speaks it refuses `speaker-unknown`. No face writes or withdraws as another.
+ *
+ * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes a msg directly at the addressee's shrine;
+ * for a place on another vessel or in another face's realm it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
  * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note,
  * `about` and the chiasmus keys as fields) by the road every papalohe firing lands by. The answer names that address as
  * `delivers`. A `to` naming a place on another island lands the msg here carrying `place`, and the pass crosses it to the space the
@@ -58,13 +64,14 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords, streamRefOf } from "@lararium/mesh/spirit-summons";
 import { PET_NAME_LAW } from "@lararium/mesh/spirit-shrine";
-import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
+import { foldAddressParams, placeOf, type AddressReach } from "@lararium/mesh/address-fold";
+import { speakerOf, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type CoveredWords, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
 import { CAUSED_BY, canonicalCauses, causedByOf, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, noteLineOf, streamRootOf, type StreamClue, type StreamEntry } from "./msg-log.js";
-import { isAddress, readSessionName, readStream, slugOf } from "./breath-grammar.js";
+import { isAddress, isPlaceAddress, readSessionName, readStream, slugOf } from "./breath-grammar.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
@@ -84,11 +91,42 @@ export function coveredMsgOf(by: string, face: string, title: string, covered: C
   return { recipe: "default", stream: by, to: face, note };
 }
 
+/** The word a person's own stream takes in a call, and the trail every face keeps in each wiki, its key beneath it. */
+const PERSON = "daemon", TRAIL = "lar:///ha.ka.ba/shrine/daemon";
+
+/** The call as the person who speaks it: their own stream, leaving from their own trail. Every other call passes as given. */
+function spokenBy(args: Record<string, unknown>, ctx: VerbContext): Record<string, unknown> {
+  if (textArg(args, "stream") !== PERSON) return args;
+  const key = speakerOf(ctx)["speaker-key"];
+  if (key === "") throw new CallRefusal("speaker-unknown", "no face speaks, so no key opens a person's stream; wear a face and send the words again. Nothing landed");
+  const from = textArg(args, "from");
+  return { ...args, stream: `${PERSON}-${key}`, from: from === null || from === TRAIL ? `${TRAIL}/${key}` : from };
+}
+
+/**
+ * WHERE A MSG RESTS: the wiki its `to` names, wherever this caller reaches that wiki under its own face. The address then reads as
+ * a title there, and a sender's bare address takes the realm it stands in, so its reader finds the way back; a person's trail
+ * stands in every wiki and stays bare. A `to` in another face's realm, or one no word reaches, passes as given.
+ */
+export function restsWhereAddressed(params: Readonly<Record<string, unknown>>, reach: AddressReach): Readonly<Record<string, unknown>> {
+  const to = textArg(params, "to");
+  if (to === null || !isPlaceAddress(to) && !/^[a-z0-9-]+:lar:\/\/\//.test(to)) return params;
+  const { params: read, refusal, visit } = foldAddressParams({ title: to }, reach.book, reach);
+  const there = read?.["recipe"], here = textArg(params, "recipe") ?? "default";
+  if (refusal !== undefined || visit !== undefined || typeof there !== "string") return params;
+  const { summoned: _said, ...rest } = params;
+  const sent: Record<string, unknown> = { ...rest, ...summonedArgs({ stream: params["stream"], from: params["from"], summoned: params["summoned"] }), to: read!["title"], recipe: there };
+  const stream = textArg(sent, "stream");
+  if (there === here || stream === null || stream === PERSON) return sent;
+  const from = textArg(sent, "from") ?? shrineOfPet(stream);
+  return { ...sent, from: from.startsWith("lar:///") ? placeOf(from, here, reach) ?? from : from };
+}
+
 /** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the wire reads the writer's shrine). */
 function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {
   const from = textArg(args, "from");
   if (from === null) return null;
-  if (!/^lar:\/\/[^\s]*$/.test(from)) {
+  if (!/^(?:[a-z0-9-]+:)?lar:\/\/[^\s]*$/.test(from)) {
     throw new CallRefusal("from-malformed", `"${from}" reads no sender address: from names the stream the msg leaves, a lar: address (lar://<space>/ha.ka.ba/shrine/spirit/<pet>/<bearing>)`, cureCall("msg", { stream, from: "<lar: address>", note: "<words>" }));
   }
   return from;
@@ -267,7 +305,8 @@ async function retract(opts: TiddlerVerbOptions, del: VerbReactor, args: Readonl
   }
   let withheld = 0;
   wiki.each((tiddler, held) => { if (held !== title && !visible(held) && causedByOf(tiddler.fields).includes(title)) withheld++; });
-  const receipt = await del({ ...containerOf(args), title }, ctx);
+  // THIS COPY LEAVES, AND NOTHING GETS HIDDEN: a wiki that stacks a layer nobody has read yet asks for the word.
+  const receipt = await del({ ...containerOf(args), title, ...(args["bag"] === undefined ? { mode: "reveal" } : {}) }, ctx);
   const decision = receipt["decision"] === "removed" ? "retracted" : receipt["decision"];
   return {
     ...receipt,
@@ -373,7 +412,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;
   const rootFields: Record<string, string> = { stream };
-  const worn = ctx.worn?.group ?? ctx.worn?.presenter ?? ctx.presenter;
+  // A WIKI OTHER FACES READ names no face beside a stream's name.
+  const worn = recipe === "default" ? ctx.worn?.group ?? ctx.worn?.presenter ?? ctx.presenter : null;
   if (typeof worn === "string" && worn !== "") rootFields["face"] = worn;
   for (const key of ROOT_FIELDS) { const value = lineOf(args, key, key); if (value !== null) rootFields[key] = value; }
   const container = containerOf(args);
@@ -405,7 +445,7 @@ export function makeMsgReactor(opts: TiddlerVerbOptions): VerbReactor {
   const put = makeTiddlerPutReactor(opts);
   const del = makeTiddlerDeleteReactor(opts);
   return async (given, ctx) => {
-    const args = summonedArgs(given);
+    const args = spokenBy(summonedArgs(given), ctx);
     if (args["read"] === "inbox") return readInbox(opts, args, ctx);
     if (args["retract"] === true) return retract(opts, del, args, ctx);
     if (args["mend"] === true) return mend(opts, put, args, ctx);
@@ -422,6 +462,7 @@ export const MSG_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze(
   [MSG_ADDRESS]: {
     verb: "msg",
     dry: true,
+    rests: restsWhereAddressed,
     fold: ({ mu, ...rest }) => {
       if (typeof mu !== "string") return rest;
       const depth = dryDepthOf(mu);

@@ -4,11 +4,12 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
+import { trailKeyOf } from "@lararium/mesh/face-who";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { SEALED, callRig, refusalOf, restIn, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
+import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
 import { vesselNotices } from "../../../tools/vessel-notices.mjs";
@@ -82,6 +83,37 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     const queued: Answer[] = [], waits = `${shrine("owl")}/watch.house.waits`;
     await vesselNotices({ records: async () => [{ title: waits, breath: "om" }], enqueue: (intent: Answer) => queued.push(intent), pour: async () => {} })("standing");
     expect(await r.call(queued[0]!["args"].verb, queued[0]!["args"].params), "the vessel's own notice speaks this door").toMatchObject({ place: "forge", decision: "put" });
+  });
+
+  test("an answer lands in the wiki its address names, whole, beside the note it answers; its writer alone may withdraw it", async () => {
+    const herm = await rig({ as: "herm" });
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], wikis: { herm } });
+    await r.seatCanon(herm, "lar:///engine.msg.lands");
+    const trail = "lar:///ha.ka.ba/shrine/daemon", keys = ["kahu-kel", "guest-kel"].map((lineage) => ({ lineage, cap: everywhere })), [me, other] = keys as [By, By];
+    const mine = trailKeyOf("kahu-kel"), theirs = trailKeyOf("guest-kel"), note = `${trail}/${theirs}/ah/01`;
+    await herm.seat(DAEMON, { title: note, text: "why four seats?", "note-of": "Room 4" });
+    const words = "the fifth waits\nfor whoever comes", passage = { "note-of": "Room 4", "annotate-text": " tide " };
+    const reply = { stream: "daemon", note: words, "caused-by": note, ...passage };
+    const sent = await msg({ ...reply, to: `lar://herm${trail.slice("lar://".length)}/${theirs}` }, me);
+    const at = String(sent["title"]).replace(/^(?:herm:lar:|lar:\/\/herm)\/*/, "lar:///");
+    expect(herm.fields(at)).toMatchObject({ text: words, stream: `daemon-${mine}`, "msg-from": `${trail}/${mine}`, "msg-to": `${trail}/${theirs}`, "caused-by": note, ...passage });
+    expect(herm.fields(at)!["place"]).toBeUndefined();
+    expect(herm.fields(`${STREAM_STAGE}daemon-${mine}`)).toEqual({ title: `${STREAM_STAGE}daemon-${mine}`, stream: `daemon-${mine}` });
+    expect(await stage()).toEqual([]);
+    const leave = { stream: "daemon", mu: "00", title: `lar://herm${at.slice("lar://".length)}` };
+    await expect(msg(leave, other)).rejects.toMatchObject({ reason: "msg-not-yours" });
+    await expect(msg(reply)).rejects.toMatchObject({ reason: "speaker-unknown" });
+    expect(await msg(leave, me)).toMatchObject({ decision: "retracted" });
+    expect(herm.stands(at)).toBe(false);
+  });
+
+  test("a Spirit's letter to another wiki names the realm it left", async () => {
+    const herm = await rig({ as: "herm" });
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], wikis: { herm }, source: { faceRealms: () => ({ kahu: "default" }) } });
+    await r.seatCanon(herm, "lar:///engine.msg.lands");
+    const sent = await msg({ stream: "skein", to: "lar://herm/ha.ka.ba/shrine/spirit/tern", note: "two\nlines" }, everywhere);
+    const at = String(sent["title"]).replace(/^(?:herm:lar:|lar:\/\/herm)\/*/, "lar:///");
+    expect(herm.fields(at)).toMatchObject({ text: "two\nlines", "msg-from": `kahu:${shrine("skein")}`, "msg-to": shrine("tern") });
   });
 
   test("a session answers to the name its title wears: the entry keeps the stream's own address", async () => {
