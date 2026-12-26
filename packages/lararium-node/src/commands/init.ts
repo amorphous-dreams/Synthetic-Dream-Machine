@@ -43,7 +43,8 @@ import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { listPersonaRoots, makeNodePersonaPetnameStore } from "../node-vessel-identity.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
-import { landCeremonyVeil, openCeremonyVeil } from "../veil-island-rest.js";
+import { faceHiveCard } from "../hive-files.js";
+import { vesselPlace, type OwnedPlace } from "../owned-store.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
 import { hex } from "@lararium/mesh/crypto";
@@ -55,7 +56,7 @@ import { readFaceIndexSync } from "../face-index.js";
 import { keepFaceAnchorOfGroup, loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { makeCustodyHolder } from "../custody-holder.js";
 import {
-  generateOrLoadVesselIdentity,
+  generateOrLoadVesselIdentity, vesselKeyStands,
   landPersonaRoot, loadPersonaGroupRootSeed, personaRootStands,
 } from "../node-vessel-identity.js";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -65,7 +66,7 @@ import type { RandomProvider } from "@lararium/mesh/crypto";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { GENESIS_ENGINE_CID } from "../genesis-artifact.js";
 import {
-  foundThePlace, foundTheFace, runApplyAdmitPayload, archiveIsOf,
+  foundThePlace, foundTheFace, runApplyAdmitPayload, 
   retireFaceCheckpoint, retireApplyCheckpoint, DEVICE_ADMIT_KIND,
 } from "@lararium/keyhive";
 import { encodeSocialBootstrap, readSocialBootstrap } from "../social-bootstrap.js";
@@ -156,37 +157,10 @@ function standingFaceGroups(packed: PackedTiddlers): string[] {
 }
 
 /**
- * The founding act, then the seed witness (`genesis-pin.json`). The seed witness moves ONLY when a founding succeeds
- * (`skipped: false`): a founding that refuses (custody locked, an occupied store) leaves the earlier seed witness
- * standing, so the store it left unchanged still boots against the seed it was founded on.
+ * The founding's first mutations: the route and genesis gates, then custody, then the place's own key. Every act here
+ * meets what already stands and keeps it, so a second call changes nothing.
  */
-export async function runInit(opts: InitOptions): Promise<InitResult> {
-  const result = await runInitAct(opts);
-  if (!result.skipped) {
-    pinGenesisSeed(result.storageDir, genesisResolutionAt(result.genesisDir, { explicit: process.env["LAR_GENESIS"], configured: loadLaresConfig().resources?.genesis, corpusRoot: daemonCorpusRoot(), shippedRoot: repoRoot }));
-  }
-  return result;
-}
-
-async function runInitAct(opts: InitOptions): Promise<InitResult> {
-  const defaults   = defaultDirs();
-  const storageDir = opts.storageDir ?? defaults.storageDir;
-  const genesisDir = opts.genesisDir ?? defaults.genesisDir;
-  const bootstrap  = larBootstrapPath();
-
-  if (existsSync(bootstrap) && !opts.force && (!opts.admitPayload || compartmentStands(opts.admitPayload.personaGroupId))) {
-    if (opts.admitPayload) {
-      const atomSeed = await loadFaceAtomOfGroup(opts.admitPayload.personaGroupId);
-      if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-      // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it retires there.
-      await retireApplyCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
-      await opts.repo.flush();
-    }
-    console.log(`[lares found] ${bootstrap} already exists — skipping.`);
-    console.log("  Pass force=true or delete the file to re-seed.");
-    return { skipped: true, bootstrapPath: bootstrap, storageDir, genesisDir };
-  }
-
+async function seatPlaceKey(opts: Omit<InitOptions, "repo">, storageDir: string, genesisDir: string) {
   // THE ROUTE IS CHECKED BEFORE THE FIRST MUTATION: a founding that binds no human route writes nothing. A tree
   // already standing needs no new route (the S key and its slots stay), so only a founding of custody demands one.
   const custodyHomes = { identity: larIdentityDir(), storage: storageDir, seal: larSealHome() };
@@ -256,6 +230,53 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   const operatorIdentity = await generateOrLoadVesselIdentity({ ...(opts.placeFoundingCard ? { placeFoundingCard: opts.placeFoundingCard } : {}), ...(opts.entropy ? { entropy: opts.entropy } : {}) });
   console.log(`[lares found] operator verifyingKey  ${operatorIdentity.verifyingKey.slice(0, 16)}…`);
 
+  return { operatorIdentity, engineCid };
+}
+
+/**
+ * The place a founding's opener stands. A vessel with no key yet seats custody and the key first, since the place's hive
+ * opens under that key's seed; {@link runInit} then finds both standing.
+ */
+export async function foundingPlace(opts: Omit<InitOptions, "repo">): Promise<OwnedPlace> {
+  const defaults = defaultDirs();
+  if (!vesselKeyStands()) await seatPlaceKey(opts, opts.storageDir ?? defaults.storageDir, opts.genesisDir ?? defaults.genesisDir);
+  return vesselPlace();
+}
+
+/**
+ * The founding act, then the seed witness (`genesis-pin.json`). The seed witness moves ONLY when a founding succeeds
+ * (`skipped: false`): a founding that refuses (custody locked, an occupied store) leaves the earlier seed witness
+ * standing, so the store it left unchanged still boots against the seed it was founded on.
+ */
+export async function runInit(opts: InitOptions): Promise<InitResult> {
+  const result = await runInitAct(opts);
+  if (!result.skipped) {
+    pinGenesisSeed(result.storageDir, genesisResolutionAt(result.genesisDir, { explicit: process.env["LAR_GENESIS"], configured: loadLaresConfig().resources?.genesis, corpusRoot: daemonCorpusRoot(), shippedRoot: repoRoot }));
+  }
+  return result;
+}
+
+async function runInitAct(opts: InitOptions): Promise<InitResult> {
+  const defaults   = defaultDirs();
+  const storageDir = opts.storageDir ?? defaults.storageDir;
+  const genesisDir = opts.genesisDir ?? defaults.genesisDir;
+  const bootstrap  = larBootstrapPath();
+
+  if (existsSync(bootstrap) && !opts.force && (!opts.admitPayload || compartmentStands(opts.admitPayload.personaGroupId))) {
+    if (opts.admitPayload) {
+      const atomSeed = await loadFaceAtomOfGroup(opts.admitPayload.personaGroupId);
+      if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
+      // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it retires there.
+      await retireApplyCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
+      await opts.repo.flush();
+    }
+    console.log(`[lares found] ${bootstrap} already exists — skipping.`);
+    console.log("  Pass force=true or delete the file to re-seed.");
+    return { skipped: true, bootstrapPath: bootstrap, storageDir, genesisDir };
+  }
+
+  const { operatorIdentity, engineCid } = await seatPlaceKey(opts, storageDir, genesisDir);
+
   const repo = opts.repo;
 
   if (opts.admitPayload !== undefined) {
@@ -287,15 +308,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       await repo.flush();
       return { skipped: true, bootstrapPath: bootstrap, storageDir, genesisDir };
     }
-    // THE ARCHIVE THE JOINEE'S ISLAND RESTS restores into the admit's provider, so the card its summons presented keeps its
-    // prekey and the archive landed back keeps what it held. The admit ceremony runs in this process, so it opens the island's
-    // rest under the key the joinee's own atom derives; nothing crosses a port.
-    const keptArchive = await openCeremonyVeil(payload.personaGroupId, admitSeed, storageDir);
-    const standingAdmitArchive = keptArchive && await archiveIsOf(admitSeed, keptArchive) ? keptArchive : null;
     const priorDaemonUrl = existsSync(bootstrap) ? readPackedTiddlers(bootstrap)[DAEMON_BAG_ID]?.text : undefined;
     const admitDaemon = priorDaemonUrl
       ? await repo.find<LarDoc>(priorDaemonUrl as AutomergeUrl)
-      : seedDaemonDoc(repo);
+      : await seedDaemonDoc(repo);
     if (!priorDaemonUrl) {
       await repo.flush();
       writeFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)), "utf8");
@@ -303,13 +319,12 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
     // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
     const secret = await standVesselSecretHome(repo);
-    const { archive, identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
+    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
       repo,
       atomSeed: admitSeed,
       daemonHandle: admitDaemon,
       secretHandle: secret.handle,
       secretRest:   secret.rest,
-      ...(standingAdmitArchive ? { archiveBytes: standingAdmitArchive } : {}),
       vesselDisplayName:  operatorIdentity.displayName ?? "operator",
       payload,
       // THE ISLAND. An admit carries a SNAPSHOT of the founder's own RESOLVED NexusIdentity — `kind` +
@@ -337,7 +352,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       ? raiseFaceFrontier(admittedAnchor, priorAnchor.frontier) : admittedAnchor);
 
     if (landsBeside) {
-      await landCeremonyVeil(payload.personaGroupId, admitSeed, archive, storageDir);
+      await faceHiveCard(storageDir, payload.personaGroupId, admitSeed);
       await persistIdentityAnchors({
         personaGroupId: payload.personaGroupId,
         meshCabalDocIdHex: payload.meshCabalDocIdHex,
@@ -358,9 +373,8 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // the edge, so nothing waits on a later ceremony here.
     // THE PIN NAMES THE DIAL: the hearth's sync url + gate key, and the document the admit named, land beside the
     // face's plane entry, so the boot dials the hearth by that pin (hearth-dial-pin.ts). A payload naming no dial pins none.
-    // The joinee's face Archive rests in its island's custody, under the key its own atom derives. Its card carries that face's
-    // prekeys and membership; a faceless vessel presents only the public place floor card and pin.
-    await landCeremonyVeil(payload.personaGroupId, admitSeed, archive, storageDir);
+    // The joinee's face hive rests its card: a faceless vessel presents only the public place floor card and pin.
+    await faceHiveCard(storageDir, payload.personaGroupId, admitSeed);
     // A joined vessel persists the SAME anchors from the admit payload — its identity home
     // now backstops the veiled Handle exactly as the founder's does.
     // THE ANCHORS LAND IN THE FACE THIS ADMIT NAMES (the handle its request founded), never a default: a faceless vessel
@@ -721,15 +735,15 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // Every face writes one shape: its register-many plane entry, merged beside the entries already standing.
   const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
                                       face.personaGroupId);
-  // THREE WRITES, ONE COMMIT POINT. The atom's archive rests first, under this face's own record; the anchors and
+  // THREE WRITES, ONE COMMIT POINT. The face's hive rests first, under its own key; the anchors and
   // their roster line follow; the bootstrap entry lands LAST and commits the face. Every "already stood" reading
   // above reads that entry, so a founding that stops anywhere before it runs again whole. An entry never stands
-  // over a missing archive or missing anchors.
+  // over a missing hive or missing anchors.
   //
   // WHAT AN UNCOMMITTED FOUNDING LEFT BELONGS TO NO FACE. Only the bootstrap entry written here makes a group a
-  // face. The checkpoint and group record let the same ask re-enter with its seed, group, cabal, and archive.
-  // Another ask mints its own PersonaGroup and keeps its archive in another group record.
-  await landCeremonyVeil(face.personaGroupId, face.atomSeed, face.veilArchive, defaults.storageDir);
+  // face. The checkpoint and group record let the same ask re-enter with its seed, group, and cabal.
+  // Another ask mints its own PersonaGroup and keeps its hive under another key.
+  await faceHiveCard(defaults.storageDir ?? larDataDir(), face.personaGroupId, face.atomSeed);
   const founderAnchors: IdentityAnchors = {
     meshCabalDocIdHex:      face.meshCabalDocIdHex,
     personaGroupId:   face.personaGroupId,

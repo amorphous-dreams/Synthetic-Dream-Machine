@@ -541,58 +541,47 @@ describe("the census frame", () => {
   beforeEach(() => { setMountedFace(undefined); });
   // A held key opens every standing face unless the record names otherwise (`allFacesOpen: false`): the census reads the
   // standing faces off this house's identity store, so the fake's open set follows that store.
-  const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true, floorStanding?: () => string | null) => custodyFrameHandler({
+  const door = (unlocked = false, allFacesOpen = true, floorStanding?: () => string | null) => custodyFrameHandler({
     holder: {
       isUnlocked: () => unlocked, openedSlot: () => null, attemptsLeft: () => 3,
       unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.custodyId) : []),
     } as unknown as CustodyHolder,
     testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
-    ...(heldSaves ? { heldSaves } : {}),
     ...(floorStanding ? { floorStanding } : {}),
   });
   const ask = (handle: ReturnType<typeof door>) => { const { sock, answer } = fakeSock(); expect(handle({ op: "census" }, sock)).toBe(true); return answer; };
 
   test("the census names the mounted floor and keeps a refused cut visible", async () => {
     let floor = "last verified checkout floor cid-last stands; checkout cut refused: torn carrier";
-    const read = door(() => [], false, true, () => floor);
+    const read = door(false, true, () => floor);
     expect(await ask(read)).toMatchObject({ floor });
     floor = "verified checkout floor cid-new stands";
     expect(await ask(read)).toMatchObject({ floor });
   });
 
-  test("N1 — each held document answers by id, refusal, count and bag, and never a body", async () => {
-    const held = [{ documentId: "doc-a", refusal: "save-unbooked" as const, saves: 2, bagId: "lar:///ha.ka.ba/bags/notes" }];
-    expect(await ask(door(() => held))).toEqual({ op: "census", held, standing: "hearth", locked: true, everOpened: false });
-  });
-
-  test("N2 — no composition sitting answers held null; CONTROL: a door with no census wired answers null", async () => {
-    expect(await ask(door(() => null))).toEqual({ op: "census", held: null, standing: "hearth", locked: true, everOpened: false });
-    expect(await ask(door())).toEqual({ op: "census", held: null, standing: "hearth", locked: true, everOpened: false });
-  });
-
   test("N3 — the census names whether the key stands shut, so a stop can say unlock first", async () => {
     // Under a held key every standing face reads lit (the fake opens them all), so `facesLit` names each; none standing leaves it absent.
     const lit = listFaceCustodyIds().map((f) => f.ordinal);
-    expect(await ask(door(() => [], true))).toEqual({ op: "census", held: [], standing: "hearth", locked: false, everOpened: true, ...(lit.length > 0 ? { facesLit: lit } : {}) });
-    expect(await ask(door(() => [], false))).toMatchObject({ locked: true });
-    expect(await ask(door(() => [], false)), "a shut node key lights no face").not.toHaveProperty("facesLit");
+    expect(await ask(door(true))).toEqual({ op: "census", standing: "hearth", locked: false, everOpened: true, ...(lit.length > 0 ? { facesLit: lit } : {}) });
+    expect(await ask(door(false))).toMatchObject({ locked: true });
+    expect(await ask(door(false)), "a shut node key lights no face").not.toHaveProperty("facesLit");
   });
 
   test("N5 census-names-the-worn-face: under a held key the census names the face worn; none worn, or a shut key, leaves `worn` absent", async () => {
     setMountedFace(1);
     try {
-      expect(await ask(door(() => [], true))).toMatchObject({ locked: false, worn: 1 });
-      expect(await ask(door(() => [], false)), "a shut node key wears no face").not.toHaveProperty("worn");
+      expect(await ask(door(true))).toMatchObject({ locked: false, worn: 1 });
+      expect(await ask(door(false)), "a shut node key wears no face").not.toHaveProperty("worn");
     } finally { setMountedFace(undefined); }
-    expect(await ask(door(() => [], true))).not.toHaveProperty("worn");
+    expect(await ask(door(true))).not.toHaveProperty("worn");
   });
 
   test("N4 — under a held key, each standing face whose key stays shut answers in facesLocked; none shut leaves the field absent", async () => {
     const shut = listFaceCustodyIds().map((f) => f.ordinal);
-    const answer = await ask(door(() => [], true, false));
+    const answer = await ask(door(true, false));
     if (shut.length > 0) expect(answer).toMatchObject({ locked: false, facesLocked: shut });
     else expect(answer).not.toHaveProperty("facesLocked");
-    expect(await ask(door(() => [], true))).not.toHaveProperty("facesLocked");
-    expect(await ask(door(() => [], false)), "a shut node key names no face: the whole key stands locked").not.toHaveProperty("facesLocked");
+    expect(await ask(door(true))).not.toHaveProperty("facesLocked");
+    expect(await ask(door(false)), "a shut node key names no face: the whole key stands locked").not.toHaveProperty("facesLocked");
   });
 });

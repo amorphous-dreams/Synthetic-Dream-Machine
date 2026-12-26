@@ -48,7 +48,6 @@ import { resolve }                       from "path";
 import { deriveReachFaces, wsUrlForOrigin, crossingBannerLines, floorCarriageBannerLines, originCompositionForFace, assertWaystoneCustody, OriginCustodyRefusal, type ExplicitOriginComposition, type InterfaceTable } from "./lan-address.js";
 import { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders, type AskedStanding, type NodeFloor, type SovereignReaders } from "./open-node-vessel.js";
 import type { DocCensusReading } from "@lararium/mesh/doc-census";
-import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import { bootFaultReport }                 from "./boot-fault.js";
 import { standAs } from "@lararium/mesh/vessel-standing";
 import { FLOOR_WIKI } from "@lararium/mesh/catalog-view";
@@ -635,8 +634,6 @@ async function main(): Promise<void> {
     standing: () => composition?.standing ?? "recomposing",
     floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,
-    // THE CENSUS of saves held in memory: null while no composition sits, so a stop never reads "none held" from a gap.
-    heldSaves: () => composition?.heldSaves?.() ?? null,
     // THE DOCUMENT CENSUS of the standing composition's stores: null while none sits, so a read never names an empty house.
     docCensus: () => composition?.docCensus?.() ?? null,
     // THE SHORE'S FLUSH a wear asks before it turns the face: the standing composition's whole-island flush, in this process.
@@ -762,8 +759,6 @@ interface StandingComposition {
   readonly hosting?: SealedActContext["hosting"];
   /** What this composition lends a backup bundle's cut. */
   readonly backup?: BackupDoor;
-  /** The saves this composition's sealed rest holds in memory, by document and never by body (the custody door's census). */
-  readonly heldSaves?: () => readonly HeldSaves[];
   /** The document census of this composition's stores, read-only (the custody door's `doc-census`). */
   readonly docCensus?: () => Promise<DocCensusReading>;
   /** The wiki this composition stands in for on its floor wiki, waiting on a face (its `wiki-awaits-face` line); absent or null where none waits. */
@@ -946,7 +941,6 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     walk: herm.walkDial,
     hosting: herm.hostingDoor,
     backup: herm.backupDoor,
-    heldSaves: herm.heldSaves,
     docCensus: herm.docCensus,
   };
 }
@@ -1202,7 +1196,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     walk: result.walkDial,
     hosting: result.hostingDoor,
     backup: result.backupDoor,
-    heldSaves: result.heldSaves,
     docCensus: result.docCensus,
     shoreFlush: result.shoreFlush,
     wikiAwaits: result.wikiAwaitsFace?.message ?? null,

@@ -142,7 +142,7 @@ import { runNexusPublishPlugins, runNexusPublishTerms, NexusPublishError } from 
 import { runNexusInspectOffering, NexusOfferingInspectError } from "./commands/nexus-offering-inspect.js";
 import { runRaiseSign, RaiseSignError } from "./commands/raise-sign.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
-import { ownedStore } from "./owned-store.js";
+import { ownedStore, vesselPlace } from "./owned-store.js";
 import { larDataDir, readCatalogPointer } from "./vessel-paths.js";
 import { readNexusDoc, writeNexusPractice } from "./nexus-doc.js";
 import { takeAdmitBundle, AdmitBundleError } from "./admit-bundle.js";
@@ -999,7 +999,7 @@ export async function storeDoorDirect(
   opts: { readonly sealHome: string; readonly storageDir?: string },
 ): Promise<Record<string, unknown>> {
   const storageDir = opts.storageDir ?? larDataDir();
-  return await ownedStore(storageDir, (repo) => {
+  return await ownedStore(storageDir, await vesselPlace(), (repo) => {
     // The direct holder reads the catalog named beside the store it owns (`readCatalogPointer`). An unnamed store carries no canon.
     return storeDoorVerbs({ storageDir, sealHome: opts.sealHome, repo, catalogUrl: readCatalogPointer(storageDir) ?? undefined })[verb](args);
   });

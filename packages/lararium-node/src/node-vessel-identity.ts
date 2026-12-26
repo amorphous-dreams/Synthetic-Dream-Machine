@@ -474,6 +474,11 @@ export async function loadVesselIdentity(): Promise<VesselIdentity> {
  * Throws when no key file exists — caller must call
  * `generateOrLoadVesselIdentity()` first to ensure one is on disk.
  */
+/** Whether this root holds a vessel key file. */
+export function vesselKeyStands(): boolean {
+  return existsSync(join(identityDir(), KEY_FILE));
+}
+
 /**
  * Load the operator's hex-encoded Ed25519 PUBLIC verifying key from disk, proven: the file's seed derives it and
  * its inception signs it (`proveStandingKey`; one key derivation and one signature check). Returns the same
@@ -499,7 +504,7 @@ export async function loadVesselVerifyingKey(): Promise<string> {
   return raw.verifyingKey;
 }
 
-async function loadVesselSigningSeed(): Promise<Uint8Array> {
+export async function loadVesselSigningSeed(): Promise<Uint8Array> {
   await reconcilePlaceRotation();
   const keyFile = join(identityDir(), KEY_FILE);
   if (!existsSync(keyFile)) {

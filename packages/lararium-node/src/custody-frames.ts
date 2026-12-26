@@ -60,7 +60,6 @@ import type { Socket } from "node:net";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { type DocCensusReading } from "@lararium/mesh/doc-census";
-import { type HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import { FACE_ROUTE_PURPOSES, parkFaceRoute, type RoutePurpose } from "./face-route.js";
 import { clearDaemonMount, daemonMountOrdinal, mountedFaceOrdinal, setMountedFace, sovereignStands } from "./node-vessel-identity.js";
 import { listFaceOrdinals, listFaceCustodyIds } from "./identity-anchors.js";
@@ -127,7 +126,7 @@ export type CustodyAnswer =
   | { readonly op: "act"; readonly act: string; readonly result: Record<string, unknown> }
   /** Each document with saves held in memory (`SealedDocumentStore.held`), by id and never by body; `standing` names
    *  the composition that answered ("recomposing" while none sits, when `held` reads null). */
-  | { readonly op: "census"; readonly floor?: string; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
+  | { readonly op: "census"; readonly floor?: string; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
   /** Each document by id, its store, counts and class, and the names that reach it; never a body. */
   | { readonly op: "doc-census"; readonly census: DocCensusReading; readonly standing: string }
   /** What each island the composition holds wrote to its mirrors, and what it left and why. */
@@ -259,9 +258,6 @@ export interface CustodyFrameDeps {
   readonly wikiAwaits?: () => string | null;
   /** Whether this vessel's root carries the harness's scratch marker. */
   readonly testScratch: boolean;
-  /** The saves the standing composition holds in memory, by document; null while no composition sits. Absent: every
-   *  `census` frame answers `held: null`. */
-  readonly heldSaves?: () => readonly HeldSaves[] | null;
   /** The standing composition's document census (`readDocCensus`); null while no composition sits. Absent: every
    *  `doc-census` frame refuses `census-unavailable`. */
   readonly docCensus?: () => Promise<DocCensusReading> | null;
@@ -1024,8 +1020,6 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // THE CENSUS IS READ-ONLY: it holds on the custody and composition chains before naming the settled documents.
       const read = async () => {
         await deps.settled?.();
-        let held: readonly HeldSaves[] | null = null;
-        try { held = deps.heldSaves?.() ?? null; } catch { held = null; }
         // `locked` names a shut key, so a stop's census can say "unlock, then down" instead of "could not answer".
         // `facesLocked` names each standing face whose key stays shut under a held node key: its memory reads nowhere, so a
         // stop's census names it unanswered ("h2 stands locked; unlock it") rather than counting it clean.
@@ -1048,7 +1042,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
         if (holder.isUnlocked()) everOpened = true;
         const floor = deps.floorStanding?.();
-        answer(sock, { op: "census", ...(floor ? { floor } : {}), held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+        answer(sock, { op: "census", ...(floor ? { floor } : {}), standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
       };
       void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;

@@ -54,7 +54,7 @@ import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import {
-  runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
+  runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
@@ -289,13 +289,14 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       return await lightTheKeeper(args, keeper, slots);
     }
     const { readBack } = await import("../cold-card-readback.js");
-    await ownedStore(storageDir, (repo) => runInit({
-      repo, storageDir, genesisDir, custody: { slots },
+    const founding: Parameters<typeof foundingPlace>[0] = {
+      storageDir, genesisDir, custody: { slots },
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       ...(args.flags["force"] ? { force: true } : {}),
-    }));
+    };
+    await ownedStore(storageDir, await foundingPlace(founding), (repo) => runInit({ repo, ...founding }));
   } catch (err) {
     const refusal = foundingRefusal(err);
     if (refusal === null) throw err;
@@ -324,7 +325,7 @@ function routeCredentials(slots: readonly SlotSpec[]): Credential[] {
 
 async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesisDir: string; handleIndex: number; petname: string }): Promise<number> {
   seatFaceCardPrompt("lares found", args);
-  const face = await ownedStore(at.storageDir, (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex }));
+  const face = await ownedStore(at.storageDir, await vesselPlace(), (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex }));
   const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
   emit(args, {
     ok: true,
@@ -386,8 +387,8 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
   /** Each face `faces=` named, as it stood once this act settled. */
   const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean }> = [];
   try {
-    founded = await ownedStore(at.storageDir, async (repo) => { const zero = await runFoundHearth({
-      repo, storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
+    const founding: Omit<Parameters<typeof runFoundHearth>[0], "repo"> = {
+      storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
       ...(args.flags["force"] ? { force: true } : {}),
       name, ...(chair ? { chair } : {}), ...(restore ? { restore } : {}),
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
@@ -396,6 +397,9 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
           + "The confirm words on a whole card let two people compare it; never type those words here.\n");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
+    };
+    founded = await ownedStore(at.storageDir, await foundingPlace(founding), async (repo) => { const zero = await runFoundHearth({
+      repo, ...founding,
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
     });
     // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
