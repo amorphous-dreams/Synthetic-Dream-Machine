@@ -7,8 +7,8 @@
  *   · it STRIPS comments first (a docblock naming the old shape must not satisfy the sweep), and pins the
  *     strip against vacuity (the base arm must survive the strip, or every assertion below passes over ash);
  *   · it takes a CENSUS (`assemblePersonaGroupRing(` appears as a CALL exactly once), which a rename drops;
- *   · it reads the COMPOSE reassignment (`selfSlotFedGate = ring.compose(`), the one wire that widens the gate,
- *     and the sibling gate the same ring stands by its sibling path (`siblingGate = ring.composeSiblings(`).
+ *   · it reads the sibling gate the same ring stands by its sibling path (`siblingGate = ring.composeSiblings(`).
+ * The wire that widens the gate runs in `e2e/persona-ring-cross-operator-admit`: a grant holder syncs, a stranger does not.
  * A full boot exercises the runtime path; this weld guards the wire from silently vanishing under a refactor.
  */
 import { describe, test, expect } from "vitest";
@@ -32,12 +32,6 @@ describe("the boot composes the PersonaGroup identity-slot ring", () => {
   test("it CALLS the factory exactly once (a census a rename drops)", () => {
     const calls = CODE.match(/assemblePersonaGroupRing\s*\(/g) ?? [];
     expect(calls.length).toBe(1);
-  });
-
-  test("it reassigns selfSlotFedGate from a .compose( of the ring — the one widening wire", () => {
-    // The ring stands once (`const ring = await assemblePersonaGroupRing({…})`) and widens the gate by compose.
-    expect(CODE).toMatch(/const\s+ring\s*=\s*await\s+assemblePersonaGroupRing\(/);
-    expect(CODE).toMatch(/selfSlotFedGate\s*=\s*ring\.compose\(selfSlotFedGate\)/);
   });
 
   test("the SAME ring stands the sibling gate by its sibling path, over the public boards and nothing wider", () => {

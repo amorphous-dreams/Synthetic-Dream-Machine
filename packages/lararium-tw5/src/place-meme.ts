@@ -38,6 +38,7 @@ module-type: library
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
+import { canonicalizeCarrierText } from "./carrier-canonical.js";
 import { KAHEA_REF_RE } from "./meme-ast/ahu-scan.js";
 import { readCarrierEdges } from "./carrier-edges.js";
 import type { MemeDiagnostic } from "./meme-ast/diagnostics.js";
@@ -211,9 +212,6 @@ export interface PlaceMemeInput {
   readonly text: string;
   /** The canonical hash the writer last read (the merge base); null/absent = fresh adoption. */
   readonly baseHash?: string | null;
-  /** The base's RECORDS side, where a disk gesture's base holds two hashes (the disk stood in a
-   *  framing the render would normalize). Null/absent = `baseHash` names both sides. */
-  readonly baseRecordsHash?: string | null;
   /** The digest the gate compares by; defaults to the tagged sha256 every other shore uses. */
   readonly hash?: (text: string) => string;
   /** THE CONGRUENCE THE GATE READS THROUGH, from the engine. A host door hands over the VM's own memetic ops
@@ -533,11 +531,17 @@ async function evaluate(
     diskText: text,
     diskHash: hash(text),
     syncedHash: baseHash,
-    syncedRecordsHash: input.baseRecordsHash ?? null,
     currentRenderHash,
     hash,
     ...(input.unattended === true ? { unattended: true } : {}),
     recordsAbsent: !group.includes(uri),
+    // Only a standing page whose own drawing reads back whole compares here: a second reading of a broken one would fence it, and
+    // the arriving fence would then pass for words the records already hold.
+    sameWords: () => {
+      if (currentText === "" || canonicalizeCarrierText(uri, currentText) !== currentText) return false;
+      const arriving = canonicalizeCarrierText(uri, text, true);
+      return arriving !== null && arriving === canonicalizeCarrierText(uri, currentText, true);
+    },
   }, input.ops);
   if (decision.kind === "ingest") {
     const wall = stageMemeRefusal(uri);

@@ -2,18 +2,12 @@
  * synced-tree — the per-carrier merge base (the three-way gate's third leg; handoff
  * #pattern-integrities §6, the Nucleus triangle).
  *
- * For every file the two legs last agreed on, this tree persists the BASE: the
- * path the agreement stood at, the hash of the bytes the disk held there, and the hash
- * of the render the records carried. Disk and records co-project one carrier, each in
- * its own grain, so an agreement names both. AN AGREEMENT STANDS AT ONE PATH, AND A
- * CARRIER HOLDS ONE ENTRY PER PATH: the projector's base at the mirror file and the ingest
- * gesture's base at a holding file beside the mirror stand side by side, and neither
- * displaces the other. A carrier re-sited to another path holds no base there, so a file
- * absent at the new path reads as never written, while a file absent at a base's own
- * path reads as vanished. The two hashes read equal where the disk holds the canonical
- * render (every projector write leaves them so) and differ where the disk stands in a
- * framing the render would normalize. Each gate compares a disk read against the
- * disk side and the records' current render against the records side to decide
+ * For every file the two legs last agreed on, this tree persists the BASE: the path the agreement stood at and the ONE state
+ * both sides held there. A file holds its tiddler's own drawing, whole, so one hash names the agreement for disk and records
+ * alike. AN AGREEMENT STANDS AT ONE PATH, AND A CARRIER HOLDS ONE ENTRY PER PATH: a base at the mirror file and one at a holding
+ * file beside the mirror stand side by side, and neither displaces the other. A carrier re-sited to another path holds no
+ * base there, so a file absent at the new path reads as never written, while a file absent at a base's own path reads as
+ * vanished. Each gate compares the disk's bytes and the records' drawing against that one hash to decide
  * noop / ingest / project / conflict — three-way diffs, never timestamps, never
  * event windows (state-match law; Dropbox Nucleus, Syncthing #10351).
  *
@@ -114,17 +108,15 @@ export function syncedTreeDir(projectionDir: string): string {
   return join(projectionDir, "synced-tree");
 }
 
-/** One base: where the agreement stood, what the disk held there and what the records rendered. */
+/** One base: where the agreement stood, and the state both sides held there. */
 /** The vessel's reading of a document's heads at rest (`@lararium/mesh/sealed-rest`, `headsRestAt`). */
 export type HeadsRestReading = "rested" | "waiting" | "unread";
 
 export interface SyncedBase {
   /** The content file the agreement stood at (`syncedPath`). */
   readonly path: string;
-  /** Whole-carrier hash of the bytes the disk held (body plus `.meta`). */
+  /** Whole-carrier hash of the agreed bytes (body plus `.meta`): the drawing, as the disk holds it. */
   readonly disk: string;
-  /** Whole-carrier hash of the render the records carried. */
-  readonly records: string;
   /** Last successfully read/written whole-carrier digest; never inferred from the agreement's disk side.
    * It proves one observation, never continuity across an interval without a reader. */
   readonly observed?: string;
@@ -149,11 +141,11 @@ function observedDigest(value: unknown): string | undefined {
 /** An entry file reads as an entry only in the one shape this tree writes; any other value names no base. */
 function entryOf(value: unknown): Entry | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-  const { key, path, disk, records, doc, heads, observed, meta } = value as Record<string, unknown>;
-  if (!(filled(key) && filled(path) && filled(disk) && filled(records)) || (doc !== undefined && !filled(doc))) return null;
+  const { key, path, disk, doc, heads, observed, meta } = value as Record<string, unknown>;
+  if (!(filled(key) && filled(path) && filled(disk)) || (doc !== undefined && !filled(doc))) return null;
   if (heads !== undefined && !(Array.isArray(heads) && heads.length > 0 && heads.every(filled))) return null;
   const observation = observedDigest(observed);
-  return { key, base: { path, disk, records, ...(observation !== undefined ? { observed: observation } : {}), ...(observedDigest(meta) !== undefined ? { meta: meta as string } : {}), ...(doc !== undefined ? { doc } : {}), ...(heads !== undefined ? { heads: heads as string[] } : {}) } };
+  return { key, base: { path, disk, ...(observation !== undefined ? { observed: observation } : {}), ...(observedDigest(meta) !== undefined ? { meta: meta as string } : {}), ...(doc !== undefined ? { doc } : {}), ...(heads !== undefined ? { heads: heads as string[] } : {}) } };
 }
 
 const stem = (s: string): string => sha256HexSync(s).slice(0, 32);
@@ -176,12 +168,12 @@ const PENDING_WAITING = "pending: heads not yet sealed";
 export const PENDING_UNREAD = "pending: rest unread";
 const PENDING_UNREAD_ENTRY = "pending: the directory's entry unread";
 
-/** Two entries name one agreement: the same carrier, path, both hashes, document and heads. */
+/** Two entries name one agreement: the same carrier, path, hash, document and heads. */
 function sameEntry(a: Entry | null | undefined, b: Entry | null | undefined): boolean {
   if (a === undefined || b === undefined) return false;
   if (a === null || b === null) return a === b;
   const heads = (r: Entry): string => [...(r.base.heads ?? [])].sort().join(" ");
-  return a.key === b.key && a.base.path === b.base.path && a.base.disk === b.base.disk && a.base.records === b.base.records
+  return a.key === b.key && a.base.path === b.base.path && a.base.disk === b.base.disk
     && a.base.observed === b.base.observed && a.base.meta === b.base.meta && a.base.doc === b.base.doc && heads(a) === heads(b);
 }
 
@@ -389,15 +381,13 @@ export class SyncedTree {
 
   /**
    * Record an agreement, and land its entry before returning. `file` names the content file the
-   * agreement stands at; `diskHash` names the bytes the disk holds there; `recordsHash` names the render
-   * the records carry, and equals `diskHash` where the disk holds that render (a projector write, a
-   * byte-identical skip). `doc` names the document whose records the agreement read, where the writer holds one, and
+   * agreement stands at; `hash` names the state both sides hold there. `doc` names the document whose records the agreement read, where the writer holds one, and
    * `heads` the heads it stood at then. The carrier's bases at other paths stand as they stood.
    */
-  set(key: string, file: string, diskHash: string, recordsHash: string = diskHash, doc?: string, heads?: readonly string[], observed?: string, meta?: string): void {
+  set(key: string, file: string, hash: string, doc?: string, heads?: readonly string[], observed?: string, meta?: string): void {
     const observation = observedDigest(observed);
     const entry: Entry = { key, base: {
-      path: syncedPath(file), disk: diskHash, records: recordsHash,
+      path: syncedPath(file), disk: hash,
       ...(observation !== undefined ? { observed: observation } : {}),
       ...(meta !== undefined ? { meta } : {}),
       ...(doc !== undefined && doc !== "" ? { doc } : {}),
@@ -427,7 +417,7 @@ export class SyncedTree {
     if (read) this.reread(key, file);
     const base = this.baseAt(key, file);
     if (base === null || base.observed === diskHash) return;
-    this.set(key, file, base.disk, base.records, base.doc, base.heads, diskHash, base.meta);
+    this.set(key, file, base.disk, base.doc, base.heads, diskHash, base.meta);
   }
 
   /** How many pins stand in memory waiting on their seal. */
@@ -641,7 +631,7 @@ export class SyncedTree {
     for (const { key, base } of [...this.map.values()]) {
       if (base.path !== src && !base.path.startsWith(src + sep)) continue;
       // THE MOVE CARRIES THE AGREEMENT WHOLE, its heads with it: a moved base still names the history it vouches for.
-      this.set(key, dst + base.path.slice(src.length), base.disk, base.records, base.doc, base.heads, base.observed, base.meta);
+      this.set(key, dst + base.path.slice(src.length), base.disk, base.doc, base.heads, base.observed, base.meta);
       this.deleteAt(key, base.path);
       moved++;
     }

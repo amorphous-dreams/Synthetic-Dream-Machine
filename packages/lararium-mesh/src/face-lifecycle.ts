@@ -184,6 +184,8 @@ export interface FaceLives {
    * `hold` keeps the face from lighting once dark until `release`.
    */
   close(ordinal: number, reason: string, options?: { readonly custody?: string | null; readonly hold?: boolean }): Promise<void>;
+  /** Resolves once the face reads dark: past a close's CLOSED, the island answered its drop or composed again without it. */
+  dark(ordinal: number): Promise<void>;
   /** Lift a close's hold: the face may light again, and the vessel replays its lit set. */
   release(ordinal: number): void;
   /**
@@ -244,7 +246,7 @@ export interface FaceLives {
 const openingName = (nonce: string, n: number): string => `${nonce}:${n}`;
 
 /** `refused` names why the face's last light refused, while it stays dark from that refusal: the vessel names it served-but-dark. */
-type Actor = { life: Life; queue: Message[]; draining: boolean; held: boolean; refused: string | null };
+type Actor = { life: Life; queue: Message[]; draining: boolean; held: boolean; refused: string | null; darkWaiters: Array<() => void> };
 
 export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: string }): FaceLives {
   const lives = new Map<number, Actor>();
@@ -255,7 +257,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
 
   const actorOf = (ordinal: number): Actor => {
     let actor = lives.get(ordinal);
-    if (!actor) { actor = { life: { kind: "dark" }, queue: [], draining: false, held: false, refused: null }; lives.set(ordinal, actor); }
+    if (!actor) { actor = { life: { kind: "dark" }, queue: [], draining: false, held: false, refused: null, darkWaiters: [] }; lives.set(ordinal, actor); }
     return actor;
   };
   const fresh = (): string => openingName(options.nonce, ++opened);
@@ -274,6 +276,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         for (const effect of after) {
           try { effect(); } catch (error) { effects.log(`[face-life] ${faceWho(ordinal)}: an effect faulted: ${describe(error)}`); }
         }
+        if (actor.life.kind === "dark") for (const heard of actor.darkWaiters.splice(0)) heard();
       }
     } finally { actor.draining = false; }
   };
@@ -546,6 +549,10 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     adopt: (ordinal, lit) => send(ordinal, { t: "adopt", lit }),
     composeRefused: (ordinal, cause, at) => { if (lives.has(ordinal)) send(ordinal, { t: "compose-refused", cause, opening: at.opening }); },
     close,
+    dark: (ordinal) => {
+      const actor = lives.get(ordinal);
+      return actor === undefined || actor.life.kind === "dark" ? Promise.resolve() : new Promise<void>((resolve) => { actor.darkWaiters.push(resolve); });
+    },
     release: (ordinal) => { if (lives.has(ordinal)) send(ordinal, { t: "release" }); },
     async closeAll(reason, opts) {
       // A STAND-DOWN LIGHTS NOTHING MORE: every light asked from here on (a lit set a close's dark replays) refuses.

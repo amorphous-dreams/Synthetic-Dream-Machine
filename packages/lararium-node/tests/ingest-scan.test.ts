@@ -62,7 +62,7 @@ const tid = (title: string, body = "a body"): string => `title: ${title}\ntype: 
 const mem = (title: string, body: string): string =>
   `<<!DOCTYPE type=\`memetic-wikitext+tiddlywiki\`>>\n\n\`\`\`toml meta\ntitle = "${title}"\ntype = "text/memetic-wikitext+tiddlywiki"\n\`\`\`\n\n${body}\n`;
 /** The base a projection left: the file's old bytes agreed at its path. */
-const agreed = (bag: string, uri: string, file: string, oldText: string): void => { const h = carrierHash(oldText); tree.set(syncedTreeKey(bag, uri), file, h, h); };
+const agreed = (bag: string, uri: string, file: string, oldText: string): void => { const h = carrierHash(oldText); tree.set(syncedTreeKey(bag, uri), file, h); };
 
 type Opts = Parameters<IngestScan["settleIngest"]>[0];
 /** A daemon island that lands every carrier (or answers `decide` per carrier), as the INGEST verb's summary carries it. */
@@ -72,7 +72,7 @@ function island(decide: (uri: string) => string = () => "ingest") {
     waves.push(o);
     return {
       status: "done" as const, requestId: `r${waves.length}`,
-      results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) => ({ uri: c.uri, decision: decide(c.uri), ...(decide(c.uri) === "ingest" ? { canonicalHash: c.diskHash } : {}) })) } } },
+      results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) => ({ uri: c.uri, decision: decide(c.uri), canonicalHash: c.diskHash })) } } },
     };
   };
   return { waves, submit };
@@ -329,7 +329,7 @@ function islandShore(owner: SyncedTree, o: { readonly doc: string; readonly head
       const standing = owner.baseAt(key, path.file);
       if (standing?.disk === disk && owner.pendingAt(key, path.file)) { owner.metWaiting(key, path.file); tally.waiting += 1; continue; }
       if (standing?.disk === disk) { tally.kept += 1; continue; }
-      owner.set(key, path.file, disk, records, o.doc, o.heads);
+      owner.set(key, path.file, disk, o.doc, o.heads);
       tally.recorded += 1;
     }
     await owner.settle();
@@ -347,7 +347,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     // The projector, in its island, pins its write: its heads rest nowhere yet, so the pin waits in the island's memory.
     const sealed = { rested: false };
     const projectorTree = new SyncedTree(dir, { rests: async () => (sealed.rested ? "rested" as const : "waiting" as const) });
-    projectorTree.set(key, file, hash, hash, "doc-working", ["h1"]);
+    projectorTree.set(key, file, hash, "doc-working", ["h1"]);
     await projectorTree.settle();
     // The watch hears the write and folds a wave over the tree it opens afresh, which reads no pin: the island answers the echo
     // noop, and the wave names its carrier and file to the island.
@@ -375,7 +375,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const file = put("wikis/daemon/My Notes.tid", text);
     const key = syncedTreeKey(WORKING, "My Notes"), hash = carrierHash(text);
     const stopped = new SyncedTree(dir, { rests: async () => "waiting" as const });
-    stopped.set(key, file, hash, hash, "doc-working", ["h1"]);
+    stopped.set(key, file, hash, "doc-working", ["h1"]);
     await stopped.settle();
     stopped.dispose();
     // The next boot: a fresh island tree over the same directory, whose rest answers. The echo's base lands through it.
@@ -447,7 +447,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => new SyncedTree(dir), base: routed, log: () => {} }).wave([file]);
     expect(daemon.acts).toHaveLength(1);
     expect(daemonTree.baseAt(key, file), "the island that projects no mirror of the bag sets nothing").toBeNull();
-    expect(new SyncedTree(dir).baseAt(key, file)).toEqual({ path: file, disk: carrierHash(text), records: carrierHash(text), doc: "doc-wiki", heads: ["k1"] });
+    expect(new SyncedTree(dir).baseAt(key, file)).toEqual({ path: file, disk: carrierHash(text), doc: "doc-wiki", heads: ["k1"] });
   });
 
   test("A DOOR WITH NO OWNER BEHIND IT LANDS NOTHING: a fallen road, an island with no shore and a bag no island projects each count the bases owed, by name, and no entry lands by the wave's own hand", async () => {
@@ -479,13 +479,13 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const text = tid("New Name", "the same words");
     const moved = put("wikis/daemon/New Name.tid", text);
     const gone = join(pool, "wikis", "daemon", "Old Name.tid");
-    const hash = carrierHash(text), rendered = carrierHash("the records' render");
+    const hash = carrierHash(text);
     const owner = new SyncedTree(dir);
-    owner.set(syncedTreeKey(WORKING, "Old Name"), gone, hash, rendered, "doc-working", ["h1"]);
+    owner.set(syncedTreeKey(WORKING, "Old Name"), gone, hash, "doc-working", ["h1"]);
     const entry = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
     expect(is.applyConfirmedRenames(owner, WORKING, [entry], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] })).toBe(1);
     const fresh = new SyncedTree(dir);
-    expect(fresh.baseAt(syncedTreeKey(WORKING, "New Name"), moved)).toEqual({ path: moved, disk: hash, records: rendered, doc: "doc-working", heads: ["h1"] });
+    expect(fresh.baseAt(syncedTreeKey(WORKING, "New Name"), moved)).toEqual({ path: moved, disk: hash, doc: "doc-working", heads: ["h1"] });
     expect(fresh.bases(syncedTreeKey(WORKING, "Old Name")), "the source's base left with its file").toEqual([]);
   });
 
@@ -496,7 +496,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const hash = carrierHash(text);
     const owner = new SyncedTree(dir, { rests: async () => "waiting" as const });
     // The island's projector already pinned the re-homed carrier at its new file, and that pin waits.
-    owner.set(syncedTreeKey(WORKING, "New Name"), moved, hash, hash, "doc-working", ["h2"]);
+    owner.set(syncedTreeKey(WORKING, "New Name"), moved, hash, "doc-working", ["h2"]);
     await owner.settle();
     const entry = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
     const answer = is.landBases(owner, WORKING, is.renameBaseAsksOf([entry], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] }), "doc-working");

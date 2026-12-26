@@ -126,8 +126,6 @@ export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCan
 export type { FaceTargetResolver, IngestAlert } from "./action-handler.js";
 export { fresherThanBase, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon, type BaseUnknownCopy } from "./override-bases.js";
 export type { Tw5Deserializer } from "./action-handler.js";
-export { canonicalizeNativeCarrierText } from "./native-canonical.js";
-export type { NativeCanonicalCarrier } from "./native-canonical.js";
 export { makeWikiBehavior } from "./wiki-behavior.js";
 export { hasPortLease } from "./record-port-lease.js";
 export type { WikiBehaviorOptions } from "./wiki-behavior.js";
@@ -194,7 +192,7 @@ export {
   makeVesselResidency,
 } from "./vessel-residency-wiring.js";
 export type {
-  HatIslands, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
+  HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
   VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";

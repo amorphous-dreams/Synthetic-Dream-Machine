@@ -67,7 +67,7 @@ const SOH_CODE_PARAM_RE = new RegExp(`^<<\\^[^>\\n]*?\\bcode=\\s*\`&#x(${frameHe
 import { parseTaploFields } from "./toml-ast.js";
 import { CARRIER_TYPE, CARRIER_TYPES, isCarrierType } from "@lararium/mesh/carrier-type";
 import { HANDLE_ONLY_FIELDS } from "@lararium/mesh/content-handle";
-import { formOf, parseTitleList } from "@lararium/mesh/field-form";
+import { formOf, parseDate, parseTitleList, stringifyDate } from "@lararium/mesh/field-form";
 
 import { getGrammar, resetGrammar } from "./grammar-cache.js";
 export type { GrammarRules } from "./meme-ast/types.js";
@@ -795,9 +795,9 @@ export type FieldsReader = (title: string) => TiddlerFields | undefined;
 // would emit into the meta AND rebuild as structure, so an operator's value comes back undefined and
 // the projection never settles.
 const META_DENY: ReadonlySet<string> = new Set([
-  // The host's two, and the record stratum they arrive with. TiddlyWiki restricts no field name;
-  // MultiWikiServer overwrites `title` and `revision` on every read.
-  "text", "modified", "revision",
+  // The body, and the store's own counter. A date stands as a witness: it rides into the file like any field, and no door
+  // reads two texts that differ in a stamp alone as different words (`withoutStamps`).
+  "text", "revision",
   // Residency rides the envelope: the bag holds where a carrier rests and the title names
   // content, so `file-path` never re-emits, on a root or a child.
   "file-path",
@@ -877,18 +877,23 @@ function sameFieldValue(a: TiddlerFields[string] | undefined, b: TiddlerFields[s
 }
 
 /**
- * ONE FORM FOR A TITLE LIST. A members field (`field-form.ts`: `tags`, `list`) may arrive as TiddlyWiki's title-list
+ * ONE WRITTEN FORM FOR A TITLE LIST AND A DATE. A date (`created`, `modified`) stands in the engine as a `Date` and writes as TiddlyWiki's
+ * own UTC string. A members field (`field-form.ts`: `tags`, `list`) may arrive as TiddlyWiki's title-list
  * string (`a [[b c]]`) or as the engine's array; the projector recomposes from the one and the meme door from the other. Both read here, so the field lands as
  * the array before it renders, and the carrier writes it as one TOML array (one string per title, `[[…]]` never written):
  * the form every committed carrier holds, and the one a title holding a space survives whole in.
  */
-function listFieldsAsArrays(fields: TiddlerFields): TiddlerFields {
+function fieldsAsWritten(fields: TiddlerFields): TiddlerFields {
   let out: TiddlerFields | undefined;
   for (const k of Object.keys(fields)) {
     const v = fields[k];
-    if (typeof v !== "string" || formOf(fields, k) !== "members") continue;
-    out ??= { ...fields };
-    out[k] = [...(parseTitleList(v) ?? [])];
+    const form = formOf(fields, k);
+    if (form === "instant" && v !== undefined && typeof v !== "string") {
+      const date = parseDate(v);
+      if (date !== null) (out ??= { ...fields })[k] = stringifyDate(date);
+    }
+    if (typeof v !== "string" || form !== "members") continue;
+    (out ??= { ...fields })[k] = [...(parseTitleList(v) ?? [])];
   }
   return out ?? fields;
 }
@@ -898,8 +903,8 @@ function listFieldsAsArrays(fields: TiddlerFields): TiddlerFields {
 // silently — the author sees it once, at the level that set it, never re-stamped on every fragment.
 // Both sides read their title lists as arrays first, so a store-shaped child matches an engine-shaped parent.
 function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?: TiddlerFields): string {
-  const fields = listFieldsAsArrays(raw);
-  const parentFields = rawParent && listFieldsAsArrays(rawParent);
+  const fields = fieldsAsWritten(raw);
+  const parentFields = rawParent && fieldsAsWritten(rawParent);
   const keys = Object.keys(fields).sort().filter((k) => {
     if (deny.has(k) || k.charAt(0) === "$") return false;
     const v = fields[k];

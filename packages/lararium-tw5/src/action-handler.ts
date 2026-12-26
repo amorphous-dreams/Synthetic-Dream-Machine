@@ -56,7 +56,7 @@ import type {
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
-import { STAMP_FIELDS, compareValue } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, withoutStamps, compareValue } from "@lararium/mesh/field-form";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -1560,7 +1560,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
       const placed = await placeMeme(
-        { uri, text: carrierText, baseHash: carrier.syncedHash, baseRecordsHash: carrier.syncedRecordsHash ?? null, hash: renderHash, ops: tw5.memeticOps(), ...(unattended ? { unattended } : {}) },
+        { uri, text: carrierText, baseHash: carrier.syncedHash, hash: renderHash, ops: tw5.memeticOps(), ...(unattended ? { unattended } : {}) },
         bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null }),
       );
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence
@@ -1824,7 +1824,6 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         diskText:          carrierText,
         diskHash:          carrier.diskHash,
         syncedHash:        carrier.syncedHash,
-        syncedRecordsHash: carrier.syncedRecordsHash ?? null,
         currentRenderHash,
         hash:              renderHash,
         ...(unattended ? { unattended } : {}),
@@ -2137,7 +2136,7 @@ async function holdsRecord(access: BagAccess, bag: string, title: string): Promi
 
 /** The carrier with its HEAD base set down: it weighs as one that holds no base. */
 function dropHeadBase(carrier: IngestAction["carriers"][number]): IngestAction["carriers"][number] {
-  const { syncedRecordsHash: _records, headBase: _head, ...rest } = carrier;
+  const { headBase: _head, ...rest } = carrier;
   return { ...rest, syncedHash: null };
 }
 
@@ -2261,9 +2260,7 @@ async function floorAnswersFamily(
 
 /** A record's carrier render with the hot stamps (`STAMP_FIELDS`) left out: the form two records compare by at ingest. */
 function stamplessRender(render: (uri: string, records: readonly Record<string, unknown>[]) => string, uri: string, record: Record<string, unknown>): string {
-  const kept: Record<string, unknown> = {};
-  for (const [field, value] of Object.entries(record)) if (!STAMP_FIELDS.has(field)) kept[field] = value;
-  return render(uri, [kept]);
+  return render(uri, [withoutStamps(record)]);
 }
 
 async function landInBag(

@@ -36,11 +36,11 @@ afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); ro
 const BAG = "lar:///ha.ka.ba/bags/x";
 const uriOf = (i: number) => `lar:///ha.ka.ba/lares/api/note-${String(i).padStart(3, "0")}`;
 
-/** A framed meme in a hand's own framing: an unsorted meta block and a wide margin. Its render differs from its bytes. */
-const framed = (i: number): string =>
+/** A framed meme, standing as the house draws it: the one state a base may name. */
+const framed = (i: number): string => canonicalizeCarrierText(uriOf(i),
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uriOf(i)}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
   "```toml meta\nzeta = \"last\"\nalpha = \"first\"\nuri-path = \"" + uriOf(i).slice("lar:///".length) + "\"\n```\n\n\n\n" +
-  `body ${i}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
+  `body ${i}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`)!;
 
 /** `n` carriers: a framed meme each, but every `plainEvery`-th one a frameless note the pure door cannot read. */
 function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanEntry[] } {
@@ -57,7 +57,7 @@ function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanEn
 }
 
 /** The render the island's records hold for a carrier, as the fake island answers it. */
-const islandRender = (c: ScanEntry): string => `sha256:${"0".repeat(56)}${c.uri.slice(-3)}render`.slice(0, 71);
+const islandRender = (c: ScanEntry): string => c.diskHash;
 
 /** An island: decides each carrier of a wave, bounds its answer as the daemon's outcome does, and logs the wave. */
 function island(decide: (c: ScanEntry, wave: number) => Record<string, unknown>) {
@@ -242,7 +242,7 @@ describe("every refused carrier gets named, however many entries the wave holds"
   });
 });
 
-describe("past the cap every landed carrier still pins both sides of its base", () => {
+describe("past the cap every landed carrier still pins its base", () => {
   test("a framed meme with no sidecar pins the render the pure door reads, with no second wave", async () => {
     const { tree, candidates } = seed(40);
     const isl = island(landed);
@@ -250,8 +250,8 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     expect(isl.waves.length).toBe(1);
     for (const c of candidates) {
       const own = carrierHash(canonicalizeCarrierText(c.uri, c.text)!);
-      expect(own).not.toBe(c.diskHash);   // the setup took: the bytes stand in another framing
-      expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash, records: own });
+      expect(own).toBe(c.diskHash);   // the setup took: the file stands as its drawing
+      expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash });
     }
   });
 
@@ -263,7 +263,7 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     const s = await settleIngest(opts(candidates), tree, isl.submit, ONE_WAVE);
     expect(isl.waves.length).toBe(2);
     expect(isl.waves[1]!.candidates.map((c) => c.uri).sort()).toEqual(plain.map((c) => c.uri).sort());
-    for (const c of plain) expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash, records: islandRender(c) });
+    for (const c of plain) expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash });
     expect(s.recorded).toBe(80);
     expect(s.refused).toEqual([]);
   });
@@ -284,12 +284,14 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     await settleIngest(opts(candidates), tree, isl.submit, ONE_WAVE);
     expect(isl.waves.length).toBe(2);
     expect(isl.waves[1]!.candidates.map((c) => c.uri)).toEqual([uriOf(900)]);
-    expect(tree.base(syncedTreeKey(BAG, uriOf(900)))).toEqual({ path: beside.file, disk: beside.diskHash, records: islandRender(beside), meta: carrierHash("", beside.meta) });
+    expect(tree.base(syncedTreeKey(BAG, uriOf(900)))).toEqual({ path: beside.file, disk: beside.diskHash, meta: carrierHash("", beside.meta) });
   });
 
   test("a carrier the island re-homed from a vanished source rides the deletion summary: asked once, through the base door, never as a landed entry", async () => {
     const { tree, candidates } = seed(40);
     const moved = candidates[11]!;
+    // The source left its base behind: that agreement vouches for the bytes that arrived.
+    tree.set(syncedTreeKey(BAG, "lar:///ha.ka.ba/lares/api/gone"), join(root, "bags", "@x", "ha.ka.ba", "lares", "api", "gone.mem"), moved.diskHash);
     const waves: SubmitIngestOpts[] = [];
     const submit = async (o: SubmitIngestOpts): Promise<SubmitResult> => {
       waves.push(o);
@@ -321,7 +323,7 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     const s = await settleIngest(opts(candidates), tree, submit, ONE_WAVE);
     expect(waves.length).toBe(1 + Math.ceil(40 / INGEST_PAGE));
     expect(s.named.size).toBe(40);
-    for (const c of candidates) expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash, records: islandRender(c) });
+    for (const c of candidates) expect(tree.base(syncedTreeKey(BAG, c.uri))).toEqual({ path: c.file, disk: c.diskHash });
   });
 
   test("deletions and the change id ride the first wave alone", async () => {

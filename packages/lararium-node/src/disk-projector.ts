@@ -190,8 +190,6 @@ export class LarDiskProjector {
   protected readonly removeCarrier: ProjectorCore["removeCarrier"];
   protected readonly removeCarrierGuarded: ProjectorCore["removeCarrierGuarded"];
   protected readonly layersBeneath: ProjectorCore["layersBeneath"];
-  protected readonly canonicalizeFn: ProjectorCore["canonicalizeFn"];
-  protected readonly canonicalizeNativeFn: ProjectorCore["canonicalizeNativeFn"];
   protected readonly readinessMap: ProjectorCore["readinessMap"];
   protected readonly debugJson: boolean;
   protected readonly syncedTree: SyncedTree;
@@ -210,6 +208,7 @@ export class LarDiskProjector {
   protected readonly projectedBags = new Set<string>();
   /** The disk hash each refused capture last named (`capture.ts`): a refusal speaks once per state of the file. */
   protected readonly refusedAt = new Map<string, string>();
+  protected readonly wordsHeldAt = new Map<string, string>();
 
   /** The fragment titles the wiki holds, by root address. */
   protected readonly fragments = new Map<string, Set<string>>();
@@ -262,8 +261,6 @@ export class LarDiskProjector {
     this.removeCarrier = opts.removeCarrier;
     this.removeCarrierGuarded = opts.removeCarrierGuarded;
     this.layersBeneath = opts.layersBeneath;
-    this.canonicalizeFn = opts.canonicalizeFn;
-    this.canonicalizeNativeFn = opts.canonicalizeNativeFn;
     this.readinessMap = opts.readinessMap;
     this.debugJson    = opts.debugJson ?? false;
     this.syncedTree   = opts.syncedTree ?? new SyncedTree(null);

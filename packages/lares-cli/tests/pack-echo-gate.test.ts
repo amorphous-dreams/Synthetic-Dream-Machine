@@ -57,7 +57,7 @@ describe("pack echo-gate — a landed bundle's synced hash rides the gesture", (
     const candidates = candidatesOf(entries);
     const uri = candidates[0]!.uri;
     // a single carrier (no `pack` field) landed: the gesture records it
-    const resultCarriers = [{ uri, decision: "ingest" }];
+    const resultCarriers = [{ uri, decision: "ingest", canonicalHash: candidates[0]!.diskHash }];
     expect(recordLandedCarriers(tree, BAG, candidates, resultCarriers)).toBe(1);
     expect(tree.get(syncedTreeKey(BAG, uri))).toBe(candidates[0]!.diskHash);
     const { entries: entries2 } = scanFiles(r, files, BAG, tree, bagsFileToUri);

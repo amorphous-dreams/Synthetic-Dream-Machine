@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-capture"
 role          = "code-meme: hashes before the write and hands a moved file to capture"
 source-file   = "packages/lararium-node/src/disk-projector/capture.ts"
-source-sha256 = "sha256:bd0a3d1a29c67f706adbe41508a68ff00aca965a7cdea92b01be504373cdb585"
+source-sha256 = "sha256:91fff9e23ab6ade0d39f58ccb779607332072a61a7d8583ec7692705b0296fb0"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-capture"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~ ahu slot=`#/purpose`>>
 
-`projectingLeg` weighs the records' render, the base at the file's path and the disk through `decideProjection`, then pends a vanished file, pins a congruent agreement, or hands a file a hand moved to the island's capture door (`captureMoved`). The pool's HEAD stands in for a base only where the tree remembers none of this carrier: a file the house moved itself never reads as a person's removal. A captured file's base moves to its bytes and the carrier marks for one more reading; a refused capture writes nothing over the file and rides `onRefusal`. Nothing holds between readings. It answers whether the flush writes. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
+`projectingLeg` weighs the records' render, the base at the file's path and the disk through `decideProjection`, then pends a vanished file, pins a file already drawn, or hands a file a hand moved to the island's capture door (`captureMoved`). The pool's HEAD stands in for a base only where the tree remembers none of this carrier: a file the house moved itself never reads as a person's removal. The projector notes in memory that a captured file's bytes came in, moves no base, and marks the carrier for one more reading, which draws the file and pins; a refused capture writes nothing over the file and rides `onRefusal`. Nothing holds between readings. It answers whether the flush writes. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t4gVsvM7cKWsMHfOi2hQ95DEWzleNYFng6I87OFUChw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NnAQ11ioGyAG9j8aeJ1h9aYT73vLi963e_lTekexJSI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

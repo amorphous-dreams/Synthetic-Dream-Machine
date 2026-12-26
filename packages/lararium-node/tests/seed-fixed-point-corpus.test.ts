@@ -5,15 +5,14 @@
  * of the house bags into a scratch workspace, walks the seed's own gesture over it (the scan, the
  * INGEST reactor through a booted wiki behind the daemon's own outcome bound, the settling gesture
  * that asks again under the entry cap and pins what landed), mounts the records in
- * that wiki, and runs the disk projector over the scratch mirrors with the congruences the island
- * wires. Then it reads the scratch tree back.
+ * that wiki, and runs the disk projector over the scratch mirrors as the island wires
+ * it. Then it reads the scratch tree back.
  *
  * The law it holds: disk and records co-project, and a projection of an unchanged carrier writes
  * nothing. So after the seed every file reads byte for byte as it arrived, no file arrived or left,
  * no file went to capture, a second scan reads every carrier `unchanged`, and a second projection pass
- * writes nothing. A carrier whose render differs from its bytes on disk says the same thing in another
- * framing: the projector pins the base and leaves the file, and the vector names which framing class
- * each such carrier falls in. A carrier outside every named class fails the vector.
+ * writes nothing. A file holds its tiddler's own drawing, whole: a tracked file that differs from its
+ * drawing fails the vector by name.
  *
  * The run never writes into the tracked tree: every path it writes sits under one scratch directory.
  */
@@ -37,9 +36,6 @@ import { registerActionReactors, makeTw5Deserializer } from "../../lararium-tw5/
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
-import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonical.js";
-import { canonicalizeNativeCarrierText } from "../../lararium-tw5/src/native-canonical.js";
-import { parseTaploFields } from "../../lararium-tw5/src/toml-ast.js";
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/generated-tw5-version.js";
 import { candidatesOf, scanSource, settleIngest, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
@@ -92,55 +88,8 @@ function ctx(composite: CompositeStore, args: Record<string, unknown>, requestId
 function wireCarriers(candidates: readonly ScanEntry[]): Array<Record<string, unknown>> {
   return candidates.map((r) => ({
     uri: r.uri, file: r.file, size: Buffer.byteLength(r.text, "utf8"), diskHash: r.diskHash, syncedHash: r.syncedHash,
-    ...(r.syncedRecordsHash !== undefined ? { syncedRecordsHash: r.syncedRecordsHash } : {}),
     ext: r.ext, text: r.text, ...(r.meta !== undefined ? { meta: r.meta } : {}),
   }));
-}
-
-// ── The framing classes a canonical render may move, each backed by the writer's law ───────────────
-// (`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing#/canonical-form`). A class names what a later
-// REAL change would normalize as it writes; an unchanged carrier keeps its bytes.
-const META_FENCE_RE = /```toml meta\n[\s\S]*?\n```\n/g;
-const CHECK_RE = /ni:\/\/\/sha-256;[A-Za-z0-9_-]+/g;
-const noCheck = (t: string) => t.replace(CHECK_RE, "ni:///sha-256;<CHECK>");
-const noMeta = (t: string) => noCheck(t).replace(META_FENCE_RE, "```toml meta\n<META>\n```\n");
-const noMargins = (t: string) => noMeta(t).replace(/\n{2,}/g, "\n");
-const sidecarSet = (t: string) => t.split("\n").filter((l) => l !== "").sort().join("\n");
-
-/** One meta fence read as data: sorted key and value pairs, whatever order, column or table spelling the fence wears. */
-function metaData(fence: string): string {
-  const fields = parseTaploFields(fence.replace(/^```toml meta\n/, "").replace(/\n```\n$/, ""));
-  return JSON.stringify(Object.keys(fields).sort().map((k) => [k, fields[k]]));
-}
-
-type FramingClass = "check-restamp" | "meta-layout" | "blank-margin" | "sidecar-layout";
-
-/** The named classes that together account for the distance between a carrier's bytes and its render, or null. */
-function framingClassesOf(disk: { body: string; meta?: string }, render: { body: string; meta?: string }): FramingClass[] | null {
-  const out = new Set<FramingClass>();
-  if (disk.body !== render.body) {
-    if (noCheck(disk.body) !== noCheck(render.body)) {
-      if (noMeta(disk.body) !== noMeta(render.body)) {
-        if (noMargins(disk.body) !== noMargins(render.body)) return null;
-        out.add("blank-margin");
-      }
-      const diskMeta = disk.body.match(META_FENCE_RE) ?? [], renderMeta = render.body.match(META_FENCE_RE) ?? [];
-      if (diskMeta.join("") !== renderMeta.join("")) {
-        // LAYOUT ALONE: each fence, read as data by the grammar's own TOML reader, states the same
-        // keys and values on both sides. A key or a value the render would move names no layout.
-        if (diskMeta.length !== renderMeta.length) return null;
-        for (let i = 0; i < diskMeta.length; i++) if (metaData(diskMeta[i]!) !== metaData(renderMeta[i]!)) return null;
-        out.add("meta-layout");
-      }
-    }
-    out.add("check-restamp");
-  }
-  if (disk.meta !== render.meta) {
-    if (disk.meta === undefined || render.meta === undefined) return null;
-    if (sidecarSet(disk.meta) !== sidecarSet(render.meta)) return null;
-    out.add("sidecar-layout");
-  }
-  return [...out];
 }
 
 /** The tree's agreements as they rest on disk, read by a fresh instance: each entry under its carrier's key and its path. An entry's
@@ -224,13 +173,10 @@ describe.skipIf(coreBlobSkip)(
     }
 
     // THE PROJECTING LEG, wired as the island wires it (`mountDiskProjection`).
-    const deserializer = makeTw5Deserializer(engine);
     projector = new LarDiskProjector({
       mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
       stores: new Map([...stores].map(([bag, store]) => [landsIn(bag as (typeof HOUSE_BAGS)[number]), store] as const)),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
-      canonicalizeFn: canonicalizeCarrierText,
-      canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),
       syncedTree: tree,
       capture: async (moved) => { captured.push(`${moved.uri}: ${moved.path}`); return { kind: "refused", why: "the corpus vector captures nothing" }; },
       onRefusal: (info) => { refusals.push(`${info.uri}: ${info.reason}`); },
@@ -307,18 +253,15 @@ describe.skipIf(coreBlobSkip)(
 
   test("a vessel that lost its tree meets the whole corpus with no base: no file moves, none goes to capture, and every base pins anew", async () => {
     // The projector first meets every file on disk with the records standing and NO base at all. With no
-    // base a real difference goes to capture, so this pass measures every carrier class the congruences read
+    // base a real difference goes to capture, so this pass measures every kind of carrier
     // (framed memes, native text, sidecar pairs, binary bodies) for a false capture over an unchanged corpus.
     const lost = new SyncedTree(path.join(scratch, "state", "synced-tree-lost"));
-    const deserializer = makeTw5Deserializer(engine);
     const raised: string[] = [];
     const pending: string[] = [];
     const fresh = new LarDiskProjector({
       mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
       stores: new Map([...stores].map(([bag, store]) => [landsIn(bag as (typeof HOUSE_BAGS)[number]), store] as const)),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
-      canonicalizeFn: canonicalizeCarrierText,
-      canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),
       syncedTree: lost,
       capture: async (moved) => { raised.push(`capture ${moved.uri}: ${moved.path}`); return { kind: "refused", why: "the corpus vector captures nothing" }; },
       onRefusal: (info) => { raised.push(`${info.uri}: ${info.reason}`); },
@@ -332,77 +275,31 @@ describe.skipIf(coreBlobSkip)(
     expect(raised).toEqual([]);
     expect(pending).toEqual([]);
     expect([...before].filter(([f, at]) => statSync(path.join(scratch, f)).mtimeMs !== at).map(([f]) => f)).toEqual([]);
-    // Every base the gesture pinned stands again, at the same path, under the same two hashes.
+    // Every base the gesture pinned stands again, at the same path, under the same hash.
     const repinned = restingEntries(path.join(scratch, "state", "synced-tree-lost"));
     expect(repinned).toEqual(pinnedByGesture);
   });
 
-  test("every carrier whose render differs from its bytes falls in a named framing class", () => {
-    const unnamed: string[] = [];
-    const byClass = new Map<string, number>();
-    let differing = 0;
+  test("every file reads as its own tiddler's drawing, byte for byte, its sidecar with it", () => {
+    const differs: string[] = [];
+    let read = 0;
     for (const bag of HOUSE_BAGS) {
       for (const f of tracked.get(bag)!) {
-        if (f.endsWith(".meta")) continue;
         const rel = f.slice(`bags/${bag}/`.length);
         // A bag's own declaration stays on disk and never becomes a record (`listCarriers`).
-        if (rel === BAG_MANIFEST_FILE) continue;
-        const uri = `lar:///${rel.replace(/\.[^/.]+$/, "")}`;
-        const file = exportCarrierFile(engine, uri);
-        if (file === null) { unnamed.push(`${f}: the wiki holds no record under ${uri}`); continue; }
-        if (!f.endsWith(file.ext)) { unnamed.push(`${f}: arrived as ${path.extname(f)} and would leave as ${file.ext}`); continue; }
-        if (file.encoding === "base64" || file.pointerCid !== undefined) continue;
-        const metaAt = path.join(REPO, `${f}.meta`);
-        const disk = { body: readFileSync(path.join(REPO, f), "utf8"), ...(existsSync(metaAt) ? { meta: readFileSync(metaAt, "utf8") } : {}) };
-        const render = { body: file.body, ...(file.metaBody !== undefined ? { meta: file.metaBody } : {}) };
-        const classes = framingClassesOf(disk, render);
-        if (classes === null) { unnamed.push(`${f}: the render moves bytes no framing class names`); continue; }
-        if (classes.length === 0) continue;
-        differing++;
-        for (const c of classes) byClass.set(c, (byClass.get(c) ?? 0) + 1);
-      }
-    }
-    expect(unnamed).toEqual([]);
-    // The reading a person takes from a run: how many carriers stand in another framing, by class.
-    console.info(`[seed-fixed-point] ${differing} carrier(s) stand in a framing their render would normalize: ${JSON.stringify(Object.fromEntries(byClass))}`);
-  });
-
-  test("every native carrier and its .meta render byte for byte: a non-memetic file stands in no framing class", () => {
-    // A framing class licenses a memetic carrier to rest in a layout its render would normalize. A native
-    // carrier (a table, a stylesheet, a markdown or text file) and its sidecar carry no fence, check or margin
-    // to normalize, so its render equals its bytes, the sidecar's field order included: a seed over a
-    // fresh state, which pins no base first, writes the render and so rewrites any carrier that differs.
-    const moved: string[] = [];
-    let native = 0;
-    for (const bag of HOUSE_BAGS) {
-      for (const f of tracked.get(bag)!) {
-        if (f.endsWith(".meta") || f.endsWith(".mem")) continue;
-        const rel = f.slice(`bags/${bag}/`.length);
-        if (rel === BAG_MANIFEST_FILE) continue;
+        if (f.endsWith(".meta") || rel === BAG_MANIFEST_FILE) continue;
         const file = exportCarrierFile(engine, `lar:///${rel.replace(/\.[^/.]+$/, "")}`);
-        if (file === null || file.encoding === "base64" || file.pointerCid !== undefined) continue;
-        native++;
+        if (file === null) { differs.push(`${f}: the wiki holds no record`); continue; }
+        if (file.encoding === "base64" || file.pointerCid !== undefined) continue;
+        read++;
         const metaAt = path.join(REPO, `${f}.meta`);
-        const diskMeta = existsSync(metaAt) ? readFileSync(metaAt, "utf8") : undefined;
-        if (!f.endsWith(file.ext)) moved.push(`${f}: leaves as ${file.ext}`);
-        if (file.body !== readFileSync(path.join(REPO, f), "utf8")) moved.push(`${f}: body`);
-        if (file.metaBody !== diskMeta) moved.push(`${f}.meta: ${JSON.stringify(diskMeta)} renders ${JSON.stringify(file.metaBody)}`);
+        if (!f.endsWith(file.ext)) differs.push(`${f}: leaves as ${file.ext}`);
+        if (file.body !== readFileSync(path.join(REPO, f), "utf8")) differs.push(f);
+        if (file.metaBody !== (existsSync(metaAt) ? readFileSync(metaAt, "utf8") : undefined)) differs.push(`${f}.meta`);
       }
     }
-    expect(native, "the corpus presents native carriers").toBeGreaterThan(5);
-    expect(moved).toEqual([]);
-  });
-
-  test("CONTROL: the classifier refuses a moved body, a lost sidecar field and a changed meta value", () => {
-    const body = "<<^ code=`&#x0002;`>>\n\n```toml meta\na = 1\n```\n\nprose\n\n<<^ code=`&#x0003;` bcc=`ni:///sha-256;AAAA`>>\n";
-    expect(framingClassesOf({ body }, { body })).toEqual([]);
-    expect(framingClassesOf({ body }, { body: body.replace("prose", "other prose") })).toBeNull();
-    expect(framingClassesOf({ body, meta: "title: x\ntype: text/markdown\nsource: y\n" }, { body, meta: "title: x\ntype: text/plain" })).toBeNull();
-    expect(framingClassesOf({ body, meta: "title: x\ntype: text/markdown\n" }, { body, meta: "type: text/markdown\ntitle: x" })).toEqual(["sidecar-layout"]);
-    expect(framingClassesOf({ body }, { body: body.replace("prose\n\n", "prose\n\n\n").replace("AAAA", "BBBB") })).toEqual(["blank-margin", "check-restamp"]);
-    expect(framingClassesOf({ body }, { body: body.replace("a = 1", "a = 2").replace("AAAA", "BBBB") })).toBeNull();
-    const table = body.replace("a = 1", "a = 1\n\n[ref]\nkey = \"v\"");
-    expect(framingClassesOf({ body: table }, { body: body.replace("a = 1", "a       = 1\nref-key = \"v\"").replace("AAAA", "BBBB") })).toEqual(["meta-layout", "check-restamp"]);
+    expect(read).toBeGreaterThan(300);
+    expect(differs, "each wants one redraw, committed by hand").toEqual([]);
   });
 
   test("CONTROL: a real change to one record writes that carrier and no other", async () => {

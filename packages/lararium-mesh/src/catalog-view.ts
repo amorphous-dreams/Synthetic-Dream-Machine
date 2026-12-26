@@ -236,6 +236,8 @@ export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc
     floorHandle: floor,
     faceHandle: () => faceHandle,
     bindFace: (next) => {
+      // A face that leaves takes the entries it held in memory with it: they never land in the next face's catalog.
+      if (next === null && held !== null) { held = null; merge = null; heldSeq++; }
       if (next === faceHandle) return;
       if (faceHandle && listeners.size) faceHandle.off("change", relay as never);
       faceHandle = next;

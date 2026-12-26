@@ -1006,3 +1006,21 @@ describe("the shutting island's leg stays readable through its settlement round 
     await expect(held.vm.syncLegReady()).rejects.toThrow(/daemon-down/);
   });
 });
+
+describe("an island that closes for a restart settles its last heads", () => {
+  test("its settlement round reads its own leg until it acks; CONTROL: every other door refuses", async () => {
+    const first = fakeVm(), next = fakeVm();
+    let held!: ReturnType<typeof holdDaemonVm>;
+    const during: { leg?: string; place?: string } = {};
+    (first as { shutdown: Fake["shutdown"] }).shutdown = async () => {
+      during.leg = await held.vm.syncLegReady().catch((e: Error) => e.message) as string;
+      try { held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never); } catch (e) { during.place = (e as Error).message; }
+      return { acked: true };
+    };
+    held = holdDaemonVm({ vm: first, reopen: async () => next });
+    await held.restart("a wear");
+    expect(during.leg).toBe(`leg-${first.id}`);
+    expect(during.place).toMatch(/daemon-restarting/);
+    expect(await held.vm.syncLegReady()).toBe(`leg-${next.id}`);
+  });
+});

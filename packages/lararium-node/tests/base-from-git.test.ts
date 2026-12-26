@@ -99,8 +99,8 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
     // G3 moved the disk alone (the records still render what HEAD says); G4 moved both sides.
     const c3 = rig.captures.find((c) => c.uri === C)!;
     const c4 = rig.captures.find((c) => c.uri === D)!;
-    expect(digestsEqual(c3.records!, c3.base!.records)).toBe(true);
-    expect(digestsEqual(c4.records!, c4.base!.records)).toBe(false);
+    expect(digestsEqual(c3.records!, c3.base!.disk)).toBe(true);
+    expect(digestsEqual(c4.records!, c4.base!.disk)).toBe(false);
     // The rig's door refuses: both files keep the hand's words.
     expect(rig.read(D)).toContain(DISK_EDIT);
     // G1: the untouched carrier pins its base.
@@ -122,11 +122,10 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
     // Each record the pool holds rides with HEAD's base and says so.
     expect(record(A).syncedHash).toBe(carrierHash(poolHeads(rig.bagDir)(rig.fileOf(A))!.body));
     expect((record(A) as { headBase?: boolean }).headBase).toBe(true);
-    // G1: the disk equals HEAD and the records match it: an echo, and the base pins at HEAD's two sides.
+    // G1: the disk equals HEAD and the records match it: an echo, and the base pins there.
     expect(settled.named.get(A)?.["decision"]).toBe("noop");
     const pinned = rig.tree.base(syncedTreeKey(RIG_BAG, A));
     expect(pinned?.disk).toBe(record(A).diskHash);
-    expect(pinned?.records).toBe(record(A).syncedRecordsHash ?? record(A).syncedHash);
     // G3: the records stand at HEAD and the disk moved: the hand's words land.
     expect(settled.named.get(C)?.["decision"]).toBe("ingest");
     expect(wikiSays(C, DISK_EDIT)).toBe(true);

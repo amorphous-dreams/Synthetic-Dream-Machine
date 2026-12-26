@@ -54,7 +54,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
   };
   const capture = diskCapture({
     wiki: {
-      get: (t) => wiki.get(t),
+      get: (t) => { const held = wiki.get(t); return held === undefined ? undefined : Object.fromEntries(Object.entries(held).filter(([k]) => k !== "rig-bag")); },
       titles: () => [...wiki.keys()],
       act: async (write) => { const seen: string[] = []; write((f) => { put(f); seen.push(String(f["title"])); }, (t) => { wiki.delete(t); seen.push(t); }); await dispatched(seen); },
     },
@@ -327,28 +327,64 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  // The projector asks a view whether two texts say one thing; with no view a moved file goes to the door, never under a write.
-  const trim = (t: string): string => t.trim();
-  test.each([
-    ["a memetic view", ".mem", { canonicalizeFn: (_: string, t: string) => trim(t) }, 0],
-    ["a native view", ".tid", { canonicalizeNativeFn: (_: string, _e: string, b: string) => ({ body: trim(b) }) }, 0],
-    ["no view", ".mem", {}, 1],
-    ["a memetic view over a native file", ".tid", { canonicalizeFn: (_: string, t: string) => trim(t) }, 1],
-  ] as const)("a file framed another way under %s", async (_name, kind, view, refused) => {
-    const h = await agreed(kind, { ...view, door: null });
-    h.hand("v0  \n");
+  test("a file in another layout gets drawn again, once, and nothing enters the records", async () => {
+    const h = await agreed(".tid");
+    writeFileSync(h.file, `title:   ${URI}\n\nv0`);
     await h.look();
-    expect([h.onDisk(), h.refusals.length]).toEqual(["v0  \n", refused]);
-    // Agreed as framed, the next save lands; a file the door never took stays under the hand's words.
-    await h.write("v1");
-    expect(h.onDisk()).toBe(refused === 0 ? "v1" : "v0  \n");
+    expect(readFileSync(h.file, "utf8")).toBe(KINDS[".tid"].frame("v0"));
+    expect([h.says(), h.drafts(), h.refusals]).toEqual(["v0", [], []]);
     await h.down();
   });
 
-  test("a file agreed as a hand framed it still lands that hand's next edit in the records", async () => {
-    const h = await agreed(".mem", { canonicalizeFn: (_, t) => trim(t) });
-    for (const words of ["v0  \n", "v1  \n"]) { h.hand(words); await h.look(); }
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v1  \n", "v1  \n", []]);
+  test("a stop between the words coming in and the drawing costs one more reading: the words stand once, with no draft", async () => {
+    let cut = true;
+    const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (cut) throw new Error("the house stopped here"); return outcome; } });
+    writeFileSync(h.file, `title:   ${URI}\n\na hand's words`);
+    await h.look();
+    expect([h.says(), readFileSync(h.file, "utf8")]).toEqual(["a hand's words", `title:   ${URI}\n\na hand's words`]);
+    await h.down();
+    cut = false;
+    await h.up();
+    expect([h.says(), h.drafts(), readFileSync(h.file, "utf8")]).toEqual(["a hand's words", [], KINDS[".tid"].frame("a hand's words")]);
+    await h.down();
+  });
+
+  test("words that came in, then a newer save, then a stop: the older words stand as a draft and never cover the newer", async () => {
+    let cut = true;
+    const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (cut) throw new Error("the house stopped here"); return outcome; } });
+    // Another layout, so no reading finds the file already drawn and pins it before the stop.
+    writeFileSync(h.file, `title:   ${URI}\n\na hand's words`);
+    await h.look();
+    expect(h.says()).toBe("a hand's words");
+    await h.down();
+    h.records("a newer save");
+    cut = false;
+    await h.up();
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a newer save", "a newer save", ["a hand's words"]]);
+    await h.down();
+  });
+
+  test("a file that vanished once its words came in, then stands again: its words read as a new hand's, never as already held", async () => {
+    let gone = false;
+    const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (!gone) { gone = true; rmSync(moved.path); } return outcome; } });
+    const words = `title:   ${URI}\n\na hand's words`;
+    writeFileSync(h.file, words);
+    await h.look();
+    expect([gone, h.says(), h.onDisk()]).toEqual([true, "a hand's words", null]);
+    await h.write("a newer save");
+    writeFileSync(h.file, words);
+    await h.look();
+    expect([h.says(), h.drafts()]).toEqual(["a newer save", ["a hand's words"]]);
+    await h.down();
+  });
+
+  test("words the house could not take in stay as the hand left them, through later saves and a restart", async () => {
+    const h = await agreed(".mem", { door: null });
+    h.hand("words no door takes");
+    await h.look();
+    await h.write("v1");
+    await h.down(); await h.up();
+    expect([h.onDisk(), h.says(), h.refusals.length > 0]).toEqual(["words no door takes", "v1", true]);
     await h.down();
   });
 });

@@ -356,7 +356,7 @@ describe("WP6 — the vessel arms one seat per workspace folder", () => {
     expect(afterLive).toMatch(/armWorkspaceWatch\(/);
     expect(afterLive).not.toMatch(/await\s+armWorkspaceWatch/);
     expect(afterLive).toMatch(/workspaceIngestPorts\(\{[^}]*did:\s*requestedBy/);
-    expect(afterLive).toMatch(/stood\.push\(\{\s*what:\s*`the workspace \$\{name\}'s watch`/);
+    expect(afterLive).toMatch(/standForHat\(\{\s*what:\s*`the workspace \$\{name\}'s watch`/);
   });
   test("the shutdown's stand-down downs every working layer seat beside the face pool", () => {
     expect(vessel).toMatch(/facePoolStandDown:\s*async\s*\(\)\s*=>\s*\{[^}]*workspaceWatches/);

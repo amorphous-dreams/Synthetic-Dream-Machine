@@ -68,14 +68,14 @@ describe("projector records the last whole carrier it read or wrote", () => {
     writeFileSync(s.file + ".meta", "title: a hand's metadata\n");
     await s.p.sense([URI]);
     const observed = carrierHash("a hand's body", "title: a hand's metadata\n");
-    expect(s.tree.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, records: agreed, observed });
+    expect(s.tree.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, observed });
     await s.p.stop();
     rmSync(s.file);
     const again = new SyncedTree(s.dir), p = s.boot(again);
     await p.idle();
     expect(p.pendingRemovals()).toHaveLength(1);
     expect(again.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, observed });
-    expect(p.pendingRemovals()[0]).toMatchObject({ bagId: BAG, uri: URI, path: s.file, base: { disk: agreed, records: agreed, observed } });
+    expect(p.pendingRemovals()[0]).toMatchObject({ bagId: BAG, uri: URI, path: s.file, base: { disk: agreed, observed } });
   });
 
   test("a pending entry reads a sibling's live evidence and names a retired or legacy base without inventing observation", async () => {
@@ -88,10 +88,10 @@ describe("projector records the last whole carrier it read or wrote", () => {
     sibling.observe(s.key, s.file, edited);
     expect(s.p.pendingRemovals()[0]).toMatchObject({ base: { disk: agreed, observed: edited } });
     sibling.set(s.key, s.file, agreed);
-    expect(s.p.pendingRemovals()[0]).toHaveProperty("base", { path: s.file, disk: agreed, records: agreed });
+    expect(s.p.pendingRemovals()[0]).toHaveProperty("base", { path: s.file, disk: agreed });
     sibling.deleteAt(s.key, s.file);
     expect(s.p.pendingRemovals()[0]).toHaveProperty("base", null);
-    sibling.set(s.key, s.file, agreed, agreed, "another-document", undefined, edited);
+    sibling.set(s.key, s.file, agreed, "another-document", undefined, edited);
     expect(s.p.pendingRemovals()[0]).toHaveProperty("base", null);
   });
 
@@ -106,7 +106,7 @@ describe("projector records the last whole carrier it read or wrote", () => {
     s.setRender({ ext: ".md", body: "a new render", metaBody: "title: observation\n", encoding: "utf8" });
     fault.write = s.file;
     await s.p.sense([URI]);
-    expect(s.tree.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, records: agreed, observed: agreed });
+    expect(s.tree.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, observed: agreed });
     expect(new SyncedTree(s.dir).baseAt(s.key, s.file)?.observed).not.toBe(s.hash());
   });
 });

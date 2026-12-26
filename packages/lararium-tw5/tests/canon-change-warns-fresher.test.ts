@@ -60,13 +60,12 @@ async function rig() {
   const table = new VerbTable();
   registerActionReactors(table, { tw5, composite });
   let synced: string | null = null;
-  let records: string | undefined;
   /** One seed wave of the carrier's bytes into canon, the gesture's synced base riding along. */
   const seed = async (text: string, extra: Record<string, unknown> = {}) => {
-    const args = { "source-uri": "file:///scratch/bags/probe", "to-bag": CANON, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: synced, ...(records ? { syncedRecordsHash: records } : {}), ext: ".mem" }], ...extra };
+    const args = { "source-uri": "file:///scratch/bags/probe", "to-bag": CANON, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: synced, ext: ".mem" }], ...extra };
     const out = await table.get("INGEST")!(args, ctxOf(composite, "INGEST", args)) as Record<string, unknown>;
     const entry = (out["carriers"] as Array<Record<string, unknown>>)[0]!;
-    if (entry["decision"] === "ingest" || entry["decision"] === "noop") { synced = carrierHash(text); records = entry["canonicalHash"] as string | undefined; }
+    if (entry["decision"] === "ingest" || entry["decision"] === "noop") synced = entry["canonicalHash"] as string;   // the house draws the file, and both sides agree there
     return out;
   };
   const fresher = makeFresherCanonReactor({ tw5, composite });

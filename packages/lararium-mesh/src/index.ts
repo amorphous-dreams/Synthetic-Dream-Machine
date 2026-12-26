@@ -196,6 +196,7 @@ export * from "./face-lifecycle.js";
 export * from "./joined-face-auth.js";
 export * from "./face-turn.js";
 export * from "./lit-hat.js";
+export * from "./hat-turn.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";

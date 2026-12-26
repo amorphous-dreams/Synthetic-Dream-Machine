@@ -3,7 +3,8 @@
  *
  * The survey (daemon-survey/luna-1) found captures that outlive a swap. The node vessel holds the facade, so a `daemonVm` capture
  * reaches the live island; what the facade cannot cure alone is (a) an ask in flight, (b) the seat settler's single `workerEa`
- * wait, (c) a fire-and-forget place from the worker-event bus that lands mid-swap. Each gets its door here.
+ * wait, (c) a fire-and-forget place from the worker-event bus that lands mid-swap. The first two get their doors here;
+ * `tests/e2e/a-wear-turns-the-hat` drives the third through a real swap (W6).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,11 +21,6 @@ describe("the node vessel's long-lived daemon consumers", () => {
 
   test("the seat settler settles against the new island after a restart", () => {
     expect(SRC).toMatch(/daemonHolder\.onRestarted\(\(\) => \{[^}]*daemonVm\.workerEa\.then\(\(\) => seatSettler\.onFold\(\)/);
-  });
-
-  test("a worker event that lands mid-swap drops by name and never throws into the bus", () => {
-    const sub = SRC.slice(SRC.indexOf("const subscribeWorkerEventsToDaemon"));
-    expect(sub.slice(0, 900)).toMatch(/catch \(err\) \{ if \(!\(err instanceof DaemonRestarting\)\) throw err;/);
   });
 
   test("CONTROL: the instrument reads a missing door as red", () => {

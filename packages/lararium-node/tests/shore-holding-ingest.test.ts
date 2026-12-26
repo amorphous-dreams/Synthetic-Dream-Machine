@@ -17,6 +17,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ShoreRig, RIG_BAG, coreBlobSkip } from "./shore-rig.js";
+import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { scanSource } from "../../lares-cli/src/ingest-core.js";
 
@@ -53,7 +54,7 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     const [uri] = rig.uris;
     const key = syncedTreeKey(RIG_BAG, uri!);
     const holding = holdingOf(uri!);
-    const held = addLine(rig.read(uri!), HOLDING_LINE);
+    const held = canonicalizeCarrierText(uri!, addLine(rig.read(uri!), HOLDING_LINE))!;   // in the house's own layout: that alone pins
     expect(held).toContain(HOLDING_LINE);
     mkdirSync(path.dirname(holding), { recursive: true });
     writeFileSync(holding, held, "utf8");
@@ -78,7 +79,7 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     const uri = rig.uris[2]!;
     const key = syncedTreeKey(RIG_BAG, uri);
     const holding = holdingOf(uri);
-    const held = addLine(rig.read(uri), HOLDING_LINE);
+    const held = canonicalizeCarrierText(uri, addLine(rig.read(uri), HOLDING_LINE))!;
     mkdirSync(path.dirname(holding), { recursive: true });
     writeFileSync(holding, held, "utf8");
     await gesture(holding);
@@ -129,11 +130,11 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
 
     expect(rig.read(uri)).toBe(hand);
     expect(rig.captures.map((c) => c.uri)).toEqual([uri]);
-    // Both sides moved past the mirror's base: the disk off its disk side, the records off its records side.
+    // Both sides moved past the mirror's base: the disk and the records each.
     const [moved] = rig.captures;
     expect(moved!.base).not.toBeNull();
     expect(moved!.disk).not.toBe(moved!.base!.disk);
-    expect(moved!.records).not.toBe(moved!.base!.records);
+    expect(moved!.records).not.toBe(moved!.base!.disk);
     expect(rig.refusals.some((r) => r.startsWith(`${uri}:`))).toBe(true);
   });
 });
