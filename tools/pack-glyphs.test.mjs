@@ -25,32 +25,36 @@ function shelf(t, change = {}) {
   if (change.site) writeFileSync(join(root, "meaning", "site-meaning.json"), JSON.stringify({ icons: change.site }));
   return root;
 }
+const words = ({ manifest }, name) => manifest.find((entry) => entry.name === name);
 const inside = ({ plugins }, file) => JSON.parse(plugins.find((p) => p.file === file).plugin.text).tiddlers;
 
-test("the index holds each glyph's fields and no drawing; each drawing rests in its artist's part under its content address", (t) => {
-  const packed = packGlyphs(readIcons(shelf(t))), index = inside(packed, "index");
-  const flame = index["lar:///game-icons.lorc.flame"];
-  assert.equal(flame.artist, "lorc"); assert.equal(flame.licence, "CC-BY-3.0"); assert.equal(flame.tags, "fire"); assert.equal(flame["site-tags"], "fire");
-  assert.equal(flame.source, "https://example.test/blob/1/lorc/flame.svg"); assert.equal(flame["glyph-name"], "Flame");
-  assert.equal(flame.text, undefined);
-  const bodies = inside(packed, "bodies-lorc"), [at] = Object.keys(bodies).filter((title) => title.endsWith(flame.textCid));
-  assert.equal(createHash("sha256").update(bodies[at].text).digest("hex"), flame.textCid);
-  assert.deepEqual(packed.plugins.map(({ file }) => file), ["index", "bodies-lorc", "bodies-delapouite", "bodies-others"]);
-  assert.match(index["lar:///ha.ka.ba/lararium/plugins/glyphs/game-icons/index/readme"].text, /skoll, CC-BY-3\.0: 1/);
+test("the manifest carries each icon's words and claims, no plugin repeats an entry, and each drawing rests in its artist's part under its content address", (t) => {
+  const packed = packGlyphs(readIcons(shelf(t))), flame = words(packed, "lorc-flame.svg"), svg = `${GROUND}M1 1h5z"/></svg>`, cid = createHash("sha256").update(svg).digest("hex");
+  assert.deepEqual(flame, { name: "lorc-flame.svg", ni: `ni:///sha-256;${createHash("sha256").update(svg).digest("base64url")}`, size: Buffer.byteLength(svg), artist: "lorc", licence: "CC-BY-3.0", origin: "https://example.test/blob/1/lorc/flame.svg", "glyph-name": "Flame", tags: "fire" }, "a proposed tag never wears the site's name");
+  assert.equal(packed.manifest.length, 4);
+  for (const { file, plugin } of packed.plugins) {
+    assert.equal("version" in plugin, false, `${file} carries no version`);
+    assert.deepEqual(Object.keys(JSON.parse(plugin.text).tiddlers).filter((title) => title.startsWith("lar:///game-icons.")), [], file);
+  }
+  const bodies = inside(packed, "bodies-lorc"), [at] = Object.keys(bodies).filter((title) => title.endsWith(cid));
+  assert.equal(createHash("sha256").update(bodies[at].text).digest("hex"), cid);
+  assert.deepEqual(packed.plugins.map(({ file }) => file), ["meanings", "bodies-lorc", "bodies-delapouite", "bodies-others"]);
+  assert.match(inside(packed, "meanings")["lar:///ha.ka.ba/lararium/plugins/glyphs/game-icons/meanings/readme"].text, /skoll, CC-BY-3\.0: 1/);
 });
 
 test("a meaning tag keeps its label, its parent and a stable list: the icon named as the tag first, then lorc", (t) => {
-  const { fire, element } = inside(packGlyphs(readIcons(shelf(t))), "index");
+  const { fire, element } = inside(packGlyphs(readIcons(shelf(t))), "meanings");
   assert.deepEqual([fire.label, fire.parent, element.parent], ["Fire", "element", undefined]);
   assert.equal(fire.list, "lar:///game-icons.delapouite.fire lar:///game-icons.lorc.flame lar:///game-icons.delapouite.camp-fire lar:///game-icons.skoll.ember");
 });
 
 test("the site's own pages, once fetched, give the name, the description and the site's tags; a page that answered nothing leaves the rest", (t) => {
   const root = shelf(t, { site: [{ artist: "lorc", name: "flame", title: "Flame icon", tags: ["fire", "light"], description: "It burns." }, { artist: "skoll", name: "ember", status: 404 }] });
-  const index = inside(packGlyphs(readIcons(root)), "index"), flame = index["lar:///game-icons.lorc.flame"];
+  const packed = packGlyphs(readIcons(root)), flame = words(packed, "lorc-flame.svg");
   assert.deepEqual([flame["glyph-name"], flame["site-description"], flame["site-tags"], flame.tags], ["Flame", "It burns.", "fire light", "fire light"]);
-  assert.equal(index.light.label, "Light");
-  assert.equal(index["lar:///game-icons.skoll.ember"].tags, "fire");
+  assert.equal(inside(packed, "meanings").light.label, "Light");
+  const ember = words(packed, "skoll-ember.svg");
+  assert.deepEqual([ember.tags, "site-tags" in ember, "site-description" in ember], ["fire", false, false]);
 });
 
 test("a file whose bytes left its anchor, or that the manifest never names, refuses by name", (t) => {
