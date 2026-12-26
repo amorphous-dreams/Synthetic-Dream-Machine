@@ -39,7 +39,7 @@ import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
 import { canonicalizeCarrierText } from "./carrier-canonical.js";
-import { KAHEA_REF_RE } from "./meme-ast/ahu-scan.js";
+import { callsShort, callsWhole, ownCalls } from "./meme-ast/ahu-scan.js";
 import { readCarrierEdges } from "./carrier-edges.js";
 import type { MemeDiagnostic } from "./meme-ast/diagnostics.js";
 import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
@@ -49,7 +49,7 @@ import type { TW5Wiki } from "./types/tiddlywiki.js";
 import { ENVELOPE_FIELDS } from "./envelope-fields.js";
 import { compareValue } from "@lararium/mesh/field-form";
 
-import { carrierMarkPattern, headUriOf, maskedExec, maskedExecAll } from "@lararium/memetic-frame";
+import { carrierMarkPattern, headUriOf, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { isContentAddress } from "@lararium/mesh/pointer-address";
 import {
@@ -343,7 +343,7 @@ export function familyRefsOf(title: string, fields: FamilyFields): FamilyReferen
   if (!text.includes("<<~")) return [];
   const refs: FamilyReference[] = [];
   const root = rootAddressOf(title);
-  if (text.includes("kahea")) for (const match of maskedExecAll(text, KAHEA_REF_RE)) refs.push({ kind: "kahea", to: root + match[1]! });
+  for (const { slot } of ownCalls(title, text)) refs.push({ kind: "kahea", to: root + slot });
   for (const edge of readCarrierEdges(text)) {
     if (edge.form === "loulou" || edge.form === "pranala") refs.push({ kind: edge.form, to: `lar:///${edge.written}` });
   }
@@ -373,9 +373,10 @@ export interface FamilyRenameWiki {
 const fieldsIn = (wiki: Pick<FamilyRenameWiki, "getTiddler">, title: string): Record<string, unknown> | undefined =>
   (wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields;
 
-/** One record under a new title: the address-bearing fields follow the title. */
+/** One record under a new title: the address-bearing fields follow the title, and its calls to its own page's sections name the page it moved to. */
 export function retitled(fields: Record<string, unknown>, to: string): Record<string, unknown> {
   const next: Record<string, unknown> = { ...fields, title: to };
+  if (typeof fields["text"] === "string") next["text"] = callsWhole(to, callsShort(String(fields["title"] ?? to), fields["text"]));
   if (typeof fields["uri-path"] === "string" && to.startsWith("lar:///")) next["uri-path"] = to.slice("lar:///".length);
   return next;
 }
@@ -396,6 +397,13 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
     wiki.addTiddler(retitled(fields, next));
     wiki.deleteTiddler(old);
     moved.push(next);
+  }
+  // The stock rename moved the root's record and left its calls naming the page it left.
+  const root = fieldsIn(wiki, to);
+  const text = root?.["text"];
+  if (root && typeof text === "string") {
+    const calls = callsWhole(to, callsShort(from, text));
+    if (calls !== text) wiki.addTiddler({ ...root, text: calls });
   }
   return moved;
 }
@@ -699,7 +707,7 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
       if (!isSlot(title)) continue;
       kept.push(title);
       const parent = parentOf(title) ?? uri;
-      if (lands.includes(parent)) calls.set(parent, [...(calls.get(parent) ?? []), `<<~ kahea ahu slot=\`${title.slice(address.length)}\`>>`]);
+      if (lands.includes(parent)) calls.set(parent, [...(calls.get(parent) ?? []), `<<~ kahea ahu slot=\`${title}\`>>`]);
     }
     stale = undeclared.filter((title) => !stays(title));
     if (calls.size > 0) {
@@ -735,15 +743,15 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
 /** The code a write refuses under when a cut names something other than a standing slot the new text omits. */
 export const CUT_NOT_OMITTED_CODE = "cut-not-omitted";
 
-/** A text with the `kahea` calls of the named slots (rooted paths) gone, read under the fence mask: the text a cut leaves. */
-export function dropKaheaCalls(text: string, slots: ReadonlySet<string>): string {
-  if (slots.size === 0 || !text.includes("kahea")) return text;
-  const gone = maskedExecAll(text, KAHEA_REF_RE).filter((match) => slots.has(match[1]!));
+/** A tiddler's text with the `kahea` calls of its own named slots (rooted paths) gone, read under the fence mask: the text a cut leaves. */
+export function dropKaheaCalls(title: string, text: string, slots: ReadonlySet<string>): string {
+  if (slots.size === 0) return text;
+  const gone = ownCalls(title, text).filter((call) => slots.has(call.slot));
   let out = text;
   // Last call first, so each earlier index still reads true; the words either side of a call rejoin on one blank line.
   for (const match of gone.reverse()) {
     const head = out.slice(0, match.index).replace(/\n+$/, "");
-    const tail = out.slice(match.index + match[0].length).replace(/^\n+/, "");
+    const tail = out.slice(match.index + match.length).replace(/^\n+/, "");
     out = head !== "" && tail !== "" ? `${head}\n\n${tail}` : head + tail;
   }
   return out;

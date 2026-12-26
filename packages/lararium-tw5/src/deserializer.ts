@@ -56,6 +56,7 @@ import {
   type AhuBlock,
   type AhuScan,
   KAHEA_REF_RE,
+  callsWhole,
 } from "./meme-ast/ahu-scan.js";
 
 // ── THE CODE SETS COME FROM THE DECLARATION (marks.ts) ──────────────────────────────────────────────
@@ -492,8 +493,15 @@ function splitMemeToTiddlers(
     text:  stripEdgeNewlines(rewrittenText),
   };
   // Spacing between the head and STX is the frame's padding; anything more rides as carriage.
-  return [parent, ...children, ...carriageRecord(uri, "header-text", headerText.trim() === "" ? "" : headerText)];
+  return [wholeCalls(parent), ...children.map(wholeCalls), ...carriageRecord(uri, "header-text", headerText.trim() === "" ? "" : headerText)];
 }
+
+/** A record's own calls in full: a file writes `#/slot`, memory holds the address (`callsWhole`). */
+const wholeCalls = (record: TiddlerFields): TiddlerFields => {
+  const text = record["text"];
+  const whole = typeof text === "string" ? callsWhole(String(record["title"]), text) : text;
+  return whole === text ? record : { ...record, text: whole as string };
+};
 
 // ---------------------------------------------------------------------------
 // splitRecursive — full-depth ahu walk producing a flat tiddler set.
@@ -741,11 +749,11 @@ export function splitBodyTiddler(
 ): { parent: TiddlerFields; children: TiddlerFields[] } {
   const uri = rootUri + fragmentPrefix;
   if (!bodyText.includes("<<~ ahu")) {
-    return { parent: { ...baseFields, title: uri, text: bodyText }, children: [] };
+    return { parent: wholeCalls({ ...baseFields, title: uri, text: bodyText }), children: [] };
   }
   const { children, rewrittenText } = splitRecursive(rootUri, bodyText, findTopLevelAhuBlocks(bodyText));
   const parent: TiddlerFields = { ...baseFields, title: uri, text: rewrittenText };
-  return { parent, children };
+  return { parent: wholeCalls(parent), children: children.map(wholeCalls) };
 }
 
 // ---------------------------------------------------------------------------
@@ -973,13 +981,13 @@ function carriageText(reader: FieldsReader, carrierUri: string, part: CarriagePa
  */
 function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentFields: TiddlerFields): string {
   const mask = fencedSpans(text);
-  return text.replace(KAHEA_REF_RE, (marker, slot: string, offset: number) => {
-    if (inMask(mask, offset)) return marker;
+  return text.replace(KAHEA_REF_RE, (marker, before: string, page: string | undefined, slot: string, after: string, offset: number) => {
+    if (inMask(mask, offset) || (page !== undefined && page !== rootUri)) return marker;
     // READ relation: the kahea marker already carries the slot's full rooted address (split emits it
     // verbatim), so the child's path is the marker's slot, never recomposed against `fragmentPrefix`.
     const slotPath = slot;
     const child = reader(rootUri + slotPath);
-    if (!child) return marker;   // missing child: keep the marker — honest residue, never invented bytes
+    if (!child) return before + slot + after;   // missing child: the file keeps the call, short — honest residue, never invented bytes
     // Diff the child against ITS parent; recurse with the child as the next level's parent.
     const meta   = emitMetaToml(child, CHILD_META_DENY, parentFields);
     const inner = expandRefs(reader, rootUri, String(child["text"] ?? ""), child);

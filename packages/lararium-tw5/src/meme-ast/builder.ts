@@ -45,7 +45,7 @@ interface Frame {
 
 /** The address a slot stands at: memeUri + its OWN rooted path, verbatim — never composed against
  *  an enclosing slot (READ relation; see ahu-scan.ts's composeChildPath/childUri split). */
-const slotUriOf = (memeUri: string, slot: string): string => memeUri + slot;
+const slotUriOf = (memeUri: string, slot: string): string => slot.startsWith("lar:") ? slot : memeUri + slot;
 
 // ---------------------------------------------------------------------------
 // Names that produce SigilNode (not DynamicNode).

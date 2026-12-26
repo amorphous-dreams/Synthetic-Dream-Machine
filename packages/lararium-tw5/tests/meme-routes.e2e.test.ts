@@ -588,7 +588,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (c): a root landed by `--load` 
     }
     expect(seen).toEqual([uri, `${uri}#/a`, "lar:///t/loaded-plain"]);
     const shelf = JSON.parse(await (await fetch(`${fork!.base}/recipes/default/tiddlers/${encodeURIComponent(uri)}`)).text()) as { text: string };
-    expect(shelf.text).toBe("<<~ kahea ahu slot=`#/a`>>");
+    expect(shelf.text).toBe("<<~ kahea ahu slot=`lar:///t/loaded#/a`>>");
     const lines = fork!.log.join("").split("\n").filter((l) => l.includes("[memetic-wikitext]"));
     expect(lines).toEqual([`[memetic-wikitext] re-stamped ${uri} (landed via a native write)`]);
   });

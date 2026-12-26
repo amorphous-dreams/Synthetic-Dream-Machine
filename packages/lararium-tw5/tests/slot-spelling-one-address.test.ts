@@ -45,7 +45,7 @@ describe("the rooted ahu slot law", () => {
     expect(decoded.records.map((r) => r.title).filter((title) => !title!.includes("/$")).sort())
       .toEqual([URI, `${URI}#/a`, `${URI}#/a/c`]);
     expect(String(decoded.records.find((r) => r.title === `${URI}#/a`)?.text))
-      .toContain("<<~ kahea ahu slot=`#/a/c`>>");
+      .toContain(`<<~ kahea ahu slot=\`${URI}#/a/c\`>>`);
   });
 
   // READ relation (never MINT): a nested open's own path is taken verbatim — never re-composed

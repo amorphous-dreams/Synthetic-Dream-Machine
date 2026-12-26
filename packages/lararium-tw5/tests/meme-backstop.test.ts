@@ -41,7 +41,7 @@ describe("★ THE TWO DOORS (c): the backstop re-stamps a framed root that lande
     wiki.addTiddler({ title: URI, type: CARRIER, text: meme(["a", "b"]) });
     await settle();
     expect([...wiki.store.keys()].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
-    expect(wiki.store.get(URI)?.["text"]).toBe("<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>");
+    expect(wiki.store.get(URI)?.["text"]).toBe(`<<~ kahea ahu slot=\`${URI}#/a\`>>\n\n<<~ kahea ahu slot=\`${URI}#/b\`>>`);
     expect(lines).toEqual([`[memetic-wikitext] re-stamped ${URI} (landed via a native write)`]);
   });
 
