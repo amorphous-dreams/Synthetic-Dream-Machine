@@ -4,7 +4,9 @@ type: text/vnd.tiddlywiki
 <!-- A BODY WITH ITS NOTES BESIDE IT. The meme view and the ahu frame draw a body through this piece. On a story frame, where the
      core's dynannotate plugin stands, the body draws inside `$dynannotate`: each placed note lights its words, and a press on them
      opens the note. The core's selection tracker watches the same words and hands a selection to `note/select`, which opens the
-     popup with "Note this". A lost note draws in `note/lost`, beneath the body.
+     popup with "Note this". The note starts as a draft, and `note/card` draws it as a small card beside the words. A lost note draws
+     in `note/lost`, beneath the body. A note placed by its words alone (`lar.note.loose`) takes its light from a `$dynannotate`
+     of its own, since the widget's `filter` searches the words with their neighbours.
 
      Everywhere else (an export, a preview, a wiki without the plugin) the body draws alone. Inside the measure `lar.note.place`
      takes, a nested section draws no body: its words belong to its own notes.
@@ -15,16 +17,33 @@ type: text/vnd.tiddlywiki
 \procedure lar-note-opened()
 <$action-setfield $tiddler={{{ [<lar-note-open>addsuffix[/note]] }}} text=<<annotationTiddler>>/>
 \end
+\procedure lar-note-opened-loose()
+<$action-setfield $tiddler={{{ [<lar-note-open>addsuffix[/note]] }}} text=<<note>>/>
+\end
 \procedure lar-note-make()
-<$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}}>
-<$action-sendmessage $message="tm-new-tiddler" title={{{ [<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">addprefix[Note ]] }}} tags="$:/tags/lares/Note" note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}}/>
+<$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}} name={{{ [<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">addprefix[Note ]] }}}>
+<$action-createtiddler $basetitle={{{ [<name>addprefix[Draft of ']addsuffix[']] }}} draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" lar-note-at={{{ [<lar-note-select>addsuffix[/cut]get[at]] }}} tags="$:/tags/lares/Note" note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}} annotate-twin={{{ [<cut>jsonget[twin]] }}} text=""/>
 <$action-deletetiddler $tiddler=<<lar-note-select>>/>
 </$let>
 \end
 \procedure lar-note-replace()
 <$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}}>
-<$action-setfield $tiddler=<<note>> note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}}/>
+<$action-setfield $tiddler=<<note>> note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}} annotate-twin={{{ [<cut>jsonget[twin]] }}}/>
 <$action-deletetiddler $tiddler=<<lar-note-select>>/>
+</$let>
+\end
+\procedure lar-note-body()
+<$transclude $tiddler=<<currentTiddler>> $mode="block"/>
+\end
+\procedure lar-note-lit(loose)
+<$let note={{{ [enlist<loose>first[]] }}} rest={{{ [enlist<loose>rest[]format:titlelist[]join[ ]] }}}>
+<%if [<note>is[blank]] %>
+<<lar-note-body>>
+<%else%>
+<$dynannotate target={{{ [<note>get[annotate-text]] }}} actions=<<lar-note-opened-loose>> popup=<<lar-note-open>>>
+<$transclude $variable="lar-note-lit" loose=<<rest>>/>
+</$dynannotate>
+<%endif%>
 </$let>
 \end
 <%if [<lar-note-measure>is[blank]] %>
@@ -33,17 +52,28 @@ type: text/vnd.tiddlywiki
 <div class="lar-margin" data-selection-actions-title={{{ [<lar-wiki>is[blank]then[lar:///ha.ka.ba/lararium/templates/note/select]] }}} data-lar-note-state=<<lar-note-select>>>
 <div class="dynannotate-chunk" id={{{ [<currentTiddler>addprefix[lar-note:]] }}}>
 <$dynannotate filter="[<currentTiddler>lar.notes[placed]]" actions=<<lar-note-opened>> popup=<<lar-note-open>>>
-<$transclude $tiddler=<<currentTiddler>> $mode="block"/>
+<$transclude $variable="lar-note-lit" loose={{{ [<currentTiddler>lar.notes[placed]lar.note.loose[]format:titlelist[]join[ ]] }}}/>
 </$dynannotate>
 </div>
+<$let of=<<currentTiddler>>>
+<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]match<of>]" variable="draft">
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/>
+</$list>
+</$let>
 <$reveal tag="div" class="lar-note-popup" type="popup" state=<<lar-note-select>> position="below">
 <div class="tc-drop-down tc-popup-keep">
-<$list filter="[<lar-note-select>addsuffix[/cut]get[text]!is[blank]]" variable="-" emptyMessage="""<span class="lar-note-refused">These words cannot hold a note. Select a longer span, inside one section.</span>""">
+<$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}}>
+<%if [<cut>jsonget[refused]match[two-sections]] %>
+<span class="lar-note-refused" data-code="two-sections">A note rests in one section; select within one</span>
+<%elseif [<cut>is[blank]] %>
+<span class="lar-note-refused">These words cannot hold a note. Select a longer span, inside one section.</span>
+<%else%>
 <$button class="tc-btn-invisible lar-note-this" actions=<<lar-note-make>>>Note this</$button>
 <$list filter="[<currentTiddler>split[#/]first[]lar.notes:family[lost]]" variable="note">
 <$button class="tc-btn-invisible lar-note-replace" actions=<<lar-note-replace>>>Place the lost note here: “<$text text={{{ [<note>get[annotate-text]] }}}/>”</$button>
 </$list>
-</$list>
+<%endif%>
+</$let>
 </div>
 </$reveal>
 <$reveal tag="div" class="lar-note-popup" type="popup" state=<<lar-note-open>> position="below">
@@ -52,6 +82,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[<lar-note-open>addsuffix[/note]get[text]is[tiddler]] [<currentTiddler>lar.notes[placed]] :filter[get[annotate-text]match<words>]" variable="note">
 <div class="lar-note" data-lar-note=<<note>>>
 <$tiddler tiddler=<<note>>><$transclude $tiddler=<<note>> $mode="block"/></$tiddler>
+<$list filter="[<note>lar.note.loose[]]" variable="-"><div class="lar-note-moved">The words around this one changed</div></$list>
 <div class="lar-note-foot"><$link to=<<note>>><$text text=<<note>>/></$link></div>
 </div>
 </$list>

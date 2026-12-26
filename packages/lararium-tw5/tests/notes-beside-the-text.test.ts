@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const cut = ask("[[selection]get[text]lar.note.cut[]]")[0];
     return cut === undefined ? null : JSON.parse(cut) as Record<string, string>;
   };
-  const note = (of: string, cut: Record<string, string>, title = "Note 1"): void => e.setTiddler({ title, tags: "$:/tags/lares/Note", "note-of": of, "annotate-text": cut["text"]!, "annotate-prefix": cut["prefix"] ?? "", "annotate-suffix": cut["suffix"] ?? "", text: "a note's own words" });
+  const note = (of: string, cut: Record<string, string>, title = "Note 1"): void => e.setTiddler({ title, tags: "$:/tags/lares/Note", "note-of": of, "annotate-text": cut["text"]!, "annotate-prefix": cut["prefix"] ?? "", "annotate-suffix": cut["suffix"] ?? "", "annotate-twin": cut["twin"] ?? "", text: "a note's own words" });
   const edit = (title: string, from: string, to: string): void => e.setTiddler({ ...e.wiki.getTiddler(title)!.getFieldStrings(), text: e.wiki.getTiddlerText(title)!.replace(from, to) } as never);
   const seat = (): void => { for (const record of deserializeCarrier(frameCarrier({ head: { uri: PAGE, namespace: "⊙" }, body: BODY }), { title: PAGE }).records) e.setTiddler(record as Record<string, string>); };
   beforeEach(async () => { e = await bootTestWiki({ extraPlugins: [plugin("tiddlywiki-dynaview"), plugin("tiddlywiki-dynannotate")] }); seat(); });
@@ -99,6 +99,48 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(bare).not.toContain("lar-margin");
   });
 
+  test("an edit beside the noted words keeps the note placed by the words alone; CONTROL: words that stood twice when noted read lost", () => {
+    note(PAGE, { text: "river runs", prefix: "The ", suffix: " here" });
+    edit(PAGE, "runs [[here|Elsewhere]].", "runs [[there|Elsewhere]].");
+    expect([place("Note 1"), ask("[[Note 1]lar.note.loose[]]")]).toEqual(["placed", ["Note 1"]]);
+    edit(PAGE, "A page", "A page\n\nA river runs too.");
+    note(PAGE, { text: "river runs", prefix: "gone ", suffix: " here" });
+    expect([place(), ask("[[Note 1]lar.note.loose[]]")], "the words stand twice now").toEqual(["lost", []]);
+    const twin = select(PAGE, "A pageA river runs too.The river runs there. ", "A bird sings.", " A bird sings.")!;
+    expect(twin["twin"]).toBe("yes");
+    note(PAGE, { ...twin, prefix: "gone " });
+    edit(PAGE, "A bird sings. A bird sings.", "A bird sings.");
+    expect([place(), ask("[[Note 1]lar.note.loose[]]")]).toEqual(["lost", []]);
+  });
+
+  /** The popup state the margin of `title` names for itself. */
+  const stateOf = (title: string): string => /data-lar-note-state="([^"]+)"/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", title))![1]!.replace(/&amp;/g, "&");
+
+  test("a selection across two sections reads its refusal code in the popup, and offers no note", () => {
+    const state = stateOf(SECTION);
+    e.setTiddler({ title: state, text: "(1,2,3,4)" });
+    e.setTiddler({ title: `${state}/cut`, text: '{"refused":"two-sections"}' });
+    const html = draw("lar:///ha.ka.ba/lararium/templates/ahu/html", SECTION);
+    expect(html).toContain("A note rests in one section; select within one");
+    expect(html).not.toContain("Note this");
+    expect(html).not.toContain("cannot hold a note");
+  });
+
+  test("a note being written shows as a card beside its words: one box, Save, Let go, and none of the four fields", () => {
+    const AHU = "lar:///ha.ka.ba/lararium/templates/ahu/html";
+    expect(draw(AHU, SECTION)).not.toContain("lar-note-card");
+    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "lar-note-at": "(10,20,30,12)", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "pre ", "annotate-suffix": " post", text: "half a thought" });
+    const html = draw(AHU, SECTION);
+    expect(html).toContain("lar-note-card");
+    expect(html).toContain("top:38px");
+    expect(html.match(/<textarea/g)).toHaveLength(1);
+    expect(html).toContain("half a thought");
+    for (const said of [">Save<", ">Let go<"]) expect(html).toContain(said);
+    for (const hidden of ["annotate-", "note-of", "draft."]) expect(html.slice(html.indexOf("lar-note-card") - 100).split("</section>")[0]).not.toContain(hidden);
+    e.wiki.deleteTiddler(SECTION);
+    expect(draw(LOST, PAGE), "a card whose section left still shows, under its page").toContain("lar-note-card");
+  });
+
   test("the core's selection tracker stands enabled", () => {
     expect(e.wiki.getTiddlerText("$:/config/Dynannotate/SelectionTracker/Enable")).toBe("yes");
   });
@@ -115,7 +157,5 @@ describe.skipIf(wikiSkip)(`a note follows its page${skipNote}`, () => {
     return r.fields("Note 1")!["note-of"];
   };
   test("a note on a page follows the page's rename", async () => { expect(await noteOn(MEME)).toBe(TO); });
-  // SKIPPED: the rename door moves a page's sections as part of its family and relinks the page's own title alone, so `note-of`
-  // keeps the old section address. The grammar arm takes it; the note reads `lost` until then.
-  test.skip("a note on a section follows the whole page's rename", async () => { expect(await noteOn(`${MEME}#/a`)).toBe(`${TO}#/a`); });
+  test("a note on a section follows the whole page's rename", async () => { expect(await noteOn(`${MEME}#/a`)).toBe(`${TO}#/a`); });
 });
