@@ -14,7 +14,8 @@ wave: github.com/amorphous-dreams/Synthetic-Dream-Machine@develop
 \procedure waking-card.host() ^lar://[a-z0-9-]*/
 \procedure waking-card.pct() %[0-9A-F]{2}
 \function waking-card.msgs() [prefix<waking-card.streams-prefix>has[msg-to]!has[breath]!has[bearing]] :filter[get[msg-to]search-replace::regexp<waking-card.host>,[lar:///]!match<currentTiddler>]
-\function waking-card.msgs-newest() [waking-card.msgs[]] :sort:string:reverse[get[caused-by]get[created]else[]]
+\function waking-card.msg-created() [<currentTiddler>get[created]] ~[<currentTiddler>get[caused-by]get[created]]
+\function waking-card.msgs-newest() [waking-card.msgs[]] :sort:string:reverse[function[waking-card.msg-created]else[]]
 \function waking-card.kin() [prefix<waking-card.streams-prefix>has[breath]!has[bearing]] [prefix<waking-card.streams-prefix>has[msg-to]!has[breath]!has[bearing]] -[waking-card.msgs[]]
 \function waking-card.worded() [prefix<waking-card.streams-prefix>!has[bearing]] -[waking-card.msgs[]]
 \function waking-card.others() [waking-card.worded[]] -[waking-card.kin[]]
@@ -84,7 +85,7 @@ msg crosses to another stream, never folded into an ah: <$text text=`lares msg s
 <$let asks=<<waking-card.asks>>>
 A choice your orders leave open never ends a run: when the words you would close on hold a question, send it before you close. One you can undo: choose, and say why in your ah. One you cannot, or cannot weigh: ask<$list filter="[<asks>match[SETTER]]" variable="any" emptyMessage=""" <$text text=<<asks>>/>, who set this work"""> the pet your orders name, SETTER below</$list>. Send the question, your lean and why; hold for the reply in a session of its own, and work on what the choice leaves free:
 <$text text="Q=$(lares msg to="/><$text text=<<asks>>/><$text text=` note='<question; your lean; why>' < /dev/null | sed -n 's/^title: //p')`/>
-<$text text="""F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch filter="$F" until="$F" < /dev/null; lares get filter="$F" fields=from,note < /dev/null"""/>
+<$text text="""F="[all[tiddlers]has[stream]has[note]contains:caused-by[$Q]]"; lares watch filter="$F" until="$F" < /dev/null; lares get filter="$F" fields=from,note < /dev/null"""/>
 Where nothing stays free and no reply has come, hum, and let your last words hold the question's title.
 </$let>
 \end
@@ -220,7 +221,7 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 <!-- comms ride Iris's ewer and the one msg shape: the records landed for this shrine (`<shrine>/msg/<subscribable>/<slug>`), never a polling line; each msg's whole words (its cause's text, else its note) follow its line: msg-carries-whole-words -->
 Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<$list filter="[waking-card.msgs-newest[]prefix<msgs>limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
 The newest msgs landed for this shrine:</$list>
-* <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, caused by <$text text={{{ [<currentTiddler>get[caused-by]] ~[[?]] }}}/>)<$let words={{{ [<currentTiddler>get[caused-by]get[text]trim[]] ~[<currentTiddler>get[note]] }}}><$list filter="[<words>!is[blank]]" variable="said">
+* <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, <$text text={{{ [<currentTiddler>has[stream]then<currentTiddler>addprefix[at ]] ~[<currentTiddler>get[caused-by]addprefix[caused by ]] ~[[caused by ?]] }}}/>)<$let words={{{ [<currentTiddler>has[stream]get[text]trim[]] ~[<currentTiddler>get[caused-by]get[text]trim[]] ~[<currentTiddler>get[note]] }}}><$list filter="[<words>!is[blank]]" variable="said">
 <$text text=<<words>>/></$list></$let></$list>
 </$let>
 \end
