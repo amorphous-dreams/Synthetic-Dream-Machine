@@ -59,14 +59,9 @@ import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import {
   type FederationGate,
 } from "@lararium/mesh/federation-gate";
-import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
-import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { GateDial } from "@lararium/mesh/gate-dial";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
-import { islandPeersOf } from "@lararium/mesh/island-repo-door";
-import { seatRestDoor } from "@lararium/mesh/rest-door";
-import { standRelay } from "@lararium/mesh/relay-release";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
@@ -838,7 +833,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE HEARTH'S DAEMON WORKING DOCUMENT this vessel's own-hearth crossing opened (road line `L4f`), by document id: empty until
   // the worn face's proof names one for this device, and at every crossing but the vessel's own hearth.
   const hearthDaemonDocs = new Set<string>();
-  let houseIslands: { has(peerId: string): boolean } = new Set<string>();
   /** The public boards and the admitted hearth canon alone (`hearthCrossingOf().clearShelf`): what the clear-name roster reads. */
   let   clearShelf: FederationGate | null = null;
   // leaf-fleet (Leaf-Finisher): what a carried seat grant verifies against, set once the face's pins read (none at the floor).
@@ -1044,14 +1038,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     sealedRest.store.mapMoved();
     void vesselFate.moved().catch(() => { /* each waits in transit until its next naming */ });
   };
-  // THE VEIL AT THE WIRE (residency-follows-the-contract#/faces-sit-flat): this boot's Repo holds the store id of the face
-  // it wears and a peer id minted for this boot alone (the floor holds its own), and each leg that reaches a peer (the
-  // relay, the sibling channel) presents the alias of its (face, Nexus). The face settles below, after an admit or a
-  // founding has had its turn, and before any adapter that reaches a peer stands: the store id waits on it, and no
-  // document's bytes do. A boot that ends before it settles never reads a store id: its teardown leaves the scope unsettled,
-  // so no read reaches a store the teardown already closed, and the Repo it stood presented nothing.
-  let wornFaceSettles!: (face: string | null) => void;
-  const wire = wireIdentityOf({ store: sealedRest.store, face: new Promise<string | null>((settle) => { wornFaceSettles = settle; }) });
   const hiveName = async (key: string): Promise<string> =>
     `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
   const circleOf = (group: string): string => group;
@@ -1075,9 +1061,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     solicited: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); },
     onSettled: ({ documentId, status, reason }) => { if (status !== "mounted") console.warn(`[sealed-rest] ${documentId.slice(0, 12)}… stands ${status}, read-only: ${reason ?? ""}`); },
   });
-  // THE COMPOSITION'S ACTOR DOOR, seated on its Repo as the node seats its own: a write that names a worn face lands under the actor the
-  // wire identity derives, for this Repo's stores and for each island that asks.
-  seatRepoWear(repo, wire);
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte.
   bindSecretHomeRest(repo, secretHomes.rest((documentId) => sealedRest.restsSealed(documentId), () => {
     mapMoved();
@@ -1100,12 +1083,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const session = sealedCells.session;
     if (session !== null) void sealedRest.rebook(session).catch(() => { /* each keeps waiting, never clear */ });
   };
-  houseIslands = islandPeersOf(repo);
-  // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), as on the node; a document the vessel opened only to carry
-  // between peers leaves once nobody needs the carry (`relay-release`).
-  const restDoor = seatRestDoor(repo as never, wire.storage as never);
-  const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
-  held.stood.push({ what: "the relay", down: () => relay.stop() });
   // WHAT THIS VESSEL KNOWS OF A DOCUMENT, for each wiki island's reach (`wiki-island-reach`), as the node says it.
   const docBooks: VesselDocBooks = {
     bagOf: vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] }),
@@ -1545,11 +1522,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   if (opts.face && opts.face !== social.personaGroupId) throw new Error("face-not-worn: the session wears another face than the one this vessel's store names");
   // The veil floor wears no face: nothing to name on this thread until an admit overlays one.
   if (social.personaGroupId) wearFaceOfVessel(idbName, social.personaGroupId);
-  // THE WIRE SCOPE SETTLES HERE, on the face this boot presents at its relay and to its siblings (the floor where none).
-  wornFaceSettles(social.personaGroupId ?? null);
-  // The scope's id reads (or mints) HERE, inside the boot: a boot that ends on a later line never leaves that read in
-  // flight over a store its teardown closes.
-  await wire.storeId();
   // A pin chooses which gate to knock; the selected face atom's card supplies face peer proof. Name the missing
   // proof here instead of leaving the page pinned while no adapter can stand.
   // THE PINS THE ADMIT CARRIED are filed in the ONE pair index under the hearth's name (the origin of the relay url: the
