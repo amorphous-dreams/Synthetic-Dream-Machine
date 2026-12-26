@@ -133,11 +133,12 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
   assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${turnOf("copilot-cli", LINE)}`, "a Copilot lanai carries the seed, then the turn every body opens on");
 });
 
-test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
+test("a forge Codex seat hears the boot seed once: whole as developer instructions, the project docs read at zero bytes", () => {
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
-  const flag = argv.find((v) => v.startsWith("project_doc_max_bytes="));
-  assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
+  assert.ok(argv.includes("project_doc_max_bytes=0"), "AGENTS.override.md links the seed; a budget past zero reads it twice");
+  const handed = argv.find((v) => v.startsWith("developer_instructions="));
+  assert.ok(JSON.parse(handed.slice("developer_instructions=".length)).startsWith(seed), "the one copy stands whole");
 });
 
 test("each cap hands the stream it serves and refuses a pin, a grant, an address or a work= line", () => {
@@ -337,7 +338,7 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", "mcp_servers.lares.startup_timeout_sec=90", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=0", "--disable", "mcp_lazy_stdio_startup", "-c", "mcp_servers.lares.startup_timeout_sec=90", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
   assert.match(plan.turn, /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
