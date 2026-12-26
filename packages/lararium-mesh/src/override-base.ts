@@ -23,6 +23,8 @@
  */
 
 import { digestsEqual } from "./agile-digest.js";
+import { HERM_WIKI_SLUG, LARARIUM_DOC_URI, bagUri } from "./lar-uris.js";
+import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 
 /** The `meta` key naming the carrier identity of the canon record a working override forked from. */
@@ -36,16 +38,19 @@ export function isWorkingLayerBag(bag: string): boolean {
   return WORKING_LAYER.test(bag);
 }
 
-/** The working layer of the wiki a canon bag opens as (`bags/<slug>` → `wikis/<slug>/working`), or null. */
+/**
+ * The working layer a canon bag's edits rest in, or null: `bags/<slug>` → `wikis/<slug>/working`, and the house's own canon, which
+ * stands as no wiki, in the herm's, the layer every one of the operator's faces shares.
+ */
 export function workingLayerOfCanon(canonBag: string): string | null {
   const m = CANON_BAG.exec(canonBag);
-  return m ? `lar:///ha.ka.ba/wikis/${m[1]}/working` : null;
+  return m ? `lar:///ha.ka.ba/wikis/${SYSTEM_CANON_SLUGS.includes(m[1]!) ? HERM_WIKI_SLUG : m[1]}/working` : null;
 }
 
-/** The canon bag a working layer composes over (`wikis/<slug>/working` → `bags/<slug>`), or null. */
+/** The canon bag a working layer composes over (`wikis/<slug>/working` → `bags/<slug>`; the herm's → the house canon), or null. */
 export function canonOfWorkingLayer(workingBag: string): string | null {
   const m = WORKING_LAYER.exec(workingBag);
-  return m ? `lar:///ha.ka.ba/bags/${m[1]}` : null;
+  return m ? (m[1] === HERM_WIKI_SLUG ? LARARIUM_DOC_URI : bagUri(m[1]!)) : null;
 }
 
 /** Whether two bases name one carrier identity (`digestsEqual`: a bare hex, or null, matches nothing). */
