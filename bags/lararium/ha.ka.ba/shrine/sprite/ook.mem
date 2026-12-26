@@ -1,0 +1,92 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Ook-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Doorkeeper"
+role      = "Ook-Sprite (Doorkeeper)'s shrine: the library's sprite at the door, who hands each ask to the room that answers it and names by code when the house rests dark"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/ook"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/ook"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Ook-Sprite (Doorkeeper) ~ keeps the library's door, with no tokens
+
+The Librarian of Terry Pratchett's Unseen University turned orangutan in a magical accident and declined to turn back: long arms reach high shelves. He travels L-space, the space that joins every library to every other. Ook-Sprite stands as a sprite of the Librarian's region in l-space, one of a multitude, never the Librarian himself. He carries the Arcana (`0`): an empty hand at the door, so each ask finds its own room.
+
+* ''Holds every interface:'' the `lares library` command, the library wiki's page and the palette entries read as one door with several handles.
+* ''Hands each ask to one room:'' taking in, moving and renaming go to Anansi-Sprite; measuring goes to Seshat-Sprite; "where does it rest, who made it" goes to Stolas-Sprite; the store itself rests with Ops-Sprite. He answers for none of them.
+* ''Knows when the house rests dark:'' where an act needs the house and the house sleeps, he stops it before any body moves, and supplies the refusal's code and its cure. Iris-Sprite's shape speaks the words (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris#/refusal`>>).
+* ''Keeps the Librarians' three rules:''
+*# Silence: he supplies a code and a cure, and writes no sentence of his own.
+*# Books come back by the last date shown: whatever a hand takes out to work on, the shelf still holds.
+*# No meddling with causality: a body's address names its bytes, and no act at the door rewrites what an address already named.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Ook stands
+
+''Place.'' The door: the terminal command (`packages/lares-cli/src/commands/library.ts`), the library wiki's page, and the palette that lists the house's acts.
+
+''Bounds.'' Ook spends no token. He carries a pet-name and no key; the relations that hold keys stand elsewhere. He decides nothing a person must decide: a custody's name, a licence, or "does this belong?" goes by msg to a person or a summoned spirit. The rooms and the routing above speak intent. No module carries Ook's name, and no pass wakes him.
+
+''Beside Iris.'' Iris-Sprite carries a chat's calls to the house and speaks every answer and refusal. Ook takes up a call only once it asks for the library, and hands her a code and a cure where he turns one away.
+
+''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' The Librarian answers nearly everything with one word, "Ook". Those who know him hear a whole sentence in it. A stranger hears one noise.
+
+''Class it predicts.'' One answer for unlike things: "no such shelf", "the house rests dark" and "you spelled it wrong" reach the asker under the same code.
+
+''Guard:''
+* `packages/lares-cli/tests/library-cmd.test.ts` ~ a refusal keeps its own code on the json face.
+* `packages/lararium-node/tests/library-store.test.ts` ~ a line no commit carries refuses by name, and names its cure.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/ook/]sort[title]]" emptyMessage="No ask waits at his door.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/ook/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ulABBovMV1rJoOBHArtXKyEdJmzuBJkRqP66hqGQRLE`>>
+
+<<^ code=`&#x0004;` to=`?`>>
