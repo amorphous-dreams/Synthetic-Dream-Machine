@@ -1,10 +1,10 @@
 /**
  * library-tier — the pure law of the library realm's shelves: the reference grammar (a shelf, a body by
- * pet-name, a body by cid) and the index table each kind's carrier holds.
+ * pet-name, a body by cid) and the catalogue each kind's carrier names.
  */
 import { describe, expect, test } from "vitest";
 import {
-  cidFromAnchor, isShelfKind, isStandingKind, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfCatalogue, readShelfIndex, readShelfTable, renderCatalogueMeta, renderIndexPage, renderShelfCatalogue, shelfMediaType, shelfPath,
+  cidFromAnchor, isShelfKind, isStandingKind, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfCatalogue, readShelfIndex, renderCatalogueMeta, renderIndexPage, renderShelfCatalogue, shelfMediaType, shelfPath,
   catalogueCidOf, entryTitles, isCatalogueField,
   type LibraryEntryMeta,
 } from "../src/library-tier.js";
@@ -47,7 +47,7 @@ describe("the reference grammar", () => {
   });
 });
 
-describe("the index table an older shelf rests as", () => {
+describe("shelf anchors", () => {
   test("★ an RFC-6920 anchor carries the hex cid back, and nothing else reads as one ★", () => {
     const cid = sha256HexSync("x");
     expect(cidFromAnchor(niUriSha256FromHex(cid))).toBe(cid);
@@ -55,28 +55,7 @@ describe("the index table an older shelf rests as", () => {
     expect(cidFromAnchor("sha256:" + cid)).toBeNull();
   });
 
-  test("★ a four-column table (discordia.mem's shape) reads every licence absent ★", () => {
-    const table = [
-      "| Name | Bytes | Anchor | Origin |",
-      "|---|---|---|---|",
-      "| are-discordians-serious.mem | 4817 | `ni:///sha-256;oVRoEeWZDiYjan3jYZKI60_81nM7LQi5lMj2Rk8oJKk` | //(unrecorded)// |",
-      "| WHAT IS MAN by Mark Twain.txt | 570110 | `ni:///sha-256;Jo3Gsysz8RDZlzQtINr2EJsmlI874CouHdmze_GkBSI` | Project Gutenberg |",
-    ].join("\n");
-    const { lines, unread } = readShelfTable(`! Library — x\n\n${table}\n| torn.txt | many | no anchor | — |\n`);
-    expect(unread, "a line that describes no body reads as unread, never as absent").toEqual(["| torn.txt | many | no anchor | — |"]);
-    expect(lines.map((r) => [r.name, r.size, r.origin, r.licence])).toEqual([
-      ["are-discordians-serious.mem", 4817, undefined, undefined],
-      ["WHAT IS MAN by Mark Twain.txt", 570110, "Project Gutenberg", undefined],
-    ]);
-    expect(lines[0]!.cid).toMatch(/^[0-9a-f]{64}$/);
-  });
 
-  test("a table reads each pin and unescapes a `|`", () => {
-    const at = "a".repeat(40);
-    const { lines } = readShelfTable(["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|",
-      `| b.txt | 2 | \`${niUriSha256FromHex(sha256HexSync("bb"))}\` | \`library@${at}:shelves/k/k/b.txt\` | a &#124; b | //(unrecorded)// |`].join("\n"));
-    expect(lines).toEqual([{ name: "b.txt", size: 2, cid: sha256HexSync("bb"), integrity: niUriSha256FromHex(sha256HexSync("bb")), rests: { realm: "library", commit: at, path: "shelves/k/k/b.txt" }, origin: "a | b" }]);
-  });
 });
 
 describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
@@ -150,6 +129,7 @@ describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
     const text = renderShelfCatalogue(GLYPHS, [e("lorc-quill.svg", "q")]), bytes = new TextEncoder().encode(text);
     const cid = sha256HexBytesSync(bytes), page = renderIndexPage(GLYPHS, niUriSha256FromHex(cid));
     expect(catalogueCidOf(page)).toBe(cid);
+    expect(await readShelfIndex("no catalogue", async () => bytes)).toMatchObject({ lines: [], why: expect.stringContaining("no catalogue anchor") });
     expect((await readShelfIndex(page, async (c) => (c === cid ? bytes : null))).lines.map((l) => l.name)).toEqual(["lorc-quill.svg"]);
     expect(await readShelfIndex(page, async () => null)).toMatchObject({ lines: [], why: expect.stringContaining("serves no bytes") });
     expect(await readShelfIndex(page, async () => new TextEncoder().encode("{}"))).toMatchObject({ lines: [], why: expect.stringContaining("miss the anchor") });

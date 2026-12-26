@@ -2,7 +2,7 @@
  * library-store — the node-fs shore for the ACQUIRED shelves: take a body in, keep it readable, verify it back,
  * and answer a reference by the file's pet-name or by its cid.
  *
- * The pure half (the layout law, the reference grammar, the index table) lives in `@lararium/mesh`'s
+ * The pure half (the layout law, the reference grammar, the catalogue) lives in `@lararium/mesh`'s
  * library-tier. This is the disk: where the shelves stand, how a body enters one, and what a verify reads.
  *
  * ── THE LIBRARY RESTS AS A REALM ─────────────────────────────────────────────────────────────────
@@ -11,8 +11,7 @@
  * `shelves/<custody>/<content>/<name>` as ordinary files; each shelf's catalogue, one entry per body, rests at
  * `catalogues/<custody>/<content>.json`; and its index carrier, a short page naming that catalogue by its anchor, rests in the
  * realm's bag folder (`bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem`), which the bag-leaf pour brings into the canon
- * bag `lar:///ha.ka.ba/bags/library`. A shelf whose index still rests as a table reads the same (`readShelfTable`), and any act that
- * writes its index writes the catalogue. No env override re-sites it: the house root alone names where it stands.
+ * bag `lar:///ha.ka.ba/bags/library`. No env override re-sites it: the house root alone names where it stands.
  *
  * ── ACQUIRING MOVES, IT DOES NOT COPY (by default) ───────────────────────────────────────────────
  * The point of the act is to get a body OUT of a tracked SDM tree. A copy leaves the original exactly where it
@@ -38,7 +37,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { basename, dirname, join, relative } from "node:path";
 import {
   LIBRARY_INDEX_PREFIX, catalogueCidOf, cataloguePath, cidFromAnchor, isCatalogueField, isShelfKind, isShelfName, isShelfSegment, isStandingKind, libraryIndexTitle, libraryRef,
-  parseLibraryRef, parseShelfCatalogue, readShelfTable, renderCatalogueMeta, renderIndexPage, renderShelfCatalogue, shelfMediaType, shelfPath,
+  parseLibraryRef, parseShelfCatalogue, renderCatalogueMeta, renderIndexPage, renderShelfCatalogue, shelfMediaType, shelfPath,
   type LibraryEntryMeta, type LibraryRef, type ShelfIndexLine, type ShelfIndexReading, type ShelfRests,
 } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -102,17 +101,15 @@ export function libraryCataloguePath(kind: string): string {
 /** Every file a kind's index rests as: its page, its catalogue, and the plugin fields beside that. */
 const indexFiles = (kind: string): readonly string[] => [libraryIndexPath(kind), libraryCataloguePath(kind), `${libraryCataloguePath(kind)}.meta`];
 
-/** THE ONE READ OF A SHELF'S INDEX OFF THE DISK: the catalogue where one stands, else the table its page holds. Null where neither stands. */
-function readIndexFiles(page: string, catalogue: string, kind: string): (ShelfIndexReading & { readonly table: boolean }) | null {
+/** Read a shelf's catalogue off disk; a page without its catalogue refuses. */
+function readIndexFiles(page: string, catalogue: string, kind: string): ShelfIndexReading | null {
   if (existsSync(catalogue)) {
     const read = parseShelfCatalogue(readFileSync(catalogue, "utf8"));
     if (!read) throw new LibraryRefusal("library-catalogue-unread", `the ${kind} catalogue at ${catalogue} holds no plugin's JSON; the realm's git holds the one it committed`);
-    return { ...read, table: false };
+    return read;
   }
   if (!existsSync(page)) return null;
-  const text = readFileSync(page, "utf8");
-  if (catalogueCidOf(text) !== null) throw new LibraryRefusal("library-catalogue-absent", `the ${kind} index names a catalogue, and none stands at ${catalogue}; the realm's git holds the one it committed`);
-  return { ...readShelfTable(text), table: true };
+  throw new LibraryRefusal("library-catalogue-absent", `the ${kind} index has no catalogue at ${catalogue}; the realm's git holds the one it committed`);
 }
 
 /** What a body path read: the body, and the index line it answers to. */
@@ -687,7 +684,7 @@ export interface WriteIndexOptions {
 }
 
 /**
- * WRITE ONE SHELF'S INDEX AGAIN FROM ITS OWN LINES: the act that turns a standing table into a catalogue, no body touched. Each
+ * WRITE ONE SHELF'S INDEX AGAIN FROM ITS OWN LINES, no body touched. Each
  * UNPINNED line takes the newest commit that carries its bytes at its shelf path, where one stands; a pinned line keeps its commit. A
  * second run over a written index moves nothing. Answers the catalogue's path.
  */
@@ -805,8 +802,7 @@ export function tendLibrary(): LibraryTendReading {
       const named = new Set(lines.map((e) => e.name));
       for (const n of readdirSync(dir).sort()) if (!named.has(n) && statSync(join(dir, n)).isFile()) t.unindexed.push(n);
     }
-    // A TABLE NO LINE OF WHICH MOVED RESTS AS IT STANDS: a stand turns no shelf into a catalogue by itself (`writeLibraryIndex` does).
-    if (standing !== null && standing.unread.length === 0 && (!standing.table || t.pinned.length > 0)) moved.push(...writeIndex(kind, lines));
+    if (standing !== null && standing.unread.length === 0) moved.push(...writeIndex(kind, lines));
     for (const line of standing?.unread ?? []) t.broken.push({ name: line, why: "this index entry describes no body, so the tend writes nothing over it" });
     kinds.push({ kind, ...t });
   }
