@@ -92,6 +92,10 @@
       "import": "./dist/family.js",
       "types": "./dist/family.d.ts"
     },
+    "./proven-wire": {
+      "import": "./dist/proven-wire.js",
+      "types": "./dist/proven-wire.d.ts"
+    },
     "./piece-trade": {
       "import": "./dist/piece-trade.js",
       "types": "./dist/piece-trade.d.ts"

@@ -7,6 +7,7 @@ import { createServer, connect } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Repo } from "automerge-repo-3";
+import { ProvenWire, wireKey } from "@lararium/mesh/proven-wire";
 import { Hive } from "../dist/src/hive.js";
 import { HiveBackend } from "../dist/src/hive-backend.js";
 
@@ -21,7 +22,8 @@ const hive = await Hive.open({
   seed: async () => new Uint8Array(32).fill(Number(seed)),
   rest: { read: async () => existsSync(archive) ? new Uint8Array(readFileSync(archive)) : null, swap: async (next) => rested(archive, next) },
 });
-const faults = [];
+const faults = [], key = wireKey(new Uint8Array(32).fill(Number(seed)));
+if (key.id !== hive.id) throw new Error("the wire and the hive name this vessel apart");
 let circle = existsSync(join(home, "circle")) ? readFileSync(join(home, "circle"), "utf8") : undefined;
 const backend = new HiveBackend({
   hive, get circle() { return circle; },
@@ -40,20 +42,25 @@ const backend = new HiveBackend({
 });
 const repo = new Repo({ backend });
 
-/** Each frame carries four length bytes. The first frame names the speaker; proving that name belongs to the real wire. */
-function wired(socket) {
+/** Each frame carries four length bytes, and the proven wire says who speaks. */
+function wired(socket, called) {
   let held = Buffer.alloc(0), link = null;
-  const send = (bytes) => { const head = Buffer.alloc(4); head.writeUInt32BE(bytes.length); socket.write(Buffer.concat([head, bytes])); };
-  send(Buffer.from(hive.id));
+  const ports = {
+    frame: (bytes) => { const head = Buffer.alloc(4); head.writeUInt32BE(bytes.length); socket.write(Buffer.concat([head, bytes])); },
+    stood: (peer) => { link = { peer, send: (message) => wire.send(message) }; void backend.link(link); },
+    heard: (message) => { void backend.trade.hear(link, message); },
+    fell: () => { faults.push("a wire fell"); socket.destroy(); },
+  };
+  const wire = called ? ProvenWire.dial(key, called, ports) : ProvenWire.answer(key, ports);
   socket.on("data", (chunk) => {
     held = Buffer.concat([held, chunk]);
     while (held.length >= 4 && held.length >= 4 + held.readUInt32BE(0)) {
       const frame = Uint8Array.from(held.subarray(4, 4 + held.readUInt32BE(0))); held = held.subarray(4 + frame.length);
-      if (link === null) { link = { peer: Buffer.from(frame).toString(), send }; void backend.link(link); } else void backend.trade.hear(link, frame);
+      wire.hear(frame);
     }
   });
   socket.on("error", () => {});
-  socket.on("close", () => { if (link) void backend.unlink(link); });
+  socket.on("close", () => { wire.shut(); if (link) void backend.unlink(link); });
 }
 
 const docs = new Map();
@@ -77,8 +84,8 @@ const acts = {
     await new Promise((r) => { const look = () => { if (size() >= count) { at.off("change", look); r(); } }; at.on("change", look); look(); });
     return size();
   },
-  listen: async () => new Promise((r) => { const server = createServer(wired).listen(0, "127.0.0.1", () => r(server.address().port)); }),
-  dial: async (port) => { await new Promise((r, no) => { const socket = connect(port, "127.0.0.1", () => { wired(socket); r(); }); socket.once("error", no); }); },
+  listen: async () => new Promise((r) => { const server = createServer((socket) => wired(socket)).listen(0, "127.0.0.1", () => r(server.address().port)); }),
+  dial: async (port, called) => { await new Promise((r, no) => { const socket = connect(port, "127.0.0.1", () => { wired(socket, called); r(); }); socket.once("error", no); }); },
   faults: async () => faults,
   weight: async () => ({ rss: Math.round(process.memoryUsage().rss / 2 ** 20), archive: readFileSync(archive).length }),
 };

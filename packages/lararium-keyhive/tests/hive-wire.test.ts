@@ -51,7 +51,7 @@ test("two devices and a relay, each killed while words travel, end with every wo
   const { url, store } = await laptop.ask<{ url: string; store: string }>("create");
   await laptop.ask("seat", store, relay.id, "relay"); await relay.ask("carry", store);
 
-  const join3 = async (): Promise<void> => { const port = await relay.ask<number>("listen"); await laptop.ask("dial", port); await phone.ask("dial", port); };
+  const join3 = async (): Promise<void> => { const port = await relay.ask<number>("listen"); await laptop.ask("dial", port, relay.id); await phone.ask("dial", port, relay.id); };
   await join3();
   await laptop.ask("write", url, 0, 30, 100);
   await phone.ask("until", url, 30);
