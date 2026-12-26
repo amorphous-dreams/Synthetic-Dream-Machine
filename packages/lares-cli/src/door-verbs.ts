@@ -5,7 +5,7 @@
 /** The verbs the floor door answers: the ledger it reads, a run it admits and meters, a stop of a held run. */
 export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
 /** The verbs this door wraps itself; every other verb passes through to the vendored CLI and its own parser. */
-export const MEMPALACE_OWN_VERBS = ["install", "setup", "harvest", "repave", "status", "quiesce", "resume", "help"] as const;
+export const MEMPALACE_OWN_VERBS = ["install", "status", "quiesce", "resume", "help"] as const;
 /** Every verb the spirit door answers. */
 export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
 export const BAG_VERBS = ["help", "compact", "census", "cas", "show", "declare", "home", "repo", "share"] as const;
@@ -52,7 +52,7 @@ export const TRUST_VERBS = ["list", "prepare", "commit", "drop", "orphan"] as co
 /** Every verb the realm door answers. */
 export const REALM_VERBS = ["rename", "move", "list"] as const;
 /** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, the host shim walks itself). */
-export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "begin", "offer", "land", "receipts"] as const;
+export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "mempalace", "begin", "offer", "land", "receipts"] as const;
 export const SENSE_VERBS = ["search", "relate", "structure", "status", "trial-run", "setup", "recall", "refresh", "capture", "pour", "teardown", "worldline", "telemetry", "meta", "analyze", "plane-record", "quiesce", "resume", "holders", "roster", "reconcile", "build", "harden", "retire", "un-retire", "purge"] as const;
 /** Every verb the sensorium door answers. */
 export const SENSORIUM_VERBS = ["help", "run", "open", "query", "ls", "keep", "dissolve", "name", "propose-name", "names", "accept-name"] as const;

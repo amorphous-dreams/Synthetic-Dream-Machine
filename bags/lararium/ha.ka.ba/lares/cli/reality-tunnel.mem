@@ -538,6 +538,39 @@ familiar = "optional"
 what = "a Claude session's end hums the familiar (`lares spirit hum <pet>`, started detached): the pet's talk folds, an over-budget slot's settled lines fold to the ash ledger, and the breath that om opened closes"
 
 [[home]]
+id = "claude.mempalace-stop-hook"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "Stop"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-mempalace-stop-hook.mjs"
+runner = "node"
+timeout = 30
+what = "a Claude turn's end hands the session to the guest MemPalace (`mempalace hook run --hook stop`), silent where no guest stands or the hook lever does; `lares rite mempalace` seats it"
+
+[[home]]
+id = "claude.mempalace-session-end-hook"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SessionEnd"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-mempalace-session-end-hook.mjs"
+runner = "node"
+timeout = 10
+what = "a Claude session's end flushes its transcript into the guest MemPalace (`mempalace hook run --hook session-end`)"
+
+[[home]]
+id = "claude.mempalace-precompact-hook"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "PreCompact"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-mempalace-precompact-hook.mjs"
+runner = "node"
+timeout = 90
+what = "before a compaction the session's transcript reaches the guest MemPalace (`mempalace hook run --hook precompact`)"
+
+[[home]]
 id = "claude.mcp-seat"
 host = "claude"
 kind = "claude-mcp"
@@ -846,6 +879,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fJPooW70X9JT4GhCMmbfdJuNNl_W9sqYfLBWK6EWLpo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nQMXAnkaXckjNL-DtP_x_nbuuqduVbC7I0MsM31ROZM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

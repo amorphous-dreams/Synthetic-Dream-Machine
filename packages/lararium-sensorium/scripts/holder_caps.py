@@ -290,8 +290,8 @@ def inside_guest(path: str) -> bool:
 def refuse_guest(path: str, *, who: str) -> None:
     """Refuse a sensorium root that reaches the guest, naming the caller that tried.
 
-    A caller may still read the guest deliberately (`guest_harvest` writes there and carries no
-    `lar_*`); this refuses it as a SENSORIUM ROOT, which is a different act.
+    A caller may still read the guest deliberately; this refuses it as a SENSORIUM ROOT, which is a
+    different act.
     """
     if inside_guest(path):
         raise SystemExit(

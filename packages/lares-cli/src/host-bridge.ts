@@ -187,9 +187,9 @@ export function decideRoute(input: RouteInput): Route {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
-    // kūkulu calls the shim, so it runs where the shim stands; its entries forward into the vessel. keep's host half runs git in
+    // kūkulu calls the shim, so it runs where the shim stands; its entries forward into the vessel. `rite mempalace` reads and writes this machine's own home; keep's host half runs git in
     // the owner trees and the operator's backup clone the same way, and reaches its vessel half (`rite keep-cut`) as an entry.
-    if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend")) return "local";
+    if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend" || args.positional[0] === "mempalace")) return "local";
   }
 
   const envFile = surfaceEnvPath(env);
