@@ -76,11 +76,14 @@ one clean preference for model agnosticism over paranoia.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/mu/the-four-tools`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/mu/the-four-tools`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/library/discordia/mordecai-malignatus/cosmic-trigger-i/chapel-perilous-prologue`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/library/discordia/the-count-of-5s/common-sense-tarot`>>
+
+Two witness texts rest on the library's shelves:
+
+* `library:discordia/mordecai-the-foul/cosmic-trigger-i-chapel-perilous-prologue.mem`
+* `library:discordia/the-count-of-fives/common-sense-tarot.mem`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nJoWwy4ON0hYh7JyjVmgG6PmxpjC1mMJY0FRqyjjME4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6_7zJzNBBgne2u6RFgwuZjbOdFtjdeiKhM8NffR45xQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
