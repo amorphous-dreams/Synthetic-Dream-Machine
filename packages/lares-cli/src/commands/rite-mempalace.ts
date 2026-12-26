@@ -3,7 +3,8 @@
  * hook command (lar:///ha.ka.ba/lararium/api/mempalace-integration).
  *
  * DRY by default, in `rite tend`'s shape; `yes=true` writes each entry that differs, and nothing where the library, the place or the
- * settings refuse. The rite never runs `mempalace init`, which writes into the checkout it names: it writes the config itself.
+ * settings refuse. `fresh=true` moves `~/.mempalace` aside and stands it again (the old tree stays on disk for the hand to drop),
+ * and `backfill=<days>` mines each recent Claude session file where it lies, one call per file. The rite never runs `mempalace init`, which writes into the checkout it names: it writes the config itself.
  * It reads six things, one entry each (the hooks one entry per event): the library at the
  * pin · the place · the settings · the embedding model files · the Claude hook entries · a report of what the guest holds.
  *
@@ -13,7 +14,7 @@
  * Meme: lar:///rite.mempalace.stands
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { atomicWriteFileSync, resolveMempalaceExe } from "@lararium/node";
@@ -22,6 +23,8 @@ import { EXIT, Ledger, read, tend, type Item, type Entry } from "../reality-tunn
 import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
 import { homeLedgerDir } from "../reality-tunnel/places.js";
+import { quiescePalace } from "./mempalace.js";
+import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
 import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -47,6 +50,10 @@ export interface MempalacePorts {
   readonly hooks: () => { items: Item[]; ledger: Ledger };
   /** Fetch the MiniLM files under this home; absent asks the library's own interpreter. */
   readonly fetchModel?: () => { ok: boolean; detail: string };
+  /** Hold the hooks and drain whatever holds the guest; the answer gives the hold back, or names why the guest still stands held. */
+  readonly quiet?: () => Promise<{ release: () => void } | { held: string }>;
+  /** The clock the backfill's cutoff and the aside's name read. */
+  readonly now?: () => Date;
 }
 
 /** The variables that aim upstream away from `~/.mempalace`; the hook core drops the same four. */
@@ -131,14 +138,20 @@ export function wantedConfig(current: Record<string, unknown> | null): Record<st
 
 const truthy = (word: string): boolean => ["1", "true", "yes", "on"].includes(word.trim().toLowerCase());
 
-function readSettings(p: MempalacePorts): GuestEntry {
-  const path = guestConfigPath(p.home);
+/** The variables that override the config this rite writes. */
+function envOverrides(p: MempalacePorts): string[] {
   const over: string[] = [];
   const save = p.env["MEMPALACE_HOOKS_AUTO_SAVE"]?.trim();
   if (save && !truthy(save)) over.push("MEMPALACE_HOOKS_AUTO_SAVE");
   const model = p.env["MEMPALACE_EMBEDDING_MODEL"]?.trim();
   if (model && model.toLowerCase() !== "minilm") over.push("MEMPALACE_EMBEDDING_MODEL");
   if (p.env["MEMPALACE_EMBEDDING_API_URL"]?.trim()) over.push("MEMPALACE_EMBEDDING_API_URL");
+  return over;
+}
+
+function readSettings(p: MempalacePorts): GuestEntry {
+  const path = guestConfigPath(p.home);
+  const over = envOverrides(p);
   if (over.length > 0) return { id: "settings", state: "refused", detail: `${over.join(", ")} in the environment overrides the config`, cure: `unset ${over.join(" ")}` };
   const cfg = readConfig(p.home);
   if ("broken" in cfg) return { id: "settings", state: "refused", detail: `${path} ${cfg.broken}; the rite changes none of its bytes`, cure: `mend ${path} by hand` };
@@ -189,12 +202,18 @@ function interpreterOf(exe: string): string[] | null {
   return words.some((w) => /(^|\/)python[\w.]*$/.test(w)) ? words : null;
 }
 
+/** The environment a library call takes: this home, and nothing that aims it elsewhere. */
+function guestEnv(p: MempalacePorts): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...p.env, HOME: p.home, PYTHONSAFEPATH: "1" };
+  for (const name of [...PALACE_ENV, "MEMPALACE_EMBEDDING_MODEL", "MEMPAL_DIR"]) delete env[name];
+  return env;
+}
+
 /** The library's own embedder, run once, so the files its first use fetches stand before a hook ever needs them. */
 export function fetchModel(p: MempalacePorts): { ok: boolean; detail: string } {
   const words = interpreterOf(p.exe);
   if (words === null) return { ok: false, detail: `${p.exe} names no python interpreter, so the rite cannot fetch the model` };
-  const env: NodeJS.ProcessEnv = { ...p.env, HOME: p.home, PYTHONSAFEPATH: "1" };
-  for (const name of [...PALACE_ENV, "MEMPALACE_EMBEDDING_MODEL"]) delete env[name];
+  const env = guestEnv(p);
   const cwd = mkdtempSync(join(tmpdir(), "lar-model-"));
   try {
     // clockless: H — one download of about 167 MB, at the network's own pace.
@@ -238,6 +257,108 @@ export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEnt
   return { entries, wrote };
 }
 
+/** The live hold: the hook lever first, so nothing mints a holder, then every holder of the guest drained. A lever another hand
+ *  already raised stays raised. */
+async function liveQuiet(home: string): Promise<{ release: () => void } | { held: string }> {
+  const was = hookPauseState().paused;
+  if (!was) pauseHooks("rite-mempalace");
+  const release = (): void => { if (!was) resumeHooks(); };
+  const r = await quiescePalace({ palaceScope: guestDir(home), manageHooks: false });
+  if (r.quiet) return { release };
+  release();
+  return { held: `pid ${r.holdersLeft.map((h) => h.pid).join(", ")} still holds the guest` };
+}
+
+/** `fresh=true`: move `~/.mempalace` aside and stand it again. The old tree rests beside it: the rite destroys nothing. */
+export async function freshGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
+  const before = readGuest(p);
+  const gate = before.filter((e) => ["library", "place"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
+  if (gate.length > 0 || envOverrides(p).length > 0) return { entries: before, wrote: 0 };
+  const hold = await (p.quiet ?? (() => liveQuiet(p.home)))();
+  if ("held" in hold) return { entries: [...before, { id: "fresh", state: "unreachable", detail: hold.held, cure: "lares mempalace status" }], wrote: 0 };
+  let aside: GuestEntry | null = null;
+  try {
+    const dir = guestDir(p.home);
+    if (existsSync(dir)) {
+      const to = `${dir}.aside-${(p.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, "-")}`;
+      renameSync(dir, to);
+      aside = { id: "fresh", state: "wrote", detail: `the old guest rests at ${to}; drop it by hand once you no longer want it` };
+    }
+    const done = await writeGuest(p);
+    return { entries: aside === null ? done.entries : [aside, ...done.entries], wrote: done.wrote + (aside === null ? 0 : 1) };
+  } finally { hold.release(); }
+}
+
+/** The last entry time a session file records for itself, read from its tail; null where no line carries one. */
+export function lastEntryTime(path: string): number | null {
+  const fd = openSync(path, "r");
+  try {
+    const size = statSync(path).size;
+    for (let want = 64 * 1024; ; want *= 4) {
+      const n = Math.min(want, size);
+      const buf = Buffer.alloc(n);
+      readSync(fd, buf, 0, n, size - n);
+      // The first line of a partial read starts mid-entry, so it answers nothing.
+      const lines = buf.toString("utf8").split("\n").slice(n < size ? 1 : 0);
+      for (let i = lines.length - 1; i >= 0; i--) {
+        try {
+          const t = Date.parse((JSON.parse(lines[i]!) as { timestamp?: string }).timestamp ?? "");
+          if (!Number.isNaN(t)) return t;
+        } catch { /* a blank or torn line carries no time */ }
+      }
+      if (n >= size) return null;
+    }
+  } finally { closeSync(fd); }
+}
+
+/** Each session file, by its real path, whose own last entry falls inside `days`. Subagent files rest a level deeper and stay out. */
+export function recentSessions(home: string, env: NodeJS.ProcessEnv, days: number, now: Date): { files: string[]; undated: number } {
+  const root = join(env["CLAUDE_CONFIG_DIR"]?.trim() || join(home, ".claude"), "projects");
+  const names = (dir: string): string[] => { try { return readdirSync(dir).sort(); } catch { return []; } };
+  const files = new Set<string>();
+  let undated = 0;
+  for (const project of names(root)) {
+    for (const name of names(join(root, project))) {
+      if (!name.endsWith(".jsonl")) continue;
+      let real: string;
+      try { real = realpathSync(join(root, project, name)); if (!statSync(real).isFile()) continue; } catch { continue; }
+      const last = lastEntryTime(real);
+      if (last === null) undated++;
+      else if (now.getTime() - last <= days * 86_400_000) files.add(real);
+    }
+  }
+  return { files: [...files], undated };
+}
+
+/** The wing upstream's own hook would file each session under, asked of the library's interpreter; a file it cannot answer
+ *  for mines under the library's default. */
+function wingsOf(p: MempalacePorts, files: readonly string[]): string[] {
+  const words = interpreterOf(p.exe);
+  if (words === null || files.length === 0) return [];
+  const code = "import json,sys\nfrom mempalace.hooks_cli import _project_wing\nprint(json.dumps([_project_wing(f) for f in json.load(sys.stdin)]))";
+  const r = spawnSync(words[0]!, [...words.slice(1), "-c", code], { env: guestEnv(p), input: JSON.stringify(files), encoding: "utf8", cwd: tmpdir() });
+  try { const v = JSON.parse(r.stdout) as unknown; return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
+}
+
+/** `backfill=<days>`: mine each recent session file where it lies, one call per file. Dry names the count and mines nothing. */
+export function backfill(p: MempalacePorts, days: number, yes: boolean): GuestEntry {
+  const { files, undated } = recentSessions(p.home, p.env, days, (p.now ?? (() => new Date()))());
+  const tail = undated > 0 ? `; ${undated} file(s) carry no entry time and stay out` : "";
+  if (!yes) return { id: "backfill", state: files.length > 0 ? "would-write" : "aligned", detail: `${files.length} session file(s) from the last ${days} day(s) would mine${tail}` };
+  const wings = wingsOf(p, files);
+  let drawers = 0;
+  const failed: string[] = [];
+  files.forEach((file, i) => {
+    const wing = wings[i] ? ["--wing", wings[i]!] : [];
+    // clockless: H — one mine at the library's own pace; the palace lock takes them in turn.
+    const r = spawnSync(p.exe, ["mine", file, "--mode", "convos", ...wing], { env: guestEnv(p), encoding: "utf8", cwd: tmpdir(), maxBuffer: 64 * 1024 * 1024 });
+    if (r.status !== 0) failed.push(file);
+    else drawers += Number(/Drawers filed: (\d+)/.exec(r.stdout)?.[1] ?? 0);
+  });
+  if (failed.length > 0) return { id: "backfill", state: "unreachable", detail: `${failed.length} of ${files.length} session file(s) did not mine, first ${failed[0]}${tail}`, cure: `run: lares rite mempalace backfill=${days} yes=true again; a filed session skips` };
+  return { id: "backfill", state: drawers > 0 ? "wrote" : "aligned", detail: `${files.length} session file(s) mined, ${drawers} drawer(s) filed${tail}` };
+}
+
 export interface GuestReport { readonly entries: GuestEntry[]; readonly wrote: number; readonly code: number; readonly refusal?: { code: string; message: string } }
 
 export function judge(entries: GuestEntry[], wrote: number): GuestReport {
@@ -259,11 +380,28 @@ export function guestLines(entries: readonly GuestEntry[]): string[] {
   return out;
 }
 
-/** `lares rite mempalace [yes=true] [json=true]` */
+/** `lares rite mempalace [yes=true] [fresh=true] [backfill=<days>] [json=true]` */
 export async function riteMempalace(args: ParsedArgs, portsOf: () => MempalacePorts = livePorts): Promise<number> {
-  const yes = args.flags["yes"] === true;
+  const yes = args.flags["yes"] === true, fresh = args.flags["fresh"] === true;
+  const word = args.options["backfill"]?.trim();
+  if (word !== undefined && !/^[1-9][0-9]*$/.test(word)) {
+    const message = `backfill=${word} names no count of days; cure: lares rite mempalace backfill=7`;
+    emit(args, { ok: false, error: { code: "usage", message }, human: () => console.error(`lares rite mempalace: ${message}`) });
+    return EXIT.usage;
+  }
   const ports = portsOf();
-  const done = yes ? await writeGuest(ports) : { entries: readGuest(ports), wrote: 0 };
+  let done: { entries: GuestEntry[]; wrote: number };
+  if (yes) done = fresh ? await freshGuest(ports) : await writeGuest(ports);
+  else {
+    const entries = readGuest(ports);
+    if (fresh) entries.unshift({ id: "fresh", state: "would-write", detail: `${guestDir(ports.home)} would move aside and stand again` });
+    done = { entries, wrote: 0 };
+  }
+  // A backfill mines into a guest that stands: a refusal or an unreachable piece leaves it unmined.
+  if (word !== undefined && !done.entries.some((e) => e.state === "refused" || e.state === "unreachable")) {
+    const mined = backfill(ports, Number(word), yes);
+    done = { entries: [...done.entries, mined], wrote: done.wrote + (mined.state === "wrote" ? 1 : 0) };
+  }
   const report = judge(done.entries, done.wrote);
   emit(args, {
     ok: report.code === EXIT.aligned || report.code === EXIT.foreign,

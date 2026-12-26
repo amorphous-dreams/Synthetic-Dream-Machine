@@ -7,13 +7,15 @@
  *   RMP4  the four redirecting variables stand in one list with the hook core's;
  *   RMP5  a write stands each differing entry once, keeping the config's other keys, and a second changes nothing;
  *   RMP6  a refused place or an unreachable library holds every write;
- *   RMP7  the model fetch runs the library's own interpreter under this home.
+ *   RMP7  the model fetch runs the library's own interpreter under this home;
+ *   RMP8  fresh moves the old guest aside and stands it again, never deleting it;
+ *   RMP9  backfill chooses session files by their own last entry time and mines one file a call.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PALACE_ENV, fetchModel, guestConfigPath, judge, modelDir, readGuest, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, judge, lastEntryTime, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
 
@@ -134,6 +136,56 @@ describe("the dry read", () => {
     expect(readFileSync(seen, "utf8").split("\n").slice(0, 2)).toEqual([home, "-c"]);
     const done = await writeGuest(ports({ fetchModel: () => ({ ok: false, detail: "no route to host" }) }));
     expect(judge(done.entries, done.wrote).code).toBe(4);
+  });
+
+  test("RMP8: fresh moves the old guest aside whole, stands a new one and gives the hold back", async () => {
+    mkdirSync(join(home, ".mempalace"));
+    writeFileSync(join(home, ".mempalace", "old.txt"), "invented drawer");
+    let released = 0;
+    const done = await freshGuest(ports({ fetchModel: fakeModel, quiet: async () => ({ release: () => { released++; } }), now: () => new Date("2030-01-02T03:04:05.000Z") }));
+    expect(readFileSync(join(home, ".mempalace.aside-2030-01-02T03-04-05-000Z", "old.txt"), "utf8")).toBe("invented drawer");
+    expect(existsSync(guestConfigPath(home))).toBe(true);
+    expect([released, done.entries[0]!.id, done.entries[0]!.state]).toEqual([1, "fresh", "wrote"]);
+  });
+
+  test("RMP8: a held guest and an overriding variable leave the old tree where it stands", async () => {
+    mkdirSync(join(home, ".mempalace"));
+    writeFileSync(join(home, ".mempalace", "old.txt"), "invented");
+    const held = await freshGuest(ports({ quiet: async () => ({ held: "pid 7 still holds the guest" }) }));
+    expect(judge(held.entries, held.wrote).code).toBe(4);
+    await freshGuest(ports({ env: { MEMPALACE_HOOKS_AUTO_SAVE: "0" }, quiet: async () => { throw new Error("never asked"); } }));
+    expect(existsSync(join(home, ".mempalace", "old.txt"))).toBe(true);
+  });
+
+  const session = (project: string, name: string, stamps: Array<string | null>): string => {
+    const dir = join(home, ".claude", "projects", project);
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, name);
+    writeFileSync(file, stamps.map((timestamp) => JSON.stringify({ invented: true, ...(timestamp === null ? {} : { timestamp }) })).join("\n") + "\n");
+    return file;
+  };
+  const now = (): Date => new Date("2030-01-10T00:00:00.000Z");
+
+  test("RMP9: backfill picks files by their own last entry time, never their mtime, and mines one file a call", () => {
+    const recent = session("-p", "recent.jsonl", ["2029-01-01T00:00:00Z", "2030-01-09T00:00:00Z", null]);
+    session("-p", "old.jsonl", ["2029-01-01T00:00:00Z"]);
+    session("-p", "undated.jsonl", [null]);
+    session("-p/s1/subagents", "agent.jsonl", ["2030-01-09T00:00:00Z"]);
+    const calls = join(scratch, "calls"), exe = join(scratch, "mine-stub");
+    writeFileSync(exe, `#!/bin/sh\necho "$@" >> ${calls}\necho "  Drawers filed: 3"\n`);
+    chmodSync(exe, 0o755);
+    const p = ports({ exe, now });
+    expect(recentSessions(home, p.env, 7, now())).toEqual({ files: [realpathSync(recent)], undated: 1 });
+    expect(backfill(p, 7, false)).toMatchObject({ state: "would-write" });
+    expect(existsSync(calls)).toBe(false);
+    expect(backfill(p, 7, true)).toMatchObject({ state: "wrote", detail: expect.stringContaining("3 drawer(s)") });
+    expect(readFileSync(calls, "utf8")).toBe(`mine ${realpathSync(recent)} --mode convos\n`);
+  });
+
+  test("RMP9: a last entry far above a long tail still reads", () => {
+    const file = session("-p", "long.jsonl", ["2030-01-09T00:00:00Z"]);
+    writeFileSync(file, readFileSync(file, "utf8") + `{"invented":"${"x".repeat(200_000)}"}\n`);
+    expect(lastEntryTime(file)).toBe(Date.parse("2030-01-09T00:00:00Z"));
   });
 
   test("RMP4: the hook core drops the same variables", () => {
