@@ -2,27 +2,30 @@ title: lar:///ha.ka.ba/lararium/templates/note/margin
 type: text/vnd.tiddlywiki
 
 <!-- A BODY WITH ITS NOTES BESIDE IT. The meme view and the ahu frame draw a body through this piece. On a story frame, where the
-     core's dynannotate plugin stands, the body draws inside `$dynannotate`: each placed note lights its words, and a press on them
-     opens the note. The core's selection tracker watches the same words and hands a selection to `note/select`, which opens the
-     popup with "Note this". The note starts as a draft, and `note/card` draws it as a small card beside the words. A lost note draws
-     in `note/lost`, beneath the body. A note placed by its words alone (`lar.note.loose`) takes its light from a `$dynannotate`
-     of its own, since the widget's `filter` searches the words with their neighbours.
+     core's dynannotate plugin stands, the body draws inside `$dynannotate`, which tints each placed note's words. The rail beside it
+     (`$lar-note-rail`) seats one badge per placed note level with those words; a press on the badge, or on the words, unfolds the
+     note in the margin, and a second press folds it. `lar-note-open` names the state whose list holds the unfolded notes.
+
+     The core's selection tracker watches the same words and hands a selection to `note/select`, which opens the popup with "Note
+     this". The note starts as a draft, and the rail seats its card (`note/card`) in the same margin. A lost note draws in
+     `note/lost`, beneath the body. A note placed by its words alone (`lar.note.loose`) takes its tint from a `$dynannotate` of its
+     own, since the widget's `filter` searches the words with their neighbours.
 
      Everywhere else (an export, a preview, a wiki without the plugin) the body draws alone. Inside the measure `lar.note.place`
      takes, a nested section draws no body: its words belong to its own notes.
 
-     A body drawn from a wiki beside the face (`lar-wiki`) lights that wiki's notes and offers no new one there: the tracker runs in
+     A body drawn from a wiki beside the face (`lar-wiki`) shows that wiki's notes and offers no new one there: the tracker runs in
      the face's own wiki, and its answer would land in the wrong store. -->
 \whitespace trim
-\procedure lar-note-opened()
-<$action-setfield $tiddler={{{ [<lar-note-open>addsuffix[/note]] }}} text=<<annotationTiddler>>/>
+\procedure lar-note-turn()
+<$action-listops $tiddler=<<lar-note-open>> $subfilter="+[toggle<note>]"/>
 \end
-\procedure lar-note-opened-loose()
-<$action-setfield $tiddler={{{ [<lar-note-open>addsuffix[/note]] }}} text=<<note>>/>
+\procedure lar-note-unfold-all()
+<$action-listops $tiddler=<<lar-note-open>> $subfilter="[enlist<notes>]"/>
 \end
 \procedure lar-note-make()
 <$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}} name={{{ [<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">addprefix[Note ]] }}}>
-<$action-createtiddler $basetitle={{{ [<name>addprefix[Draft of ']addsuffix[']] }}} draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" lar-note-at={{{ [<lar-note-select>addsuffix[/cut]get[at]] }}} tags="$:/tags/lares/Note" note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}} annotate-twin={{{ [<cut>jsonget[twin]] }}} text=""/>
+<$action-createtiddler $basetitle={{{ [<name>addprefix[Draft of ']addsuffix[']] }}} draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" tags="$:/tags/lares/Note" note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}} annotate-twin={{{ [<cut>jsonget[twin]] }}} text=""/>
 <$action-deletetiddler $tiddler=<<lar-note-select>>/>
 </$let>
 \end
@@ -40,7 +43,7 @@ type: text/vnd.tiddlywiki
 <%if [<note>is[blank]] %>
 <<lar-note-body>>
 <%else%>
-<$dynannotate target={{{ [<note>get[annotate-text]] }}} actions=<<lar-note-opened-loose>> popup=<<lar-note-open>>>
+<$dynannotate target={{{ [<note>get[annotate-text]] }}}>
 <$transclude $variable="lar-note-lit" loose=<<rest>>/>
 </$dynannotate>
 <%endif%>
@@ -51,14 +54,34 @@ type: text/vnd.tiddlywiki
 <$let lar-note-select=<<qualify "$:/temp/lares/note/select">> lar-note-open=<<qualify "$:/temp/lares/note/open">>>
 <div class="lar-margin" data-selection-actions-title={{{ [<lar-wiki>is[blank]then[lar:///ha.ka.ba/lararium/templates/note/select]] }}} data-lar-note-state=<<lar-note-select>>>
 <div class="dynannotate-chunk" id={{{ [<currentTiddler>addprefix[lar-note:]] }}}>
-<$dynannotate filter="[<currentTiddler>lar.notes[placed]]" actions=<<lar-note-opened>> popup=<<lar-note-open>>>
+<$dynannotate filter="[<currentTiddler>lar.notes[placed]]">
 <$transclude $variable="lar-note-lit" loose={{{ [<currentTiddler>lar.notes[placed]lar.note.loose[]format:titlelist[]join[ ]] }}}/>
 </$dynannotate>
 </div>
 <$let of=<<currentTiddler>>>
-<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]match<of>]" variable="draft">
-<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/>
+<$lar-note-rail turn=<<lar-note-turn>> unfold=<<lar-note-unfold-all>> data-lar-note-open=<<lar-note-open>>>
+<$list filter="[<of>lar.notes[placed]]" variable="note">
+<$let open={{{ [list<lar-note-open>match<note>then[true]else[false]] }}}>
+<$button class="lar-note-badge" actions=<<lar-note-turn>> data-lar-note=<<note>> aria-expanded=<<open>> aria-label={{{ [<note>get[annotate-text]addprefix[A note on: ]] }}}><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/glyph" $mode="inline"/></$button>
+<%if [<open>match[true]] %>
+<div class="lar-note-aside lar-note" data-lar-note=<<note>>>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/words" $mode="block"/>
+<$list filter="[<note>lar.note.loose[]]" variable="-"><div class="lar-note-moved">The words around this one changed</div></$list>
+<div class="lar-note-foot">
+<$button class="tc-btn-invisible tc-tiddlylink lar-note-fold" actions=<<lar-note-turn>>>Fold</$button>
+&#32;·&#32;
+<$link to=<<note>>>Open</$link>
+&#32;·&#32;
+<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-sendmessage $message="tm-delete-tiddler" $param=<<note>>/>Let this note go</$button>
+</div>
+</div>
+<%endif%>
+</$let>
 </$list>
+<$list filter="[<of>lar.notes:writing[]]" variable="draft">
+<div class="lar-note-aside" data-lar-note=<<draft>>><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></div>
+</$list>
+</$lar-note-rail>
 </$let>
 <$reveal tag="div" class="lar-note-popup" type="popup" state=<<lar-note-select>> position="below">
 <div class="tc-drop-down tc-popup-keep">
@@ -73,19 +96,6 @@ type: text/vnd.tiddlywiki
 <$button class="tc-btn-invisible lar-note-replace" actions=<<lar-note-replace>>>Place the lost note here: “<$text text={{{ [<note>get[annotate-text]] }}}/>”</$button>
 </$list>
 <%endif%>
-</$let>
-</div>
-</$reveal>
-<$reveal tag="div" class="lar-note-popup" type="popup" state=<<lar-note-open>> position="below">
-<div class="tc-drop-down tc-popup-keep">
-<$let words={{{ [<lar-note-open>addsuffix[/note]get[text]get[annotate-text]] }}}>
-<$list filter="[<lar-note-open>addsuffix[/note]get[text]is[tiddler]] [<currentTiddler>lar.notes[placed]] :filter[get[annotate-text]match<words>]" variable="note">
-<div class="lar-note" data-lar-note=<<note>>>
-<$tiddler tiddler=<<note>>><$transclude $tiddler=<<note>> $mode="block"/></$tiddler>
-<$list filter="[<note>lar.note.loose[]]" variable="-"><div class="lar-note-moved">The words around this one changed</div></$list>
-<div class="lar-note-foot"><$link to=<<note>>><$text text=<<note>>/></$link></div>
-</div>
-</$list>
 </$let>
 </div>
 </$reveal>

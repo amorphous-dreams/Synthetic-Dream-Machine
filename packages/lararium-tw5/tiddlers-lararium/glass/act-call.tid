@@ -1,0 +1,23 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/act-call
+caption: Act
+role: The act chosen in the command palette: its one line, the words it takes, one example, and the answer of the call
+type: text/memetic-wikitext+tiddlywiki
+
+\whitespace trim
+<$let act="$:/temp/lares/palette/act" typed="$:/temp/lares/palette/args" result="$:/state/lares/call/palette">
+<$list filter="[<act>!is[tiddler]]" variable="-"><p>Open the command palette and choose an act.</p></$list>
+<$list filter="[<act>is[tiddler]]" variable="-">
+<div class="lar-act-call">
+<p class="lar-act-head"><code><$text text={{{ [<act>get[address]] }}}/></code>&#32;·&#32;<$text text={{{ [<act>get[role]] }}}/></p>
+<$list filter="[<act>get[mark]!is[blank]]" variable="mark"><p class="lar-act-mark"><<mark>>: this page gets the bound call back and runs nothing; a terminal runs it<$list filter="[<act>get[spells]!is[blank]]" variable="spells">&#32;as <code><$text text=<<spells>>/></code></$list>.</p></$list>
+<$list filter="[<act>get[example]!is[blank]]" variable="example"><p class="lar-act-example">Example:&#32;<code><$text text=<<example>>/></code>&#32;<$text text={{{ [<act>get[example-role]] }}}/></p></$list>
+<$list filter="[<act>get[args]enlist-input[]]" variable="arg">
+<$let role={{{ [<arg>addprefix[role.]] }}} needs={{{ [<arg>addprefix[needs.]] }}} field={{{ [<arg>addprefix[arg.]] }}}>
+<p class="lar-act-arg"><label><code><$text text=<<arg>>/></code>&#32;<$edit-text tiddler=<<typed>> field=<<field>> tag="input" class="lar-act-input" default=""/></label>&#32;<$list filter="[<act>get<needs>!is[blank]]" variable="need"><em><$text text=<<need>>/></em>&#32;</$list><$text text={{{ [<act>get<role>] }}}/></p>
+</$let>
+</$list>
+<p><$button class="lar-act-run"><$action-call $word={{{ [<act>get[address]] }}} $door={{{ [<act>get[door]] }}} $fields=<<typed>> $result=<<result>> $request=<<result>>/>Run</$button></p>
+<$transclude $variable="lares-call-card" result=<<result>> request=<<result>> door={{{ [<act>get[door]] }}}/>
+</div>
+</$list>
+</$let>

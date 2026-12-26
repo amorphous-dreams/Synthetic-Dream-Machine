@@ -1,16 +1,21 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/note
 tags: $:/tags/Stylesheet
 
-/* lar-margin — a body with its notes beside it (templates/note/margin). The overlay takes a tint of the rubric in place of the
-   plugin's multiplied yellow, which a dark palette swallows. */
+/* lar-margin — a body with its notes beside it (templates/note/margin). The overlay takes a faint amber tint in place of the
+   plugin's multiplied yellow, which a dark palette swallows, and lets the pointer through to the words beneath. */
 .lar-margin {
 	position: relative;
 }
 
 .lar-margin .tc-dynannotation-annotation-overlay {
-	cursor: pointer;
+	pointer-events: none;
 	mix-blend-mode: normal;
-	background: rgba(220, 160, 40, 0.3);
+	background: rgb(220, 160, 40);
+}
+
+/* The layer holds the tint, so words many notes share take no deeper colour. */
+.lar-margin .tc-dynannotation-annotation-wrapper {
+	opacity: 0.18;
 }
 
 .lar-note-popup .tc-drop-down {
@@ -36,22 +41,129 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 }
 
-.lar-note-card {
+/* lar-note-rail — badges and unfolded notes, out of the page's flow; widgets/lar-note-rail names each one's place. */
+.lar-note-rail {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+}
+
+.lar-note-badge,
+.lar-note-count {
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 1px solid rgba(220, 160, 40, 0.8);
+	border-radius: 50%;
+	background: <<colour tiddler-background>>;
+	color: <<colour foreground>>;
+	font-size: 11px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.lar-note-rail .lar-note-badge,
+.lar-note-rail .lar-note-count {
+	position: absolute;
+}
+
+.lar-note-rail .lar-note-badge[hidden] {
+	display: none;
+}
+
+.lar-note-rail .lar-note-badge:hover,
+.lar-note-rail .lar-note-badge:focus-visible {
+	z-index: 10 !important;
+}
+
+.lar-note-badge[aria-expanded="true"] {
+	background: <<colour foreground>>;
+	color: <<colour tiddler-background>>;
+}
+
+/* A frame with no margin seats each badge small and raised at the end of its words. */
+.lar-note-rail[data-lar-badges="inline"] .lar-note-badge {
+	width: 16px;
+	height: 16px;
+}
+
+.lar-note-badge-hollow {
+	display: inline-block;
+	vertical-align: middle;
+	border-style: dashed;
+	background: transparent;
+	color: <<colour muted-foreground>>;
+	cursor: default;
+}
+
+.lar-glyph {
+	display: inline-block;
+	line-height: 0;
+	vertical-align: middle;
+}
+
+.lar-note-badge .lar-glyph,
+.lar-note-badge .lar-glyph svg,
+.lar-note-badge .lar-glyph img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.lar-glyph svg {
+	fill: currentcolor;
+}
+
+.lar-glyph-voice {
+	margin-right: 0.35em;
+}
+
+.lar-glyph-voice svg,
+.lar-glyph-voice img {
+	width: 1.4em;
+	height: 1.4em;
+}
+
+/* The rubric's own red where the palette holds one. */
+.lar-glyph-persona {
+	color: <<colour muted-foreground>>;
+	color: <<colour lar-rubric>>;
+}
+
+.lar-glyph-persona text {
+	fill: <<colour tiddler-background>>;
+	font: bold 13px sans-serif;
+}
+
+.lar-note-aside {
 	position: absolute;
 	z-index: 500;
 	box-sizing: border-box;
-	width: 22em;
-	max-width: 100%;
-	padding: 0.5em;
+	padding: 0.5em 0.75em;
+	color: <<colour foreground>>;
 	background: <<colour tiddler-background>>;
 	border: 1px solid rgba(220, 160, 40, 0.8);
 	border-radius: 4px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+	overflow-wrap: anywhere;
 }
 
-.lar-note-card-flow {
-	position: static;
-	margin: 0.75em 0;
+.lar-note-aside p:first-child {
+	margin-top: 0;
+}
+
+/* No room beside the frame: the note lines the foot of the screen, its last line clear of the saving line that rests there. */
+.lar-note-aside.lar-note-sheet {
+	position: fixed;
+	left: 0;
+	right: 0;
+	max-height: 45vh;
+	padding-bottom: 2.5em;
+	overflow: auto;
+	border-radius: 4px 4px 0 0;
 }
 
 .lar-note-box {

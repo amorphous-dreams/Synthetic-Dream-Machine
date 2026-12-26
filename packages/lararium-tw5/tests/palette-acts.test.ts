@@ -1,0 +1,159 @@
+/**
+ * palette-acts — the shelf command palette lists every house act by its bearing and one line, the wikis beside the face, and the
+ * page's own acts (lar:///ha.ka.ba/course/the-palette-lists-every-affordance). Choosing an act opens its call card; a read that
+ * needs no word runs at once through the call door. The palette itself belongs to the shelf plugin: this suite reads the house's
+ * half, what it hands that widget and what a choice does.
+ */
+import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import type { TW5Engine } from "../src/tw5-vm.js";
+import { ACT_CALL_PAGE, ACT_STATE, ACT_ARGS, ACT_RESULT, paletteActs, matchActions, chooseAct, patchPalette } from "../src/modules/palette-acts.js";
+
+const TAG = "lar:///ha.ka.ba/lares/api";
+/** One carrier as the engine holds it: its root and its slots. */
+const carrier = (bearing: string, role: string, slots: { takes?: string; gate?: string; skin?: string; shows?: string; head?: string }) => [
+  { title: `lar:///${bearing}`, role, tags: [TAG], text: "" },
+  ...Object.entries({ "#/takes": slots.takes, "#/gate": slots.gate, "#/skins/cli": slots.skin, "#/shows": slots.shows, "#/head": slots.head })
+    .filter(([, text]) => text !== undefined).map(([slot, text]) => ({ title: `lar:///${bearing}${slot}`, text: text! })),
+];
+const has = (entity: string, name: string, params: string): string => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
+const CARRIERS = [
+  ...carrier("face.spirit.wakes", "wake a spirit's record by its pet name", {
+    head: "a body a summons started reads it", takes: has("arg", "pet", "takes/pet-name needs/required ~ the spirit's pet name"),
+    gate: has("gate", "seat", "who/seat-or-hand ~ x"), skin: has("skin", "cli", "handler/host spells/[[lares spirit om]] ~ the terminal"),
+    shows: has("example", "wake", "pet/lares-alpha ~ wake the record"),
+  }),
+  ...carrier("engine.status.follows", "follow the journal of what landed", {
+    takes: has("arg", "since", "takes/cursor ~ read after this cursor"), gate: has("gate", "read", "who/seat-or-hand ~ a read"),
+    skin: has("skin", "cli", "spells/[[lares status follow]] ~ the terminal"),
+  }),
+  ...carrier("engine.record.puts", "land one record", { gate: has("gate", "write", "who/seat-or-hand ~ a write"), skin: has("skin", "cli", "spells/[[lares put]] ~ x") }),
+];
+
+type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
+type Page = TW5Engine["$tw"] & { lares: { call?: Face; wikis?: unknown }; rootWidget: { invokeActionString(s: string): void } };
+
+describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
+  let e: TW5Engine;
+  const tw = () => e.$tw as unknown as Page;
+  const text = (title: string): string => String(e.wiki.getTiddlerText(title) ?? "");
+  const field = (title: string, key: string): string => String(e.wiki.getTiddler(title)?.fields[key] ?? "");
+  const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+  const acts = () => paletteActs(tw() as never);
+  const act = (bearing: string) => acts().find((a) => a.name.startsWith(`${bearing} `))!;
+  const went: string[] = [];
+  const widget = { navigateTo: (title: string) => { went.push(title); } };
+  let real: Face | undefined;
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: CARRIERS }); real = tw().lares.call; });
+  beforeEach(() => { went.length = 0; });
+  afterEach(() => { if (real) tw().lares.call = real; delete tw().lares.wikis; });
+
+  test("RED: every carrier lists once, by its bearing and its one line; one the page cannot run says who runs it", () => {
+    expect(act("face.spirit.wakes").name).toBe("face.spirit.wakes · wake a spirit's record by its pet name · [handler/host]");
+    expect(act("engine.status.follows").name).toBe("engine.status.follows · follow the journal of what landed");
+    expect(acts().filter((a) => a.name.startsWith("engine.record.puts "))).toHaveLength(1);
+  });
+
+  test("a half-remembered word finds it: the name first, then its terminal spelling and its own words", () => {
+    const found = (terms: string): string[] => matchActions(acts(), terms).map((a) => a.name.split(" ")[0]!);
+    expect(found("spirit om")).toEqual(["face.spirit.wakes"]);
+    expect(found("summon")).toEqual(["face.spirit.wakes"]);
+    expect(found("journal")[0]).toBe("engine.status.follows");
+    expect(found("no such words")).toEqual([]);
+  });
+
+  test("a wiki beside the face lists with its own acts, each called through that wiki's door; one not yet landed says so", () => {
+    const beside = { filterTiddlers: (f: string) => (f.includes(TAG) ? ["lar:///forge.law.ash-list"] : []),
+      getTiddler: (t: string) => (t === "lar:///forge.law.ash-list" ? { fields: { title: t, role: "list the ash", text: "" } } : undefined) };
+    tw().lares.wikis = { list: () => [{ word: "herm", status: "open", wiki: beside }, { word: "camp", status: "opening", wiki: beside }] };
+    const names = acts().map((a) => a.name);
+    expect(names).toContain("wiki herm · open beside this page");
+    expect(names).toContain("wiki camp · opening; its acts list once it lands");
+    expect(act("forge.law.ash-list")).toMatchObject({ door: "herm" });
+    expect(act("face.spirit.wakes")).toMatchObject({ door: "" });
+  });
+
+  test("choosing an act opens its card with its arguments and an example, and calls nothing while a word stays owed", () => {
+    const asked: string[] = [];
+    tw().lares.call = (word) => { asked.push(word); return new Promise(() => {}); };
+    chooseAct(tw() as never, widget as never, act("face.spirit.wakes"));
+    expect(went).toEqual([ACT_CALL_PAGE]);
+    expect(field(ACT_STATE, "address")).toBe("lar:///face.spirit.wakes");
+    expect(field(ACT_STATE, "args")).toBe("pet");
+    expect(field(ACT_STATE, "needs.pet")).toBe("required");
+    expect(field(ACT_STATE, "mark")).toBe("handler/host");
+    expect(field(ACT_STATE, "spells")).toBe("lares spirit om");
+    expect(field(ACT_STATE, "example")).toContain("pet=`lares-alpha`");
+    expect(asked).toEqual([]);
+  });
+
+  test("a read that needs no word runs at once and lands its answer; a write waits for the press", async () => {
+    const asked: string[] = [];
+    tw().lares.call = (word) => { asked.push(word); return Promise.resolve({ band: "answered", human: "events: 3" }); };
+    chooseAct(tw() as never, widget as never, act("engine.record.puts"));
+    expect(asked).toEqual([]);
+    chooseAct(tw() as never, widget as never, act("engine.status.follows"));
+    expect(asked).toEqual(["lar:///engine.status.follows"]);
+    await settled();
+    expect(text(ACT_RESULT)).toBe("events: 3");
+  });
+
+  test("the card draws the words the act takes, and its button sends what the person typed", async () => {
+    const asked: Array<{ word: string; params: Record<string, unknown> }> = [];
+    tw().lares.call = (word, params = {}) => { asked.push({ word, params }); return Promise.resolve({ band: "answered", human: "woke" }); };
+    chooseAct(tw() as never, widget as never, act("face.spirit.wakes"));
+    const html = e.wiki.renderText("text/html", "text/vnd.tiddlywiki", `\\import [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n<$transclude $tiddler="${ACT_CALL_PAGE}" $mode="block"/>`);
+    expect(html).toContain("face.spirit.wakes");
+    expect(html).toContain("lar-act-input");
+    expect(html).toContain("lares spirit om");
+    e.wiki.addTiddler({ title: ACT_ARGS, "arg.pet": "tern" });
+    tw().rootWidget.invokeActionString(`<$action-call $word="lar:///face.spirit.wakes" $fields="${ACT_ARGS}" $result="${ACT_RESULT}"/>`);
+    expect(asked).toEqual([{ word: "lar:///face.spirit.wakes", params: { pet: "tern" } }]);
+  });
+
+  test("the widget's commands are read at each opening, the house's after the plugin's own, and no list doubles", () => {
+    class Stub {
+      actions: Array<{ name: string }> = []; triggers: string[] = []; prefixes: string[] = []; settings = { alwaysPassSelection: true };
+      shown: string[] = []; hint = { innerText: "" }; currentSelection = 0; passed: boolean[] = [];
+      refreshCommands() { this.actions = [{ name: "Explorer" }]; this.prefixes.push("x"); }
+      openPalette() { this.passed.push(this.settings.alwaysPassSelection); }
+      actionProvider() { this.showResults(this.actions); }
+      showResults(results: Array<{ name: string }>) { this.shown = results.map((r) => r.name); }
+    }
+    patchPalette(Stub.prototype as never, tw() as never);
+    patchPalette(Stub.prototype as never, tw() as never);
+    const at = new Stub();
+    at.openPalette.call(at, ...([{ param: ">" }] as never as []));
+    at.openPalette.call(at, ...([{ param: ">" }] as never as []));
+    expect(at.actions[0]!.name).toBe("Explorer");
+    expect(at.actions.filter((a) => a.name.startsWith("face.spirit.wakes "))).toHaveLength(1);
+    expect(at.prefixes).toEqual(["x"]);
+    // Command mode takes no selected words into its search; the person's setting stands again after.
+    expect(at.passed).toEqual([false, false]);
+    expect(at.settings.alwaysPassSelection).toBe(true);
+    (at.actionProvider as (terms: string) => void).call(at, "summon");
+    expect(at.shown).toEqual([act("face.spirit.wakes").name]);
+  });
+
+  test("the page's own acts stand as commands: the Notes tab, the palette switch and Note this", () => {
+    const names = e.wiki.filterTiddlers("[all[shadows]tag[$:/tags/CommandPaletteCommand]get[command-palette-name]]");
+    const command = (name: string): string => text(e.wiki.filterTiddlers(`[all[shadows]tag[$:/tags/CommandPaletteCommand]] :filter[get[command-palette-name]prefix[${name}]]`)[0]!);
+    for (const name of ["Note this", "Notes tab", "Palette: "]) expect(names.some((n) => n.startsWith(name)), name).toBe(true);
+    tw().rootWidget.invokeActionString(command("Notes tab"));
+    expect(text("$:/state/tab/sidebar--595412856")).toBe("$:/core/ui/SideBar/More");
+    expect(text("$:/state/tab/moresidebar-1850697562")).toBe("lar:///ha.ka.ba/lararium/templates/note/shelf");
+    tw().rootWidget.invokeActionString(command("Palette: "));
+    const first = text("$:/palette");
+    tw().rootWidget.invokeActionString(command("Palette: "));
+    expect([first, text("$:/palette")].sort()).toEqual(["dark", "light"].map((s) => `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${s}#/palette`));
+    // With no words selected, Note this says so.
+    tw().rootWidget.invokeActionString(command("Note this"));
+    expect(e.wiki.filterTiddlers("[tag[$:/tags/Alert]get[text]]").join(" ")).toContain("Select words");
+    // With a selection resting in a margin, it lays the note on that page.
+    const select = "$:/temp/lares/note/select/x";
+    e.wiki.addTiddler({ title: `${select}/cut`, text: JSON.stringify({ text: "the words", prefix: "", suffix: "" }) });
+    e.wiki.addTiddler({ title: "$:/temp/lares/palette/noted", state: select, of: "Room 4" });
+    tw().rootWidget.invokeActionString(command("Note this"));
+    expect(e.wiki.filterTiddlers("[tag[$:/tags/lares/Note]has[draft.of]get[note-of]]")).toEqual(["Room 4"]);
+  });
+});

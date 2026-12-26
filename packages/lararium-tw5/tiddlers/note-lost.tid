@@ -10,9 +10,9 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 <$list filter="[<currentTiddler>lar.notes:family[lost]]" variable="note">
 <div class="lar-note lar-note-lost" data-lar-note=<<note>>>
-<div class="lar-note-head">This note lost its place</div>
+<div class="lar-note-head"><span class="lar-note-badge lar-note-badge-hollow"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/glyph" $mode="inline"/></span>&#32;This note lost its place</div>
 <div class="lar-note-words">It pointed at&#32;<q><$text text={{{ [<note>get[annotate-text]] }}}/></q>&#32;in&#32;<$text text={{{ [<note>get[note-of]] }}}/></div>
-<$tiddler tiddler=<<note>>><$transclude $tiddler=<<note>> $mode="block"/></$tiddler>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/words" $mode="block"/>
 <div class="lar-note-foot">
 <$link to=<<note>>><$text text=<<note>>/></$link>
 &#32;· Select its new words above to place it again ·&#32;
@@ -20,11 +20,9 @@ type: text/vnd.tiddlywiki
 </div>
 </div>
 </$list>
-<$let page=<<currentTiddler>> lar-note-flow="yes">
-<$list filter="[all[tiddlers]tag[$:/tags/lares/Note]has[draft.of]field:lar-note-card[yes]] :filter[get[note-of]split[#/]first[]match<page>] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
+<$list filter="[<currentTiddler>lar.notes:family,writing[]] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/>
 </$list>
-</$let>
 <$list filter="[<currentTiddler>lar.notes:family[arriving]count[]!match[0]]" variable="waiting">
 <div class="lar-note-waiting"><$text text=<<waiting>>/>&#32;of this page's notes wait for their words to arrive</div>
 </$list>

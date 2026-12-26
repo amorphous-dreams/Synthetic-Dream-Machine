@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-switch-palette
+command-palette-name: Palette: switch dark and light
+command-palette-type: actionString
+role: Command palette command: turn the page between the house's two Gruvbox palettes
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+<$action-setfield $tiddler="$:/palette" text={{{ [[$:/palette]get[text]match[lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette]then[lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-light#/palette]] ~[[lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette]] }}}/>
