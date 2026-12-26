@@ -108,6 +108,35 @@ describe("lares library reads the realm", () => {
     expect(existsSync(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem"))).toBe(false);
   });
 
+  test("an acquire waits for the projected page before removing its source", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    let bag: Record<string, string> | null = null, working: Record<string, string> | null = null, sourceAtProjection = false;
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
+      let output: Record<string, unknown> = {};
+      if (verb === "tiddler-get" && args["bag"] !== undefined) {
+        const fields = String(args["bag"]).endsWith("/working") ? working : bag;
+        output = { tiddler: fields === null ? null : { fields } };
+      } else if (verb === "tiddler-put") { working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }; output = { decision: "put" }; }
+      else if (verb === "wiki-act" && working !== null) {
+        bag = working; working = null;
+        const text = bag["text"] ?? "";
+        setTimeout(() => {
+          sourceAtProjection = existsSync(source);
+          const page = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "x", "c.mem");
+          mkdirSync(join(page, ".."), { recursive: true });
+          writeFileSync(page, text);
+        }, 75);
+      }
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
+    });
+    const answer = await run(["library", "acquire", source, "to=x/c", "json=true"]);
+    expect(answer.code, answer.err).toBe(0);
+    expect(sourceAtProjection).toBe(true);
+    expect(existsSync(source)).toBe(false);
+  });
+
   test("a repeated acquire holds the page and keeps the same body commit", async () => {
     mkdirSync(join(root, "in"));
     const source = join(root, "in", "b.txt");

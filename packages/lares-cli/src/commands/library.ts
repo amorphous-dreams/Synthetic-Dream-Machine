@@ -35,9 +35,9 @@
 
 import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
-  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath,
+  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath,
 } from "@lararium/node";
-import { LIBRARY_REF_PREFIX, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
+import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -317,7 +317,24 @@ async function publishCataloguePage(ask: HouseAsk, kind: string, previous: strin
   if (page === null) throw new LibraryRefusal("library-catalogue-absent", `${kind}: the catalogue did not stand after the shelf write`);
   const entries = listShelf(kind);
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
-  return landLibraryPage(ask, kind, page, previous, fields);
+  const moved = await landLibraryPage(ask, kind, page, previous, fields);
+  await waitForPageProjection(kind);
+  return moved;
+}
+
+/** Wait for the projector to draw the catalogue anchor from the landed record. */
+async function waitForPageProjection(kind: string): Promise<void> {
+  const catalogue = libraryCataloguePath(kind), page = libraryIndexPath(kind);
+  const expected = sha256HexBytesSync(readFileSync(catalogue));
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    if (existsSync(page) && catalogueCidOf(readFileSync(page, "utf8")) === expected) {
+      if (sha256HexBytesSync(readFileSync(catalogue)) !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed while its page projected; read it again`);
+      return;
+    }
+    if (Date.now() >= deadline) throw new LibraryRefusal("library-projection-pending", `${kind}: the page record landed, and its projected file has not yet named the catalogue; run index again once the projector catches up`);
+    await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  }
 }
 
 function pageFromCatalogue(kind: string): string | null {
@@ -347,6 +364,7 @@ async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const entries = listShelf(kind);
   const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
   const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous, fields);
+  if (page !== null) await waitForPageProjection(kind);
   emit(args, {
     ok: true, data: { kind, path, entries: entries.length, ...(moved === null ? {} : { page: moved }) },
     human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),
