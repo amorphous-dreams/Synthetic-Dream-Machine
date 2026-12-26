@@ -56,6 +56,11 @@ export const ORACLE_SHELF_PREFIX = "lar:///ha.ka.ba/lares/library/oracles/";
  */
 export const ORACLE_LIBRARY_RECIPE = "library";
 
+/** The library shelf holding one oracle's bodies: `oracles/<kind>`. */
+export function oracleShelfKind(kind: string): string {
+  return `oracles/${kind}`;
+}
+
 /** The shelf a consult names none for. */
 export const DEFAULT_ORACLE_KIND = "e-jing";
 

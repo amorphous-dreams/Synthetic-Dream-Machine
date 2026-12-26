@@ -56,7 +56,7 @@
  *
  * The answer carries the readings the library shelves hold for the hexagrams cast (`oracles/doa`, `oracles/e-jing`), labelled
  * `asOf` the digest of the readings read, and names the ones the shelves hold none of. ONE ROAD FOR EVERY BODY, vessel standing or
- * sleeping: the library wiki answers the shelf's INDEX (`lar:///ha.ka.ba/lares/library/<kind>`, its line naming the body's cid),
+ * sleeping: the library wiki answers the shelf's INDEX (`lar:///ha.ka.ba/lares/library/oracles/<kind>`, its line naming the body's cid),
  * and the island's `resolveByCid` answers the BYTES, which the vessel serves from the library realm's git head at the commit the
  * line pins (`readLibraryBlob` -> `readGitBlobAt`, the reader the sleeping CLI cast calls too). The verb re-hashes them against
  * the cid before a word reads; the wiki's own reading records stand as the render view, never the source of the answer.
@@ -69,7 +69,7 @@ import { canonicalJsonBytes, hex, sha256HexBytesSync } from "@lararium/mesh/cryp
 import type { DoorBand } from "@lararium/mesh/door-band";
 import {
   DEFAULT_JING, DIE_METHOD, ORACLE_SPREAD_PARAM, jingLayoutFault, parseJing, ORACLE_LIBRARY_RECIPE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castDie, drawDie, castFromCoins, castFromDie, castFromLines,
-  castReadingTitles, castRecord, castText, castThreeCoins, oracleShelfTitle, parseCoins, type Cast, type LineValue,
+  castReadingTitles, castRecord, castText, castThreeCoins, oracleShelfKind, oracleShelfTitle, parseCoins, type Cast, type LineValue,
 } from "@lararium/mesh/oracle-cast";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import {
@@ -350,7 +350,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const indexes = new Map<string, Promise<readonly ShelfIndexLine[]>>();
     const shelfLines = (source: string): Promise<readonly ShelfIndexLine[]> => {
       if (!indexes.has(source)) indexes.set(source, quietly(async () => {
-        const held = (await library({ ...LIBRARY, title: libraryIndexTitle(source), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+        const held = (await library({ ...LIBRARY, title: libraryIndexTitle(oracleShelfKind(source)), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
         return parseShelfTable(String(held?.fields["text"] ?? ""));
       }, [] as readonly ShelfIndexLine[]));
       return indexes.get(source)!;

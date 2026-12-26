@@ -140,7 +140,7 @@ def _shelves_home() -> str:
     """The acquired shelves' home — `<root>/realms/library/shelves`, the library realm's own shelves.
 
     It mirrors the TS resolver exactly (packages/lararium-node/src/library-store.ts, `libraryShelvesHome`), so a
-    `library:<kind>` reference resolves to the SAME directory whichever tongue reads it; a second spelling would
+    `library:<custody>/<content>` reference resolves to the SAME directory whichever tongue reads it; a second spelling would
     point a flow at a shelf the CLI never fills. No env override stands in for it: the house root alone sites it."""
     # ONE RESOLVER, IMPORTED. A second derivation of the shelf's home drifts the first time the layout moves,
     # and a copy fails by ANSWERING: an empty directory reads as a shelf that holds nothing.
@@ -153,20 +153,22 @@ def _shelves_home() -> str:
 def resolve_source_root(src: str) -> str:
     """Resolve one `flow.sources` entry to a directory.
 
-    THREE FORMS, and the first is the one that travels. `library:<kind>` NAMES an acquired shelf
+    THREE FORMS, and the first is the one that travels. `library:<custody>/<content>` NAMES an acquired shelf
     and each vessel resolves it locally — the same law the repo registry and the `lar:` URI already run, so a
     manifest pours identically on a machine whose shelf sits somewhere else. An absolute path rides through
     for a one-off. A relative path resolves against the repo root, for sources that genuinely live in the
     tracked tree.
 
-    A kind carrying a separator would walk out of the shelves into anything the vessel can read, so
-    the reference refuses rather than trusting whoever wrote the manifest."""
+    A shelf stands two safe segments deep, or one where it awaits its custody (`isStandingKind`, library-tier.ts).
+    Any other shape could walk out of the shelves into anything the vessel can read, so the reference refuses
+    rather than trusting whoever wrote the manifest."""
     if src.startswith(_LIBRARY_PREFIX):
         name = src[len(_LIBRARY_PREFIX):].strip().lower()
-        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name):
+        segment = r"[a-z0-9][a-z0-9._-]*"
+        if not re.fullmatch(rf"{segment}(/(?![0-9a-f]{{64}}$){segment})?", name):
             raise SystemExit(f"bed_manifest: REFUSED — {src!r} names no valid shelf kind "
-                             f"(one path segment, no separators)")
-        return os.path.join(_shelves_home(), name)
+                             f"(<custody>/<content>, lowercase path segments)")
+        return os.path.join(_shelves_home(), *name.split("/"))
     return src if os.path.isabs(src) else os.path.join(_REPO_ROOT, src)
 
 

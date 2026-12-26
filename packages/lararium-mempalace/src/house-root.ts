@@ -19,7 +19,7 @@
  *                       machine took once and cannot take again, kept through every re-founding by where it stands.
  *   <root>/faces        each face's pool by pet name (`faces/<pet>/`), a git tree of that face's plaintext projection.
  *   <root>/realms       each realm's pool by pet name (`realms/<pet>/`); the forge realm keeps its bare mirrors in `repos/`,
- *                       outside its own git; the `library` realm keeps the acquired shelves (`realms/library/shelves/<kind>/`).
+ *                       outside its own git; the `library` realm keeps the acquired shelves (`realms/library/shelves/<custody>/<content>/`).
  *   <root>/config       the operator's settings (config.json, meta.json, the repo registry) and the local label shelves
  *                       (`face-labels/`, `realm-labels/`).
  *   <root>/workspaces   the operator-named mirror roots the shim binds one by one.
@@ -89,7 +89,7 @@ export function larRealmsHome(): string {
   return join(larHouseRoot(), "realms");
 }
 
-/** `<root>/realms/library` — the library realm by its pet name: the acquired shelves (`shelves/<kind>/<name>`) and the
+/** `<root>/realms/library` — the library realm by its pet name: the acquired shelves (`shelves/<custody>/<content>/<name>`) and the
  *  bag folder their index carriers and oracle readings rest in. A realm pool, so the house's keep road backs it up and no
  *  re-founding reaches it (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm). */
 export function larLibraryRoot(): string {

@@ -25,7 +25,7 @@ import { libraryRef } from "@lararium/mesh/library-tier";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import { hex } from "@lararium/mesh/crypto";
 import {
-  DEFAULT_JING, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_SPREAD_PARAM, ORACLE_THROW_STANDS, RUN_METHODS, jingLayoutFault, parseJing, castDie, castFromCoins, castThreeCoins, castReadingTitles,
+  DEFAULT_JING, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_SPREAD_PARAM, ORACLE_THROW_STANDS, RUN_METHODS, jingLayoutFault, parseJing, castDie, castFromCoins, castThreeCoins, castReadingTitles, oracleShelfKind,
   castRecord, castText, parseCoins,
 } from "@lararium/mesh/oracle-cast";
 import { DaemonUnreachable, verbFailure } from "../verb-call.js";
@@ -145,7 +145,7 @@ async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   const readings = castReadingTitles(cast).map((title) => {
     const relative = title.slice("lar:///ha.ka.ba/lares/library/oracles/".length);
     const slash = relative.indexOf("/");
-    const body = readLibraryBody(libraryRef(relative.slice(0, slash), `${relative.slice(slash + 1)}.mem`));
+    const body = readLibraryBody(libraryRef(oracleShelfKind(relative.slice(0, slash)), `${relative.slice(slash + 1)}.mem`));
     const records = deserializeCarrier(Buffer.from(body.bytes).toString("utf8"), { title }).records;
     const root = records.find((record) => record["title"] === title);
     const slot = records.find((record) => record["title"] === `${title}#/reading`);

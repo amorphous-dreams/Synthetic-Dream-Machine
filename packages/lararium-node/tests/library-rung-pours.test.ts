@@ -39,8 +39,8 @@ describe("the library realm's bag leaf feeds the library wiki's canon", () => {
   test("★ an acquired body's index carrier rests inside that leaf; the body's shelf reads as no wiki or bag leaf ★", () => {
     mkdirSync(join(house, "in"));
     writeFileSync(join(house, "in", "kumulipo-beckwith.mem"), "the chant", "utf8");
-    acquireIntoLibrary(join(house, "in", "kumulipo-beckwith.mem"), { kind: "kumulipo" });
-    expect(resolve(libraryIndexPath("kumulipo")).startsWith(resolve(house, "realms/library/bags/library") + "/")).toBe(true);
+    acquireIntoLibrary(join(house, "in", "kumulipo-beckwith.mem"), { kind: "chants/kumulipo" });
+    expect(resolve(libraryIndexPath("chants/kumulipo")).startsWith(resolve(house, "realms/library/bags/library") + "/")).toBe(true);
     expect(bagLeavesOf(house).map((l) => l.slug)).toEqual(["library"]);
     expect(wikiLeavesOf(house, "ahi").filter((l) => l.pet === "library")).toEqual([]);
   });

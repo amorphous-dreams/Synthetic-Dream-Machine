@@ -201,22 +201,46 @@ function treeEntry(tree: Buffer, want: string, width: number): { readonly mode: 
  * rest of this module it spawns nothing, so a vessel with no git binary and a CLI with no vessel read alike.
  */
 export function readGitBlobAt(checkout: string, commit: string, path: string): Buffer {
+  return blobAt(checkout, commit, path, (gitDir, name) => readGitObjectSync(gitDir, name));
+}
+
+/** Read a blob by checkout, commit and path. */
+export type GitBlobAt = (checkout: string, commit: string, path: string) => Buffer;
+
+/**
+ * `readGitBlobAt` for a walk over many paths: each commit and tree reads and hashes once and stays for the walk, so a folder of
+ * thousands of bodies costs one tree read. An object's name fixes its bytes, so nothing here goes stale; the caller drops the
+ * reader with its walk.
+ */
+export function gitBlobWalker(): GitBlobAt {
+  const kept = new Map<string, GitObject>();
+  return (checkout, commit, path) => blobAt(checkout, commit, path, (gitDir, name) => {
+    const key = `${gitDir}\0${name}`;
+    const held = kept.get(key);
+    if (held) return held;
+    const object = readGitObjectSync(gitDir, name);
+    if (object.type !== "blob") kept.set(key, object);
+    return object;
+  });
+}
+
+function blobAt(checkout: string, commit: string, path: string, read: (gitDir: string, name: string) => GitObject): Buffer {
   const segments = path.split("/");
   if (path === "" || segments.some((s) => s === "" || s === "." || s === "..")) throw new Unreadable(`"${path}" reads as no path inside a tree`);
   const gitDir = gitDirOf(checkout) ?? fail(`no git dir stands at ${checkout}`);
-  const head = readGitObjectSync(gitDir, commit);
+  const head = read(gitDir, commit);
   if (head.type !== "commit") fail(`${commit} names a ${head.type}, never a commit`);
   let oid = /^tree ([0-9a-f]+)\n/.exec(head.data.subarray(0, 80).toString("latin1"))?.[1] ?? fail("the commit names no tree");
   const width = commit.length / 2;
   for (const [i, segment] of segments.entries()) {
-    const tree = readGitObjectSync(gitDir, oid);
+    const tree = read(gitDir, oid);
     if (tree.type !== "tree") fail(`${segments.slice(0, i).join("/")} names a ${tree.type}, never a tree`);
     const entry = treeEntry(tree.data, segment, width) ?? fail(`${commit} holds nothing at ${segments.slice(0, i + 1).join("/")}`);
     const last = i === segments.length - 1;
     if (last ? !/^100(644|755)$/.test(entry.mode) : entry.mode !== "40000") fail(`${commit} holds no ${last ? "regular blob" : "tree"} at ${segments.slice(0, i + 1).join("/")} (mode ${entry.mode})`);
     oid = entry.oid;
   }
-  const blob = readGitObjectSync(gitDir, oid);
+  const blob = read(gitDir, oid);
   if (blob.type !== "blob") fail(`${path} at ${commit} names a ${blob.type}, never a blob`);
   return blob.data;
 }
