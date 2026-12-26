@@ -13,7 +13,7 @@ function vessel(id: string, may: (peer: string, act: "give" | "take") => boolean
     write: async (_, name, piece) => { held.set(name, piece); }, drop: async () => { held.clear(); },
   };
   const at: Vessel = { id, held, heard: [], faults: [], sent: 0, trade: undefined as never, stand: () => {
-    at.trade = new PieceTrade({ self: id, rest, may: (peer, _, act) => may(peer, act), heard: (_, name) => { at.heard.push(name); }, fault: (_, error) => { at.faults.push(error); } });
+    at.trade = new PieceTrade({ self: id, rest, may: (peer, _, act) => may(peer, act), heard: (_, pieces) => { at.heard.push(...pieces.map(({ name }) => name)); }, fault: (_, error) => { at.faults.push(error); } });
   } };
   at.stand();
   return at;

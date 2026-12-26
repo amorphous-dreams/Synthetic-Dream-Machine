@@ -45,7 +45,7 @@ function wire(a: Vessel, b: Vessel, last = Infinity): { open(): Promise<void>; s
   };
 }
 /** A peer's message that hands one piece over. */
-const given = (store: string, piece: Uint8Array): Uint8Array => { const head = new TextEncoder().encode(JSON.stringify({ t: "give", store })), out = new Uint8Array(5 + head.length + piece.length); out[0] = 1; new DataView(out.buffer).setUint32(1, head.length); out.set(head, 5); out.set(piece, 5 + head.length); return out; };
+const given = (store: string, piece: Uint8Array): Uint8Array => { const head = new TextEncoder().encode(JSON.stringify({ t: "give", store, sizes: [piece.length] })), out = new Uint8Array(5 + head.length + piece.length); out[0] = 1; new DataView(out.buffer).setUint32(1, head.length); out.set(head, 5); out.set(piece, 5 + head.length); return out; };
 const write = async (at: Vessel, doc: DocHandle<Note>, key: string, word: string): Promise<void> => { await doc.change((d) => { d.words[key] = word; }); await at.repo.flush(); };
 const words = (doc: DocHandle<Note>): Record<string, string> => ({ ...doc.doc()?.words });
 const reads = async (doc: DocHandle<Note>, wanted: Record<string, string>): Promise<void> => { await expect.poll(() => words(doc), { timeout: 5000, interval: 10 }).toEqual(wanted); };

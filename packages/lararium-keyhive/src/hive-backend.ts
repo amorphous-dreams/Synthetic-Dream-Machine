@@ -166,7 +166,14 @@ export class HiveBackend implements SedimentreeBackend {
     this.trade = new PieceTrade({
       self: hive.id, rest,
       may: async (peer, store) => (await hive.power(store, peer)) !== null,
-      heard: (store, name, piece) => { if (this.#shelves.has(store)) void this.#turn(store, async () => { const shelf = await this.#shelf(store); await this.#emit(store, shelf, await this.#open(shelf, store, name, piece)); }).catch((error: unknown) => { ports.fault(store, error); }); },
+      heard: (store, pieces) => {
+        // One wave enters as one change: each change copies the document's whole list of entries.
+        if (this.#shelves.has(store)) void this.#turn(store, async () => {
+          const shelf = await this.#shelf(store), counted: Counted[] = [];
+          for (const { name, piece } of pieces) counted.push(...await this.#open(shelf, store, name, piece));
+          await this.#emit(store, shelf, counted);
+        }).catch((error: unknown) => { ports.fault(store, error); });
+      },
       none: (peer, store) => { this.#hasSpoken(peer, store); },
       greet: async (peer) => { this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
