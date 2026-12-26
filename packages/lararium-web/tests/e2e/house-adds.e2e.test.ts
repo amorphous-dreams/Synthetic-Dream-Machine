@@ -132,7 +132,9 @@ test("H6 (L9): a page the house flags for sections left behind shows under the M
   const TAB = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans", FLAG = "$:/temp/lares/alert/meme-orphan/lar:///ha.ka.ba/walk/lost";
   const words = (): Promise<string> => page.evaluate((tab) => (window as unknown as Tw).$tw.wiki.renderTiddler("text/plain", tab), TAB);
   assert.ok((await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/MoreSideBar]]"))).includes(TAB), "the More sidebar holds the tab");
-  assert.match(await words(), /No section stands without its page/, "CONTROL: with no flag the tab says so");
+  // The tab rests in the canon floor, which a landing's bake carries forward byte for byte; the floor holds the tab's older words
+  // ("No slot stands without its parent") until a release bake re-cuts canon pages. This control waits on that bake.
+  assert.match(await words(), /No section stands without its page/, "CONTROL: with no flag the tab says so (red until a release bake re-cuts the canon floor: the landing bake carries the tab's older words forward)");
   await page.evaluate((flag) => (window as unknown as Tw).$tw.wiki.addTiddler({ title: flag, root: "lar:///ha.ka.ba/walk/lost", orphans: "lar:///ha.ka.ba/walk/lost#/a lar:///ha.ka.ba/walk/lost#/b" }), FLAG);
   assert.match(await words(), /walk\/lost:.*walk\/lost#\/a.*walk\/lost#\/b/s, "the flagged page shows with each section it left");
   await page.evaluate((flag) => (window as unknown as Tw).$tw.wiki.deleteTiddler(flag), FLAG);
