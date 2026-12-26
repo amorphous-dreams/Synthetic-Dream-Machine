@@ -435,6 +435,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
 // ---------------------------------------------------------------------------
 
 export interface FoundFaceOptions {
+  readonly recoveryVerifyingKey: string;
   /** The face's ward route for this founding (seat-harness#/the-ward). Absent, the founding rides the route its face's custody was born under; a face that already stood names one here. */
   readonly ward?: WardCredential;
   /** The store's one holder: the standing vessel's own Repo, or the direct holder's (`ownedStore`). */
@@ -701,7 +702,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
-    binding: { mode: "self-stood", signerSeed },
+    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: opts.recoveryVerifyingKey },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.

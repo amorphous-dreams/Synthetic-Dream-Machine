@@ -421,6 +421,7 @@ async function writeBootKeys(idbName: string, writes: BootKeyWrites): Promise<vo
 // ── Options / Result ────────────────────────────────────────────────────────────
 
 export interface BrowserVesselOptions extends LarariumVesselOptions {
+  recoveryVerifyingKey?: string;
   /**
    * THE WARD'S ASK (seat-harness#/the-ward): the unlock ceremony asks the person for the face's passphrase for ONE ward act (a daemon or
    * kahua commit, a kāpae-lower, a face's founding or mint, a handle publish, burn or attest) and answers it; the passphrase goes
@@ -1468,6 +1469,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The ask reads the record as it rested when this boot began (`foundingAskOf`): the island above resolved on the same answer.
   const foundsFirst = foundingAsk === "first";
   if (foundingAsk !== null) {
+    if (!opts.recoveryVerifyingKey) throw new Error("face-card-missing: the face needs a recovery verifying key");
     const floor: BrowserBootstrap = bootstrap;
     // FOUND, BY ASK (`foundFace`). The founding act asks for a face; no host trait founds one. The floor above stands first,
     // and the face lands OVER it (`foundTheFace` on the floor's own daemon document, the composition the node's
@@ -1524,7 +1526,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             vesselDisplayName:  displayName ?? "Browser Operator",
             // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
             // The root signer stays distinct from the place KEL seed.
-            binding: { mode: "self-stood", signerSeed },
+            binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: opts.recoveryVerifyingKey! },
             hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
             // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
             // its own key — a private nexus of one, the same value by a different derivation.
