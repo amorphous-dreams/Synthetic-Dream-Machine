@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import * as ed from "@noble/ed25519";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import {
@@ -30,8 +31,8 @@ const key = async (s: Uint8Array) => hex(await ed.getPublicKeyAsync(s));
 describe("fleet-join request uses the selected face", () => {
   test("the founded atom's request reads; place, face B and unnamed requests refuse", async () => {
     const placeKey = await key(placeSeed);
-    const repo = new Repo();
-    const founded = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const founded = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...await memorySecretHome(repo),
       repo, atomSeed, placeVerifyingKey: placeKey, vesselDisplayName: "requester",
       binding: { mode: "self-stood", signerSeed: placeSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "",
       nexusPubkey: placeKey,

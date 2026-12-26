@@ -36,7 +36,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -68,11 +69,11 @@ function setEnv(k: string, v: string | undefined): void {
 
 /** Stand a vessel the way a founding does: the board resolved AT THAT moment, which holds no charter. */
 async function foundAtOwnIsland(vesselSeed: Uint8Array) {
-  const repo     = new Repo({ sharePolicy: async () => true });
+  const repo     = openRepo({ backend: new MemoryBackend() });
   const ownKey   = await pubOf(vesselSeed);
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
+  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...await memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
     binding: { mode: "self-stood", signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });

@@ -115,7 +115,9 @@ vi.mock("@lararium/mesh/fleet-frontier", async (real) => {
   };
 });
 
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import type { Repo, DocHandle } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { signFoundingLog } from "@lararium/mesh/persona-act-board";
 import { mintFaceAnchor, faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
@@ -150,11 +152,18 @@ let daemonDoc: { tiddlers: Record<string, { text?: string }> };
 /** The vessel's fixed-title state (its secret home): the lease slots rest here. */
 let stateDoc: { tiddlers: Record<string, { text?: string }> };
 
-const repo = () => ({
-  find: async (url: string) => (url === "automerge:daemon" ? { url, doc: () => daemonDoc }
-    : planes.find(url as never)),
-  flush: async () => {},
-}) as never;
+/** The admit names two documents, the hearth's daemon doc and the face's plane; any other address throws. */
+const repo = () => {
+  const daemon = () => ({ url: "automerge:daemon", doc: () => daemonDoc });
+  const own = (url: string) => { if (url !== personaUrl) throw new Error(`stand-in repo: no document at ${url}`); return url as never; };
+  return {
+    find: async (url: string) => (url === "automerge:daemon" ? daemon() : planes.find(own(url))),
+    query: (url: string) => (url === "automerge:daemon"
+      ? { subscribe: (heard: (state: unknown) => void) => { heard({ status: "ready", handle: daemon() }); return () => {}; } }
+      : planes.query(own(url))),
+    flush: async () => {},
+  } as never;
+};
 const request = (nonce: string) => new TextEncoder().encode(JSON.stringify({ atomKey: joinee, nonce }));
 const answer = async (nonce: string) => (await runDeviceAdmit({ repo: repo(), catalogUrl: "catalog", joineeVerifyingKey: joinee,
   vesselTag: await testVesselTag(5, group, joinee), signedRequest: request(nonce) })).payload;
@@ -188,8 +197,8 @@ describe("a seated joinee's retry across a lease roll renews its edge", () => {
     writePersonaKelEvent(board, inception);
     seam.kelBoard = board;
     chain = personaKelChainForPrefix(board, inception.prefix)!;
-    planes = new Repo({ network: [] });
-    const plane: DocHandle<LarDoc> = planes.create(emptyLarDoc());
+    planes = openRepo({ backend: new MemoryBackend() });
+    const plane: DocHandle<LarDoc> = await planes.create(emptyLarDoc());
     personaUrl = plane.url;
     const founderEdge = await buildDeviceDelegation({ personaRootSeed: seam.rootSeed, atomSeed: seam.issuerAtom, hearthTrueName: "hearth-aid", boundEpoch: 0 });
     const issuerAtomKey = founderEdge.deviceVerifyingKey;
