@@ -4,6 +4,7 @@ import { Repo, type DocHandle, type AutomergeUrl } from "automerge-repo-3";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
+import { portBackend, serveBackend } from "../src/backend-port.js";
 
 type Note = { words: Record<string, string> };
 
@@ -187,7 +188,38 @@ test("small pieces that came after their fold join its note at the next opening"
   await expect.poll(() => theirs.state().status).toBe("ready");
   const held = phone.pieces.get(store)!.size, stood: number[] = [];
   for (let k = 0; k < 2; k += 1) { await phone.stand(); await reads(await phone.repo.find<Note>(mine.url), words(mine)); stood.push(phone.readsSince); }
-  expect(stood[0]).toBe(held);
-  expect(stood[1]).toBe(held - phone.folds.get(store)![0]!.over.length);
+  // The changes' own hashes decide where folds fall, so one or two may stand here.
+  expect(stood[1]).toBe(held - new Set(phone.folds.get(store)!.flatMap((fold) => fold.over)).size);
+  expect(stood[1]).toBeLessThan(stood[0]!);
   expect(stood[1]).toBeLessThan(held / 2);
+});
+
+test("two workers write one document through ports over the vessel's one backend; a port reaches only what the vessel allows, and one that falls stops nobody else", async () => {
+  const { laptop } = await household();
+  const reach = new Set<string>();
+  const worker = (): { repo: Repo; fall(): void } => {
+    const { port1, port2 } = new MessageChannel();
+    serveBackend(laptop.backend, port1, (act, id) => act === "create" || act !== "delete" && reach.has(id!));
+    return { repo: new Repo({ backend: portBackend(port2) }), fall: () => { port1.close(); } };
+  };
+  const daemon = worker(), wiki = worker();
+  const made = await daemon.repo.create<Note>({ words: {} }), store = [...laptop.pieces.keys()][0]!;
+  await expect(wiki.repo.find<Note>(made.url)).rejects.toThrow();
+  await expect(wiki.repo.delete(made.url)).rejects.toThrow(/deletion failed/);
+
+  reach.add(store);
+  const wiki2 = worker(), seen = await wiki2.repo.find<Note>(made.url);
+  await made.change((d) => { d.words["a"] = "from the daemon"; });
+  await seen.change((d) => { d.words["b"] = "from the wiki"; });
+  await Promise.all([daemon.repo.flush(), wiki2.repo.flush()]);
+  await reads(made, { a: "from the daemon", b: "from the wiki" });
+  await reads(seen, { a: "from the daemon", b: "from the wiki" });
+
+  daemon.fall();
+  await expect.poll(() => daemon.repo.create<Note>({ words: {} }).then(() => "stood", () => "refused")).toBe("refused");
+  await seen.change((d) => { d.words["c"] = "after the fall"; });
+  await wiki2.repo.flush();
+  await laptop.stand();
+  await reads(await laptop.repo.find<Note>(made.url), { a: "from the daemon", b: "from the wiki", c: "after the fall" });
+  expect(laptop.faults).toEqual([]);
 });

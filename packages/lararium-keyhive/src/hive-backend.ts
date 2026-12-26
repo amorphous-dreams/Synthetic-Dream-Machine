@@ -26,11 +26,12 @@
  *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
-import { BackendError, copyRecord, sedimentreeId, type RecordBatch, type SedimentreeBackend, type SedimentreeEvent, type SedimentreeId, type SedimentreeRecord, type SedimentreeSession } from "automerge-repo-3/sedimentree";
+import { BackendError, copyRecord, sedimentreeId, type RecordBatch, type SedimentreeBackend, type SedimentreeId, type SedimentreeRecord, type SedimentreeSession } from "automerge-repo-3/sedimentree";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
 import { Automerge } from "automerge-repo-3/slim";
 import type { Hive, Sealed } from "./hive.js";
+import { RecordSession as Session } from "./record-session.js";
 
 /** One fold: the pieces it holds by name, and the changes it holds by hash, as this vessel read them out of it. */
 export interface Fold { readonly name: string; readonly over: readonly string[]; readonly holds: readonly string[] }
@@ -73,34 +74,6 @@ const eventsOf = (news: Uint8Array): Uint8Array[] => {
   for (let at = 0; at < news.length;) { const end = at + 4 + view.getUint32(at); if (end > news.length) throw new Error("hive-news-malformed"); out.push(news.slice(at + 4, end)); at = end; }
   return out;
 };
-
-/** One reader of a document's records, in the order they came. */
-class Session implements SedimentreeSession {
-  #queue: SedimentreeEvent[] = [];
-  #wake: (() => void) | null = null;
-  #ended = false;
-  constructor(private readonly left: (session: Session) => void) {}
-  push(event: SedimentreeEvent): void { if (!this.#ended) { this.#queue.push(event); this.#wake?.(); } }
-  end(last?: SedimentreeEvent): void {
-    if (this.#ended) return;
-    this.#queue = last ? [last] : [];
-    this.#ended = true;
-    this.left(this);
-    this.#wake?.();
-  }
-  readonly events: AsyncIterable<SedimentreeEvent> = {
-    [Symbol.asyncIterator]: () => ({
-      next: async () => {
-        while (this.#queue.length === 0 && !this.#ended) await new Promise<void>((wake) => { this.#wake = wake; });
-        this.#wake = null;
-        const value = this.#queue.shift();
-        return value === undefined ? { done: true, value: undefined } : { done: false, value };
-      },
-      return: async () => { this.end(); return { done: true, value: undefined }; },
-    }),
-  };
-  async close(): Promise<void> { this.end(); }
-}
 
 interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: SedimentreeRecord | null }
 
