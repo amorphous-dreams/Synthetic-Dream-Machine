@@ -7,6 +7,8 @@
  *
  * NEWS FOLLOWS EACH ACT THAT MOVED A SEAT, before the act answers (`moved`), so every linked peer hears of it.
  *
+ * THE FIRST WORD ON THE PORT NAMES THE HIVE, so an island holds a door only once a hive stands behind it.
+ *
  * A PORT THAT CLOSES REFUSES WHAT WAITED ON IT. The hive may still finish that act; the caller reads the seats again.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/hive-port
@@ -19,6 +21,7 @@ type HiveAct = Exclude<keyof HiveDoor, "id">;
 const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear"]);
 
 type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[] };
+type Stands = { readonly hive: "stands"; readonly id: string };
 type Answer = { readonly hive: "answer"; readonly n: number; readonly value?: unknown; readonly fault?: string };
 
 /** The hive refused, or its port closed. */
@@ -45,21 +48,26 @@ export function serveHive(hive: HiveDoor, port: MessagePort, moved: () => Promis
   const stop = (): void => { port.removeEventListener("message", hear); port.removeEventListener("close", stop); };
   port.addEventListener("message", hear); port.addEventListener("close", stop);
   port.start();
+  port.postMessage({ hive: "stands", id: hive.id } satisfies Stands);
   return stop;
 }
 
-/** The island's side: its face's hive, every act run at the vessel. `id` comes with the port, since it never changes. */
-export function hiveOverPort(port: MessagePort, id: string): HiveDoor {
+/** The island's side: its face's hive, every act run at the vessel. Answers once the hive names itself; its id never changes. */
+export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
   const waiting = new Map<number, { done(value: unknown): void; refuse(error: Error): void }>();
   let next = 0, closed = false;
+  let named!: { done(id: string): void; refuse(error: Error): void };
+  const naming = new Promise<string>((done, refuse) => { named = { done, refuse }; });
   const shut = (): void => {
     closed = true;
     port.removeEventListener("message", hear); port.removeEventListener("close", shut);
+    named.refuse(new HivePortRefused("hive-port-closed: the vessel's port closed before its hive named itself"));
     for (const { refuse } of waiting.values()) refuse(new HivePortRefused("hive-port-closed: the vessel's port closed before it answered"));
     waiting.clear();
   };
   const hear = ({ data }: MessageEvent): void => {
-    const word = data as Partial<Answer> | null;
+    const word = data as Partial<Answer> | Partial<Stands> | null;
+    if (word?.hive === "stands") { if (typeof word.id === "string") named.done(word.id); return; }
     if (word?.hive !== "answer" || typeof word.n !== "number") return;
     const held = waiting.get(word.n);
     waiting.delete(word.n);
@@ -73,6 +81,7 @@ export function hiveOverPort(port: MessagePort, id: string): HiveDoor {
   }) as ReturnType<HiveDoor[A]>;
   port.addEventListener("message", hear); port.addEventListener("close", shut);
   port.start();
+  const id = await naming;
   return {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
     power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"),

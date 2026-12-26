@@ -30,7 +30,7 @@ test("an island seats, reads and unseats through the port; news follows each act
   const mine = await home(0x11), guest = await home(0x12), [vessel, island] = channel();
   let news = 0;
   serveHive(mine.hive, vessel, async () => { news += 1; });
-  const door = hiveOverPort(island, mine.hive.id), store = await stands(mine.hive);
+  const door = await hiveOverPort(island), store = await stands(mine.hive);
   expect(await door.knows(guest.hive.id)).toBe(false);
   const id = await door.meet(await guest.hive.card());
   expect([id, await door.knows(id), await door.power(store, id)]).toEqual([guest.hive.id, true, null]);
@@ -45,7 +45,7 @@ test("an island seats, reads and unseats through the port; news follows each act
 test("a refusal crosses by its words, a closed port refuses what waits, and no ask reaches a seal", async () => {
   const mine = await home(0x13), [vessel, island] = channel();
   const stop = serveHive(mine.hive, vessel, async () => {});
-  const door = hiveOverPort(island, mine.hive.id);
+  const door = await hiveOverPort(island);
   await expect(door.seats("ab".repeat(32))).rejects.toBeInstanceOf(HivePortRefused);
   const answers: unknown[] = [];
   island.addEventListener("message", (e: MessageEvent) => { answers.push(e.data); });
@@ -58,6 +58,12 @@ test("a refusal crosses by its words, a closed port refuses what waits, and no a
   vessel.close();
   await expect(waits).rejects.toThrow(/hive-port-closed/);
   await expect(door.card()).rejects.toThrow(/hive-port-closed/);
+});
+
+test("a port that closes before its hive names itself refuses the door", async () => {
+  const [vessel, island] = channel(), door = hiveOverPort(island);
+  vessel.close();
+  await expect(door).rejects.toThrow(/closed before its hive named itself/);
 });
 
 test("one Repo over a face's home and the place's: each document keeps to its own home, and a new one is the face's", async () => {
