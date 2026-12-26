@@ -67,7 +67,13 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   const words = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"] .lar-ahu[data-uri="${CANON}#/head"] .dynannotate-chunk p`).first();
   await words.waitFor({ state: "visible", timeout: WAIT });
   await words.scrollIntoViewIfNeeded();
-  const at = (await words.boundingBox())!;
+  // The page rests before the hand measures it: every motion ended, and two frames in a row that agree.
+  let at = (await words.boundingBox())!;
+  for (let before = ""; before !== JSON.stringify(at); at = (await words.boundingBox())!) {
+    before = JSON.stringify(at);
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: STEP });
+  }
   await page.mouse.move(at.x + 2, at.y + 8); await page.mouse.down();
   await page.mouse.move(at.x + 260, at.y + 8, { steps: 12 }); await page.mouse.up();
   await page.locator(".lar-note-this").waitFor({ state: "visible", timeout: STEP });

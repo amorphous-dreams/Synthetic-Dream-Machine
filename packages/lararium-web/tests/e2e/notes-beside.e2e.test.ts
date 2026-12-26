@@ -157,6 +157,16 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await page.goto("about:blank");
   await open();
   const before = await textOf(SECTION);
+  // N1, a hand that rests before it lets go: the offer shows while the button is still down, and the release leaves it standing.
+  const slow = await run(body);
+  await page.mouse.move(slow.first.x + 1, slow.first.y + slow.first.height / 2); await page.mouse.down();
+  await page.mouse.move(slow.last.x + slow.last.width - 1, slow.last.y + slow.last.height / 2, { steps: 12 });
+  await offer.waitFor({ state: "visible", timeout: STEP });
+  await page.mouse.up();
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  assert.equal(await offer.isVisible(), true, "the offer outlives the release");
+  await page.mouse.click(5, 900);
+  await offer.waitFor({ state: "hidden", timeout: STEP });
   // N1
   const { words: picked, top } = await select();
   await offer.waitFor({ state: "visible", timeout: STEP });

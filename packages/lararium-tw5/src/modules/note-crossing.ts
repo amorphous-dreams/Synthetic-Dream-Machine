@@ -76,8 +76,7 @@ function answer(): void {
 }
 
 /** A selection inside one margin, as the tracker said it. */
-function selected(changes: Record<string, unknown>): void {
-  if (!(SELECTED in changes)) return;
+function offer(): void {
   const said = $tw.wiki.getTiddlerText(SELECTED, "");
   if (said === "") return;
   const { variables } = JSON.parse(said) as { variables: Record<string, string> }, state = variables["dom-data-lar-note-state"] ?? "";
@@ -87,12 +86,28 @@ function selected(changes: Record<string, unknown>): void {
   open(store, state, store.filterTiddlers(`[[${state}/selection]get[text]lar.note.cut[]]`)[0] ?? "", { left: px("posx"), top: px("posy"), width: px("width"), height: px("height") });
 }
 
+/**
+ * A HAND THAT RESTS BEFORE IT LETS GO KEEPS ITS OFFER. The tracker speaks half a second after the selection last moved, the button
+ * still down perhaps; the release then clicks, and the core's popup handler closes what stands. Where that click lands on the body
+ * whose words stay selected, and the tracker's last word names those words, the offer opens again. A press on the popup or on a card lands elsewhere.
+ */
+function released(event: MouseEvent): void {
+  const selection = document.getSelection(), body = event.target instanceof Element ? event.target.closest(".lar-margin > .dynannotate-chunk") : null;
+  if (!body || !selection || selection.isCollapsed || !body.contains(selection.anchorNode) || !body.contains(selection.focusNode)) return;
+  const said = $tw.wiki.getTiddlerText(SELECTED, "");
+  if (said === "") return;
+  const { chunks, variables } = JSON.parse(said) as { chunks: Array<{ text: string }>; variables: Record<string, string> };
+  const bare = (text: string): string => text.replace(/\s+/g, "");
+  if (variables["dom-data-lar-note-state"] === body.parentElement!.getAttribute("data-lar-note-state") && bare(chunks.map((chunk) => chunk.text).join("")) === bare(selection.toString())) offer();
+}
+
 export function startup(): void {
   if (typeof document === "undefined") return;
-  $tw.wiki.addEventListener("change", selected);
+  $tw.wiki.addEventListener("change", (changes) => { if (SELECTED in changes) offer(); });
   document.addEventListener("selectionchange", mark);
   document.addEventListener("keyup", answer);
   document.addEventListener("pointerup", answer);
   // A drag ends in a click too, and the core's popup handler closes popups on it; the window hears the click after that handler.
   window.addEventListener("click", answer);
+  window.addEventListener("click", released);
 }
