@@ -18,7 +18,8 @@ type: text/vnd.tiddlywiki
      ~aka~ahu   → AkaTemplate cascade (frozen/projection read of child slot).
      Render posture lives in the template cascade, not in the sigil procedure.
 
-     Live wiki parent tiddlers hold ``<<~ kahea ahu slot=`#/slot`>>`` (space form, readable).
+     In memory a page calls its section by whole address, ``<<~ kahea ahu slot=`lar:///page#/slot`>>``; its file and its edit box
+     show ``slot=`#/slot` ``. Either spelling draws here.
      lar-sigil.ts routes compound forms: name="kahea~ahu", slot=`#/slot`. The old arrow tail
      now rides as a named ``to=`uri` `` (the delegate address). -->
 

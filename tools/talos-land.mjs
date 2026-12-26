@@ -165,8 +165,9 @@ export function laidText(rootText, slot, line) {
   const text = String(rootText ?? "");
   if (text.includes(`<<~ ahu slot=\`${slot}\`>>`)) return null;
   const block = `<<~ ahu slot=\`${slot}\`>>\n\n${line}\n\n<<~/ahu>>`;
-  const call = `<<~ kahea ahu slot=\`${slot}\`>>`;
-  return text.includes(call) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
+  // Memory spells the call with its page's address, an older record short.
+  const call = new RegExp(`<<~ kahea ahu slot=\`(?:lar:[^\`#\\n]+)?${slot}\`>>`);
+  return call.test(text) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
 }
 /**
  * THE LANDING HUMS ITS LANE (forge-hand.landing.hums-its-lane): a lane a harness om'd rests in the home wiki, beside its shrine,

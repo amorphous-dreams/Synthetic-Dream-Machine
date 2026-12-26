@@ -2489,7 +2489,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
     // A cut takes the slot's call out of this record's text, so the text omits what the cut names.
-    if (cut.length > 0 && typeof next["text"] === "string") next["text"] = dropKaheaCalls(next["text"], new Set(cut));
+    if (cut.length > 0 && typeof next["text"] === "string") next["text"] = dropKaheaCalls(title, next["text"], new Set(cut));
     for (const name of unsetNames(args["unset"])) if (name !== "title") delete next[name];
     if (isBenchSlot(title) && patch["state"] === "ready" && (!next["build"] || !next["staged"])) {
       throw new VerbRefusal("bench-marks-required", "bench-marks-required: readying a bench keeps both build and staged. Nothing moved.");

@@ -32,6 +32,7 @@
  */
 
 import type { TW5Instance } from "./types/tiddlywiki.js";
+import { callsShort, type callsWhole } from "./meme-ast/ahu-scan.js";
 
 /** The native file info the projector writes: a relative path + the exact bytes. */
 export interface Tw5FileInfo {
@@ -199,6 +200,14 @@ function normalizePosix(p: string): string {
   return out.join("/");
 }
 
+/** A wikitext record with its calls to its own page's sections respelled: short on the way to a file, whole on the way in. Code and data stay. */
+export function respellCalls(spell: typeof callsWhole, title: string, fields: Record<string, unknown>): Record<string, unknown> {
+  const { text, type } = fields;
+  if (typeof text !== "string" || (type !== undefined && type !== "" && type !== "text/vnd.tiddlywiki")) return fields;
+  const next = spell(title, text);
+  return next === text ? fields : { ...fields, text: next };
+}
+
 /**
  * Compute the native file info for a tiddler — path (via the filter cascade),
  * type-selection (.tid / content+.meta / .json), and the exact bytes. Pure on
@@ -208,9 +217,10 @@ function normalizePosix(p: string): string {
 export function makeTw5FileInfo(
   $tw: TW5Instance,
   title: string,
-  fields: Record<string, unknown>,
+  held: Record<string, unknown>,
   opts: Tw5FileInfoOptions = {},
 ): Tw5FileInfo {
+  const fields = respellCalls(callsShort, title, held);
   const tiddler = new $tw.Tiddler(fields as Record<string, string>);
 
   // ── Type selection (filesystem.js:213-270) ──────────────────────────────

@@ -33,6 +33,7 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { callsWhole } from "./meme-ast/ahu-scan.js";
 import { forkMarks } from "@lararium/mesh/canon-under-edit";
 import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
@@ -116,7 +117,7 @@ import type { TiddlerFields } from "./deserializer.js";
 import { frameAlt, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from "@lararium/mesh/lar-uris";
-import { makeTw5FileInfo } from "./tw5-file-info.js";
+import { makeTw5FileInfo, respellCalls } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
 import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
@@ -198,7 +199,8 @@ const PLACE_MEME_MODULE = "lar:///ha.ka.ba/lararium/tw5/modules/place-meme";
 export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5Deserializer {
   return {
     deserialize: (typeOrExt, text, fields) =>
-      (engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields) ?? []) as Array<Record<string, unknown>>,
+      ((engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields) ?? []) as Array<Record<string, unknown>>)
+        .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
     configText: (title) => engine.$tw.wiki.getTiddlerText(title) || undefined,
     parseFields: (metaText) => {
       const utils = engine.$tw.utils as { parseFields?: (t: string, f?: Record<string, unknown>) => Record<string, unknown> };

@@ -419,6 +419,7 @@ test("a missing slot lays through its shrine root's text: the `kahea` call becom
   assert.equal(laidText(root, KULANA_SLOT, line),
     `<<~ kahea ahu slot=\`#/intent\`>>\n\n<<~ ahu slot=\`#/kulana\`>>\n\n${line}\n\n<<~/ahu>>\n\n<<~ kahea ahu slot=\`#/streams\`>>`);
   assert.equal(laidText("<<~ kahea ahu slot=`#/intent`>>\n", KULANA_SLOT, "x"), "<<~ kahea ahu slot=`#/intent`>>\n\n<<~ ahu slot=`#/kulana`>>\n\nx\n\n<<~/ahu>>", "a root calling none takes the block at its end");
+  assert.equal(laidText("<<~ kahea ahu slot=`lar:///a.b.c/x#/kulana`>>", KULANA_SLOT, "x"), "<<~ ahu slot=`#/kulana`>>\n\nx\n\n<<~/ahu>>");
   assert.equal(laidText("<<~ ahu slot=`#/kulana`>>\n\nold\n\n<<~/ahu>>", KULANA_SLOT, "x"), null);
 });
 

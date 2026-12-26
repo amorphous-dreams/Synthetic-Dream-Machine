@@ -35,13 +35,13 @@ const SLOT = "#/a";
 const framed = (uri: string): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice(7)}"\n\`\`\`\n\n` +
   `<<~ ahu slot=\`${SLOT}\`>>\n\n! body\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
-const KAHEA = `<<~ kahea ahu slot=\`${SLOT}\`>>`;
+const kahea = (uri: string): string => `<<~ kahea ahu slot=\`${uri}${SLOT}\`>>`;
 
 /** The law each door keeps: the root stands split (no framed root at its title), its slot stands as its own record. */
 const standsSplit = (uri: string, root: Record<string, unknown> | undefined, slot: Record<string, unknown> | undefined): void => {
   expect(root).toBeDefined();
   expect(framedRootOf({ ...root, title: uri })).toBeNull();
-  expect(String(root!["text"])).toContain(KAHEA);
+  expect(String(root!["text"])).toContain(kahea(uri));
   expect(String(slot?.["text"])).toContain("! body");
 };
 

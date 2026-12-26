@@ -14,7 +14,7 @@ import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/m
 
 import type { CanonOf, CanonWord } from "./bag-of.js";
 import { CARRIAGE_PARTS, carriageUri } from "./deserializer.js";
-import { calledSlots } from "./meme-ast/ahu-scan.js";
+import { ownCalls } from "./meme-ast/ahu-scan.js";
 
 export type { CanonWord } from "./bag-of.js";
 
@@ -53,7 +53,7 @@ export function canonOfLayers(layers: Pick<CompositeStore, "standsNow" | "storeF
       if (page !== title && own(page) === "edited") return "edited";
       const record = canonNow(page), text = record?.tiddler.text;
       if (record === null) continue;
-      if (typeof text === "string") for (const slot of calledSlots(text)) pages.add(rootAddressOf(page) + slot);
+      if (typeof text === "string") for (const { slot } of ownCalls(page, text)) pages.add(rootAddressOf(page) + slot);
       for (const part of CARRIAGE_PARTS) if (canonNow(carriageUri(page, part)) !== null) pages.add(carriageUri(page, part));
     }
     return word;
