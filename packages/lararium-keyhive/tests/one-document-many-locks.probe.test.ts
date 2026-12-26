@@ -101,3 +101,28 @@ test("CONTROL: without the shared first change, one device's whole list covers t
   const joined = merge(begun("Bread"), begun("Soup"));
   expect(Object.keys(joined.tiddlers)).toHaveLength(1);
 });
+
+/** A lock counts where a device of the circle wrote under it: that device's own signed word names the lock. */
+const familyLock = async (at: Device, circle: string, from: Device, lock: string): Promise<boolean> => {
+  const family = await at.hive.seats(circle);
+  for (const piece of from.pieces.values()) if (piece.lock === lock) { const word = await at.hive.open(lock, piece.sealed.bytes); if (word && family.has(word.by)) return true; }
+  return false;
+};
+
+test("a guest's own lock that seats our circle opens, and still counts for nothing; a sibling device's lock counts at its first word", async () => {
+  const { circle, laptop, phone } = await family(0x41), stranger = new Device(await open(0x4a), "");
+  await phone.write((d) => { d.tiddlers["Soup"] = { text: "leeks" }; });
+  await tell(phone.hive, laptop.hive);
+  expect(await familyLock(laptop, circle, phone, phone.lock)).toBe(true);
+  await acquaint(laptop.hive, stranger.hive);
+  // A stranger who never met the circle cannot seat it at all; a guest on one wiki has met it.
+  await laptop.hive.seat(laptop.lock, stranger.hive.id, "read");
+  await tell(laptop.hive, stranger.hive);
+  stranger.lock = await stranger.hive.storeBorn();
+  await stranger.hive.seat(stranger.lock, circle, "edit");
+  await stranger.write((d) => { d.tiddlers["Soup"] = { text: "poison" }; });
+  await tell(stranger.hive, laptop.hive);
+  const [piece] = [...stranger.pieces.values()], word = await laptop.hive.open(stranger.lock, piece!.sealed.bytes);
+  expect(word?.seated, "its writer does hold a seat, on its own lock").toBe(true);
+  expect(await familyLock(laptop, circle, stranger, stranger.lock)).toBe(false);
+});
