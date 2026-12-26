@@ -6,8 +6,8 @@ module-type: startup
 /**
  * said-words: WORDS ONCE SAID STAY AS SAID. TiddlyWiki hands every record a rename rewrites to `th-relinking-tiddler` and saves what
  * comes back, from the core's relinker and Relink's alike, so one hook holds the law for a page, a door and a file. A record
- * `$:/config/lares/rename/said` names (a session summary, an ah, a msg, a cast) keeps its text, and the forwarder answers the old
- * name there. Its tags and lists still follow, since they file it.
+ * `$:/config/lares/rename/said` names (a session summary, an ah, a msg, a cast) keeps its text, and the forwarder answers
+ * the name it says. Its tags and lists still follow, since they file it.
  */
 interface Said { readonly fields: Readonly<Record<string, unknown>>; hasField(name: string): boolean; isEqual(other: Said, exclude?: readonly string[]): boolean }
 interface Engine {

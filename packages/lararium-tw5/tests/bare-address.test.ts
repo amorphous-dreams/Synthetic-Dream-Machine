@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, test } from "vitest";
 import { nextBareAddress, writeAddress } from "../src/bare-address.js";
-import { DAEMON, rig, type Rig } from "./door-rig.js";
+import { DAEMON, MEME, rig, type Rig } from "./door-rig.js";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 
 const read = (source: string): string[] => {
@@ -77,5 +77,24 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
     (r.wiki as unknown as { renameTiddler(from: string, to: string): void }).renameTiddler(FROM, TO);
     expect(r.text("Prose")).toBe(`Read ${TO}.`);
     expect(r.wiki.getTiddler(said), "the record stands untouched, its date with it").toBe(stood);
+  });
+
+  test("a rename the page makes carries the meme's sections, and each link to a section follows", async () => {
+    const words = (root: string) => `See [[${root}#/a]] and ${root}#/a, by ${root}.`;
+    await r.family("a");
+    await r.seat(DAEMON, { title: "Reader", text: words(MEME) });
+    const section = r.text(`${MEME}#/a`);
+    expect(section).toContain("body of a");
+    (r.wiki as unknown as { renameTiddler(from: string, to: string): void }).renameTiddler(MEME, TO);
+    expect(r.wiki.getTiddler(`${MEME}#/a`)).toBeUndefined();
+    expect(r.text(`${TO}#/a`)).toBe(section);
+    expect(r.text("Reader")).toBe(words(TO));
+  });
+
+  test("links carried alone move no section: the root still stands", async () => {
+    await r.family("a");
+    (r.wiki as unknown as { relinkTiddler(from: string, to: string): void }).relinkTiddler(MEME, TO);
+    expect(r.text(`${MEME}#/a`)).toContain("body of a");
+    expect(r.wiki.getTiddler(`${TO}#/a`)).toBeUndefined();
   });
 });
