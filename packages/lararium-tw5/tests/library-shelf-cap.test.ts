@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
+import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue, shelfMediaType, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
 import { LIBRARY_SHELF_PLUGIN, SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, layLibraryShelf, shelfKindOf, shelfLineTitle, readShelves, shelfCataloguePlugin, shelfShadows } from "../src/library-shelf-cap.js";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
@@ -39,19 +39,25 @@ function carrier(title: string, words: string): string {
 }
 
 interface Line { name: string; bytes: Uint8Array; pinned?: boolean; anchorOf?: Uint8Array }
+const catalogues = new Map<string, Uint8Array>();
 function indexText(kind: string, lines: readonly Line[]): string {
-  const cells = lines.map((l) => {
-    const anchor = niUriSha256FromHex(sha256HexBytesSync(l.anchorOf ?? l.bytes));
-    const rests = l.pinned === false ? "—" : `\`library@${COMMIT}:shelves/${kind}/${l.name}\``;
-    return `| ${l.name} | ${(l.anchorOf ?? l.bytes).byteLength} | \`${anchor}\` | ${rests} | — | — |`;
+  const entries: LibraryEntryMeta[] = lines.map((line) => {
+    const bytes = line.anchorOf ?? line.bytes;
+    const cid = sha256HexBytesSync(bytes);
+    return { name: line.name, kind, cid, size: bytes.byteLength, mediaType: shelfMediaType(line.name),
+      integrity: niUriSha256FromHex(cid),
+      ...(line.pinned === false ? {} : { rests: { realm: "library", commit: COMMIT, path: `shelves/${kind}/${line.name}` } }) };
   });
-  return ["! Library", "", "| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|", ...cells, ""].join("\n");
+  const bytes = enc.encode(renderShelfCatalogue(kind, entries));
+  const cid = sha256HexBytesSync(bytes);
+  catalogues.set(cid, bytes);
+  return renderIndexPage(kind, niUriSha256FromHex(cid));
 }
 
 /** The house's cas door over a map of bodies: bytes by their own digest, as the vessel's git reader answers. */
 function houseOf(bodies: readonly Uint8Array[]): (cid: string) => Promise<Uint8Array | null> {
   const held = new Map(bodies.map((b) => [sha256HexBytesSync(b), b]));
-  return async (cid) => held.get(cid) ?? null;
+  return async (cid) => held.get(cid) ?? catalogues.get(cid) ?? null;
 }
 
 /** The records a set of pages lays, each index read through the house's door first. */
@@ -76,7 +82,7 @@ describe("shelfShadows — the records one set of indexes lays", () => {
     const door = houseOf([svg, mem]);
     const records = await laidBy([{ kind: "glyphs/game-icons", text: indexText("glyphs/game-icons", [{ name: "lorc-anvil.svg", bytes: svg }]) },
       { kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: mem }]) }], (cid) => { asked.push(cid); return door(cid); });
-    expect(asked).toEqual([sha256HexBytesSync(mem)]);
+    expect(asked.filter((cid) => !catalogues.has(cid))).toEqual([sha256HexBytesSync(mem)]);
     expect(records.map((r) => r["title"])).toContain(READING);
   });
 
@@ -133,7 +139,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     const honest = enc.encode(carrier(READING, "the words the anchor vouches for"));
     const tampered = enc.encode(carrier(READING, "words someone slipped onto the shelf"));
     // The line anchors the honest bytes; the house serves the tampered ones under that cid (a cas that lies).
-    const lying = async (): Promise<Uint8Array> => tampered;
+    const lying = async (cid: string): Promise<Uint8Array> => catalogues.get(cid) ?? tampered;
     const e = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle("oracles/e-jing"), type: "text/vnd.tiddlywiki", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: honest }]) }] });
     engine = e;
     const teardown = layLibraryShelf(e.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => e.setShadowTiddlers(plugin, records), lying);
