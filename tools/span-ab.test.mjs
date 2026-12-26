@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { runCell, standTree, synth } from "./span-ab.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
-const ENGINE = join(ROOT, "third-party", "automerge", "automerge-3.5.0-split-capacity.tgz");
+const ENGINE = join(ROOT, "third-party", "automerge", "automerge-3.6.0-split-capacity.tgz");
 /** The installed automerge-repo, read off the checkout's own pnpm store. */
 function repoDir() {
   const store = join(ROOT, "node_modules", ".pnpm");
