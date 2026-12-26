@@ -10,7 +10,7 @@
  *     <root>/realms/library/catalogues/<custody>/<content>.json                           the shelf's catalogue, a TiddlyWiki plugin
  *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem   the shelf's page, naming that catalogue
  *
- * Readable (a real filename, `cat`-able), auditable (its catalogue entry carries the RFC-6920 anchor, origin and
+ * Readable (a real filename, `cat`-able), auditable (its catalogue entry carries the SHA-256 digest, origin and
  * licence), and fetched by the file's pet-name or by its cid.
  *
  *   list                          the shelves, and what each holds
