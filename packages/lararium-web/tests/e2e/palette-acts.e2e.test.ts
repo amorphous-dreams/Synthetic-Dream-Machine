@@ -73,7 +73,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   await page.locator(".lar-note-this").waitFor({ state: "visible", timeout: STEP });
   await search("Note this");
   await choose("Note this");
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers("[tag[$:/tags/lares/Note]has[draft.of]get[note-of]]").some((of: string) => of.startsWith(t)), CANON, { timeout: STEP });
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every,writing[]get[note-of]]").some((of: string) => of.startsWith(t)), CANON, { timeout: STEP });
   await shot(page, "0-note-this");
 
   await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);

@@ -1,18 +1,53 @@
 title: lar:///ha.ka.ba/lararium/templates/note/card
 type: text/vnd.tiddlywiki
 
-<!-- A NOTE BEING WRITTEN: one box, Save, Let go. The margin's rail seats it beside the words, and the lost block draws it in the
-     page's flow. The note stands as a draft (`draft.of`), so a reload finds it and no badge takes it early. Save runs the core's
-     own `tm-save-tiddler` and leaves the story river where it stands. -->
+<!-- WORDS BEING WRITTEN: one box, Save, Let go. The margin's rail seats a note's card beside its words, the lost block draws it in
+     the page's flow, and an answer's card draws under the note it answers. The words stand as a draft (`draft.of`), so a reload
+     finds them and no badge takes them early.
+
+     THE HOUSE LANDS THE NOTE. Save calls the breath door (lar:///face.spirit.breathes) on the person's own trail, and the door
+     names whose trail; an answer (`caused-by`) calls the msg door. The answer rests at `$:/temp/lares/note/answer/<draft>`, and
+     the draft stays until the landed note stands in this wiki (`modules/note-landing`). A refusal shows by its code, and an
+     answer reading that nothing new landed says the note already stands; both leave the draft.
+
+     The msg door asks for a stream and reads no speaker, so a person's answer writes on the stream `daemon` and names the trails'
+     shared root in `from`. That door also lets a page with no face write, so the breath door judges first (`note/speaks`). -->
 \whitespace trim
+\function lar.note.landing() [<answer>get[answer]jsonget[wrote],[0]] ~[<answer>get[answer]jsonget[decision]match[put]then<answer>get[answer]jsonget[title]]
 \procedure lar-note-save()
-<$action-deletefield $tiddler=<<draft>> $field="lar-note-card"/>
-<$action-sendmessage $message="tm-save-tiddler" $param=<<draft>> suppressNavigation="yes"/>
+<$action-call $word="lar:///face.spirit.breathes" $result=<<answer>> title="lar:///ha.ka.ba/shrine/daemon" words={{{ [<draft>get[text]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
 \end
+\procedure lar-note-send()
+<$action-call $word="lar:///engine.msg.lands" $result=<<answer>> stream="daemon" from="lar:///ha.ka.ba/shrine/daemon" prev={{{ [lares.heads[daemon]] }}} note={{{ [<draft>get[text]] }}} caused-by={{{ [<draft>get[caused-by]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
+\end
+\procedure lar-note-refusal(from)
+<%if [<from>get[refused]match[speaker-unknown]] %>
+<div class="lar-note-said" data-code="speaker-unknown">Wear a face to leave a note. Your words stay here.</div>
+<%else%>
+<div class="lar-note-said" data-code={{{ [<from>get[refused]] }}}>The house did not take it.&#32;<$text text={{{ [<from>get[refused]addsuffix[: ]] }}}/><$text text={{{ [<from>get[text]] }}}/>&#32;Your words stay here.</div>
+<%endif%>
+\end
+<$let answer={{{ [<draft>addprefix[$:/temp/lares/note/answer/]] }}}>
 <div class="lar-note-card" data-lar-note=<<draft>>>
-<$edit-text tiddler=<<draft>> field="text" tag="textarea" class="lar-note-box" placeholder="Write a note" focus="yes"/>
+<$edit-text tiddler=<<draft>> field="text" tag="textarea" class="lar-note-box" placeholder={{{ [<draft>has[caused-by]then[Write an answer]else[Write a note]] }}} focus="yes" disabled={{{ [<answer>get[band]match[owed]then[yes]] ~[function[lar.note.landing]!is[blank]then[yes]] ~[[no]] }}}/>
+<%if [<answer>get[band]match[owed]] %>
+<div class="lar-note-said" data-code="owed">Saving…</div>
+<%elseif [function[lar.note.landing]!is[blank]] %>
+<div class="lar-note-said" data-code="landed">Saved. It comes into view here in a moment.</div>
+<%elseif [<answer>get[band]match[void]] %>
+<$transclude $variable="lar-note-refusal" from=<<answer>>/>
+<%elseif [<answer>is[tiddler]] %>
+<div class="lar-note-said" data-code="note-stands">This same note already stands.</div>
+<%endif%>
 <div class="lar-note-foot">
-<$button class="lar-note-save" actions=<<lar-note-save>>>Save</$button>
-<$button class="lar-note-drop"><$action-deletetiddler $tiddler=<<draft>>/>Let go</$button>
+<%if [<draft>!has[caused-by]] %>
+<$button class="lar-note-save" actions=<<lar-note-save>> disabled={{{ [<draft>get[text]trim[]is[blank]then[yes]] ~[<answer>get[band]match[owed]then[yes]] ~[[no]] }}}>Save</$button>
+<%elseif [[$:/temp/lares/note/speaks]get[band]match[answered]] %>
+<$button class="lar-note-send" actions=<<lar-note-send>> disabled={{{ [<draft>get[text]trim[]is[blank]then[yes]] ~[<answer>get[band]match[owed]then[yes]] ~[[no]] }}}>Send</$button>
+<%elseif [[$:/temp/lares/note/speaks]get[band]match[void]] %>
+<$transclude $variable="lar-note-refusal" from="$:/temp/lares/note/speaks"/>
+<%endif%>
+<$button class="lar-note-drop"><$action-deletetiddler $tiddler=<<draft>>/><$action-deletetiddler $tiddler=<<answer>>/>Let go</$button>
 </div>
 </div>
+</$let>

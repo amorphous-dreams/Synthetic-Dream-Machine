@@ -4,9 +4,10 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * Filter operators over margin notes (lar:///ha.ka.ba/course/notes-rest-beside-the-text). A note stands as its own tiddler, tagged
- * `$:/tags/lares/Note`, and names the page or section it annotates in `note-of`. The words it points at and a few words each side
- * ride the fields the core's `$dynannotate` widget reads: `annotate-text`, `annotate-prefix`, `annotate-suffix`.
+ * Filter operators over margin notes (lar:///ha.ka.ba/course/notes-rest-beside-the-text). A note rides one of the house's two
+ * roads, an `ah` on a trail or a `msg` (lar:///ha.ka.ba/memory/rulings/a-margin-note-rides-msg-or-ah), and reads as a note by its
+ * fields alone, wherever it rests: `note-of` names the page or section it annotates, and the words it points at and a few words
+ * each side ride the fields the core's `$dynannotate` widget reads: `annotate-text`, `annotate-prefix`, `annotate-suffix`.
  *
  *   [[Note 1]lar.note.place[]]            -> placed | lost | arriving
  *   [[lar:///a/page]lar.notes[]]          the notes on that title, the longest words first, so a shorter note draws over a longer one
@@ -16,25 +17,28 @@ module-type: filteroperator
  *   [[]lar.notes:every[]]                 every note this wiki holds, whatever title comes in, by title; the words join with a comma
  *                                         (`:every,writing`, `:family,writing`)
  *
- * Which records count as notes stays this module's answer alone: every template asks here, and names no tag.
+ * Which records count as notes stays this module's answer alone: every template asks here. A card still being written carries
+ * `lar-note-card`. A note that answers another (`caused-by`) reads in that note's thread, and stands on its own where the note it
+ * answers left.
  *
+ *   [[Note 1]lar.note.thread[]]           each record that answers the note, or an answer to it, as "<depth> <title>": an answer
+ *                                         follows what it answers, two on one stream in the order `prev` gives, and no clock counts
  *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
- *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes; `twin`
- *                                         rides where the words stand more than once
+ *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes
  *   [[Note 1]lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
  *   [<digest>lar.note.cells[]]            the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *
  * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
- * or, the neighbours having changed, the words stand there exactly once and stood once when the note took them (`annotate-twin`
- * marks the words that stood more than once, which only their neighbours tell apart).
+ * or, the neighbours on one side having changed, the words stand there exactly once with the other side's neighbours still beside
+ * them (words that stood twice tell apart by their neighbours alone, so words with none left read lost).
  * The words come off a drawn page, so the measure draws the title too: the text of the same render, in a document with no screen.
  * A section drawn inside another title reads there as one mark (U+FFFC), its boundary marks with it, since its words belong to its
  * own notes. `arriving` names a record that stands with no text yet. Every other note answers `lost`, a note that names nothing among them.
  */
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { readCapturedMarks } from "../captured-marks.js";
 import type { TW5Tiddler, TW5Wiki } from "../types/tiddlywiki.js";
 
-const NOTE_TAG = "$:/tags/lares/Note";
 /** What stands in the measure where a section draws inside another title. */
 const ELSEWHERE = "\uFFFC";
 /** The fewest neighbouring words a note carries each side. */
@@ -47,7 +51,7 @@ interface Operator { readonly operand: string; readonly suffix?: string }
 interface Drawn { readonly textContent: string; readonly className?: string; readonly children: readonly Drawn[]; readonly isRaw?: boolean; readonly nodeType: number }
 type Wiki = TW5Wiki & {
   getGlobalCache<T>(name: string, init: () => T): T;
-  getTiddlersWithTag(tag: string): string[];
+  each(callback: (tiddler: TW5Tiddler, title: string) => void): void;
   makeTranscludeWidget(title: string, options: Record<string, unknown>): { render(parent: Drawn, next: null): void };
 };
 interface Options { readonly wiki: Wiki }
@@ -83,7 +87,12 @@ function placeOf(wiki: Wiki, note: string): "placed" | "lost" | "arriving" {
 }
 
 const standsOnce = (words: string, text: string): boolean => words.includes(text) && words.indexOf(text) === words.lastIndexOf(text);
-const standsAlone = (wiki: Wiki, note: string, words: string, text: string): boolean => field(wiki, note, "annotate-twin") !== "yes" && standsOnce(words, text);
+/** The words stand once, and the neighbours of one side stand beside them still. */
+function standsAlone(wiki: Wiki, note: string, words: string, text: string): boolean {
+  if (!standsOnce(words, text)) return false;
+  const prefix = field(wiki, note, "annotate-prefix"), suffix = field(wiki, note, "annotate-suffix");
+  return (prefix !== "" && words.includes(prefix + text)) || (suffix !== "" && words.includes(text + suffix));
+}
 
 function loose(source: Source, _operator: Operator, options: Options): string[] {
   const { wiki } = options, out: string[] = [];
@@ -101,21 +110,88 @@ function place(source: Source, _operator: Operator, options: Options): string[] 
   return out;
 }
 
+/** The titles a record names in `caused-by`. */
+function causesOf(tiddler: TW5Tiddler | undefined): readonly string[] {
+  const held = tiddler?.fields["caused-by"];
+  return held === undefined ? [] : Array.isArray(held) ? held.map(String) : parseTitleList(String(held)) ?? [];
+}
+
+interface Held {
+  /** Every saved note, and every card a hand still writes. */
+  readonly standing: readonly string[]; readonly writing: readonly string[];
+  /** The records that name each title in `caused-by`, in the order a thread draws them. */
+  readonly answers: ReadonlyMap<string, readonly string[]>;
+  /** The notes another note's thread draws. */
+  readonly threaded: ReadonlySet<string>;
+}
+
+/** Every note this wiki holds, read once for each state of the wiki. */
+function heldIn(wiki: Wiki): Held {
+  return wiki.getGlobalCache<Held>("lar-notes-held", () => {
+    const standing: string[] = [], writing: string[] = [], answers = new Map<string, string[]>();
+    wiki.each((tiddler, title) => {
+      const fields = tiddler.fields, card = fields["lar-note-card"] === "yes";
+      if (fields["draft.of"] !== undefined && !card) return;
+      const of = String(fields["note-of"] ?? "");
+      if (card) { if (of !== "") writing.push(title); return; }
+      if (of !== "" || String(fields["annotate-text"] ?? "") !== "") standing.push(title);
+      for (const cause of causesOf(tiddler)) answers.set(cause, [...(answers.get(cause) ?? []), title]);
+    });
+    /** How many entries stand before this one on its stream: a later entry names an earlier one in `prev`. */
+    const before = (title: string): number => {
+      const seen = new Set<string>();
+      for (let at = title; at !== "" && !seen.has(at) && wiki.getTiddler(at); at = field(wiki, at, "prev")) seen.add(at);
+      return seen.size;
+    };
+    for (const said of answers.values()) {
+      const key = new Map(said.map((title) => [title, { stream: field(wiki, title, "stream"), before: before(title) }]));
+      const less = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
+      said.sort((a, b) => less(key.get(a)!.stream, key.get(b)!.stream) || less(key.get(a)!.before, key.get(b)!.before) || less(a, b));
+    }
+    const notes = new Set(standing), threaded = new Set<string>();
+    /** True where walking back from what this record answers meets a note. */
+    const answersNote = (title: string, seen: Set<string>): boolean => causesOf(wiki.getTiddler(title)).some((cause) => {
+      if (seen.has(cause) || !wiki.getTiddler(cause)) return false;
+      seen.add(cause);
+      return notes.has(cause) || answersNote(cause, seen);
+    });
+    const walk = (title: string): void => { for (const said of answers.get(title) ?? []) if (!threaded.has(said)) { threaded.add(said); walk(said); } };
+    const waits = standing.filter((note) => answersNote(note, new Set([note])));
+    for (const note of standing) if (!waits.includes(note)) walk(note);
+    // Notes that answer each other in a ring hang from no note above them: the first by title stands for the ring.
+    for (const note of waits.sort()) if (!threaded.has(note)) { walk(note); threaded.delete(note); }
+    return { standing, writing, answers, threaded };
+  });
+}
+
 function notes(source: Source, operator: Operator, options: Options): string[] {
   const { wiki } = options, out: string[] = [];
-  const asked = new Set((operator.suffix ?? "").split(","));
-  /** A note stands once saved; a hand still writes one while its card shows. */
-  const stage = (note: string): boolean => asked.has("writing") ? field(wiki, note, "draft.of") !== "" && field(wiki, note, "lar-note-card") === "yes" : field(wiki, note, "draft.of") === "";
-  if (asked.has("every")) return wiki.getTiddlersWithTag(NOTE_TAG).filter((note) => stage(note) && (operator.operand === "" || placeOf(wiki, note) === operator.operand)).sort();
+  const asked = new Set((operator.suffix ?? "").split(",")), held = heldIn(wiki);
+  // An answer's card draws inside the note it answers, while that note stands.
+  const inNote = (card: string): boolean => causesOf(wiki.getTiddler(card)).some((cause) => wiki.getTiddler(cause) !== undefined);
+  const stage = asked.has("writing") ? held.writing.filter((card) => asked.has("every") || !inNote(card)) : held.standing.filter((note) => !held.threaded.has(note));
+  const answers = (note: string): boolean => operator.operand === "" || placeOf(wiki, note) === operator.operand;
+  if (asked.has("every")) return stage.filter(answers).sort();
   source((_tiddler, title) => {
     const beneath = `${title}#/`;
-    const held = wiki.getTiddlersWithTag(NOTE_TAG).filter((note) => {
+    const here = stage.filter((note) => {
       const of = field(wiki, note, "note-of");
-      return stage(note) && (of === title || (asked.has("family") && of.startsWith(beneath)))
-        && (operator.operand === "" || placeOf(wiki, note) === operator.operand);
+      return of !== "" && (of === title || (asked.has("family") && of.startsWith(beneath))) && answers(note);
     });
     const size = (note: string): number => field(wiki, note, "annotate-text").length;
-    for (const note of held.sort((a, b) => size(b) - size(a))) if (!out.includes(note)) out.push(note);
+    for (const note of here.sort((a, b) => size(b) - size(a))) if (!out.includes(note)) out.push(note);
+  });
+  return out;
+}
+
+function thread(source: Source, _operator: Operator, options: Options): string[] {
+  const { answers } = heldIn(options.wiki), out: string[] = [];
+  source((_tiddler, note) => {
+    const seen = new Set([note]);
+    const walk = (title: string, depth: number): void => {
+      for (const said of answers.get(title) ?? []) if (!seen.has(said)) { seen.add(said); out.push(`${depth} ${said}`); walk(said, depth + 1); }
+    };
+    walk(note, 1);
   });
   return out;
 }
@@ -172,7 +248,7 @@ function cutOf(wiki: Wiki, selection: string): string | null {
   const drawn = before + text + after;
   for (let count = NEIGHBOURS; ; count *= 2) {
     const prefix = lastWords(left, count), suffix = firstWords(right, count), whole = prefix + text + suffix;
-    if (own.indexOf(whole) + prefix.length === best && drawn.indexOf(whole) + prefix.length === before.length) return JSON.stringify({ text, prefix, suffix, ...(standsOnce(own, text) ? {} : { twin: "yes" }) });
+    if (own.indexOf(whole) + prefix.length === best && drawn.indexOf(whole) + prefix.length === before.length) return JSON.stringify({ text, prefix, suffix });
     if (prefix === left && suffix === right) return null;
   }
 }
@@ -196,7 +272,7 @@ function glyphOf(wiki: Wiki, header: string): string | null {
 function voiced(source: Source, _operator: Operator, options: Options): string[] {
   const { wiki } = options, out: string[] = [];
   source((_tiddler, note) => {
-    const text = field(wiki, note, "text");
+    const text = field(wiki, note, "text") || field(wiki, note, "note");
     let said = "", from = 0;
     for (const mark of readCapturedMarks(text).marks) {
       const glyph = mark.kind === "persona" ? glyphOf(wiki, mark.raw) : null;
@@ -231,4 +307,4 @@ function cells(source: Source): string[] {
   return out;
 }
 
-export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut" };
+export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut", thread as "lar.note.thread" };

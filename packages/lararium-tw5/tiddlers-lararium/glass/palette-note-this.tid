@@ -6,8 +6,12 @@ tags: $:/tags/CommandPaletteCommand
 type: text/memetic-wikitext+tiddlywiki
 
 \import lar:///ha.ka.ba/lararium/templates/note/margin
+<%if [[$:/temp/lares/palette/noted]get[wiki]!is[blank]] %>
+<$action-createtiddler $basetitle="$:/temp/lares/alert/palette/note-this" tags="$:/tags/Alert" component="lararium" text="These words rest in another wiki. Press Note this beside the words themselves."/>
+<%else%>
 <$list filter="[[$:/temp/lares/palette/noted]get[state]addsuffix[/cut]get[text]jsonget[text]!is[blank]]" variable="-" emptyMessage="""<$action-createtiddler $basetitle="$:/temp/lares/alert/palette/note-this" tags="$:/tags/Alert" component="lararium" text="Select words in a page, then choose Note this."/>""">
 <$let lar-note-select={{$:/temp/lares/palette/noted!!state}} currentTiddler={{$:/temp/lares/palette/noted!!of}}>
-<<lar-note-make>>
+<<lar-note-draft>>
 </$let>
 </$list>
+<%endif%>

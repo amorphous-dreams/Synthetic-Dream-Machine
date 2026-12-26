@@ -3,10 +3,11 @@ tags: $:/tags/MoreSideBar
 caption: Notes
 type: text/vnd.tiddlywiki
 
-<!-- Every note this wiki holds, with its place, in the sidebar's More tab: a note whose page nobody opens still shows here. -->
+<!-- Every note this wiki holds, with its place, in the sidebar's More tab: a note whose page nobody opens still shows here. A note
+     lists by its first words, since its address says none of them. -->
 \whitespace trim
 <$list filter="[[]lar.notes:every[]]" variable="note" emptyMessage="No notes stand in this wiki.">
-<div class="lar-note-line"><$link to=<<note>>><$text text=<<note>>/></$link>&#32;<$text text={{{ [<note>lar.note.place[]] }}}/>&#32;<$list filter="[<note>get[note-of]]" variable="page"><$link to=<<page>>><$text text=<<page>>/></$link></$list></div>
+<div class="lar-note-line"><$link to=<<note>>><$text text={{{ [<note>get[text]] ~[<note>get[note]] ~[<note>] +[splitregexp[\n]trim[]!is[blank]first[]split[]first[60]join[]] }}}/></$link>&#32;<$text text={{{ [<note>lar.note.place[]] }}}/>&#32;<$list filter="[<note>get[note-of]]" variable="page"><$link to=<<page>>><$text text=<<page>>/></$link></$list></div>
 </$list>
 <$list filter="[[]lar.notes:every,writing[]]" variable="draft">
 <div class="lar-note-line">A note being written on&#32;<$list filter="[<draft>get[note-of]]" variable="page"><$link to=<<page>>><$text text=<<page>>/></$link></$list></div>

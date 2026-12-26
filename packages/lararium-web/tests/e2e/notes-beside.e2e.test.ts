@@ -1,15 +1,20 @@
 /**
  * e2e/notes-beside — A NOTE RESTS BESIDE THE TEXT, AND NEVER DROPS OUT OF SIGHT (lar:///ha.ka.ba/course/notes-rest-beside-the-text),
- * walked in a real Chromium on a faceless page standing in the herm.
+ * walked in a real Chromium: first on a faceless page standing in the herm, then on a founded face whose page draws the same canon
+ * page in the herm beneath it. A note rides the breath door and an answer the msg door
+ * (lar:///ha.ka.ba/memory/rulings/a-margin-note-rides-msg-or-ah).
  *
+ *   N0  with no face worn, Save answers "Wear a face to leave a note", keeps the words, and lands no note.
  *   N1  a person drags the mouse over words of a canon meme's section and presses "Note this": a small card opens in the margin,
  *       level with the words and over none of the text, one box with Save and Let go. A reload mid-writing keeps the card and its
- *       typing. Save tints the words, seats a badge in the frame's right margin level with them, and leaves the story river and the
- *       meme's own text as they stood.
+ *       typing. Save lands an `ah` on the person's trail, tints the words, seats a badge in the frame's right margin level with
+ *       them, clears the draft, and leaves the story river and the meme's own text as they stood. The same words again read
+ *       "This same note already stands".
  *   N2  the page reloads: the badge stands again, a press on it unfolds the note in the margin and moves no word of the text, and a
- *       second press folds it. A press on the tinted words unfolds it too.
- *   N7  five notes on one line fan as three badges and a count; the count unfolds them all, none over another. A house Persona's
- *       line inside a note leads with its glyph.
+ *       second press folds it. A press on the tinted words unfolds it too, and a press outside the note folds it.
+ *   N9  "Answer" lands a msg naming the note, and it stacks under the note; no second badge stands.
+ *   N7  notes past three on one line fan as three badges and a count; each press on the count unfolds the next of the rest, one at a
+ *       time, bounded in height with its own scroll. A house Persona's line inside a note leads with its glyph.
  *   N8  a narrow window seats the badge at the end of its words, and an unfolded note lines the foot of the screen.
  *   N5  a drag from one section into the next reads "A note rests in one section; select within one".
  *   N6  an edit beside the noted words leaves the light on them, and the opened note says the words around it changed.
@@ -37,12 +42,13 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-type Tw = { $tw: any; lares: any };
-const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
+/** `herm` names the store the canon page draws from: the page's own with no face worn, else the one beneath it. */
+type Tw = { $tw: any; lares: any; herm: any };
+const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
 const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
 const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
 
-test("N1–N8 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
+test("N0–N9 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1100 } });
   await armTestCustody(context, "notes-beside");
   const page = await context.newPage();
@@ -52,10 +58,13 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   const body = frame.locator(`.lar-ahu[data-uri="${SECTION}"] .dynannotate-chunk`).first();
   const light = body.locator(".tc-dynannotation-annotation-overlay").first();
   /** Open the page and rest it alone in the river. */
+  let faced = false;
   const open = async (): Promise<void> => {
     await page.goto(`${baseUrl}/#lar://herm/ha.ka.ba/lares/api/pono/local-first`);
     await body.waitFor({ state: "visible", timeout: WAIT });
-    await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, CANON);
+    await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, faced ? AT_HERM : CANON);
+    await page.evaluate(() => { (window as unknown as { herm: unknown }).herm = (window as unknown as Tw).$tw.lares.wikis?.open("herm")?.wiki ?? (window as unknown as Tw).$tw.wiki; });
+    await body.waitFor({ state: "visible", timeout: WAIT });
   };
   type Box = { x: number; y: number; width: number; height: number };
   /** Where the first run of five words in a section stands on the screen (its first and last line boxes), and the words. */
@@ -84,22 +93,42 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
     assert.equal(held.replace(/\s+/g, " ").trim(), words, "the drag holds the words");
     return { words, top: first.y };
   };
-  const textOf = (title: string): Promise<string> => page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) as string, title);
+  const textOf = (title: string): Promise<string> => page.evaluate((t) => (window as unknown as Tw).herm.getTiddlerText(t) as string, title);
 
+  const offer = body.locator("xpath=..").locator(".lar-note-this");
+  const rail = body.locator("xpath=..").locator(":scope > .lar-note-rail");
+  const badge = rail.locator(".lar-note-badge"), aside = rail.locator(".lar-note-aside"), card = rail.locator(".lar-note-card");
+  const said = (code: string): Locator => rail.locator(`.lar-note-said[data-code="${code}"]`);
+  const standing = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).herm.filterTiddlers("[[]lar.notes:every[]]") as string[]);
+  // N0
+  await open();
+  await select();
+  await offer.click();
+  await card.locator("textarea").click();
+  await page.keyboard.type(WORDS);
+  await card.locator(".lar-note-save").click();
+  await said("speaker-unknown").waitFor({ state: "visible", timeout: STEP });
+  assert.match(await said("speaker-unknown").innerText(), /^Wear a face to leave a note\. Your words stay here\./);
+  assert.equal(await card.locator("textarea").inputValue(), WORDS);
+  assert.deepEqual(await standing(), []);
+  await shot(page, "n0-faceless");
+  await card.locator(".lar-note-drop").click();
+  await card.waitFor({ state: "detached", timeout: STEP });
+  await landed(page);
+  await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
+  await page.waitForFunction(() => (window as unknown as Tw).$tw?.lares?.wikis?.get("herm")?.status === "open", undefined, { timeout: WAIT });
+  faced = true;
+  await page.goto("about:blank");
   await open();
   const before = await textOf(SECTION);
   // N1
   const { words: picked, top } = await select();
-  const offer = body.locator("xpath=..").locator(".lar-note-this");
   await offer.waitFor({ state: "visible", timeout: STEP });
   await shot(page, "n1-offer");
   await offer.click();
-  const rail = body.locator("xpath=..").locator(":scope > .lar-note-rail");
-  const badge = rail.locator(".lar-note-badge"), aside = rail.locator(".lar-note-aside");
   const box = async (at: Locator): Promise<Box> => (await at.boundingBox())!;
   /** Both boxes share some of the screen. */
   const meets = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  const card = rail.locator(".lar-note-card");
   await card.waitFor({ state: "visible", timeout: STEP });
   assert.equal(await page.locator(".tc-tiddler-edit-frame").count(), 0, "no full draft opens");
   assert.equal(await card.locator("textarea").count(), 1);
@@ -111,7 +140,7 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   await card.locator("textarea").click();
   await page.keyboard.type(WORDS, { delay: 20 });
   await shot(page, "n1-card");
-  const draft = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.getTiddler($tw.wiki.filterTiddlers("[has[lar-note-card]]")[0]).fields as Record<string, string>; });
+  const draft = await page.evaluate(() => { const { herm } = window as unknown as Tw; return herm.getTiddler(herm.filterTiddlers("[has[lar-note-card]]")[0]).fields as Record<string, string>; });
   assert.equal(draft["note-of"], SECTION); assert.equal(draft["annotate-text"], picked); assert.equal(draft["text"], WORDS);
   assert.equal(await page.locator(".lar-note-refused").count(), 0, "typing in the box raises no popup");
   await landed(page);
@@ -125,6 +154,8 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/StoryList")), storyBefore, "saving a note keeps the story river in place");
   await light.waitFor({ state: "visible", timeout: STEP });
   await badge.waitFor({ state: "visible", timeout: STEP });
+  const [mine] = await standing();
+  assert.match(mine ?? "", /^lar:\/\/\/ha\.ka\.ba\/shrine\/daemon\/[^/]+\/ah\/[0-9a-f]{8}$/, "the note stands on the person's trail");
   /** The badge stands in the frame's right margin, level with the first tinted line. */
   const level = async (): Promise<void> => {
     const at = await box(badge), words = await box(light), page = await box(frame), text = await box(body);
@@ -140,6 +171,16 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   await light.waitFor({ state: "visible", timeout: STEP });
   await badge.scrollIntoViewIfNeeded();
   await level();
+  // The same words on the same passage.
+  await select();
+  await offer.click();
+  await card.locator("textarea").fill(WORDS);
+  await card.locator(".lar-note-save").click();
+  await said("note-stands").waitFor({ state: "visible", timeout: STEP });
+  assert.deepEqual(await standing(), [mine]);
+  await shot(page, "n1-already-stands");
+  await card.locator(".lar-note-drop").click();
+  await card.waitFor({ state: "detached", timeout: STEP });
   const held = await box(body);
   await badge.click();
   await aside.waitFor({ state: "visible", timeout: STEP });
@@ -152,27 +193,50 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   const tinted = await box(light);
   await page.mouse.click(tinted.x + 20, tinted.y + tinted.height / 2);
   await aside.waitFor({ state: "visible", timeout: STEP });
-  await aside.locator(".lar-note-fold").click();
+  await page.mouse.click(held.x + 10, held.y + held.height + 4);
+  await aside.waitFor({ state: "detached", timeout: STEP });
+  // N9
+  await badge.click();
+  await aside.locator(".lar-note-answer").click();
+  await aside.locator("textarea").fill("The walk answers itself.");
+  await aside.locator(".lar-note-send").click();
+  const reply = aside.locator(".lar-note-reply");
+  await reply.waitFor({ state: "visible", timeout: STEP });
+  assert.match(await reply.innerText(), /The walk answers itself\./);
+  assert.equal(await badge.count(), 1, "one badge stands for the note and its answer");
+  assert.equal(await aside.locator("textarea").count(), 0, "the answer's card left");
+  assert.equal(await aside.locator(".lar-note-release").count(), 0, "no way to let go a note an answer names");
+  await shot(page, "n9-answer");
+  await badge.click();
   await aside.waitFor({ state: "detached", timeout: STEP });
   // N7
-  await page.evaluate(() => {
-    const { $tw } = window as unknown as Tw, first = $tw.wiki.getTiddler($tw.wiki.filterTiddlers("[[]lar.notes:every[]]")[0]);
-    const says = ["Map-Wisp (Scryer): the crossing shortens by two days.\n\nLares (Stranger): For whom?", "a third", "a fourth", "a fifth"];
-    says.forEach((text, i) => $tw.wiki.addTiddler(new $tw.Tiddler(first, { title: `Fan ${i}`, text })));
-  });
+  await page.evaluate((title) => {
+    const { $tw, herm } = window as unknown as Tw, first = herm.getTiddler(title);
+    const says = ["a second", "a third", "Map-Wisp (Scryer): the crossing shortens by two days.\n\nLares (Stranger): For whom?", Array.from({ length: 60 }, (_, i) => `Line ${i}.`).join("\n\n")];
+    says.forEach((text, i) => herm.addTiddler(new $tw.Tiddler(first, { title: `lar:///ha.ka.ba/shrine/daemon/fan/ah/0000000${i}`, text })));
+  }, mine!);
   const count = rail.locator(".lar-note-count");
   await count.waitFor({ state: "visible", timeout: STEP });
   assert.equal(await count.innerText(), "+2");
   assert.equal(await rail.locator(".lar-note-badge:visible").count(), 3);
   await shot(page, "n7-fan");
-  await count.click();
-  await aside.nth(4).waitFor({ state: "visible", timeout: STEP });
-  const unfolded = await Promise.all((await aside.all()).map(box));
-  for (const [i, a] of unfolded.entries()) for (const b of unfolded.slice(i + 1)) assert.ok(!meets(a, b), "no unfolded note covers another");
+  const read = new Set<string>();
+  for (let press = 0; press < 2; press++) {
+    await count.click();
+    await page.waitForFunction((seen) => { const at = document.querySelectorAll(".lar-note-aside"); return at.length === 1 && !seen.includes((at[0] as HTMLElement).dataset["larNote"]!); }, [...read], { timeout: STEP });
+    read.add((await aside.getAttribute("data-lar-note"))!);
+    const at = await box(aside);
+    assert.ok(at.height <= 1100 * 0.4 + 1, `bounded in height: ${at.height}`);
+    await shot(page, `n7-unfolded-${press}`);
+  }
+  assert.equal(read.size, 2, "each press reads another note");
+  await page.evaluate(() => { const { herm } = window as unknown as Tw; herm.addTiddler({ title: "$:/temp/lares/note/open", text: (herm.getTiddlerText("$:/temp/lares/note/open") as string).replace(/ .*$/, " lar:///ha.ka.ba/shrine/daemon/fan/ah/00000002") }); });
+  await aside.locator(".lar-glyph-persona").first().waitFor({ state: "visible", timeout: STEP });
   assert.equal(await aside.locator(".lar-glyph-persona").count(), 2, "each Persona's line leads with its glyph");
-  await shot(page, "n7-unfolded");
-  await page.evaluate(() => { const { $tw } = window as unknown as Tw; for (const title of $tw.wiki.filterTiddlers("[prefix[Fan ]]")) $tw.wiki.deleteTiddler(title); });
+  await page.evaluate(() => { const { herm } = window as unknown as Tw; for (const title of herm.filterTiddlers("[prefix[lar:///ha.ka.ba/shrine/daemon/fan/]]")) herm.deleteTiddler(title); });
   await count.waitFor({ state: "detached", timeout: STEP });
+  await aside.waitFor({ state: "detached", timeout: STEP });
+  await badge.click();
   // N8
   await page.setViewportSize({ width: 600, height: 900 });
   await page.waitForFunction(() => document.querySelector('.lar-note-rail[data-lar-badges="inline"]') !== null, undefined, { timeout: STEP });
@@ -212,7 +276,7 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   await page.mouse.click(5, 5);
   // N6
   const whole = await textOf(SECTION);
-  await page.evaluate(([t, words]) => { const { $tw } = window as unknown as Tw; const at = $tw.wiki.getTiddler(t); $tw.wiki.addTiddler(new $tw.Tiddler(at, { text: (at.fields.text as string).replace(words!, `Lately, ${words}`) })); }, [SECTION, picked]);
+  await page.evaluate(([t, words]) => { const { $tw, herm } = window as unknown as Tw; const at = herm.getTiddler(t); herm.addTiddler(new $tw.Tiddler(at, { text: (at.fields.text as string).replace(words!, `Lately, ${words}`) })); }, [SECTION, picked]);
   await light.waitFor({ state: "visible", timeout: STEP });
   await light.scrollIntoViewIfNeeded();
   await badge.click();
@@ -220,11 +284,11 @@ test("N1–N8 a note rests as a badge beside the words, outlives a reload, refus
   await shot(page, "n6-words-alone");
   assert.notEqual(await textOf(SECTION), whole);
   // N3
-  await page.evaluate(([t, words]) => { const { $tw } = window as unknown as Tw; const at = $tw.wiki.getTiddler(t); const first = words!.split(" ")[0]!; $tw.wiki.addTiddler(new $tw.Tiddler(at, { text: (at.fields.text as string).replace(words!, `Changed${first} words now stand in this place`) })); }, [SECTION, picked]);
+  await page.evaluate(([t, words]) => { const { $tw, herm } = window as unknown as Tw; const at = herm.getTiddler(t); const first = words!.split(" ")[0]!; herm.addTiddler(new $tw.Tiddler(at, { text: (at.fields.text as string).replace(words!, `Changed${first} words now stand in this place`) })); }, [SECTION, picked]);
   const lost = frame.locator(".lar-note-lost");
   await lost.waitFor({ state: "visible", timeout: STEP });
-  const said = await lost.innerText();
-  assert.match(said, /This note lost its place/); assert.ok(said.includes(picked) && said.includes(WORDS), said);
+  const words = await lost.innerText();
+  assert.match(words, /This note lost its place/); assert.ok(words.includes(picked) && words.includes(WORDS), words);
   assert.equal(await light.count(), 0, "no light stands over words that changed");
   assert.equal(await badge.count(), 0, "and no badge beside them");
   assert.ok(await lost.locator(".lar-note-badge-hollow").isVisible(), "the lost note draws a hollow badge");

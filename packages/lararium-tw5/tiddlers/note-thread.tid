@@ -1,0 +1,70 @@
+title: lar:///ha.ka.ba/lararium/templates/note/thread
+type: text/vnd.tiddlywiki
+
+<!-- WHAT STANDS UNDER A NOTE'S WORDS: its foot, then each answer in the order of who answered whom (`lar.note.thread`), each with
+     a foot of its own. A date shows as its writer's word, and orders nothing.
+
+     LETTING GO rides the doors, one press for each road. A note on this face's own trail leaves by the delete door; an answer this
+     face wrote leaves by the msg door's own withdrawal. Where an answer names the note, no press shows, since the answer would
+     stand under nothing.
+
+     `lar.note.mine` holds the one question of whose trail a note stands on. It compares the id in the note's address with the id
+     the vessel hands this page for the worn face (`$:/temp/lares/note/trail`, `trailKeyOf` over its key lineage), and derives none: while no id arrives, no note
+     reads as one's own, and the foot says so. A msg names no trail, so an answer reads as one's own in the face's own wiki
+     alone. -->
+\whitespace trim
+\function lar.note.trail() [[$:/temp/lares/note/trail]get[text]!is[blank]addprefix[lar:///ha.ka.ba/shrine/daemon/]addsuffix[/ah/]]
+\function lar.note.mine() [function[lar.note.trail]] :filter[<note>prefix<currentTiddler>]
+\function lar.note.sent() [<lar-wiki>is[blank]then<note>get[stream]match[daemon]then<note>get[from]match[lar:///ha.ka.ba/shrine/daemon]]
+\function lar.note.stayed() [<leave>get[band]match[void]] ~[<leave>get[answer]jsonget[decision]!match[removed]!match[retracted]]
+\function lar.note.door-words() [<leave>get[refused]] =[<leave>get[text]] +[join[: ]addprefix[It stays. ]]
+\function lar.note.why()
+[<leave>get[refused]match[msg-not-yours]then[Someone else wrote this answer, so only they can take it back.]]
+~[<leave>get[refused]match[msg-followed]then[A later answer follows this one. Let that one go first.]]
+~[<leave>get[refused]match[msg-answered]then[An answer stands under this one, so it stays.]]
+~[function[lar.note.door-words]]
+\end
+\procedure lar-note-answer()
+<$let name={{{ [<note>sha256[12]addprefix[answer ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']] }}}>
+<$list filter="[<draft>!is[tiddler]]" variable="-">
+<$action-createtiddler $basetitle=<<draft>> draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" caused-by={{{ [<note>format:titlelist[]] }}} note-of={{{ [<root>get[note-of]] }}} annotate-text={{{ [<root>get[annotate-text]] }}} annotate-prefix={{{ [<root>get[annotate-prefix]] }}} annotate-suffix={{{ [<root>get[annotate-suffix]] }}} text=""/>
+</$list>
+<$action-call $word="lar:///face.spirit.breathes" $result="$:/temp/lares/note/speaks" title="lar:///ha.ka.ba/shrine/daemon" words="-" hear="home"/>
+</$let>
+\end
+\procedure lar-note-foot(note)
+<$let leave={{{ [<note>addprefix[$:/temp/lares/note/leave/]] }}} draft={{{ [<note>sha256[12]addprefix[Draft of 'answer ]addsuffix[']] }}} card={{{ [<draft>is[tiddler]] }}}>
+<div class="lar-note-foot">
+<$list filter="[<note>get[stream]!match[daemon]]" variable="by"><span class="lar-note-by"><$text text=<<by>>/></span>&#32;·&#32;</$list>
+<$list filter="[<note>get[created]format:date[YYYY-0MM-0DD]]" variable="day"><span class="lar-note-day" title="The writer's own date"><$text text=<<day>>/></span>&#32;·&#32;</$list>
+<%if [<card>is[blank]] :else[[$:/temp/lares/note/speaks]!is[tiddler]] %>
+<$button class="tc-btn-invisible tc-tiddlylink lar-note-answer" actions=<<lar-note-answer>>>Answer</$button>&#32;·&#32;
+<%endif%>
+<$link to=<<note>>>Open</$link>
+<%if [<note>lar.note.thread[]] %>
+<span class="lar-note-stays">&#32;· An answer names this, so it stays</span>
+<%elseif [function[lar.note.mine]!is[blank]] %>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> title=<<note>>/>Let this note go</$button>
+<%elseif [function[lar.note.sent]!is[blank]] %>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
+<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] :filter[function[lar.note.trail]count[]match[0]] %>
+<span class="lar-note-stays">&#32;· This page cannot tell yet whether you wrote this note, so it offers no way to let it go</span>
+<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
+<span class="lar-note-stays">&#32;· Another voice wrote this note</span>
+<%endif%>
+</div>
+<$list filter="[function[lar.note.stayed]limit[1]]" variable="-"><div class="lar-note-said" data-code={{{ [<leave>get[refused]] }}}><$text text={{{ [function[lar.note.why]] }}}/></div></$list>
+<$list filter="[<card>!is[blank]]" variable="draft"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></$list>
+</$let>
+\end
+<$let root=<<note>>>
+<$transclude $variable="lar-note-foot" note=<<root>>/>
+<$list filter="[<root>lar.note.thread[]]" variable="line">
+<$let depth={{{ [<line>split[ ]first[]] }}} note={{{ [<line>removeprefix<depth>removeprefix[ ]] }}}>
+<div class="lar-note-reply" data-lar-note=<<note>> style.margin-left={{{ [<depth>subtract[1]min[4]addsuffix[em]] }}}>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/words" $mode="block"/>
+<$transclude $variable="lar-note-foot" note=<<note>>/>
+</div>
+</$let>
+</$list>
+</$let>

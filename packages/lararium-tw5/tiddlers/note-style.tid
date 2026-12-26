@@ -131,6 +131,21 @@ tags: $:/tags/Stylesheet
 	border-radius: 4px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 	overflow-wrap: anywhere;
+	max-height: 40vh;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+/* An answer under the note it answers. */
+.lar-note-reply {
+	margin-top: 0.5em;
+	padding-left: 0.5em;
+	border-left: 2px solid rgba(220, 160, 40, 0.5);
+}
+
+.lar-note-said {
+	margin: 0.25em 0;
+	font-size: 0.9em;
 }
 
 .lar-note-aside p:first-child {
@@ -144,7 +159,6 @@ tags: $:/tags/Stylesheet
 	right: 0;
 	max-height: 45vh;
 	padding-bottom: 2.5em;
-	overflow: auto;
 	border-radius: 4px 4px 0 0;
 }
 

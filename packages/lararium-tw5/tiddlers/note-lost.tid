@@ -13,11 +13,11 @@ type: text/vnd.tiddlywiki
 <div class="lar-note-head"><span class="lar-note-badge lar-note-badge-hollow"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/glyph" $mode="inline"/></span>&#32;This note lost its place</div>
 <div class="lar-note-words">It pointed at&#32;<q><$text text={{{ [<note>get[annotate-text]] }}}/></q>&#32;in&#32;<$text text={{{ [<note>get[note-of]] }}}/></div>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/words" $mode="block"/>
-<div class="lar-note-foot">
-<$link to=<<note>>><$text text=<<note>>/></$link>
-&#32;· Select its new words above to place it again ·&#32;
-<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-sendmessage $message="tm-delete-tiddler" $param=<<note>>/>Let this note go</$button>
-</div>
+<div class="lar-note-foot">Select its new words above to place it again</div>
+<$let moves={{{ [<note>addprefix[$:/temp/lares/note/moves/]] }}}>
+<$list filter="[<moves>get[band]match[void]]" variable="-"><div class="lar-note-said" data-code={{{ [<moves>get[refused]] }}}>It stays where it was.&#32;<$text text={{{ [<moves>get[refused]addsuffix[: ]] }}}/><$text text={{{ [<moves>get[text]] }}}/></div></$list>
+</$let>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/thread" $mode="block"/>
 </div>
 </$list>
 <$list filter="[<currentTiddler>lar.notes:family,writing[]] :filter[get[note-of]!is[tiddler]!is[shadow]]" variable="draft">
