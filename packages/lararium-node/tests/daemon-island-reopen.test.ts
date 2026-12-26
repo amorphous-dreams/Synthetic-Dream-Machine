@@ -14,7 +14,7 @@ interface Fake extends DaemonVmCore { readonly cids: readonly string[]; readonly
 function fakeVm(cids: readonly string[], auth: object): Fake {
   const vm = {
     cids, auth, downs: 0,
-    syncLegReady: async () => `leg:${cids.join(",")}`,
+    worldlineTrajectory: async () => `vm:${cids.join(",")}`,
     shutdown: async () => { vm.downs += 1; return { acked: true }; },
     dispose: () => { vm.downs += 1; },
   };
@@ -59,7 +59,7 @@ describe("the node's daemon island re-opens through the shared plugin resolver",
     await expect(held.restart("operator")).rejects.toThrow(/plugin resolution refused: offering gone/);
     expect(opened).toHaveLength(1);
     expect(opened[0]!.downs).toBe(0);
-    expect(await held.vm.syncLegReady()).toBe("leg:cid-a");
+    expect(await held.vm.worldlineTrajectory({} as never)).toBe("vm:cid-a");
     refuse = false;
     await held.restart("again");                  // CONTROL: the same seam recovers once the resolver answers
     expect(opened).toHaveLength(2);
@@ -98,6 +98,6 @@ describe("the node's daemon island re-opens through the shared plugin resolver",
     expect(opened[0]!.downs).toBe(0);
     await expect(held.restart(KAPAE_EMERGENCY_REASON)).rejects.toThrow(/floor blob corrupt/);
     expect(opened[0]!.downs).toBe(1);
-    await expect(held.vm.syncLegReady()).rejects.toThrow(/daemon-down/);
+    await expect(held.vm.worldlineTrajectory({} as never)).rejects.toThrow(/daemon-down/);
   });
 });

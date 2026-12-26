@@ -15,7 +15,8 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-vessel-island-pool
  */
 
-import { VesselIslandPoolCore, type VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
+import type { VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
+import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { type Repo } from "@lararium/mesh/automerge";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
@@ -43,13 +44,13 @@ export interface BrowserVesselIslandPoolOptions {
    * genesis island that supplies TW5 core bytes).
    */
   workerScriptUrl?: URL;
-  /** Vessel Automerge Repo — each island's mainPort wires to it for CRDT sync. */
+  /** Vessel Automerge Repo — each island's mainPort reaches the documents beneath it. */
   mainRepo?: Repo;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
-  /** What the vessel read of its receipt requests, each time it moves; the page shows it, so a person's tooling waits on the vessel's own word. */
-  onRest?: (state: VesselRestState) => void;
+  /** What this vessel knows of a document, for each wiki island's reach (`wiki-island-reach`). */
+  docBooks?: VesselDocBooks;
   /** This device's short name, which a kept copy's badge shows beside it. */
   hearth?: () => string | null;
   /** Called when an island outside any session emits a verse-event reaction or one of the camera's kinds
@@ -102,6 +103,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
         awaitReady: true,
       },
       mainRepo: opts.mainRepo ?? null,
+      ...(opts.docBooks ? { docBooks: opts.docBooks } : {}),
       // The vessel's content store, as a session island's scoped view reads it: the origin's OPFS plane.
       readContent: (cid) => readCasBlobFromOpfs(cid),
       ...(opts.onWorkerEvent ? { onWorkerEvent: opts.onWorkerEvent } : {}),
@@ -109,7 +111,6 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       ...(opts.portPolicy ? { portPolicy: opts.portPolicy } : {}),
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
       ...(opts.onPortDrop ? { onPortDrop: opts.onPortDrop } : {}),
-      ...(opts.onRest ? { onRest: opts.onRest } : {}),
       ...(opts.hearth ? { hearth: opts.hearth } : {}),
     });
   }

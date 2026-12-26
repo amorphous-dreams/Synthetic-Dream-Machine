@@ -19,7 +19,7 @@
  * session by its own unlock through the ceremony. The face's first admitted session lights the vessel; every request waits
  * on its own session's admission and answers by name where none stands (`session-unadmitted`) or where the vessel rests at
  * its floor (`signer-unavailable`). The face's last admitted session closing (`pagehide`, a lost port, the house's liveness
- * budget) runs the lock and the vessel returns to its floor. Surface traffic (frames, phases, rest, coherence and control
+ * budget) runs the lock and the vessel returns to its floor. Surface traffic (frames, phases, coherence and control
  * results without a known sender) reaches every admitted session wearing the lit vessel's face over its own port. Control
  * results with a known sender return to that session alone. A session admitted after the light hears the shown surface
  * whole from the frames already sent, folded (`foldLarFrame`), over its own port alone: one tab's arrival moves no epoch,
@@ -342,7 +342,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       daemonWorkerUrl: new URL(b.daemonWorkerUrl),
       workerScriptUrl: new URL(b.workerScriptUrl),
       pageLife: (listener) => { lifeListeners.add(listener); return () => { lifeListeners.delete(listener); }; },
-      onRest: ofThisLight((rest) => surfaceFanout({ t: "status", status: { rest } })),
       onPhase: ofThisLight((phase) => surfaceFanout({ t: "phase", phase })),
       onDaemonIsland: (island) => {
         offIslandWaits?.();
@@ -867,7 +866,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             case "walk:restart":
               // A harness-only door, compiled out of every default build.
               if (!(typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__)) { post({ t: "reply", callId: msg.callId, ok: false, error: { name: "Error", message: "walk-door-absent" } }); return; }
-              reply(msg.callId, async () => { const v = await vessel(); return { ...(await v.restartDaemonIsland(msg.reason)), leg: await v.daemon.syncLegReady() }; });
+              reply(msg.callId, async () => (await vessel()).restartDaemonIsland(msg.reason));
               return;
             case "walk:end":
               // A harness-only door, compiled out of every default build: the vessel's own `ended` word leaves by its own post, so

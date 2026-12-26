@@ -5,19 +5,17 @@
  * (`backend-port`), and `reach` says which ones a worker may open. A save the worker flushed rests at the vessel.
  */
 import { getHeads } from "@automerge/automerge";
-import { backendOf, openRepo, type Repo } from "./automerge-repo.js";
+import { backendOf, documentIdAt, openRepo, type Repo } from "./automerge-repo.js";
 import { portBackend, serveBackend, type PortAct } from "./backend-port.js";
 
 /** The worker's side: its Repo over the port. */
 export function makeIslandRepo({ docsPort }: { readonly docsPort: MessagePort }): Repo {
-  const repo = openRepo({ backend: portBackend(docsPort) });
-  // A verb's handler runs in its call's scope, so the seat owes that call's own writes alone (`call-touches`).
-  return repo;
+  return openRepo({ backend: portBackend(docsPort) });
 }
 
-/** The vessel's side: serve one worker the documents beneath `repo`. Answers its stop. */
+/** The vessel's side: serve one worker the documents beneath `repo`. `reach` hears each document by the id its url writes. Answers its stop. */
 export function serveIsland(repo: Repo, port: MessagePort, reach: (act: PortAct, documentId: string | null) => boolean): () => void {
-  return serveBackend(backendOf(repo), port, reach);
+  return serveBackend(backendOf(repo), port, (act, address) => reach(act, address === null ? null : documentIdAt(address)));
 }
 
 /** The heads a replica holds of one document, as hex change hashes; empty while the document has not loaded. */

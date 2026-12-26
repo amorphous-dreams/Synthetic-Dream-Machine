@@ -26,11 +26,6 @@ export type IslandRestGrant =
   | { type: "nodefs"; dir:    string }
   | { type: "idb";    prefix: string };
 
-/** What a session island holds of its scoped document view: the one peer ID its Repo announces. */
-export interface IslandViewStanding {
-  readonly peerId: string;
-}
-
 // ── Recipe + bag resolution ────────────────────────────────────────────────
 //
 // The manifest carries a WikiRecipe (the slot structure, vessel-independent)

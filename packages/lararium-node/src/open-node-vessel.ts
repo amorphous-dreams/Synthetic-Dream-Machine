@@ -42,7 +42,7 @@ import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
 import { preparePlaceFace } from "@lararium/mesh/session-face";
 import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
-import { wikiIslandReach, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
+import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
@@ -192,7 +192,7 @@ import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
-import { heavyLoadLine, islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { heavyLoadLine, islandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { hermLandings } from "./herm-landings.js";
 import { isBagId } from "@lararium/mesh/lar-uris";
@@ -817,7 +817,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** The promote and kapae session acts in flight: main begins each one, the channel ends it once the reply left. */
   promoteActs: PromoteActGate;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
-  daemonIslandState: () => Promise<{ restarts: number; leg: string }>;
+  daemonIslandState: () => { restarts: number };
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
   /** THE WORN FACE's ordinal (the mounted face, lit), or null at the floor: the AI seat acts as it alone (`seat-hand`). */
@@ -918,7 +918,7 @@ export interface NodeHermResult {
   /** THE CAPABILITY RECORD this herm handed its islands, read as they read it: the members standing now. */
   readonly islandCaps: Readonly<CapabilityRecord>;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
-  daemonIslandState: () => Promise<{ restarts: number; leg: string }>;
+  daemonIslandState: () => { restarts: number };
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
   repo:             Repo;
@@ -1091,7 +1091,7 @@ interface NodeBootPrep {
   /** The daemon island answers verbs: the composition awaits it before it returns, so no caller reports live ahead of it. */
   islandAnswers: () => Promise<void>;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
-  daemonIslandState: () => Promise<{ restarts: number; leg: string }>;
+  daemonIslandState: () => { restarts: number };
   eventBus:         () => LarEventBusImpl;
   slotActiveWikiId: () => string;
   activeWikiSource: () => "boot-arg" | "home-preference" | "floor";
@@ -1974,12 +1974,13 @@ async function prepareNodeBootOn(
   // then no peer reads as the house's own.
   let houseIslands: { has(peerId: string): boolean } = new Set<string>();
   let asksFirst: AsksFirstFn = () => false;
-  // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
-  let wikiIslands: { has(peerId: string): boolean; mountOf(peerId: string): WikiIslandMount | null } = { has: () => false, mountOf: () => null };
-  // A WIKI ISLAND RECEIVES WHAT ITS OWN MOUNT NAMES (`wiki-island-reach`): the bag the vessel files each document under, by the
-  // resolver's names, the daemon document's own layer and the catalog's entries.
-  const vesselDocBagOf = vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] });
-  const wikiReach = wikiIslandReach({ mountOf: (peerId) => wikiIslands.mountOf(peerId), bagOf: vesselDocBagOf, proven: (peerId) => houseIslands.has(peerId) });
+  // WHAT THIS VESSEL KNOWS OF A DOCUMENT, for each wiki island's reach (`wiki-island-reach`): the bag it files it under, by the
+  // resolver's names, the daemon document's own layer and the catalog's entries; and whether it keeps it to itself. A floor
+  // wiki's own documents stay on this vessel too, and the island that renders that wiki reads them.
+  const docBooks: VesselDocBooks = {
+    bagOf: vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] }),
+    vesselOnly: (documentId) => !deviceDocs.floorWiki(documentId) && vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs, catalog: () => sealedCells.catalog() }).has(documentId),
+  };
   // The deny set GROWS as the vessel state names device documents: each growth re-asks every cached verdict.
   const vesselOnly = vesselOnlyBook(() => repo);
   const repo = openRepo({
@@ -2015,10 +2016,6 @@ async function prepareNodeBootOn(
       // single byte is decided (measured: a stranger at the floor read a private plane).
       await new Promise<void>((settle) => queueMicrotask(settle));
       const wsSocket = (network.sockets as Record<string, unknown> | undefined)?.[peerId];
-      // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its replica holds what it
-      // receives, so the vessel withholds every document its mount does not name. A hat's island receives that hat's own layers.
-      const reached = wsSocket ? undefined : wikiReach(peerId, documentId);
-      if (reached !== undefined) return reached;
       // VESSEL-ONLY DOCUMENTS STAY ON THIS VESSEL: the secret home and every document the vessel state names reach the
       // house's own proven islands alone, never a wire peer, sibling or other device, whatever lane would otherwise admit them.
       // It reads BY BAG as well as by name: a device-private document any boot-time source files (a held home, an announced
@@ -2027,7 +2024,7 @@ async function prepareNodeBootOn(
       // below then decide it, and that face's own fleet view lets it through (`faceFleetViews`).
       const peerFace = faceViews.faceOf(peerId);
       const ownFaceWorking = peerFace !== null && documentId !== undefined && deviceDocs.workingGroupOf(String(documentId))?.toLowerCase() === peerFace.toLowerCase();
-      const vesselVerdict = vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs, catalog: () => sealedCells.catalog() }), { has: (p) => houseIslands.has(p) && (!wikiIslands.has(p) || (documentId !== undefined && deviceDocs.floorWiki(documentId))) }, peerId, documentId, !!wsSocket, Boolean(siblings?.provenKeyOf(peerId as PeerId)), ownFaceWorking);
+      const vesselVerdict = vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs, catalog: () => sealedCells.catalog() }), houseIslands, peerId, documentId, !!wsSocket, Boolean(siblings?.provenKeyOf(peerId as PeerId)), ownFaceWorking);
       if (vesselVerdict !== undefined) return vesselVerdict;
       // OUTER peer-admission gate (unchanged): a WS peer whose session no face gate opened is not in
       // `peerIdentifierMap` → deny; an in-process island peer (no WS socket) is a house member → admit.
@@ -2164,7 +2161,6 @@ async function prepareNodeBootOn(
   asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger, repo as never);
   const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
   stood.push({ what: "the relay", down: () => relay.stop() });
-  wikiIslands = wikiIslandPeersOf(repo);
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte, and the rest
   // alone answers whether it holds the home sealed (`@lararium/mesh` `secret-home`).
   // The map moved (a home enrolled, or the vessel's key opened): every hydration waiting on it reads again, and a held
@@ -6166,6 +6162,7 @@ async function prepareNodeBootOn(
     vmManager = new VesselIslandPool({
       caps:        islandCaps,
       mainRepo:    repo,
+      docBooks,
       // D4 lends the actor grant; this vessel opens a read-only port until then.
       portPolicy: opts.portPolicy ?? ((binding, islandKey) => ({ faceId: mountGateFace()?.personaGroup ?? islandKey, actor: binding, edits: false, bags: [], admin: false })),
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
@@ -6935,7 +6932,7 @@ async function prepareNodeBootOn(
     daemonVm:         () => daemonVm,
     islandAnswers: () => islandAnswers(),
     restartDaemonIsland: (reason) => daemonHolder.restart(reason),
-    daemonIslandState: async () => ({ restarts: daemonHolder.restarts, leg: await daemonVm.syncLegReady() }),
+    daemonIslandState: () => ({ restarts: daemonHolder.restarts }),
     eventBus:         () => eventBus,
     slotActiveWikiId: () => slotActiveWikiId,
     activeWikiSource: () => activeWikiSource,

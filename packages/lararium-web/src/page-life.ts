@@ -14,8 +14,3 @@ export function pageLifeOf(page: EventTarget, doc: EventTarget & { readonly visi
     return () => { doc.removeEventListener("visibilitychange", onVisibility); page.removeEventListener("pagehide", onHide); };
   };
 }
-
-/** Write the vessel's rest reading onto the document root (`data-lar-rest`), the vessel's own word a person's tooling waits on. */
-export function paintRest(doc: { readonly documentElement: { readonly dataset: DOMStringMap } }, state: { readonly asked: number; readonly rested: number; readonly stalled: number }): void {
-  doc.documentElement.dataset["larRest"] = `${state.asked}/${state.rested}/${state.stalled}`;
-}

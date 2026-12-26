@@ -103,7 +103,7 @@ export interface SealedActContext {
    */
   readonly backup: BackupDoor | null;
   /** The standing composition lends its island; a command in its own process holds null and refuses by name. */
-  readonly island: { readonly state: () => Promise<{ restarts: number; leg: string }>; readonly restart: (reason: string) => Promise<{ restarts: number; leg: string }> } | null;
+  readonly island: { readonly state: () => { restarts: number }; readonly restart: (reason: string) => Promise<{ restarts: number }> } | null;
 }
 
 /** One own persona as its selves record holds it: the two names that ride a face's fleet. */
@@ -602,7 +602,7 @@ export const SEALED_ACTS = Object.freeze({
   // an invite as a verb's outcome, would rest in the daemon's document in the clear.
   "island.state": act({}, async (_a, ctx) => {
     if (!ctx.island) throw refuse("no daemon island stands here");
-    return { ...await ctx.island.state() };
+    return { ...ctx.island.state() };
   }),
   "island.restart": act({ reason: text }, async (a, ctx) => {
     if (!ctx.island) throw refuse("no daemon island stands here");

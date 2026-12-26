@@ -17,7 +17,6 @@
  *   onControlPending                  vessel → page  `control-pending`
  *   onCoherence                       vessel → page  `coherence`
  *   onPortMessage                     vessel → page  `port-msg` (a placement the vessel refused: `port:refused`)
- *   onRest                            vessel → page  `status{rest}`
  *   askCustody / askWardRoute         vessel → page  `ask{askId, kind, act, words}` and `ask:settled{askId}`; page → vessel
  *                                     `ceremony:port{askId, port}` (one end of the ceremony's channel, transferred, never read)
  *                                     or `ceremony:refused{askId, refusal}`
@@ -62,7 +61,6 @@ import type { StandingWait } from "@lararium/mesh/nalu";
 import type { FloorAnchor } from "@lararium/mesh/hearth-floor-pins";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
-import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 
 /** What the page hands the vessel worker to boot on: public inputs alone (URLs, the served seed, the arrival's carriage). */
 export interface VesselBoot {
@@ -112,7 +110,6 @@ export interface VesselStatus {
   /** The key class of a passkey wrap, where `seedRest` reads `wrapped-prf`. */
   readonly seedWrapClass?: string;
   readonly connection?: BrowserConnectionSnapshot;
-  readonly rest?: VesselRestState;
   /** The canon this vessel stands on (browser `canonStandingOf`), whole CIDs: the floor it mounts, the engine it serves, and the
    *  floor its seeding peer offers where that differs and rests whole in this store (null where none waits); `peer` names the
    *  floor the peer's seed named once its files rested whole (equal to `floor` where the peer stands on this vessel's canon). */
@@ -290,7 +287,7 @@ export const VESSEL_PROTOCOL_TABLE = {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, daemonWorkerUrl: 1, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [

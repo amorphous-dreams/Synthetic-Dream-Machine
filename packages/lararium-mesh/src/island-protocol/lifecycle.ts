@@ -7,7 +7,7 @@
  */
 
 import type { IslandMsg_Manifest } from "./manifest.js";
-import type { IslandGrants, IslandRestGrant, IslandViewStanding } from "./storage-grants.js";
+import type { IslandGrants, IslandRestGrant } from "./storage-grants.js";
 import type { IslandToVesselMsg } from "./unions.js";
 
 /**
@@ -160,7 +160,7 @@ export function mkManifest(
     pluginCids?:     readonly string[];
     floorCid?:       string | null;
     hearth?:         string | null;
-    view?:           IslandViewStanding;
+    view?:           true;
     resolved?:       Readonly<Record<string, string>>;
   },
 ): IslandMsg_Manifest {

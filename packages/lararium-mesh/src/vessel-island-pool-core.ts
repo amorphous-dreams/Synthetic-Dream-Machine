@@ -25,7 +25,8 @@ import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js"
  * Meme: lar:///ha.ka.ba/lararium/mesh/vessel-island-pool-core
  */
 
-import { attachMessageChannelSync, markWikiIslandPeer } from "./island-repo.js";
+import { serveIsland } from "./island-repo.js";
+import { wikiIslandReach, type VesselDocBooks } from "./wiki-island-reach.js";
 import { awaitIslandMsg } from "./vessel-host.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import type { EndableWait } from "./nalu/waits.js";
@@ -50,7 +51,6 @@ import type {
   Repo,
 } from "@automerge/automerge-repo";
 import { hasHeads } from "@automerge/automerge";
-import { isValidAutomergeUrl, parseAutomergeUrl, type Repo as AutomergeRepo } from "@automerge/automerge-repo";
 import type {
   IslandMsg_Event,
   IslandMsg_Ea,
@@ -86,6 +86,8 @@ interface IslandSlot {
   worker:      VesselWorkerHandle;
   /** Vessel side of the island sync channel. Close on unmount (Law §7). */
   mainPort:    MessagePort;
+  /** Ends what the vessel serves over `mainPort`: the documents this island had open. */
+  endService:  () => void;
   /** True from the moment a teardown begins: an island on its way down takes no new placement. */
   closing:     boolean;
   /** A session surface's standing: its key parts, the scoped view its port rides, and whether the owner has
@@ -313,30 +315,13 @@ export function resolveDiskMirrors(
 }
 
 
-/**
- * THE VESSEL OPENS EVERY DOCUMENT IT GRANTS A WIKI ISLAND before the island binds. The island keeps no store, so each slot
- * document reaches it from the vessel's Repo: a document the Repo holds a handle for rides the vessel's push the moment the
- * island's peer stands, and one it holds only at rest would ride the island's own pull alone. Opening each granted document
- * here puts every slot on the push. The find runs unawaited: the island's slot wait ends on the document's arrival or the
- * vessel's named answer, and a find that refuses here says nothing the island's own ask will not hear.
- */
-function openGrantedDocuments(repo: AutomergeRepo, grants: IslandGrants): void {
-  for (const value of Object.values(grants)) {
-    if (typeof value !== "string" || !isValidAutomergeUrl(value)) continue;
-    if (repo.handles[parseAutomergeUrl(value).documentId]) continue;
-    repo.find(value).catch(() => { /* the island's own ask hears the vessel's answer */ });
-  }
-}
-/** What the vessel itself read of its receipt requests: asked, answered issued (`rested`: its Repo held the heads and flushed), answered stalled. */
-export interface VesselRestState { readonly asked: number; readonly rested: number; readonly stalled: number }
-
 export interface VesselIslandPoolCoreOptions {
   host: VesselIslandHost;
   portPolicy?: PortPolicy;
   /** Hears each message a leased port's holder takes: the island's own, and `port:gone` with its reason once the island leaves. */
   onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
-  /** Vessel main Repo — each island's mainPort wires to it for CRDT sync. */
+  /** Vessel main Repo — each island's port reaches the documents beneath it. */
   mainRepo?: Repo | null;
   /** Held disk-write capability — bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: DiskMirrorGrant;
@@ -345,8 +330,8 @@ export interface VesselIslandPoolCoreOptions {
   /** Called when an island OUTSIDE any session emits a verse-event reaction, a camera frame, a control
    *  result or a host-door ask. */
   onWorkerEvent?: (wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
-  /** Called each time the vessel's receipt ledger moves: a wiki island's receipt request arrives, or the vessel answers it. */
-  onRest?: (state: VesselRestState) => void;
+  /** What this vessel knows of a document, for each wiki island's reach. A pool with a `mainRepo` names it. */
+  docBooks?: VesselDocBooks;
   /**
    * Called when a SESSION's island emits a verse-event reaction, a camera frame, a control result or a
    * host-door ask, with the key parts that island stands under. A session island's event never reaches `onWorkerEvent`: that door's callers place vessel verbs
@@ -504,10 +489,7 @@ export class VesselIslandPoolCore {
   private readonly _host:           VesselIslandHost;
   private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null }>();
   private readonly _mainRepo:       Repo | null;
-  /** The sync peer each wiki island's channel carries, so a receipt request reads a closed channel as a fact. */
-  private readonly _islandPeerOf = new Map<string, string>();
-  private _restState: VesselRestState = { asked: 0, rested: 0, stalled: 0 };
-  private readonly _onRest: ((state: VesselRestState) => void) | null;
+  private readonly _docBooks: VesselDocBooks | null;
   private readonly _diskMirrorGrant: DiskMirrorGrant;
   private readonly _hearth: () => string | null;
   private readonly _onWorkerEvent:  ((wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void) | null;
@@ -565,7 +547,8 @@ export class VesselIslandPoolCore {
     this._diskMirrorGrant = opts.diskMirrorGrant ?? [];
     this._hearth          = opts.hearth ?? (() => null);
     this._onWorkerEvent   = opts.onWorkerEvent ?? null;
-    this._onRest          = opts.onRest ?? null;
+    if (opts.mainRepo && !opts.docBooks) throw new Error("[vessel-pool] docBooks is required beside mainRepo: without it every wiki island would reach every document");
+    this._docBooks        = opts.docBooks ?? null;
     this._onSurfaceEvent  = opts.onSurfaceEvent ?? null;
     this._resolvePluginCids = opts.resolvePluginCids;
     this._floorCid = opts.floorCid;
@@ -740,9 +723,8 @@ export class VesselIslandPoolCore {
     const slot = this._slots.get(wikiId);
     if (slot?.temperature !== "wela" || slot.surface) return false;
     this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
-    // A hat's reach widens to the layers it gains before the vessel pushes them.
+    // A hat's reach widens to the layers it gains before the island asks for them.
     for (const id of hatDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
-    if (this._mainRepo) openGrantedDocuments(this._mainRepo, gained as IslandGrants);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
     try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:stand-again", requestId, gained: urls })); }
     catch (err) {
@@ -966,23 +948,6 @@ export class VesselIslandPoolCore {
     return Promise.all(ending.map((key) => this.unmountWiki(key)));
   }
 
-  /** The scoped view an island's peer ID stands under, or null. The share verdict's caller reads it to keep
-   *  a session island's announcements inside its facets before any message forms. */
-  /** The vessel's own reading of its receipt requests, for a page to show and a test to wait on. */
-  restState(): VesselRestState { return this._restState; }
-
-  private _moveRest(change: Partial<{ -readonly [K in keyof VesselRestState]: VesselRestState[K] }>): void {
-    this._restState = { ...this._restState, ...change };
-    try { this._onRest?.(this._restState); } catch { /* a sink never breaks the receipt answer */ }
-  }
-
-  viewOfPeer(peerId: string): SessionDocumentView | null {
-    for (const slot of this._slots.values()) {
-      if (slot.temperature === "wela" && slot.surface?.view.peerId === peerId) return slot.surface.view;
-    }
-    return null;
-  }
-
   /** The key parts a live surface island stands under, or null for any other key. */
   surfaceOf(key: string): IslandKeyParts | null {
     const slot = this._slots.get(key);
@@ -1128,20 +1093,15 @@ export class VesselIslandPoolCore {
     }
 
     const { mainPort, docsPort } = this._host.newDocsChannel();
-    // A session island's port rides its view and nothing wider; an island outside any session rides the port bare.
+    // Every pool island renders one wiki: a session's port reaches what its view states, any other what its mount names
+    // (`wiki-island-reach`), so another wiki's layers, the daemon document and a face's planes stay out of both.
+    let endService = (): void => {};
     if (this._mainRepo) {
-      // EVERY POOL ISLAND IS A WIKI ISLAND: it renders pages and syncs no custody document (`markWikiIslandPeer`).
-      const repo = this._mainRepo;
-      // Each island's mark names the mount it serves, so the vessel's verdict withholds what that mount never names
-      // (`wiki-island-reach`): another wiki's layers, the daemon document, a face's planes.
       const own = plan.hat ? new Set(hatDocsOf(plan.grants)) : undefined;
       if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
       const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
-      if (view) { markWikiIslandPeer(repo, view.peerId, mount); view.attach(this._mainRepo, mainPort); }
-      else {
-        openGrantedDocuments(repo, plan.grants);
-        attachMessageChannelSync(repo, mainPort, (peerId) => { markWikiIslandPeer(repo, peerId, mount); this._islandPeerOf.set(wikiId, peerId); });
-      }
+      endService = serveIsland(this._mainRepo, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));
+      void view?.whenClosed().then(endService);
     }
 
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
@@ -1168,7 +1128,7 @@ export class VesselIslandPoolCore {
         ...(pluginCids.length ? { pluginCids } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: plan.hat ? plan.hat.hearth : this._hearth(),
-        ...(plan.surface && view ? { view: { peerId: view.peerId }, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
+        ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
       },
     );
 
@@ -1218,7 +1178,7 @@ export class VesselIslandPoolCore {
       // the terminate, every ea timeout stranded a live worker thread.
       worker.terminate();
       view?.close();
-      mainPort.close();
+      endService(); mainPort.close();
       this._countMountFailure(wikiId);
       // The island never breathed: the vessel hears why on the ready word's road. A listener's own throw never masks the fault.
       if (!plan.surface) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
@@ -1230,14 +1190,14 @@ export class VesselIslandPoolCore {
     const fenced = this._disposing ? "pool-closing" : plan.surface ? this._fenceOf(plan.surface.parts) : null;
     if (fenced) {
       view?.close();
-      mainPort.close();
+      endService(); mainPort.close();
       worker.terminate();
       throw new SurfaceMountError(fenced);
     }
 
     this._mountFailures.delete(wikiId);   // a clean mount clears the ledger
     this._slots.set(wikiId, {
-      temperature: "wela", pinned, wikiId, worker, mainPort, closing: false,
+      temperature: "wela", pinned, wikiId, worker, mainPort, endService, closing: false,
       surface: plan.surface && view ? { parts: plan.surface.parts, view, standing } : null,
     });
     // The breath of an island outside any session drains that wiki's mailbox. A session's island answers to
@@ -1310,9 +1270,9 @@ export class VesselIslandPoolCore {
 
     // The ports leave after the handshake: a write that settled in it reaches its page first.
     this._releasePorts(wikiId);
-    // The scoped view closes with its island: the leg stands down and every gate refuses from here on.
+    // The scoped view closes with its island: its port's service ends and every gate refuses from here on.
     workerSlot.surface?.view.close();
-    workerSlot.mainPort.close();
+    workerSlot.endService(); workerSlot.mainPort.close();
     workerSlot.worker.terminate();
     // A session's island never cools for a later reference to wake: its lease drops with it.
     if (workerSlot.surface) this._slots.delete(wikiId);

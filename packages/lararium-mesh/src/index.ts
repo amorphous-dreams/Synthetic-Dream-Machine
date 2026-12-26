@@ -330,8 +330,8 @@ export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordS
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
 export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet } from "./surface-recipe.js";
 export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";
-export { makeIslandRepo, attachMessageChannelSync, replicaHeads, islandPeersOf, markIslandArrival, markWikiIslandPeer, wikiIslandPeersOf, publishEngineBytes, engineBytesNow, heavyLoadLine, watchDocumentLoads, HEAVY_LOAD_OPS } from "./island-repo.js";
-export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type WikiIslandMount } from "./wiki-island-reach.js";
+export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
+export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";
 export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
 export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";
 export type { WireIdentity, WireAlias, WireLegAt, WireLegSeat, WireLegRefusal, WornFace } from "./wire-identity.js";
@@ -349,7 +349,7 @@ export type { AwaitIslandMsgOpts, VesselWorkerHandle, VesselIslandHost } from ".
 export { VesselIslandPoolCore, resolveDiskMirrors } from "./vessel-island-pool-core.js";
 export { makeWikiActivationCap, activationRefusal } from "./wiki-activation.js";
 export type { WikiActivationCap, WikiActivationGrant, ActivationResidency, ActivationPool, ResolveWikiSpec, WikiActivationResult, WikiHoldResult, WikiSpecResolution } from "./wiki-activation.js";
-export type { VesselIslandPoolCoreOptions, VesselRestState, DiskMirrorGrant } from "./vessel-island-pool-core.js";
+export type { VesselIslandPoolCoreOptions, DiskMirrorGrant } from "./vessel-island-pool-core.js";
 export { isPresentedAdmit, isPresented, mkLarSessionMsg, isLarSessionMsg } from "./leaf-presentation.js";
 export type { LarSessionMsg, LeafIdentity, PresentedAdmit, PresentedAdmitArm, PresentedGrantArm, PresentedTokenArm, Presented, UnsignedPresented } from "./leaf-presentation.js";
 export {

@@ -17,9 +17,3 @@ test("the page's life feed: hidden and pagehide reach the vessel's listener; vis
   doc.dispatchEvent(new Event("visibilitychange"));
   expect(listener).toHaveBeenCalledTimes(2);
 });
-
-test("the vessel's rest reading paints onto the document root as data-lar-rest", () => {
-  const doc = { documentElement: { dataset: {} as DOMStringMap } };
-  paintRest(doc, { asked: 3, rested: 2, stalled: 1 });
-  expect(doc.documentElement.dataset["larRest"]).toBe("3/2/1");
-});

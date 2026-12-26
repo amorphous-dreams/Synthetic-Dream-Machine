@@ -61,11 +61,10 @@ export function holdDaemonVm<P = void>(o: {
     void down.finally(() => handshaking.delete(vm)).catch(() => undefined);
     return down;
   };
-  let replaying = false;   // true while a re-opened island takes its registrations
   let restarting: Promise<{ restarts: number }> | undefined;
   let shutdown: Promise<{ acked: boolean }> | undefined;
   const registrations = new Map<string, (vm: DaemonVmCore) => void | Promise<void>>();
-  const asyncMethods = new Set(["syncLegReady", "runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
+  const asyncMethods = new Set(["runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
   const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent"]);
 
   // A restart's resolution and its queued follow-up never wait on listeners: the replacement is ready, the follow-up starts, and the listeners are
@@ -126,12 +125,6 @@ export function holdDaemonVm<P = void>(o: {
       const value = Reflect.get(inner, key);
       if (typeof key !== "string" || typeof value !== "function") return value;
       if (asyncMethods.has(key)) return (...args: unknown[]) => {
-        // The vessel's receipt answer asks the island's leg while the island mounts its replayed layers: that readiness read answers from the new VM.
-        if (key === "syncLegReady" && replaying) return Promise.resolve(invoke(key, args));
-        // A CLOSING island still asks its receipts (its settlement round, L29), and its leg stands until it acks: the vessel's receipt
-        // answer reads that leg through here, for a shutdown and a restart alike, so no island leaves over a write the vessel never
-        // answered for. A disposed island has no leg, and every other door still refuses by name.
-        if (key === "syncLegReady" && handshaking.has(inner) && !disposed) return Promise.resolve(invoke(key, args));
         try { check(); } catch (err) { return Promise.reject(err); }   // an async door refuses by rejecting
         const generation = restarts;
         return new Promise((resolve, reject) => {
@@ -287,10 +280,7 @@ export function holdDaemonVm<P = void>(o: {
           inner = next;
           innerClosed = false;
           shutdown = undefined;
-          replaying = true;
-          try {
-            for (const replay of registrations.values()) { if (disposed) throw new DaemonRestarting("daemon-down"); await replay(next); }
-          } finally { replaying = false; }
+          for (const replay of registrations.values()) { if (disposed) throw new DaemonRestarting("daemon-down"); await replay(next); }
           if (disposed) throw new DaemonRestarting("daemon-down");
           restarts += 1;
           state = "ready";

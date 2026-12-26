@@ -938,7 +938,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   return {
     standing: "herm",
     floorStanding: herm.floorStanding,
-    island: { state: herm.daemonIslandState, restart: async (reason) => ({ ...(await herm.restartDaemonIsland(reason)), leg: (await herm.daemonIslandState()).leg }) },
+    island: { state: herm.daemonIslandState, restart: herm.restartDaemonIsland },
     lightFace: herm.lightFace, dropFace: herm.dropFace,
     onSignal: (sig) => void hermShutdown(sig),
     teardown: async () => { await front.detach(); await herm.teardown(); },
@@ -1191,7 +1191,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     standing: "hearth",
     wearMounted: result.wearMounted,
     floorStanding: result.floorStanding,
-    island: { state: result.daemonIslandState, restart: async (reason) => ({ ...(await result.restartDaemonIsland(reason)), leg: (await result.daemonIslandState()).leg }) },
+    island: { state: result.daemonIslandState, restart: result.restartDaemonIsland },
     lightFace: result.lightFace, dropFace: result.dropFace,
     releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
     closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,

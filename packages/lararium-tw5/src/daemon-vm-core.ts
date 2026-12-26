@@ -4,7 +4,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  *
  * ONE core both vessels compose (mirror pair 2/5). Subtracts the identical
  * skeleton from open-daemon-vm.ts (node) ⇆ open-browser-daemon-vm.ts (browser):
- * composite wiring, MessageChannel sync, ea-promise + breath watchdog, the delegation
+ * composite wiring, the island's port, ea-promise + breath watchdog, the delegation
  * loop, manifest delivery, placeVerb/mountMainVerbs/dispose. The platform
  * divergence remains as a three-member host shore (spawnWorker + newDocsChannel + awaitReady);
  * the resolved daemon doc handle is passed in by the caller (the two platforms
@@ -15,7 +15,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  * second listener on the exposed `worker` handle — they are node-ahead surface,
  * not duplication, so the core stays free of them.
  *
- * Network-adapter wiring routes through mesh (attachMessageChannelSync); the
+ * The island's port serves through mesh (serveIsland); the
  * core holds zero @automerge/* imports — same facade law as sovereign-kernel.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-vm-core
@@ -32,7 +32,7 @@ import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
+import { serveIsland } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import {
@@ -241,10 +241,6 @@ export interface DaemonVmCore {
   /** Direct access for proof readers; never a composite layer. */
   personaPlane: { bagId: string; handle: DocHandle<LarDoc> } | null;
   workerEa:       Promise<void>;
-  /** Resolves once the vessel's Repo has met the daemon island's sync peer on the leg the island now runs on. A
-   *  document the island mints reaches the vessel's Repo over that leg alone, so a question of the Repo about it
-   *  waits on this and never believes an absence before the leg stands. */
-  syncLegReady:   () => Promise<string>;
   mountMainVerbs: (registry: VerbTable) => void;
   placeVerb:      (opts: VesselPlaceVerbRequest) => void;
   /** The ask under this id concluded (its outcome landed, or its caller left): a booking for it lends nothing more. */
@@ -445,12 +441,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // Hold the persona plane directly for proof readers; no verb reads or writes it through the composite.
   const personaPlane = personaHandle && personaBagId ? { bagId: personaBagId, handle: personaHandle } : null;
 
-  // ── MessageChannel — island ↔ vessel Repo sync (wiring owned by mesh) ───────
+  // ── The island's port: the daemon wiki holds the house's books, so it reaches every document of its vessel ──
   const { mainPort, docsPort } = host.newDocsChannel();
-  // The leg the island runs on stands when the vessel's Repo meets its peer.
-  let onLegPeer!: (peerId: string) => void;
-  const currentLeg = new Promise<string>((resolve) => { onLegPeer = resolve; });
-  const detachPrimary = attachMessageChannelSync(repo, mainPort, (peerId) => onLegPeer(peerId));
+  const endService = serveIsland(repo, mainPort, () => true);
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
@@ -834,7 +827,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     _unseatReach();
     if (crossingRetired) return;
     crossingRetired = true;
-    detachPrimary();
+    endService();
   };
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
     const msg = mkManifest(DAEMON_BAG_ID, docsPort, daemonWikiRecipe, grants, coreHash, {
@@ -871,7 +864,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     standing,
     workerEa,
     worker,
-    syncLegReady: () => currentLeg,
     mountMainVerbs: (registry: VerbTable) => {
       _registry = registry;
     },

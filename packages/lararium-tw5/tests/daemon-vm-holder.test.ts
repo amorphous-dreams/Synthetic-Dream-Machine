@@ -32,6 +32,9 @@ interface Fake extends DaemonVmCore {
   gate: { promise: Promise<unknown>; resolve: (v: unknown) => void } | null;
 }
 
+/** Which island answers a door that settles by a promise. */
+const islandOf = (vm: DaemonVmCore): Promise<string> => vm.worldlineTrajectory({} as never) as never;
+
 function fakeVm(pluginCids: readonly string[] = []): Fake {
   const id = ++serial;
   live += 1;
@@ -45,7 +48,6 @@ function fakeVm(pluginCids: readonly string[] = []): Fake {
     composite: { id } as never,
     worker: { id } as never,
     workerEa: Promise.resolve(),
-    syncLegReady: async () => `leg-${id}`,
     mountMainVerbs: () => { registered.push("mountMainVerbs"); },
     placeVerb: (o: { verb: string }) => { calls.push(`placeVerb:${o.verb}`); },
     retireAsk: (r: string) => { calls.push(`retireAsk:${r}`); },
@@ -55,7 +57,7 @@ function fakeVm(pluginCids: readonly string[] = []): Fake {
     placeTelemetry: () => { calls.push("placeTelemetry"); },
     placeStructurepalaceKapae: () => { calls.push("kapae"); },
     worldlineCompare: async () => { calls.push("worldlineCompare"); return { order: `vm${id}`, uncertain: [] }; },
-    worldlineTrajectory: async () => ({ trajectory: id }) as never,
+    worldlineTrajectory: async () => `vm-${id}` as never,
     resolveBinding: async () => {
       calls.push("resolveBinding:start");
       if (self.gate) await self.gate.promise;
@@ -93,7 +95,7 @@ describe("the holder routes every consumer to the NEW daemon VM", () => {
     facade.retireAsk("r1");
     expect(await facade.runAsFace({ verb: "v", args: {}, worn: {} as never })).toEqual({ vm: next.id });
     expect((await facade.worldlineCompare({ a: "a", b: "b", opens: [] })).order).toBe(`vm${next.id}`);
-    expect(await facade.syncLegReady()).toBe(`leg-${next.id}`);
+    expect(await islandOf(facade)).toBe(`vm-${next.id}`);
     expect((await facade.resolveBinding("f", { wikiDocId: "w", libraryBagDocIds: [] }, "s")).personalUrl).toBe(`p${next.id}`);
     expect(facade.daemonHandle).toBe(next.daemonHandle);
     expect(facade.composite).toBe(next.composite);
@@ -101,8 +103,8 @@ describe("the holder routes every consumer to the NEW daemon VM", () => {
     expect(next.calls).toEqual(expect.arrayContaining(["placeVerb:list-wikis", "retireAsk:r1", "runAsFace:v", "worldlineCompare"]));
     expect(first.calls).toEqual([]);                  // nothing landed on the disposed VM
     // CONTROL: the raw capture still answers from the old VM, so the instrument reads a stale capture as red.
-    expect(await staleCapture.syncLegReady()).toBe(`leg-${first.id}`);
-    expect(await staleCapture.syncLegReady()).not.toBe(await facade.syncLegReady());
+    expect(await islandOf(staleCapture)).toBe(`vm-${first.id}`);
+    expect(await islandOf(staleCapture)).not.toBe(await islandOf(facade));
   });
 
   test("workerEa reads the new VM's promise after the swap", async () => {
@@ -124,7 +126,7 @@ describe("a restart never waits on a call in flight: it rejects the pending call
     const next = fakeVm();
     first.gate = deferred<unknown>();               // never resolved by this test: the call stands forever
     const held = holdDaemonVm({ vm: first, reopen: async () => { log.push("reopen"); return next; } });
-    const done = await held.vm.syncLegReady();       // a call that COMPLETED before the restart keeps its result
+    const done = await islandOf(held.vm);       // a call that COMPLETED before the restart keeps its result
     const stuck = held.vm.resolveBinding("f", { wikiDocId: "w", libraryBagDocIds: [] }, "s");
     const stuckOutcome = stuck.then(() => "resolved", (e: Error) => e.message);
     const restarting = held.restart("kapae-raise");
@@ -132,7 +134,7 @@ describe("a restart never waits on a call in flight: it rejects the pending call
     await expect(held.vm.runAsFace({ verb: "x", args: {}, worn: {} as never })).rejects.toThrow(/daemon-restarting/);
     await restarting;                                 // completes with the stuck call still standing on the old VM
     expect(await stuckOutcome).toBe("daemon-restarting");
-    expect(done).toBe(`leg-${first.id}`);
+    expect(done).toBe(`vm-${first.id}`);
     expect(log).toEqual([`vm${first.id}:shutdown`, "reopen"]);
     expect(await held.vm.runAsFace({ verb: "y", args: {}, worn: {} as never })).toEqual({ vm: next.id });
     // The old VM's late answer lands on nothing: the settled promise holds and the new VM carries no trace of it.
@@ -169,9 +171,9 @@ describe("a restart never waits on a call in flight: it rejects the pending call
     const held = holdDaemonVm({ vm: first, reopen: async () => { attempt += 1; if (attempt === 1) throw new Error("boot refused"); return next; } });
     await expect(held.restart("r")).rejects.toThrow(/boot refused/);
     expect(() => held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never)).toThrow(/daemon-down/);
-    await expect(held.vm.syncLegReady()).rejects.toThrow(/daemon-down/);
+    await expect(islandOf(held.vm)).rejects.toThrow(/daemon-down/);
     await held.restart("r2");
-    expect(await held.vm.syncLegReady()).toBe(`leg-${next.id}`);
+    expect(await islandOf(held.vm)).toBe(`vm-${next.id}`);
   });
 
   test("overlapping restarts coalesce into one re-open", async () => {
@@ -368,10 +370,10 @@ describe("onRestarted runs after the swap, on success alone", () => {
     const next = fakeVm();
     const held = holdDaemonVm({ vm: first, reopen: async () => next });
     const seen: Array<{ reason: string; restarts: number; leg: string }> = [];
-    const off = held.onRestarted(async ({ reason, restarts }) => { seen.push({ reason, restarts, leg: await held.vm.syncLegReady() }); });
+    const off = held.onRestarted(async ({ reason, restarts }) => { seen.push({ reason, restarts, leg: await islandOf(held.vm) }); });
     held.onRestarted(() => { throw new Error("a listener fault"); });
     await expect(held.restart("kapae-raise")).resolves.toEqual({ restarts: 1 });
-    expect(seen).toEqual([{ reason: "kapae-raise", restarts: 1, leg: `leg-${next.id}` }]);
+    expect(seen).toEqual([{ reason: "kapae-raise", restarts: 1, leg: `vm-${next.id}` }]);
     off();
     await held.restart("again");
     expect(seen).toHaveLength(1);
@@ -433,30 +435,12 @@ describe("restart against a direct shutdown, and against a replay that throws (L
     expect(() => held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never)).toThrow(/daemon-down/);
     expect(broken.downs).toBe(1);
     await held.restart("r2");
-    expect(await held.vm.syncLegReady()).toBe(`leg-${third.id}`);
+    expect(await islandOf(held.vm)).toBe(`vm-${third.id}`);
     expect(live).toBe(1);                           // only the recovered island stands
     held.vm.dispose();                              // disposal is final (Sol train #8): it closes the recovered island once
     held.vm.dispose();
     expect(third.downs).toBe(1);
     expect(live).toBe(0);
-  });
-});
-
-describe("the new island may be read for readiness while its registrations replay (local e2e: the receipt answer asked the facade mid-replay)", () => {
-  test("syncLegReady answers from the new VM during replay; CONTROL: every other door still refuses daemon-restarting", async () => {
-    const first = fakeVm();
-    const next = fakeVm();
-    let held!: ReturnType<typeof holdDaemonVm>;
-    let during: { leg?: string; place?: string } = {};
-    (next as { lightFace: Fake["lightFace"] }).lightFace = async () => {
-      during.leg = await held.vm.syncLegReady();          // the vessel's receipt answer awaits the island's leg through the facade
-      try { held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never); } catch (e) { during.place = (e as Error).message; }
-    };
-    held = holdDaemonVm({ vm: first, reopen: async () => next });
-    await held.vm.lightFace(entry("a1"));
-    await held.restart("r");
-    expect(during.leg).toBe(`leg-${next.id}`);
-    expect(during.place).toMatch(/daemon-restarting/);
   });
 });
 
@@ -550,7 +534,7 @@ describe("Sol train read: dispose wins, an emergency fails closed, the node repl
     expect(await stuck).toBe("daemon-restarting");
     refuse = false;
     await held.restart("kapae-raise");
-    expect(await held.vm.syncLegReady()).toBe(`leg-${next.id}`);
+    expect(await islandOf(held.vm)).toBe(`vm-${next.id}`);
   });
 
   test("#5 CONTROL: an ordinary restart whose prepare refuses keeps the old island ready", async () => {
@@ -981,46 +965,18 @@ describe("a restart and its queued follow-up never wait on restart listeners", (
   });
 });
 
-describe("the shutting island's leg stays readable through its settlement round (two-phase-boot T5: the receipt answer read daemon-down mid-shutdown)", () => {
-  test("syncLegReady answers from the island while its shutdown runs; CONTROL: every other door refuses daemon-down, and after disposal the leg refuses too", async () => {
-    const vm = fakeVm();
-    const gate = deferred<void>();
-    let during: { leg?: string; place?: string } = {};
+describe("no door reaches an island that comes or goes", () => {
+  test("a door refuses by name while a new island takes its registrations, and while a leaving one shuts down", async () => {
+    const vm = fakeVm(), next = fakeVm();
+    const said: string[] = [];
     let held!: ReturnType<typeof holdDaemonVm>;
-    (vm as { shutdown: () => Promise<{ acked: boolean }> }).shutdown = async () => {
-      // The island's teardown asks its receipts: the vessel's answer reads the island's leg through the facade.
-      during.leg = await held.vm.syncLegReady();
-      try { held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never); } catch (e) { during.place = (e as Error).message; }
-      await gate.promise;
-      return { acked: true };
-    };
-    held = holdDaemonVm({ vm, reopen: async () => fakeVm() });
-    const down = held.vm.shutdown();
-    gate.resolve();
-    await down;
-    expect(during.leg, "the shutting island's leg answers its own settlement round").toBe(`leg-${vm.id}`);
-    expect(during.place).toMatch(/daemon-down/);
-    // The window after the shutdown settled and before disposal: the island acked and left, so its leg reads daemon-down.
-    await expect(held.vm.syncLegReady()).rejects.toThrow(/daemon-down/);
-    held.vm.dispose();
-    await expect(held.vm.syncLegReady()).rejects.toThrow(/daemon-down/);
-  });
-});
-
-describe("an island that closes for a restart settles its last heads", () => {
-  test("its settlement round reads its own leg until it acks; CONTROL: every other door refuses", async () => {
-    const first = fakeVm(), next = fakeVm();
-    let held!: ReturnType<typeof holdDaemonVm>;
-    const during: { leg?: string; place?: string } = {};
-    (first as { shutdown: Fake["shutdown"] }).shutdown = async () => {
-      during.leg = await held.vm.syncLegReady().catch((e: Error) => e.message) as string;
-      try { held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never); } catch (e) { during.place = (e as Error).message; }
-      return { acked: true };
-    };
-    held = holdDaemonVm({ vm: first, reopen: async () => next });
-    await held.restart("a wear");
-    expect(during.leg).toBe(`leg-${first.id}`);
-    expect(during.place).toMatch(/daemon-restarting/);
-    expect(await held.vm.syncLegReady()).toBe(`leg-${next.id}`);
+    const knock = (): void => { try { held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never); said.push("answered"); } catch (e) { said.push((e as Error).message); } };
+    (next as { lightFace: Fake["lightFace"] }).lightFace = async () => { knock(); };
+    (next as { shutdown: Fake["shutdown"] }).shutdown = async () => { knock(); return { acked: true }; };
+    held = holdDaemonVm({ vm, reopen: async () => next });
+    await held.vm.lightFace(entry("a1"));
+    await held.restart("r");
+    await held.vm.shutdown();
+    expect(said).toEqual([expect.stringMatching(/daemon-restarting/), expect.stringMatching(/daemon-down/)]);
   });
 });

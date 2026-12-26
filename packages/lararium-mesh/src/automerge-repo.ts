@@ -6,7 +6,7 @@
  * A REPO KEEPS DOCUMENTS AND KNOWS NO PEER. Its one backend rests them, seals them and carries them to other vessels, and decides
  * who reads. A vessel opens its Repo over its hive's backend, a wiki's worker over a port to that same backend (`backend-port`).
  */
-import { interpretAsDocumentId, Repo, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
+import { binaryToDocumentId, interpretAsDocumentId, Repo, type BinaryDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
 import type { DocumentBackend } from "./document-backend.js";
 export { decodeHeads, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "@automerge/automerge-repo";
 export type { AutomergeUrl, BinaryDocumentId, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
@@ -25,6 +25,11 @@ export function backendOf(repo: Repo): DocumentBackend {
   const backend = BACKENDS.get(repo);
   if (!backend) throw new Error("repo-opened-past-its-door: no backend stands named for this Repo");
   return backend;
+}
+
+/** The document id every url and tiddler writes, for an address a backend speaks (lowercase hex). */
+export function documentIdAt(address: string): DocumentId {
+  return binaryToDocumentId(Uint8Array.from(address.match(/../g) ?? [], (pair) => parseInt(pair, 16)) as BinaryDocumentId);
 }
 
 /** The document a url or a bare id names, its checksum read, or null where it names none. */

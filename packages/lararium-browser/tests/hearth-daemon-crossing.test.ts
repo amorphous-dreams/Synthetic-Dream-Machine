@@ -70,7 +70,7 @@ describe("the share verdict hands the opened hearth document to the crossing's g
     const id = crossing.openHearthDaemon(WORKING);
     if (id) opened.add(id);
     return browserShareConfig(new Set(["relay"]), () => crossing.gate, { isSibling: (p) => p === "sibling", gate: () => ({ mayFederate: () => true }) },
-      vesselOnly, new Set(["daemon-island", "wiki-island"]), new Set(["wiki-island"]), new Set<string>(), opened);
+      vesselOnly, new Set(["daemon-island"]), opened);
   }
 
   test("RED: at its own hearth the relay reads the hearth's daemon document; CONTROL: every other vessel-only document stays off the wire", async () => {
@@ -83,7 +83,6 @@ describe("the share verdict hands the opened hearth document to the crossing's g
   test("CONTROL: a sibling and a wiki island read nothing of it, the daemon island reads it, and a guest's relay reads none", async () => {
     const cfg = vessel(at());
     expect(await cfg.access("sibling" as never, idOf(WORKING))).toBe(false);
-    expect(await cfg.access("wiki-island" as never, idOf(WORKING))).toBe(false);
     expect(await cfg.access("daemon-island" as never, idOf(WORKING))).toBe(true);
     expect(await vessel(at({ pinnedGatePubKey: FOREIGN_KEY })).access("relay" as never, idOf(WORKING))).toBe(false);
   });

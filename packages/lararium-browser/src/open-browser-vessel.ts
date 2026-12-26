@@ -23,7 +23,6 @@ import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
-import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
 import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adapter.js";
@@ -73,10 +72,10 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
-import { islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-door";
+import { islandPeersOf } from "@lararium/mesh/island-repo-door";
 import { islandHearsWhatItOpened, seatRestDoor } from "@lararium/mesh/rest-door";
 import { standRelay } from "@lararium/mesh/relay-release";
-import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
+import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
@@ -568,8 +567,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * holder session. Absent, no drain rides a page signal.
    */
   pageLife?: PageLifeFeed;
-  /** The vessel's rest reading (the lift's `status`): what it read of its receipt requests, each time it moves. */
-  onRest?: (state: VesselRestState) => void;
   /** Camera sink: a keyed `lar:frame` from the gated surface, named by its transport id. */
   onFrame?:         (frame: ProjectionSurfaceFrame) => void;
   /** The daemon got picked from the console's own wiki list: the page opens its pages (home), beside the console that painted the list. */
@@ -873,9 +870,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the worn face's proof names one for this device, and at every crossing but the vessel's own hearth.
   const hearthDaemonDocs = new Set<string>();
   let houseIslands: { has(peerId: string): boolean } = new Set<string>();
-  // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
-  let wikiIslands: { has(peerId: string): boolean } = new Set<string>();
-  let wikiReach: ReturnType<typeof wikiIslandReach> = () => undefined;
   // AN ISLAND HEARS OF WHAT IT OPENED, as on the node, and of what the vessel's store lacks (`islandHearsWhatItOpened`): nothing pushes a held document into a worker that never opened it.
   let asksFirst: AsksFirstFn = () => false;
   let   fedGate: FederationGate | null = null;
@@ -1113,7 +1107,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       gate: () => siblingGate,
       // THE DYAD'S SHADOW (kapae#/reach): a sibling whose device the fleet root set aside reaches nothing.
       aside: (peerId) => siblingAside(peerId),
-    }, { has: (id) => vesselOnly.has(id) || secretHomes.has(id) }, { has: (peerId) => houseIslands.has(peerId), asksFirst: (peerId, documentId) => asksFirst(peerId, documentId) }, { has: (peerId) => wikiIslands.has(peerId), reach: (peerId, documentId) => wikiReach(peerId, documentId) }, { has: (id) => deviceDocs.floorWiki(id) }, hearthDaemonDocs),
+    }, { has: (id) => vesselOnly.has(id) || secretHomes.has(id) }, { has: (peerId) => houseIslands.has(peerId), asksFirst: (peerId, documentId) => asksFirst(peerId, documentId) }, hearthDaemonDocs),
   });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo holds a sealed document
   // read-only over its own id until its keyed load opens it. This browser keeps no quarantine door: a load refused on
@@ -1154,18 +1148,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     if (session !== null) void sealedRest.rebook(session).catch(() => { /* each keeps waiting, never clear */ });
   };
   houseIslands = islandPeersOf(repo);
-  wikiIslands = wikiIslandPeersOf(repo);
   // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), as on the node; a document the vessel opened only to carry
   // between peers leaves once nobody needs the carry (`relay-release`).
   const restDoor = seatRestDoor(repo as never, wire.storage as never);
   asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger, repo as never);
   const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
   held.stood.push({ what: "the relay", down: () => relay.stop() });
-  // ONE REACH WITH THE NODE (`wikiIslandReach`): over the mounts this Repo marked and the names this vessel's books hold.
-  wikiReach = wikiIslandReach({
-    mountOf: (peerId) => wikiIslandPeersOf(repo).mountOf(peerId), proven: (peerId) => houseIslands.has(peerId),
+  // WHAT THIS VESSEL KNOWS OF A DOCUMENT, for each wiki island's reach (`wiki-island-reach`), as the node says it.
+  const docBooks: VesselDocBooks = {
     bagOf: vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] }),
-  });
+    vesselOnly: (documentId) => !deviceDocs.floorWiki(documentId) && (vesselOnly.has(documentId) || secretHomes.has(documentId)),
+  };
   // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each record files a floor
   // document under the floor's rest key and keeps it on this vessel, with no control document standing.
   const floorWatched = new Set<string>();
@@ -2993,10 +2986,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // shared with the daemon VM's own resolution above) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
+        docBooks,
         hearth: () => bootedAtomKey === null ? null : hearthName(bootedAtomKey),
         portPolicy,
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
-        ...(opts.onRest ? { onRest: opts.onRest } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
         // The vessel writes the record before the island reads it, so the island follows that record from its first change on.
         floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, (await readTaken(), seedFollow.over(await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))))),
@@ -3320,21 +3313,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
  * A SIBLING — a peer the sibling channel proved — never reads as a house member: `siblings` hands it to the
  * sibling gate, the ring's sibling path, and nothing else reaches it.
  */
-export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: () => FederationGate | null, siblings?: SiblingShare | null, vesselOnly?: { has(id: string): boolean }, islands?: { has(id: string): boolean; asksFirst?: AsksFirstFn }, wikiIslands?: { has(id: string): boolean; reach?: ReturnType<typeof wikiIslandReach> }, floorWiki?: { has(id: string): boolean }, hearthDaemon?: { has(id: string): boolean }) {
+export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: () => FederationGate | null, siblings?: SiblingShare | null, vesselOnly?: { has(id: string): boolean }, islands?: { has(id: string): boolean; asksFirst?: AsksFirstFn }, hearthDaemon?: { has(id: string): boolean }) {
   // `siblings.aside` carries the dyad's shadow: mesh's one law reads it ahead of the sibling gate.
-  // VESSEL-ONLY DOCUMENTS (the secret home, the control document and what it names) reach only this vessel's own DAEMON
-  // island: a wiki island renders pages and never needs a custody document, so it never receives one (`wikiIslands`).
-  // A VEIL FLOOR'S WIKI SLOT (`floorWiki`) alone reaches a wiki island too: it holds the wiki's own working layer, the vessel's
-  // own content, and the wiki island mounts it. It still reaches no relay peer and no sibling.
+  // VESSEL-ONLY DOCUMENTS (the secret home, the control document and what it names) reach no relay peer and no sibling. What a
+  // wiki's worker reaches, its own port decides (`wiki-island-reach`).
   // THE HEARTH'S DAEMON WORKING DOCUMENT (`hearthDaemon`, road line `L4f`) alone reaches a relay peer: the own-hearth crossing
   // opened it off the worn face's signed log, this vessel's control record names it as the face's working slot, and the
-  // crossing's gate decides it like any plane that crossing opened. A sibling and a wiki island still read none of it.
-  // THE WIKI ISLAND'S REACH reads first (`reach`), for a peer neither carrier claims: what the island's mount names, and no other wiki's.
+  // crossing's gate decides it like any plane that crossing opened. A sibling still reads none of it.
   return shareConfigOf(async (peerId, documentId) => {
-    const reached = relayPeers.has(peerId) || siblings?.isSibling(peerId) ? undefined : wikiIslands?.reach?.(peerId, documentId);
-    if (reached !== undefined) return reached;
     if (documentId && hearthDaemon?.has(documentId) && relayPeers.has(peerId) && !siblings?.isSibling(peerId)) return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);
-    if (documentId && vesselOnly?.has(documentId)) return !relayPeers.has(peerId) && !siblings?.isSibling(peerId) && !!islands?.has(peerId) && (!wikiIslands?.has(peerId) || !!floorWiki?.has(documentId));
+    if (documentId && vesselOnly?.has(documentId)) return !relayPeers.has(peerId) && !siblings?.isSibling(peerId) && !!islands?.has(peerId);
     return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);
   }, undefined, islands?.asksFirst);
 }

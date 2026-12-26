@@ -6,4 +6,4 @@
  * nothing else. `tools/mesh-barrel-witness.test.mjs` holds every exported subpath to the barrel's reach.
  */
 export { VesselIslandPoolCore, resolveDiskMirrors } from "./vessel-island-pool-core.js";
-export type { VesselIslandPoolCoreOptions, VesselRestState, DiskMirrorGrant } from "./vessel-island-pool-core.js";
+export type { VesselIslandPoolCoreOptions, DiskMirrorGrant } from "./vessel-island-pool-core.js";

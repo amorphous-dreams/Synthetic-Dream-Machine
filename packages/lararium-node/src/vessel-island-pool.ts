@@ -12,6 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/vessel-island-pool
  */
 
+import type { VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { houseCanonIsHousehold, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
@@ -62,8 +63,10 @@ export interface VesselIslandPoolOptions {
   onEa?: (wikiId: string) => void;
   /** Called when an island faulted before its ea: the wiki and the fault's words, on the road `onEa` takes. */
   onIslandFault?: (wikiId: string, error: string) => void;
-  /** Vessel Automerge Repo — each island's mainPort wires to it for CRDT sync. */
+  /** The vessel's Repo: each island's port reaches the documents beneath it. */
   mainRepo?: Repo;
+  /** What this vessel knows of a document, for each wiki island's reach (`wiki-island-reach`). */
+  docBooks?: VesselDocBooks;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
@@ -113,6 +116,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
         newDocsChannel: nodeNewDocsChannel,
       },
       mainRepo: options.mainRepo ?? null,
+      ...(options.docBooks ? { docBooks: options.docBooks } : {}),
       readContent: nodeContentReader(options.cidDir ?? null, options.caps),
       diskMirrorGrant: options.diskMirrorGrant ?? [],
       ...(options.hearth ? { hearth: options.hearth } : {}),

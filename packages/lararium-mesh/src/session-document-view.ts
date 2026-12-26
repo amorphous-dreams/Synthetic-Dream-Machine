@@ -2,40 +2,35 @@
  * session-document-view — what a session's island may ask its own vessel for.
  *
  * A correctly routed holder protects nothing once an island can fetch any document. So a session island never
- * takes unrestricted Repo sync: it takes this view, and the view gates five things: document announcements,
- * fetches, writes, catalog resolution and content-addressed reads. The view sits BESIDE the share verdict
- * (`federation-gate`): the verdict decides what a PEER may fetch across the wire; the view decides what a
- * SESSION may ask the vessel it rides.
+ * takes the vessel's whole backend: it takes this view, and the view gates four things: fetches, writes, catalog
+ * resolution and content-addressed reads. The view sits BESIDE the share verdict (`federation-gate`): the verdict
+ * decides what a PEER may fetch across the wire; the view decides what a SESSION may ask the vessel it rides.
  *
  * The invariants:
  *   · THE VIEW ANSWERS FROM THE SESSION'S OWN FACETS. Its owner states the facets once, at the open. Nothing a
  *     caller supplies later (a document address, a plane address, a catalog name, a peer ID) widens them.
  *   · ONE TABLE DECIDES A WRITE: the capability profile against the facet's layer. A bag reaches a session
  *     read-only; a move into a bag runs as an owner-side verb, never as an island's sync write.
- *   · THE GATE RIDES THE CARRIER. The sync leg judges every message that crosses the island's port, in both
- *     directions, under a peer ID the VIEW minted. An island that announces any other ID loses its leg.
- *   · A REFUSED FETCH READS AS ABSENCE. A document beyond the facets answers `doc-unavailable`, the answer a
- *     document nobody holds draws, so a refusal tells the island nothing about what stands.
+ *   · THE PORT ASKS BEFORE EVERY ACT. The vessel serves the island's one port (`serveIsland`) and hands each act to
+ *     `reach`; the island names no peer and claims no standing. A read the view refuses answers alike whether the
+ *     document stands or not, so a refusal tells the island nothing about what stands.
  *   · A CATALOG NAME RESOLVES FROM THE FACETS ALONE. The vessel's catalog document never joins them, so no
  *     name of another face's plane reaches the island.
  *   · A CONTENT ADDRESS OPENS NOTHING BY ITSELF. Content reads for a session when the facets name it or a
  *     document the session may read references it, and only a well-formed address ever gets that far: a
  *     string that names a path reaches no store.
- *   · THE ISLAND'S REPLICA STAYS EPHEMERAL. The leg announces the island as an ephemeral peer with no storage
- *     ID; the vessel's owner alone persists.
- *   · A CLOSED VIEW ANSWERS NOTHING. Closing drops the leg and every gate refuses from then on.
+ *   · THE ISLAND RESTS NOTHING. It holds no store; the vessel's one backend rests what it writes.
+ *   · A CLOSED VIEW ANSWERS NOTHING. Closing ends the port's service and every gate refuses from then on.
  *
- * Pure but for the Repo it attaches to: no key, no signer, no I/O of its own, no timer, no clock.
+ * Pure: no key, no signer, no I/O of its own, no timer, no clock.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
  */
-import { interpretAsDocumentId, type AutomergeUrl, type NetworkAdapterInterface, type Repo } from "@automerge/automerge-repo";
-import { defaultCryptoProvider } from "./crypto.js";
-import { GatedSyncLeg, LEG_PASS, PortSyncAdapter, carriesChanges, type LegMessage, type LegRefusal, type LegVerdict, type SyncLegGate } from "./gated-sync-leg.js";
+import { interpretAsDocumentId, type AutomergeUrl } from "./automerge-repo.js";
+import type { PortAct } from "./backend-port.js";
 import { isCapabilityProfile, refuseBeyondProfile, type CapabilityProfile, type ProfileRefusal } from "./session-contract.js";
-import { markIslandArrival } from "./island-repo.js";
 
-/** A programming fault against the view: malformed facets, an unknown profile, a second leg. */
+/** A programming fault against the view: malformed facets, an unknown profile. */
 export class SessionViewError extends Error {}
 
 /**
@@ -46,8 +41,8 @@ export class SessionViewError extends Error {}
 export const FACET_LAYERS = ["floor", "library", "canon", "working", "personal", "draft", "plane"] as const;
 export type FacetLayer = (typeof FACET_LAYERS)[number];
 
-/** The five things the view gates. */
-export const VIEW_VERBS = ["announce", "fetch", "write", "catalog", "content"] as const;
+/** The four things the view gates. */
+export const VIEW_VERBS = ["fetch", "write", "catalog", "content"] as const;
 export type ViewVerb = (typeof VIEW_VERBS)[number];
 
 /**
@@ -101,32 +96,23 @@ export interface SessionDocumentViewOptions {
    * The view asks it for the session's readable documents alone. Absent: only the facets' own content reads.
    */
   readonly referencesContent?: (documentId: string, cid: string) => boolean;
-  /** Each refusal the view or its leg answers, for the owner's own accounting. */
-  readonly onRefusal?: (refusal: LegRefusal | (ViewRefusal & { readonly subject: string })) => void;
-  /** Mints the island's peer ID. Tests alone supply it. */
-  readonly mintPeerId?: () => string;
-  /** The most bytes one message from the island may carry. Absent: the leg's own bound. */
-  readonly maxInboundBytes?: number;
+  /** Each refusal the view answers, for the owner's own accounting. */
+  readonly onRefusal?: (refusal: ViewRefusal & { readonly subject: string }) => void;
 }
 
 interface Held { readonly layer: FacetLayer; readonly url: string }
 
 /**
- * One session's scoped document view. The owner opens it when a surface mounts, hands the island the view's
- * `peerId`, attaches the island's port through `attach`, and closes it when the surface or the session ends.
+ * One session's scoped document view. The owner opens it when a surface mounts, serves the island's
+ * port under `reach`, and closes it when the surface or the session ends.
  */
 export class SessionDocumentView {
   readonly profile: CapabilityProfile;
-  /** The one peer ID this view's leg admits. The island's Repo announces it. */
-  readonly peerId: string;
   readonly #documents = new Map<string, Held>();                 // document ID → what the session holds of it
   readonly #names = new Map<string, string>();                   // catalog name → document ID
   readonly #content: ReadonlySet<string>;
   readonly #referencesContent: ((documentId: string, cid: string) => boolean) | null;
   readonly #onRefusal: SessionDocumentViewOptions["onRefusal"] | null;
-  readonly #maxInboundBytes: number | undefined;
-  #leg: GatedSyncLeg | null = null;
-  #detach: (() => void) | null = null;
   #closed = false;
   #resolveClosed: (() => void) | null = null;
   readonly #whenClosed: Promise<void> = new Promise((resolve) => { this.#resolveClosed = resolve; });
@@ -158,10 +144,6 @@ export class SessionDocumentView {
     this.#content = new Set(facets.content);
     this.#referencesContent = opts.referencesContent ?? null;
     this.#onRefusal = opts.onRefusal ?? null;
-    this.#maxInboundBytes = opts.maxInboundBytes;
-    const peerId = (opts.mintPeerId ?? (() => `session-island-${defaultCryptoProvider.randomUUID()}`))();
-    if (typeof peerId !== "string" || peerId.length === 0) throw new SessionViewError("peer-id-absent");
-    this.peerId = peerId;
   }
 
   get closed(): boolean { return this.#closed; }
@@ -169,13 +151,10 @@ export class SessionDocumentView {
   /** Settles when the view closes. A waiter that outlives its view reads the close and stops waiting. */
   whenClosed(): Promise<void> { return this.#whenClosed; }
 
-  // ── The five gates ────────────────────────────────────────────────────────────────────────────
-
-  /** May the vessel announce this document to the session, or send it one byte of it? */
-  announce(document: string): ViewVerdict { return this.#read("announce", document); }
+  // ── The four gates ────────────────────────────────────────────────────────────────────────────
 
   /** May the session fetch this document? */
-  fetch(document: string): ViewVerdict { return this.#read("fetch", document); }
+  fetch(document: string): ViewVerdict { return this.#note(this.#judgeRead(document), String(document)); }
 
   /** May the session write this document? The profile and the facet's layer decide, by the one table. */
   write(document: string): ViewVerdict { return this.#note(this.#judgeWrite(document), String(document)); }
@@ -210,101 +189,32 @@ export class SessionDocumentView {
     return this.#note(refuse("beyond-facets", "content"), cid);
   }
 
-  // ── The sync leg ──────────────────────────────────────────────────────────────────────────────
+  // ── The port ───────────────────────────────────────────────────────────
 
   /**
-   * Attach the island's port to `repo` through this view. One view carries one leg: a second attach throws.
-   * The leg admits the view's own peer ID alone.
+   * What the island's port asks ahead of each act (`serveIsland`). A read-only document opens and never stores. A session
+   * makes no document and removes none: its owner's verbs do.
    */
-  attach(repo: Repo, mainPort: MessagePort): void {
-    this.attachAdapter(repo, new PortSyncAdapter(mainPort));
-  }
+  reach = (act: PortAct, documentId: string | null): boolean => {
+    if (documentId === null || act === "create" || act === "delete") return false;
+    return (act === "store" ? this.write(documentId) : this.fetch(documentId)).ok;
+  };
 
-  /** `attach` over any adapter that reaches the island. */
-  attachAdapter(repo: Repo, inner: NetworkAdapterInterface): void {
-    if (this.#closed) throw new SessionViewError("view-closed");
-    if (this.#leg) throw new SessionViewError("leg-already-attached");
-    const leg = new GatedSyncLeg(
-      inner, this.#gate(), (refusal) => { this.#onRefusal?.(refusal); },
-      this.#maxInboundBytes !== undefined ? { maxInboundBytes: this.#maxInboundBytes } : {},
-    );
-    this.#leg = leg;
-    // The view's own peer is the house's island peer (road `P26`), proven by its ARRIVAL on this leg: the leg marks it before
-    // the leg joins the network, so the mark precedes the subsystem's `peer` event.
-    let unseat: (() => void) | null = null;
-    leg.on("peer-candidate", ({ peerId }) => { unseat?.(); unseat = markIslandArrival(repo, peerId, leg); });
-    leg.on("peer-disconnected", () => { unseat?.(); unseat = null; });
-    repo.networkSubsystem.addNetworkAdapter(leg);
-    this.#detach = () => { unseat?.(); unseat = null; repo.networkSubsystem.removeNetworkAdapter(leg); };
-  }
-
-  /** End the view: the leg stands down and every gate refuses from here on. */
+  /** End the view: every gate refuses from here on, and whoever serves its port hears it through `whenClosed`. */
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
-    const detach = this.#detach;
-    this.#leg = null;
-    this.#detach = null;
-    detach?.();                                            // removes the leg from the Repo, which disconnects it
     this.#resolveClosed?.();
   }
 
   // ── Private ───────────────────────────────────────────────────────────────────────────────────
 
-  #gate(): SyncLegGate {
-    const refused = (verdict: ViewVerdict, answerUnavailable = false): LegVerdict =>
-      verdict.ok ? LEG_PASS : { pass: false, reason: verdict.refusal, ...(answerUnavailable ? { answerUnavailable: true } : {}) };
-    // The verdicts below read the tables directly: the leg's own sink reports each refusal once.
-    const reads = (document: string): ViewVerdict => this.#judgeRead("fetch", document);
-    const writes = (document: string): ViewVerdict => this.#judgeWrite(document);
-    return {
-      farEndEphemeral: true,
-      admitPeer: (peerId) => !this.#closed && peerId === this.peerId,
-      inbound: (message: LegMessage): LegVerdict => {
-        if (message.documentId === undefined) return { pass: false, reason: "kind-not-carried" };
-        switch (message.type) {
-          case "request":
-          case "sync": {
-            const read = reads(message.documentId);
-            if (!read.ok) return refused(read, true);
-            // The bytes get decoded only where the answer turns on them: a document the session may write
-            // passes whole, and a read-only one passes while its message carries no change.
-            const write = writes(message.documentId);
-            if (write.ok) return LEG_PASS;
-            return carriesChanges(message) ? refused(write) : LEG_PASS;
-          }
-          // An ephemeral message fans out to every peer that shares the document: a write in all but name.
-          case "ephemeral": {
-            const read = reads(message.documentId);
-            return read.ok ? refused(writes(message.documentId)) : refused(read);
-          }
-          case "doc-unavailable": return refused(reads(message.documentId));
-          default: return { pass: false, reason: "kind-not-carried" };
-        }
-      },
-      outbound: (message: LegMessage): LegVerdict => {
-        if (message.documentId === undefined) return { pass: false, reason: "kind-not-carried" };
-        switch (message.type) {
-          case "request":
-          case "sync":
-          case "ephemeral":
-          case "doc-unavailable": return refused(reads(message.documentId));
-          default: return { pass: false, reason: "kind-not-carried" };
-        }
-      },
-    };
-  }
-
-  #read(verb: "announce" | "fetch", document: string): ViewVerdict {
-    return this.#note(this.#judgeRead(verb, document), String(document));
-  }
-
-  #judgeRead(verb: "announce" | "fetch", document: string): ViewVerdict {
-    const held = this.#held(verb, document);
+  #judgeRead(document: string): ViewVerdict {
+    const held = this.#held("fetch", document);
     return "ok" in held ? held : OK;
   }
 
-  /** THE WRITE DECISION, for the public gate and the leg alike. */
+  /** THE WRITE DECISION, for the public gate and the port alike. */
   #judgeWrite(document: string): ViewVerdict {
     const held = this.#held("write", document);
     if ("ok" in held) return held;

@@ -1,15 +1,14 @@
 /**
  * wiki-island-reach — A WIKI ISLAND RECEIVES THE DOCUMENTS ITS OWN MOUNT NAMES.
  *
- * The vessel's in-process islands sync as house members, and each island's replica holds what it receives. A wiki island
+ * The vessel serves each island's port over its one backend, and asks here ahead of every act. A wiki island
  * renders one wiki: its slots, its canon, the libraries its recipe names and the floor beneath. So the vessel withholds from
  * it every document it files under a bag that mount does not name and that belongs to someone else's reach: another wiki's
  * slot layers (its personal layer, draft or working layer), the daemon document (its binding tiddlers name every face's personal layers), and a
  * face's planes (its registrations, circles, sessions, intents, selves). A document the vessel files under no bag (the
  * engine, the catalog, the oracle, what a recipe resolves by address) reaches it as before.
  *
- * The pool marks each wiki island's peer with the mount it serves (`markWikiIslandPeer`); the daemon island carries no mark
- * and reaches what a house member reaches.
+ * The daemon island holds the house's books, so its port reaches every document of its vessel.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
@@ -18,6 +17,15 @@ import { DAEMON_BAG_ID, isBagId, wikiUri } from "./lar-uris.js";
 import { isFaceScopedBag } from "./persona-scope.js";
 import { WIKI_SLOT_KINDS, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
 import { documentIdOfUrl } from "./document-id.js";
+import type { PortAct } from "./backend-port.js";
+
+/** What a vessel answers about one document, from memory. */
+export interface VesselDocBooks {
+  /** The bag it files the document under, or null (`vesselDocBags`). */
+  readonly bagOf: (documentId: string) => string | null;
+  /** Whether the document never leaves the vessel's own hands. */
+  readonly vesselOnly: (documentId: string) => boolean;
+}
 
 /** The mount one wiki island serves: its slug and every bag its recipe lays (`expandRecipe`). */
 export interface WikiIslandMount {
@@ -49,25 +57,17 @@ export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null
 }
 
 /**
- * ONE REACH FOR EVERY VESSEL: what a wiki island may receive, read ahead of the vessel's other lanes. Each vessel's share verdict
- * asks it, over the mounts its own Repo marked and the names its own books hold.
- *
- * `true`: the document belongs to the hat this island serves. A hat's daemon layers stay on their device, so the vessel's
- * device-only lane refuses them to every wiki island; this answer lets each reach the one island that mounts it, and only where
- * the house proved that peer its own. `false`: the mount does not name it. `undefined`: the vessel's other lanes decide.
+ * ONE REACH FOR EVERY VESSEL: what the port of the wiki island serving `mount` may do, read from memory ahead of each act.
+ * A document the island's own hat owns reaches it by that name alone, since every hat holds layers under the same bag names.
+ * A document the vessel keeps for itself (its key homes, a device's own layers) reaches no other wiki island, filed or not.
+ * The island makes documents under fresh addresses and removes none.
  */
-export function wikiIslandReach(input: {
-  readonly mountOf: (peerId: string) => WikiIslandMount | null;
-  readonly bagOf: (documentId: string) => string | null;
-  /** The house proved this peer one of its own in-process islands. */
-  readonly proven: (peerId: string) => boolean;
-}): (peerId: string, documentId: string | undefined) => boolean | undefined {
-  return (peerId, documentId) => {
-    if (documentId === undefined) return undefined;
-    const mount = input.mountOf(peerId);
-    if (mount === null) return undefined;
-    if (mount.own?.has(documentId)) return input.proven(peerId);
-    return wikiIslandWithholds(mount, input.bagOf(documentId), documentId) ? false : undefined;
+export function wikiIslandReach(mount: WikiIslandMount, books: VesselDocBooks): (act: PortAct, documentId: string | null) => boolean {
+  return (act, documentId) => {
+    if (documentId === null) return act === "create";
+    if (act === "delete") return false;
+    if (mount.own?.has(documentId)) return true;
+    return !books.vesselOnly(documentId) && !wikiIslandWithholds(mount, books.bagOf(documentId), documentId);
   };
 }
 

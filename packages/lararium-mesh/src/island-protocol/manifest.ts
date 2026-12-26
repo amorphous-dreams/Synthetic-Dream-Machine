@@ -9,7 +9,7 @@
 import type { DeviceDelegationTiddler } from "../device-delegation.js";
 import type { FaceAnchor } from "../face-anchor.js";
 import type { PersonaKelEvent } from "../persona-kel.js";
-import type { IslandGrants, IslandRestGrant, IslandViewStanding } from "./storage-grants.js";
+import type { IslandGrants, IslandRestGrant } from "./storage-grants.js";
 
 // ── Vessel → island ──────────────────────────────────────────────────────────
 
@@ -100,11 +100,10 @@ export interface IslandMsg_Manifest {
   docsPort: MessagePort;
   /**
    * A SESSION ISLAND's standing under its scoped document view (session-contract#/the-document-view). Present:
-   * the island's Repo announces `peerId` and no other (the view's leg admits that ID alone), holds no durable
-   * store, and lays the slots `resolved` names without resolving any name itself. Absent: the island stands
+   * the island asks that view for names and content, holds no durable store, and lays the slots `resolved` names without resolving any name itself. Absent: the island stands
    * outside any session (the vessel's own face-blind daemon).
    */
-  view?: IslandViewStanding;
+  view?: true;
   /**
    * The absolute id of every slot that holds a document, by slot name: the session's effective recipe as the
    * one mesh resolver returned it at surface mount (session-contract#/the-effective-recipe). An island that
