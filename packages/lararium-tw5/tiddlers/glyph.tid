@@ -7,7 +7,8 @@ type: text/vnd.tiddlywiki
        of       what to draw: a character (`⏿`), or an address (`lar:///game-icons.lorc.quill`; `lar://herm/…` draws this wiki's
                 own copy). A thing's own glyph rests in its `glyph` field: of={{!!glyph}}
        size     any CSS length; `1em` draws as tall as the words beside it
-       fg bg    the colours of the drawing and of the shape behind it; blank takes the text's colour, and no ground
+       fg bg    the colours of the drawing and of the shape behind it; blank takes the text's colour, and no ground.
+                `var(--tpc-primary)` names a palette colour, so a recipe follows a palette's change
        shape    none, or a word the shapes table holds (`lar:///ha.ka.ba/lararium/templates/glyph/shapes`)
        frame    the colour of a line around the shape
 
