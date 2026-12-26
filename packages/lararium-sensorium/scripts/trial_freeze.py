@@ -3,8 +3,8 @@
 
 The native file is opened read-only. Every selected record must still match its
 inventory offset, length and SHA-256; a changed source refuses the freeze.
-All timestamped record types stay in evidence. The current Claude content parser
-projects user/assistant records only, and the receipt names that narrower claim.
+All timestamped record types stay in evidence. The trial projection reads user and
+assistant records plus queued-command attachments, and the receipt names that narrower claim.
 """
 
 from __future__ import annotations
@@ -13,7 +13,25 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
+
+
+def _agent_meta(source_path: Path) -> dict:
+    """Copy the spawn ids an arm's neighbour `agent-<id>.meta.json` states: `toolUseId` and
+    `parentAgentId`, ids only. The file's free-text fields stay where they rest; an absent or
+    unreadable neighbour yields nothing and the freeze goes on."""
+    if source_path.parent.name != "subagents" or not source_path.name.startswith("agent-"):
+        return {}
+    try:
+        with source_path.with_suffix(".meta.json").open(encoding="utf-8") as handle:
+            meta = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(meta, dict):
+        return {}
+    return {key: meta[key] for key in ("toolUseId", "parentAgentId")
+            if isinstance(meta.get(key), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", meta[key])}
 
 
 def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dict:
@@ -101,9 +119,12 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
         "entries_without_event_time": entry["entries_without_event_time"],
         "invalid_json": entry["invalid_json"],
         "scope": "partial session" if written != entry["size"] else "whole source",
-        "projection_policy": "only user/assistant records enter current Claude content parser",
+        "projection_policy": "user/assistant records and queued-command attachments enter the trial projection",
         "status": "frozen evidence; projection and custody transaction unproven",
     }
+    agent_meta = _agent_meta(source_path)
+    if agent_meta:
+        receipt["agent_meta"] = agent_meta
     receipt_path = trial_root / "freeze-receipt.json"
     fd = os.open(receipt_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as target:

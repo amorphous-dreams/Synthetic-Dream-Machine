@@ -687,10 +687,10 @@ test("the bake commits what the build and bake wrote, nothing where they stood s
     assert.equal(still.moved, false);
     // RED the bake re-stamps the tw5 build it moved, so type-parity reads the landed dist as built from its source (the proof's red).
     assert.deepEqual(ran, ["pnpm --filter @lararium/tw5 build:heleuma", "pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
-    const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
+    const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); await mkdir(join(w.work, "packages/lararium-tw5/plugins"), { recursive: true }); await writeFile(join(w.work, "packages/lararium-tw5/plugins/tiddlywiki-new.json"), "{}\n"); await writeFile(join(w.work, "stray"), "nobody's\n"); } } });
     assert.equal(moved.moved, true);
     assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
-    assert.deepEqual(g(w.work, "show", "--name-only", "--format=", "HEAD").split("\n").sort(), ["README", "genesis/seed.json"]);
+    assert.deepEqual(g(w.work, "show", "--name-only", "--format=", "HEAD").split("\n").sort(), ["README", "genesis/seed.json", "packages/lararium-tw5/plugins/tiddlywiki-new.json"], "a plugin nobody tracked yet lands, and a stray file never does");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
