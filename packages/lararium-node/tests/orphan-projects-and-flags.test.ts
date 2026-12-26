@@ -189,7 +189,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     await peerChange(r, (store) => store.put({ tiddler: { title: root, type: CARRIER, text: "a page\n\n<<~ kahea ahu slot=`#/fact`>>\n" } }, peer), [root]);
     await p.projector.idle();
     expect(tree(dir).filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands.mem"]);
-    expect(readFileSync(join(dir, "ha.ka.ba/test/orphans/stands.mem"), "utf8")).toContain("a fact beside it");
+    expect(readFileSync(join(dir, `${root.slice("lar:///".length)}.mem`), "utf8")).toContain("a fact beside it");
     await p.stop();
     await r.stop();
   });

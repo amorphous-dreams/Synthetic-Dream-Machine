@@ -155,8 +155,7 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     const heads = [...r.store.headsNow()!];
     const restamped = MEMES.map((c) => c.uri === M("stamped") ? { ...c, text: c.text.replace("20261202000000000", "20261209000000000") } : c);
     const entries = await pour(r, restamped, "mem-b");
-    // The memetic render carries no stamp, so the gate itself reads the two as one render.
-    expect(entries.find((entry) => entry["uri"] === M("stamped")), JSON.stringify(entries)).toMatchObject({ decision: "noop" });
+    expect(entries.find((entry) => entry["uri"] === M("stamped")), JSON.stringify(entries)).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
     expect([...r.store.headsNow()!]).toEqual(heads);
   });
 

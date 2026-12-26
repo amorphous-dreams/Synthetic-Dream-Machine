@@ -1298,7 +1298,11 @@ export class VesselIslandPoolCore {
         // handshake at once, unacked. Another fault crossing meanwhile (a late slot fault) ends nothing: the flush still runs.
         rejectOn:       isTeardownFault,
         subscribe:      (h) => workerSlot.worker.listen(h),
-        subscribeError: (h) => workerSlot.worker.onError(h),
+        // An island that left without an ack answers nothing further, so its exit ends the handshake as a fault does.
+        subscribeError: (h) => {
+          const offError = workerSlot.worker.onError(h), offExit = workerSlot.worker.onExit?.((why) => h(new Error(why)));
+          return () => { offError(); offExit?.(); };
+        },
         send: () => workerSlot.worker.post(mkTeardown()),
       });
     } catch (err) {
