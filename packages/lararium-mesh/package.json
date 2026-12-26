@@ -1689,7 +1689,7 @@
     "@automerge/automerge-repo-network-messagechannel": "2.6.0-alpha.5",
     "@automerge/automerge-repo-network-websocket": "2.6.0-alpha.5",
     "@noble/ciphers": "2.5.0",
-    "@noble/curves": "2.5.1",
+    "@noble/curves": "2.5.2",
     "@noble/ed25519": "3.3.0",
     "@noble/hashes": "2.5.1",
     "fflate": "0.8.4"
