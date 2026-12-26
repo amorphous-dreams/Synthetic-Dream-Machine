@@ -86,7 +86,7 @@ import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 let seedCharter: NexusDoc | null = null;
 const charterDocAt = (federationPosture: "open" | "private"): NexusDoc => ({ ...seedCharter!, federationPosture });
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT, openTestCustody } from "../found-route.js";
 // The founding runs from dist/, so the face route seats on dist/'s copy of the seam.
 seatFaceRoute(async () => [TEST_SLOT]);

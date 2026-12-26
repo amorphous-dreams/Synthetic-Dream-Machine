@@ -12,7 +12,7 @@ import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { heldCharter } from "../../../lararium-mesh/tests/charter-fixture.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, readNexusDoc, writeNexusDoc,
   carriedCharterHome, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";

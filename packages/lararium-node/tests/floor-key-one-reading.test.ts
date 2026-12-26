@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
-import { direct } from "./direct-store.js";
+import { direct } from "./direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "./found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeHerm, seatFaceCard, seatFaceRoute, seatWardGatherer, seatCustody, seatedCustody } from "../dist/src/index.js";
 import { houseFaceCard } from "./support/test-face-card.js";
