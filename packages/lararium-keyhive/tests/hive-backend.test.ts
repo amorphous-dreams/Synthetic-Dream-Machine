@@ -334,6 +334,8 @@ test("a device that begins a document before it hears of its circle carries its 
   await write(phone, early, "phone", "before the grant");
   const [[, lock]] = phone.locks as [[string, string]];
   expect([...await phone.hive.seats(lock)], "its own lock, until the circle comes").toEqual([[phone.hive.id, "admin"]]);
+  const relay = await new Vessel(83).stand();
+  await phone.hive.meet(await relay.hive.card()); await phone.hive.seat(lock, relay.hive.id, "relay");
   const card = await phone.hive.card();
   await laptop.hive.meet(card); await phone.hive.meet(await laptop.hive.card());
   await laptop.hive.seat(circle, phone.hive.id, "edit");
@@ -342,7 +344,8 @@ test("a device that begins a document before it hears of its circle carries its 
   await phone.stand();   // a stop falls between the circle's arrival and the carrying: the next start finds it
   await phone.backend.news(); await phone.backend.flush();
   const now = await phone.backend.locks([...phone.locks][0]![0] as never), born = now.find((one) => one !== lock)!;
-  expect([...await phone.hive.seats(born)], "the circle bore the new lock, and the phone writes there through the circle").toEqual([[circle, "admin"]]);
+  expect([...await phone.hive.seats(born)], "the circle bore the new lock, and the phone writes there through the circle").toEqual(expect.arrayContaining([[circle, "admin"], [relay.hive.id, "relay"]]));
+  expect((await phone.hive.seats(born)).has(phone.hive.id), "the phone holds no seat of its own there").toBe(false);
   const carried = pieces();
   await phone.stand(); await phone.backend.news(); await phone.backend.flush();
   expect(pieces(), "a second start carries nothing twice").toEqual(carried);

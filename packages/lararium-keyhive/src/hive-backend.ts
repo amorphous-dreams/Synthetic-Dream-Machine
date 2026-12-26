@@ -178,7 +178,7 @@ export class HiveBackend implements DocumentBackend {
 
   constructor(private readonly ports: HiveBackendPorts) {
     const { hive, rest } = ports;
-    this.#early = new EarlyLocks(hive, ports.circle);
+    this.#early = new EarlyLocks(hive, () => ports.circle);
     this.#noted = ports.locks.all().then((all) => { for (const [store, lock] of all) this.#join(store, lock); });
     this.#noted.catch((error: unknown) => { ports.fault("locks", error); });
     this.trade = new PieceTrade({
@@ -372,6 +372,7 @@ export class HiveBackend implements DocumentBackend {
     if (await this.#early.early(into)) return;
     const read = async (lock: string, name: string): Promise<DocumentRecord | null> => { const piece = await this.ports.rest.read(lock, name), word = piece && await this.#read(store, lock, piece); return word && word !== "other" ? word.record : null; };
     for (const lock of shelf.trusted) if (!await this.#early.early(lock)) for (const name of await this.trade.names(lock)) { const record = await read(lock, name); if (record) stands.add(markOf(record)); }
+    for (const lock of shelf.trusted) if (await this.#early.early(lock)) await this.#early.passSeats(lock, into);
     for (const ref of [...shelf.counted]) {
       const word = shelf.words.get(ref);
       if (!word || shelf.covered.has(word.name) || !await this.#early.early(word.lock)) continue;

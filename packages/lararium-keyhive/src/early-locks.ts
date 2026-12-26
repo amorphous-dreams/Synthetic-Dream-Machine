@@ -11,17 +11,27 @@ import type { Hive } from "./hive.js";
 
 export class EarlyLocks {
   readonly #read = new Map<string, boolean>();
-  #known = false;
-  constructor(private readonly hive: Pick<Hive, "id" | "knows" | "seats" | "storeBorn">, private readonly circle?: string) {}
+  #known: string | null = null;
+  constructor(private readonly hive: Pick<Hive, "id" | "knows" | "seats" | "seat" | "storeBorn">, private readonly circle: () => string | undefined) {}
   /** Whether this hive has heard of its circle. */
-  async circleKnown(): Promise<boolean> { return this.#known ||= this.circle !== undefined && await this.hive.knows(this.circle); }
+  async circleKnown(): Promise<boolean> {
+    const circle = this.circle();
+    if (circle === undefined) return false;
+    if (this.#known !== circle && await this.hive.knows(circle)) this.#known = circle;
+    return this.#known === circle;
+  }
   /** A new lock: the circle's where the circle stands known, else this hive's own. */
-  async born(): Promise<string> { return this.hive.storeBorn(await this.circleKnown() ? this.circle : undefined); }
+  async born(): Promise<string> { return this.hive.storeBorn(await this.circleKnown() ? this.circle() : undefined); }
   /** Does this hive hold the lock alone, though its circle stands known by now? */
   async early(lock: string): Promise<boolean> {
     if (!await this.circleKnown()) return false;
     let early = this.#read.get(lock);
-    if (early === undefined) { const seats = await this.hive.seats(lock).catch(() => null); early = seats !== null && seats.get(this.hive.id) === "admin" && !seats.has(this.circle!); this.#read.set(lock, early); }
+    if (early === undefined) { const seats = await this.hive.seats(lock).catch(() => null); early = seats !== null && seats.get(this.hive.id) === "admin" && !seats.has(this.circle()!); this.#read.set(lock, early); }
     return early;
+  }
+  /** Seat everybody else the early lock seats on the lock that follows it, so a relay or a guest goes on reading. */
+  async passSeats(from: string, into: string): Promise<void> {
+    const stands = await this.hive.seats(into);
+    for (const [who, power] of await this.hive.seats(from)) if (who !== this.hive.id && !stands.has(who)) await this.hive.seat(into, who, power);
   }
 }
