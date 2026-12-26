@@ -476,7 +476,7 @@ export function floorCidToMount(args: { readonly daemonDoc: LarDoc | null | unde
 /** The place's daemon document as the accept doors need it: a DocHandle satisfies it. */
 export interface FloorPinHome {
   doc(): LarDoc | undefined;
-  change(fn: (draft: LarDoc) => void): void;
+  change(fn: (draft: LarDoc) => void): unknown;
 }
 
 /** The capability-named ports one host binds. */
@@ -509,11 +509,11 @@ export interface FloorPinPorts {
   };
 }
 
-/** Land records on the daemon document through the floor key's gate: a refusal throws by name (`FloorUnavailable`) and lands nothing. */
-export function landOnFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, fn: (draft: LarDoc) => void): void {
+/** Land records on the daemon document through the floor key's gate: a refusal rejects by name (`FloorUnavailable`) and lands nothing. */
+export async function landOnFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, fn: (draft: LarDoc) => void): Promise<void> {
   const refused = ports.floorKey();
   if (refused !== null) throw new FloorUnavailable(refused);
-  ports.home.change(fn);
+  await ports.home.change(fn);
 }
 
 async function standingOf(ports: Pick<FloorPinPorts, "entries" | "fetchCas" | "nexus">): Promise<FloorReleaseStanding> {
@@ -556,7 +556,8 @@ export async function acceptFloorRelease(ports: FloorPinPorts, target?: string):
   }
   const staged = floor.members;
   await ports.stage(staged.map((cid) => ({ cid, bytes: blobs.get(cid)! })));
-  landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
+  // The remount leans on the accept having stored: a refused store mounts nothing new.
+  await landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
   if (remount.act === "swap-live" && ports.mount.swap) await ports.mount.swap(decision.pin.manifest);
   else if (remount.act === "alert") await ports.mount.alert(remount);
@@ -618,7 +619,8 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: FloorSeedOffer)
   // The local manifest resolves whole (its base's indexes and envelopes, the offering and every blob) before the accept moves, as an accept's does.
   const whole = await resolveFloorWhole(decision.pin.manifest, async (cid) => ports.fetchCas(cid).catch(() => null), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return { ok: false, refusal: whole.refusal === "floor-offering-refused" || whole.refusal === "floor-offering-incomplete" ? whole.refusal : "floor-bytes-absent", detail: `the local floor: ${whole.refusal}: ${whole.reason}` };
-  landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
+  // The remount leans on the accept having stored: a refused store mounts nothing new.
+  await landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
   if (remount.act === "swap-live" && ports.mount.swap) await ports.mount.swap(decision.pin.manifest);
   else if (remount.act === "alert") await ports.mount.alert(remount);
@@ -683,11 +685,11 @@ export async function followSeedFloor(ports: FloorPinPorts, seed: FloorSeedOffer
   } else {
     if (pin.local?.state === "staged") {
       const out = confirmLocalFloor(pin);
-      if (out.ok && out.moved) { landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); confirmed = true; }
+      if (out.ok && out.moved) { await landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); confirmed = true; }
     }
     adopt = await adoptFloorSeed(ports, seed);
   }
-  if (adopt.ok) landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid, adopt.moved ? "staged" : "unmoved"); });
+  if (adopt.ok) await landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid, adopt.moved ? "staged" : "unmoved"); });
   return { confirmed, adopt };
 }
 
@@ -777,7 +779,7 @@ export type FloorAttemptClaim =
  * staged floor, with no settlement since, reads that boot as faulted before par and mounts the prior floor. Events and
  * identities decide; no clock, no counter of time. A shut floor key records nothing and mounts the prior floor.
  */
-export function claimStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, pin: FloorPin, boot: string): FloorAttemptClaim {
+export async function claimStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, pin: FloorPin, boot: string): Promise<FloorAttemptClaim> {
   if (pin.local?.state !== "staged") return { act: "none", mount: pin.manifest };
   const prior = pin.local.prior?.manifest ?? pin.local.base;
   const held = readFloorAttempt(ports.home.doc(), pin.nexus);
@@ -789,7 +791,7 @@ export function claimStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">
   if (refused !== null) return { act: "unclaimed", mount: prior, why: `floor-unavailable: ${refused}` };
   const title = `${FLOOR_ATTEMPT_PREFIX}${pin.nexus}`;
   const attempt: FloorAttempt = { kind: FLOOR_ATTEMPT_KIND, nexus: pin.nexus, floor: pin.manifest, boot };
-  ports.home.change((draft) => { draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify(attempt) }, FLOOR_ATTEMPT_KIND); });
+  await ports.home.change((draft) => { draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify(attempt) }, FLOOR_ATTEMPT_KIND); });
   return { act: "claimed", mount: pin.manifest };
 }
 
@@ -810,7 +812,7 @@ export type FloorBootMount = { readonly source: "floor"; readonly manifest: stri
  * never stages anything: it only settles what an act already staged. Every write passes the floor key's gate; a shut key
  * holds and the next boot settles.
  */
-export function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey" | "nexus" | "genesisManifest">, mount: FloorBootMount | null, boot: string): FloorBootSettle {
+export async function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey" | "nexus" | "genesisManifest">, mount: FloorBootMount | null, boot: string): Promise<FloorBootSettle> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
   if (pin.local?.state !== "staged") return { act: "none" };
   const attempt = readFloorAttempt(ports.home.doc(), pin.nexus);
@@ -831,7 +833,7 @@ export function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey"
     kind: FLOOR_SETTLE_KIND, nexus: pin.nexus, act: cause === null ? "confirmed" as const : "reverted" as const,
     floor: pin.manifest, seed: pin.local.receipt, boot, par: cause ?? "par", stands: out.pin.manifest,
   });
-  ports.home.change((draft) => {
+  await ports.home.change((draft) => {
     writeFloorPin(draft, out.pin);
     const attemptTitle = `${FLOOR_ATTEMPT_PREFIX}${pin.nexus}`;
     if (Object.hasOwn(draft.tiddlers, attemptTitle)) delete draft.tiddlers[attemptTitle];
@@ -891,7 +893,7 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "entries" | "fet
 
 /** What one mount reads to pick its floor: the place's daemon document, the recipe's pick, the island, and (the herm alone) the carried showing. */
 export interface VesselFloorArgs {
-  readonly daemon:    () => Promise<{ doc(): LarDoc | undefined; change?(fn: (draft: LarDoc) => void): void } | null>;
+  readonly daemon:    () => Promise<{ doc(): LarDoc | undefined; change?(fn: (draft: LarDoc) => void): unknown } | null>;
   readonly islandDoc: () => LarDoc | null | undefined;
   readonly pick:      FloorNexusPick;
   /** The founding's house source. Release ignores checkout cache; a failed checkout source falls back to baked, never to an unrelated accept. */
@@ -943,7 +945,7 @@ export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | nu
     return null;
   }
   let daemonDoc: LarDoc | undefined;
-  let daemonChange: ((fn: (draft: LarDoc) => void) => void) | undefined;
+  let daemonChange: ((fn: (draft: LarDoc) => void) => unknown) | undefined;
   try { const handle = await args.daemon(); daemonDoc = handle?.doc(); daemonChange = handle?.change?.bind(handle); } catch { return null; }
   const pick = floorCidToMount({ daemonDoc, pick: args.pick, genesis: genesisFloorCidOf(args.islandDoc()) });
   if (pick.note) console.info(`[floor] ${pick.note}`);
@@ -958,8 +960,8 @@ export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | nu
 }
 
 /** ONE ATTEMPT PER BOOT: a staged floor mounts only once this boot's identity rests beside it (`claimStagedFloor`), flushed before the mount. */
-async function attemptMount(at: NonNullable<VesselFloorArgs["attempt"]>, doc: LarDoc | undefined, change: (fn: (draft: LarDoc) => void) => void, pin: FloorPin): Promise<string> {
-  const claim = claimStagedFloor({ home: { doc: () => doc, change }, floorKey: at.floorKey }, pin, at.boot);
+async function attemptMount(at: NonNullable<VesselFloorArgs["attempt"]>, doc: LarDoc | undefined, change: (fn: (draft: LarDoc) => void) => unknown, pin: FloorPin): Promise<string> {
+  const claim = await claimStagedFloor({ home: { doc: () => doc, change }, floorKey: at.floorKey }, pin, at.boot);
   if (claim.act === "claimed" && at.flush) await at.flush();
   if (claim.act === "spent") console.warn(`[floor] ${STAGED_FLOOR_FAULTED_AT_BOOT}: boot ${claim.by} tried the staged floor ${pin.manifest.slice(0, 12)}… and never settled; the prior floor ${claim.mount.slice(0, 12)}… mounts, and this boot's settle reverts it`);
   if (claim.act === "unclaimed") console.info(`[floor] the staged floor ${pin.manifest.slice(0, 12)}… waits (${claim.why}): no attempt can rest, so the prior floor mounts`);
@@ -974,7 +976,7 @@ async function attemptMount(at: NonNullable<VesselFloorArgs["attempt"]>, doc: La
 async function localFloorCodeOf(args: VesselFloorArgs): Promise<string | null> {
   if (!args.attempt || !("nexus" in args.pick) || args.pick.nexus === null) return null;
   let doc: LarDoc | undefined;
-  let change: ((fn: (draft: LarDoc) => void) => void) | undefined;
+  let change: ((fn: (draft: LarDoc) => void) => unknown) | undefined;
   try { const handle = await args.daemon(); doc = handle?.doc(); change = handle?.change?.bind(handle); } catch { return null; }
   if (!change) return null;
   const { pin, source } = floorPinOf(doc, args.pick.nexus, "0".repeat(64));
@@ -1080,7 +1082,7 @@ export function floorsHeldOf(islandDoc: LarDoc | null | undefined, stateDoc: Lar
 /** The floor document as the vessel writes it: the handle every island's own Repo syncs under `islandUrl`. */
 export interface FloorMountDoc {
   doc(): LarDoc | undefined;
-  change(fn: (draft: LarDoc) => void): void;
+  change(fn: (draft: LarDoc) => void): unknown;
 }
 
 /** One entry a publish moved: the slug, the floor its entry named before (null where none stood), and the floor it names now. */
@@ -1107,7 +1109,7 @@ export async function publishFloorMounts(
     if (from !== to) moves.push({ slug, from, to });
   }
   if (moves.length === 0) return moves;
-  handle.change((draft) => {
+  await handle.change((draft) => {
     for (const { slug, to } of moves) {
       const title = floorMountTitle(slug);
       draft.tiddlers[title] = storedLarRecord(title, { text: "", cid: to, note: `the floor manifest the ${slug} recipe mounts` }, "floor-mount");

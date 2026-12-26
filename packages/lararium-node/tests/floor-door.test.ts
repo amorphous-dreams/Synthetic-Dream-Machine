@@ -155,7 +155,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
         const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });
         expect((ports.home as { url?: string }).url).toBe(bootDaemonUrl(readBootTiddlers(larBootstrapPath())!));
         expect(ports.floorKey()).toBe("vessel-locked");
-        expect(() => landOnFloor(ports, () => { throw new Error("never reached"); })).toThrow(/floor-unavailable: vessel-locked/);
+        await expect(landOnFloor(ports, () => { throw new Error("never reached"); })).rejects.toThrow(/floor-unavailable: vessel-locked/);
         const lent = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()), floorKey: () => null });
         expect(lent.floorKey()).toBeNull();
       });

@@ -90,14 +90,14 @@ function standHouse() {
     mount: { floorSwap: false, alert: () => {} },
   };
   /** One boot as the vessel stands it: a fresh house floor over the genesis code, the mount, and the daemon's par settlement. */
-  const boot = (id: string) => {
+  const boot = async (id: string) => {
     const house: HouseFloor = houseFloor({ cut, stands: () => false, restamp: (standing, code) => restampCheckoutFloor(standing, { casDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
     house.boot(GENESIS_CODE);
     const mount = () => vesselFloorCid({
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),
       attempt: { boot: id, floorKey: () => null }, houseCode: (m) => house.carry(m),
     });
-    const settle = (mounted: string | null) => settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
+    const settle = (mounted: string | null) => await settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
     return { house, mount, settle };
   };
   const pluginsOf = (cid: string | null): string | null => {
@@ -126,7 +126,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     expect(n.house.carrying()).toBe(staged.manifest);
     expect(n.house.floorOf(mounted!), "the settle reads the cut as standing on the staged floor").toBe(staged.manifest);
     expect(readFloorAttempt(h.home.doc(), NEXUS)).toMatchObject({ floor: staged.manifest, boot: "boot-n" });
-    expect(n.settle(mounted)).toMatchObject({ act: "confirmed", settlement: { par: "par", stands: staged.manifest } });
+    expect(await n.settle(mounted)).toMatchObject({ act: "confirmed", settlement: { par: "par", stands: staged.manifest } });
     // THE HINTS' RE-CUT after the claim rides the carried code, and its cut reads as the staged floor too.
     const hinted = n.house.recut(n.house.paths());
     n.house.moved(hinted);
@@ -137,7 +137,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     const later = h.boot("boot-later");
     const again = await later.mount();
     expect(h.pluginsOf(again)).toBe(OFFER2.cid);
-    expect(later.settle(again)).toEqual({ act: "none" });
+    expect(await later.settle(again)).toEqual({ act: "none" });
   });
 
   test("crash safety: staged at N, N+1 claims and dies before par, N+2 mounts the prior code and its settle reverts by name", async () => {
@@ -153,7 +153,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     const back = await n2.mount();
     expect(back, "the prior floor's code: the genesis-code cut").toBe(h.genesis);
     expect(n2.house.floorOf(back!), "the settle reads the genesis floor the prior names").toBe(h.genesis);
-    const out = n2.settle(back);
+    const out = await n2.settle(back);
     expect(out).toMatchObject({ act: "reverted" });
     expect(String((out as { settlement: { par: string } }).settlement.par)).toContain(STAGED_FLOOR_FAULTED_AT_BOOT);
     expect(floorPinOf(h.home.doc(), NEXUS, h.genesis).pin.manifest).toBe(h.genesis);
@@ -170,6 +170,6 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     expect(await b.mount()).toBe(h.genesis);
     expect(readFloorAttempt(h.home.doc(), NEXUS)).toBeNull();
     expect(b.house.carrying()).toBeNull();
-    expect(b.settle(h.genesis)).toEqual({ act: "none" });
+    expect(await b.settle(h.genesis)).toEqual({ act: "none" });
   });
 });

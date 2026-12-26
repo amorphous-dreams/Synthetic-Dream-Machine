@@ -188,12 +188,12 @@ describe("the vessel's pin", () => {
     const r2 = await released(c, f2, r1.cid);
     const cas = new Map([...f1.cas, ...f2.cas]);
     const repo1 = new Repo({ network: [] });
-    const handle1 = repo1.create<LarDoc>(emptyLarDoc());
+    const handle1 = await repo1.create<LarDoc>(emptyLarDoc());
     await acceptFloorRelease(portsOver({ home: handle1, nexus: c.aid, releases: [r1], cas }).ports);
     const before = await readFloorStatus(portsOver({ home: handle1, nexus: c.aid, releases: [r1, r2], cas }).ports);
     const bytes = save(handle1.doc()!);
     const repo2 = new Repo({ network: [] });
-    const handle2 = repo2.import<LarDoc>(bytes);
+    const handle2 = await repo2.import<LarDoc>(bytes);
     const after = await readFloorStatus(portsOver({ home: handle2, nexus: c.aid, releases: [r1, r2], cas }).ports);
     expect(after).toEqual(before);
     expect(after).toMatchObject({ pinSource: "accepted", pinned: { release: r1.cid }, newest: r2.cid, fastForward: true, path: [r2.cid] });
