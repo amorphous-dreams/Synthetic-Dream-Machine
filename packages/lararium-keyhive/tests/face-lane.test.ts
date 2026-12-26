@@ -113,6 +113,13 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     expect(r.ran).toEqual(["island:h1", "visit"]);
   });
 
+  it("THE HERM SERVES EVERY FACE: a sibling's verb there crosses as that face, and never runs in its own island", async () => {
+    const r = engineRig();
+    expect(await r.reactor({ recipe: "herm", title: "T" }, r.ctx(`0x${SIB}`))).toMatchObject({ face: 1 });
+    expect(r.ran).toEqual(["mounted"]);
+    await expect(r.reactor({ recipe: "herm", realm: "r", title: "T" }, r.ctx(`0x${SIB}`))).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  });
+
   it("MOUNTED: the mount's engine answers as before and names the mounted face; no presenter reads as the mount", async () => {
     const r = engineRig();
     expect(await r.reactor({ recipe: "default", title: "T" }, r.ctx(`0x${MOUNT}`))).toMatchObject({ face: 0 });
