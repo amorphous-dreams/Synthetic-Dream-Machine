@@ -71,11 +71,23 @@ export async function runDoctor(
 export function formatDoctorReport(report: DoctorReport, storageDir: string): string {
   const lines: string[] = [];
   lines.push(`vessel doctor — ${storageDir}`);
+  const hives = join(storageDir, "hives");
+  let missingArchive = false;
+  try {
+    for (const entry of readdirSync(hives, { withFileTypes: true })) {
+      if (entry.isDirectory() && !existsSync(join(hives, entry.name, "archive"))) {
+        missingArchive = true;
+        lines.push(`  hive holds no archive: ${join(hives, entry.name)}`);
+      }
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
   lines.push(`  ${report.total} docs · ${report.healthy} healthy · ${report.sealed} sealed (sound envelopes; only the vessel's key reads inside) · ${report.condemned} condemned · ${report.unresolved} unresolved (liveness, no verdict)`);
   const bad        = report.entries.filter((e) => e.status === "torn" || e.status === "load-error" || e.status === "aborted").sort((a, b) => a.documentId.localeCompare(b.documentId));
   const unresolved = report.entries.filter((e) => e.status === "unresolved").sort((a, b) => a.documentId.localeCompare(b.documentId));
   if (bad.length === 0 && unresolved.length === 0) {
-    lines.push(`  all clean ✓`);
+    if (!missingArchive) lines.push(`  all clean ✓`);
   } else {
     if (bad.length > 0) {
       lines.push(`  condemned:`);
