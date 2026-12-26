@@ -26,6 +26,7 @@
  * says how much and why, so a slow machine reads as slow rather than as broken.
  */
 import { chromium } from "playwright";
+import "../core-ward.mjs";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../packages/lararium-node/dist/probes/browser-test-custody.js";
 import { workerTraceInitScript } from "./worker-trace.mjs";
