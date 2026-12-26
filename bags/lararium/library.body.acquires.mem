@@ -16,9 +16,9 @@ uri-path  = "library.body.acquires"
 
 ! library.body.acquires ~ a body a human did not author comes onto the shelf
 
-`lares library acquire <file> to=<custody>/<content>` digests the file and lands it on the library realm's shelf at `shelves/<custody>/<content>/<name>` under its own filename, writing its line (name · bytes · `ni:///sha-256` anchor · origin · licence) in the shelf's index carrier. A shelf names whose hands hold the work, then what it holds: `oracles/e-jing`, `game-icons/icons`. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the line. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
+`lares library acquire <file> to=<custody>/<content>` digests the file and lands it on the library realm's shelf at `shelves/<custody>/<content>/<name>` under its own filename, writing its entry (size · `ni:///sha-256` anchor · source · licence) in the shelf's catalogue ([[lar:///library.index.writes]]). A shelf names whose hands hold the work, then what it holds: `oracles/e-jing`, `glyphs/game-icons`. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the entry. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
 
-A folder lands as one wave and one commit: each file takes its path inside the folder for its name, `a/b.svg` landing as `a-b.svg`, and dot-files and links stay out. `manifest=<json>` hands a list of entries (`name`, and any of `origin`, `licence`, `ni`, `size`); the bodies it names enter, each under its own words, and the answer names every file it lists none of. One entry that fails its check stops the wave before a byte moves.
+A folder lands as one wave and one commit: each file takes its path inside the folder for its name, `a/b.svg` landing as `a-b.svg`, and dot-files and links stay out. `manifest=<json>` hands a list of entries (`name`, any of `origin`, `licence`, `ni`, `size`, and any other word, such as `artist`, that the body's entry then carries); the bodies it names enter, each under its own words, and the answer names every file it lists none of. One entry that fails its check stops the wave before a byte moves.
 
 <<~/ahu>>
 
@@ -27,9 +27,9 @@ A folder lands as one wave and one commit: each file takes its path inside the f
 !! shows ~ acquire · keep · folder
 
 ```memetic-wikitext
-<<has entity=`example` name=`acquire` params=`file/anvil.svg to/game-icons/icons origin/https://example.org/anvil licence/CC-BY-3.0 ~ move a body onto the shelf with its provenance`>>
-<<has entity=`example` name=`keep` params=`file/anvil.svg to/game-icons/icons keep/true ~ copy, and leave the source where it stood`>>
-<<has entity=`example` name=`folder` params=`file/icons to/game-icons/icons manifest/manifest.json keep/true ~ copy the bodies the manifest names, in one wave`>>
+<<has entity=`example` name=`acquire` params=`file/anvil.svg to/glyphs/game-icons origin/https://example.org/anvil licence/CC-BY-3.0 ~ move a body onto the shelf with its provenance`>>
+<<has entity=`example` name=`keep` params=`file/anvil.svg to/glyphs/game-icons keep/true ~ copy, and leave the source where it stood`>>
+<<has entity=`example` name=`folder` params=`file/icons to/glyphs/game-icons manifest/manifest.json keep/true ~ copy the bodies the manifest names, in one wave`>>
 ```
 
 <<~/ahu>>
@@ -67,8 +67,8 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · library-kind-malformed · library-name-held · library-names-collide · library-manifest-malformed · library-manifest-file-absent · library-manifest-differs · error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.body.acquires file/anvil.svg to/game-icons/icons]] ~ no file, no to=, no such file on the host, or a manifest over one file`>>
-<<has entity=`refusal` name=`library-kind-malformed` params=`cure/[[library.body.acquires file/anvil.svg to/game-icons/icons]] ~ the shelf reads otherwise than two lowercase segments`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.body.acquires file/anvil.svg to/glyphs/game-icons]] ~ no file, no to=, no such file on the host, or a manifest over one file`>>
+<<has entity=`refusal` name=`library-kind-malformed` params=`cure/[[library.body.acquires file/anvil.svg to/glyphs/game-icons]] ~ the shelf reads otherwise than two lowercase segments`>>
 <<has entity=`refusal` name=`library-name-held` params=`~ the shelf holds other bytes under that name; the body wants its own`>>
 <<has entity=`refusal` name=`library-names-collide` params=`~ two bodies of the wave claim one shelf name`>>
 <<has entity=`refusal` name=`library-manifest-malformed` params=`~ the manifest reads as no list of named entries`>>
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x5QNqsprKSnQYxnboYN_7SsJAwAPRMlfakaah39dxn8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NYheajNu5tMKPg6AAlftdGzVLJmZGjU8HEXv5UQ2Oe0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
