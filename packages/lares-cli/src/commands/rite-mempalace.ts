@@ -56,8 +56,15 @@ export interface MempalacePorts {
   readonly now?: () => Date;
 }
 
-/** The variables that aim upstream away from `~/.mempalace`; the hook core drops the same four. */
+/** The variables that aim upstream at another config or palace; the hook core holds the same list. */
 export const PALACE_ENV = ["MEMPALACE_CONFIG_DIR", "MEMPALACE_PALACE_PATH", "MEMPALACE_PALACE", "MEMPAL_PALACE_PATH"] as const;
+
+/** The variables that aim embedding, mining or storage away from this machine's guest; the hook core holds the same list. */
+export const AIM_ENV = [
+  "MEMPALACE_EMBEDDING_API_URL", "MEMPALACE_EMBEDDING_API_MODEL", "MEMPALACE_EMBEDDING_MODEL", "MEMPAL_DIR",
+  "MEMPALACE_BACKEND", "MEMPALACE_BACKEND_EXPLICIT", "MEMPALACE_QDRANT_URL", "MEMPALACE_MILVUS_URI",
+  "MEMPALACE_PGVECTOR_DSN", "MEMPALACE_PGVECTOR_DSN_FILE", "MEMPALACE_DAEMON_STATE_ROOT",
+] as const;
 
 export const GUEST_HOOK_PREFIX = "claude.mempalace-";
 
@@ -205,7 +212,7 @@ function interpreterOf(exe: string): string[] | null {
 /** The environment a library call takes: this home, and nothing that aims it elsewhere. */
 function guestEnv(p: MempalacePorts): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...p.env, HOME: p.home, PYTHONSAFEPATH: "1" };
-  for (const name of [...PALACE_ENV, "MEMPALACE_EMBEDDING_MODEL", "MEMPAL_DIR"]) delete env[name];
+  for (const name of [...PALACE_ENV, ...AIM_ENV]) delete env[name];
   return env;
 }
 

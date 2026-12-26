@@ -4,7 +4,7 @@
  *   RMP1  a bare home reads dry: settings and model would write, the hooks would write, nothing lands, exit 1;
  *   RMP2  a variable or config key aiming elsewhere refuses, and an unreadable config refuses without a byte changed;
  *   RMP3  a library off the pin, or absent, reads unreachable, exit 4;
- *   RMP4  the four redirecting variables stand in one list with the hook core's;
+ *   RMP4  the redirecting variables stand in one list with the hook core's;
  *   RMP5  a write stands each differing entry once, keeping the config's other keys, and a second changes nothing;
  *   RMP6  a refused place or an unreachable library holds every write;
  *   RMP7  the model fetch runs the library's own interpreter under this home;
@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { AIM_ENV, PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
 
@@ -212,6 +212,8 @@ describe("the dry read", () => {
 
   test("RMP4: the hook core drops the same variables", () => {
     const core = readFileSync(join(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-mempalace-core.mjs"), "utf8");
-    expect(JSON.parse(/PALACE_ENV = (\[[^\]]*\])/.exec(core)![1]!)).toEqual([...PALACE_ENV]);
+    const list = (name: string): unknown => JSON.parse(/\[[^\]]*\]/.exec(core.slice(core.indexOf(`export const ${name} =`)))![0].replace(/,\s*\]/, "]"));
+    expect(list("PALACE_ENV")).toEqual([...PALACE_ENV]);
+    expect(list("AIM_ENV")).toEqual([...AIM_ENV]);
   });
 });
