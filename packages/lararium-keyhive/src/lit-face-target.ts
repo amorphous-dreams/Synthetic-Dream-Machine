@@ -3,8 +3,8 @@
  *
  * One seed lays every open face's memory, each in its own layer. A wave naming face h<N> resolves h<N>'s OWN document for the
  * target bag: its daemon canon by h<N>'s relation (`daemon-canon/<relation>`), and the daemon wiki's device slots: the worn
- * face's mounted layer, or the document a sibling's own wear named. EACH FACE SEALS UNDER ITS OWN CHAIN (face-seat-table): a lit
- * sibling's session books its own face key, and its saves seal through its own content-key holder. A SIBLING'S DAEMON SLOT
+ * face's mounted layer, or the document a sibling's own wear named. Each lit face
+ * keeps a hive of its own, and its saves carry that hive's signature. A SIBLING'S DAEMON SLOT
  * OPENS ONLY WHERE ITS OWN WEAR NAMED IT: the vessel state names the document that face's wear minted under its own group
  * (`daemon-slot/<kind>/<group>`), so the slot opens as that face's own. This island never mints a sibling's slot: a slot
  * document minted ahead of the face's wear would have to stand in the vessel's map and in that wear's attach as the same

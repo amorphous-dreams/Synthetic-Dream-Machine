@@ -34,11 +34,25 @@ import type { FaceBagDoor } from "./face-bag-door.js";
  * direct `@automerge/automerge-repo` dependency.
  */
 export interface DocMinter {
-  create<T = LarDoc>(initialValue: T): { readonly url: string; readonly documentId: string; whenReady?(): Promise<unknown> };
+  create<T = LarDoc>(initialValue: T): Promise<{ readonly url: string; readonly documentId: string }>;
   /** Resolve once the named documents rest durably in this Repo's storage. */
   flush(documents?: string[]): Promise<void>;
-  /** Stand a document under an id minted ahead (a slot named to the vessel before its first byte). */
-  import?(binary: Uint8Array, args: { docId: never }): { readonly url: string; readonly documentId: string; whenReady?(): Promise<unknown> };
+}
+
+/**
+ * Stand one fresh document: the vessel hears whose it reads (`tell`) before anyone may write there, it rests, and only then does a
+ * name point at it (`name`). A stop part way leaves a document nothing names, never a name whose document never rested.
+ */
+export async function standFreshDoc(repo: DocMinter, steps: {
+  readonly tell?: ((documentId: string) => void) | undefined;
+  readonly name: (url: string) => Promise<unknown>;
+}): Promise<string> {
+  const { url, documentId } = await repo.create<LarDoc>(emptyLarDoc());
+  steps.tell?.(documentId);
+  await repo.flush([documentId]);
+  await steps.name(url);
+  pointMint(url);   // a name points at it: the mint census reads no cap mint here
+  return url;
 }
 
 
@@ -165,7 +179,7 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   // Mint-on-absent waits for a running seat act before choosing its owner.
   await args.seatSettled?.();
   // A binding never names a document before it rests durably.
-  const handle = args.repo.create<LarDoc>(emptyLarDoc());
+  const handle = await args.repo.create<LarDoc>(emptyLarDoc());
 
   // The provider mapping is process-local, so the binding carries its document ID for reuse.
   // A seated face writes its own entry; a face pinned and not yet seated, and a vessel with no face, write the floor's.
@@ -189,7 +203,6 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   }, "binding-mints"), originFor(`binding-mint-${args.fingerprint}`), { bag: DAEMON_BAG_ID });
   // The mint entry above answers for this document, so the mint census reads no cap mint for it.
   pointMint(handle.url);
-  await handle.whenReady?.();
   await args.repo.flush([handle.documentId]);
 
   // Record the binding in the daemon document, which belongs to this vessel alone (`DAEMON_BAG_ID`): its next boot finds it by

@@ -150,6 +150,9 @@ export class Hive {
     return this.#act(async () => { const id = await this.kh.receiveContactCard(KH.ContactCard.fromBytes(card)); this.heard.moved = true; return idOf(id); });
   }
 
+  /** Whether this hive ever heard of a person, a circle or a store by that id. */
+  knows(who: string): Promise<boolean> { return this.#act(() => this.kh.hasAgent(this.#person(who))); }
+
   /** Found a circle: the cold key's own act, which seats the first device. */
   circleBorn(first: string): Promise<string> {
     return this.#act(async () => {

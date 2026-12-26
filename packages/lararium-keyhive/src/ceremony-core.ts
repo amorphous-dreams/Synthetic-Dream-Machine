@@ -85,7 +85,7 @@ import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { KAHUA_PLANE, kahuaStageDocUrl } from "@lararium/mesh/kahua-stage";
 import { PROMOTE_PLANE, promoteBoardDocUrl, promotePlaneUrl } from "@lararium/mesh/promote-board";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import type { DocHandle } from "@automerge/automerge-repo";
+import type { DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { landSecret } from "@lararium/mesh/secret-home";

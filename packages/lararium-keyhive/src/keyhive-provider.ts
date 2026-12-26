@@ -546,7 +546,7 @@ export class KeyhiveProvider implements CapabilityProvider {
    *
    * THE WRAP'S OWN OPERATIONS REACH THE EVENT STORE BEFORE IT ANSWERS, and a write that failed there fails the
    * wrap. This identity still opens the wrap only from an Archive taken AFTER it (`lockbox-wrap.test.ts`), so
-   * the caller rests that Archive before it rests the lockbox (`keyhive-lockbox`).
+   * the caller rests that Archive before anything leans on the key.
    */
   async wrapToReaders(args: { readonly readers: readonly string[]; readonly contentRef: Uint8Array; readonly payload: Uint8Array }):
     Promise<{ docIdHex: string; ciphertext: Uint8Array; served: string[]; unreached: string[] }> {

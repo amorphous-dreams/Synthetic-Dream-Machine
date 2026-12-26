@@ -17,6 +17,8 @@
  *     seat reads its hand (`workingLayerWriterSeat`).
  * K12 (the pen leaves) a writer an entry names as a reader loses its pen and keeps its read, on the owner's replica and its own; a replay
  *     moves nothing, the owner keeps its pen, and a landing that fails between the revoke and the seat falls closed.
+ * K13 (a seat carries the keys) a landing no person's hand placed seats no fresh face on a standing working layer: it refuses
+ *     `seat-needs-a-hand`, names the line to run, and moves nothing; a replay over the same seats still lands.
  * K10 (one owner) device A revokes a face while device B's ledger still holds that face's seat entry: once B's hive ingests A's
  *     revoke, the roster's projection drops the entry and B's wire guard refuses the face.
  */
@@ -24,7 +26,7 @@ import { describe, test, expect } from "vitest";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 import {
   admitWorkingLayerFace, foundWorkingLayer, landWorkingLayer, removeWorkingLayerFace, requireWorkingLayerWriter, standWorkingLayer, workingLayerFaceHolds,
-  adoptWorkingLayer, projectWorkingLayerRoster, faceWorkingLayerRealm, workingLayerWriterSeat, workingLayerFoundsOnWrite,
+  adoptWorkingLayer, projectWorkingLayerRoster, faceWorkingLayerRealm, workingLayerWriterSeat, workingLayerFoundsOnWrite, landsUnderAHand,
   type LedgerDoc,
 } from "../src/working-layer-realm.js";
 import {
@@ -156,18 +158,15 @@ describe("K12 — a writer turned reader loses its pen", () => {
   test("RED: the demoted writer reads and writes no more, on the owner's replica and on its own; the owner and an unnarrowed writer keep the pen; a replay moves nothing", async () => {
     const h = await house([0xa1, 0xa2, 0xa3]);
     expect(await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED), "CONTROL: the engineer stands as a writer").toBe(true);
-    const handed: string[] = [];
-    const holder = { keyholder: async () => ({ handOver: async (agentHex: string) => { handed.push(agentHex); } }) };
-    const landed = await h.land(h.both(READS, WRITES), holder);
+    const landed = await h.land(h.both(READS, WRITES));
     await h.tell();
     expect([await h.owner.accessInDoc(h.eng, h.keyDoc), await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED)], "the narrowed writer holds a reader's access, and its own hive reads no pen").toEqual(["read", false]);
     expect(landed).toMatchObject({ demoted: ["engineer"], removed: [], seated: 0 });
-    expect(handed, "its box hands over beside the other seat's").toEqual([h.eng, h.ref]);
     await expect(requireWorkingLayerWriter(h.owner, SHARED, h.eng)).rejects.toThrow(/working-layer-not-a-member/);
     expect(await workingLayerWriterSeat(h.owner, h.ledger.d, SHARED), "the owner keeps its pen").toBe(true);
     expect(await workingLayerWriterSeat(h.referee, h.ledger.d, SHARED), "the writer the entry still names keeps its own").toBe(true);
     const events = (await h.owner.eventsForPeer(h.eng)).length, ledger = JSON.stringify(h.ledger.d);
-    expect(await h.land(h.both(READS, WRITES), holder)).toMatchObject({ demoted: [], removed: [], seated: 0 });
+    expect(await h.land(h.both(READS, WRITES))).toMatchObject({ demoted: [], removed: [], seated: 0 });
     expect([(await h.owner.eventsForPeer(h.eng)).length, JSON.stringify(h.ledger.d)], "a replay signs no event and writes no entry").toEqual([events, ledger]);
     expect(await faceWorkingLayerRealm(h.engineer, h.ledger, SHARED, "engineer", true), "and still mounts the realm it reads").toBe(landed.realmId);
     // A reader named a writer again takes its pen back.
@@ -177,10 +176,10 @@ describe("K12 — a writer turned reader loses its pen", () => {
     expect(await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED), "on its own hive too").toBe(true);
   });
 
-  test("RED: no key holder lit holds back no demotion, and an owner the members name keeps its pen", async () => {
+  test("RED: a landing no hand placed still demotes, and an owner the members name keeps its pen", async () => {
     const h = await house([0xa4, 0xa5, 0xa6]);
     const self = await h.owner.whoami();
-    const landed = await h.land([...h.both(READS, READS), { face: "steward", agentHex: self, access: READS }], { keyholder: async () => ({ cure: "wear the owner" }) });
+    const landed = await h.land([...h.both(READS, READS), { face: "steward", agentHex: self, access: READS }], { handless: "`lares wiki share notes`" });
     expect(landed.demoted).toEqual(["engineer", "referee"]);
     expect(await workingLayerWriterSeat(h.owner, h.ledger.d, SHARED)).toBe(true);
   });
@@ -352,5 +351,28 @@ describe("K11 — one vessel binds a slug to one realm, and a seat in the realm'
     adoptWorkingLayer(engineer, "lararium", workingLayerKeyDocs(ledger.d, s!, "lararium")[0]!);
     expect(await faceWorkingLayerRealm(engineer, ledger, "lararium", "group-engineer", true), "a seated face mounts the realm that seats it and founds none").toBe(s);
     expect(ledgerWorkingLayers(ledger.d).map((b) => b.realmId)).toEqual([s]);
+  });
+});
+
+describe("K13 — a person's hand gives a seat that reads a standing past", () => {
+  test("a handless landing refuses a fresh face and seats nobody; under a hand the same landing seats it; a handless replay lands", async () => {
+    const owner = await face(0x91), engineer = await face(0x92);
+    const eng = await introduce(owner, engineer);
+    const ledger = memDoc();
+    const stood = await standWorkingLayer(owner, ledger, "notes", "mara");
+    const members = [{ face: "ahi-nalu", agentHex: eng, access: "write" as const }];
+    const ports = { provider: owner, ledger, ownerFace: "mara" };
+    await expect(landWorkingLayer({ slug: "notes" }, members, { ...ports, handless: "`lares wiki share notes`" })).rejects.toThrow(/seat-needs-a-hand: .*`lares wiki share notes`/);
+    expect(await workingLayerFaceHolds(owner, "notes", eng, "read"), "the refused landing seats nobody").toBe(false);
+    expect([...workingLayerSeats(ledger.d, stood.realmId, "notes").keys()]).toEqual(["mara"]);
+    await landWorkingLayer({ slug: "notes" }, members, ports);
+    expect(await workingLayerFaceHolds(owner, "notes", eng, "write")).toBe(true);
+    const again = await landWorkingLayer({ slug: "notes" }, members, { ...ports, handless: "`lares wiki share notes`" });
+    expect(again.realmId).toBe(stood.realmId);
+  });
+
+  test("a seat, a watcher and an unnamed asker hold no hand; a terminal and a pass-booked glass do", () => {
+    for (const asker of ["seat", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
+    for (const asker of ["cli", "tab"]) expect(landsUnderAHand({ asker }), asker).toBe(true);
   });
 });

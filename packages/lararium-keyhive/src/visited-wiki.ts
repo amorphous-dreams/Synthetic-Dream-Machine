@@ -16,7 +16,7 @@ export interface VisitedWorkingLayerPorts<S> {
   readonly slug: string;
   /** The realm B's own hive holds a seat in for this wiki (`faceWorkingLayerRealm`); the caller has already refused a face that holds none. */
   readonly realmId: string;
-  /** Name the document for its working bag, as any stand of the wiki does (`announceSlotDoc`). */
+  /** Name the document for its working bag, as any stand of the wiki does (`slot-notice`). */
   readonly announce: (slug: string, url: string) => void;
   /** Does the vessel's own map hold this document (`vesselRestAsker`)? Absent: this island cannot ask, and a visit opens none. */
   readonly restsAtVessel: ((documentId: string) => Promise<boolean>) | undefined;

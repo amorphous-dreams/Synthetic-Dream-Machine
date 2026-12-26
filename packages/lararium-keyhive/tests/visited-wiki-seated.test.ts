@@ -2,10 +2,7 @@
  * visited-wiki-seated — THE SEATED PATH OF A NAMED-WIKI VISIT (`lar://B@notes/x`), over real parts.
  *
  * Real Keyhive hives, the real household landing (`landWorkingLayer`: the owner stands the wiki and seats B), the real seat read
- * (`faceWorkingLayerRealm` over B's own hive), a real Repo holding the realm's working layer, and the real vessel map
- * (`sealedBagMap` + `composeSealedRest`, whose `restsSealed` the island asks through `vesselRestAsker`). Where a full two-face
- * vessel cannot run in a test (no harness lights a second face without the pūlama keeper, and each founded island rests on its
- * own vessel Repo), this stands the nearest rig whose map and seat are the true ones.
+ * (`faceWorkingLayerRealm` over B's own hive), and a real Repo holding the realm's working layer.
  *
  *   V1  B, seated by the household landing, opens its notes working layer through the map and its words come back; a seatless
  *       face holds no seat (the realm answers null), so the visit never reaches the open.
@@ -13,16 +10,14 @@
  *   V3  a door that cannot ask the map refuses the same way.
  */
 import { describe, expect, it, vi } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import type { DocStorage } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { openRepo } from "@lararium/mesh/automerge-repo";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 import { adoptWorkingLayer, faceWorkingLayerRealm, landWorkingLayer, standWorkingLayer, type LedgerDoc } from "../src/working-layer-realm.js";
 import { openVisitedWorkingLayer } from "../src/visited-wiki.js";
 import { workingLayerKeyDocs } from "@lararium/mesh/working-layer";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
-import { composeSealedRest, sealedBagMap } from "@lararium/mesh/sealed-rest";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 
@@ -37,15 +32,11 @@ function memDoc(): LedgerDoc & { readonly d: LarDoc } {
   const d = { tiddlers: {} } as LarDoc;
   return { d, doc: () => d, change: (fn) => fn(d) };
 }
-const nothing: DocStorage = { async load() { return undefined; }, async save() {}, async remove() {}, async loadRange() { return []; }, async removeRange() {} };
 
-/** The vessel's own map and rest over the working bag: a document is mapped once the island's announcement names it. */
+/** The vessel's own books: a document stands in them once the island's notice names it. */
 function vesselMap() {
-  const bag = wikiSlotUri("notes", "working");
   const named = new Set<string>();
-  const map = sealedBagMap({ face: () => "face:worn-a", bags: () => [bag], docsOf: (b) => (b === bag ? [...named] : []) });
-  const rest = composeSealedRest({ inner: nothing, bagOf: map.bagOf, sessionFace: () => "face:worn-a", door: { seal: async () => ({ refusal: "x" }) as never, open: async () => ({ refusal: "x" }) as never }, flushRepo: async () => {} });
-  return { named, restsAtVessel: (id: string) => rest.restsSealed(id) };
+  return { named, restsAtVessel: async (id: string) => named.has(id) };
 }
 
 describe("a seated B's notes working layer opens through the vessel's map", () => {
@@ -62,11 +53,10 @@ describe("a seated B's notes working layer opens through the vessel's map", () =
     expect(await faceWorkingLayerRealm(stranger, ledger, "notes", "outsider", false)).toBeNull();
 
     // The realm's working layer, with B's words in it, rests in a real Repo.
-    const channel = new MessageChannel();
-    const repo = makeIslandRepo({ docsPort: channel.port1 as never });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const url = realmWorkingLayerDocUrl(stood.realmId, "notes");
     const layer = await materializeSharedLarDoc(repo, url, "board:working-layer");
-    layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });
+    await layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });
 
     const vessel = vesselMap();
     const open = vi.fn(async (u: string) => repo.find<LarDoc>(u as never));
@@ -75,7 +65,6 @@ describe("a seated B's notes working layer opens through the vessel's map", () =
     });
     expect(open).toHaveBeenCalledTimes(1);
     expect(tiddlerText((handle.doc() as LarDoc).tiddlers[TITLE] as never)).toBe(WORDS);
-    channel.port1.close(); channel.port2.close();
   });
 
   it("V2 — a document the map leaves out refuses cross-face-wiki-unreached at once; the find is never reached", async () => {

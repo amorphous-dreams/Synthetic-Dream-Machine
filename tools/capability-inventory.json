@@ -96,8 +96,6 @@
   "askSites": [
     "packages/lararium-browser/src/browser-dyad-refusal.ts: \"dyad:ask\"",
     "packages/lararium-browser/src/browser-dyad-refusal.ts: \"dyad:read\"",
-    "packages/lararium-keyhive/src/island-session-proof.ts: \"session:signed\"",
-    "packages/lararium-keyhive/src/island-session-proof.ts: \"session:sign\"",
     "packages/lararium-mesh/src/capability-record.ts: \"receipt:issued\"",
     "packages/lararium-mesh/src/capability-record.ts: \"dyad:read\"",
     "packages/lararium-mesh/src/capability-record.ts: \"session:signed\"",

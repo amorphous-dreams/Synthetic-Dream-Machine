@@ -51,25 +51,20 @@ import {
   type SlotReach,
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
-import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
-import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
-import { pointMint } from "@lararium/mesh/mint-census";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
-import { automergeFrom, automergeSave } from "@lararium/mesh/automerge";
 import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@lararium/tw5";
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
-import { resolveOrMintBinding, type BindingKind, type DocMinter } from "./resolve-binding.js";
+import { resolveOrMintBinding, standFreshDoc, type BindingKind, type DocMinter } from "./resolve-binding.js";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
-/** The Automerge-repo surface the resolver needs: mint (`create`) and the floor mint's readiness. */
-export interface SlotDocRepo extends DocMinter {
-  create<T = LarDoc>(initialValue: T): { readonly url: string; readonly documentId: string; whenReady?(): Promise<unknown> };
-}
+/** The Automerge-repo surface the resolver needs. */
+export type SlotDocRepo = DocMinter;
 
 /**
  * The layer a face's saves of a wiki land in: `working` where it holds a writer's seat in the working layer (or the veil floor's own
@@ -97,19 +92,18 @@ export interface SlotDocResolverArgs {
    * (a lit sibling's resolver holds none).
    */
   readonly floor?: FloorRegistry;
-  /** Name a device slot's document to the vessel's sealed map BEFORE its first byte moves (`announceSlotDoc`). */
+  /** Name a device slot's document to the vessel before anyone may write there (`slot-notice`). */
   readonly announceDevice?: (kind: Exclude<WikiSlotKind, "temp">, documentId: string) => void;
   /**
-   * Name a VEIL FLOOR wiki slot's document to the vessel's sealed map before its first byte moves: the vessel owns it, so it
-   * files held and seals under the floor's rest key (`announceSlotDoc` with `floor`).
+   * Name a VEIL FLOOR wiki slot's document to the vessel before anyone may write there: the place owns it (`slot-notice`, `floor`).
    */
   readonly announceFloor?: (slug: string, kind: FloorSlotKind, documentId: string) => void;
   /**
-   * Name a face's WORKING LAYER document to the vessel's sealed map before its first byte moves (`announceSlotDoc`): the address
-   * derives from the realm, so it reads before the document materializes, and no save of it lands ahead of its bag's naming.
+   * Name a face's WORKING LAYER document to the vessel before anyone may write there (`slot-notice`): the address
+   * derives from the realm, so it reads before the document materializes.
    */
   readonly announceWorking?: (slug: string, url: string) => void;
-  /** The Lift carried a veil-minted wiki's canon in place: tell the vessel, which re-files its seal under the face (`announceLiftedDoc`). */
+  /** The Lift carried a veil-minted wiki's canon in place: tell the vessel, which files it under the face (`slot-notice`, `lifted`). */
   readonly announceLifted?: (slug: string, documentId: string) => void;
   /** The daemon-bag composite — binding records live here. */
   readonly daemonStore: CompositeStore;
@@ -246,13 +240,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const key = wikiDraftDocKey(slug, requireLarDid(await args.vesselDid(), "slot-doc floor"));
     const existing = await catalog.urlOf(key);
     if (existing || !mint) return existing;
-    const handle = args.repo.create<LarDoc>(emptyLarDoc());
-    await handle.whenReady?.();
-    await args.repo.flush([handle.documentId]);
-    const catalogHandle = await catalog.handle();
-    await nameInCatalog(catalogHandle, key, handle.url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor");
-    pointMint(handle.url);   // the catalog names it: the mint census reads no cap mint here
-    return handle.url;
+    return standFreshDoc(args.repo, { name: async (url) =>
+      nameInCatalog(await catalog.handle(), key, url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor") });
   };
 
   /** The working layer documents this resolver materialized, so one process materializes each once. */
@@ -364,26 +353,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const created = (async (): Promise<SlotDoc> => {
       const existing = await names.get();
       if (existing) return { url: existing, reach: "vessel-only" };
-      // NAMED BEFORE ITS FIRST BYTE: the id mints ahead, the vessel's sealed map hears it (the device slot seals under the
-      // lit face, or under the floor's rest key at the floor), its registry names it, and only then does the document
-      // stand and rest.
-      const minter = args.repo;
-      if (typeof minter.import !== "function") {
-        const created = minter.create<LarDoc>(emptyLarDoc());
-        args.announceDevice?.(kind, created.documentId);
-        await created.whenReady?.();
-        await minter.flush([created.documentId]);
-        await names.put(created.url);
-        pointMint(created.url);
-        return { url: created.url, reach: "vessel-only" };
-      }
-      const documentId = mintVesselDocumentId();
-      args.announceDevice?.(kind, documentId);
-      await names.put(`automerge:${documentId}`);
-      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
-      await handle.whenReady?.();
-      await args.repo.flush([handle.documentId]);
-      return { url: handle.url, reach: "vessel-only" };
+      return { url: await standFreshDoc(args.repo, { tell: (id) => args.announceDevice?.(kind, id), name: names.put }), reach: "vessel-only" };
     })();
     deviceMints.set(title, created);
     try { return await created; } finally { deviceMints.delete(title); }
@@ -430,24 +400,13 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const created = (async (): Promise<SlotDoc | null> => {
       const again = await registry.get(title);
       if (again) return { url: again, reach: "vessel-only" };
-      const name = (url: string) => registry.put(title, { text: url, "minted-by": args.mintedByHex() }, "slot-doc:floor");
-      const minter = args.repo;
-      if (typeof minter.import !== "function") {
-        const doc = minter.create<LarDoc>(emptyLarDoc());
-        args.announceFloor?.(slug, kind, doc.documentId);
-        await name(doc.url);
-        pointMint(doc.url);
-        await doc.whenReady?.();
-        await minter.flush([doc.documentId]);
-        return { url: doc.url, reach: "vessel-only" };
-      }
-      const documentId = mintVesselDocumentId();
-      args.announceFloor?.(slug, kind, documentId);
-      await name(`automerge:${documentId}`);
-      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
-      await handle.whenReady?.();
-      await args.repo.flush([handle.documentId]);
-      return { url: handle.url, reach: "vessel-only" };
+      return {
+        url: await standFreshDoc(args.repo, {
+          tell: (id) => args.announceFloor?.(slug, kind, id),
+          name: (url) => registry.put(title, { text: url, "minted-by": args.mintedByHex() }, "slot-doc:floor"),
+        }),
+        reach: "vessel-only",
+      };
     })();
     floorMints.set(title, created);
     try { return await created; } finally { floorMints.delete(title); }
@@ -548,7 +507,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         } } } : {}),
         // THE DAEMON WIKI'S FLOOR MEMORY lifts into the face's own device slot of each kind (face-private).
         ...(args.floor ? { daemon: { floor: args.floor, faceSlot: async (kind: "working" | "personal" | "draft") => (await deviceSlot(kind, true))!.url } } : {}),
-        // THE CANON OF A WIKI THE VEIL MINTED stays where it stands; the vessel re-files its seal on this word.
+        // THE CANON OF A WIKI THE VEIL MINTED stays where it stands; the vessel files it under the face on this word.
         ...(args.floor ? { canon: { floor: args.floor, lifted: (slug: string, documentId: string) => { args.announceLifted?.(slug, documentId); } } } : {}),
         traceOf: (slug) => traceOf(slug).catch(() => null),
       });

@@ -36,7 +36,6 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { REALM_ADMISSION_ACT, REALM_STATE_ROLL_ACT } from "@lararium/mesh/content-key-holder";
 import {
   ledgerWorkingLayerRealms,
   landWorkingLayerLeft,
@@ -304,13 +303,11 @@ export interface LandWorkingLayerPorts {
   /** True where the wiki's canon stands in the canon source: its one workspace folder rests beside that source and takes no workspace. */
   readonly checkoutSourced?: boolean;
   /**
-   * THE KEY HOLDER (u3, the rest seals for the roster): a face the landing seats reads the working layer's past only from a box a
-   * holder of the key hands it. Answers null where the working layer's rest holds no founding yet (the owner's first seal wraps
-   * for the roster then); a door that hands one seated agent the head's chained box; or a `cure` (a runnable `lares …` line)
-   * where no holder of the key stands lit to hand it, and the landing then refuses `seat-needs-keyholder` before any seat
-   * moves. Absent: the landing seats and hands nothing over.
+   * A SEAT CARRIES THE KEYS, SO A PERSON GIVES IT: a face seated on a standing working layer reads its past at once. Where no person's
+   * hand placed this landing, `handless` holds the runnable line, and a landing that would seat a fresh face there refuses
+   * `seat-needs-a-hand` before any seat moves. Absent: a hand stands behind it. A layer this very landing founds holds no past to give.
    */
-  readonly keyholder?: () => Promise<null | { handOver(agentHex: string): Promise<void> } | { readonly cure: string }>;
+  readonly handless?: string;
 }
 
 /** What one landing did. */
@@ -323,11 +320,6 @@ export interface LandedWorkingLayer {
   readonly removed: readonly string[];
   /** The faces that held a writer's seat and now read alone: each lost its pen and took a reader's seat in this landing. */
   readonly demoted: readonly string[];
-  /**
-   * Each member the roster already seated whose hand-over refused this landing, by face, with the refusal and its cure as the
-   * key holder named them: such a seat holds no lockbox yet, and the landing says so rather than read as landed.
-   */
-  readonly unhanded: readonly { readonly face: string; readonly cause: string }[];
 }
 
 /**
@@ -337,8 +329,7 @@ export interface LandedWorkingLayer {
  * A WRITER TURNED READER LOSES ITS PEN: a member the entry names as a reader that still holds a writer's access gets revoked and seated
  * again as a reader, since a second delegation only adds to the first. The revoke leads, as Keyhive's revoke takes every delegation the
  * member holds, so a failure between the two FALLS CLOSED: that face holds no seat, neither pen nor read, and the next landing
- * seats it as a fresh reader. The owner's own seat never enters this walk. A demoted face keeps the keys it read by, so its box
- * hands over as a standing seat's does: a refusal gets named, and the pen leaves all the same.
+ * seats it as a fresh reader. The owner's own seat never enters this walk. A demoted face keeps the keys it read by.
  */
 export async function landWorkingLayer(
   entry: { readonly slug: string; readonly workspace?: string },
@@ -351,11 +342,8 @@ export async function landWorkingLayer(
   const fresh: WorkingLayerMember[] = [], demoting: WorkingLayerMember[] = [];
   for (const m of members) if (m.face !== ports.ownerFace && m.access === "read" && await workingLayerFaceHolds(ports.provider, entry.slug, m.agentHex, "write")) demoting.push(m);
   else if (!(await workingLayerFaceHolds(ports.provider, entry.slug, m.agentHex, m.access))) fresh.push(m);
-  // A FACE SEATED NOW READS THE PAST ONLY FROM A HOLDER OF THE KEY (u3): with none lit to hand it over, no seat moves.
-  // A re-land reads the holder too: a seat a refused hand-over left lockbox-less takes its box at the next landing.
-  const keyholder = ports.keyholder && members.length > 0 ? await ports.keyholder() : null;
-  if (keyholder !== null && "cure" in keyholder && fresh.length > 0) {
-    throw new WorkingLayerRefusal("seat-needs-keyholder", `the working layer of "${entry.slug}" already rests sealed, and no holder of its key stands lit to hand the new seat its lockbox; ${keyholder.cure}`);
+  if (!founded && fresh.length > 0 && ports.handless !== undefined) {
+    throw new WorkingLayerRefusal("seat-needs-a-hand", `the working layer of "${entry.slug}" already stands, and a new seat reads all of it; a person gives that seat by hand: ${ports.handless}`);
   }
   const removed: string[] = [];
   for (const [face, agentHex] of workingLayerSeats(ports.ledger.doc(), realmId, entry.slug)) {
@@ -368,7 +356,6 @@ export async function landWorkingLayer(
     await admitWorkingLayerFace(ports.provider, entry.slug, m.agentHex, "read");
   }
   let seated = 0;
-  const unhanded: { face: string; cause: string }[] = [];
   for (const m of fresh) {
     // A READER TURNED WRITER RESEATS THE SAME WAY: after a demotion's revoke, a pen delegated over the standing read never reads as one.
     if (await ports.provider.seatedInDoc(m.agentHex, keyDoc)) await removeWorkingLayerFace(ports.provider, keyDoc, m.agentHex);
@@ -377,45 +364,14 @@ export async function landWorkingLayer(
   }
   const candidates = new Map<string, string>([[ports.ownerFace, await ports.provider.whoami()], ...members.map((m) => [m.face, m.agentHex] as [string, string])]);
   await projectWorkingLayerRoster(ports.provider, ports.ledger, realmId, entry.slug, candidates, { notesRemovals: true });
-  // THE HAND-OVER: each face seated now takes the head's one chained box (its history declared shareable at the founding).
-  if (keyholder !== null && !("cure" in keyholder)) {
-    const freshHexes = new Set(fresh.map((m) => m.agentHex));
-    for (const m of members) {
-      if (freshHexes.has(m.agentHex)) { await keyholder.handOver(m.agentHex); continue; }
-      // A seat the roster already held: its box is handed again where the holder can (a lockbox a refused landing never gave).
-      // A refusal stays named on the landing, with its cure: the seat moved before, so the landing goes on for the others.
-      try { await keyholder.handOver(m.agentHex); } catch (err) { unhanded.push({ face: m.face, cause: err instanceof Error ? err.message : String(err) }); }
-    }
-  }
-  return { slug: entry.slug, realmId, docUrl: realmWorkingLayerDocUrl(realmId, entry.slug), founded, members: members.length, seated, removed: removed.sort(), demoted: demoting.map((m) => m.face).sort(), unhanded };
+  return { slug: entry.slug, realmId, docUrl: realmWorkingLayerDocUrl(realmId, entry.slug), founded, members: members.length, seated, removed: removed.sort(), demoted: demoting.map((m) => m.face).sort() };
 }
 
 /**
- * WHETHER A LANDING ASKS UNDER A PERSON'S HAND: the owner's holder signs a hand-over only for an ask a person's own hand placed
- * (`asker: "cli"` at their terminal, or `tab` at their glass once the keeper spent a password pass for it; the gate's terminal
- * reading `askerRefusal(…, { terminal: true })`); a seat, a watcher and an ask no door read leave the cure to the person.
+ * WHETHER A LANDING ASKS UNDER A PERSON'S HAND: a person at their terminal (`cli`), or at their glass once the keeper spent a password
+ * pass for it (`tab`); the gate's terminal reading `askerRefusal(…, { terminal: true })`. A seat, a watcher and an ask no door read
+ * all answer no.
  */
 export function landsUnderAHand(context: { readonly asker?: string }): boolean {
   return askerRefusal(context.asker, { terminal: true }) === null;
-}
-
-/**
- * EACH HAND-OVER REFUSAL NAMES ITS OWN CURE (a runnable `lares …` line): a span with no live document to open on, a member the
- * owner's hive cannot wrap for; any other refusal reads `ownerLine`, the owner's cure (wear the owner face, land again).
- */
-export function handOverCure(slug: string, refusal: string, ownerLine: string, memberIndex?: number): string {
-  if (refusal === "no-head-held") return `the owner face's holder here holds no key of the working layer's head (another device of the face, or a version this holder never counted, wrote it): land the share from the device whose holder wrote under that head (\`lares wiki share ${slug}\`)`;
-  if (refusal === "fresh-base-unavailable") return `open the wiki under the realm's owner face so its live working document stands (\`lares wiki switch ${slug}\`), then land the share again (\`lares wiki share ${slug}\`)`;
-  if (refusal === "wrap-failed" || refusal === "reader-unreached") return `the owner's hive holds no contact card it can wrap for that member: light the member face (\`lares pulama light ${memberIndex ?? "N"}\`), then land the share again (\`lares wiki share ${slug}\`)`;
-  return ownerLine;
-}
-
-/**
- * THE `sealed-admit` DOOR OPENS NO REALM-DERIVED ACT: a realm's from-now admission opens only at the share door, under the owner's
- * hand (`handOverRealm`), and a state roll only in the owner's holder. An act under either prefix refuses `realm-act-reserved`
- * before the holder reads it; null lets any other act through.
- */
-export function sealedAdmitRefusal(act: string): { readonly refusal: "realm-act-reserved"; readonly cause: string } | null {
-  if (!act.startsWith(REALM_ADMISSION_ACT) && !act.startsWith(REALM_STATE_ROLL_ACT)) return null;
-  return { refusal: "realm-act-reserved", cause: "a realm working layer opens its admission at the share door alone, under the realm owner's hand (`lares wiki share <wiki>`)" };
 }

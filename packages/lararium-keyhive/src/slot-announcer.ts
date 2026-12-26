@@ -1,28 +1,26 @@
 /**
  * slot-announcer — THE SLOT RESOLVER NAMES EACH DOCUMENT IT ANSWERS (V3), AS WHOSE IT STANDS.
  *
- * Every slot document the daemon island's resolvers answer reaches the vessel's bag map before its first byte moves
- * (`announceSlotDoc`). The island holds two kinds of resolver: the WORN face's own (`slotDocsOf`), and one per SIBLING of
+ * Every slot document the daemon island's resolvers answer reaches the vessel's books before its first byte moves
+ * (`slot-notice`). The island holds two kinds of resolver: the WORN face's own (`slotDocsOf`), and one per SIBLING of
  * the lit set (`litFaceSlotDocs`), which a face-named wave reaches through `siblingSlot`. A sibling's announcement rides
- * marked (`announceSiblingSlotDoc`): the vessel maps it for its seal as any slot, and the host's working layer follows the
+ * marked (`announceSiblingSlotDoc`): the vessel files it as any slot, and the host's working layer follows the
  * worn face's own slot alone, never another face's document (a face's daemon layer belongs to that face, opened at its
  * own wear).
  *
- * A FACE'S OWN LAYER REGISTERS BEFORE IT IS NAMED: a wiki's `personal` layer and `draft` binding (`isFaceSlotBag`) seal under
- * the face that resolved them, and a seal the face's hive cannot read as capable refuses. So the worn announcer registers
- * such a bag on the face's hive (`registers`) before the vessel hears its name, and the vessel maps it sealed from the first
- * byte the resolver's caller writes.
+ * A FACE'S OWN LAYER REGISTERS BEFORE ITS NAME LEAVES: a wiki's `personal` layer and `draft` binding (`isFaceSlotBag`) belong to
+ * the face that resolved them, so the worn announcer registers such a bag on that face's hive (`registers`) first.
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
+ * Meme: lar:///ha.ka.ba/lararium/mesh/slot-notice
  */
-import { announceSiblingSlotDoc, announceSlotDoc, announceSlotDocFiled } from "@lararium/mesh/sealed-rest";
+import { nameSlotDoc, nameSlotDocFiled } from "@lararium/mesh/slot-notice";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { DAEMON_WIKI_SLUG, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isFaceSlotBag } from "@lararium/mesh/register-bags";
 import type { SlotBindings } from "@lararium/tw5";
 import type { SlotDocResolver } from "./slot-doc-resolver.js";
 
-/** The vessel's door the island posts across (the daemon island's `docStoreDoor`). */
+/** The vessel's door the island posts across (the daemon island's `slotNotices`). */
 export interface SlotNoticeDoor { post(msg: unknown): void; listen?(cb: (msg: unknown) => void): () => void }
 
 export interface SlotAnnouncer {
@@ -43,25 +41,23 @@ export interface SlotAnnouncerOpts {
 export function slotAnnouncer(door: SlotNoticeDoor | null | undefined, whose: "worn" | "sibling", opts: SlotAnnouncerOpts = {}): SlotAnnouncer {
   const post = (bagId: string, documentId: string): void => {
     if (!door) return;
-    if (whose === "sibling") announceSiblingSlotDoc(door, bagId, documentId);
-    else announceSlotDoc(door, bagId, documentId);
+    nameSlotDoc(door, bagId, documentId, whose === "sibling" ? { sibling: true } : {});
   };
   const announced = (slug: string, kind: WikiSlotKind, url: string | null | undefined): void => {
     const documentId = documentIdOfUrl(url);
     if (documentId) post(wikiSlotUri(slug, kind), documentId);
   };
-  // A face's own layer stands registered before its name leaves; a registration that faults still names it, so the vessel
-  // holds its saves sealed or waiting, never clear, and its log names the refusal.
+  // A face's own layer stands registered before its name leaves; a registration that faults still names it, and the log says so.
   const registeredThenAnnounced = async (slug: string, kind: WikiSlotKind, url: string | null | undefined): Promise<void> => {
     const documentId = documentIdOfUrl(url);
     if (!documentId) return;
     const bagId = wikiSlotUri(slug, kind);
     if (opts.registers && isFaceSlotBag(bagId)) {
       await opts.registers(bagId).catch((error: unknown) => {
-        console.warn(`[slot] ${bagId} did not register on the face's hive before its naming (${error instanceof Error ? error.message : String(error)}): its saves wait sealed until it does`);
+        console.warn(`[slot] ${bagId} did not register on the face's hive before its naming (${error instanceof Error ? error.message : String(error)})`);
       });
-      // The worn face's own layer waits for the vessel's filing, so the caller's first write lands sealed.
-      if (door?.listen && whose === "worn") { await announceSlotDocFiled({ post: (m) => door.post(m), listen: (cb) => door.listen!(cb) }, bagId, documentId); return; }
+      // The worn face's own layer waits for the vessel's filing, so the caller's first write finds its reach.
+      if (door?.listen && whose === "worn") { await nameSlotDocFiled({ post: (m) => door.post(m), listen: (cb) => door.listen!(cb) }, bagId, documentId); return; }
     }
     post(bagId, documentId);
   };
