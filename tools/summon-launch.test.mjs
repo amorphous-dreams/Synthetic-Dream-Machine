@@ -353,9 +353,10 @@ test("codex-cli: a Codex seat wakes from the same one line, unwalled and answeri
 });
 
 test("codex preflight checks the model and each reported pool window before spawning", async () => {
-  const lines = (used) => [JSON.stringify({ payload: { rate_limits: { primary: { used_percent: used, window_minutes: 300 }, secondary: { used_percent: 20, window_minutes: 10080 } } } })];
-  const readers = (used, cache = '{"models":[{"slug":"gpt-6.1-terra"}]}') => ({ modelsCache: () => cache, rolloutLines: () => lines(used) });
-  for (const [reader, code] of [[readers(91), "codex-pool-floor"], [readers(10, "{}"), "codex-model-unknown"], [{ modelsCache: () => '{}', rolloutLines: () => null }, "codex-model-unknown"]]) {
+  const lines = (used, week = 20) => [JSON.stringify({ payload: { rate_limits: { primary: { used_percent: used, window_minutes: 300 }, secondary: { used_percent: week, window_minutes: 10080 } } } })];
+  const readers = (used, cache = '{"models":[{"slug":"gpt-6.1-terra"}]}', week = 20) => ({ modelsCache: () => cache, rolloutLines: () => lines(used, week) });
+  // The five-hour window spends to its last percent and refuses once nothing remains; the weekly window keeps ten percent back.
+  for (const [reader, code] of [[readers(100), "codex-pool-floor"], [readers(10, undefined, 91), "codex-pool-floor"], [readers(10, "{}"), "codex-model-unknown"], [{ modelsCache: () => '{}', rolloutLines: () => null }, "codex-model-unknown"]]) {
     const fake = fakeSpawn();
     const { exit, out } = await answer(["cap=codex-cli", `prompt=${LINE}`, "model=gpt-6.1-terra"], { ...fake, codexReaders: reader });
     assert.equal(exit, 2);
@@ -365,6 +366,9 @@ test("codex preflight checks the model and each reported pool window before spaw
   const fake = fakeSpawn();
   assert.equal((await answer(["cap=codex-cli", `prompt=${LINE}`, "model=gpt-6.1-terra"], { ...fake, codexReaders: readers(10) })).exit, 0);
   assert.equal(fake.calls.length, 1);
+  const spent = fakeSpawn();
+  assert.equal((await answer(["cap=codex-cli", `prompt=${LINE}`, "model=gpt-6.1-terra"], { ...spent, codexReaders: readers(99) })).exit, 0, "a five-hour window with one percent left still launches");
+  assert.equal(spent.calls.length, 1);
 });
 
 test("a refusing reading gets one probe turn: the reading that arrives decides, and no probe reading leaves the refusal standing", async () => {
