@@ -7,7 +7,7 @@
  * names it a fault).
  */
 import { describe, test, expect } from "vitest";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
+import { deserializeCarrier, memeticWikitextDeserializer } from "../src/deserializer.js";
 
 const URI = "lar:///t/x";
 
@@ -31,7 +31,7 @@ describe("★ the deserializer mints no // title ★", () => {
     const records = memeticWikitextDeserializer(nested("#parent", "#/child"), { title: URI });
     expect(records.map((r) => r.title)).toEqual([URI]);
     expect(String(records[0]!.text)).toMatch(/^```text\n<<~ ahu slot=`#parent`>>/);
-    expect(String(records[0]!["$quoteblocked"])).toContain("ahu-orphan-close");
+    expect(deserializeCarrier(nested("#parent", "#/child"), { title: URI }).floor?.message).toContain("ahu-orphan-close");
   });
   test("CONTROL: two unrooted opens mint no slot at either depth", () => {
     expect(fragments(nested("#parent", "#child"))).toEqual([]);

@@ -26,7 +26,7 @@
  *
  * ## Three semantic layers (do not conflate)
  *
- *   Ahu-slot tree (document structure) — fragment-parent + slot tiddler fields.
+ *   Ahu-slot tree (document structure) — a page's calls and its sections' titles.
  *   control:has (N edges) — Verse class composition: parent class and interfaces alike,
  *   every URI in class(...) → componentTypes. No privileged is-a parent.
  *

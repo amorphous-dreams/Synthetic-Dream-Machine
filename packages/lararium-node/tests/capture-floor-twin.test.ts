@@ -30,7 +30,7 @@ afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); dir = 
 /** The records the floor holds, as an island's wiki carries them: whole, stamped with the floor bag. */
 const WHOLE: Record<string, Fields> = {
   [URI]: { title: URI, type: "text/memetic-wikitext+tiddlywiki", tags: "oracle/reading oracle/doa", text: BODY },
-  [READING]: { title: READING, type: "text/vnd.tiddlywiki", text: "the reading's words", "$fragment-parent": URI },
+  [READING]: { title: READING, type: "text/vnd.tiddlywiki", text: "the reading's words" },
 };
 const floored = (f: Fields): Fields => ({ ...f });
 

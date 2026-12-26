@@ -147,11 +147,11 @@ idempotent text transform, so every door that reads a carrier fences by construc
 its own copy, and no door skips it. The order runs fixed:
 
 # ''Frame verdict first.'' The frame reads before any grammar does (`packages/lararium-memetic-frame/src/verdict.ts`).
-# ''A torn frame never decomposes.'' TiddlyWiki's deserializer contract runs synchronous, fields out, with no refuse channel — so the deserializer holds a torn carrier verbatim as ONE record (`text/plain`, the frame's faults on `$torn`). No fence repairs a tear: quoteblocking a torn frame would hide the tear inside a span that reads sound. ''Which doors refuse, and which hold'' — a door that HAS a refuse channel refuses the tear before it writes, because the verbatim hold lands at the carrier's root title and would replace a family standing there with bytes no reader can divide (refuse before destroy). Exactly the doors with no refuse channel hold it verbatim, and each puts the hold in front of the operator rather than over a family (the surfacing list below).
+# ''A torn frame never decomposes.'' TiddlyWiki's deserializer contract runs synchronous, fields out, with no refuse channel — so the deserializer holds a torn carrier verbatim as ONE record (`text/plain`, no fault written onto it; `tearIn` reads the faults back off the held bytes). No fence repairs a tear: quoteblocking a torn frame would hide the tear inside a span that reads sound. ''Which doors refuse, and which hold'' — a door that HAS a refuse channel refuses the tear before it writes, because the verbatim hold lands at the carrier's root title and would replace a family standing there with bytes no reader can divide (refuse before destroy). Exactly the doors with no refuse channel hold it verbatim, and each puts the hold in front of the operator rather than over a family (the surfacing list below).
 # ''Else decompose'' — the family split runs over the framed body.
 # ''If any ERROR or MISSING node remains'' anywhere in that decomposition, ''the WHOLE chunk fences'' and the fence surfaces. A partial fence over only the faulted span stays forbidden at this grain: no family stands yet to hold the sound remainder.
 
-''The seat.'' `quoteblockFloor` (`packages/lararium-tw5/src/deserializer.ts`), laid by `memeticWikitextDeserializer` itself, reads each carrier's framed body through the family split's own machine reader — `scanAhu` over the fence mask, never the grammar: ONE stack whose top-level blocks the split cuts and whose balance faults the floor fences on — where an ERROR reads as `ahu-orphan-close` (a closer that closes nothing) and a MISSING as `ahu-unbalanced-open` (an opener whose closer never arrives). The head, the frame and the root meta stay outside the fence, a check that matched re-stamps over the fenced body, and the fenced root record carries `$quoteblocked` — the floor's own account of what it fenced and why (`$`-opening, so it never re-emits into the meta fence or moves the canonical render). A fenced body masks every sigil it holds, so a second pass finds nothing left to fence.
+''The seat.'' `quoteblockFloor` (`packages/lararium-tw5/src/deserializer.ts`), laid by `memeticWikitextDeserializer` itself, reads each carrier's framed body through the family split's own machine reader — `scanAhu` over the fence mask, never the grammar: ONE stack whose top-level blocks the split cuts and whose balance faults the floor fences on — where an ERROR reads as `ahu-orphan-close` (a closer that closes nothing) and a MISSING as `ahu-unbalanced-open` (an opener whose closer never arrives). The head, the frame and the root meta stay outside the fence, a check that matched re-stamps over the fenced body, and the floor's account of what it fenced and why travels beside the records, never as a field on one; `fencedFaults` reads it back off a fenced text. A fenced body masks every sigil it holds, so a second pass finds nothing left to fence.
 
 ''One reading.'' The deserializer reads the frame's shape (`frameShape`) and takes its digest only where a fence lands, to decide whether a matching check re-stamps. The reader divides each carrier and scans its ahu stack ONCE, and the floor, the split and the carrier check (`checkCarrier`) all read that one reading (`CarrierReading`). The three-way gate reads the frame verdict once and hands it to the family's `deserialize`, and reads the structure the disk declares off the text the floor already laid, never laying it twice.
 
@@ -164,14 +164,14 @@ its own copy, and no door skips it. The order runs fixed:
 ''The tear, door by door.''
 
 * ''REFUSE'' — the three-way gate (on the frame's own error grade, so `placeMeme` lands and tombstones nothing); LOAD, which reads every carrier first and lands none when any one reads torn; and a native INGEST, whose receipt reads `refuse` for the torn carrier, a pack included, before any member lands or tombstones. A family standing under the carrier's title stands byte-identical.
-* ''HOLD VERBATIM'' — TiddlyWiki's own doors (import, drop, paste: the hold waits in `$:/Import` for the operator's review, never over a family; and the boot-folder load, where `$torn` rides the record itself).
+* ''HOLD VERBATIM'' — TiddlyWiki's own doors (import, drop, paste: the hold waits in `$:/Import` for the operator's review, never over a family; and the boot-folder load, where the held bytes answer whoever asks `tearIn`).
 
 ''Every door, surfaced.'' A fence nobody sees reads as a drop wearing a cure's face:
 
 * ''a wiki sink'' raises the one alert rail (`surfaceMemeAlert`, `packages/lararium-tw5/src/place-meme.ts`) the child gate shares;
 * ''a bag door'' holds no rail, so its receipt carries the warning: LOAD's summary, the syncer INGEST's `ingest` receipt, a native INGEST's receipt and each pack member's own receipt; a tear it refuses names its faults in the refusal;
 * ''import, drop and paste'' stage every record in `$:/Import` for the operator, and the `import-floor-upgrader` module (`packages/lararium-tw5/src/modules/import-floor-upgrader.ts`) speaks beside each fenced or torn title in that listing — it unchecks nothing and edits nothing;
-* ''the boot-folder load'' stages nothing for review; its fence and its torn hold surface on the record itself, through `$quoteblocked` and `$torn`.
+* ''the boot-folder load'' stages nothing for review; its fence stands in the page's own text and its torn hold reads as `text/plain`, and both name their faults when asked.
 
 Witness: `packages/lararium-tw5/tests/quoteblock-floor-ingest.test.ts` (the gate, the projecting leg, the backstop) and `packages/lararium-tw5/tests/quoteblock-floor-doors.test.ts` (the deserializer contract, every bag door, the import listing, a booted wiki).
 
@@ -192,6 +192,6 @@ This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CuWcCqzYgwyZWHIPd7CBvqxz-NSlzynT-c8H443XRz4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;95yKiOONJoVdSRS3crpkSXHKF9xe1e-cY2mfK_k1SQM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

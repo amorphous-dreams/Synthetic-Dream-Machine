@@ -30,6 +30,7 @@ module-type: tiddlerdeserializer
  *   child bodies, reconstructs the whole definition-form carrier.
  */
 
+import { carriageUri, type CarriagePart } from "@lararium/mesh/family";
 import {
   carrierHeadLinePattern,
   carrierHeadPattern,
@@ -144,7 +145,7 @@ export function deserializeCarrier(
   // stands as the evidence a check names (a close swallowed by a fence, content stranded past ETX).
   let read = readCarrier(carrierOf(stream, baseUri, text));
   if (shape.kind === "torn") {
-    const held = heldTorn(baseUri, text, fields, shape.faults.map((f) => f.message));
+    const held = heldTorn(baseUri, text, fields);
     return { records: [held], floor: null, text, read, slotText: stream.slotText };
   }
   const arrived = text;
@@ -183,9 +184,6 @@ export function deserializeCarrier(
     }
   }
   const result = [...tiddlers, ...carriage];
-  if (floor) {
-    for (const r of result) if (String(r.title) === floor.root) r[QUOTEBLOCKED_FIELD] = floor.message;
-  }
   return { records: result, floor, text, read, slotText: stream.slotText };
 }
 
@@ -196,12 +194,17 @@ export function deserializeCarrier(
 /** The quoteblock floor's code — on the diagnostics channel, and on the alert rail it surfaces on. */
 export const QUOTEBLOCKED_CODE = "quoteblocked";
 
-/** The field a fenced carrier's root record carries: the floor's own account of what it fenced and why.
- *  `$`-opening, so it never re-emits into the meta fence and never moves the canonical render. */
-export const QUOTEBLOCKED_FIELD = "$quoteblocked";
+/** Every fault that tears a text's frame, joined; null where the frame reads. A held record keeps its bytes, so any reader may ask again. */
+export function tearIn(text: string): string | null {
+  const shape = frameShape(text);
+  return shape.kind === "torn" ? shape.faults.map((fault) => fault.message).join("; ") : null;
+}
 
-/** The field a torn carrier's held record carries: every fault the frame named, joined. */
-export const TORN_FIELD = "$torn";
+/** The faults a whole-page fence holds, read back through the fence; null for a text the floor never fenced. */
+export function fencedFaults(uri: string, text: string): string | null {
+  const fence = /^(`{3,})text\n([\s\S]*)\n\1\s*$/.exec(text.trimStart());
+  return fence ? quoteblockFloor(uri, fence[2]!, false)?.message ?? null : null;
+}
 
 /** The type bytes are held under when no frame reads them as a meme: the bytes, unread. */
 export const BARE_DATA_TYPE = "text/plain";
@@ -211,8 +214,8 @@ export const BARE_DATA_TYPE = "text/plain";
  * faults on the record. Division would mean choosing where the text ends, and no reader chooses in
  * silence; a gate above refuses the carrier on the frame's own grade.
  */
-function heldTorn(uri: string, text: string, fields: Record<string, unknown>, faults: readonly string[]): TiddlerFields {
-  return { ...asStringFields(fields), title: uri, type: BARE_DATA_TYPE, text, [TORN_FIELD]: faults.join("; ") };
+function heldTorn(uri: string, text: string, fields: Record<string, unknown>): TiddlerFields {
+  return { ...asStringFields(fields), title: uri, type: BARE_DATA_TYPE, text };
 }
 
 /**
@@ -479,7 +482,7 @@ function splitMemeToTiddlers(
   const rootFields = bodyMeta ? fieldifyToml(bodyMeta.content) : {};
   // A CARRIER IS A ROOT: every door refuses a fragment-carrying address before a split runs, so the
   // carrier's own URI is the root its slots compose under.
-  const { children, rewrittenText } = splitRecursive(uri, "", body, read.scan.blocks);
+  const { children, rewrittenText } = splitRecursive(uri, body, read.scan.blocks);
 
   const parent: TiddlerFields = {
     ...baseFields,
@@ -497,9 +500,7 @@ function splitMemeToTiddlers(
 //
 // Each ahu sigil at every depth becomes its own tiddler. The bag stays flat;
 // the URI fragment-path (`#/parent/child/grandchild`) carries the hierarchy.
-// The parent of each tiddler — `fragment-parent` field — points ONE LEVEL up
-// (immediate enclosing ahu, not the meme-root), so disk-projector and
-// templates can climb to the nearest tagged ancestor in a single hop chain.
+// A section's title and the call above it name its parent; no field repeats them.
 // The text returned for each tiddler has its own ahu blocks rewritten to
 // `<<~ kahea ahu #slot>>` references; child tiddlers hold the body bytes
 // authoritatively.
@@ -514,27 +515,24 @@ function splitMemeToTiddlers(
 
 function splitRecursive(
   rootUri:          string,
-  fragmentPrefix:   string,  // "" at meme root; "#/a" → "#/a/b" → "#/a/b/c"
   text:             string,
   blocks:           readonly AhuBlock[],  // `text`'s top-level blocks — the carrier's own scan at the root
 ): { children: TiddlerFields[]; rewrittenText: string } {
   const allChildren: TiddlerFields[] = [];
-  const enclosingUri = rootUri + fragmentPrefix;
   let cursor = 0;
   let rewritten = "";
   for (const block of blocks) {
     rewritten += text.slice(cursor, block.openStart);
     // READ relation (never MINT): an authored nested open already carries its WHOLE path from the
-    // carrier root by canon — `block.slot` is taken verbatim, never composed against `fragmentPrefix`.
+    // carrier root by canon — `block.slot` is taken verbatim, never composed.
     // A relative or parent-colliding open is the CHECK layer's fault to name
     // (`nested-slot-outside-parent`), not this reader's to tolerate or repair.
-    const childSlotPath = block.slot;
     const childUri      = rootUri + block.slot;
-    // ONE SLOT, ONE ADDRESS. The scanner admits the rooted spelling only; the record, parent ref, and
-    // `$slot` carry that same spelling, so a reader needs no compatibility normalization.
+    // ONE SLOT, ONE ADDRESS. The scanner admits the rooted spelling only; the record and its call
+    // carry that same spelling, so a reader needs no compatibility normalization.
     const slot          = block.slot;
     const bodyText      = text.slice(block.bodyStart, block.bodyEnd);
-    const inner         = splitRecursive(rootUri, childSlotPath, bodyText, findTopLevelAhuBlocks(bodyText));
+    const inner         = splitRecursive(rootUri, bodyText, findTopLevelAhuBlocks(bodyText));
     const childStructure = extractSlotStructure(inner.rewrittenText);
 
     const childUriPath  = childUri.startsWith("lar:///") ? childUri.slice(7) : childUri;
@@ -550,8 +548,6 @@ function splitRecursive(
       title:             childUri,
       text:              childStructure.text,
       "uri-path":        childUriPath,
-      "$fragment-parent": enclosingUri,
-      "$slot":            slot,
     });
     // MINT ON DIFFERENCE, NEVER ON DEFAULT. The render (expandRefs below) already falls back to the
     // canonical spelling — the ahu opener naming the slot and its plain closer — whenever no worksite carriage record
@@ -747,7 +743,7 @@ export function splitBodyTiddler(
   if (!bodyText.includes("<<~ ahu")) {
     return { parent: { ...baseFields, title: uri, text: bodyText }, children: [] };
   }
-  const { children, rewrittenText } = splitRecursive(rootUri, fragmentPrefix, bodyText, findTopLevelAhuBlocks(bodyText));
+  const { children, rewrittenText } = splitRecursive(rootUri, bodyText, findTopLevelAhuBlocks(bodyText));
   const parent: TiddlerFields = { ...baseFields, title: uri, text: rewrittenText };
   return { parent, children };
 }
@@ -937,34 +933,17 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
  * one file format is a field that cannot travel.
  *
  * So each becomes a record with a `text`, on the rails that already carry ahu fragments: a deterministic
- * address under the carrier's own, `$fragment-parent` set so the projector climbs to the root and never
- * writes it as its own file, and no kahea marker anywhere — the frame splices these by POSITION, which
+ * address under the carrier's own, which names the title it hangs on (`partOwnerOf`), and no kahea marker anywhere — the frame splices these by POSITION, which
  * is the only signal the bytes ever carried.
  *
  * The `$` marks the host's slot and keeps the address whole; a `$:/`-prefixed system title would break
  * the carriage away from the thing it belongs to.
  *
- * Scalars stay fields. `$slot`, `$fragment-parent`, `$carrier-soh` hold single
+ * Scalars stay fields. `$carrier-soh` holds a single
  * values that never carry a newline, and a record for each would cost the native filter surface and buy
  * nothing. The split runs scalar-or-multiline, never reserved-or-free.
  */
-export const CARRIAGE_PARTS = ["prologue", "preamble", "header-text", "postamble", "worksite-open", "worksite-close"] as const;
-export type CarriagePart = (typeof CARRIAGE_PARTS)[number];
-
-/**
- * A carriage record's address.
- *
- * A carriage rides a path like everything else the house addresses — `#/$postamble` at a carrier
- * root, `#/observe/$postamble` under a section. The bare space holds no house address at all
- * (composeChildPath); it belongs to the page anchors a live wiki renders.
- */
-export function carriageUri(carrierUri: string, part: CarriagePart): string {
-  const cut = carrierUri.indexOf("#");
-  if (cut < 0) return `${carrierUri}#/$${part}`;
-  const base = carrierUri.slice(0, cut);
-  const frag = carrierUri.slice(cut + 1);
-  return `${base}#/${frag.replace(/^\//, "")}/$${part}`;
-}
+export { CARRIAGE_PARTS, carriageUri, type CarriagePart } from "@lararium/mesh/family";
 
 /** One carriage record, or nothing where the part holds no content. */
 function carriageRecord(carrierUri: string, part: CarriagePart, text: string): TiddlerFields[] {
@@ -973,8 +952,6 @@ function carriageRecord(carrierUri: string, part: CarriagePart, text: string): T
     title:              carriageUri(carrierUri, part),
     type:               CARRIER_TYPE,
     text,
-    "$fragment-parent": carrierUri,
-    "$slot":            `$${part}`,
   }];
 }
 

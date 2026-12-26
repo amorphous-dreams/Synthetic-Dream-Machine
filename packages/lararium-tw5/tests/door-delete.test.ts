@@ -126,14 +126,15 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect([r.stands(A_SLOT), r.stands(B_SLOT), await r.layer(CANON, A_SLOT)]).toEqual([false, true, words[A_SLOT]]);
   });
 
-  test("a slot leaves with the call that names it; an orphan subtree leaves by `family`; a mode names no cut", async () => {
+  test("a slot leaves with the call that names it; a loose title leaves alone; a mode names no cut", async () => {
     await r.family("a", "b");
     await expect(r.del({ title: A_SLOT, mode: "kapae" })).rejects.toMatchObject({ reason: "delete-mode-unread" });
     expect(await r.del({ title: A_SLOT })).toMatchObject({ decision: "removed", mode: "cut", parent: MEME, tombstoned: expect.arrayContaining([A_SLOT]) });
     expect([r.stands(A_SLOT), r.stands(B_SLOT), r.text(MEME)!.includes("#/a")]).toEqual([false, true, false]);
-    r.wiki.addTiddler({ title: "lar:///t/gone#/a", type: CARRIER_TYPE, text: "orphan", "$fragment-parent": "lar:///t/gone" });
-    r.wiki.addTiddler({ title: "lar:///t/gone#/a/b", type: CARRIER_TYPE, text: "its child", "$fragment-parent": "lar:///t/gone#/a" });
-    expect(await r.del({ title: "lar:///t/gone#/a", family: true })).toMatchObject({ retracted: ["lar:///t/gone#/a", "lar:///t/gone#/a/b"] });
+    r.wiki.addTiddler({ title: "lar:///t/gone#/a", type: CARRIER_TYPE, text: "orphan" });
+    r.wiki.addTiddler({ title: "lar:///t/gone#/a/b", type: CARRIER_TYPE, text: "its child" });
+    expect(await r.del({ title: "lar:///t/gone#/a", family: true })).toMatchObject({ retracted: ["lar:///t/gone#/a"] });
+    expect(r.stands("lar:///t/gone#/a/b")).toBe(true);
   });
 
   test("a family reveal lifts the members this hand holds and names the canon it keeps", async () => {
@@ -146,8 +147,8 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
   });
 
   test("a slot this face may not read stays out of the answer", async () => {
-    await r.family("a");
-    r.wiki.addTiddler({ title: `${MEME}#/sealed`, type: CARRIER_TYPE, text: "theirs", "$fragment-parent": MEME, "$origin-bag": SEALED });
+    await r.family("a", "sealed");
+    r.wiki.addTiddler({ title: `${MEME}#/sealed`, type: CARRIER_TYPE, text: "theirs", "$origin-bag": SEALED });
     expect(JSON.stringify(await r.del({ title: MEME }, only))).not.toContain("sealed");
     expect(JSON.stringify(await r.del({ title: MEME }))).toContain("#/sealed");
   });

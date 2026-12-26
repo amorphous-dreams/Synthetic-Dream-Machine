@@ -14,7 +14,7 @@ import type { IslandContext } from "../src/island-context.js";
 import { runSovereignKernel } from "../src/sovereign-kernel.js";
 
 const fake = vi.hoisted(() => ({ handle: null as any, hold: null as any, ready: [] as { slot: string }[], asks: new Map<string, (title: string) => void>() }));
-vi.mock("@lararium/mesh/island-repo-door", async (original) => ({ ...await original<object>(), makeIslandRepo: () => ({ flush: async () => {}, shutdown: async () => {} }), replicaHeads: () => ["head-1"] }));
+vi.mock("@lararium/mesh/island-repo-door", async (original) => ({ ...await original<object>(), makeIslandRepo: () => ({ on: () => {}, flush: async () => {}, shutdown: async () => {} }), replicaHeads: () => ["head-1"] }));
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 vi.mock("../src/island-recipe.js", () => ({
   layIslandComposition: (input: { floorBags: unknown }) => { fake.hold = input.floorBags; fake.ready = (input as { ready?: { slot: string }[] }).ready ?? []; return {}; },

@@ -17,7 +17,9 @@ module-type: upgrader
  * the operator reads the account and decides; an upgrader that edited the payload would decide for them.
  */
 
-import { QUOTEBLOCKED_FIELD, TORN_FIELD } from "../deserializer.js";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
+
+import { BARE_DATA_TYPE, fencedFaults, tearIn } from "../deserializer.js";
 
 /** TiddlyWiki's upgrader contract: incoming titles and their fields in, a message per title out. */
 export function upgrade(
@@ -29,13 +31,11 @@ export function upgrade(
   for (const title of titles) {
     const fields = tiddlers[title];
     if (!fields) continue;
-    const torn = fields[TORN_FIELD];
-    const fenced = fields[QUOTEBLOCKED_FIELD];
-    if (typeof torn === "string" && torn !== "") {
-      messages[title] = `Torn frame — held verbatim as plain text, never read as a meme: ${torn}`;
-    } else if (typeof fenced === "string" && fenced !== "") {
-      messages[title] = `Quoteblocked — ${fenced}`;
-    }
+    const text = typeof fields["text"] === "string" ? fields["text"] : "";
+    const torn = fields["type"] === BARE_DATA_TYPE ? tearIn(text) : null;
+    const fenced = fields["type"] === CARRIER_TYPE ? fencedFaults(title, text) : null;
+    if (torn !== null) messages[title] = `Torn frame — held verbatim as plain text, never read as a meme: ${torn}`;
+    else if (fenced !== null) messages[title] = `Quoteblocked — ${fenced}`;
   }
   return messages;
 }

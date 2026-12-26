@@ -21,7 +21,7 @@ import type { CapabilityAccess, CapabilityVerifyResult } from "@lararium/mesh/ca
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import {
-  memeticWikitextDeserializer, quoteblockFence, QUOTEBLOCKED_FIELD, TORN_FIELD, BARE_DATA_TYPE,
+  memeticWikitextDeserializer, quoteblockFence, deserializeCarrier, tearIn, BARE_DATA_TYPE,
 } from "../src/deserializer.js";
 import { registerActionReactors, type Tw5Deserializer } from "../src/action-handler.js";
 import { memeticIngestOps } from "../src/ingest-gate.js";
@@ -58,7 +58,8 @@ describe("★ the deserializer lays the floor — the TW5 contract fences by con
     const records = memeticWikitextDeserializer(carrier(ORPHAN), { title: URI });
     expect(records.map((r) => r.title)).toEqual([URI]);
     expect(records[0]!.text).toBe(quoteblockFence(ORPHAN));
-    expect(String(records[0]![QUOTEBLOCKED_FIELD])).toContain("ahu-orphan-close");
+    expect(deserializeCarrier(carrier(ORPHAN), { title: URI }).floor?.message).toContain("ahu-orphan-close");
+    expect(Object.keys(records[0]!).filter((name) => name.startsWith("$")), "the account rides beside the records").toEqual([]);
   });
 
   test("the transform is idempotent: the fenced text reads the same records again, with nothing left to fence", () => {
@@ -66,24 +67,21 @@ describe("★ the deserializer lays the floor — the TW5 contract fences by con
     const again = memeticWikitextDeserializer(carrier(String(fenced.text)), { title: URI });
     expect(again.map((r) => r.title)).toEqual([URI]);
     expect(again[0]!.text).toBe(fenced.text);
-    expect(again[0]![QUOTEBLOCKED_FIELD]).toBeUndefined();
+    expect(deserializeCarrier(carrier(String(fenced.text)), { title: URI }).floor).toBeNull();
   });
 
-  test("a torn frame holds verbatim as ONE flagged record — never split, never fenced", () => {
+  test("a torn frame holds verbatim as ONE record — never split, never fenced", () => {
     const held = memeticWikitextDeserializer(TORN, { title: URI });
     expect(held).toHaveLength(1);
     expect(held[0]).toMatchObject({ title: URI, type: BARE_DATA_TYPE, text: TORN });
-    expect(String(held[0]![TORN_FIELD])).toContain("before STX");
-    expect(held[0]![QUOTEBLOCKED_FIELD]).toBeUndefined();
+    expect(tearIn(String(held[0]!.text)), "the held bytes still name their own tear").toContain("before STX");
+    expect(Object.keys(held[0]!).filter((name) => name.startsWith("$"))).toEqual([]);
   });
 
   test("CONTROL: a clean carrier decomposes and carries no flag", () => {
     const records = memeticWikitextDeserializer(carrier(SOUND), { title: URI });
     expect(records.map((r) => r.title)).toEqual([URI, `${URI}#/a`]);
-    for (const r of records) {
-      expect(r[QUOTEBLOCKED_FIELD]).toBeUndefined();
-      expect(r[TORN_FIELD]).toBeUndefined();
-    }
+    expect([deserializeCarrier(carrier(SOUND), { title: URI }).floor, tearIn(carrier(SOUND))]).toEqual([null, null]);
   });
 });
 
@@ -175,7 +173,7 @@ describe("★ every bag door fences, and its receipt names the fence ★", () =>
     // No speaking head: the content route is native, and the registry hands the bytes to the memetic reader,
     // which holds the tear verbatim at the carrier's root.
     const text = TORN.replace(/^<<\^ code=`&#x0001;`[^\n]*\n/, "");
-    expect(memeticWikitextDeserializer(text, { title: URI })[0]![TORN_FIELD]).toBeTruthy();
+    expect(tearIn(text)).toBeTruthy();
     const result = await run(composite, "INGEST", {
       "source-uri": "file:///staged/torn.mem", "to-bag": BAG, "change-id": "c-torn",
       carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: null, ext: ".mem" }],

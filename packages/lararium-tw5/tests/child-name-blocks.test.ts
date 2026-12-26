@@ -107,8 +107,7 @@ describe("child name blocks — what a fragment may declare", () => {
     // The SCALAR carriage rides fields; the multi-line carriage rides records of its own, so both
     // classes stand here and neither may reach the declaration.
     const kid: TiddlerFields = {
-      title: KID, type: CARRIER_TYPE, text: "kid body",
-      "$slot": "#/kid", "$fragment-parent": ROOT, "$carrier-soh": "0011",
+      title: KID, type: CARRIER_TYPE, text: "kid body", "$carrier-soh": "0011",
       register: "Synthesis",
     };
     const out = project({

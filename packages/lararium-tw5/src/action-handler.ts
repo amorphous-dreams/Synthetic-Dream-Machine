@@ -111,7 +111,7 @@ import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
-import { QUOTEBLOCKED_FIELD, TORN_FIELD } from "./deserializer.js";
+import { fencedFaults, quoteblockFloor, tearIn } from "./deserializer.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { frameAlt, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
@@ -119,7 +119,7 @@ import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from
 import { makeTw5FileInfo } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
 import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
-import { componentsBeneath, consequence, orphansUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
+import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -1090,7 +1090,21 @@ function readsAsMemetic(text: string, meta: string | undefined, tw5: Tw5Deserial
 }
 
 /** A carrier as `parseCarrier` read it: the family its declaration named, and the records its text yields. */
-type ParsedCarrier = { readonly memetic: boolean; readonly fields: Array<Record<string, unknown>> };
+type ParsedCarrier = {
+  readonly memetic: boolean;
+  readonly fields: Array<Record<string, unknown>>;
+  /** What tore the frame, or null: a bag door refuses here, since the held bytes would replace the family standing at the root. */
+  readonly tear: string | null;
+  /** What the shore said while it read (a fence it laid): the door's receipt carries it, since a bag holds no alert rail. */
+  readonly warnings: readonly string[];
+};
+
+/** What a carrier's own text says of its reading, beside the records and never on them. */
+const SOUND: Pick<ParsedCarrier, "tear" | "warnings"> = { tear: null, warnings: [] };
+function wordOf(uri: string, text: string): Pick<ParsedCarrier, "tear" | "warnings"> {
+  const tear = tearIn(text), floor = tear === null ? quoteblockFloor(uri, text, false) : null;
+  return { tear, warnings: floor ? [floor.message] : [] };
+}
 
 /**
  * THE ONE CARRIER PARSE, inside the VM. The declaration names the family (`readsAsMemetic`), and the engine's registry parses
@@ -1103,10 +1117,12 @@ function parseCarrier(
   tw5: Tw5Deserializer, nativeFields: Record<string, unknown> = {},
 ): ParsedCarrier {
   if (readsAsMemetic(text, carrier.meta, tw5, carrier.ext)) {
-    return { memetic: true, fields: tw5.deserialize(CARRIER_TYPE, text, { title: carrier.uri }) };
+    return { memetic: true, fields: tw5.deserialize(CARRIER_TYPE, text, { title: carrier.uri }), ...wordOf(carrier.uri, text) };
   }
   refuseInlinePointerKind(carrier.uri || "(carrier)", carrier.ext, carrier.meta, tw5);
-  return { memetic: false, fields: tw5.deserialize(carrier.ext || "text/plain", text, nativeFields) };
+  // A `.mem` whose head never speaks takes this road, and the registry still hands it to the carrier's reader, so its frame gets asked too.
+  const readByCarrier = tw5.contentTypeFromExt(carrier.ext ?? "") === CARRIER_TYPE;
+  return { memetic: false, fields: tw5.deserialize(carrier.ext || "text/plain", text, nativeFields), ...(readByCarrier ? wordOf(carrier.uri, text) : SOUND) };
 }
 
 /** Whether a `.tid` file frames itself: every line ahead of its first blank line reads `field: value`, and one names the title. */
@@ -1165,33 +1181,6 @@ async function landSkinnyHandle(
   ext: string | undefined, changeId: string, o: ChangeOrigin, tw5: Tw5Deserializer, meta?: string,
 ): Promise<void> {
   await writeIn(access, toBag, skinnyHandleRecord(title, cid, size, ext, changeId, tw5, meta), o);
-}
-
-/**
- * What the shore said about the records it handed a bag door — the quoteblock floor's account of a
- * fence it laid (`ahu.mem#/quoteblock-floor`). A bag holds no alert rail, so the door's receipt carries
- * it: a fence nobody sees reads as a drop.
- */
-function shoreWarnings(records: ReadonlyArray<Record<string, unknown>>): string[] {
-  const out: string[] = [];
-  for (const r of records) {
-    const v = r[QUOTEBLOCKED_FIELD];
-    if (typeof v === "string" && v !== "") out.push(v);
-  }
-  return out;
-}
-
-/**
- * The tear a deserialized carrier names, or null when its frame reads sound. TW5's deserializer contract
- * holds a torn frame verbatim as one `$torn` record because it has no way to refuse. A bag door has one,
- * so it refuses: the verbatim hold would land at the carrier's root title and replace a family standing
- * there with bytes no reader can divide.
- */
-function tearOf(records: ReadonlyArray<Record<string, unknown>>): string | null {
-  const tears = records
-    .map((r) => r[TORN_FIELD])
-    .filter((v): v is string => typeof v === "string" && v !== "");
-  return tears.length === 0 ? null : tears.join("; ");
 }
 
 /** The warnings key, present only where the shore spoke — a clean receipt keeps its shape. */
@@ -1255,7 +1244,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
         fieldsList[0] = { ...fieldsList[0], ...metaFields };
       }
     }
-    const tear = tearOf(fieldsList);
+    const tear = parsed.tear;
     if (tear !== null) {
       throw new Error(`LOAD: carrier ${carrier.title ?? "(carrier)"} REFUSED — its frame is torn (${tear}); nothing landed, and any family under that title stands as it stood`);
     }
@@ -1270,7 +1259,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
       const title = typeof fields["title"] === "string" && fields["title"] ? fields["title"] as string : carrier.title ?? "";
       assertStorableTitle(title);
     }
-    warnings.push(...shoreWarnings(fieldsList));
+    warnings.push(...parsed.warnings);
     const family: LarTiddlerRecord[] = [];
     for (const fields of fieldsList) {
       const own = typeof fields["title"] === "string" ? (fields["title"] as string) : "";
@@ -1605,12 +1594,11 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // deserialize: a DICTIONARY bundle (`.multids`) takes the base title as a member-title PREFIX
       // (boot.js:1719), which would corrupt every member. Titles come from the content; a title-less
       // SINGLE carrier falls back to the `lar:` URI below.
-      const fieldsList = parse().fields;
+      const { fields: fieldsList, tear } = parse();
       const metaFields: Record<string, unknown> = carrier.meta ? { ...tw5.parseFields(carrier.meta) } : {};
       delete metaFields["title"];
       // A torn frame the registry held verbatim REFUSES here, before any record lands or tombstones: this door
       // has a refuse channel, and the hold would replace the family standing at the carrier's root.
-      const tear = tearOf(fieldsList);
       if (tear !== null) {
         return { uri, decision: "refuse", grade: "error", warnings: [`${uri}: torn frame refused — ${tear}`] };
       }
@@ -1741,7 +1729,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           }
           // ingest — the member's disk edit applies cleanly; land it under the changeId.
           await landInBag(access, action.toBag, { tiddler: member as LarTiddlerRecord["tiddler"], meta: {} }, action.changeId, o);
-          memberResults.push(withWarnings({ title, decision: "ingest" }, shoreWarnings([member])));
+          // A pack's bytes never pass the carrier's reader, so a member that arrives fenced speaks through its own text.
+          const fence = fencedFaults(title, String(member["text"] ?? ""));
+          memberResults.push(withWarnings({ title, decision: "ingest" }, fence === null ? [] : [fence]));
           nextMemberHashes[title] = memberDiskHash;
           landedCount++;
         }
@@ -1869,7 +1859,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         return { uri, decision: "conflict", reason: decision.reason, filetype: carrier.ext || "text/plain", warnings: [conflictWhy(uri, decision.reason)] };
       }
       freshRecords = decision.records as Array<Record<string, unknown>>;
-      receipt = withWarnings({ uri, decision: "ingest", filetype: carrier.ext || "text/plain", ...recordsSide(renderHash(decision.canonicalText)) }, shoreWarnings(freshRecords));
+      receipt = withWarnings({ uri, decision: "ingest", filetype: carrier.ext || "text/plain", ...recordsSide(renderHash(decision.canonicalText)) }, parse().warnings);
     }
 
     const freshTitles = new Set<string>();
@@ -1943,7 +1933,6 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // change-id (the re-link, never a fresh create). Nothing here removes a carrier the wave only named gone.
   for (const { fromUri, toUri } of renames) {
     let relinked = 0;
-    const slotPrefix = `${fromUri}#`;
     for (const t of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
       const rec = await readFromBag(access, action.toBag, t);
       if (!rec) continue;
@@ -1956,10 +1945,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // so only this same-doc path needs it.
       const movedTiddler = structuredClone(rec.tiddler) as Record<string, unknown>;
       movedTiddler["title"] = newTitle;
-      // THE SLOTS FOLLOW THEIR ROOT: a slot's parent edge and its `uri-path` move with its title, so the
+      // THE SLOTS FOLLOW THEIR ROOT: a section's `uri-path` moves with its title, so the
       // re-homed family still reads as one family under the new address.
-      const parent = movedTiddler["$fragment-parent"];
-      if (typeof parent === "string" && (parent === fromUri || parent.startsWith(slotPrefix))) movedTiddler["$fragment-parent"] = toUri + parent.slice(fromUri.length);
       if (t !== fromUri && typeof movedTiddler["uri-path"] === "string" && newTitle.startsWith("lar:///")) movedTiddler["uri-path"] = newTitle.slice("lar:///".length);
       const moved: LarTiddlerRecord = {
         tiddler: movedTiddler as LarTiddlerRecord["tiddler"],
@@ -2344,9 +2331,9 @@ async function familyViewInBag(access: BagAccess, bag: string, title: string, ti
   return familyViewOf(() => live, (t) => records.get(t));
 }
 
-/** The record under a title and every component beneath it; where none stands there, the orphans a dead root left. */
+/** The record under a title and every component beneath it. A bag may hold an edited section while its root rests in canon: the titles under the address then name it. */
 function familyTitles(view: FamilyView, title: string): string[] {
-  return view.read(title) !== undefined ? componentsBeneath(view, title) : orphansUnder(view, title);
+  return view.read(title) !== undefined ? componentsBeneath(view, title) : looseUnder(view, title);
 }
 
 /**
