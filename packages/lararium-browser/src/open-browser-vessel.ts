@@ -1906,21 +1906,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (hearthDaemonId && hearthDaemonUrl) provenHearthWorkingUrl = hearthDaemonUrl;
           provenWornPlaneUrl = wornPlaneUrl;
           provenPlanes.set(wornGroup, wornPlaneUrl);
-          for (const plane of social.personaPlanes) {
-            if (plane.personaGroupId === wornGroup) continue;
-            const other = await loadBrowserFaceAnchor(idbName, plane.personaGroupId);
-            if (!other) continue;
-            const chain = personaKelChainForPrefix(kelBoard.doc(), other.personaKelPrefix);
-            if (!chain || chain.length === 0) continue;
-            const otherDoc = heldDocOf(repo, plane.url);
-            const otherIntentsBag = personaSiblingBagIds(personaBagIdFor(plane.personaGroupId))!.intents;
-            const otherIntentsUrl = tiddlerText(ownEntry(assembly.catalogHandle.doc()?.tiddlers, otherIntentsBag));
-            if (!otherIntentsUrl) continue;
-            if (proveFaceFromLog({
-              records: faceRecordsOf([otherDoc, secretHome?.handle.doc()], plane.personaGroupId),
-              chain, group: plane.personaGroupId, anchor: other, planes: { persona: plane.url, intents: otherIntentsUrl },
-            }).ok) provenPlanes.set(plane.personaGroupId, plane.url);
-          }
+          // A browser's record names the worn face's plane alone; every other face proves at its own lift (`browserJoinedFacePorts`).
           registerPersonaPlanes(social.personaPlanes, provenPlanes, () => registerInCatalog);
           if (!foundingFace) registerInCatalog(wornIntentsBag, wornIntentsUrl);
           if (foundingFace && social.personaBagId) {
