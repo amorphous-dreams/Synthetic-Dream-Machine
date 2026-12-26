@@ -49,8 +49,26 @@ export function nameInCatalog(
 ): boolean {
   const entry = catalogEntryFor(ownEntry(catalog.doc()?.tiddlers, title), title, url, fields, authority);
   if (entry === null) return false;
-  catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); });
+  // The answer comes at the call, so no caller waits on the write: the island's flush names a refused one.
+  catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); }).catch((error: unknown) => console.warn(`[catalog] "${title}" landed nothing: ${String(error)}`));
   return true;
+}
+
+const MAKING = new WeakMap<object, Map<string, Promise<unknown>>>();
+/** The make standing for this owner and key, or undefined: a reader of a name its maker already wrote waits on it. */
+export function makingOf(owner: object, key: string): Promise<unknown> | undefined { return MAKING.get(owner)?.get(key); }
+/**
+ * ONE CALL MAKES IT. A make that awaits its document leaves the name unwritten meanwhile, so a second caller for the same
+ * owner and key joins the standing make and never stands a rival document.
+ */
+export function oneMaking<T>(owner: object, key: string, make: () => Promise<T>): Promise<T> {
+  const held = MAKING.get(owner) ?? new Map<string, Promise<unknown>>();
+  MAKING.set(owner, held);
+  const standing = held.get(key) as Promise<T> | undefined;
+  if (standing) return standing;
+  const made = make().finally(() => held.delete(key));
+  held.set(key, made);
+  return made;
 }
 
 /**
@@ -65,9 +83,7 @@ export function nameInCatalog(
  *   3. write the entry back into the catalog on first mint only.
  *
  * Divergence stays in the two arguments, never the protocol: `resolve` carries
- * the platform's repo strategy (node races whenReady; browser uses
- * `findWithProgress` — `allowableStates` carries an upstream deprecation tag and takes no effect), and
- * `provenance` carries the authority stamp. The
+ * the platform's repo strategy and `provenance` carries the authority stamp. The
  * read → resolve → write-back-on-mint shape lives here once; both vessel
  * factories compose it for their wiki and draft satellites.
  */
@@ -78,9 +94,10 @@ export async function resolveCatalogEntry(
   provenance:    string,
 ): Promise<DocHandle<LarDoc>> {
   const entryUrl = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, entryKey)) ?? null;
-  const handle    = await resolve(entryUrl);
-  if (!entryUrl) {
+  if (entryUrl) return resolve(entryUrl);
+  return oneMaking(catalogHandle, entryKey, async () => {
+    const handle = await resolve(null);
     nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
-  }
-  return handle;
+    return handle;
+  });
 }

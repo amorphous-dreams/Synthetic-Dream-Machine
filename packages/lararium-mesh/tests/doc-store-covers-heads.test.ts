@@ -18,7 +18,7 @@ const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "covers-heads" }
 describe("AutomergeDocStore.coversHeads", () => {
   test("heads cover their own past and never their future", async () => {
     const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/covers-heads");
+    const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/covers-heads");
     const title = "lar:///t/covers-heads/one";
     await store.put({ tiddler: { title, text: "one" } }, origin);
     const first = store.headsNow()!;
@@ -38,7 +38,7 @@ describe("AutomergeDocStore.coversHeads", () => {
 describe("AutomergeDocStore.listVisible", () => {
   test("a prefix answers its own live titles alone, and no prefix answers every one", async () => {
     const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lists-under");
+    const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lists-under");
     const [page, one, gone, other] = ["lar:///t/page", "lar:///t/page#/one", "lar:///t/page#/gone", "lar:///t/pages#/one"] as const;
     for (const title of [page, one, gone, other]) await store.put({ tiddler: { title, text: "words" } }, origin);
     await store.tombstone(gone, origin);
@@ -50,7 +50,7 @@ describe("AutomergeDocStore.listVisible", () => {
 describe("AutomergeDocStore.titlesMovedSince", () => {
   test("it names every title written, edited or taken since the heads, and null for heads it never held", async () => {
     const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/moved-since");
+    const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/moved-since");
     const [still, edited, gone, fresh] = ["lar:///t/still", "lar:///t/edited", "lar:///t/gone", "lar:///t/fresh"] as const;
     for (const title of [still, edited, gone]) await store.put({ tiddler: { title, text: "words" } }, origin);
     const then = store.headsNow()!;

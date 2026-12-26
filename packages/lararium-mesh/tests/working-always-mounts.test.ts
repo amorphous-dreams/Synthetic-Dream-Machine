@@ -12,13 +12,13 @@ import type { ChangeOrigin } from "../src/tiddler-store.js";
 describe("working layer residency", () => {
   test("the host mount routes bagless writes into the working Repo document", async () => {
     const repo = new Repo();
-    const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
-    const draftHandle = repo.create<LarDoc>(emptyLarDoc());
-    const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+    const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const keel = {
       repo,
-      catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
+      catalogHandle: await repo.create<LarDoc>(emptyLarDoc()),
       waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<T>,
       tempStore: () => new MemoryTiddlerStore(),
     } as never;
@@ -48,9 +48,9 @@ describe("working layer residency", () => {
    */
   async function mountOf(slug: string) {
     const repo = new Repo();
-    const draftHandle = repo.create<LarDoc>(emptyLarDoc());
+    const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
-    const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
+    const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
     const keel = { repo, catalogHandle, waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<T>, tempStore: () => new MemoryTiddlerStore() } as never;
     const keyedOn: string[] = [];
     const mount = await mountWikiSlot(

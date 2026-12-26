@@ -30,11 +30,11 @@ describe("the fixed-title families rest in the vessel's state", () => {
 
   test("RED: a face's daemon canon named in the state survives a reload and reopens to the same name; the device table files it off the state", async () => {
     const repo = new Repo();
-    const state = repo.create<LarDoc>(emptyLarDoc());
+    const state = await repo.create<LarDoc>(emptyLarDoc());
     const first = await standFaceDaemonCanon({ repo, state, faceRelation: FACE_1 });
     const reloaded = A.load<LarDoc>(A.save(state.doc()!));
     const restartedRepo = new Repo();
-    const restarted = restartedRepo.create<LarDoc>(reloaded);
+    const restarted = await restartedRepo.create<LarDoc>(reloaded);
     const again = await standFaceDaemonCanon({ repo: restartedRepo, state: restarted, faceRelation: FACE_1 });
     expect(again.url).toBe(first.url);
     // CONTROL: the device table files the canon off the state, and the deny set names it beside the state's own document.

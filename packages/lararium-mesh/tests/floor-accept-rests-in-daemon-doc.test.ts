@@ -26,7 +26,7 @@ describe("the floor accept rests in the place's daemon document", () => {
 
   test("RED: an accept written into the daemon document survives a reload and the mount reads it; a second accept rewrites the one record", async () => {
     const repo = new Repo();
-    const daemon = repo.create<LarDoc>(emptyLarDoc());
+    const daemon = await repo.create<LarDoc>(emptyLarDoc());
     daemon.change((d) => { writeFloorPin(d, accept("1".repeat(64), "2".repeat(64))); });
     daemon.change((d) => { writeFloorPin(d, accept("3".repeat(64), "4".repeat(64))); });
     const reloaded = A.load<LarDoc>(A.save(daemon.doc()!));

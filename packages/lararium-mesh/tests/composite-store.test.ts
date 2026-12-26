@@ -37,9 +37,9 @@ describe("CompositeStore.unknownBeneath — a layer beneath that stands unread",
     expect(c.unknownBeneath("top"), "the slot mounted: its own layer answers now").toBe(false);
   });
 
-  test("★ an AutomergeDocStore over a stand-in handle reads unread beneath until the handle is released ★", () => {
+  test("★ an AutomergeDocStore over a stand-in handle reads unread beneath until the handle is released ★", async () => {
     const repo = new Repo({ network: [] });
-    const blank = repo.create<LarDoc>(emptyLarDoc());
+    const blank = await repo.create<LarDoc>(emptyLarDoc());
     markStandIn(blank);
     const c = new CompositeStore();
     c.addLayer({ bagId: "low", store: new AutomergeDocStore(blank, "low"), writable: false });
@@ -720,7 +720,7 @@ describe("RED (#428 F1) — the engine cascade never writes a residency ledger",
   const rig = () => { const c = new CompositeStore(); c.addLayer({ bagId: BAG, store: new AtomicMemoryStore(BAG), writable: true }); return c; };
 
   test("a tw-local, mcp-draft or canvas-draft put, family, tombstone or remove of a ledger title refuses `effect-ledger-house-only`", async () => {
-    const c = rig();
+    const c = await rig();
     const title = effectRecordUri(BAG, "e1");
     for (const origin of [{ kind: "tw-local", instanceId: "i" }, { kind: "mcp-draft", toolCallId: "t" }, { kind: "canvas-draft", shapeId: "s" }] as ChangeOrigin[]) {
       await expect(c.put(real(), origin, { bag: BAG })).rejects.toMatchObject({ reason: "effect-ledger-house-only" });
@@ -733,7 +733,7 @@ describe("RED (#428 F1) — the engine cascade never writes a residency ledger",
   });
 
   test("CONTROL: the house's own writer lands its ledger record", async () => {
-    const c = rig();
+    const c = await rig();
     await c.put(real(), { kind: "lares-verb", requestId: "r" }, { bag: BAG });
     expect(await c.storeForBag(BAG)!.get(effectRecordUri(BAG, "e1"))).not.toBeNull();
   });
@@ -742,9 +742,9 @@ describe("RED (#428 F1) — the engine cascade never writes a residency ledger",
 describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () => {
   const BAG = "lar:///ha.ka.ba/test/bare-tombstone";
   const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "bare" };
-  const rig = () => {
+  const rig = async () => {
     const repo = new Repo({ sharePolicy: async () => false });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new AutomergeDocStore(handle as never, BAG), writable: true });
     const fieldsOf = (title: string): string[] => Object.keys(plainRecord(handle.doc()!.tiddlers[title]!).tiddler).sort();
@@ -753,7 +753,7 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
   const body = (title: string) => ({ tiddler: { title, text: "x".repeat(4096), verb: "tiddler-get" } });
 
   test("★ a ring's tombstone rides bare: the title and the deleted mark stand, and the body leaves the document ★", async () => {
-    const { handle, composite, fieldsOf } = rig();
+    const { handle, composite, fieldsOf } = await rig();
     await composite.put(body("lar:///evicted"), ORIGIN, { bag: BAG });
     await composite.put(body("lar:///hidden"), ORIGIN, { bag: BAG });
     await composite.tombstoneInBag(BAG, "lar:///evicted", ORIGIN, { bare: true });
@@ -766,7 +766,7 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
   });
 
   test("a bare tombstone over a title a kāpae already hid sheds the fields that hide kept", async () => {
-    const { handle, composite, fieldsOf } = rig();
+    const { handle, composite, fieldsOf } = await rig();
     await composite.put(body("lar:///t"), ORIGIN, { bag: BAG });
     await composite.tombstoneInBag(BAG, "lar:///t", ORIGIN);
     expect(fieldsOf("lar:///t")).toEqual(["text", "title", "verb"]);
@@ -776,7 +776,7 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
   });
 
   test("a bare tombstone over an absent title mints the same key a kāpae mints", async () => {
-    const { handle, composite, fieldsOf } = rig();
+    const { handle, composite, fieldsOf } = await rig();
     await composite.tombstoneInBag(BAG, "lar:///never", ORIGIN, { bare: true });
     expect(plainMeta(handle.doc()!.tiddlers["lar:///never"], "deleted")).toBe(true);
     expect(fieldsOf("lar:///never")).toEqual(["title"]);

@@ -33,9 +33,9 @@ async function buildKeel(opts: {
   recoverCleanTail?: VesselKeel["recoverCleanTail"];
 }): Promise<{ keel: VesselKeel; daemonDocId: string }> {
   const repo = new Repo();
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
-  const islandHandle  = repo.create<LarDoc>(emptyLarDoc());
-  const daemonHandle  = repo.create<LarDoc>(emptyLarDoc());
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const islandHandle  = await repo.create<LarDoc>(emptyLarDoc());
+  const daemonHandle  = await repo.create<LarDoc>(emptyLarDoc());
 
   const keel: VesselKeel = {
     repo,

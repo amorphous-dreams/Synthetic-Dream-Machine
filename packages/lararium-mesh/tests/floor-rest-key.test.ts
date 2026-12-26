@@ -81,9 +81,9 @@ describe("the held homes keep two keys apart", () => {
 });
 
 describe("the floor registry's gate names the floor key", () => {
-  function daemonComposite() {
+  async function daemonComposite() {
     const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const store = new AutomergeDocStore(handle, DAEMON_BAG_ID);
     composite.addLayer({ bagId: DAEMON_BAG_ID, store, writable: true, defaultWritable: false });
@@ -92,7 +92,7 @@ describe("the floor registry's gate names the floor key", () => {
   }
 
   test("RED FR2: a place that derives no floor key (a herm) registers no floor tiddler, and a locked floor refuses by its own name", async () => {
-    const { repo, handle, composite } = daemonComposite();
+    const { repo, handle, composite } = await daemonComposite();
     for (const refusal of [FLOOR_UNKEYED, VESSEL_LOCKED] as FloorKeyRefusal[]) {
       const registry = floorRegistryOf(composite, () => refusal);
       expect(registry.refusal()).toBe(refusal);
@@ -107,7 +107,7 @@ describe("the floor registry's gate names the floor key", () => {
   });
 
   test("FR3: a keyed floor names its documents in the daemon document, reads them back, and drops a tiddler whole", async () => {
-    const { repo, handle, composite } = daemonComposite();
+    const { repo, handle, composite } = await daemonComposite();
     const registry = floorRegistryOf(composite, () => null);
     const title = floorSlotTitle("garden", "working");
     expect(await registry.get(title)).toBeNull();

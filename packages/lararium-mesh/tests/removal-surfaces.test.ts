@@ -19,9 +19,9 @@ const TITLE = "lar:///t/removal/field";
 const hand: ChangeOrigin = { kind: "tw-local", instanceId: "hand-shore" };
 const peer: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "peer" };
 
-function stage(): { store: AutomergeDocStore; seen: ParallelDraftsChange[] } {
+async function stage(): { store: AutomergeDocStore; seen: ParallelDraftsChange[] } {
   const repo = new Repo({ network: [] });
-  const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
+  const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
   const seen: ParallelDraftsChange[] = [];
   store.onParallelDrafts((change) => { seen.push(change); });
   return { store, seen };
@@ -29,7 +29,7 @@ function stage(): { store: AutomergeDocStore; seen: ParallelDraftsChange[] } {
 
 describe("a removal against a concurrent edit surfaces", () => {
   test("the hand removes a field a concurrent writer set: the set stays live and the hand's record surfaces as a draft", async () => {
-    const { store, seen } = stage();
+    const { store, seen } = await stage();
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption", modifier: "Freyja" } }, peer);
     const base = store.headsNow()!;
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "edited caption", modifier: "Referee" } }, peer);
@@ -56,7 +56,7 @@ describe("a removal against a concurrent edit surfaces", () => {
 
   test("the draft reaches its reader, and the reader settles, BEFORE the hand's change lands", async () => {
     const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
+    const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-removal");
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption" } }, peer);
     const base = store.headsNow()!;
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "edited caption" } }, peer);
@@ -73,7 +73,7 @@ describe("a removal against a concurrent edit surfaces", () => {
   });
 
   test("CONTROL: a removal no concurrent writer touched lands clean", async () => {
-    const { store, seen } = stage();
+    const { store, seen } = await stage();
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption" } }, peer);
     const base = store.headsNow()!;
     // A concurrent edit of ANOTHER field: the removal still lands, and nothing surfaces.
@@ -86,7 +86,7 @@ describe("a removal against a concurrent edit surfaces", () => {
   });
 
   test("CONTROL: a removal both sides made lands clean", async () => {
-    const { store, seen } = stage();
+    const { store, seen } = await stage();
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption" } }, peer);
     const base = store.headsNow()!;
     await store.put({ tiddler: { title: TITLE, text: "body" } }, peer);
@@ -97,7 +97,7 @@ describe("a removal against a concurrent edit surfaces", () => {
   });
 
   test("CONTROL: an unbased removal at the current heads lands clean", async () => {
-    const { store, seen } = stage();
+    const { store, seen } = await stage();
     await store.put({ tiddler: { title: TITLE, text: "body", caption: "base caption" } }, peer);
     await store.put({ tiddler: { title: TITLE, text: "body" } }, hand);
     expect("caption" in (await store.get(TITLE))!.tiddler).toBe(false);

@@ -22,7 +22,7 @@ const rec = (text: string) => ({ tiddler: { title: T, text }, meta: {} });
 describe("a conditional remove over a conflicted title", () => {
   const twoHands = async () => {
     const repo = new Repo({ network: [] });
-    const here = repo.create<LarDoc>(emptyLarDoc());
+    const here = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(here, "lar:///ha.ka.ba/wikis/probe/working");
     return { repo, here, store, other: (h: ReturnType<typeof repo.clone<LarDoc>>) => new AutomergeDocStore(h, "lar:///ha.ka.ba/wikis/probe/working") };
   };
@@ -30,7 +30,7 @@ describe("a conditional remove over a conflicted title", () => {
   test("a field written concurrently stays; CONTROL: once a write settles the field, the conditional remove takes the title", async () => {
     const { repo, here, store, other } = await twoHands();
     await store.put(rec("v0"), hand);
-    const there = repo.clone<LarDoc>(here);
+    const there = await repo.clone<LarDoc>(here);
     await store.put(rec("v1"), hand);
     await other(there).put(rec("v2"), hand);
     here.merge(there);
@@ -46,7 +46,7 @@ describe("a conditional remove over a conflicted title", () => {
 
   test("a title two hands created concurrently stays under a conditional remove, and an ordinary write never settles it", async () => {
     const { repo, here, store, other } = await twoHands();
-    const there = repo.clone<LarDoc>(here);
+    const there = await repo.clone<LarDoc>(here);
     await store.put(rec("v1"), hand);
     await other(there).put(rec("v2"), hand);
     here.merge(there);

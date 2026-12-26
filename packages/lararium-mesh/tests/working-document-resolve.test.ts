@@ -15,8 +15,8 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 
 const catalogIds = new WeakMap<Repo, string>();
 
-function keelOver(repo: Repo) {
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
+async function keelOver(repo: Repo) {
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   catalogIds.set(repo, parseAutomergeUrl(catalogHandle.url).documentId as string);
   return {
     repo,
@@ -29,14 +29,14 @@ function keelOver(repo: Repo) {
 describe("a working slot resolves its named document", () => {
   test("a document no peer holds refuses by name and creates no document", async () => {
     const origin = new Repo({ network: [] });
-    const missing = origin.create<LarDoc>(emptyLarDoc()).url;
+    const missing = (await origin.create<LarDoc>(emptyLarDoc())).url;
     const lone = new Repo({ network: [] });
-    const wiki = lone.create<LarDoc>(emptyLarDoc());
-    const draft = lone.create<LarDoc>(emptyLarDoc());
+    const wiki = await lone.create<LarDoc>(emptyLarDoc());
+    const draft = await lone.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const handlesBefore = new Set(Object.keys(lone.handles));
     await expect(mountWikiSlot(
-      keelOver(lone), composite,
+      await keelOver(lone), composite,
       { wikiSlug: "gone", wikiKey: wiki.url, wikiBagId: wikiBagUri("gone"), draftBagId: wikiSlotUri("gone", "draft") },
       async () => draft.url, async () => missing, wiki,
     )).rejects.toBeInstanceOf(WorkingDocumentUnavailableRefusal);

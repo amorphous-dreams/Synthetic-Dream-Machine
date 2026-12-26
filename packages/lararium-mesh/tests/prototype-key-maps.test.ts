@@ -136,7 +136,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
     ["a meta key", '{"tiddler":{"title":"lar:///t/b2","text":"x"},"meta":{"__proto__":"v"}}'],
   ])("RED: %s on a put over an existing record", async (_n, json) => {
     const repo = new Repo();
-    const store = new AutomergeDocStore(repo.create<LarDoc>({ tiddlers: {} }));
+    const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} }));
     await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
     let thrown: unknown;
     try { await store.put(JSON.parse(json), ORIGIN); } catch (e) { thrown = e; }
@@ -145,7 +145,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
   });
   test("CONTROL: a `constructor` field and a `prototype` meta key merge over an existing record and stand", async () => {
     const repo = new Repo();
-    const store = new AutomergeDocStore(repo.create<LarDoc>({ tiddlers: {} }));
+    const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} }));
     await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
     await store.put(JSON.parse('{"tiddler":{"title":"lar:///t/b2","text":"x","constructor":"v"},"meta":{"prototype":"m"}}'), ORIGIN);
     const got = (await store.get("lar:///t/b2"))!;
@@ -157,7 +157,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
 describe("B3: a document that never crossed a shore", () => {
   test("RED: a put of the phantom title over a loaded poisoned doc lands as its own record, never a TypeError", async () => {
     const repo = new Repo();
-    const store = new AutomergeDocStore(repo.import<LarDoc>(bytes(POISONED_B64)));
+    const store = new AutomergeDocStore(await repo.import<LarDoc>(bytes(POISONED_B64)));
     expect(await store.get("lar:///phantom")).toBeNull();
     await store.put({ tiddler: { title: "lar:///phantom", text: "mine" } }, ORIGIN);
     expect((await store.get("lar:///phantom"))?.tiddler.text).toBe("mine");

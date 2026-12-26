@@ -51,11 +51,11 @@ const downs: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
 /** One composition: a Repo over the wire identity's store, a document, and a store seated with the actor door (or not). */
-function stand(door: boolean) {
+async function stand(door: boolean) {
   const wire = wireIdentityOf({ store: new MemoryStore(), face: FACE_A });
   const repo = new Repo({ storage: wire.storage, peerId: wire.peerId, network: [] });
   downs.push(() => repo.shutdown());
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = door ? new AutomergeDocStore(handle, BAG, { wear: wire }) : new AutomergeDocStore(handle, BAG);
   return { wire, handle, store };
 }
@@ -72,7 +72,7 @@ const hashes = (doc: A.Doc<LarDoc>) => A.getAllChanges(doc).map((c) => A.decodeC
 
 describe("a write under a worn face lands under the face's actor, or refuses by name", () => {
   test("S1 RED: tool-door-stale-base-write-keeps-the-face-actor-or-refuses", async () => {
-    const { wire, handle, store } = stand(true);
+    const { wire, handle, store } = await stand(true);
     await store.put(rec("v0"), engine);
     const base = store.headsNow()!;
     await store.put(rec("v1"), engine);
@@ -90,7 +90,7 @@ describe("a write under a worn face lands under the face's actor, or refuses by 
   });
 
   test("S2 RED: a plain write under a worn face lands under the face's actor", async () => {
-    const { wire, handle, store } = stand(true);
+    const { wire, handle, store } = await stand(true);
     await store.put(rec("v0"), engine);
     const engineActor = A.getActorId(handle.doc()!);
     const before = hashes(handle.doc()!);
@@ -106,7 +106,7 @@ describe("a write under a worn face lands under the face's actor, or refuses by 
   });
 
   test("S3 CONTROL: a stale-base write that names no face rides the engine's actor and keeps the conflict", async () => {
-    const { handle, store } = stand(true);
+    const { handle, store } = await stand(true);
     await store.put(rec("v0"), engine);
     const base = store.headsNow()!;
     await store.put(rec("v1"), engine);
@@ -120,7 +120,7 @@ describe("a write under a worn face lands under the face's actor, or refuses by 
   });
 
   test("S4 RED: a tombstone under a worn face rides the face's actor", async () => {
-    const { wire, handle, store } = stand(true);
+    const { wire, handle, store } = await stand(true);
     await store.put(rec("v0"), engine);
     const before = hashes(handle.doc()!);
     await store.tombstone(T, worn(FACE_A));
@@ -129,7 +129,7 @@ describe("a write under a worn face lands under the face's actor, or refuses by 
   });
 
   test("S5 RED: a store with no actor door refuses a write naming a face, plain or stale-base, and lands nothing", async () => {
-    const { handle, store } = stand(false);
+    const { handle, store } = await stand(false);
     await store.put(rec("v0"), engine);
     const base = store.headsNow()!;
     await store.put(rec("v1"), engine);

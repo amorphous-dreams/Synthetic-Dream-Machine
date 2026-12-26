@@ -79,33 +79,6 @@ function packsARoute(bytes: Uint8Array): boolean | null {
 }
 
 /**
- * Import genesis bytes into a Repo: validate → import → whenReady → verify
- * the imported doc actually carries the core blob (an import can fail
- * silently). Returns the live handle.
- */
-export async function importGenesisIsland(
-  repo:  Repo,
-  bytes: Uint8Array,
-  label: string,
-): Promise<DocHandle<LarDoc>> {
-  validateGenesisBytes(bytes, label);
-
-  const handle = repo.import<LarDoc>(bytes);
-  await handle.whenReady();
-
-  const doc = handle.doc();
-  if (!doc || !ownEntry(doc.blobs, ENGINE_CORE_ID)) {
-    throw new Error(`[${label}] handle.whenReady() resolved but TW5 core blob absent — import failed silently`);
-  }
-
-  const blobCount    = Object.keys(doc.blobs ?? {}).length;
-  const tiddlerCount = Object.keys(doc.tiddlers ?? {}).length;
-  console.log(`[${label}] loaded  url=${handle.url}  blobs=${blobCount}  tiddlers=${tiddlerCount}`);
-
-  return handle;
-}
-
-/**
  * materializeGenesisIsland — the boot intake: RELOAD-OR-MATERIALIZE the oracle doc.
  *
  * The oracle island is a LIVE CRDT, not a shipped binary. This boot path reads no Automerge-binary
@@ -155,8 +128,7 @@ export async function materializeGenesisIsland(
   const bytes = materializeGenesisDoc(seed);
   validateGenesisBytes(bytes, label);
   const docId  = interpretAsDocumentId(url) as DocumentId;
-  const handle = repo.import<LarDoc>(bytes, { docId });
-  await handle.whenReady();
+  const handle = await repo.import<LarDoc>(bytes, { docId });
 
   const doc = handle.doc();
   if (!doc || !ownEntry(doc.blobs, ENGINE_CORE_ID)) {

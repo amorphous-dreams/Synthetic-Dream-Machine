@@ -102,7 +102,7 @@ describe("genesis-intake — the one intake core", () => {
   /** Author a genesis-shaped doc and export its bytes. */
   async function genesisBytes(mutate?: (d: LarDoc) => void): Promise<Uint8Array> {
     const repo   = newRepo();
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     handle.change((d) => {
       const doc = d as { blobs?: Record<string, unknown>; tiddlers: Record<string, unknown> };
       doc.blobs = {
@@ -129,7 +129,7 @@ describe("genesis-intake — the one intake core", () => {
 
   test("missing TW5 core blob refuses loudly, naming the blob id", async () => {
     const repo   = newRepo();
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const bytes  = new Uint8Array((await repo.export(handle.url))!);
 
     expect(() => validateGenesisBytes(bytes, "test-intake")).toThrow(new RegExp(ENGINE_CORE_ID));

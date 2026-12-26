@@ -76,7 +76,7 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
   test("put, then the projection bus, the island sync and a storage reload, each read back the same bytes", async () => {
     const storage = memoryStorage();
     const house = new Repo({ network: [], storage: shoreStorage(storage), peerId: "hearth" as never });
-    const handle = house.create<LarDoc>(emptyLarDoc());
+    const handle = await house.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "lar:///narrow/bag");
     const seen: LarTiddlerChange[] = [];
     store.addProjection({ onUriChanged: (c) => { if (c.title === title) seen.push(c); } });
@@ -127,7 +127,7 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
 describe("RED: a MISSING `constructor` title reads absent through every reader, never an inherited function", () => {
   test("store get · readNow · getAt · listVisible · parallelDrafts · the island · the composite · plainEntries", async () => {
     const house = new Repo({ network: [], peerId: "hearth" as never });
-    const handle = house.create<LarDoc>(emptyLarDoc());
+    const handle = await house.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "lar:///narrow/bag");
     await store.put({ tiddler: { title: "lar:///narrow/real", text: "x" } }, ORIGIN);
     const isle = new MessageChannel();
@@ -195,7 +195,7 @@ describe("CONTROL: `__proto__` alone refuses by name, on every path", () => {
 
   test("a 3.5.0 local `__proto__` write names its refusal, never a bare RangeError", async () => {
     const repo = new Repo();
-    const store = new AutomergeDocStore(repo.create<LarDoc>({ tiddlers: {} } as never));
+    const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} } as never));
     for (const record of [{ tiddler: { title: "__proto__" } }, JSON.parse('{"tiddler":{"title":"lar:///t","__proto__":"v"}}'), JSON.parse('{"tiddler":{"title":"lar:///t"},"meta":{"__proto__":"v"}}')]) {
       let thrown: unknown;
       try { await store.put(record, ORIGIN); } catch (e) { thrown = e; }

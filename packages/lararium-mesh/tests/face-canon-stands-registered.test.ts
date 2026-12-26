@@ -25,7 +25,7 @@ describe("the face daemon canon follows its registration", () => {
 
   test("the canon stands under the registered bag, maps before its first byte, and the control document names it once", async () => {
     const repo = new Repo({ network: [] });
-    const control = repo.create<LarDoc>(emptyLarDoc());
+    const control = await repo.create<LarDoc>(emptyLarDoc());
     const registered = standingDaemonCanonBag({ lit: true, faceRelation: F })!;
     const mapped: Array<{ bagId: string; documentId: string; held: boolean }> = [];
     const beforeFirstByte = (bagId: string, documentId: string): void => {
@@ -47,7 +47,7 @@ describe("the face daemon canon follows its registration", () => {
   test("RED: a restart's reopen names the canon without reading it — a sealed load that waits on the island's door never holds the boot", async () => {
     // The canon rests sealed under the face; a restart's load of it waits (`door-unanswered`) for the daemon island, which
     // opens only after this stand returns. A reopen that awaited the document would hold the composition forever.
-    const control = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+    const control = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
     const minted = await standFaceDaemonCanon({ repo: new Repo({ network: [] }), state: control, faceRelation: F });
     const stalled: StorageAdapterInterface = {
       load: (_key: StorageKey) => new Promise<Uint8Array | undefined>(() => {}),

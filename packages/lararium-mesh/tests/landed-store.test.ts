@@ -14,9 +14,9 @@ const origin: ChangeOrigin = { kind: "tw-local", instanceId: "landed" };
 const TITLE = "lar:///landed/X";
 const record = (tiddler: LarTiddlerRecord["tiddler"], meta?: LarTiddlerRecord["meta"]): LarTiddlerRecord => ({ tiddler, ...(meta ? { meta } : {}) });
 
-function newStore(bag = "bag-landed") {
+async function newStore(bag = "bag-landed") {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   return { handle, store: new AutomergeDocStore(handle, bag) };
 }
 
@@ -24,7 +24,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("landed store laws", () => {
   test("B-store: content equality ignores metadata; metadata omission preserves it; moved content writes once", async () => {
-    const { handle, store } = newStore();
+    const { handle, store } = await newStore();
     await store.put(record({ title: TITLE, text: "same", "$origin-bag": "origin-stamp" }, { changeId: "first" }), origin);
     const before = getAllChanges(handle.doc()!).length;
     const heads = await store.getHeads();
@@ -55,7 +55,7 @@ describe("landed store laws", () => {
   });
 
   test("direct, tombstone, and remove envelopes carry the matching bag heads and record", async () => {
-    const { store } = newStore("bag-envelopes");
+    const { store } = await newStore("bag-envelopes");
     const seen: any[] = [];
     store.subscribe((change) => { seen.push(change); });
     await store.put(record({ title: TITLE, text: "one" }), origin);
@@ -69,7 +69,7 @@ describe("landed store laws", () => {
   });
 
   test("N-store: TW5 field strings with long dates and spaced list values round-trip byte exact and noop", async () => {
-    const { handle, store } = newStore();
+    const { handle, store } = await newStore();
     const fields = {
       title: TITLE,
       created: "20261012010203004",
@@ -95,7 +95,7 @@ describe("landed store laws", () => {
 
   test("A2-store: a change event reaches a changeset projection as one array of complete bag and heads envelopes", async () => {
     vi.useFakeTimers();
-    const { handle, store } = newStore("bag-a2");
+    const { handle, store } = await newStore("bag-a2");
     const calls: Array<readonly any[]> = [];
     const singles: any[] = [];
     const plainSingles: any[] = [];
@@ -128,8 +128,8 @@ describe("landed store laws", () => {
 
   test("H-store: a based same-field write surfaces both values; a different-field write merges clean", async () => {
     const repo = new Repo({ network: [] });
-    const ha = repo.create<LarDoc>(emptyLarDoc());
-    const hb = repo.clone(ha);
+    const ha = await repo.create<LarDoc>(emptyLarDoc());
+    const hb = await repo.clone(ha);
     const a = new AutomergeDocStore(ha, "bag-h");
     const b = new AutomergeDocStore(hb, "bag-h");
     await a.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
@@ -146,8 +146,8 @@ describe("landed store laws", () => {
     expect(seen.map((draft) => draft.tiddler.text).sort()).toEqual(["local", "remote"]);
 
     const cleanRepo = new Repo({ network: [] });
-    const cleanHa = cleanRepo.create<LarDoc>(emptyLarDoc());
-    const cleanHb = cleanRepo.clone(cleanHa);
+    const cleanHa = await cleanRepo.create<LarDoc>(emptyLarDoc());
+    const cleanHb = await cleanRepo.clone(cleanHa);
     const cleanA = new AutomergeDocStore(cleanHa, "bag-h-clean");
     const cleanB = new AutomergeDocStore(cleanHb, "bag-h-clean");
     await cleanA.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
@@ -174,8 +174,8 @@ describe("landed store laws", () => {
 
   test("writtenAt: a run of based writes from one hand never conflicts with itself, and an unseen remote edit stays concurrent with all of it", async () => {
     const repo = new Repo({ network: [] });
-    const ha = repo.create<LarDoc>(emptyLarDoc());
-    const hb = repo.clone(ha);
+    const ha = await repo.create<LarDoc>(emptyLarDoc());
+    const hb = await repo.clone(ha);
     const a = new AutomergeDocStore(ha, "bag-run");
     const b = new AutomergeDocStore(hb, "bag-run");
     await a.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
@@ -203,8 +203,8 @@ describe("landed store laws", () => {
     // CONTROL: the same run built on the MERGED heads would have seen the remote value as its base and
     // written `caption: "base"` back over it.
     const repo2 = new Repo({ network: [] });
-    const ca = repo2.create<LarDoc>(emptyLarDoc());
-    const cb = repo2.clone(ca);
+    const ca = await repo2.create<LarDoc>(emptyLarDoc());
+    const cb = await repo2.clone(ca);
     const c = new AutomergeDocStore(ca, "bag-run-control");
     const d = new AutomergeDocStore(cb, "bag-run-control");
     await c.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
@@ -225,10 +225,10 @@ describe("landed store laws", () => {
   test("F1: a based edit beside a based tombstone raises no draft in either arrival order: the kāpae stands, the words rest beneath", async () => {
     async function drive(tombstoneFirst: boolean, metadataAtBase: boolean) {
       const liveRepo = new Repo({ network: [] });
-      const liveHandle = liveRepo.create<LarDoc>(emptyLarDoc());
+      const liveHandle = await liveRepo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(liveHandle, "bag-f1").put(record({ title: TITLE, text: "base" }, metadataAtBase ? { changeId: "base" } : undefined), origin);
       const goneRepo = new Repo({ network: [] });
-      const goneHandle = goneRepo.import<LarDoc>(save(liveHandle.doc()!));
+      const goneHandle = await goneRepo.import<LarDoc>(save(liveHandle.doc()!));
       const liveStore = new AutomergeDocStore(liveHandle, "bag-f1");
       const goneStore = new AutomergeDocStore(goneHandle, "bag-f1");
       const base = (await liveStore.getHeads())!;
@@ -254,7 +254,7 @@ describe("landed store laws", () => {
     await drive(true, false);
     await drive(false, false);
 
-    const { handle, store } = newStore("bag-f1-control");
+    const { handle, store } = await newStore("bag-f1-control");
     await store.put(record({ title: TITLE, text: "before" }), origin);
     await store.tombstone(TITLE, origin);
     const before = getAllChanges(handle.doc()!).length;
@@ -265,7 +265,7 @@ describe("landed store laws", () => {
   });
 
   test("F4: an unknown requested base rejects without changing heads", async () => {
-    const { store } = newStore("bag-f4");
+    const { store } = await newStore("bag-f4");
     await store.put(record({ title: TITLE, text: "standing" }), origin);
     const heads = await store.getHeads();
     await expect(store.put(record({ title: TITLE, text: "unbased fallback" }), origin, { base: ["00".repeat(32)] })).rejects.toThrow(/base/i);
@@ -274,7 +274,7 @@ describe("landed store laws", () => {
   });
 
   test("H2-store: one actor's two based values become two drafts, and changeAt is probed after later ops", async () => {
-    const { handle, store } = newStore("bag-h2");
+    const { handle, store } = await newStore("bag-h2");
     await store.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
     const h0 = (await store.getHeads())!;
     await store.put(record({ title: TITLE, text: "h1", caption: "base" }), origin);
@@ -292,7 +292,7 @@ describe("landed store laws", () => {
     expect(Object.keys(conflicts ?? {})).toHaveLength(2);
     expect(drafts.map((d) => d.tiddler.text).sort()).toEqual(["h2", "probe-at-h0"]);
 
-    const second = newStore("bag-h2-same");
+    const second = await newStore("bag-h2-same");
     await second.store.put(record({ title: TITLE, text: "base", caption: "base" }), origin);
     const sameBase = (await second.store.getHeads())!;
     await second.store.put(record({ title: TITLE, text: "one", caption: "base" }), origin, { base: sameBase } as any);
@@ -305,7 +305,7 @@ describe("landed store laws", () => {
   });
 
   test("M2-store: getAt reads the record as it stood at old heads", async () => {
-    const { store } = newStore();
+    const { store } = await newStore();
     await store.put(record({ title: TITLE, text: "old" }), origin);
     const base = (await store.getHeads())!;
     await store.put(record({ title: TITLE, text: "new" }), origin);

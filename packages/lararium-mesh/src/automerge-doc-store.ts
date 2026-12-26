@@ -44,6 +44,7 @@ import { sha256HexSync } from "./crypto.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
+import { landOn } from "./land-on.js";
 
 /** The door a store writes a worn face's change through: the actor that face derives for a document in this composition. */
 export type FaceActorDoor = Pick<WireIdentity, "actor">;
@@ -131,82 +132,15 @@ function _tombstoneRecord(title: string): LarTiddlerRecord {
 
 /**
  * THE STAND-INS: handles a vessel mounted in place of a document it has not read (a degraded or pending doc's read-only
- * blank, `waitHandle`'s fallback before the real doc merges). A store over one reads `unknown()` until it is released.
+ * blank, an unsynced plane's own handle). A store over one reads `unknown()` until it is released.
  */
 const STAND_INS = new WeakSet<object>();
 /** Mark a handle as standing in for an unread document. */
 export function markStandIn(handle: DocHandle<unknown>): void { STAND_INS.add(handle); }
-/** The real document merged into the handle: it now reads what the document holds. */
+/** The document's history landed in the handle: it now reads what the document holds. */
 export function releaseStandIn(handle: DocHandle<unknown>): void { STAND_INS.delete(handle); }
 /** Whether a handle still stands in for a document it has not read. */
 export function standsIn(handle: DocHandle<unknown>): boolean { return STAND_INS.has(handle); }
-
-/** A write into a sealed document held read-only over its own id (`waitHandle`): it refuses by this name, and lands nothing. */
-export const SEALED_DOCUMENT_UNOPENED = "sealed-document-unopened";
-/**
- * THE SEALED DOCUMENTS HELD READ-ONLY OVER THEIR OWN IDS, each with why it stands so: a document of a sealed bag that missed
- * the boot window waits for its keyed load under the real id (`waitHandle`), never under a writable fallback. A write into
- * one refuses `sealed-document-unopened` naming why, so nothing lands clear, nothing lands under an id the bag map does not
- * name, and nothing waits in memory to drop at a stand-down. The keyed load that opens releases it (`openSealed`).
- */
-const SEALED_UNOPENED = new WeakMap<object, string>();
-/**
- * THE HANDLE ITSELF HOLDS, NOT ONLY A STORE OVER IT. A held handle stands over an empty document while its keyed load waits, so
- * a raw `change` that created `tiddlers` there would conflict with the loaded document's own and hide the sealed content
- * behind the conflict once the load opened. While held, every mutator a caller reaches (`change`, `changeAt`, `merge`, `sub`
- * and the sub-handles it would hand out, `remove`) refuses `sealed-document-unopened` before any byte moves, and a reader
- * sees it held: `isReady()` answers false and `whenReady()` waits for the open. The engine's own `update` (the keyed load, a
- * peer's sync) passes untouched, and the engine reads no handle's readiness.
- *
- * A DELETE BURNS THE WHOLE DOCUMENT, never a write into its held content: `Repo.delete` (a lift that burns its floor
- * document) runs whole, the hold released first, so nothing refuses midway and leaves the repo half-deleted.
- */
-const SEALED_GUARDS = new WeakMap<object, { readonly release: () => void }>();
-const SEALED_MUTATORS = ["change", "changeAt", "merge", "sub", "remove"] as const;
-function guardSealed(handle: DocHandle<unknown>): { readonly release: () => void } {
-  const own = handle as unknown as Record<string, unknown>;
-  const isReady = own["isReady"];
-  const whenReady = handle.whenReady.bind(handle);
-  let opened!: () => void;
-  const opens = new Promise<void>((resolve) => { opened = resolve; });
-  const refuse = (verb: string) => (): never => {
-    const why = SEALED_UNOPENED.get(handle) ?? "its keyed load has not opened";
-    throw new VerbRefusal(SEALED_DOCUMENT_UNOPENED, `${SEALED_DOCUMENT_UNOPENED}: ${handle.documentId} rests sealed and stands read-only over its own id (${why}); \`${verb}\` lands nothing, and lands once the keyed load opens the document`);
-  };
-  for (const verb of SEALED_MUTATORS) Object.defineProperty(handle, verb, { value: refuse(verb), configurable: true, writable: true });
-  Object.defineProperty(handle, "isReady", { value: () => false, configurable: true, writable: true });
-  Object.defineProperty(handle, "delete", {
-    value: () => { openSealed(handle); handle.delete(); },
-    configurable: true, writable: true,
-  });
-  Object.defineProperty(handle, "whenReady", {
-    value: (states?: Parameters<typeof handle.whenReady>[0]) => (states !== undefined && !states.includes("ready") ? whenReady(states) : opens.then(() => whenReady(states))),
-    configurable: true, writable: true,
-  });
-  return {
-    release: () => {
-      for (const verb of SEALED_MUTATORS) delete own[verb];
-      delete own["whenReady"];
-      delete own["delete"];
-      Object.defineProperty(handle, "isReady", { value: isReady, configurable: true, writable: true });
-      opened();
-    },
-  };
-}
-/** Hold a sealed document's handle read-only over its own id; `why` names what it waits on (or what ended its load). */
-export function holdSealedUnopened(handle: DocHandle<unknown>, why: string): void {
-  SEALED_UNOPENED.set(handle, why);
-  if (!SEALED_GUARDS.has(handle)) SEALED_GUARDS.set(handle, guardSealed(handle));
-}
-/** The keyed load opened the document: a write into it lands, under the real id, and seals there. */
-export function openSealed(handle: DocHandle<unknown>): void {
-  SEALED_UNOPENED.delete(handle);
-  const guard = SEALED_GUARDS.get(handle);
-  SEALED_GUARDS.delete(handle);
-  guard?.release();
-}
-/** Why a sealed document's handle stands read-only, or undefined where it takes writes. */
-export function sealedUnopened(handle: DocHandle<unknown>): string | undefined { return SEALED_UNOPENED.get(handle); }
 
 export class AutomergeDocStore implements LarTiddlerStore {
   readonly notifiesSynchronously = true;
@@ -269,7 +203,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   private async _faceActor(origin: ChangeOrigin, base: readonly string[] | undefined): Promise<string | undefined> {
     if (origin?.face === undefined) return undefined;
     const wear = this._wear;
-    if (wear === undefined || typeof (this.handle as Partial<DocHandle<LarDoc>>).update !== "function") {
+    if (wear === undefined) {
       const now = this.handle.doc() ? this.headsNow() : null;
       const stale = base !== undefined && (now === null || !headsEqual(base, now));
       const who = origin.face === null ? "the veil floor" : "a worn face";
@@ -277,13 +211,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
       throw new VerbRefusal(WORN_FACE_UNWRITABLE, `${WORN_FACE_UNWRITABLE}: a write names ${who}, and the store of ${this.bagId ?? "this document"} holds no actor door to write under the face's actor; it refuses rather than land under the engine's actor`);
     }
     return wear.actor(origin.face, this.handle.documentId);
-  }
-
-  /** A SEALED DOCUMENT HELD READ-ONLY (`holdSealedUnopened`) takes no write: it refuses by name before any byte moves. */
-  private _refuseSealedUnopened(): void {
-    const why = sealedUnopened(this.handle);
-    if (why === undefined) return;
-    throw new VerbRefusal(SEALED_DOCUMENT_UNOPENED, `${SEALED_DOCUMENT_UNOPENED}: ${this.bagId ?? "this document"} rests sealed and stands read-only over its own id (${why}); the write lands nothing, and it lands once the keyed load opens the document`);
   }
 
   private _own<T>(origin: ChangeOrigin, apply: () => T): T {
@@ -294,7 +221,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
 
   /** Every concurrent operation value on `title`, grouped across distinct fields by writer
    *  operation identity (`parallel-drafts.ts`). Empty when the record carries no conflict. Reads only. */
-  /** The document this store stands on: the sealed rest's bag map reads a mounted layer's document here (V3). */
+  /** The document this store stands on. */
   get documentId(): string { return this.handle.documentId; }
 
   parallelDrafts(title: string): LarTiddlerRecord[] {
@@ -312,7 +239,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * THE CONTAINER FOLD (`automerge-doc-store/fold.ts`): a patch that touches a members or structure field may have left two
    * containers on one key (two vessels each created it at once). The store folds the losing container's items into the
    * winner in its own change, and the fold owes nothing the second time (idempotent by intent), so it raises no draft. A
-   * sealed or read-only handle folds nothing and says so.
+   * read-only handle folds nothing and says so.
    */
   private _folding = false;
   private _foldContainers(patches: ReadonlyArray<{ path: unknown[] }>): void {
@@ -333,14 +260,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const owed = foldsOwed(this.handle.doc(), title, fields, only ?? undefined);
       if (owed.length === 0) continue;
       this._folding = true;
-      try {
-        this.handle.change((doc) => {
-          const standing = ownEntry(ownEntry(doc.tiddlers as unknown as Record<string, { tiddler?: Record<string, unknown> }>, title), "tiddler");
-          if (standing) foldInto(standing, owed);
-        });
-      } catch (error) {
-        console.warn(`[AutomergeDocStore] the container fold of "${title}" landed nothing: ${String(error)}`);
-      } finally { this._folding = false; }
+      // The change and its events run inside this call. No caller waits on a fold: the refusal lands here, and the island's flush names a failed save.
+      void landOn(this.handle, (doc: LarDoc) => {
+        const standing = ownEntry(ownEntry(doc.tiddlers as unknown as Record<string, { tiddler?: Record<string, unknown> }>, title), "tiddler");
+        if (standing) foldInto(standing, owed);
+      }).catch((error: unknown) => { console.warn(`[AutomergeDocStore] the container fold of "${title}" landed nothing: ${String(error)}`); });
+      this._folding = false;
     }
   }
 
@@ -735,7 +660,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
     // refuses by name before any byte moves (`title-law.ts`).
     for (const record of puts) assertStorableTitle(record.tiddler.title);
     for (const title of tombstones) assertStorableTitle(title);
-    this._refuseSealedUnopened();
     const requestedBase = options?.base;
     // THE FACE'S ACTOR SETTLES FIRST, ahead of every read: no await stands between the read of the doc and the change,
     // and a write that names no face awaits nothing here (the store notifies synchronously).
@@ -832,6 +756,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const title of movedRetracts) delete tiddlers[title];
     };
     let madeAt: readonly string[] | undefined;
+    // THE CHANGE APPLIES AT THE CALL, its events included; `saved` resolves once it rests, and the write answers then.
+    let saved: Promise<unknown> = Promise.resolve();
+    const heard = this.headsNow();
     const mark = options?.message !== undefined ? { message: options.message } : undefined;
     origin?.fence?.look();
     options?.guard?.();
@@ -841,15 +768,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
         const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined, options?.message));
         if (atBaseRoad && made) madeAt = made;
       } else if (atBaseRoad) {
-        const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change, mark));
-        if (made) madeAt = Object.freeze([...decodeHeads(made)]);
-      } else this._own(origin, () => this.handle.change(change, mark));
+        saved = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change, mark));
+        // The change `changeAt` made names the base as its parents, so it reads off the document before it rests.
+        const made = getChangesSince(this.handle.doc()!, heard as string[]).map((bytes) => decodeChange(bytes))
+          .filter((one) => headsEqual(one.deps, requestedBase as string[])).map((one) => one.hash!);
+        if (made.length > 0) madeAt = Object.freeze(made);
+      } else saved = this._own(origin, () => this.handle.change(change, mark));
     } catch (error) {
       if (requestedBase !== undefined) {
         throw new Error("AutomergeDocStore.writeFamily: requested base could not be applied", { cause: error });
       }
       throw error;
     }
+    saved.catch(() => {});   // awaited below
+    // A document that took nothing answers its refusal before any envelope fires.
+    if (heard && headsEqual(heard, this.headsNow()!)) await saved;
     origin?.fence?.took([...moved.map((record) => record.tiddler.title), ...movedTombstones, ...movedRetracts]);
     const bag = this.bagId !== undefined ? { bag: this.bagId } : {};
     const heads = this._headsForEnvelope();
@@ -880,6 +813,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const kept = fields.filter((field) => plainField(standing, field) !== undefined && !surfaced.get(title)?.has(field));
       if (kept.length > 0) await this._surfaceRemoval(title, record, kept, origin, madeAt);
     }
+    await saved;
   }
 
   /**
@@ -923,7 +857,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
   /** HARD-remove: delete the key so `get` returns null (ABSENT — falls through
    *  the cascade), never a kāpae tombstone. The MOVE/promotion source retract. */
   async remove(title: string, origin: ChangeOrigin, options?: LarRemoveOptions): Promise<void> {
-    this._refuseSealedUnopened();
     let removed = true;
     const faceActor = origin?.face === undefined ? undefined : await this._faceActor(origin, undefined);
     const removal = (doc: LarDoc) => {
@@ -938,13 +871,15 @@ export class AutomergeDocStore implements LarTiddlerStore {
     };
     const held = ownEntry(this.handle.doc()?.tiddlers, title) !== undefined;
     origin?.fence?.look();
-    this._own(origin, () => faceActor !== undefined ? changeUnderActor(this.handle, faceActor, removal) : this.handle.change(removal));
-    if (!removed) return;
+    const saved: unknown = this._own(origin, () => faceActor !== undefined ? changeUnderActor(this.handle, faceActor, removal) : this.handle.change(removal));
+    Promise.resolve(saved).catch(() => {});   // awaited below
+    if (!removed) { await saved; return; }
     if (held) origin?.fence?.took([title]);
     // Fire record:null — absence; the adaptor's cross-bag resolution surfaces
     // whatever lower-bag copy now resolves beneath (vs a kāpae stop).
     const heads = this._headsForEnvelope();
     this.provider.fireImmediate({ title, record: null, origin, ...(this.bagId !== undefined ? { bag: this.bagId } : {}), ...(heads !== undefined ? { heads } : {}) });
+    await saved;
   }
 
   subscribe(fn: (change: LarTiddlerChange) => void): () => void {

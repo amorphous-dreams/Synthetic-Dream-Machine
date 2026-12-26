@@ -18,10 +18,10 @@ import type { ParallelDraftsChange } from "../src/parallel-drafts.js";
 const door: ChangeOrigin = { kind: "lares-verb", requestId: "door" };
 const island: ChangeOrigin = { kind: "tw-local", instanceId: "island" };
 
-function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
+async function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });
-  const hg = repo.create<LarDoc>(emptyLarDoc());
-  const hp = repo.clone(hg);
+  const hg = await repo.create<LarDoc>(emptyLarDoc());
+  const hp = await repo.clone(hg);
   return { glass: new AutomergeDocStore(hg, "working"), page: new AutomergeDocStore(hp, "working"), hg, hp };
 }
 
@@ -34,7 +34,7 @@ const titlesOf = (text: unknown): string[] => (JSON.parse(String(text)) as Array
 
 describe("L3b the container fold", () => {
   test("RED: two vessels each add a first tag at once; both tags stand and no draft surfaces", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((c) => { heard.push(c); });
     page.onParallelDrafts((c) => { heard.push(c); });
@@ -53,7 +53,7 @@ describe("L3b the container fold", () => {
   });
 
   test("the fold is idempotent: a further merge in either direction moves no head", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", text: "w" } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Note", text: "w", tags: "A" } }, island, at(glass));
@@ -72,7 +72,7 @@ describe("L3b the container fold", () => {
   });
 
   test("a tag removed after the fold stays removed", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", text: "w" } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Note", text: "w", tags: "A" } }, island, at(glass));
@@ -92,14 +92,14 @@ describe("L3b the container fold", () => {
 
 describe("L3c the JSON text form", () => {
   test("RED: a json tiddler rests its text as Automerge JSON and reads back as TW5's text", async () => {
-    const { glass, hg } = twoVessels();
+    const { glass, hg } = await twoVessels();
     await glass.put({ tiddler: { title: "$:/HistoryList", type: JSON_TYPE, text: '[{"title":"A"}]' } }, island);
     expect(Array.isArray(restOf(hg, "$:/HistoryList")["text"])).toBe(true);
     expect(titlesOf((await glass.get("$:/HistoryList"))!.tiddler["text"])).toEqual(["A"]);
   });
 
   test("RED: a dictionary tiddler rests its text as a map", async () => {
-    const { glass, hg } = twoVessels();
+    const { glass, hg } = await twoVessels();
     await glass.put({ tiddler: { title: "$:/palette", type: DICT_TYPE, text: "a: 1\nb: two" } }, island);
     const rest = restOf(hg, "$:/palette")["text"] as Record<string, unknown>;
     expect(typeof rest).toBe("object");
@@ -109,7 +109,7 @@ describe("L3c the JSON text form", () => {
   });
 
   test("RED: two face-layout vessels navigate at once; the history holds both, with no draft", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((c) => { heard.push(c); });
     page.onParallelDrafts((c) => { heard.push(c); });
@@ -127,7 +127,7 @@ describe("L3c the JSON text form", () => {
   });
 
   test("RED: two vessels each create the history at once; the containers fold, both entries stand, no draft", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "$:/HistoryList", type: JSON_TYPE } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "$:/HistoryList", type: JSON_TYPE, text: '[{"title":"G"}]' } }, island, at(glass));
@@ -139,7 +139,7 @@ describe("L3c the JSON text form", () => {
   });
 
   test("RED: two vessels set different dictionary keys at once; both keys stand, no draft", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "$:/palette", type: DICT_TYPE, text: "a: 1" } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "$:/palette", type: DICT_TYPE, text: "a: 1\ng: green" } }, island, at(glass));
@@ -151,7 +151,7 @@ describe("L3c the JSON text form", () => {
   });
 
   test("a json text that does not parse stays a register string", async () => {
-    const { glass, hg } = twoVessels();
+    const { glass, hg } = await twoVessels();
     await glass.put({ tiddler: { title: "Broken", type: JSON_TYPE, text: "{not json" } }, island);
     expect(Array.isArray(restOf(hg, "Broken")["text"])).toBe(false);
     expect(String(restOf(hg, "Broken")["text"])).toBe("{not json");
@@ -159,7 +159,7 @@ describe("L3c the JSON text form", () => {
   });
 
   test("a plugin tiddler holds its json text whole: its bytes stay its identity", async () => {
-    const { glass, hg } = twoVessels();
+    const { glass, hg } = await twoVessels();
     const text = '{\n    "tiddlers": {}\n}';
     await glass.put({ tiddler: { title: "$:/plugins/x/y", type: JSON_TYPE, "plugin-type": "plugin", text } }, island);
     expect(Array.isArray(restOf(hg, "$:/plugins/x/y")["text"])).toBe(false);
@@ -169,7 +169,7 @@ describe("L3c the JSON text form", () => {
 
 describe("L4 stamps alone surface nothing", () => {
   test("RED: two vessels edit DIFFERENT fields; both land and the stamp conflict raises no draft", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((c) => { heard.push(c); });
     await glass.put({ tiddler: { title: "Note", text: "t", caption: "c", modified: "20261128100000000" } }, island);
@@ -185,7 +185,7 @@ describe("L4 stamps alone surface nothing", () => {
   });
 
   test("a conflict on another field still surfaces, the stamps riding along", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", text: "t", modified: "20261128100000000" } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Note", text: "from glass", modified: "20261128100001000" } }, island, at(glass));

@@ -15,11 +15,11 @@ import type { ChangeOrigin } from "../src/tiddler-store.js";
 
 const BAG = "lar:///ha.ka.ba/bags/the-mark";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "the-mark" };
-const rig = () => { const repo = new Repo({ network: [] }); const handle = repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
+const rig = async () => { const repo = new Repo({ network: [] }); const handle = await repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
 
 describe("a write's message rides the change that wrote it", () => {
   test("every road carries it: plain, stale base, tombstone; an unmarked write and an unknown mark read false", async () => {
-    const r = rig();
+    const r = await rig();
     const title = "lar:///t/mark/page";
     await r.store.put({ tiddler: { title, text: "one" } }, origin);
     const first = (await r.store.getHeads())!;
@@ -35,7 +35,7 @@ describe("a write's message rides the change that wrote it", () => {
   });
 
   test("the face's actor road carries it, plain and at a stale base, and the mark outlives a save and a load", async () => {
-    const r = rig();
+    const r = await rig();
     const title = "lar:///t/mark/face";
     await r.store.put({ tiddler: { title, text: "words" } }, origin);
     const at = [...A.getHeads(r.handle.doc()!)];
@@ -43,14 +43,14 @@ describe("a write's message rides the change that wrote it", () => {
     changeUnderActor(r.handle, "cd".repeat(16), (doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///t/mark/late"] = { tiddler: { title: "late", text: "y" } }; }, at, "votum:g");
     expect(await r.store.carriesMessage("votum:f")).toBe(true);
     expect(await r.store.carriesMessage("votum:g"), "the stale-base form carries it").toBe(true);
-    const again = rig();
+    const again = await rig();
     again.handle.update(() => A.load<LarDoc>(A.save(r.handle.doc()!)));
     expect(await again.store.carriesMessage("votum:f"), "a loaded copy still reads it").toBe(true);
     await r.repo.shutdown(); await again.repo.shutdown();
   });
 
   test("identical words write no change and so no message: the repeat finds the words and answers the same", async () => {
-    const r = rig();
+    const r = await rig();
     const title = "lar:///t/mark/same";
     await r.store.put({ tiddler: { title, text: "same words" } }, origin);
     const before = A.getChangesMetaSince(r.handle.doc()!, []).length;
@@ -61,18 +61,18 @@ describe("a write's message rides the change that wrote it", () => {
   });
 
   test("a compaction cut starts the document over and drops the message (the plane's recorded outcome fences a leave whose receipt rested)", async () => {
-    const r = rig();
+    const r = await rig();
     await r.store.put({ tiddler: { title: "lar:///t/mark/cut", text: "words" } }, origin, { message: "votum:cut" });
     const cut = cutCompactBase(A.save(r.handle.doc()!));
     expect(cut).not.toBeNull();
-    const after = rig();
+    const after = await rig();
     after.handle.update(() => A.load<LarDoc>(cut!.plaintext));
     expect(await after.store.carriesMessage("votum:cut"), "the cut keeps the records and none of the history").toBe(false);
     await r.repo.shutdown(); await after.repo.shutdown();
   });
 
   test("the read is quick on a document of thousands of changes", async () => {
-    const r = rig();
+    const r = await rig();
     for (let i = 0; i < 3000; i++) await r.store.put({ tiddler: { title: `lar:///t/mark/bulk/${i % 40}`, text: `v${i}` } }, origin, i === 100 ? { message: "votum:old" } : undefined);
     const t0 = performance.now();
     expect(await r.store.carriesMessage("votum:old")).toBe(true);
@@ -84,7 +84,7 @@ describe("a write's message rides the change that wrote it", () => {
   });
 
   test("the read on a document of the daemon's size (about 5,600 changes, about 900,000 ops) stays far under a second", async () => {
-    const r = rig();
+    const r = await rig();
     const base = "big";
     r.handle.change((doc) => { for (let n = 0; n < 8; n++) (doc.tiddlers as Record<string, unknown>)[`${base}${n}`] = { tiddler: { title: `${base}${n}`, text: "" } }; });
     const body = "x".repeat(160);

@@ -43,11 +43,11 @@ const rec = (title: string, fields: Record<string, string>): LarTiddlerRecord =>
 const downs: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
-function stand() {
+async function stand() {
   const wire = wireIdentityOf({ store: new MemoryStore(), face: FACE });
   const repo = new Repo({ storage: wire.storage, peerId: wire.peerId, network: [] });
   downs.push(() => repo.shutdown());
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG, { wear: wire });
   const fired: LarTiddlerChange[] = [];
   store.subscribe((change) => fired.push(change));
@@ -64,7 +64,7 @@ const sorted = (heads: readonly string[] | undefined) => [...(heads ?? [])].sort
 
 describe("a stale-base write reads its own titles", () => {
   test("W1 RED: a stale-base write to an unmoved title mints no actor and lands at the current heads", async () => {
-    const { handle, store, fired } = stand();
+    const { handle, store, fired } = await stand();
     await store.put(rec(T, { text: "v0" }), engine);
     const base = store.headsNow()!;
     await store.put(rec(OTHER, { text: "moved elsewhere" }), engine);
@@ -84,7 +84,7 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test("W2 RED: under a worn face the write lands under the face's own actor, at the current heads", async () => {
-    const { wire, handle, store } = stand();
+    const { wire, handle, store } = await stand();
     await store.put(rec(T, { text: "v0" }), engine);
     const base = store.headsNow()!;
     await store.put(rec(OTHER, { text: "moved elsewhere" }), engine);
@@ -98,7 +98,7 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test("W3 RED: a stale-base tombstone of an unmoved title lands plain", async () => {
-    const { handle, store } = stand();
+    const { handle, store } = await stand();
     await store.put(rec(T, { text: "v0" }), engine);
     const base = store.headsNow()!;
     await store.put(rec(OTHER, { text: "moved elsewhere" }), engine);
@@ -111,7 +111,7 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test("W4 CONTROL: a moved title keeps the changeAt road, and fields merge as they read today", async () => {
-    const { handle, store, fired } = stand();
+    const { handle, store, fired } = await stand();
     await store.put(rec(T, { text: "base", caption: "base" }), engine);
     const base = store.headsNow()!;
     await store.put(rec(T, { text: "base", caption: "remote" }), engine);
@@ -134,7 +134,7 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test("W5 CONTROL: a same-value rewrite since the base counts as moved", async () => {
-    const { handle, store } = stand();
+    const { handle, store } = await stand();
     await store.put(rec(T, { text: "v0" }), engine);
     const base = store.headsNow()!;
     handle.change((doc) => { (doc.tiddlers as any)[T].tiddler.text = "v0"; });
@@ -147,7 +147,7 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test("W6 CONTROL: a peer's concurrent same-value write merged in after the base counts as moved", async () => {
-    const { handle, store } = stand();
+    const { handle, store } = await stand();
     await store.put(rec(T, { text: "v0" }), engine);
     const base = store.headsNow()!;
     const peer = A.change(A.clone(handle.doc()!, { actor: "ee".repeat(16) }), (doc) => { (doc.tiddlers as any)[T].tiddler.text = "v0"; });

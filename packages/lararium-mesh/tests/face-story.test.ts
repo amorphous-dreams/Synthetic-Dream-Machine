@@ -19,10 +19,10 @@ const browser: ChangeOrigin = { kind: "tw-local", instanceId: "browser-glass" };
 const node: ChangeOrigin = { kind: "lares-verb", requestId: "node-page" };
 
 /** One face's personal layer as two vessels hold it: a browser glass and a node vessel's page. */
-function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
+async function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });
-  const hg = repo.create<LarDoc>(emptyLarDoc());
-  const hp = repo.clone(hg);
+  const hg = await repo.create<LarDoc>(emptyLarDoc());
+  const hp = await repo.clone(hg);
   return { glass: new AutomergeDocStore(hg, "personal"), page: new AutomergeDocStore(hp, "personal"), hg, hp };
 }
 
@@ -38,7 +38,7 @@ describe("the face story's titles", () => {
 
 describe("a browser glass and a node page share the face story", () => {
   test("a Lares's write on the node page stands open on the glass, and the glass's open stands on the page", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await page.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Written By A Lares", "HelloThere"] } }, node);
     hg.merge(hp);
     expect((await glass.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(["Written By A Lares", "HelloThere"]);
@@ -48,7 +48,7 @@ describe("a browser glass and a node page share the face story", () => {
   });
 
   test("RED: concurrent opens on two vessels both stand, each member once, and surface no parallel draft (members grain)", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((change) => { heard.push(change); });
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["HelloThere"] } }, browser);
@@ -68,7 +68,7 @@ describe("a browser glass and a node page share the face story", () => {
   });
 
   test("RED: TW5's list string (the form the island and the doors send) merges as members too", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: "HelloThere" } }, browser);
     hp.merge(hg);
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: "[[Note 03]] HelloThere" } }, browser, at(glass));
@@ -80,7 +80,7 @@ describe("a browser glass and a node page share the face story", () => {
   });
 
   test("RED: a close on one vessel and an open on the other both land", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Keep", "Close"] } }, browser);
     hp.merge(hg);
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Keep"] } }, browser, at(glass));
@@ -90,7 +90,7 @@ describe("a browser glass and a node page share the face story", () => {
   });
 
   test("RED: a save inside the debounce window, at the older base, keeps the open the page made meanwhile", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["HelloThere"] } }, browser);
     hp.merge(hg);
     const seen = glass.headsNow()!;                                   // the river the glass's VM still holds
@@ -105,7 +105,7 @@ describe("a browser glass and a node page share the face story", () => {
   });
 
   test("CONTROL: a register field's concurrent values still surface as parallel drafts", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Shelf", caption: "One" } }, browser);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Shelf", caption: "Two" } }, browser, at(glass));

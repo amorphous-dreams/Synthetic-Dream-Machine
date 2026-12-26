@@ -35,7 +35,7 @@ const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "heads-read-once
 
 async function rig() {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG);
   await store.put({ tiddler: { title: "lar:///t/heads/one", text: "one" } }, origin);
   return { repo, handle, store, heads: vi.spyOn(handle, "heads") };
@@ -102,12 +102,12 @@ describe("a title's standing record reads once per document state", () => {
     // Two devices each make the title where none stood, and each holds only its own. The reader, whose own words its document
     // ranks first, merges the other's; then the other raises the mark on its own side, beneath the words the reader shows.
     const repo = new Repo({ network: [] });
-    const base = repo.create<LarDoc>(emptyLarDoc());
-    const docs = { a: repo.clone(base), b: repo.clone(base) };
+    const base = await repo.create<LarDoc>(emptyLarDoc());
+    const docs = { a: await repo.clone(base), b: await repo.clone(base) };
     const stores = { a: new AutomergeDocStore(docs.a, BAG), b: new AutomergeDocStore(docs.b, BAG) };
     await stores.a.put({ tiddler: { title, text: "from a" } }, origin);
     await stores.b.put({ tiddler: { title, text: "from b" } }, origin);
-    const probe = repo.clone(docs.a);
+    const probe = await repo.clone(docs.a);
     probe.merge(docs.b);
     const reader = (await new AutomergeDocStore(probe, BAG).get(title))?.tiddler.text === "from a" ? "a" : "b", marker = reader === "a" ? "b" : "a";
     docs[reader].merge(docs[marker]);

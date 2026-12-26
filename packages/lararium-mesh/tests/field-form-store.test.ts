@@ -21,16 +21,16 @@ import type { ParallelDraftsChange } from "../src/parallel-drafts.js";
 const door: ChangeOrigin = { kind: "lares-verb", requestId: "door" };
 const island: ChangeOrigin = { kind: "tw-local", instanceId: "island" };
 
-function oneVessel(): { store: AutomergeDocStore; handle: DocHandle<LarDoc> } {
+async function oneVessel(): { store: AutomergeDocStore; handle: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   return { store: new AutomergeDocStore(handle, "working"), handle };
 }
 
-function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
+async function twoVessels(): { glass: AutomergeDocStore; page: AutomergeDocStore; hg: DocHandle<LarDoc>; hp: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });
-  const hg = repo.create<LarDoc>(emptyLarDoc());
-  const hp = repo.clone(hg);
+  const hg = await repo.create<LarDoc>(emptyLarDoc());
+  const hp = await repo.clone(hg);
   return { glass: new AutomergeDocStore(hg, "working"), page: new AutomergeDocStore(hp, "working"), hg, hp };
 }
 
@@ -42,7 +42,7 @@ const TW5_STRING = "20261128100000007";
 
 describe("instants rest as Automerge timestamps", () => {
   test("RED: a door's Date and an island's TW5 string rest as one timestamp and read as one Date", async () => {
-    const { store, handle } = oneVessel();
+    const { store, handle } = await oneVessel();
     await store.put({ tiddler: { title: "By Door", modified: INSTANT, created: INSTANT } }, door);
     await store.put({ tiddler: { title: "By Island", modified: TW5_STRING, created: TW5_STRING } }, island);
     for (const title of ["By Door", "By Island"]) {
@@ -57,7 +57,7 @@ describe("instants rest as Automerge timestamps", () => {
   });
 
   test("RED: a TW5 string and a Date of one instant compare unmoved: the second write makes no change", async () => {
-    const { store } = oneVessel();
+    const { store } = await oneVessel();
     await store.put({ tiddler: { title: "T", text: "x", modified: INSTANT } }, door);
     const before = store.headsNow();
     await store.put({ tiddler: { title: "T", text: "x", modified: TW5_STRING } }, island);
@@ -67,14 +67,14 @@ describe("instants rest as Automerge timestamps", () => {
   });
 
   test("RED: a moved instant lands as a new timestamp", async () => {
-    const { store } = oneVessel();
+    const { store } = await oneVessel();
     await store.put({ tiddler: { title: "T", modified: INSTANT } }, door);
     await store.put({ tiddler: { title: "T", modified: "20261129000000000" } }, island);
     expect(((await store.get("T"))!.tiddler["modified"] as Date).toISOString()).toBe("2026-11-29T00:00:00.000Z");
   });
 
   test("the ISO cut: a stamp an older write rested as ISO reads as its Date, and compares unmoved against TW5's string", async () => {
-    const { store, handle } = oneVessel();
+    const { store, handle } = await oneVessel();
     handle.change((doc) => {
       (doc.tiddlers as unknown as Record<string, unknown>)["Old"] = { tiddler: { title: new ImmutableString("Old"), modified: new ImmutableString(INSTANT.toISOString()) } };
     });
@@ -85,7 +85,7 @@ describe("instants rest as Automerge timestamps", () => {
   });
 
   test("an instant that reads no date stays as sent, one step down the gradient, never an Invalid Date", async () => {
-    const { store } = oneVessel();
+    const { store } = await oneVessel();
     await store.put({ tiddler: { title: "Odd", modified: "not a date" } }, door);
     expect((await store.get("Odd"))!.tiddler["modified"]).toBe("not a date");
   });
@@ -93,7 +93,7 @@ describe("instants rest as Automerge timestamps", () => {
 
 describe("members cover every list field, tags on any title included", () => {
   test("RED: two vessels tag one tiddler at once; both tags stand and no parallel draft surfaces", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((change) => { heard.push(change); });
     await glass.put({ tiddler: { title: "Note", text: "words", tags: "Shared" } }, island);
@@ -110,7 +110,7 @@ describe("members cover every list field, tags on any title included", () => {
   });
 
   test("RED: a debounce-window save at the older base keeps the remote member", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", tags: ["A"] } }, island);
     hp.merge(hg);
     const seen = glass.headsNow()!;                                   // the VM has landed ["A"] and nothing since
@@ -123,7 +123,7 @@ describe("members cover every list field, tags on any title included", () => {
   });
 
   test("a member both vessels added reads once, at its first place, on both", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", tags: ["A"] } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Note", tags: ["A", "Both"] } }, island, at(glass));
@@ -135,7 +135,7 @@ describe("members cover every list field, tags on any title included", () => {
   });
 
   test("a created record's members rest as a list from its first write, whatever form the hand sent", async () => {
-    const { store, handle } = oneVessel();
+    const { store, handle } = await oneVessel();
     await store.put({ tiddler: { title: "New", tags: "[[a b]] c", list: "x" } }, island);
     const rest = (handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>)["New"]!.tiddler;
     expect(Array.isArray(rest["tags"]) && Array.isArray(rest["list"])).toBe(true);
@@ -143,7 +143,7 @@ describe("members cover every list field, tags on any title included", () => {
   });
 
   test("GRADIENT: a save with no base on a standing field assigns it whole; a concurrent value surfaces as a draft, the live value proceeds", async () => {
-    const { glass, page, hg, hp } = twoVessels();
+    const { glass, page, hg, hp } = await twoVessels();
     await glass.put({ tiddler: { title: "Note", tags: ["A"] } }, island);
     hp.merge(hg);
     await glass.put({ tiddler: { title: "Note", tags: ["A", "G"] } }, island);

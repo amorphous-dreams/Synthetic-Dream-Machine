@@ -6,18 +6,18 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { plainRecord } from "../src/stored-value.js";
 
 const BAG = "lar:///ha.ka.ba/bags/garden";
-const stand = () => new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+const stand = async () => await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
 const read = (h: ReturnType<typeof stand>) => plainRecord(h.doc()!.tiddlers[BAG]!).tiddler;
 
 describe("nameInCatalog", () => {
-  test("an entry first named carries its document and its fields", () => {
-    const h = stand();
+  test("an entry first named carries its document and its fields", async () => {
+    const h = await stand();
     expect(nameInCatalog(h, BAG, "automerge:a", { kind: "registry", "cap-tier": null }, "test")).toBe(true);
     expect(read(h)).toEqual({ title: BAG, text: "automerge:a", kind: "registry" });
   });
 
-  test("a second writer sets its own field and leaves the first writer's standing", () => {
-    const h = stand();
+  test("a second writer sets its own field and leaves the first writer's standing", async () => {
+    const h = await stand();
     nameInCatalog(h, BAG, "automerge:a", { kind: "registry", "face-reach": "vessel-only" }, "test");
     expect(nameInCatalog(h, BAG, "automerge:a", { "cap-tier": "public" }, "test")).toBe(true);
     expect(read(h)).toMatchObject({ "face-reach": "vessel-only", "cap-tier": "public" });
@@ -25,16 +25,16 @@ describe("nameInCatalog", () => {
     expect(read(h)).toEqual({ title: BAG, text: "automerge:a", kind: "registry", "face-reach": "vessel-only" });
   });
 
-  test("an entry already true takes no write", () => {
-    const h = stand();
+  test("an entry already true takes no write", async () => {
+    const h = await stand();
     nameInCatalog(h, BAG, "automerge:a", { kind: "registry" }, "test");
     const heads = h.heads();
     expect(nameInCatalog(h, BAG, "automerge:a", { kind: "registry", "cap-tier": null }, "test")).toBe(false);
     expect(h.heads()).toEqual(heads);
   });
 
-  test("an entry that turns to another document drops what spoke of the old one", () => {
-    const h = stand();
+  test("an entry that turns to another document drops what spoke of the old one", async () => {
+    const h = await stand();
     nameInCatalog(h, BAG, "automerge:a", { kind: "registry", "face-reach": "vessel-only", "minted-by": "hex" }, "test");
     nameInCatalog(h, BAG, "automerge:b", { kind: "registry" }, "test");
     expect(read(h)).toEqual({ title: BAG, text: "automerge:b", kind: "registry" });
