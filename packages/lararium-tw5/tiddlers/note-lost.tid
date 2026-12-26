@@ -7,6 +7,7 @@ type: text/vnd.tiddlywiki
      whose words changed or whose place left, the notes on its sections among them: a section that left draws nothing, so its notes
      show here. The page itself may stand missing; its frame still draws this block. A card still being written shows here too,
      where the section it names has left. -->
+\import lar:///ha.ka.ba/lararium/templates/note/refusal
 \whitespace trim
 <$list filter="[<currentTiddler>lar.notes:family[lost]]" variable="note">
 <div class="lar-note lar-note-lost" data-lar-note=<<note>>>
@@ -15,7 +16,7 @@ type: text/vnd.tiddlywiki
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/words" $mode="block"/>
 <div class="lar-note-foot">Select its new words above to place it again</div>
 <$let moves={{{ [<note>addprefix[$:/temp/lares/note/moves/]] }}}>
-<$list filter="[<moves>get[band]match[void]]" variable="-"><div class="lar-note-said" data-code={{{ [<moves>get[refused]] }}}>It stays where it was.&#32;<$text text={{{ [<moves>get[refused]addsuffix[: ]] }}}/><$text text={{{ [<moves>get[text]] }}}/></div></$list>
+<$list filter="[function[lar.note.code],<moves>]" variable="code"><div class="lar-note-said" data-code=<<code>>>It stays where it was.&#32;<$transclude $variable="lar-note-why" reply=<<moves>>/></div></$list>
 </$let>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/thread" $mode="block"/>
 </div>

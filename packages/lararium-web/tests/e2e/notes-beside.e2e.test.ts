@@ -79,7 +79,7 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   };
   type Box = { x: number; y: number; width: number; height: number };
   /** Where the first run of five words in a section stands on the screen (its first and last line boxes), and the words. */
-  const run = (at: Locator): Promise<{ words: string; first: Box; last: Box }> => at.evaluate((el) => {
+  const measure = (at: Locator): Promise<{ words: string; first: Box; last: Box }> => at.evaluate((el) => {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
       const found = /\S+(?:[ ]\S+){4}/.exec(node.textContent ?? "");
@@ -92,6 +92,16 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
     }
     throw new Error("the section draws no run of five words");
   });
+  /** The same measure once the page rests: every motion ended, and two frames in a row that agree. */
+  const run = async (at: Locator): ReturnType<typeof measure> => {
+    for (let before = ""; ;) {
+      const now = await measure(at), said = JSON.stringify(now);
+      if (said === before) return now;
+      before = said;
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: STEP });
+    }
+  };
   /** Drag the mouse as a hand does, press at one point and release at another. */
   const drag = async (from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> => {
     await page.mouse.move(from.x, from.y); await page.mouse.down();
@@ -216,7 +226,10 @@ test("N0–N10 a note rests as a badge beside the words, outlives a reload, refu
   await aside.locator(".lar-note-release").waitFor({ state: "visible", timeout: STEP });
   await shot(page, "n10-let-go-offered");
   await aside.locator(".lar-note-release").click();
-  await passing.waitFor({ state: "detached", timeout: STEP });
+  await passing.waitFor({ state: "detached", timeout: STEP }).catch(async () => {
+    await shot(page, "note-stays");
+    throw new Error(`the note stays: ${await aside.innerText()} ${JSON.stringify(await page.evaluate(() => (window as unknown as Tw).herm.filterTiddlers("[prefix[$:/temp/lares/note/leave/]]").map((t: string) => (window as unknown as Tw).herm.getTiddler(t).getFieldStrings())))}`);
+  });
   assert.deepEqual(await standing(), [mine]);
   await landed(page);
   const held = await box(body);

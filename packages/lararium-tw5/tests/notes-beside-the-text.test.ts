@@ -276,6 +276,8 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail()).toMatch(/data-code="speaker-unknown">Wear a face to leave a note\. Your words stay here\./);
     await press({ draft: DRAFT }, "card", "lar-note-save", refuse("bag-shut"));
     expect(rail()).toMatch(/data-code="bag-shut">The house did not take it\. bag-shut: /);
+    await press({ draft: DRAFT }, "card", "lar-note-save", () => ({ decision: "refused", refusal: "tiddler-sealed", why: "tiddler-sealed: the note rests sealed", has: "<<~ has name=x>>" }));
+    expect(rail(), "a refusal inside an answer reads the same way").toMatch(/data-code="tiddler-sealed">The house did not take it\. tiddler-sealed: the note rests sealed Your words/);
     await press({ draft: DRAFT }, "card", "lar-note-save", () => ({ wrote: [], human: "stands" }));
     expect(rail()).toMatch(/data-code="note-stands">This same note already stands/);
     expect(rail()).toContain("half a thought");
@@ -337,7 +339,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail()).toContain(">Let this note go<");
     const calls: unknown[] = [], door: Answer = (word, params) => { calls.push([word, params]); return { decision: "removed" }; };
     await letGo(N1, door);
-    expect(calls.pop()).toEqual(["lar:///engine.record.removes", { title: N1 }]);
+    expect(calls.pop()).toEqual(["lar:///engine.record.removes", { title: N1, way: "reveal" }]);
     expect(e.wiki.tiddlerExists(N1), "the page deletes nothing itself").toBe(true);
     answer(`${MSG}b`, N1);
     unfold(N1);
@@ -350,6 +352,8 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
       expect(rail()).toContain(`data-code="${code}"`);
       expect(rail()).toContain(said);
     }
+    await letGo(`${MSG}b`, () => ({ decision: "refused", refusal: "delete-mode-needed", why: "delete-mode-needed: name what happens", has: "<<~ has name=x>>" }));
+    expect(rail()).toContain('data-code="delete-mode-needed">It stays. delete-mode-needed: name what happens');
   });
 
   test("placing a lost note again asks the put door for the note's own fields", async () => {

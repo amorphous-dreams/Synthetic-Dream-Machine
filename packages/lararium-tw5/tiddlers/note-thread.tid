@@ -7,22 +7,21 @@ type: text/vnd.tiddlywiki
      THE MSG DOOR LANDS IN THE CALLER'S OWN WIKI, whatever wiki the page draws, so an answer to a note in a wiki beside the face
      would stand under nothing here. The foot says so and offers no Answer there.
 
-     LETTING GO rides the doors, one press for each road. A note on this face's own trail leaves by the delete door; an answer this
+     LETTING GO rides the doors, one press for each road. A note on this face's own trail leaves by the delete door
+     (`way=reveal`: this copy leaves, and nothing gets hidden); an answer this
      face wrote leaves by the msg door's own withdrawal. Where an answer names the note, no press shows, since the answer would
      stand under nothing.
 
      `lar.note.mine` holds the one question of whose trail a note stands on: the key in the note's address against the key the
      vessel names for the worn face. A note from another face, from a face's earlier founding, or read with no face worn shows
      no press and says who can let it go. A msg names no trail, so an answer reads as one's own in the face's own wiki alone. -->
+\import lar:///ha.ka.ba/lararium/templates/note/refusal
 \whitespace trim
 \function lar.note.sent() [<lar-wiki>is[blank]then<note>get[stream]match[daemon]then<note>get[from]match[lar:///ha.ka.ba/shrine/daemon]]
-\function lar.note.stayed() [<leave>get[band]match[void]] ~[<leave>get[answer]jsonget[decision]!match[removed]!match[retracted]]
-\function lar.note.door-words() [<leave>get[refused]] =[<leave>get[text]] +[join[: ]addprefix[It stays. ]]
-\function lar.note.why()
-[<leave>get[refused]match[msg-not-yours]then[Someone else wrote this answer, so only they can take it back.]]
-~[<leave>get[refused]match[msg-followed]then[A later answer follows this one. Let that one go first.]]
-~[<leave>get[refused]match[msg-answered]then[An answer stands under this one, so it stays.]]
-~[function[lar.note.door-words]]
+\function lar.note.why(code)
+[<code>match[msg-not-yours]then[Someone else wrote this answer, so only they can take it back.]]
+~[<code>match[msg-followed]then[A later answer follows this one. Let that one go first.]]
+~[<code>match[msg-answered]then[An answer stands under this one, so it stays.]]
 \end
 \procedure lar-note-answer()
 <$let name={{{ [<note>sha256[12]addprefix[answer ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']] }}}>
@@ -46,14 +45,14 @@ type: text/vnd.tiddlywiki
 <%if [<note>lar.note.thread[]] %>
 <span class="lar-note-stays">&#32;· An answer names this, so it stays</span>
 <%elseif [<note>lar.note.mine[]] %>
-&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> title=<<note>>/>Let this note go</$button>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> title=<<note>> way="reveal"/>Let this note go</$button>
 <%elseif [function[lar.note.sent]!is[blank]] %>
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
 <%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
 <span class="lar-note-stays">&#32;· Only the face that wrote this note can let it go</span>
 <%endif%>
 </div>
-<$list filter="[function[lar.note.stayed]limit[1]]" variable="-"><div class="lar-note-said" data-code={{{ [<leave>get[refused]] }}}><$text text={{{ [function[lar.note.why]] }}}/></div></$list>
+<$list filter="[function[lar.note.code],<leave>]" variable="code"><div class="lar-note-said" data-code=<<code>>><$list filter="[function[lar.note.why],<code>]" variable="plain" emptyMessage="""It stays.&#32;<$transclude $variable="lar-note-why" reply=<<leave>>/>"""><$text text=<<plain>>/></$list></div></$list>
 <$list filter="[<card>!is[blank]]" variable="draft"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></$list>
 </$let>
 \end
