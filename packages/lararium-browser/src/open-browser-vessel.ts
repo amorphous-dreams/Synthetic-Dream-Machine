@@ -1102,6 +1102,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const wire = wireIdentityOf({ store: sealedRest.store, face: new Promise<string | null>((settle) => { wornFaceSettles = settle; }) });
   const hiveName = async (key: string): Promise<string> =>
     `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
+  const circleOf = (group: string): string => group;
   const publicBoards = new Set<string>();
   const hives = await standVesselHives({
     seed: () => loadBrowserSigningSeed(idbName),
@@ -2070,6 +2071,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wornAtomSeed.fill(0);
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
+        const hiveSeed = wornAtomSeed.slice();
+        await hives.light(wornAtom.key, {
+          seed: async () => hiveSeed.slice(),
+          circle: circleOf(wornGroup),
+          rests: await openHiveIdb(await hiveName(wornAtom.key)),
+        });
+        held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
         // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).
         // THE COMPOSE SITE'S WORKING SLOT: the worn face's address secret from its keystore record, and the floor's own anchor its
@@ -2481,7 +2489,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (locked) return;
           locked = true;
           sealedCells.session = null;
-          try { await sealedRest.lock(); } catch { /* a refused flush keeps its changes in memory */ }
+          await repo.flush();
+          if (wornAtom) await hives.darken(wornAtom.key);
           sealedCells.face = () => null;
           sealedCells.bags = () => [];
           litDeviceGroup = null; litDeviceRelation = null;
