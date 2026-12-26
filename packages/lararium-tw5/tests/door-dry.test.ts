@@ -1,9 +1,13 @@
 /** A DRY WRITE answers what the real write then lands, field for field, and moves nothing in the wiki or any layer. */
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { lineDiff } from "../src/tiddler-verbs.js";
 import { AFFORDANCE_TAG } from "../src/affordance-lines.js";
 import { CANON, DAEMON, MEME, callRig, historyRig, refusalOf, rig, type Answer, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
+
+// A preview and the write after it wear one date here, so their hashes compare.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 0, 5) }); });
+afterAll(() => { vi.useRealTimers(); });
 
 let r: CallRig;
 const A = `${MEME}#/a`, B = `${MEME}#/b`;
@@ -39,7 +43,7 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
 
   test("shows its diff: each record that would move, its fields and its lines", async () => {
     expect((await dryly("put", { title: "Note 04", text: "rewritten", "tag-add": "reviewed", mu: "precision" }))["diff"])
-      .toEqual([{ title: "Note 04", act: "change", fields: { tags: { before: "memory", after: "memory reviewed" } }, text: ["@@ -1,1 +1,1 @@", "-see [[Note 01]] and note 4", "+rewritten"] }]);
+      .toEqual([{ title: "Note 04", act: "change", fields: { modified: { before: null, after: "20260105000000000" }, tags: { before: "memory", after: "memory reviewed" } }, text: ["@@ -1,1 +1,1 @@", "-see [[Note 01]] and note 4", "+rewritten"] }]);
     expect((await dryly("delete", { title: MEME, family: true, mu: "precision" }))["diff"].map((entry: Answer) => [entry["title"], entry["act"]]).sort()).toEqual([A, B, MEME].map((title) => [title, "remove"]));
     const far = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`), moved = far.map((line, i) => (i === 1 || i === 17 ? "new" : line));
     expect(lineDiff(far.join("\n"), moved.join("\n")).filter((line) => line.startsWith("@@"))).toEqual(["@@ -1,5 +1,5 @@", "@@ -15,6 +15,6 @@"]);

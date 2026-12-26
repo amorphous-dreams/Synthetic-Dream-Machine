@@ -65,6 +65,8 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     ["image/svg+xml", "<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"1\"/></svg>"],
     ["text/x-bibtex", "@book{key, title={A Title}}"],
   ];
+  /** A first put wears both dates. */
+  const DATED = { created: expect.stringMatching(/^\d{17}$/), modified: expect.stringMatching(/^\d{17}$/) };
   const BASE64: readonly string[] = [
     "image/png", "image/jpeg", "image/gif", "image/webp", "image/x-icon", "application/pdf",
     "audio/mpeg", "audio/ogg", "audio/mp4", "video/mp4", "video/webm", "video/ogg",
@@ -75,7 +77,7 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     const r = await rig();
     const title = `Typed ${type}`;
     expect(await r.put({ ...A, title, create: true, text, fields: { type, tags: "typed" } }, ctx())).toMatchObject({ decision: "put", created: true });
-    expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))).toEqual({ title, type, tags: "typed", text });
+    expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))).toEqual({ title, type, tags: "typed", text, ...DATED });
     // The engine holds the record under its own type, where every filter, widget and parser reads it.
     expect(r.engine.wiki.getTiddler(title)!.fields["type"]).toBe(type);
     expect(r.engine.wiki.getTiddlerText(title)).toBe(text);
@@ -90,7 +92,7 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     expect(bare).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" } });
     expect(fieldsOf(bare)["text"]).toBeUndefined();
     const fat = fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()));
-    expect(fat).toEqual({ title, type, text: b64(BLOB) });
+    expect(fat).toEqual({ title, type, text: b64(BLOB), ...DATED });
     expect(new Uint8Array(Buffer.from(fat["text"]!, "base64"))).toEqual(BLOB);
   });
 

@@ -34,6 +34,8 @@ const FAMILY = [
 const inStore = (r: Rig, title: string) => { const held = r.doc(workingBag).tiddlers[title]; return held === undefined || held.meta?.deleted ? undefined : held.tiddler as Record<string, unknown>; };
 const whole = (r: Rig): void => {
   expect(inStore(r, ROOT), "the forwarder").toMatchObject({ "forward-to": TO });
+  for (const title of [ROOT, TO, "One referrer"]) expect(inStore(r, title)?.["modified"], `${title} wears the date it moved`).toBeDefined();
+  expect(inStore(r, `${TO}#/a`)?.["modified"], "a section carried along takes no date").toBeUndefined();
   expect(inStore(r, `${ROOT}#/a`), "the slot left its old title").toBeUndefined();
   expect(inStore(r, TO)?.["text"]).toContain("words");
   expect(inStore(r, `${TO}#/a`)).toMatchObject({ text: "the slot" });
@@ -155,12 +157,15 @@ describe("a rename lands as one change", () => {
     const { r, boundary } = await stand();
     await save(r, boundary, FAMILY);
     const settled = r.changes(workingBag);
+    // The preview and the move after it wear one date here, so their hashes compare.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 0, 5) });
     const dry = await rename(r, { title: ROOT, to: TO, dry: true });
     expect(dry).toMatchObject({ decision: "renamed", moves: { [ROOT]: TO, [`${ROOT}#/a`]: `${TO}#/a` } });
     expect(r.changes(workingBag)).toBe(settled);
     const live = await rename(r, { title: ROOT, to: TO });
     expect(live["relinked"]).toEqual(dry["relinked"]);
     expect(live["hash"]).toBe(dry["hash"]);
+    vi.useRealTimers();
     await r.stop();
   });
 });
