@@ -303,8 +303,14 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   return { cap, bin: held.bin, argv, turn: cap === "copilot-cli" ? null : turn, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
-/** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
+/**
+ * The floor a Codex window keeps, by its span: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling
+ * only warns in the summary. The five-hour window spends to its last percent (floor 0, so it refuses once nothing remains); the
+ * weekly window and any span unnamed here keep ten percent back.
+ */
 const POOL_FLOOR = 10;
+const POOL_FLOOR_BY_SPAN = { "5h": 0 };
+const poolFloorOf = (span) => POOL_FLOOR_BY_SPAN[span] ?? POOL_FLOOR;
 const POOL_MAX_USED = 90;
 /** The span a window covers, named from its own length (window_minutes), never from its field position. */
 function windowSpan(minutes) {
@@ -341,7 +347,8 @@ export function readPool(lines) {
   snapshot ??= {};
   const windows = [snapshot.primary, snapshot.secondary].filter((w) => w && typeof w.used_percent === "number").map((w) => {
     const left = 100 - w.used_percent;
-    return { span: windowSpan(w.window_minutes), used: w.used_percent, left, reset: Number.isFinite(w.resets_at) ? w.resets_at : null, floor: POOL_FLOOR, crossed: left <= POOL_FLOOR ? "floor" : w.used_percent > POOL_MAX_USED ? "ceiling" : null, exhausted: w.used_percent >= 100 };
+    const span = windowSpan(w.window_minutes), floor = poolFloorOf(span);
+    return { span, used: w.used_percent, left, reset: Number.isFinite(w.resets_at) ? w.resets_at : null, floor, crossed: left <= floor ? "floor" : w.used_percent > POOL_MAX_USED ? "ceiling" : null, exhausted: w.used_percent >= 100 };
   });
   const signal = serverSignal ?? (snapshot.rate_limit_reached_type ? `rate_limit_reached_type=${snapshot.rate_limit_reached_type}` : snapshot.spend_control_reached === true ? "spend_control_reached=true" : null);
   const shown = windows.map((w) => {
