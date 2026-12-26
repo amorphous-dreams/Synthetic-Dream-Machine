@@ -219,7 +219,7 @@ export const READ_VERBS: ReadonlySet<string> = new Set([
   "events", "offer-list", "offer-show", "persona-state", "hand-state", "promote-state", "switcher-state", "share-list", "circle-list",
   "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
   // The vessel's door to the island's sealed tier: each reads the island's rest and writes no document.
-  "sealed-value", "sealed-held",
+  "sealed-value", "sealed-held", "hive-trial",
   // A watch writes one record into its engine (`$:/state/lares/watch/<id>`), which never persists: no document moves.
   "filter-watch",
 ]);

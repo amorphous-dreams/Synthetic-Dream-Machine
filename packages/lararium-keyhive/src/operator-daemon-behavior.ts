@@ -228,6 +228,8 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
   }
   return reader;
 }
+import { CleanHiveRefused } from "./clean-hive.js";
+import { idsNamed, restingTexts, trialHive } from "./hive-trial.js";
 import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landRecard, recardCommand, recardFloorThrew, type BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
 import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
 import { persistArchiveFloor } from "./archive-floor-write.js";
@@ -2497,6 +2499,29 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (!sealedStore) throw new SealedStoreUnavailable("sealed-held");
         return { verb: "sealed-held", cids: [...(await sealedStore.held?.() ?? [])] };
       }, { summary: "Name every sealed value's address the island's rest holds (names alone).", surfaces: [VERB_SURFACE.agent] });
+      registry.register("hive-trial", async (args) => {
+        if (!sealedStore) throw new SealedStoreUnavailable("hive-trial");
+        const asked = typeof args["face"] === "string" ? args["face"].replace(/^h/, "") : null;
+        const wornAtom = daemonAuth.atom, faces = [
+          ...(wornAtom && daemonAuth.personaGroupId && kh ? [{ handle: daemonAuth.handleIndex, group: daemonAuth.personaGroupId, seed: wornAtom.seed, hive: kh }] : []),
+          ...[...litSiblings].flatMap(([key, face]) => { const hive = providers.get(key)?.provider; return hive ? [{ handle: face.handleIndex, group: face.personaGroupId, seed: face.atom.seed, hive: hive as KeyhiveProvider }] : []; }),
+        ].filter((face) => asked === null || String(face.handle) === asked);
+        if (faces.length === 0) throw new VerbRefusal("face-dark", `hive-trial: no lit face stands under ${asked === null ? "this vessel" : `h${asked}`}; light it, then ask again`);
+        const named = idsNamed(restingTexts(ctx.repo));
+        const boxes = (await new SealedStore(sealedStore.rest).lockboxes()).map((record) => ({ name: record.keyVersion, box: record.box }));
+        const trials: Record<string, unknown>[] = [];
+        for (const face of faces) {
+          const seed = meshHexToBytes(face.seed), who = `h${face.handle ?? "?"}`;
+          try {
+            const events = (await secretEvents(ctx, face.group).list()).map((event) => event.bytes);
+            trials.push({ face: who, ...await trialHive({ old: face.hive, seed, events, named, groups: [face.group], boxes }) });
+          } catch (error) {
+            if (!(error instanceof CleanHiveRefused)) throw error;
+            trials.push({ face: who, refused: error.why });
+          } finally { seed.fill(0); }
+        }
+        return { verb: "hive-trial", trials };
+      }, { summary: "Read what each lit face's key hive would keep if it stood again from its living documents alone (`face` narrows to one handle, such as `h1`): documents, events, archive sizes, and every seal at rest the clean hive fails to open. Nothing lands.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("sealed-reading", async (args, context) => {
         holderFor("sealed-reading");
         await sessionOf("sealed-reading", context);
