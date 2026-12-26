@@ -24,7 +24,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statfsSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { flockOn, kernelLockHolder, lockDirOf } from "./kernel-lock.js";
+import { flockOn, kernelLockHolder, lockDirOf } from "@lararium/node/kernel-lock";
 import { FLOOR_DEFAULTS, floorConfigOf, gb, stopVerdict, verdictOf, type FloorConfig } from "@lararium/tw5/floor-core";
 
 export const FLOOR_ROOT = "lar:///ha.ka.ba/herm/floor";

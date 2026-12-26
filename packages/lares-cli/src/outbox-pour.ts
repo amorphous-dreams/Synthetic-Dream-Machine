@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
-import { flockOn } from "./kernel-lock.js";
+import { flockOn } from "@lararium/node/kernel-lock";
 import { burn, enqueue, freshRequestId, holdSuperseded, listOutbox, outboxDir, POURING_ENV, pourable, readEntry, writeEntry, type OutboxEntry, type OutboxIntent, type PourAnswer, type PourReport } from "./outbox.js";
 
 /** The wiki an intent writes to, as its address names it: the word between the slashes, else the realm before them, else the

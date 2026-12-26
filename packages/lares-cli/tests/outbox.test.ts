@@ -15,7 +15,7 @@ import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxO
 import { landsNothing, pour, pourLock, wikiOf } from "../src/outbox-pour.js";
 import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
 import { cmdCall, queueCall, withdrawCall } from "../src/commands/call.js";
-import { flockOn } from "../src/kernel-lock.js";
+import { flockOn } from "@lararium/node/kernel-lock";
 import { cmdShore } from "../src/commands/shore.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
 import { stdinWords, useStdin } from "../src/commands/spirit/words.js";

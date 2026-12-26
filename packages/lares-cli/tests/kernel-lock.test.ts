@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { flockOn, kernelLockHolder, lockDirOf, procParentOf } from "../src/kernel-lock.js";
+import { flockOn, kernelLockHolder, lockDirOf, procParentOf } from "@lararium/node/kernel-lock";
 
 describe("the floor's kernel lock", () => {
   it("the lock directory reads LAR_ROOT, else the surface house, and refuses with no house named; the stat parse survives a spaced comm", () => {
