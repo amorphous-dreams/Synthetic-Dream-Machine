@@ -14,6 +14,7 @@ wave: github.com/amorphous-dreams/Synthetic-Dream-Machine@develop
 \procedure waking-card.host() ^lar://[a-z0-9-]*/
 \procedure waking-card.pct() %[0-9A-F]{2}
 \function waking-card.msgs() [prefix<waking-card.streams-prefix>has[msg-to]!has[breath]!has[bearing]] :filter[get[msg-to]search-replace::regexp<waking-card.host>,[lar:///]!match<currentTiddler>]
+\function waking-card.msgs-newest() [waking-card.msgs[]] :sort:string:reverse[get[caused-by]get[created]else[]]
 \function waking-card.kin() [prefix<waking-card.streams-prefix>has[breath]!has[bearing]] [prefix<waking-card.streams-prefix>has[msg-to]!has[breath]!has[bearing]] -[waking-card.msgs[]]
 \function waking-card.worded() [prefix<waking-card.streams-prefix>!has[bearing]] -[waking-card.msgs[]]
 \function waking-card.others() [waking-card.worded[]] -[waking-card.kin[]]
@@ -126,7 +127,7 @@ Your circle: <$text text=<<pet>>/> holds one circle until its intent lands as a 
 \end
 
 \procedure waking-card.index-stream()
-<$let ahp={{{ [<t>addsuffix[/ah/]] }}} n={{{ [prefix<ahp>has[bearing]count[]] }}} island={{{ [<t>get[msg-to]prefix[lar://]!prefix[lar:///]split[/]nth[3]] }}}><$text text={{{ [<t>removeprefix<prefix>] }}}/> (<$text text={{{ [<island>!is[blank]addprefix[breathes on ]] ~[<n>addsuffix[ ah]] }}}/>) <$text text=`lares get`/><$list filter="[<island>!is[blank]]" variable="i"><$text text=` title=lar://$(i)$/`/></$list><$text text=` filter='[[$(t)$]] [prefix[$(ahp)$]sort[created]]'`/></$let>
+<$let ahp={{{ [<t>addsuffix[/ah/]] }}} n={{{ [prefix<ahp>has[bearing]count[]] }}} island={{{ [<t>get[msg-to]prefix[lar://]!prefix[lar:///]split[/]nth[3]] }}}><$text text={{{ [<t>removeprefix<prefix>] }}}/> (<$text text={{{ [<island>!is[blank]addprefix[breathes on ]] ~[<n>addsuffix[ ah]] }}}/>)</$let>
 \end
 
 \procedure waking-card.index()
@@ -139,9 +140,10 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 </$list><$list filter="[waking-card.kin[]!has[breath]first[]]" variable="any">* crossed (breathes on another island): <$list filter="[waking-card.kin[]!has[breath]sort[title]]" variable="t" join=" · "><<waking-card.index-stream>></$list>
 </$list></$list>
 <$let rootah={{{ [<shrine>addsuffix[/ah/]] }}} n={{{ [prefix<rootah>has[bearing]count[]] }}}><$list filter="[<n>!match[0]]" variable="any">The shrine's own breath (ahs landed with no stream, beside the streams): <$text text=<<n>>/> ah <$text text=`lares get filter='[prefix[$(rootah)$]sort[created]]'`/>
-</$list></$let><$list filter="[waking-card.msgs[]first[]]" variable="any" emptyMessage="""Msgs pending: none.
-""">Msgs pending (<$text text={{{ [waking-card.msgs[]count[]] }}}/>): <$list filter="[waking-card.msgs[]sort[title]]" variable="m" join=" · "><$text text={{{ [<m>removeprefix<prefix>] }}}/> from <$text text={{{ [<m>get[msg-from]] ~[[?]] }}}/> <$text text=`lares get title='$(m)$'`/></$list>
-</$list><$list filter="[waking-card.others[]first[]]" variable="any">Notes and other: <$list filter="[waking-card.others[]sort[title]]" variable="o" join=" · "><$text text={{{ [<o>removeprefix<prefix>] }}}/> <$text text=`lares get title='$(o)$'`/></$list>
+</$list></$let><$list filter="[waking-card.kin[]first[]]" variable="any">Read one stream with its ahs: <$text text=`lares get filter='[[$(prefix)$<bearing>]] [prefix[$(prefix)$<bearing>/ah/]sort[created]]'`/> (<$text text='one that breathes elsewhere adds title=lar://<island>/'/>)
+</$list><$list filter="[waking-card.msgs[]first[]]" variable="any" emptyMessage="""Msgs landed: none.
+""">Msgs landed: <$text text={{{ [waking-card.msgs[]count[]] }}}/><$list filter="[waking-card.msgs-newest[]limit<waking-card.grain>]" variable="m" counter="k"><$text text={{{ [<k>match[1]then[, newest first: ]] ~[[ · ]] }}}/><$text text={{{ [<m>removeprefix<prefix>] }}}/> from <$text text={{{ [<m>get[msg-from]] ~[[?]] }}}/></$list> · all: <$text text=`lares get filter='[prefix[$(prefix)$]has[msg-from]!has[breath]!has[bearing]]' fields=msg-from,note`/>
+</$list><$list filter="[waking-card.others[]first[]]" variable="any">Notes and other: <$text text={{{ [waking-card.others[]count[]] }}}/><$list filter="[waking-card.others[]sort[title]limit<waking-card.grain>]" variable="o" counter="k"><$text text={{{ [<k>match[1]then[, among them: ]] ~[[ · ]] }}}/><$text text={{{ [<o>removeprefix<prefix>] }}}/></$list> · read one: <$text text=`lares get title='$(prefix)$<name>'`/>
 </$list>
 </$let>
 \end
@@ -216,8 +218,8 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 \procedure waking-card.comms()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- comms ride Iris's ewer and the one msg shape: the records landed for this shrine (`<shrine>/msg/<subscribable>/<slug>`), never a polling line; each msg's whole words (its cause's text, else its note) follow its line: msg-carries-whole-words -->
-Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<$list filter="[prefix<msgs>sort[title]limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
-Msgs landed for this shrine:</$list>
+Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<$list filter="[waking-card.msgs-newest[]prefix<msgs>limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
+The newest msgs landed for this shrine:</$list>
 * <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, caused by <$text text={{{ [<currentTiddler>get[caused-by]] ~[[?]] }}}/>)<$let words={{{ [<currentTiddler>get[caused-by]get[text]trim[]] ~[<currentTiddler>get[note]] }}}><$list filter="[<words>!is[blank]]" variable="said">
 <$text text=<<words>>/></$list></$let></$list>
 </$let>
@@ -225,9 +227,9 @@ Msgs landed for this shrine:</$list>
 
 \procedure waking-card.land()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
-Land through the wave:
+Land by the push:
 Each commit title names its bearing: `lar:///<heading.angle.dynamic>/<slug> — what it does`, three terms in the root, the body saying why.
-Run the tests you write or touch until green, then push without force: <$text text=`git push origin $(branch)$`/> · <$text text=`git ls-remote origin $(branch)$`/> (the remote names your sha). GitHub's sharded CI judges after landing; the familiar and Talos's crest land the head into develop, and the raise follows the landing.
+Run the tests you write or touch until green, then push without force: <$text text=`git push origin $(branch)$`/> · <$text text=`git ls-remote origin $(branch)$`/> (the remote names your sha). Talos lands a pushed head on develop unasked, so unfinished work stays unpushed; CI reads the trunk after, and the raise follows. Commit through the hook: `LARES_BIN=<checkout>/packages/lares-cli/bin/lares.mjs git commit`, never `--no-verify`.
 <!-- the forge pushes and readies a started mind's head at its end (tools/talos-land.mjs `asideWhyOf` reads the one hold); a bench laid with no model starts nobody, and no end moves its head -->
 <$list filter="[<work>match[change]then<model>!is[blank]]" variable="any"><$let forge={{{ [<own>removeprefix[lar:///]addprefix[lar://forge/]] }}}>Your bench in the forge: its commits land when it ends. Not finished? Set your head aside: it's kept on origin, and lands when you or the next stream commits further. <$text text=`lares put 'title=$(forge)$#/bench/node/amorphous-dreams-Synthetic-Dream-Machine' 'fields={"state":"kapae","head":"<full sha>","by":"$(pet)$","why":"<what still lacks>"}'`/>
 </$let></$list></$let>

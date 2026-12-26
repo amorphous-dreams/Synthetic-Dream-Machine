@@ -230,7 +230,7 @@ One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` ·
 |the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing; each stream's page carries its own orders |
 |the name |pet = the work's slug, naming the spirit, the whole animal of intent; each stream of it takes a bearing, never a number, and works on `bench/<pet>/<bearing>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every stream learned |
 |the wake |ONE line: `lares spirit om <pet> stream=<address>`; om renders the seed, the card and the orders on the stream's page |
-|the law |the seat law in canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |
+|the law |the seat law rests in canon to read (mixed-model-swarm#/the-seat-law), never pasted; om draws the waking card alone |
 |exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |
 |idempotence |the wake msg breathes inside the shrine, one stream tiddler per arm keyed by bearing (`<shrine>/<bearing>`, its `breath` field moving om → ah → hum): a second wake on the same pin, bearing and params answers `standing` |
 |hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ewer pours it |
@@ -254,7 +254,7 @@ This root names the circle; its code designs stand beside it, each one a meme of
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep.
 * ''#/kilo'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>: the watcher every wiki carries, the Kilo engine beside the Nalu engine; its pointer names the passes that wake (placement, proposals, talos, wire, pulama, vulcan, aftermath, floor, grade); every wake, delivery, crest request and reap proposal takes one msg shape; it starts nothing itself.
 * ''#/lanai'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>: the herm lanai, where `work=read` wakes, and a stream that names no work: both of Iris's hands (the lares seat and a shell that reaches `lares`) and the sea, no bench, no file tool.
-* ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the one wake line: om renders the seed, the card, the pinned shrine and the launch; the return rides `hum`, a question the shrine's `#/open` plus one msg; memetic-wikitext and never Markdown.
+* ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the one wake line: om renders the card with the pinned shrine; the return rides `hum`, a question the shrine's `#/open` plus one msg; memetic-wikitext and never Markdown.
 * ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
 
 <<~/ahu>>
@@ -284,6 +284,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tPVDWqOm_FRc3Em5JZSHeMvyUlAlemXHfslXBNKL_h8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4NjgMMcKtAmNRML7k304MGzr7-twDVfuIiFz7VhIqcQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
