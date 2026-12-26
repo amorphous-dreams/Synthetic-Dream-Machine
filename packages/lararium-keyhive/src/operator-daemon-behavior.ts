@@ -102,7 +102,7 @@ export interface FaceOrdinal { readonly handleIndex: number; readonly relation: 
 const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, CATALOG_SLUG]);
 
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
-  /** `hivePort` — this island's way to its face's hive, which stays at the vessel (`hive-port`): it holds no key of its own. */
+  /** `hivePort` — this island's way to the hive of each face lit here and to the place's, which all stay at the vessel (`hivesOverPort`): it holds no key of its own. */
   hivePort?: MessagePort;
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
    *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */

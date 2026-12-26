@@ -32,6 +32,8 @@ export interface VesselHives {
   light(key: string, lit: HomeLit): Promise<LitHome>;
   /** Close a face's hive and its rests. */
   darken(key: string): Promise<void>;
+  /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
+  onDark(hear: (key: string) => void): () => void;
   /** Say whose document this address is, before the first word goes into it. `null` names the place. */
   begins(documentId: string, face: string | null): void;
   close(): Promise<void>;
@@ -46,6 +48,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
   const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, string | null>();
+  const darkeners = new Set<(key: string) => void>();
   return {
     place: own,
     backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => { const key = begun.get(id); return key === undefined ? undefined : key === null ? own.backend : standing.get(key)?.backend; }),
@@ -62,9 +65,11 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       const home = await faces.get(key);
       if (!home) return;
       standing.delete(key);
+      for (const hear of darkeners) hear(key);
       for (const [id, whose] of begun) if (whose === key) begun.delete(id);
       await end(home); faces.delete(key);
     },
+    onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
     begins: (id, key) => { begun.set(id, key); },
     close: async () => { await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
   };

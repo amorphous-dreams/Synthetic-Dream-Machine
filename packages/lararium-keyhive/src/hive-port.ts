@@ -2,8 +2,10 @@
  * hive-port — an island asks its face's hive through a port, and the hive stays with the vessel.
  *
  * One hive stands per face, in the vessel, beside the archive it rests in. The face's daemon island seats, unseats and reads
- * powers there, so it holds no key and no copy of one. The vessel wires a port to exactly one face's hive: no ask names a face,
- * and none can.
+ * powers there, so it holds no key and no copy of one. A door speaks to exactly one hive: no ask on it names a face, and none can.
+ *
+ * ONE ISLAND SERVES EVERY FACE LIT HERE, so it asks for each face's door by key (`serveHives`, `hivesOverPort`) and gets that
+ * hive's own port back. A face that stands dark has no door, and the doors handed out for it close when it goes dark.
  *
  * NEWS FOLLOWS EACH ACT THAT MOVED A SEAT, before the act answers, so every linked peer hears of it.
  *
@@ -90,4 +92,65 @@ export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
     power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"), locks: ask("locks"),
   };
+}
+
+/** The homes a vessel hands doors to: each lit face's by its key, and the place's own. */
+export interface PortHomes {
+  readonly place: PortHome;
+  face(key: string): PortHome | null;
+  /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
+  onDark(hear: (key: string) => void): () => void;
+}
+type DoorAsk = { readonly hives: "door"; readonly n: number; readonly key: string | null };
+type DoorAnswer = { readonly hives: "door"; readonly n: number; readonly port: MessagePort | null };
+
+/** Hand one island a door to each hive it names. A face that goes dark closes the doors handed out for it. Answers the stop, which closes them all. */
+export function serveHives(homes: PortHomes, port: MessagePort): () => void {
+  const doors = new Map<string | null, Set<() => void>>();
+  const darken = (key: string | null): void => { for (const shut of doors.get(key) ?? []) shut(); doors.delete(key); };
+  const hear = ({ data }: MessageEvent): void => {
+    const ask = data as Partial<DoorAsk> | null;
+    if (ask?.hives !== "door" || typeof ask.n !== "number" || !(ask.key === null || typeof ask.key === "string")) return;
+    const { n, key } = ask as DoorAsk;
+    const home = key === null ? homes.place : homes.face(key);
+    if (!home) { port.postMessage({ hives: "door", n, port: null } satisfies DoorAnswer); return; }
+    const { port1, port2 } = new MessageChannel();
+    const unserve = serveHive(home, port1);
+    doors.set(key, (doors.get(key) ?? new Set()).add(() => { unserve(); port1.close(); }));
+    port.postMessage({ hives: "door", n, port: port2 } satisfies DoorAnswer, [port2]);
+  };
+  const stop = (): void => {
+    port.removeEventListener("message", hear); port.removeEventListener("close", stop);
+    unhear();
+    for (const key of [...doors.keys()]) darken(key);
+  };
+  const unhear = homes.onDark(darken);
+  port.addEventListener("message", hear); port.addEventListener("close", stop);
+  port.start();
+  return stop;
+}
+
+/** The island's side: a door to a lit face's hive by its key, or to the place's with `null`. A dark face refuses `hive-dark`. */
+export function hivesOverPort(port: MessagePort): (key: string | null) => Promise<HiveDoor> {
+  const waiting = new Map<number, { done(door: Promise<HiveDoor>): void; refuse(error: Error): void }>();
+  let next = 0, closed = false;
+  port.addEventListener("message", ({ data }: MessageEvent) => {
+    const word = data as Partial<DoorAnswer> | null;
+    if (word?.hives !== "door" || typeof word.n !== "number") return;
+    const held = waiting.get(word.n);
+    waiting.delete(word.n);
+    if (word.port) held?.done(hiveOverPort(word.port)); else held?.refuse(new HivePortRefused("hive-dark: no hive of that face stands lit in this vessel"));
+  });
+  port.addEventListener("close", () => {
+    closed = true;
+    for (const { refuse } of waiting.values()) refuse(new HivePortRefused("hive-port-closed: the vessel's port closed before it handed a door"));
+    waiting.clear();
+  });
+  port.start();
+  return (key) => new Promise<HiveDoor>((done, refuse) => {
+    if (closed) { refuse(new HivePortRefused("hive-port-closed: the vessel's port closed")); return; }
+    const n = next++;
+    waiting.set(n, { done, refuse });
+    port.postMessage({ hives: "door", n, key } satisfies DoorAsk);
+  });
 }

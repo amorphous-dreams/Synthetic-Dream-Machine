@@ -1,6 +1,6 @@
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { seatHiveArchive } from "@lararium/keyhive/hive";
-import { serveHive } from "@lararium/keyhive/hive-port";
+import { serveHives } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
@@ -2198,16 +2198,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         slotDocsNamed.set(bagId, named.add(documentId));
         if (wornAtom && !mark.floor && !mark.sibling) hives.begins(documentId, wornAtom.key);
       };
-      /** THE ISLAND ASKS THE WORN FACE'S HIVE, the place's at the floor, over a fresh port for each open. */
-      let stopHive: () => void = () => {};
+      /** THE ISLAND ASKS EACH LIT FACE'S HIVE, AND THE PLACE'S, over a fresh port for each open. */
+      let stopHives: () => void = () => {};
       const hiveDoorPort = () => {
-        const home = (wornAtom ? hives.face(wornAtom.key) : null) ?? hives.place;
         const channel = new MessageChannel();
-        stopHive();
-        stopHive = serveHive(home, channel.port1);
+        stopHives();
+        stopHives = serveHives(hives, channel.port1);
         return channel.port2;
       };
-      held.stood.push({ what: "the island's hive port", down: () => stopHive() });
+      held.stood.push({ what: "the island's hive port", down: () => stopHives() });
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         hivePort: hiveDoorPort(),
         vesselDoor,

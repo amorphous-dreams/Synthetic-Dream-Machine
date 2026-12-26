@@ -10,7 +10,7 @@ import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type BinaryDocumentId } from "@lararium/mesh/automerge-repo";
-import { HivePortRefused, hiveOverPort, serveHive } from "../src/hive-port.js";
+import { HivePortRefused, hiveOverPort, hivesOverPort, serveHive, serveHives } from "../src/hive-port.js";
 
 type Note = { word: string };
 const hives: Hive[] = [], ports: MessagePort[] = [];
@@ -57,6 +57,24 @@ test("a share made before the first word seats a guest on the very lock that wor
   await guest.hive.meet(await mine.hive.card()); await guest.hive.hear(await door.eventsFor(id));
   const [piece] = [...mine.pieces.get(lock!)!.values()];
   expect(await guest.hive.open(lock!, piece!)).not.toBeNull();
+});
+
+test("one island reaches the hive of each lit face by key; a dark face has no door, and darkening one closes its doors alone", async () => {
+  const place = await home(0x17), worn = await home(0x18), sibling = await home(0x19), [vessel, island] = channel();
+  const lit = new Map([["worn", worn], ["sibling", sibling]]);
+  let dark: (key: string) => void = () => {};
+  const stop = serveHives({ place, face: (key) => lit.get(key) ?? null, onDark: (hear) => { dark = hear; return () => { dark = () => {}; }; } }, vessel), door = hivesOverPort(island);
+  const [w, s, p] = await Promise.all([door("worn"), door("sibling"), door(null)]);
+  expect([w.id, s.id, p.id]).toEqual([worn.hive.id, sibling.hive.id, place.hive.id]);
+  const store = await stands(sibling.hive);
+  expect([await s.power(store, s.id), await w.power(store, w.id)], "a door answers from its own hive alone").toEqual(["admin", null]);
+  await expect(door("never-lit")).rejects.toThrow("hive-dark");
+  lit.delete("sibling"); dark("sibling");
+  await expect(s.power(store, s.id)).rejects.toThrow("hive-port-closed");
+  await expect(door("sibling")).rejects.toThrow("hive-dark");
+  expect(await w.power(store, w.id), "the worn face's door still answers").toBeNull();
+  stop();
+  await expect(w.power(store, w.id)).rejects.toThrow("hive-port-closed");
 });
 
 test("a refusal crosses by its words, a closed port refuses what waits, and no ask reaches a seal", async () => {
@@ -139,6 +157,13 @@ test("a vessel lights two faces under one Repo: each document rests at the face 
   }));
   await repo.flush();
   expect([0x31, 0x32, 0x33].map((seed) => homes.get(seed)!.pieces.size), "one lock each, at its own home").toEqual([1, 1, 1]);
+  const [vesselEnd, islandEnd] = channel(), stopDoors = serveHives(vessel, vesselEnd), handed = hivesOverPort(islandEnd), [door, other] = await Promise.all([handed("one"), handed("two")]);
+  expect(door.id).toBe(first!.hive.id);
+  await vessel.darken("one");
+  await expect(door.seats("ab".repeat(32)), "a dark face's door closed with it").rejects.toThrow("hive-port-closed");
+  await expect(handed("one")).rejects.toThrow("hive-dark");
+  expect(await other.power("ab".repeat(32), other.id).catch((e: Error) => e.message), "the other face's door still answers").not.toMatch("hive-port-closed");
+  stopDoors();
   await repo.shutdown(); await vessel.close();
   expect(shut.sort()).toEqual([0x31, 0x32, 0x33]);
 

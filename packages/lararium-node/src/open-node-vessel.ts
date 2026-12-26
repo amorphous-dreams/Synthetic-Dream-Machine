@@ -1,5 +1,5 @@
 import { faceWho } from "@lararium/mesh/face-who";
-import { serveHive } from "@lararium/keyhive/hive-port";
+import { serveHives } from "@lararium/keyhive/hive-port";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { circleSeeks } from "@lararium/mesh/home-dials";
 import type { GateLink, LinkHome } from "@lararium/mesh/gate-link";
@@ -1315,13 +1315,12 @@ async function prepareNodeBootOn(
     if (floor) hives.begins(documentId, null);
     else if (!sibling && wornAtomKey()) hives.begins(documentId, wornAtomKey());
   };
-  /** THE ISLAND ASKS THE WORN FACE'S HIVE, the place's at the floor, over a fresh port for each open. */
-  let stopHive: () => void = () => {};
+  /** THE ISLAND ASKS EACH LIT FACE'S HIVE, AND THE PLACE'S, over a fresh port for each open. */
+  let stopHives: () => void = () => {};
   const hiveDoorPort = (): MessagePort => {
-    const key = wornAtomKey(), home = (key ? hives.face(key) : null) ?? hives.place;
     const channel = new MessageChannel();
-    stopHive();
-    stopHive = serveHive(home, channel.port1 as unknown as MessagePort);
+    stopHives();
+    stopHives = serveHives(hives, channel.port1 as unknown as MessagePort);
     return channel.port2 as unknown as MessagePort;
   };
   /** Every home this vessel keeps, under one backend (`vessel-hives`): the place's own, and one for each face lit here. */
