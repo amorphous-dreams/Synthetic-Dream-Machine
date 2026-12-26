@@ -9,7 +9,7 @@
  * The binding: `msg-from` the sender (the entry's `from`, the stream a summoned body serves, else the writer's shrine) · `msg-to`
  * the addressee's shrine · `listenable` `msg` · `subscribable` `hear` · `once` the entry (its title carries the one key's hash, over
  * from, caused-by in canonical order, to and the whole words, so it stands as the drop's head: one msg per key) · `carry` the
- * entry's note, `about` and chiasmus keys as fields (`MSG_CARRY`), never as text (a router scans a record's text for wires).
+ * entry's note, its whole words as `text`, its passage, `about` and chiasmus keys (`MSG_CARRY`).
  *
  * A `to` NAMING A PLACE BY ITS ADDRESS (msg.names.another-island): `to=lar://<slug>/<root>/…` (or `<realm>:lar://<slug>/…`) binds
  * `msg-to` to the address itself, so the pass reads it as any standing wire's far end: `crossingOf` reads the island word, the msg
@@ -26,10 +26,10 @@ export const MSG_LISTENABLE = "msg";
 export const MSG_SUBSCRIBABLE = "hear";
 
 /**
- * The entry fields the addressee's msg carries beside the shape (msg-keeps-the-chiasmus): the note a log reads, `about`, and the
- * turn's drift-ward and open gauges. The whole words stay in the entry's text, which the msg's `caused-by` names.
+ * The entry fields the addressee's msg carries beside the shape (msg-keeps-the-chiasmus): the note a log reads, the whole words,
+ * the passage they stand beside, `about`, and the turn's drift-ward and open gauges.
  */
-export const MSG_CARRY = ["note", "about", "mode", "mood", "mu", "stance", "aperture", "ooda-ha", "drift-ward"] as const;
+export const MSG_CARRY = ["note", "text", "note-of", "annotate-text", "annotate-prefix", "annotate-suffix", "about", "mode", "mood", "mu", "stance", "aperture", "ooda-ha", "drift-ward"] as const;
 
 /** A shrine's address by its pet. */
 export const shrineOf = (pet: string): string => `lar:///ha.ka.ba/shrine/spirit/${pet}`;
@@ -59,7 +59,8 @@ export function msgWireOf(uri: string, fields: Readonly<Record<string, unknown>>
   const stream = readStream(str(fields["stream"])), to = msgTargetOf(str(fields["to"]));
   if (stream === null || to === null || uri === `${STREAM_STAGE}${stream.pet}`) return null;
   const carry: Record<string, string> = {};
-  for (const k of MSG_CARRY) if (str(fields[k]) !== "") carry[k] = str(fields[k]);
+  // THE WORDS CROSS AS WRITTEN: `text` and a passage's words keep their edge spaces and every line.
+  for (const k of MSG_CARRY) if (str(fields[k]) !== "") carry[k] = String(fields[k]);
   return {
     fromUri: str(fields["from"]) || shrineOf(stream.pet), toUri: to, listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE,
     once: uri, carry,
