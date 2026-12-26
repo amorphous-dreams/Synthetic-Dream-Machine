@@ -1,0 +1,4 @@
+title: $:/config/lares/rename/said
+description: The records whose words a rename leaves as they were said: session summaries, msgs, ahs and casts. The forwarder answers the old name in them; their tags and lists still follow.
+
+[prefix[lar:///ha.ka.ba/memory/hooili/]] [prefix[lar:///ha.ka.ba/memory/stream/]] [prefix[lar:///ha.ka.ba/lares/oracle/casts/]] [prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[/(ah|msg)/]]

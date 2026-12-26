@@ -19,12 +19,13 @@ uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
 
 !! Contract
 
-The rename door hands references to TiddlyWiki's own `relinkTiddler`, and the Relink offering (flibbles, BSD-3-Clause) walks wikitext, filters and fields through it. Two house modules carry the house's own syntax into that walk, through Relink's own handler API, so the door's dry-run capture sees every edit:
+The rename door hands references to TiddlyWiki's own `relinkTiddler`, and the Relink offering (flibbles, BSD-3-Clause) walks wikitext, filters and fields through it. Three house modules carry the house's own syntax into that walk, through Relink's own handler API, so the door's dry-run capture sees every edit:
 
 * `relink/relink-memetic` (`relinktext`) hands the carrier type `text/memetic-wikitext+tiddlywiki` Relink's wikitext handler, honouring `lar:///ha.ka.ba/config/memetic-rules-except` through a `\rules except` line.
 * `relink/relink-sigil` (`relinkwikitextrule`) gives the `lar-sigil` and `lar-declaration` rules a report and a relink: a named value holding a `lar:///` local URI that names the moved record, or a slot of it, follows the rename; a container pair's body walks on as wikitext.
+* `relink/relink-address` (`relinkwikitextrule`) carries a bare `lar:///` address in prose, which the `lar-address` rule draws as a link. An address with a fragment follows its section or the record over it, and a new title that cannot stand bare takes link brackets.
 
-Both stand inert where Relink stands absent: only Relink reads their module types. The research record adopt-relink, in the memory stage, holds why the house took Relink.
+All three stand inert where Relink stands absent: only Relink reads their module types. The research record adopt-relink, in the memory stage, holds why the house took Relink.
 
 <<~/ahu>>
 
@@ -33,6 +34,8 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 !! What Stays
 
 * The session form `lar://alias:grant@host/…`: it names an exchange, never a record.
+* A realm's or another wiki's address (`herm:lar:///…`, `lar://herm/…`): it names another island's record.
+* The words of a session summary, an ah, a msg or a cast: they stay as said, and the forwarder answers the old name. `$:/config/lares/rename/said` names them; their tags and lists still follow.
 * A digest (`bcc=`): the seal re-mints, it never relinks.
 * A positional value and a bare word (`<<~ has name=…>>`): a word reads the same as a title.
 * A typed value inside a sigil (`{{…}}`, `{{{…}}}`, `<<…>>`): it keeps its own grammar.
@@ -46,9 +49,12 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/relink/relink-sigil.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#source-memetic` from=`?` to=`packages/lararium-tw5/src/relink/relink-memetic.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#source-address` from=`?` to=`packages/lararium-tw5/src/relink/relink-address.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#source-core` from=`?` to=`packages/lararium-tw5/src/relink-sigil-core.ts` family=`code` role=`has`>>
 
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"/>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-address"/>
 
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic"/>
 
@@ -60,6 +66,6 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jNaScVyIbWWWDCXh-mDGEiyYZR4I572M1epf6ztd85c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FQ2-Tq6iOa_V5Cjzjx47ED9TvIH_TeJysm6-ADA6mxE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
