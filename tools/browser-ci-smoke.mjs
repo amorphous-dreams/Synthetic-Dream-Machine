@@ -15,6 +15,7 @@
  * the cancel says only that the page had not yet said, never that it refused.
  */
 import { chromium } from "playwright";
+import "./core-ward.mjs";
 import { joinThroughPage, pasteAnswer, untilPage, JoinRefused } from "./browser-ci-join.mjs";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../packages/lararium-node/dist/probes/browser-test-custody.js";

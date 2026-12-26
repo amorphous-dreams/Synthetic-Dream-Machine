@@ -42,6 +42,8 @@ import { constants, setPriority, tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyEnvOf, cardOf, turnFd, turnOf, wakeSeedOf } from "./body-wake.mjs";
+// Every body this launcher starts, and every test it runs, inherits the one-byte core limit.
+import "./core-ward.mjs";
 
 /**
  * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
