@@ -113,6 +113,13 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect([MEME, A_SLOT, B_SLOT, `${MEME}/child`].map(r.stands)).toEqual([false, false, false, true]);
   });
 
+  test("a meme with no sections leaves by a plain delete: the family word guards records the hand never named", async () => {
+    await r.family();
+    await r.hold(DAEMON, MEME);
+    expect(await r.del({ title: MEME })).toMatchObject({ ...PLAIN, retracted: [MEME] });
+    expect(r.stands(MEME)).toBe(false);
+  });
+
   test("an edited meme lets go whole by `family`: the meme beneath shows again; a section cut from a page stays cut", async () => {
     await r.family("a", "b");
     const words = { [MEME]: r.text(MEME)!, [A_SLOT]: r.text(A_SLOT)!, [B_SLOT]: r.text(B_SLOT)! };

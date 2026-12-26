@@ -3749,7 +3749,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
-    if (!letsGo && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
+    // THE FAMILY WORD GUARDS WHAT THE HAND NEVER NAMED: a root whose delete moves its own record alone hides nothing, so it leaves plainly.
+    if (!letsGo && (moves > 1 || read.position !== "root") && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
