@@ -397,49 +397,16 @@ export function renderIndexPage(kind: string, anchor: string): string {
 
 /**
  * READ A SHELF'S INDEX OFF ITS PAGE, wherever the page rests: the catalogue it names arrives through `resolve` by cid and answers
- * only where its bytes hash to that cid. A page that names no catalogue holds the table an older index rested as. `why` names a
- * catalogue the house did not serve, and the shelf then reads no line.
+ * only where its bytes hash to that cid. `why` names a missing or unreadable catalogue, and the shelf then reads no line.
  */
 export async function readShelfIndex(text: string, resolve: (cid: string) => Promise<Uint8Array | null>): Promise<ShelfIndexReading & { readonly why?: string }> {
   const cid = catalogueCidOf(text);
-  if (cid === null) return readShelfTable(text);
   const none = (why: string) => ({ lines: [], tiddlers: [], unread: [], why });
+  if (cid === null) return none("the page names no catalogue anchor");
   const bytes = await resolve(cid).catch(() => null);
   if (!bytes) return none("the house serves no bytes under its catalogue's anchor");
   if (sha256HexBytesSync(bytes) !== cid) return none("the bytes served for its catalogue miss the anchor its page names");
   return parseShelfCatalogue(new TextDecoder().decode(bytes)) ?? none("its catalogue holds no plugin's JSON");
-}
-
-// ── The table an older index rests as ────────────────────────────────────────
-//
-// READ ALONE, NEVER WRITTEN: `lares library index <shelf>` turns a standing table into a catalogue, and any act that writes a shelf's
-// index writes the catalogue. This reader leaves once no realm rests a table.
-
-/** What a table cell holds where nobody recorded the value. */
-const UNRECORDED = "//(unrecorded)//";
-
-/**
- * Read an index table. Columns read BY HEADER, so a table carrying no Licence column reads every licence absent. A line that names no
- * digest, no name a shelf may hold or no byte count lands in `unread`. A Rests cell that reads as no pin leaves its line UNPINNED.
- */
-export function readShelfTable(text: string): ShelfIndexReading {
-  const all = text.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && l.endsWith("|"));
-  const split = (l: string): string[] => l.slice(1, -1).split("|").map((c) => c.trim());
-  const headerAt = all.findIndex((l) => split(l)[0] === "Name");
-  const lines: ShelfIndexLine[] = [], unread: string[] = [];
-  if (headerAt < 0) return { lines, tiddlers: [], unread };
-  const header = split(all[headerAt]!);
-  for (const entry of all.slice(headerAt + 1)) {
-    const cells = split(entry);
-    if (cells.every((c) => /^-+$/.test(c))) continue;
-    const cell = (k: string): string => (header.indexOf(k) < 0 ? "" : cells[header.indexOf(k)] ?? "").replaceAll("&#124;", "|");
-    const bare = (k: string): string => cell(k).replace(/^`|`$/g, "");
-    const told = (k: string): string => (cell(k) === UNRECORDED ? "" : cell(k));
-    const rests = parseRests(bare("Rests")), origin = told("Origin"), licence = told("Licence");
-    const line = lineOf(cell("Name"), cell("Bytes"), bare("Anchor"), { ...(rests ? { rests } : {}), ...(origin ? { origin } : {}), ...(licence ? { licence } : {}) });
-    if (line) lines.push(line); else unread.push(entry);
-  }
-  return { lines, tiddlers: [], unread };
 }
 
 /** The media type a shelf body reads as, off its name's extension. */
