@@ -127,6 +127,11 @@ export interface DaemonBehaviorOptions {
    */
   presenterOf?: (invocation: Verb, local: boolean) => string;
   /**
+   * The lineage name of the lit face a presenter's key belongs to (its persona KEL's prefix), or null where it names none.
+   * `bound` reads true where the vessel's door bound a session to that face; without one the mounted face alone speaks.
+   */
+  lineageOf?: (presenter: string, bound: boolean) => string | null;
+  /**
    * Resolve (or mint+delegate) the personal/draft binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
    * closing over the booted keyhive; it calls `resolveOrMintBinding` with
@@ -288,6 +293,12 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         askerOf: (inv: Verb) => localAsks.askerOf(inv),
         choreOf: (inv: Verb) => localAsks.choreOf(inv),
         wornOf: (inv: Verb) => localAsks.wornOf(inv),
+        // A synced ask names no speaker: its `requestedBy` stands unsigned.
+        lineageOf: (inv: Verb) => {
+          if (!localAsks.has(inv)) return undefined;
+          const worn = localAsks.wornOf(inv);
+          return opts.lineageOf?.(worn?.presenter ?? opts.presenterOf?.(inv, true) ?? inv.requestedBy, worn !== undefined) ?? undefined;
+        },
         // A local id serves its own invocation alone: it retires once the verb concludes.
         onConcluded: (requestId) => localAsks.retire(requestId),
       });

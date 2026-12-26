@@ -27,7 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
-import { hearthName } from "@lararium/mesh/hearth-roster";
+import { trailKeyOf } from "@lararium/mesh/face-who";
 import {
   type Verb,
   type VerbTargetResult,
@@ -81,6 +81,12 @@ export interface VerbContext {
    */
   readonly worn?: SessionWorn | GrantWorn;
   /**
+   * The lineage of the face that speaks: its persona KEL's prefix, the name it holds on every device, where the presenter names
+   * this device's own atom. The daemon island reads it off the presenter it settled, so an ask with no session speaks as the
+   * mounted face; absent where no face speaks.
+   */
+  readonly lineage?: string;
+  /**
    * The asker's hand (`seat`, `cli`, `tab`), as the vessel's own door read it and the island booked it with the act. Absent
    * for an ask no door read (content). A house canon write door refuses a `seat` asker by name
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
@@ -103,12 +109,12 @@ export interface SessionWorn { readonly ordinal: number; readonly presenter: str
 export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
 
 /**
- * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the key-id of the face the session door verified, or nothing where no face
- * speaks. The dispatcher lays it over the call's params, so no caller names another's. An ask with no session presents its
- * place's key, which joins every face there, and never reads as a speaker.
+ * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the speaking face's trail key (`trailKeyOf`), one on every device
+ * that wears the face, or nothing where no face speaks. The dispatcher lays it over the call's params, so no caller names another's.
+ * A device's own keys never stand in for it: an atom's parts one person's devices, and a place's joins its faces.
  */
-export const speakerOf = (ctx: Pick<VerbContext, "worn">): { readonly "speaker-key": string } =>
-  ({ "speaker-key": ctx.worn?.presenter === undefined ? "" : hearthName(ctx.worn.presenter) });
+export const speakerOf = (ctx: Pick<VerbContext, "lineage">): { readonly "speaker-key": string } =>
+  ({ "speaker-key": ctx.lineage ? trailKeyOf(ctx.lineage) : "" });
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
@@ -321,6 +327,9 @@ async function renamePastTheHerm(table: VerbTable, args: Readonly<Record<string,
   return said;
 }
 
+/** A BLANK READS HERE: a carrier's act or card that names no wiki runs in the asking face's own, as a record door's does. */
+const wikiOf = (recipe: unknown): string => (typeof recipe === "string" && recipe !== "" ? recipe : "default");
+
 /**
  * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin line names `acts/<title>`, runs that
  * action tiddler through the registry's `carrier-act` reactor, live on the named recipe's engine under the caller's face; the
@@ -332,7 +341,7 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
-  const act = { ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) };
+  const act = { recipe: wikiOf(recipe), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) };
   // THE DOOR ASKS THE HERM about each rename the act would send, before the act lands anything: the act answers `asks` until every title it renames came with the herm's words.
   const herm: Record<string, unknown>[] = [];
   let acted = await reactor({ ...act, herm }, ctx);
@@ -368,7 +377,7 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
+  const drawn = await reactor({ recipe: wikiOf(recipe), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
   return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
@@ -432,7 +441,7 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * THE DAEMON VERB `call` (comms-ux-enacts landing 4): `{verb, params, surface?}`. The verb word, skin spelling or address
  * resolves through the live routes the reader's stack spells, the params bind against the live `#/takes` (`planCall`), and
  * the plan runs through the registry (`runPlan`); a carrier whose door the host runs answers `handler/host` with its bound
- * params. Every answer names the carrier that shaped it (`carrier/ bag/ base/` on the has line), and spells each record it names
+ * params. Every answer names the carrier that shaped it (`carrier/ carrier-bag/ base/` on the has line), and spells each record it names
  * as an address its reader hands straight back (`addressedAnswer`).
  *
  * A SIGIL GOES IN (landing 5): `{sigil: "<<~ lares get=`…`>>"}` stands for `{verb, params}`, read by the engine's own macro-call
@@ -641,6 +650,8 @@ export interface VerbDispatcherOptions {
   readonly choreOf?: (invocation: Verb) => ChoreReceiptMark | undefined;
   /** The face a session wore, as the island booked it with this exact act; absent for every ask that rode no session. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
+  /** The lineage of the face this ask speaks as (`VerbContext.lineage`); undefined where none speaks. */
+  readonly lineageOf?: (invocation: Verb) => string | undefined;
   /** The ask has concluded (answered, refused, skipped as a redelivery, or crashed): the caller retires what it booked for it. */
   readonly onConcluded?: (requestId: string) => void;
   /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it.

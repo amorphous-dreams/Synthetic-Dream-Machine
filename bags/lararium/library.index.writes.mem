@@ -18,7 +18,11 @@ uri-path  = "library.index.writes"
 
 `lares library index` with no shelf named tends every shelf the realm holds: it scans each shelf under `shelves/<custody>/<content>/` and each index carrier off the disk, pins each line to the commit carrying its bytes, commits each body its line names and no commit holds, names drift, strays, orphans and each body it committed, and commits the realm once where a byte moved. Each vessel stand walks the same tend.
 
-`lares library index <custody>/<content> [out=<path>]` re-renders one shelf's index carrier (one table line per body: name · bytes · `ni:///sha-256` anchor · rests · origin · licence) through the canonical door, in place in the library realm's bag folder, or to `out=` where the operator names another path. The bodies never move.
+`lares library index <custody>/<content> [manifest=<json>] [out=<path>]` writes one shelf's index: a catalogue at `catalogues/<custody>/<content>.json` in the library realm, one TiddlyWiki plugin holding one small tiddler per body (size · digest · rests · source · licence, and the shelf's title as a tag; an image spells its SHA-256 digest once as `textCid`, any other body once as its `ni:///sha-256` `anchor`), and a short page in the realm's bag folder that names the catalogue by its anchor and lists its bodies through a filter. A shelf whose page still holds a table turns into a catalogue here, every line kept. The bodies never move.
+
+Each body's address takes the last three facts it has, out of custody, content, artist and name: `lar:///oracles.e-jing.hexagram-01`, `lar:///game-icons.lorc.quill`. No catalogue carries a version; its content address names its bytes.
+
+`manifest=<json>` adds a manifest's own words (`artist`, `tags` and their kin) to bodies the shelf already holds, each entry checked against the body's anchor and size. `out=<path>` writes the catalogue to that path and leaves the realm alone.
 
 <<~/ahu>>
 
@@ -28,18 +32,20 @@ uri-path  = "library.index.writes"
 
 ```memetic-wikitext
 <<has entity=`example` name=`index` params=` ~ tend every shelf and its index carrier in the realm`>>
-<<has entity=`example` name=`index` params=`kind/oracles/doa ~ re-render one shelf's index carrier in the realm`>>
+<<has entity=`example` name=`index` params=`kind/oracles/doa ~ write one shelf's catalogue and page in the realm`>>
+<<has entity=`example` name=`index` params=`kind/glyphs/game-icons manifest/manifest.json ~ add the artist and tags a manifest carries`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ kind · out
+!! takes ~ kind · manifest · out
 
 ```memetic-wikitext
 <<has entity=`arg` name=`kind` params=`takes/name seat/1 as/<shelf> ~ one shelf, <custody>/<content>; absent, the tend walks every shelf`>>
-<<has entity=`arg` name=`out` params=`takes/host-path ~ another path the index lands at; absent, the realm's own index carrier`>>
+<<has entity=`arg` name=`manifest` params=`takes/host-path ~ a JSON list of entries whose words join the bodies the shelf holds`>>
+<<has entity=`arg` name=`out` params=`takes/host-path ~ another path the catalogue lands at; absent, the realm's own catalogue and page`>>
 ```
 
 <<~/ahu>>
@@ -58,10 +64,17 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage
+!! refuses ~ usage · library-shelf-absent · library-body-absent · library-manifest-differs · library-index-unread · library-catalogue-differs · library-catalogue-unread · library-catalogue-absent
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes kind/oracles/doa]] ~ out named with no kind`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes kind/oracles/doa]] ~ out or manifest named with no kind`>>
+<<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ no index names a body on that shelf`>>
+<<has entity=`refusal` name=`library-body-absent` params=`cure/[[library.body.acquires]] ~ the manifest names a body the shelf lacks`>>
+<<has entity=`refusal` name=`library-manifest-differs` params=`~ the manifest's anchor or size misses the body's own`>>
+<<has entity=`refusal` name=`library-index-unread` params=`~ an entry of the standing index would not read, and a rewrite would lose it`>>
+<<has entity=`refusal` name=`library-catalogue-differs` params=`~ the new catalogue reads back other than the lines it came from; nothing lands`>>
+<<has entity=`refusal` name=`library-catalogue-unread` params=`~ the catalogue holds no plugin's JSON; the realm's git holds the one it committed`>>
+<<has entity=`refusal` name=`library-catalogue-absent` params=`~ the page names a catalogue and none stands; the realm's git holds the one it committed`>>
 <<has entity=`refusal` name=`error` params=`cure/[[lares surface init realm=library]] ~ the library realm holds no git history`>>
 ```
 
@@ -103,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1SR0OiszXAXPAdcVDF_64m6fa_jyfM9tOilTQN3ipjU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pse_MaZGUhrIQWgQa0HEkcARkePh3pDJWKdN_X5GIJk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

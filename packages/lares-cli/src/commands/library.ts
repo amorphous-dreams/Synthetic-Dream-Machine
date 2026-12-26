@@ -7,13 +7,14 @@
  * keep road backs it up (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm).
  *
  *     <root>/realms/library/shelves/<custody>/<content>/<name>                            a body, under its own name
- *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem   the shelf's index carrier
+ *     <root>/realms/library/catalogues/<custody>/<content>.json                           the shelf's catalogue, a TiddlyWiki plugin
+ *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem   the shelf's page, naming that catalogue
  *
- * Readable (a real filename, `cat`-able), auditable (the index line carries the RFC-6920 anchor, origin and
+ * Readable (a real filename, `cat`-able), auditable (its catalogue entry carries the SHA-256 digest, origin and
  * licence), and fetched by the file's pet-name or by its cid.
  *
  *   list                          the shelves, and what each holds
- * A shelf (`<shelf>` below) reads `<custody>/<content>`: `oracles/e-jing`, `game-icons/icons`.
+ * A shelf (`<shelf>` below) reads `<custody>/<content>`: `oracles/e-jing`, `glyphs/game-icons`.
  *
  *   show <shelf>                  one shelf's bodies, with anchors
  *   acquire <file> to=<shelf>     take a body in (MOVES by default — moving is the point; keep=true copies)
@@ -22,7 +23,9 @@
  *   move <shelf> to=<shelf>       carry a shelf (or `body=<name>` alone) to another custody, every byte and cid as it stood
  *   verify [<shelf>]              re-digest the BYTES against each index line
  *   index [<shelf>] [out=<p>]     tend every shelf the realm holds (no kind): pin each line a commit carries, name the rest;
- *                                 with a kind, re-render that one carrier (in the realm, or to a path)
+ *                                 with a kind, write that shelf's catalogue and page from its own lines (a standing table turns
+ *                                 into a catalogue here), `manifest=<json>` adding what it tells of each body; `out=` writes the
+ *                                 catalogue to a path and leaves the realm alone
  *   path <shelf>[/<name>|/<cid>]  resolve `library:<…>` for a caller that needs a path
  *
  * A reference NAMES, it never paths: `library:oracles/doa/hexagram-01.mem` travels, a directory does not.
@@ -110,6 +113,7 @@ function libraryShow(args: ParsedArgs): number {
         console.log(`    rests: ${e.rests ? `${e.rests.realm}@${e.rests.commit}:${e.rests.path} (git serves it)` : `unpinned — \`lares library index\` tends every shelf and pins it`}`);
         console.log(`    origin: ${e.origin ?? "(unrecorded — a survey should say so out loud)"}`);
         if (e.licence) console.log(`    licence: ${e.licence}`);
+        for (const [field, value] of Object.entries(e.fields ?? {})) console.log(`    ${field}: ${value}`);
       }
     },
   });
@@ -200,10 +204,11 @@ function libraryVerify(args: ParsedArgs): number {
 function libraryIndex(args: ParsedArgs): number {
   if (!(args.positional[1] ?? "").trim()) return libraryTend(args);
   const kind = kindArg(args, "index");
-  const path = writeLibraryIndex(kind, args.options["out"]);
+  const manifest = args.options["manifest"];
+  const path = writeLibraryIndex(kind, { out: args.options["out"], ...(manifest ? { manifest: readFolderManifest(manifest) } : {}) });
   emit(args, {
     ok: true, data: { kind, path, entries: listShelf(kind).length },
-    human: () => console.log(`wrote the ${kind} index → ${path}`),
+    human: () => console.log(`the ${kind} catalogue rests at ${path}`),
   });
   return 0;
 }
@@ -214,7 +219,8 @@ function libraryIndex(args: ParsedArgs): number {
  * carries, commits each body its line names and no commit held, and names whatever no act may decide alone.
  */
 function libraryTend(args: ParsedArgs): number {
-  if (args.options["out"]) throw new LibraryUsageError("`library index out=<p>` wants a shelf kind; the tend writes each carrier in the realm");
+  if (args.options["out"]) throw new LibraryUsageError("`library index out=<p>` wants a shelf kind; the tend writes each index in the realm");
+  if (args.options["manifest"]) throw new LibraryUsageError("`library index manifest=<json>` wants a shelf kind; a manifest tells of one shelf's bodies");
   const reading = tendLibrary();
   const refused = reading.kinds.length === 0 && reading.why !== undefined;
   emit(args, {

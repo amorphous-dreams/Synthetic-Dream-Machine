@@ -13,7 +13,6 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
-import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { repoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
@@ -1786,6 +1785,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
     presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...providers.values()].some((face) => face.group === group), atomOf: (group) => [...providers.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
+    lineageOf: (presenter, bound) => {
+      const key = bareKey(presenter);
+      if (daemonAuth.atom && bareKey(daemonAuth.atom.key) === key) return daemonAuth.personaKel?.prefix ?? null;
+      return bound ? [...litSiblings].find(([atom]) => bareKey(atom) === key)?.[1].personaKel.prefix ?? null : null;
+    },
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.
@@ -3083,10 +3087,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // stranger's DID names no face here, so it meets the fence below and refuses `content-mounted-only`.
           // A sibling's DID reaches its lane only on a session the vessel's door bound (`invocation.face`): a one-shot with no bound
           // session never admits as a face other than the mount (Sol 407c H4).
-          // THE LANE READS THE INNER VERB: a `call` passes as the verb its word names (`callInnerVerbOf`), never as its envelope.
+          // EACH ACT MEETS THE FENCE BY ITS OWN NAME: a `call` passes as an envelope, and every verb it runs comes off this
+          // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
           if (context.local === true && context.presenter !== undefined
             // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-            && (verb === "wiki-carriers" || FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined)))
+            && (verb === "call" || verb === "wiki-carriers" || FACE_LANE_VERBS.has(verb))
             && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
               || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
           // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over

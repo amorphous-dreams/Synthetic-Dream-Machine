@@ -42,7 +42,7 @@ function cmdReadPalaces(args: ParsedArgs): number {
   const allHealthy = organs.every((o) => o.healthy);
   // The GUEST rides BESIDE the table, never inside it — `~/.mempalace` never stands as an organ of the
   // vessel (the comparator ruling), so its absence must never read as an unhealthy sovereign store.
-  // Surfaced so the operator keeps sight of it: present or not, it is `lares mempalace setup`'s to raise.
+  // Surfaced so the operator keeps sight of it: present or not, it is `lares rite mempalace`'s to raise.
   const g = guestMempalaceOrgan();
   const guest = { name: g.name, dir: g.dir, healthy: organHealthy(g) };
   // Read the memetic-wikitext coupling plane through the H¹ gate — makes `coupling.children`
@@ -68,7 +68,7 @@ function cmdReadPalaces(args: ParsedArgs): number {
         console.log(`\n  coupling (${coupling.sensorium}): ${verdict} — ${coupling.note}`);
       }
       if (!allHealthy) console.log("\n  → stand up absent organs:  lares sense setup");
-      if (!guest.healthy) console.log("  → raise the guest sidecar: lares mempalace setup");
+      if (!guest.healthy) console.log("  → raise the guest sidecar: lares rite mempalace");
     },
   });
   return 0;

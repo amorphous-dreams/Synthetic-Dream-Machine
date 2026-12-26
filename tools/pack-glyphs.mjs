@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pack-glyphs — PACK A SHELF OF BORROWED ICONS INTO GLYPH PLUGINS (lar:///ha.ka.ba/course/glyphs-within-easy-reach).
+ * pack-glyphs — PACK A SHELF OF BORROWED ICONS: ITS WORDS FOR THE CATALOGUE, ITS MEANINGS AND DRAWINGS AS PLUGINS (lar:///ha.ka.ba/course/glyphs-within-easy-reach).
  *
  *   node tools/pack-glyphs.mjs --icons <folder> --out <folder>
  *
@@ -8,16 +8,20 @@
  * (`pr-1164-tags.json`; `site-meaning.json` where the fetch of each icon's own page has landed). `--out` takes the plugins; it
  * rests outside the tree, and nothing it holds gets committed.
  *
- * SEVERAL PLUGINS, SO EACH VESSEL TAKES THE LOAD IT CAN CARRY:
+ * THE SHELF'S CATALOGUE HOLDS EVERY GLYPH'S ONE ENTRY (`glyphs/game-icons` in the library realm, written by `lares library index`), so
+ * no plugin here repeats one. The packer hands its words over and packs what the catalogue leaves to it:
  *
- *   index          every glyph at `lar:///game-icons.<artist>.<name>` with its fields and meaning tags, and the meaning tags
- *                  themselves. Each glyph stands as the house's own pointer (`_is_skinny`, `textCid`) and carries no drawing.
+ *   manifest.json  one line per icon for `lares library index glyphs/game-icons manifest=<this file>`: the claims the shelf checks
+ *                  (`ni`, `size`), the credit, `glyph-name`, the plain meaning `tags`, and the site's own `site-tags` and
+ *                  `site-description` where its page gave them.
+ *   meanings       the meaning tags themselves, each a tiddler holding its `label`, its `parent` and its glyphs in `list`.
  *   bodies-<part>  the drawings, each a tiddler named by its content address (`cidUri`) holding the shelf's file byte for byte. The
  *                  parts follow the artist: the two who drew four in five take one each, and `others` holds the rest. So a new icon
  *                  moves one part, and a small vessel may take one artist whole.
  *
- * `loads.json` names each file with its digest and size, and which files each load takes. A vessel holding the index alone draws a
- * glyph's name until its body arrives by content address (`installLazyResolver`).
+ * `loads.json` names each plugin with its digest and size, and which plugins each load takes beside the catalogue. A vessel holding no
+ * drawings draws a glyph's name until its body arrives by content address (`installLazyResolver`). A plugin carries no version: its
+ * digest names it.
  *
  * A TAG'S `list` KEEPS A STABLE ORDER: the icon named as the tag first, then the artists in `FIRST_ARTISTS` order, then the rest by
  * name. So `[tag[fire]first[]]` answers one glyph on every vessel, and a wiki that prefers another writes its own `list`.
@@ -29,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { cidUri } from "../packages/lararium-mesh/dist/lar-uris.js";
 
-const CUSTODY = "game-icons", PLUGIN = `lar:///ha.ka.ba/lararium/plugins/glyphs/${CUSTODY}`;
+const CUSTODY = "game-icons", SHELF = `glyphs/${CUSTODY}`, PLUGIN = `lar:///ha.ka.ba/lararium/plugins/glyphs/${CUSTODY}`;
 /** The artists whose drawings lead a tag's list, and who each take a bodies part of their own. */
 export const FIRST_ARTISTS = ["lorc", "delapouite"];
 const TERM = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -57,9 +61,9 @@ export function readIcons(root) {
       if (entry.ni !== anchor) throw new Error(`pack-glyphs: ${key} reads ${anchor}, and the manifest anchors ${entry.ni}`);
       const page = site.get(key), siteTags = page?.tags ?? null, proposed = proposal.icons[key] ?? [];
       icons.push({
-        title: `lar:///${CUSTODY}.${artist}.${name}`, artist, name, cid, size: bytes.length, svg: bytes.toString("utf8"),
+        title: `lar:///${CUSTODY}.${artist}.${name}`, file: entry.name, artist, name, cid, anchor, size: bytes.length, svg: bytes.toString("utf8"),
         licence: entry.licence, source: entry.origin, said: page?.title ? page.title.replace(/ icon$/i, "") : said(name),
-        siteTags: siteTags ?? proposed, description: page?.description ?? "",
+        siteTags: siteTags ?? [], description: page?.description ?? "",
         tags: [...new Set([...(siteTags ?? []), ...proposed])].sort(byText),
       });
     }
@@ -69,7 +73,7 @@ export function readIcons(root) {
 
 const pluginOf = (part, name, description, tiddlers, priority) => ({
   title: `${PLUGIN}/${part}`, name, description, author: "game-icons.net", "plugin-type": "plugin", "plugin-priority": String(priority),
-  type: "application/json", version: "0.0.1", "core-version": ">=5.4.0", dependents: "",
+  type: "application/json", "core-version": ">=5.4.0", dependents: "",
   text: JSON.stringify({ tiddlers: Object.fromEntries([...tiddlers].sort((a, b) => byText(a.title, b.title)).map(({ title, ...fields }) => [title, fields])) }),
 });
 
@@ -81,14 +85,13 @@ const credits = (icons) => {
     [...count].sort(([a], [b]) => byText(a, b)).map(([key, n]) => `* ${key}: ${n}`).join("\n")].join("\n\n");
 };
 
-/** The index and the bodies parts, as plugin tiddlers. */
+/** The words the shelf's catalogue takes, and the meanings and drawings as plugin tiddlers. */
 export function packGlyphs({ icons, labels }) {
-  const glyphs = icons.map((icon) => ({
-    title: icon.title, type: "image/svg+xml", _is_skinny: "yes", textCid: icon.cid, size: String(icon.size),
-    "glyph-name": icon.said, artist: icon.artist, licence: icon.licence, source: icon.source,
+  const manifest = icons.map((icon) => ({
+    name: icon.file, ni: icon.anchor, size: icon.size, artist: icon.artist, licence: icon.licence, origin: icon.source, "glyph-name": icon.said,
+    ...(icon.tags.length ? { tags: stringifyList(icon.tags) } : {}),
     ...(icon.siteTags.length ? { "site-tags": stringifyList(icon.siteTags) } : {}),
     ...(icon.description ? { "site-description": icon.description } : {}),
-    ...(icon.tags.length ? { tags: stringifyList(icon.tags) } : {}),
   }));
   const tagged = new Map(Object.keys(labels).map((tag) => [tag, []]));
   for (const icon of icons) for (const tag of icon.tags) { if (!tagged.has(tag)) tagged.set(tag, []); tagged.get(tag).push(icon); }
@@ -99,28 +102,31 @@ export function packGlyphs({ icons, labels }) {
   const readme = (part, held) => ({ title: `${PLUGIN}/${part}/readme`, type: "text/vnd.tiddlywiki", text: credits(held) });
   const parts = [...FIRST_ARTISTS, "others"].map((part) => ({ part, held: icons.filter(({ artist }) => (FIRST_ARTISTS.includes(artist) ? artist : "others") === part) })).filter(({ held }) => held.length);
   const plugins = [
-    { file: "index", plugin: pluginOf("index", "game-icons index", "Every glyph's name, credit and meaning, its drawing a fetch away", [...glyphs, ...tags, readme("index", icons)], 0) },
+    { file: "meanings", plugin: pluginOf("meanings", "game-icons meanings", "The words the glyphs answer to, each with its glyphs in order", [...tags, readme("meanings", icons)], 0) },
     ...parts.map(({ part, held }) => ({ file: `bodies-${part}`, plugin: pluginOf(`bodies-${part}`, `game-icons drawings: ${part}`, "Drawings named by their content address",
       [...new Map(held.map(({ cid, svg }) => [cid, { title: cidUri(cid), type: "image/svg+xml", text: svg }])).values(), readme(`bodies-${part}`, held)], 0) })),
   ];
   for (const { plugin } of plugins) plugin.list = `${plugin.title}/readme`;
-  return { plugins, counts: { glyphs: glyphs.length, tags: tags.length } };
+  return { manifest, plugins, counts: { glyphs: icons.length, tags: tags.length } };
 }
 
 function main(argv) {
   const value = (flag) => { const at = argv.indexOf(flag); return at < 0 ? undefined : argv[at + 1]; };
   const icons = value("--icons"), out = value("--out");
   if (!icons || !out) { console.error("pack-glyphs: name both folders: --icons <folder> --out <folder>"); return 2; }
-  const { plugins, counts } = packGlyphs(readIcons(resolve(icons)));
+  const { manifest, plugins, counts } = packGlyphs(readIcons(resolve(icons)));
   mkdirSync(resolve(out), { recursive: true });
+  // One line per icon, so a changed word moves one line.
+  writeFileSync(join(resolve(out), "manifest.json"), `[\n${manifest.map((entry) => JSON.stringify(entry)).join(",\n")}\n]\n`);
   const files = plugins.map(({ file, plugin }) => {
     const bytes = Buffer.from(JSON.stringify(plugin));
     writeFileSync(join(resolve(out), `${file}.json`), bytes);
     return { file: `${file}.json`, title: plugin.title, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, tiddlers: Object.keys(JSON.parse(plugin.text).tiddlers).length };
   });
-  writeFileSync(join(resolve(out), "loads.json"), `${JSON.stringify({ ...counts, loads: { light: ["index.json"], full: files.map(({ file }) => file) }, files }, null, 1)}\n`);
+  writeFileSync(join(resolve(out), "loads.json"), `${JSON.stringify({ ...counts, catalogue: SHELF, loads: { light: ["meanings.json"], full: files.map(({ file }) => file) }, files }, null, 1)}\n`);
   console.log(`${counts.glyphs} glyphs, ${counts.tags} meaning tags`);
   for (const { file, bytes, gzip, tiddlers } of files) console.log(`${file.padEnd(26)} ${String(tiddlers).padStart(5)} tiddlers  ${String(bytes).padStart(9)} bytes  ${String(gzip).padStart(9)} gzipped`);
+  console.log(`next: lares library index ${SHELF} manifest=${join(resolve(out), "manifest.json")}`);
   return 0;
 }
 

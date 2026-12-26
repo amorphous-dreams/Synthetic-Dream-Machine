@@ -253,6 +253,7 @@ export async function serveGranted(
     // With no face the place writes, under its own actor.
     worn: face ? { ...worn, fence } : { group: null },
     ...(hand ? { asker: hand } : {}),
+    ...(asked?.lineage ? { lineage: asked.lineage } : {}),
     // The door folds an address once, so a title that itself spells one stays the title.
     ...(asked ? { addressFolded: true, linksAt: asked.linksAt } : {}),
     cap: async (access, bag) => {

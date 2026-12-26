@@ -6,7 +6,6 @@ import os
 
 import pytest
 
-import guest_harvest
 import house_root
 import lares_uds
 import meta_io
@@ -19,7 +18,7 @@ def test_house_paths_refuse_an_unnamed_root(monkeypatch, value):
     else:
         monkeypatch.setenv("LAR_ROOT", value)
     monkeypatch.setenv("XDG_DATA_HOME", "/xdg/data")   # present, and never consulted
-    for resolve in (lares_uds.data_dir, lares_uds.identity_dir, guest_harvest.default_stage_root,
+    for resolve in (lares_uds.data_dir, lares_uds.identity_dir,
                     meta_io._meta_config_path, house_root.library_root):
         with pytest.raises(house_root.HouseRootUnnamed, match="set LAR_ROOT"):
             resolve()

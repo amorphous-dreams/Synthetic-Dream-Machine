@@ -254,8 +254,9 @@ def test_intake_crash_recovery_is_one_exact_observation(tmp_path, stage, committ
         assert conn.execute("SELECT count(*) FROM observation").fetchone()[0] == 1
 
 
-def test_self_consistent_forgery_disagrees_with_realm_catalog_anchor(tmp_path, monkeypatch):
-    # The realm's kumulipo index carrier, as a scratch house lays it: one anchor line for the witness the forgery names.
+@pytest.mark.parametrize("form", ["anchor", "textCid", "table"])
+def test_self_consistent_forgery_disagrees_with_realm_catalog_anchor(tmp_path, monkeypatch, form):
+    # The realm's kumulipo index, as a scratch house lays it: one anchor line for the witness the forgery names.
     monkeypatch.setenv("LAR_ROOT", str(tmp_path / "house"))
     catalog = tmp_path / "house/realms/library/bags/library/ha.ka.ba/lares/library/kumulipo.mem"
     catalog.parent.mkdir(parents=True)
@@ -264,6 +265,17 @@ def test_self_consistent_forgery_disagrees_with_realm_catalog_anchor(tmp_path, m
         "| kumulipo-liliuokalani.mem | 108721 | `ni:///sha-256;ztD-jdhtm3Za-ZKFJEhg_tlal5jPIG3fXpwoS_nm9Do` | Beckwith / Liliʻuokalani translations |\n",
         encoding="utf-8",
     )
+    if form != "table":
+        # Where a catalogue stands beside the page, the catalogue answers: the page's table names other bytes here.
+        catalog.write_text(catalog.read_text(encoding="utf-8").replace("108721", "1"), encoding="utf-8")
+        catalogue = tmp_path / "house/realms/library/catalogues/kumulipo.json"
+        catalogue.parent.mkdir(parents=True)
+        catalogue.write_text(json.dumps({"realm": "library", "commit": "a" * 40, "tiddlers": {"lar:///kumulipo.kumulipo-liliuokalani": {
+            "size": "108721", **({"anchor": "ni:///sha-256;ztD-jdhtm3Za-ZKFJEhg_tlal5jPIG3fXpwoS_nm9Do"} if form == "anchor" else {
+                "textCid": base64.urlsafe_b64decode("ztD-jdhtm3Za-ZKFJEhg_tlal5jPIG3fXpwoS_nm9Do=").hex()}),
+            "rests": "shelves/kumulipo/kumulipo-liliuokalani.mem"}}}), encoding="utf-8")
+        assert book._catalog_lines(book._CATALOG_PATHS["library:kumulipo"]()) == [
+            ["kumulipo-liliuokalani.mem", "108721", "ni:///sha-256;ztD-jdhtm3Za-ZKFJEhg_tlal5jPIG3fXpwoS_nm9Do"]]
     raw = b"forged bytes that carry a self-consistent hash and NI anchor"
     source_root = tmp_path / "native"
     source_root.mkdir()
