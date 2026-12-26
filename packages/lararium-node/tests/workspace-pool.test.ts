@@ -99,7 +99,7 @@ const settle = (ms = 30): Promise<void> => new Promise((r) => setTimeout(r, ms))
 /** THE STUB of the tree `lares surface init` founds (Lares-Alpha's lane): plain `git init`, the house's ignore lines, a local author naming no face. */
 const stubTree = (dir: string): void => {
   for (const args of [["init", "-q"], ["config", "user.name", "workspace"], ["config", "user.email", "workspace@pool.invalid"], ["config", "commit.gpgsign", "false"]]) expect(gitIn(dir, ...args).code).toBe(0);
-  writeFileSync(join(dir, ".git", "info", "exclude"), ".vscode/\n.shore/\ntemp/\n*.orphans/\n*.[0-9]*.tmp\n");
+  writeFileSync(join(dir, ".git", "info", "exclude"), ".vscode/\n.shore/\ntemp/\n*.[0-9]*.tmp\n");
 };
 
 describe("WP1 — a folder with no tree serves as a plain mirror", () => {

@@ -35,8 +35,8 @@
 
 import { CARRIER_TYPE } from "./carrier-type.js";
 
-/** The folder suffix loose titles project under, beside their root's stem: `<root-stem>.orphans/`. */
-export const ORPHAN_FOLDER_SUFFIX = ".orphans";
+/** The folder suffix loose titles project under, beside their root's stem: `<root-stem>#/`. */
+export const ORPHAN_FOLDER_SUFFIX = "#";
 
 /** The prefix an orphan flag stands under: one alert per root, `$:/temp` so each device raises its own. */
 export const MEME_ORPHAN_ALERT_PREFIX = "$:/temp/lares/alert/meme-orphan/";
