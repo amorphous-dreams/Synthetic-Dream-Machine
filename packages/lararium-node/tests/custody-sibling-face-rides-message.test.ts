@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, expect, test, vi } from "vitest";
+import { faceLives } from "@lararium/mesh/face-lifecycle";
 import { custodyFrameHandler, doorDarkLine, heldSavesLossLines, servedDark } from "../src/custody-frames.js";
 import { mountedFaceOrdinal } from "../src/node-vessel-identity.js";
 import { setMountedFace } from "../src/node-vessel-identity.js";
@@ -380,3 +381,35 @@ test("R9 THE CLEARING LINE under a pūlama: an unlock over a standing session re
   expect(h.replayLight).toHaveBeenCalledOnce();
 });
 
+// A SAVE RESTS OR ITS FLUSH THROWS. The face's close flushes before its key locks, through the real face actor.
+const unflushed = (ordinal: number) => {
+  const lives = faceLives({
+    light: async () => ({ atomKey: null, custody: null }),
+    drainSaves: async () => { throw new Error("flush-failed: the store did not take the save"); },
+    dropWorker: async () => {}, teardownHost: () => {}, recompose: async () => {}, log: () => {},
+  }, { nonce: "unflushed" });
+  lives.adopt(ordinal, { atomKey: null, custody: null });
+  return lives;
+};
+
+test("A FACE LOCK WHOSE FLUSH THROWS keeps the key open and names why", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
+  const lives = unflushed(1);
+  h.dropFace.mockImplementation((ordinal: number) => lives.close(ordinal, "the lock door closes it", { hold: true }));
+  const answer = await h.send({ op: "lock", face: 1 });
+  expect(answer).toMatchObject({ op: "lock", status: "error", refusal: { reason: "face-close-held" } });
+  expect(String(answer["errorMessage"])).toContain("flush-failed: the store did not take the save");
+  expect(h.open.has("1")).toBe(true);
+  expect(h.order).not.toContain("lockFace 1");
+});
+
+test("A WHOLE LOCK WHOSE FLUSH THROWS keeps the vessel key and names the face and why", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
+  const lives = unflushed(1);
+  h.closeFaces.mockImplementation(async () => { await lives.closeAll("a whole lock closes every face", { hold: true, strict: true }); });
+  const answer = await h.send({ op: "lock" });
+  expect(answer).toMatchObject({ op: "lock", status: "error", refusal: { reason: "face-close-held" } });
+  expect(String(answer["errorMessage"])).toContain("h1");
+  expect(String(answer["errorMessage"])).toContain("flush-failed: the store did not take the save");
+  expect(h.lock).not.toHaveBeenCalled();
+});
