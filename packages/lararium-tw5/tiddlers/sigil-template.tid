@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-template
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- The template a sigil draws an address through: `[<address>lar.template[ahu]]`.
+     Each tiddler tagged `lar:///ha.ka.ba/tags/<kind>-template` holds a filter, as the core's own view-template filters do.
+     The address enters as currentTiddler and the first filter that answers wins; none, or a blank answer, falls to the shipped template. -->
+
+\function lar.template.tag() [<kind>addprefix[lar:///ha.ka.ba/tags/]addsuffix[-template]]
+\function lar.template.shipped() [<kind>addprefix[lar:///ha.ka.ba/lararium/templates/]addsuffix[/html]]
+\function lar.template(kind) [all[]] :cascade[all[shadows+tiddlers]tag<lar.template.tag>!is[draft]get[text]] :and[!is[blank]else<lar.template.shipped>]

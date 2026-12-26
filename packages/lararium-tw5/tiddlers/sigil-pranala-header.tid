@@ -12,7 +12,7 @@ type: text/vnd.tiddlywiki
 \widget ~pranala-header(to:"" template:"")
 <$set name="_ph-uri" filter="[<to>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<to>] }}} emptyValue=<<to>>>
 <$let pranala-header-uri=<<_ph-uri>>
-      _ph-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/pranala-header-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/pranala-header/html]] }}}>
+      _ph-template={{{ [<template>!is[blank]] ~[<_ph-uri>lar.template[pranala-header]] }}}>
 <$transclude $tiddler=<<_ph-template>>/>
 </$let>
 </$set>

@@ -32,12 +32,10 @@ The declaration rides in `packages/lararium-tw5/tiddlers/sigil-ahu.tid`, which c
 
 !! The Template Cascade
 
-The widget picks its template by filter, and falls back to the shipped default only when the cascade finds nothing:
+The widget picks its template by filter. Each pointer tiddler holds a filter that reads the section's address as `currentTiddler`; the first that answers wins, and none, or a blank answer, falls to the shipped default:
 
 ```
-[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/ahu-template]!is[draft]]
-  :map:flat[subfilter{!!text}]
-  +[first[]else[lar:///ha.ka.ba/lararium/templates/ahu/html]]
+[<section>lar.template[ahu]]
 ```
 
 A wiki overrides the render by tagging its own pointer tiddler `lar:///ha.ka.ba/tags/ahu-template`; the shipped pointer names `lar:///ha.ka.ba/lararium/templates/ahu/html`.
@@ -82,6 +80,6 @@ A section with nothing under it says the same nothing for three different facts,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HUjfbSQn930Ua1mLg71RQ0zIepT6T9Q4Ck4KpXAelMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ygHWhL5JXROlO9Pal0LXy-iSyi75m-Czmyx4kXc1B2c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
