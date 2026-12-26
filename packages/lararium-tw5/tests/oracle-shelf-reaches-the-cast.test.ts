@@ -72,13 +72,13 @@ function shelfIndex(kind: string): Rec {
   const cid = sha256HexBytesSync(body);
   BODIES.set(cid, body);
   const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/${kind}/hexagram-15.mem` } }]);
-  return { title: libraryIndexTitle(kind), text: `! Library — ${kind}\n\n${table}\n`, "$origin-bag": LIBRARY_BAG };
+  return { title: libraryIndexTitle(kind), text: `! Library — ${kind}\n\n${table}\n` };
 }
 
-/** Every record a carrier stands, read through the vessel's own deserializer and seated in the bag that holds it. */
-function seated(records: Array<Record<string, unknown>>, bag: string): Rec[] {
+/** Every record a carrier stands, read through the vessel's own deserializer. */
+function seated(records: Array<Record<string, unknown>>): Rec[] {
   return records.map((r) => {
-    const out: Rec = { "$origin-bag": bag };
+    const out: Rec = {};
     for (const [k, v] of Object.entries(r)) if (v !== undefined) out[k] = Array.isArray(v) ? v.map(String) : String(v);
     return out;
   });
@@ -87,7 +87,7 @@ function seated(records: Array<Record<string, unknown>>, bag: string): Rec[] {
 /** One shelf, whole, as the library bag holds it: each carrier in the shelf folder, seated in that bag. */
 function shelfRecords(kind: string): Rec[] {
   return readdirSync(realmShelf(kind)).filter((f) => f.endsWith(".mem")).sort().flatMap((f) =>
-    seated(memeticWikitextDeserializer(readFileSync(join(realmShelf(kind), f), "utf8"), { title: `${SHELF_PREFIX}${kind}/${f.slice(0, -".mem".length)}` }), LIBRARY_BAG));
+    seated(memeticWikitextDeserializer(readFileSync(join(realmShelf(kind), f), "utf8"), { title: `${SHELF_PREFIX}${kind}/${f.slice(0, -".mem".length)}` })));
 }
 
 // ── THE RECORD SHAPE: a carrier whose `#/record` calls a law, the law naming the record's four slots ──────────────────────
@@ -99,12 +99,11 @@ const LAW_RECORD = [
   "<<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure`>>",
 ].join("\n");
 function recordCanon(): Rec[] {
-  const lares = bagUri("lararium");
   return [
-    { title: ORACLE_CARRIER, text: "", "$origin-bag": lares },
-    { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: `<<~ kahea uri=\`${LAW}${RECORD_SLOT}\`>>`, "$origin-bag": lares },
-    { title: LAW, text: "", "$origin-bag": lares },
-    { title: `${LAW}${RECORD_SLOT}`, text: LAW_RECORD, "$origin-bag": lares },
+    { title: ORACLE_CARRIER, text: "" },
+    { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: `<<~ kahea uri=\`${LAW}${RECORD_SLOT}\`>>` },
+    { title: LAW, text: "" },
+    { title: `${LAW}${RECORD_SLOT}`, text: LAW_RECORD },
   ];
 }
 
@@ -119,7 +118,6 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
     for (const kind of KINDS) {
       const index = shelfRecords(kind).find((r) => r["title"] === `${SHELF_PREFIX}${kind}/index`);
       expect(index?.["method"], kind).toBe("three-coins");
-      expect(index?.["$origin-bag"], kind).toBe(LIBRARY_BAG);
     }
   });
 

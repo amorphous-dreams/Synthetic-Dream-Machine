@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { MSG_ADDRESS } from "../src/msg-verbs.js";
-import { CANON, callRig, type Answer, type CallRig } from "./door-rig.js";
+import { callRig, type Answer, type CallRig } from "./door-rig.js";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -11,7 +11,7 @@ const CARD = "lar:///face.spirit.breathes", SHRINE = "lar:///ha.ka.ba/shrine/spi
 const WORDS = "last $(title)$ <<x>>\n\nline", PAGE = ahTitleOf(OWN, sha256HexSync(ahBirthLine({ stream: OWN, breath: "hum", words: WORDS })).slice(0, 8));
 let c: CallRig;
 const back = (title: string, more: Record<string, string> = {}): Promise<Answer> => c.on("cli", CARD, { title, words: WORDS, breath: "hum", ...more });
-const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields }); };
+const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, ...fields }); };
 
 describe.skipIf(wikiSkip)(`the breath card, on a hum${skipNote}`, () => {
   beforeEach(async () => {

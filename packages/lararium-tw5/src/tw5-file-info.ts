@@ -65,13 +65,6 @@ export interface Tw5FileInfoOptions {
   readonly extFilters?: readonly string[];
 }
 
-/**
- * The field that never reaches disk: `$origin-bag`, the nalu engine's envelope stamp on the wiki tiddler. The projector
- * routes by it and the outbound save strips it. A tiddler's own `bag` field (an offer, a move's ledger line, a bag's
- * descriptor) belongs to whoever wrote it and reaches the file.
- */
-const UNPERSISTED_FIELDS = ["$origin-bag"] as const;
-
 /** The two siting cascades TiddlyWiki's filesystem adaptor reads (filesystemadaptor.js:59-65). */
 export const FILE_SYSTEM_PATHS_CONFIG      = "$:/config/FileSystemPaths";
 export const FILE_SYSTEM_EXTENSIONS_CONFIG = "$:/config/FileSystemExtensions";
@@ -280,15 +273,15 @@ export function makeTw5FileInfo(
   let metaBody: string | undefined;
   if (hasMetaFile) {
     body = String(fields["text"] ?? "");
-    metaBody = tiddler.getFieldStringBlock({ exclude: ["text", ...UNPERSISTED_FIELDS] });
+    metaBody = tiddler.getFieldStringBlock({ exclude: ["text"] });
   } else if (fileType === "application/x-tiddler") {
-    const block = tiddler.getFieldStringBlock({ exclude: ["text", ...UNPERSISTED_FIELDS] });
+    const block = tiddler.getFieldStringBlock({ exclude: ["text"] });
     const text = fields["text"] ? "\n\n" + String(fields["text"]) : "";
     body = block + text;
   } else {
     // application/json
     const jsonSpaces = $tw.config.preferences?.jsonSpaces ?? 4;
-    body = JSON.stringify([tiddler.getFieldStrings({ exclude: [...UNPERSISTED_FIELDS] })], null, jsonSpaces);
+    body = JSON.stringify([tiddler.getFieldStrings()], null, jsonSpaces);
   }
 
   return { relPath, pathRuled, ext, type: fileType, encoding, hasMetaFile, body, ...(metaBody !== undefined ? { metaBody } : {}) };

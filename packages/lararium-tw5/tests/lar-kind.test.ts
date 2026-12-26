@@ -19,7 +19,7 @@
  * yields nothing for a gone title and the walk falls to the catch-all — working — while the record
  * lives in the draft slot above it: the tombstone lands under the record and the draft resurrects.
  * `island-adaptor.ts` answers with a LAST-KNOWN-SLOT map, fed at every outbound save with the
- * cascade's verdict AND at every inbound apply with the envelope's `$origin-bag`, read by
+ * cascade's verdict AND at every inbound apply with the envelope's bag, read by
  * `deleteTiddler` before the cascade; a title never seen this session falls back to the cascade's
  * title read. The witness below holds it.
  *

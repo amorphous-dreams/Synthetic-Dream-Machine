@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, rig, SEALED, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, restIn, rig, SEALED, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -141,14 +141,14 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     await r.family("a");
     await r.hold(CANON, MEME, A_SLOT);
     await r.composite.storeForBag(DAEMON)!.remove(A_SLOT, r.ORIGIN);
-    await r.seat(DAEMON, { ...r.fields(MEME)!, "$origin-bag": undefined, status: "mine" });
+    await r.seat(DAEMON, { ...r.fields(MEME)!, status: "mine" });
     expect(await r.del({ title: MEME, family: true, mode: "reveal" })).toMatchObject({ retracted: [MEME], tombstoned: [], consequence: { leaves: expect.arrayContaining([{ title: A_SLOT, why: `reveal-keeps:${CANON}` }]) } });
     expect([r.stands(MEME), r.fields(MEME)!["status"], r.stands(A_SLOT)]).toEqual([true, undefined, true]);
   });
 
   test("a slot this face may not read stays out of the answer", async () => {
     await r.family("a", "sealed");
-    r.wiki.addTiddler({ title: `${MEME}#/sealed`, type: CARRIER_TYPE, text: "theirs", "$origin-bag": SEALED });
+    await restIn(r, SEALED, { title: `${MEME}#/sealed`, type: CARRIER_TYPE, text: "theirs" });
     expect(JSON.stringify(await r.del({ title: MEME }, only))).not.toContain("sealed");
     expect(JSON.stringify(await r.del({ title: MEME }))).toContain("#/sealed");
   });
