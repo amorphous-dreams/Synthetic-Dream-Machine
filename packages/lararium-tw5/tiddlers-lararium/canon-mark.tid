@@ -12,12 +12,15 @@ caption: what the herm says a page holds of canon
      reads edited. Each calls the engine's own delete on the copy this wiki holds; the port carries it as a plain delete, the
      person's copy leaves and canon's words stand again.
 
+     The page's own button stands only where the page's own copy reads edited (`lar.canon:own`), so a page whose one change hides
+     a section offers the way back there alone.
+
      A section canon holds and this wiki hid holds no copy here, so no delete reaches it. Its button lowers the kāpae: a call
      to the delete door with `way="reveal"`, through the door of the wiki this frame draws, and canon's section shows again. -->
 \whitespace trim
 \procedure lar-canon-edits() [all[current]] [all[tiddlers]prefix<lar-canon-parts>] :filter[lar.canon:own[]match[edited]]
 <$list filter="[all[current]lar.canon[]]" variable="word">
-<div class="lar-canon-mark" data-lar-canon=<<word>> style="font-size: 0.8em; opacity: 0.65;">
+<div class="lar-canon-mark" data-lar-canon=<<word>> style="font-size: 0.95em; opacity: 0.85;">
 <$list filter="[<word>match[edited]]" variable="-" emptyMessage="canon">
 edited here
 <$let lar-canon-parts={{{ [all[current]addsuffix[#/]] }}}>
