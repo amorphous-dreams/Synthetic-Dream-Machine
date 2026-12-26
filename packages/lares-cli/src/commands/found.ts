@@ -387,7 +387,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
   /** Each face `faces=` named, as it stood once this act settled. */
   const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean }> = [];
   try {
-    const founding: Omit<Parameters<typeof runFoundHearth>[0], "repo"> = {
+    const founding: Omit<Parameters<typeof runFoundHearth>[0], "repo" | "readBack"> = {
       storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
       ...(args.flags["force"] ? { force: true } : {}),
       name, ...(chair ? { chair } : {}), ...(restore ? { restore } : {}),

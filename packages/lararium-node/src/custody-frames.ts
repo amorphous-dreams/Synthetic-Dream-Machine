@@ -332,14 +332,14 @@ const FACE_ROUTE_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "slots", "purp
 const BACKUP_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "face", "key", "ward"]);
 const BUNDLE_KEY_HEX = /^[0-9a-f]{64}$/;
 /** What a founding takes from the person's card, as a frame carries it (64 lower hex each); the card itself never crosses. */
-export interface FaceCardFrame { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string }
+export interface FaceCardFrame { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly name: string }
 /** Read a frame's card keys, or null where a part is absent, misspelled or beside another. */
 function faceCardOf(raw: unknown): FaceFoundingKeys | null {
   if (raw === null || typeof raw !== "object") return null;
-  const { rootSeed, rootKey, recoveryKey, ...beside } = raw as Record<string, unknown>;
+  const { rootSeed, rootKey, recoveryKey, name, ...beside } = raw as Record<string, unknown>;
   const reads = (v: unknown): v is string => typeof v === "string" && BUNDLE_KEY_HEX.test(v);
-  if (Object.keys(beside).length > 0 || !reads(rootSeed) || !reads(rootKey) || !reads(recoveryKey)) return null;
-  return { root: { seed: Uint8Array.from(Buffer.from(rootSeed, "hex")), verifyingKey: rootKey }, recovery: { verifyingKey: recoveryKey } };
+  if (Object.keys(beside).length > 0 || !reads(rootSeed) || !reads(rootKey) || !reads(recoveryKey) || !reads(name)) return null;
+  return { root: { seed: Uint8Array.from(Buffer.from(rootSeed, "hex")), verifyingKey: rootKey }, recovery: { verifyingKey: recoveryKey }, name: `0x${name}` };
 }
 /** The keys an `act` frame may carry. Any other key refuses the frame, so nothing rides beside an act's own arguments. */
 const ACT_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "act", "args"]);
@@ -884,7 +884,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const card = frame["card"] === undefined ? undefined : faceCardOf(frame["card"]);
       if (stray !== undefined || slots === null || card === null || typeof frame["argsDigest"] !== "string" || !BUNDLE_KEY_HEX.test(frame["argsDigest"]) || !(FACE_ROUTE_PURPOSES as readonly unknown[]).includes(frame["purpose"])) {
         deps.onLog("face-route: refused (bad-custody-frame)");
-        answer(sock, { op, status: "error", errorMessage: "a face-route frame carries `op`, `purpose`, `argsDigest` and `slots` (one or more slots of passphrase pins), at most a `card` (`rootSeed`, `rootKey`, `recoveryKey`), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
+        answer(sock, { op, status: "error", errorMessage: "a face-route frame carries `op`, `purpose`, `argsDigest` and `slots` (one or more slots of passphrase pins), at most a `card` (`rootSeed`, `rootKey`, `recoveryKey`, `name`), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
         return true;
       }
       const purpose = frame["purpose"] as RoutePurpose;

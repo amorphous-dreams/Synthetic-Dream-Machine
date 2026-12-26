@@ -413,7 +413,7 @@ export async function restoreFaceBody(args: {
     const carried = pending.body.addressSecret ? Uint8Array.from(Buffer.from(pending.body.addressSecret, "hex")) : null;
     let lit: Awaited<ReturnType<typeof runFoundTheFace>>;
     try {
-      lit = await runFoundTheFace({ repo, recoverySetHash: pending.body.kel[0]!.recoverySetHash, handleIndex: pending.target, addressSecret: carried, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
+      lit = await runFoundTheFace({ repo, recoverySetHash: pending.body.kel[0]!.recoverySetHash, handleIndex: pending.target, ...(carried ? { addressSecret: carried } : {}), ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
     } finally { carried?.fill(0); }
     if (!lit.alreadyStood && lit.personaKelPrefix !== pending.body.anchors.personaKelPrefix) {
       throw new Error(`face-bundle-restore: the face lit under prefix ${lit.personaKelPrefix}, and the bundle carried ${pending.body.anchors.personaKelPrefix}; the pending record stays for a person to read`);

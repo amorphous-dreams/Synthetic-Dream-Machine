@@ -26,6 +26,8 @@ import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex } from "@lararium/mesh/crypto";
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import * as init from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import {
@@ -82,7 +84,7 @@ afterEach(async () => {
 interface Faces {
   /** The card the person keeps, as they type it. */
   readonly code:  string;
-  readonly keys:  ReadonlyMap<number, { readonly rootKey: string; readonly prefix: string; readonly group: string; readonly atomKey: string }>;
+  readonly keys:  ReadonlyMap<number, { readonly rootKey: string; readonly prefix: string; readonly group: string; readonly atomKey: string; readonly catalog: string }>;
   readonly vesselKey: string;
 }
 const named = (f: Faces, index: number): FaceNamed => ({ verifyingKey: f.keys.get(index)!.rootKey });
@@ -96,13 +98,14 @@ async function cardOfDestroyedVessel(label: string): Promise<Faces> {
   await foundFace({ genesisDir: join(root, "genesis"), handleIndex: 1 });
   await (await makeNodePersonaPetnameStore()).set(0, "the gardener");
   await (await makeNodePersonaDeclarationStore()).set(0, { handle: "the-gardener-handle" });
-  const keys = new Map<number, { rootKey: string; prefix: string; group: string; atomKey: string }>();
+  const keys = new Map<number, { rootKey: string; prefix: string; group: string; atomKey: string; catalog: string }>();
   for (const index of [0, 1]) {
     const anchors = (await loadIdentityAnchors(index))!;
     keys.set(index, {
       rootKey: (await listPersonaRosterLines()).find((l) => l.handleIndex === index)!.verifyingKey,
       prefix: anchors.personaKelPrefix!, group: anchors.personaGroupId,
       atomKey: faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key,
+      catalog: faceCatalogDocUrl((await readFaceAddressSecret(anchors.personaGroupId))!),
     });
   }
   const out: Faces = { code: houseCardCode(), keys, vesselKey: await loadVesselVerifyingKey() };
@@ -164,6 +167,7 @@ describe("one card re-lands a face's lineage and root, and open no memory", () =
     expect(anchors.personaKelPrefix).toBe(face.prefix);
     expect(anchors.signerDid?.toLowerCase().replace(/^0x/, "")).toBe(face.rootKey);
     expect(anchors.personaGroupId).not.toBe(face.group);
+    expect(faceCatalogDocUrl((await readFaceAddressSecret(anchors.personaGroupId))!), "the card alone finds the face's catalog").toBe(face.catalog);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(face.atomKey);
     expect(existsSync(join(hiveDir(larDataDir(), atomKey), "archive")), "its archive rests in its own hive").toBe(true);

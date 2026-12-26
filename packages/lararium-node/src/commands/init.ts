@@ -47,10 +47,10 @@ import { faceHiveCard } from "../hive-files.js";
 import { vesselPlace, type OwnedPlace } from "../owned-store.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
-import { hex } from "@lararium/mesh/crypto";
+import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ensureFaceCustodyOfAsk, gatherFaceCard, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
 import { foundingVesselFaceTagDoor, settleFoundingVesselFaceTag } from "../vessel-face-tag-store.js";
-import { landFaceAddressSecret, mintFaceAddressSecret } from "../fleet-join-custody.js";
+import { landFaceAddressSecret } from "../fleet-join-custody.js";
 import { foundingAskDigest, loadFaceAtomOfGroup, loadPendingFoundingSeed, foundingCheckpointNames, recoverFoundingGroup, recoverFoundingSeedFromGroup, standPendingFoundingSeed, keepAndRetireFoundingSeed, retirePendingFoundingSeed, sweepFoundingSeeds, type FoundingAtomAsk } from "../face-atom-store.js";
 import { readFaceIndexSync } from "../face-index.js";
 import { keepFaceAnchorOfGroup, loadFaceAnchorOfGroup } from "../face-anchor-store.js";
@@ -464,23 +464,13 @@ export interface FoundFaceOptions {
    *  pin, so a face founded beside another leaves that face's records byte-unchanged. */
   readonly handleIndex?: number;
   /**
-   * THE FACE'S ADDRESS SECRET, where a restore carries it. Absent, the founding mints one where none stands. Bytes land
-   * as the face's own (the same bytes again change nothing; others refuse `names-another-key`). Null (a face restored
-   * from paper) lands none and mints none. The caller owns the bytes.
+   * THE FACE'S ADDRESS SECRET, where a restore carries it. Absent, the face takes its card's private name. Bytes land as the
+   * face's own (the same bytes again change nothing; others refuse `names-another-key`). The caller owns the bytes.
    */
-  readonly addressSecret?: Uint8Array | null;
+  readonly addressSecret?: Uint8Array;
   /** THE FACE'S PRIVATE PET-NAME, sealed in its own record once the face stands (a founding names each face so, persona zero's
    *  road in `runFoundHearth`): a door's `target=` then finds it by name. Absent, the face's sealed name stays as it stood. */
   readonly petname?: string;
-}
-
-/**
- * Settle a face's address secret at its founding: mint where none stands, or land the bytes a restore carried, or
- * (null) leave the record as it stands. A restore never mints.
- */
-async function settleAddressSecret(personaGroup: string, carried: Uint8Array | null | undefined): Promise<void> {
-  if (carried === undefined) { (await mintFaceAddressSecret(personaGroup)).fill(0); return; }
-  if (carried !== null) await landFaceAddressSecret(personaGroup, carried);
 }
 
 /** Whether any face already stands on this place (its plane entry rests in the bootstrap) — a pure read that founds nothing. */
@@ -582,8 +572,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   if (priorAnchors && packed[personaScopedBagIds(priorAnchors.personaGroupId).identities]?.text) {
     const atomSeed = await loadFaceAtomOfGroup(priorAnchors.personaGroupId);
     if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-    // A founding that stopped after its atom kept completes its address secret here (minted where none stands).
-    await settleAddressSecret(priorAnchors.personaGroupId, opts.addressSecret);
+    if (opts.addressSecret) await landFaceAddressSecret(priorAnchors.personaGroupId, opts.addressSecret);
     const daemonUrl = packed[DAEMON_BAG_ID]?.text;
     if (!daemonUrl) throw new Error("[lares persona new] the bootstrap names no daemon doc");
     await retireFaceCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
@@ -722,10 +711,10 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     await keepNodeVeilLift(face.personaGroupId, atomSeed);
     await settleFoundingVesselFaceTag(askDigest, face.personaGroupId);
   });
-  // THE FACE'S ADDRESS SECRET MINTS AT ITS FOUNDING, beside its atom and behind its custody: the face's catalog document
-  // derives its address from it from the first boot, and no later read mints one. A founding that runs again finds it standing.
-  // A restore lands the secret its bundle carried in place of the mint.
-  await settleAddressSecret(face.personaGroupId, opts.addressSecret);
+  // THE FACE'S ADDRESS SECRET STANDS AT ITS FOUNDING, behind its custody: the card's private name, or the bytes a restore
+  // carried. The face's catalog document derives its address from it, so the card alone finds the catalog again.
+  const addressSecret = opts.addressSecret ?? (card ? hexToBytes(card.name.slice(2)) : null);
+  if (addressSecret) await landFaceAddressSecret(face.personaGroupId, addressSecret);
   await keepFaceAnchorOfGroup(mintFaceAnchor({
     personaGroup: face.personaGroupId, personaKelPrefix: face.personaKelPrefix,
     personaRootDid: face.founderEdge.personaRootDid, edge: face.founderEdge, leaseEpoch: 0,
