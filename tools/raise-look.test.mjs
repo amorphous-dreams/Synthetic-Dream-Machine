@@ -105,6 +105,8 @@ test('only page-walk\'s own fault line reads as a fault: a walk that broke says 
   assert.equal(wordOf(0, '').word, 'painted');
   assert.deepEqual(wordOf(2, 'page-walk: the splash stays: warming\n'), { word: 'none', line: 'the splash stays: warming' });
   assert.deepEqual(wordOf(1, 'x.js:1\npage.goto: Error: net::ERR_CONNECTION_REFUSED\n'), { word: 'none', line: 'the walk broke: page.goto: Error: net::ERR_CONNECTION_REFUSED' });
+  assert.equal(wordOf(1, "file:///x.mjs:9\n  await launch();\n  ^\n\nbrowserType.launch: Failed to launch\n    at x.mjs:9:3 {\n  name: 'Error'\n}\n\nNode.js v24.15.0\n").line,
+    'the walk broke: browserType.launch: Failed to launch');
   assert.equal(wordOf(null, '').word, 'none');
 });
 

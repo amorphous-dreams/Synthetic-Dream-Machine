@@ -2509,11 +2509,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
 
     // A FAMILY READS AS TIDDLERS. A meme root and its slots stand as ordinary records, and a put moves any of them: a field or
     // tag patch lands as it lands anywhere; a text write lands THROUGH the three-way gate (below), which re-splits the
-    // family and reseals its block check. A family's `type` and `$` carriage fields derive from the text at each split, so
-    // no put sets them; a new slot joins through its parent's text, and a fragment address founds no meme.
+    // family and reseals its block check. A family's `type` derives from the text at each split, so
+    // no put sets it; a new slot joins through its parent's text, and a fragment address founds no meme.
     const moved = (name: string): boolean => (before?.[name] ?? undefined) !== (next[name] ?? undefined);
     const started = basis ?? before ?? {};
-    const structural = Object.keys({ ...started, ...next }).filter((name) => started[name] !== next[name] && (name === "text" || name === "type" || name.startsWith("$")));
+    const structural = Object.keys({ ...started, ...next }).filter((name) => started[name] !== next[name] && (name === "text" || name === "type"));
     const member = place.position !== "plain";
     // A RECORD FOUNDS ITS FAMILY where it stands in no family yet and names the carrier type, or where its text frames a whole
     // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
@@ -2522,7 +2522,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const founds = !member && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
-      throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
+      throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` derives from its text at each split, and no put sets it. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints it; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
     const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));

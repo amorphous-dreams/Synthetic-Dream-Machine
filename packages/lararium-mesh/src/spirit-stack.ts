@@ -354,7 +354,7 @@ export function stackLine(pet: string, fields: Readonly<Record<string, string>>)
   const sealed = sealedOf(fields);
   const profiles = profilesOf(stack);
   const caps = stack.map((h) => (h.sealed ? `${capName(h.cap)}/sealed` : oneLine(h.value) === "" ? capName(h.cap) : param(capName(h.cap), h.value)));
-  const meta = Object.keys(fields).filter((k) => !ENVELOPE.has(k) && !k.startsWith("$") && !k.startsWith("writer-") && !sealed.has(k) && String(fields[k] ?? "").trim() !== "")
+  const meta = Object.keys(fields).filter((k) => !ENVELOPE.has(k) && !k.startsWith("writer-") && !sealed.has(k) && String(fields[k] ?? "").trim() !== "")
     .sort().map((k) => param(k, String(fields[k])));
   const tail = oneLine(String(fields["role"] ?? fields["description"] ?? ""));
   const params = [

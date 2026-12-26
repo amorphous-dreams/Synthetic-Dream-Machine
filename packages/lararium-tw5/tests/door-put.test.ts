@@ -88,7 +88,7 @@ describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
       expect((await carrier()).text).toContain("body of b");
     }
     expect(r.text(A_SLOT)).toMatch(/a newer body/);
-    for (const move of [{ fields: { $slot: "#/z" } }, { fields: { type: "text/plain" } }]) await refuses(r.put({ title: A_SLOT, ...move }), "family-carriage-derives");
+    await refuses(r.put({ title: A_SLOT, fields: { type: "text/plain" } }), "family-carriage-derives");
     await refuses(r.put({ title: `${MEME}#/c`, text: "x" }), "family-joins-by-text");
     expect(r.stands(`${MEME}#/c`)).toBe(false);
   });

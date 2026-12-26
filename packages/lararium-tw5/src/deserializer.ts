@@ -49,7 +49,7 @@ import {
   type FrameRead,
   type FrameHeadSpec,
 } from "@lararium/memetic-frame";
-import { renderMetaTomlLine } from "./meme-normalize.js";
+import { metaTomlKey, renderMetaTomlLine } from "./meme-normalize.js";
 import { lendHostGlobals } from "./host-globals-lend.js";
 import {
   findTopLevelAhuBlocks,
@@ -914,7 +914,7 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
   const fields = fieldsAsWritten(raw);
   const parentFields = rawParent && fieldsAsWritten(rawParent);
   const keys = Object.keys(fields).sort().filter((k) => {
-    if (deny.has(k) || k.charAt(0) === "$") return false;
+    if (deny.has(k)) return false;
     const v = fields[k];
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0)) return false;
     // Inherited-and-matching → skip (write only what the child changes from its parent).
@@ -923,13 +923,13 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
   });
   if (keys.length === 0) return "";
   // The column law lives in meme-normalize, so the projector's render and `meme normalize` agree.
-  const pad = Math.max(...keys.map((k) => k.length));
+  const pad = Math.max(...keys.map((k) => metaTomlKey(k).length));
   return keys.map((k) => {
     const v = fields[k] as string | string[];
     const rendered = k === "namespace" && typeof v === "string"
       ? fmtNamespaceEntities(v)
       : fmtTomlValue(v);
-    return renderMetaTomlLine(k, rendered, pad);
+    return renderMetaTomlLine(metaTomlKey(k), rendered, pad);
   }).join("\n") + "\n";
 }
 
