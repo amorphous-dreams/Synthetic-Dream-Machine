@@ -32,7 +32,7 @@ async function page(kept: Map<string, PortWriteRecord>, portId: string, rig?: Ri
   const settle = async () => { for (let i = 0; i < 6; i++) { await pump(); const batch = island.messages.slice(delivered); delivered = island.messages.length; if (!dead) for (const msg of batch) for (const listener of listeners) listener(msg); } await pump(); };
   await settle();
   const add = (title: string, text: string): void => { wiki.wiki.addTiddler(new wiki.$tw.Tiddler({ title, text })); };
-  const text = (title: string): string | null => wiki.wiki.tiddlerExists(title) ? wiki.wiki.getTiddlerText(title) : null;
+  const text = (title: string): string | null => wiki.wiki.tiddlerExists(title) ? wiki.wiki.getTiddlerText(title) ?? null : null;
   /** The page ends as a reload ends it: nothing more leaves it and nothing more reaches it. */
   const end = (): void => { dead = true; listeners.clear(); };
   return { rig: island, wiki, adaptor, sent, settle, add, text, end, writes: () => sent.filter((msg) => msg.type === "port:write") };
