@@ -11,15 +11,18 @@
  *   R6  a request whose bytes a courier moved refuses by name, and no act lands
  *   R7  the same vessel under another atom refuses `vessel-already-admitted`: the tag law holds on a leaf's root
  */
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { heldDocOf, personaActRecordsOfGroup } from "@lararium/mesh/persona-act-board";
 import { readFleetJoinOffer, fleetJoinHearthOf, type FleetJoinAnswer, type FleetJoinRequest } from "@lararium/mesh/fleet-join";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import type { Repo } from "@automerge/automerge-repo";
+import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import { browserHiveName, openHiveIdb } from "../src/hive-idb.js";
 import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
-import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
-import { faceAtomRecord, readBrowserFaceAddressSecret } from "../src/browser-face-atom.js";
+import { generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed } from "../src/browser-vessel-identity.js";
+import { faceAtomRecord, readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { withCustodyRecords } from "../src/browser-custody.js";
 import { browserFleetJoinLand, browserFleetJoinAbandon, browserFleetJoinRequest } from "../src/browser-fleet-join.js";
 import { browserFleetJoinOffer, browserFleetRootDoor, browserRootFaces, type BrowserRootFace, type BrowserSeatFace } from "../src/browser-fleet-root.js";
@@ -50,6 +53,9 @@ vi.mock("@lararium/keyhive", async (importOriginal) => {
   };
 });
 
+const standing: Array<() => Promise<void>> = [];
+afterEach(async () => { for (const down of standing.splice(0)) await down(); });
+
 interface Founder { idbName: string; repo: Repo; root: BrowserRootFace; face: BrowserSeatFace; kelIsland: string; asks: string[] }
 
 /** Browser 1: the founding door (`foundFace`, the page's founding button) over a veil floor, halted once its boot record rests. */
@@ -66,7 +72,14 @@ async function foundFace(): Promise<Founder> {
   const held = await browserRootFaces(idbName);
   expect(held).toHaveLength(1);
   const { seat, ...root } = held[0]!;
-  return { idbName, repo: founding.repo as Repo, root, face: seat, kelIsland: founding.nexusPubkey, asks: [] };
+  // The founding boot halted and closed its homes with its Repo, so the root holder stands from what the founding rested.
+  const { repo, hives, light } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
+    rests: (key) => openHiveIdb(browserHiveName(idbName, key)), planes: () => [seat.personaUrl],
+    fault: (where, error) => { throw new Error(where, { cause: error }); } });
+  standing.push(async () => { await repo.shutdown(); await hives.close(); });
+  const atomSeed = await requireBrowserFaceAtomSeed(idbName, seat.personaGroupId);
+  await light(faceAtomKeyFromSeed(atomSeed, seat.personaGroupId).key, atomSeed, seat.personaGroupId);
+  return { idbName, repo, root, face: seat, kelIsland: founding.nexusPubkey, asks: [] };
 }
 
 /** Browser 2: a fresh origin's store, its custody bound, at its floor. */

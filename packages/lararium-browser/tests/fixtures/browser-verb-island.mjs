@@ -64,11 +64,9 @@ self.addEventListener("message", (e) => {
     const wikiDocUrl = msg.grants?.wikiUrl ?? null;
     if (wikiDocUrl) {
       void repo.find(wikiDocUrl).then((handle) => {
-        void handle.whenReady().then(() => {
-          emitVerbEvents(handle.doc());
-          handle.on("change", ({ doc }) => emitVerbEvents(doc));
-        });
-      });
+        emitVerbEvents(handle.doc());
+        handle.on("change", ({ doc }) => emitVerbEvents(doc));
+      }).catch((error) => { self.postMessage({ type: "fault", wikiUri, error: String(error) }); });
     }
 
     self.postMessage({ type: "ea", wikiUri });

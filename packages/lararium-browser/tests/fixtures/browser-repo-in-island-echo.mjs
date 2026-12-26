@@ -13,30 +13,28 @@ let wikiUri = "";
 let frameCount = 0;
 
 function wireHandle(handle, usingDocUrl) {
-  void handle.whenReady().then(() => {
+  self.postMessage({
+    type: "event",
+    wikiUri,
+    listenable: "repo:synced",
+    payload: {
+      tiddlerCount: Object.keys(handle.doc()?.tiddlers ?? {}).length,
+      usingDocUrl,
+    },
+  });
+
+  handle.on("change", ({ doc }) => {
+    frameCount += 1;
+    const tiddlerCount = doc?.tiddlers ? Object.keys(doc.tiddlers).length : 0;
     self.postMessage({
       type: "event",
       wikiUri,
-      listenable: "repo:synced",
+      listenable: "repo:change",
       payload: {
-        tiddlerCount: Object.keys(handle.doc()?.tiddlers ?? {}).length,
+        frameCount,
+        tiddlerCount,
         usingDocUrl,
       },
-    });
-
-    handle.on("change", ({ doc }) => {
-      frameCount += 1;
-      const tiddlerCount = doc?.tiddlers ? Object.keys(doc.tiddlers).length : 0;
-      self.postMessage({
-        type: "event",
-        wikiUri,
-        listenable: "repo:change",
-        payload: {
-          frameCount,
-          tiddlerCount,
-          usingDocUrl,
-        },
-      });
     });
   });
 }
@@ -59,7 +57,7 @@ self.addEventListener("message", (e) => {
     const resolvedDocUrl = msg.grants?.wikiUrl ?? null;
 
     if (resolvedDocUrl) {
-      void repo.find(resolvedDocUrl).then((handle) => wireHandle(handle, true));
+      void repo.find(resolvedDocUrl).then((handle) => wireHandle(handle, true)).catch((error) => { self.postMessage({ type: "fault", wikiUri, error: String(error) }); });
     } else {
       repo.on("document", ({ handle }) => wireHandle(handle, false));
     }

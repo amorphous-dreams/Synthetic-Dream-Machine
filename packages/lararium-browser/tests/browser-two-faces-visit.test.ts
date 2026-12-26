@@ -33,7 +33,7 @@ import { testCardAsk } from "./test-face-card.js";
 const PATH = "lar:///two.faces.visit/b-alone";
 const ADDRESS = "lar://birch@/two.faces.visit/b-alone";
 const NAMED = "lar://lararium/two.faces.visit/b-named";
-const NAMED_ADDRESS = "lar://birch@lares/two.faces.visit/b-named";
+const NAMED_ADDRESS = "lar://birch@lararium/two.faces.visit/b-named";
 const TEXT = `held by face B alone ${crypto.randomUUID()}`;
 
 /** The tree's own genesis, read off disk through the runner: its dev server would serve an extensionless CAS blob as a module. */
