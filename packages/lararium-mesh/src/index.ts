@@ -745,3 +745,4 @@ export * from "./stage-roots.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { casPackHeader, casPackIndex } from "./cas-pack.js";
+export { layerDocUrl, wikiAddressKey, LayerAddressRefused } from "./layer-address.js";
