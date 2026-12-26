@@ -22,7 +22,6 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-sovereign-island-model
  */
 
-import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import {
   runSovereignKernel,
   type IslandHostShore,
@@ -45,21 +44,11 @@ export interface BrowserIslandScope {
 export function runBrowserSovereignWorker(
   behaviorOrFactory: IslandBehavior | ((manifest: IslandMsg_Manifest) => IslandBehavior),
   scope?: BrowserIslandScope,
-  opts?: { caps?: { receipt?: true } },
 ): void {
   const post = (msg: unknown): void => { if (scope) scope.post(msg as IslandToVesselMsg); else self.postMessage(msg); };
-  const restsAtVessel = vesselRestAsker({
-    post,
-    listen: (cb) => {
-      if (scope) scope.listen(cb);
-      else self.addEventListener("message", (e: MessageEvent) => cb(e.data));
-      return () => {};
-    },
-  }, { idPrefix: `island-${Math.random().toString(36).slice(2, 10)}` });
   const host: IslandHostShore = {
     post:    (msg: IslandToVesselMsg) => post(msg),
     listen:  (onMessage) => scope ? scope.listen(onMessage) : self.addEventListener("message", (e: MessageEvent) => onMessage(e.data)),
-    restsAtVessel,
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from
     // the house that served the page (road step-5b §B), each house byte re-hashed: never CRDT-synced over the port.
