@@ -81,6 +81,12 @@ export interface VerbContext {
    */
   readonly worn?: SessionWorn | GrantWorn;
   /**
+   * The lineage of the face that speaks: its persona KEL's prefix, the name it holds on every device, where the presenter names
+   * this device's own atom. The daemon island reads it off the presenter it settled, so an ask with no session speaks as the
+   * mounted face; absent where no face speaks.
+   */
+  readonly lineage?: string;
+  /**
    * The asker's hand (`seat`, `cli`, `tab`), as the vessel's own door read it and the island booked it with the act. Absent
    * for an ask no door read (content). A house canon write door refuses a `seat` asker by name
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
@@ -96,20 +102,19 @@ export interface VerbContext {
 
 /** What a session wore: its face's ordinal on this vessel, the presenter its door verified, and the PersonaGroup the
  *  vessel's worn face maps the ordinal to (absent where it maps none). A tool-door write names the group on its origin
- *  (`ChangeOrigin.face`), so it lands under the actor that face derives. The island adds the face's `lineage`, its persona KEL's
- *  prefix: the name it holds on every device, where the presenter names this device's own atom. */
-export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly lineage?: string; readonly fence?: WriteFence }
+ *  (`ChangeOrigin.face`), so it lands under the actor that face derives. */
+export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly fence?: WriteFence }
 
 /** What a granted ask with no session wears: a face's own fence, or, where no face stands, the place's actor (`group: null`). */
-export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly lineage?: never; readonly group?: null; readonly fence?: WriteFence }
+export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
 
 /**
- * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the worn face's trail key (`trailKeyOf`), one on every device that
- * wears the face, or nothing where no face speaks. The dispatcher lays it over the call's params, so no caller names another's.
+ * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the speaking face's trail key (`trailKeyOf`), one on every device
+ * that wears the face, or nothing where no face speaks. The dispatcher lays it over the call's params, so no caller names another's.
  * A device's own keys never stand in for it: an atom's parts one person's devices, and a place's joins its faces.
  */
-export const speakerOf = (ctx: Pick<VerbContext, "worn">): { readonly "speaker-key": string } =>
-  ({ "speaker-key": ctx.worn?.lineage ? trailKeyOf(ctx.worn.lineage) : "" });
+export const speakerOf = (ctx: Pick<VerbContext, "lineage">): { readonly "speaker-key": string } =>
+  ({ "speaker-key": ctx.lineage ? trailKeyOf(ctx.lineage) : "" });
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
@@ -645,6 +650,8 @@ export interface VerbDispatcherOptions {
   readonly choreOf?: (invocation: Verb) => ChoreReceiptMark | undefined;
   /** The face a session wore, as the island booked it with this exact act; absent for every ask that rode no session. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
+  /** The lineage of the face this ask speaks as (`VerbContext.lineage`); undefined where none speaks. */
+  readonly lineageOf?: (invocation: Verb) => string | undefined;
   /** The ask has concluded (answered, refused, skipped as a redelivery, or crashed): the caller retires what it booked for it. */
   readonly onConcluded?: (requestId: string) => void;
   /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it.
