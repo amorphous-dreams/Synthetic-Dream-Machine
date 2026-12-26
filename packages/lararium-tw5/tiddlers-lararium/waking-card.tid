@@ -216,10 +216,20 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 </$let>
 \end
 
+\procedure waking-card.debts()
+<!-- the one inbox (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): what a stream's own bearing owes; the bare pet's letters are no stream's debt, so they read as a count beside the filter that lists them -->
+<$let reader={{{ [<own>!is[blank]] ~[<pet>] }}} mine={{{ [all[tiddlers]lares.inbox<reader>format:titlelist[]join[ ]] }}} held={{{ [all[tiddlers]lares.inbox<pet>count[]] }}}>
+<$list filter="[<own>!is[blank]] :filter[enlist<mine>first[]]" variable="any">
+Letters to your bearing that nothing answers: <$text text={{{ [enlist<mine>count[]] }}}/> · list: <$text text=`lares get filter='[lares.inbox[$(reader)$]]' fields=msg-from,note all=true`/></$list>
+<$list filter="[<held>!match[0]]" variable="any">
+Letters on the bare pet, no stream's debt: <$text text=<<held>>/> · list: <$text text=`lares get filter='[lares.inbox[$(pet)$]]' fields=msg-from,note all=true`/></$list>
+</$let>
+\end
+
 \procedure waking-card.comms()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- comms ride Iris's ewer and the one msg shape: the records landed for this shrine (`<shrine>/msg/<subscribable>/<slug>`), never a polling line; each msg's whole words (its cause's text, else its note) follow its line: msg-carries-whole-words -->
-Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<$list filter="[waking-card.msgs-newest[]prefix<msgs>limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
+Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<<waking-card.debts>><$list filter="[waking-card.msgs-newest[]prefix<msgs>limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
 The newest msgs landed for this shrine:</$list>
 * <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, <$text text={{{ [<currentTiddler>has[stream]then<currentTiddler>addprefix[at ]] ~[<currentTiddler>get[caused-by]addprefix[caused by ]] ~[[caused by ?]] }}}/>)<$let words={{{ [<currentTiddler>has[stream]get[text]trim[]] ~[<currentTiddler>get[caused-by]get[text]trim[]] ~[<currentTiddler>get[note]] }}}><$list filter="[<words>!is[blank]]" variable="said">
 <$text text=<<words>>/></$list></$let></$list>

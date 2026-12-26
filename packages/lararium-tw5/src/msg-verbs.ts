@@ -40,8 +40,8 @@
  *
  * ONE THREAD (`msg-log`). `caused-by` alone says what answers what: a msg follows no other, a stream keeps no root and no head.
  *
- * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the entries addressed to the stream (its Spirit) that no entry of the
- * stream names directly in `caused-by`, over the reader's view alone. Beside it stand the OPEN CLUES (`msg-log`' `cluesOf`):
+ * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the letters on the caller's trail that no entry of the caller answers
+ * in `caused-by`, over the reader's view alone (`shrine-hearing`, the one inbox). Beside it stand the OPEN CLUES (`msg-log`' `cluesOf`):
  * the entries carrying `drift-ward` and `about` that no entry names in `caused-by`, their pin still standing (`pointer-stands`),
  * the ones the stream wrote, or, where the call names `about`, the ones pointing at that title from any stream. A retract
  * (`mu=00`) removes the caller's own entry, named by `title`, while the view shows no record
@@ -67,9 +67,10 @@ import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type Cov
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
-import { CAUSED_BY, canonicalCauses, causedByOf, clueOf, cluesOf, entryOf, entryTitleOf, inboxOf, noteLineOf, type StreamClue, type StreamEntry } from "./msg-log.js";
+import { CAUSED_BY, canonicalCauses, causedByOf, clueOf, cluesOf, entryOf, entryTitleOf, noteLineOf, type StreamClue, type StreamEntry } from "./msg-log.js";
 import { isAddress, isPlaceAddress, readSessionName, readStream, slugOf } from "./breath-grammar.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
+import { owedOf, readerOf, type Reader } from "./shrine-hearing.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
 /** The msg carrier's address. */
@@ -231,7 +232,7 @@ export function summonedArgs(args: Readonly<Record<string, unknown>>): Record<st
 /** An entry's has line: who wrote it, to whom, about what, its note as the tagline. */
 function entryHas(title: string, fields: Readonly<Record<string, unknown>> | undefined): string {
   const at = (key: string): string => (typeof fields?.[key] === "string" ? String(fields[key]) : "");
-  const params = [param("from", at("stream")), ...(at("to") ? [param("to", at("to"))] : []), ...(at("about") ? [param("about", at("about"))] : [])];
+  const params = [param("from", at("stream") || at("msg-from")), ...(at("to") ? [param("to", at("to"))] : []), ...(at("about") ? [param("about", at("about"))] : [])];
   return hasLine(title, params, at("note"));
 }
 
@@ -242,29 +243,48 @@ function cluesIn(wiki: ReaderViewWiki): StreamClue[] {
   return out;
 }
 
-/** THE INBOX (`mu=?0`): the entries addressed to the stream or its entity that no entry of the stream names in `caused-by`, and the open clues. */
+/** Every record the view holds, read once. */
+function recordsIn(wiki: ReaderViewWiki): Array<readonly [string, Readonly<Record<string, unknown>>]> {
+  const out: Array<readonly [string, Readonly<Record<string, unknown>>]> = [];
+  wiki.each((tiddler, title) => { out.push([title, tiddler.fields]); });
+  return out;
+}
+
+/**
+ * THE INBOX (`mu=?0`): the letters on the caller's trail that nothing answers, read by the one inbox (`shrine-hearing`). A summoned
+ * stream or a person reads its own trail's letters and counts the bare pet's beside them; a bare pet reads the pet's. Beside
+ * them stand the open clues.
+ */
 async function readInbox(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const stream = streamOf(args);
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
-  const entries = entriesIn(view);
-  const titles = inboxOf(entries, entries, stream);
-  const inbox = titles.map((title) => {
-    const fields = view.getTiddler(title)?.fields;
-    return { title, has: entryHas(title, fields), from: String(fields?.["stream"] ?? ""), note: String(fields?.["note"] ?? "") };
+  const records = recordsIn(view);
+  const own = readerOf(textArg(args, "from") ?? "");
+  const reader: Reader = own !== null && own.writer === stream ? own : readerOf(stream)!;
+  const fieldsOf = (title: string): Readonly<Record<string, unknown>> | undefined => view.getTiddler(title)?.fields;
+  const inbox = owedOf(records, reader).map((title) => {
+    const fields = fieldsOf(title);
+    return { title, has: entryHas(title, fields), from: letterWriter(fields), note: String(fields?.["note"] ?? "") };
   });
+  // THE PET'S LETTERS ARE NOBODY'S DEBT: a stream sees how many stand and the filter that lists them.
+  const pets = reader.stream !== null && !stream.startsWith(`${PERSON}-`) ? owedOf(records, readerOf(stream)!).length : 0;
   // THE OPEN CLUES, A VIEW AND NEVER A LEDGER: `about` names a title (its pin, where given, left off) and reads every stream's
   // clues on it; absent, the stream's own.
+  const entries = entriesIn(view);
   const about = lineOf(args, "about", "about");
   const all = cluesIn(view);
   const byTitle = new Map(all.map((clue) => [clue.entry.title, clue]));
   const open = cluesOf(all, entries, "open", (pointer) => pointerStands(view as unknown as PinWiki, pointer), about === null ? { stream } : { about });
   const clues = open.map((title) => ({ title, has: entryHas(title, view.getTiddler(title)?.fields), about: byTitle.get(title)!.about, ward: byTitle.get(title)!.ward }));
-  const words = [inbox.length === 0 ? "the inbox stands empty" : `${inbox.length} unseen`, ...(clues.length > 0 ? [`${clues.length} open clue${clues.length === 1 ? "" : "s"}`] : [])].join("; ");
+  const words = [inbox.length === 0 ? "the inbox stands empty" : `${inbox.length} unanswered`, ...(clues.length > 0 ? [`${clues.length} open clue${clues.length === 1 ? "" : "s"}`] : [])].join("; ");
   return {
     has: hasLine(shrineOfPet(stream), [param("stream", stream), param("inbox", inbox.length), param("clues", clues.length)], words),
-    recipe, stream, inbox, total: inbox.length, clues,
+    recipe, stream, reader: reader.stream ?? stream, inbox, total: inbox.length, pets, clues,
   };
 }
+
+/** Who wrote a letter: the entry's stream, else the address it left from. */
+const letterWriter = (fields: Readonly<Record<string, unknown>> | undefined): string => String(fields?.["stream"] ?? fields?.["msg-from"] ?? "");
 
 /** THE RETRACT (`mu=00`): the caller's own entry leaves while nothing names it. */
 async function retract(opts: TiddlerVerbOptions, del: VerbReactor, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {

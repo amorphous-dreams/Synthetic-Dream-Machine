@@ -198,8 +198,12 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const mine = own === null ? null : placelessTitle(own);
     const home = args.options["home"];
     const inboxRead = home
-      ? tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[lares.inbox[${pet}]]`, fields: ["title", "stream", "note"] }) }).catch(() => null)
-      : tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } }).catch(() => null);
+      ? tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[lares.inbox[${own ?? pet}]]`, fields: ["title", "stream", "msg-from", "note"] }) }).catch(() => null)
+      : tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox", ...(own === null ? {} : { from: own }) } }).catch(() => null);
+    // A letter to the bare pet is no stream's debt: a stream hears how many stand and the filter that lists them.
+    const petRead = own !== null && home
+      ? tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[lares.inbox[${pet}]]`, fields: ["title"] }) }).catch(() => null)
+      : null;
     const all: HeardAh[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
@@ -219,14 +223,17 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const waiting = siblings.length - fresh.length;
     const asked = await inboxRead;
     const inbox = asked !== null && asked.ok ? (home
-      ? tiddlersOf(asked.output).map((e) => ({ title: e.title, from: String(e.fields["stream"] ?? ""), note: String(e.fields["note"] ?? "") }))
+      ? tiddlersOf(asked.output).map((e) => ({ title: e.title, from: String(e.fields["stream"] ?? e.fields["msg-from"] ?? ""), note: String(e.fields["note"] ?? "") }))
       : Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : []) : [];
+    const atHome = await petRead;
+    const pets = atHome !== null && atHome.ok ? tiddlersOf(atHome.output).length : asked !== null && asked.ok && !home ? Number(asked.output["pets"] ?? 0) : 0;
     const whereOf = (e: HeardAh): string => (e.stream === shrine ? "the shrine" : tailOf(e.stream));
     const lines = [
       fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,
       ...fresh.map((e) => `  ${whereOf(e)}/ah/${tailOf(e.title)} · ${redactedText(e.note)}`),
       home && (asked === null || !asked.ok) ? "The inbox unread at home." : inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} caused-by=<title> note=<words>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, ECHO_HEAD)}`),
+      ...(pets > 0 ? [`${pets} letter${pets === 1 ? " rests" : "s rest"} on the bare pet ${pet}, no stream's debt: lares get filter='[lares.inbox[${pet}]]' fields=msg-from,note all=true`] : []),
     ];
     return { stream: pet, fresh, inbox, lines };
   } catch {

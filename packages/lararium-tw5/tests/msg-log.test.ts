@@ -1,11 +1,11 @@
 /**
  * msg-log — the log graph's law, read with no wiki booted: a stream's root and entry titles, the note's one line, the
- * settled entries, and the inbox (seen by direct naming in `caused-by`; a stream and an address read a pet, never `#<n>`).
+ * settled entries and the clues (seen by direct naming in `caused-by`; what a reader owes reads in shrine-owed).
  *
  * Meme: lar:///engine.msg.lands
  */
 import { describe, test, expect } from "vitest";
-import { ASH_READY, CLUE_STATES, STREAM_STAGE, addressedTo, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, inboxOf, settledOf, streamRootOf, type StreamEntry } from "../src/msg-log.js";
+import { ASH_READY, CLUE_STATES, STREAM_STAGE, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, settledOf, streamRootOf, type StreamEntry } from "../src/msg-log.js";
 import { NOTE_MAX, isAddress, isBearing, noteFault, pointerOf, readStream, slugOf, type Pointer } from "../src/breath-grammar.js";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { bareHashOf, pointerStands, recordHashOf } from "../src/pointer-stands.js";
@@ -64,72 +64,12 @@ describe("a stream's titles", () => {
 });
 
 describe("the log graph", () => {
-  test("cross-pet replies clear only the recipient's inbox", () => {
-    const sent = entryOf("alpha-entry", { stream: "alpha", bearing: "a.b.c", note: "hello", to: "beta" })!;
-    const before = [sent];
-    expect(inboxOf(before, before, "beta")).toEqual([sent.title]);
-    expect(inboxOf(before, before, "alpha")).toEqual([]);
-    expect(inboxOf(before, before, "gamma")).toEqual([]);
-    const reply = entryOf("beta-entry", { stream: "beta", bearing: "d.e.f", note: "heard", "caused-by": sent.title })!;
-    const after = [sent, reply];
-    expect(inboxOf(after, after, "beta")).toEqual([]);
-    expect(inboxOf(after, after, "alpha")).toEqual([]);
-    expect(inboxOf(after, after, "gamma")).toEqual([]);
-    expect(reply.causedBy).toEqual([sent.title]);
-  });
-
   test("an entry carries a stream and a note; a stream's root carries no note and reads as no entry", () => {
     expect(entryOf("t", { stream: "skein", note: "n", "caused-by": "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein", causedBy: ["a", "b c"], to: "lares-alpha" });
     expect(entryOf("root", { stream: "skein", seat: "claude-code" })).toBeNull();
     expect(entryOf("plain", { text: "no stream" })).toBeNull();
   });
 
-  test("RED: the inbox reads entries addressed to the reader that no entry the reader writes names directly in caused-by", () => {
-    const x = entry("x", "skein", { to: "lares-alpha" });
-    const y = entry("y", "skein", { to: "lares-alpha" });
-    const z = entry("z", "skein", { to: "tern" });
-    const reply = entry("r", "lares-alpha", { causedBy: ["x"] });
-    const indirect = entry("i", "lares-alpha", { causedBy: ["r"] });
-    expect(inboxOf([x, y, z], [x, y, z], "lares-alpha")).toEqual(["x", "y"]);
-    expect(inboxOf([x, y, z, reply], [x, y, z, reply], "lares-alpha")).toEqual(["y"]);
-    expect(inboxOf([x, y, z], [x, y, z], "tern")).toEqual(["z"]);
-    // Seen reads direct naming alone, never a walk: a reply to the reply leaves y unseen.
-    expect(inboxOf([y, indirect], [y, indirect, reply], "lares-alpha")).toEqual(["y"]);
-    expect(addressedTo(null, "lares-alpha")).toBe(false);
-    // No instance reads: a `#` address reaches no reader, and no reader reads as one.
-    expect(addressedTo("lares-alpha#3", "lares-alpha")).toBe(false);
-  });
-
-  test("RED: a pet's inbox holds a letter sent to its shrine or to one of its streams, on any island, and no other pet's", () => {
-    const shrine = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-    const toStream = entry("s", "tern", { to: `${shrine}/sea-glass.refines.the-house` });
-    const toShrine = entry("h", "tern", { to: shrine });
-    const placed = entry("p", "tern", { to: "lar://forge/ha.ka.ba/shrine/spirit/lares-alpha/house.forges.forgetting" });
-    const other = entry("o", "tern", { to: "lar:///ha.ka.ba/shrine/spirit/lares-alpha-two/a.b.c" });
-    const deeper = entry("d", "tern", { to: `${shrine}/a.b.c/ah/12345678` });
-    const all = [toStream, toShrine, placed, other, deeper];
-    expect(inboxOf(all, all, "lares-alpha")).toEqual(["h", "p", "s"]);
-    // A reply from the pet's one stream names the letter, and it leaves the inbox as a bare-pet letter does.
-    const reply = entry("r", "lares-alpha", { causedBy: ["s"] });
-    expect(inboxOf(all, [...all, reply], "lares-alpha")).toEqual(["h", "p"]);
-    // The other way stays closed: a stream address reads no bare-pet letter as its own.
-    expect(addressedTo("lares-alpha", `${shrine}/sea-glass.refines.the-house`)).toBe(false);
-  });
-
-  test("a repository branch reads as an address; its inbox holds the entries no entry of any stream names in caused-by (talos-gates)", () => {
-    const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
-    expect(isAddress(repo)).toBe(true);
-    for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
-    // a group's subgroup and a port read too (a self-hosted origin carries both)
-    for (const ok of ["git.example.org/group/sub/game@main", "git.example.org:2222/o/r@main"]) expect(isAddress(ok), ok).toBe(true);
-    const head = entry("h", "skein", { to: repo });
-    const other = entry("o", "tern", { to: `${repo.slice(0, -"develop".length)}main` });
-    const verdict = entry("v", "lares-alpha", { to: "skein", causedBy: ["h"] });
-    expect(inboxOf([head, other], [head, other], repo)).toEqual(["h"]);
-    // the verdict names the head from the wave runner's stream: no stream writes as the repository, so any naming reads seen
-    expect(inboxOf([head, other, verdict], [head, other, verdict], repo)).toEqual([]);
-    expect(addressedTo(repo, "skein")).toBe(false);
-  });
 });
 
 describe("hum's fold: the settled entries (landing 17)", () => {

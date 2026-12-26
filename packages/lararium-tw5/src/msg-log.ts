@@ -12,20 +12,18 @@
  * ONE EDGE. `caused-by` names zero or more entries an entry answers or braids, in any stream, as a TW5 list
  * (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model).
  *
- * SEEN, WITHOUT FLAGS OR CLOCKS. An entry addressed to a stream counts as seen once an entry of the reading stream names it
- * directly in `caused-by` (direct, never transitive). `to` names a Spirit (`lares-alpha`), a place by its `lar:` address (here,
- * another island's space, or a realm-prefixed crossing: msg.names.another-island) or a repository's branch. The inbox reads
- * over the reader's view alone, so an entry behind another face's wall never counts.
+ * SEEN, WITHOUT FLAGS OR CLOCKS. `hum`'s fold reads an entry addressed to a stream as seen once an entry of that stream names it
+ * directly in `caused-by` (direct, never transitive). What a reader still owes reads from the letters on its trail
+ * (`shrine-hearing`), over the reader's view alone, so an entry behind another face's wall never counts.
  *
- * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.clues[]]`, `[lares.inbox[]]`)
+ * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.clues[]]`)
  * and the msg door (`msg-verbs`) read the same law here.
  *
  * Meme: lar:///engine.msg.lands
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { placelessTitle } from "@lararium/mesh/realm-prefix";
-import { NOTE_MAX, isRepoAddress, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
+import { NOTE_MAX, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
@@ -87,36 +85,8 @@ export const causedByOf = (fields: Readonly<Record<string, unknown>> | undefined
 /** A cause list in its canonical order: each title once, sorted, so a braid keys by its causes and never by the order a hand named them. */
 export const canonicalCauses = (titles: readonly string[]): string[] => [...new Set(titles.map((t) => t.trim()).filter((t) => t !== ""))].sort();
 
-/** A Spirit's shrine, where its msgs rest and under which each of its streams takes one more segment. */
-const SHRINE_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
-
-/**
- * True where an entry's `to` reaches the reader `me`: the Spirit or the branch it names, the Spirit's shrine, or one stream under
- * that shrine on any island (every stream of a Spirit writes the Spirit's one stream, so a letter to one arm reads in the pet's
- * inbox), and no other.
- */
-export const addressedTo = (to: string | null, me: string): boolean => {
-  if (to === null) return false;
-  if (to === me) return true;
-  const at = placelessTitle(to);
-  const shrine = `${SHRINE_PREFIX}${me}`;
-  return at === shrine || (at.startsWith(`${shrine}/`) && !at.slice(shrine.length + 1).includes("/"));
-};
-
 /** True where a stream writes as the reader `me`: the Spirit's one stream. */
 export const writesAs = (stream: string, me: string): boolean => stream === me;
-
-/**
- * THE INBOX: each entry of `candidates` addressed to `me` that no entry the reader writes (among `all`) names directly in `caused-by`,
- * ordered by title. The shape `[field:to<me>] :except[field:stream<me>get[caused-by]enlist-input[]]`.
- */
-export function inboxOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
-  const seen = new Set<string>();
-  // A repository branch writes no stream of its own: an entry any stream names in `caused-by` (a verdict) reads as seen.
-  const repo = isRepoAddress(me);
-  for (const entry of all) if (repo || writesAs(entry.stream, me)) for (const title of entry.causedBy) seen.add(title);
-  return candidates.filter((entry) => addressedTo(entry.to, me) && !seen.has(entry.title)).map((entry) => entry.title).sort();
-}
 
 /** The tag `hum` leaves on each entry it folds into a shrine: the entry stays, and o-takiage may sweep it (comms-ux-enacts landing 17). */
 export const ASH_READY = "ash-ready";

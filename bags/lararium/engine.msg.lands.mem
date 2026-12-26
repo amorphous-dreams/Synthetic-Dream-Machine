@@ -32,7 +32,7 @@ A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alp
 
 ''One thread.'' `caused-by` alone says what answers what. A msg follows no other, and a stream keeps no root and no head, so several streams of one Spirit write side by side.
 
-`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream's Spirit that no entry of the stream names directly in `caused-by`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, whose address names the wiki it rests in) while the view shows no record naming it in `caused-by`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. Its inbox reads `lares get filter='[lares.inbox[<pet>]]'`.
+`mu=?0` reads the caller's inbox as has lines, the one inbox (weave#/hearing): the letters on the caller's trail that no entry of the caller names in `caused-by`, over the caller's view alone. A summoned stream or a person reads its own trail and counts the bare pet's letters beside them; a bare pet reads the pet's. `mu=00` withdraws the caller's own entry (`title`, whose address names the wiki it rests in) while the view shows no record naming it in `caused-by`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. Its inbox reads `lares get filter='[lares.inbox[<reader>]]'`: a pet, a stream's address, or a person's trail.
 
 ''The card draws its own answer'' (`#/draws`). An inbox prints as letters: the newest from each writer first, by the moment each landed; five letters and five clues, then the count that waits and the line that lists them. A landing and a withdrawal print in plain sentences. A preview draws no page: the door answers its fields as they would land. `json=true` answers the fields beside the page.
 
@@ -48,7 +48,7 @@ Every write rides the put law: the entry lands through `engine.record.puts` with
 
 ```memetic-wikitext
 <<has entity=`example` name=`a-thought` params=`stream/lares-alpha note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>
-<<has entity=`example` name=`a-msg` params=`stream/skein to/lares-alpha about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one Spirit; its inbox reads it until an entry of its stream names it in caused-by`>>
+<<has entity=`example` name=`a-msg` params=`stream/skein to/lares-alpha about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one Spirit; the pet's inbox reads it until any stream of the pet names it in caused-by`>>
 <<has entity=`example` name=`a-braid` params=`stream/lares-alpha caused-by/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ caused-by names several entries; the braid lands one msg, keyed by its causes in canonical order`>>
 <<has entity=`example` name=`a-turn` params=`stream/skein to/tern mode/draft carry/*! stance/[[poet humorist]] aperture/[[16/arc]] ooda-ha/[[closed 1↺]] drift-ward/[[the floor never ran it]] note/<whole words> ~ the turn's chiasmus keys ride beside its whole words`>>
 <<has entity=`example` name=`the-inbox` params=`stream/lares-alpha mu/?0 ~ the inbox as has lines, unseen entries alone`>>
@@ -65,7 +65,7 @@ Every write rides the put law: the entry lands through `engine.record.puts` with
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>
-<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in caused-by, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>
+<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: letters on the caller's trail that no entry of it names in caused-by, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>
 <<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in caused-by`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the bag and layer, landing nothing`>>
@@ -136,7 +136,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>
-<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>
+<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total pets clues]] ~ the unanswered letters on the caller's trail, each with its has line, the count on the bare pet, and the open clues with their about and ward`>>
 <<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ the same key (from, caused-by, to, words) already landed this msg; nothing moved`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs]] ~ a dry landing: what the entry's put would land; nothing landed`>>
@@ -150,23 +150,25 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function newest(who) [enlist<sorted>] :filter[get[stream]match<who>] +[first[]]
+\function writer(title) [<title>get[stream]] :else[<title>get[msg-from]]
+\function newest(who) [enlist<sorted>] :filter[function[writer],<currentTiddler>match<who>] +[first[]]
 \function clipped() [all[]search-replace::regexp<long>,[$1 …]search-replace::regexp<unbroken>,[$1 …]]
 \function named(title) [<title>regexp<plain>] :else[<title>search-replace:g<quote>,<quoted>addprefix<quote>addsuffix<quote>]
 \function unpinned() [all[]search-replace::regexp<pin>,[]]
 \procedure words(of) <$text text={{{ [<of>splitregexp[\r?\n]first[5]function[clipped]addprefix[    ]join<nl>] }}}/><$list filter="[<of>splitregexp[\r?\n]count[]compare:number:gt[5]]" variable="-"><$text text=`$(nl)$    …`/></$list><$text text=<<nl>>/>
 \procedure letter(title)
 \whitespace trim
-<$let who={{{ [<title>get[stream]] }}} on={{{ [<title>get[from]split[/]last[]!match<who>] }}} of={{{ [<title>get[about]function[unpinned]] }}} get={{{ [function[named],<title>] }}}>
+<$let who={{{ [<title>get[stream]] :else[<title>get[msg-from]] }}} on={{{ [<title>get[stream]then<title>get[from]split[/]last[]!match<who>] }}} of={{{ [<title>get[about]function[unpinned]] }}} get={{{ [function[named],<title>] }}}>
 <$text text=`$(nl)$From $(who)$`/><$list filter="[<on>!is[blank]]" variable="-"><$text text={{{ [<on>addprefix[, at work on ]] }}}/></$list><$list filter="[<of>!is[blank]]" variable="-"><$text text={{{ [<of>addprefix[, about ]] }}}/></$list><$text text=`:$(nl)$`/>
-<$transclude $variable="words" of={{{ [<title>get[text]!is[blank]] :else[<title>get[note]] }}}/>
+<$transclude $variable="words" of={{{ [<title>get[text]!is[blank]] :else[<title>get[caused-by]get[text]!is[blank]] :else[<title>get[note]] }}}/>
 <$text text=`  Read it whole: lares get title=$(get)$ aperture=arc$(nl)$`/>
 </$let>
 \end
 \procedure inbox()
 \whitespace trim
-<$let me={{{ [<answer>jsonget[stream]] }}} total={{{ [<answer>jsonget[total]] }}} letters={{{ [<answer>jsonindexes[inbox]] :map[<answer>jsonget[inbox],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} open={{{ [<answer>jsonindexes[clues]] :map[<answer>jsonget[clues],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} braid={{{ [all[tiddlers]has[stream]has[note]!sort[created]format:titlelist[]join[ ]] }}} sorted={{{ [enlist<braid>] :intersection[enlist<letters>] +[format:titlelist[]join[ ]] }}} firsts={{{ [enlist<sorted>get[stream]unique[]] :map[function[newest],<currentTiddler>] +[format:titlelist[]join[ ]] }}} page={{{ [enlist<firsts>] =[enlist<sorted>] +[unique[]first[5]format:titlelist[]join[ ]] }}} doubts={{{ [enlist<open>count[]] }}} thing={{{ [<about>function[unpinned]] }}} by-thing=`,[],[$(thing)$]` by-me=`,[$(me)$]` narrow={{{ [<thing>!is[blank]then<by-thing>] :else[<by-me>] }}}>
+<$let me={{{ [<answer>jsonget[stream]] }}} total={{{ [<answer>jsonget[total]] }}} letters={{{ [<answer>jsonindexes[inbox]] :map[<answer>jsonget[inbox],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} open={{{ [<answer>jsonindexes[clues]] :map[<answer>jsonget[clues],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} braid={{{ [all[tiddlers]has[msg-to]] [all[tiddlers]has[stream]has[note]] +[!sort[created]format:titlelist[]join[ ]] }}} sorted={{{ [enlist<braid>] :intersection[enlist<letters>] +[format:titlelist[]join[ ]] }}} firsts={{{ [enlist<sorted>] :map[function[writer],<currentTiddler>] +[unique[]] :map[function[newest],<currentTiddler>] +[format:titlelist[]join[ ]] }}} page={{{ [enlist<firsts>] =[enlist<sorted>] +[unique[]first[5]format:titlelist[]join[ ]] }}} doubts={{{ [enlist<open>count[]] }}} thing={{{ [<about>function[unpinned]] }}} by-thing=`,[],[$(thing)$]` by-me=`,[$(me)$]` narrow={{{ [<thing>!is[blank]then<by-thing>] :else[<by-me>] }}}>
 <$list filter="[<total>match[0]]" variable="-"><$text text=`No letter waits for $(me)$.$(nl)$`/></$list>
+<$list filter="[<answer>jsonget[pets]!match[0]]" variable="-"><$let pets={{{ [<answer>jsonget[pets]] }}}><$text text=`$(pets)$ more on the bare pet $(me)$, no stream's debt: lares get filter='[lares.inbox[$(me)$]]' fields=msg-from,note all=true$(nl)$`/></$let></$list>
 <$list filter="[<total>!match[0]]" variable="-">
 <$text text=`$(total)$ ${ [<total>match[1]then[letter waits]] :else[[letters wait]] }$ for $(me)$${ [<total>!match[1]then[, the newest from each writer first]] }$.$(nl)$`/>
 <$list filter="[enlist<page>]" variable="title"><$transclude $variable="letter" title=<<title>>/></$list>
@@ -252,6 +254,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lo5l-8wd0bdWuE7iBRxuS7WmmIQBzcfO26hQvXPw6zo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MGaYR0EHxm7M6KPGl1O7wHTp4dzyUgceV4N182dqQaQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -329,7 +329,7 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
 /**
  * THE RETURN ANSWERS ALL FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): before anything lands, the return reads the partner
  * findings its shrine holds for the returning stream (a sibling arm's msg whose note opens `finding:`) that no entry the stream
- * wrote answers in `caused-by` (`[lares.owed[<stream>],[findings]]`; the ewer's pour answers nothing), and refuses
+ * wrote answers in `caused-by` (`[lares.inbox[<stream>],[findings]]`; the ewer's pour answers nothing), and refuses
  * `return-unanswered` naming each one and the msg that answers it, so no return lands over an unanswered finding.
  */
 async function answersAll(args: ParsedArgs, pet: string, reader: string): Promise<string | null> {
