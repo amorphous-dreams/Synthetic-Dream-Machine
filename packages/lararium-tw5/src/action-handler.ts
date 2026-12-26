@@ -33,6 +33,8 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { captureRename } from "./tiddler-verbs.js";
+import { makeBesideStore, type BesideTw } from "./beside-store.js";
 import { callsWhole } from "./meme-ast/ahu-scan.js";
 import { forkMarks } from "@lararium/mesh/canon-under-edit";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -148,6 +150,8 @@ const renderHash = (text: string): string => carrierHash(text);
  * (for hosts without a booted $tw, e.g. unit fakes).
  */
 export interface Tw5Deserializer {
+  captureRelinks?(records: readonly Record<string, unknown>[], from: string, to: string, members: readonly string[]): Map<string, Record<string, unknown>>;
+
   /** Run TW5's registered deserializer over `text`. `typeOrExt` may be a content-type
    *  ("application/json") OR a file extension (".tid") — TW5 resolves an extension
    *  through its own fileExtensionInfo → contentTypeInfo chain, falling back to
@@ -198,6 +202,17 @@ const PLACE_MEME_MODULE = "lar:///ha.ka.ba/lararium/tw5/modules/place-meme";
  */
 export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5Deserializer {
   return {
+    captureRelinks: (records, from, to, members) => {
+      const tw = engine.$tw;
+      const beside = makeBesideStore(tw as unknown as BesideTw);
+      try {
+        const wiki = beside.wiki as unknown as Parameters<typeof captureRename>[0];
+        const Tiddler = tw.Tiddler as unknown as Parameters<typeof captureRename>[1];
+        for (const fields of records) wiki.addTiddler(new Tiddler(fields));
+        const { captured } = captureRename(wiki, Tiddler, from, members, (member) => to + member.slice(from.length));
+        return new Map([...captured].map(([name, record]) => [name, record.fields]));
+      } finally { beside.close(); }
+    },
     deserialize: (typeOrExt, text, fields) =>
       ((engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields) ?? []) as Array<Record<string, unknown>>)
         .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
@@ -547,6 +562,11 @@ function makeCapturingBagAccess(real: BagAccess): { access: BagAccess; captured:
         put: async (record) => { puts.push({ bag, title: String(record.tiddler.title) }); },
         tombstone: async (title) => { tombstones.push({ bag, title }); },
         remove: async (title) => { removes.push({ bag, title }); },
+        writeFamily: async (records, deleted, _origin, options) => {
+          for (const record of records) puts.push({ bag, title: String(record.tiddler.title) });
+          for (const title of deleted) tombstones.push({ bag, title });
+          for (const title of options?.retracts ?? []) removes.push({ bag, title });
+        },
         subscribe: () => () => {},
       };
       return capturing;
@@ -1933,33 +1953,43 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's
   // change-id (the re-link, never a fresh create). Nothing here removes a carrier the wave only named gone.
   for (const { fromUri, toUri } of renames) {
-    let relinked = 0;
-    for (const t of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
-      const rec = await readFromBag(access, action.toBag, t);
-      if (!rec) continue;
-      const newTitle = toUri + t.slice(fromUri.length);
-      // DETACH before re-writing: a rename re-homes within the SAME bag/doc, so
-      // rec's nested values (e.g. a `tags` array) ride as frozen doc references —
-      // Automerge 3.x refuses to re-link an existing document object. structuredClone
-      // detaches a fresh, mutable value (native; preserves Dates/typed-arrays a JSON
-      // round-trip would lose). Cross-bag ADD reads a foreign doc, which clones fine,
-      // so only this same-doc path needs it.
-      const movedTiddler = structuredClone(rec.tiddler) as Record<string, unknown>;
-      movedTiddler["title"] = newTitle;
-      // THE SLOTS FOLLOW THEIR ROOT: a section's `uri-path` moves with its title, so the
-      // re-homed family still reads as one family under the new address.
-      if (t !== fromUri && typeof movedTiddler["uri-path"] === "string" && newTitle.startsWith("lar:///")) movedTiddler["uri-path"] = newTitle.slice("lar:///".length);
-      const moved: LarTiddlerRecord = {
-        tiddler: movedTiddler as LarTiddlerRecord["tiddler"],
-        meta: structuredClone(rec.meta ?? {}), // change-id preserved — identity survives the move
-      };
-      await writeIn(access, action.toBag, moved, o);
-      // A RE-LINK RELOCATES, so its source RETRACTS TO ABSENT and raises no kāpae (kapae.mem, the core cut):
-      // a lower copy at the source address falls through, and the projection leaves no shadow there.
-      await removeIn(access, action.toBag, t, o);
-      relinked++;
+    const members = familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri);
+    const store = await access.write(action.toBag);
+    if (!store?.writeFamily || !tw5.captureRelinks) throw new Error("INGEST: rename needs the engine relinker and an atomic family store");
+    const base = store.headsNow?.() ?? undefined;
+    // Read the visible composition and the target bag. A non-mounted target still contributes its own records.
+    const records = new Map<string, { record: LarTiddlerRecord; bag: string }>();
+    for (const title of await opts.composite.listVisible()) {
+      const found = await opts.composite.resolveTopmost(title);
+      if (found) records.set(title, { record: found.record, bag: found.bagId });
     }
-    results.push({ uri: toUri, decision: "rename", from: fromUri, relinked });
+    for (const title of await store.listVisible()) {
+      if (records.has(title) && !members.includes(title)) continue;
+      const record = await store.get(title);
+      if (record && !record.meta?.deleted) records.set(title, { record, bag: action.toBag });
+    }
+    const captured = tw5.captureRelinks([...records.values()].map(({ record }) => record.tiddler as Record<string, unknown>), fromUri, toUri, members);
+    const family = new Set(members);
+    const puts: LarTiddlerRecord[] = [];
+    let unreachable = 0;
+    for (const [name, fields] of captured) {
+      if (family.has(name)) continue;
+      const held = records.get(name);
+      if (!held || held.bag !== action.toBag) { unreachable++; continue; }
+      puts.push({ tiddler: structuredClone(fields) as LarTiddlerRecord["tiddler"], meta: structuredClone(held.record.meta ?? {}) });
+    }
+    for (const title of members) {
+      const rec = await readFromBag(access, action.toBag, title);
+      if (!rec) continue;
+      const next = toUri + title.slice(fromUri.length);
+      const fields = structuredClone(captured.get(title) ?? rec.tiddler) as Record<string, unknown>;
+      fields["title"] = next;
+      if (title !== fromUri && typeof fields["uri-path"] === "string" && next.startsWith("lar:///")) fields["uri-path"] = next.slice("lar:///".length);
+      puts.push({ tiddler: fields as LarTiddlerRecord["tiddler"], meta: structuredClone(rec.meta ?? {}) });
+    }
+    puts.push({ tiddler: { title: fromUri, type: "text/vnd.tiddlywiki", text: `<$transclude $tiddler=\`\`\`${toUri}\`\`\` mode="block"/>`, "forward-to": toUri }, meta: {} });
+    await store.writeFamily(puts, [], o, { retracts: members.filter((title) => title !== fromUri), ...(base ? { base } : {}) });
+    results.push({ uri: toUri, decision: "rename", from: fromUri, relinked: members.length, ...(unreachable ? { unreachable } : {}) });
   }
 
   const fresher = overrides ? await overrides.read() : [];
