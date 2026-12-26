@@ -26,6 +26,7 @@ import type { IslandToVesselMsg } from "./island-protocol.js";
 export interface VesselWorkerHandle {
   post(msg: unknown, transfer?: unknown[]): void;
   listen(onMessage: (raw: unknown) => void): () => void;
+  /** The worker's fault. A handle whose worker already ended by one tells a later listener too, so no wait begins past the end. */
   onError(cb: (err: Error) => void): () => void;
   /**
    * The worker's EXIT, named: a worker that exits answers nothing further, so every ask waiting on it ends at once by

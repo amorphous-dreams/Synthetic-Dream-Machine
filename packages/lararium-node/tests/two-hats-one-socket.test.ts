@@ -27,7 +27,7 @@ import { gateSyncServer } from "../src/gate-sync-server.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { ListeningWSServerAdapter } from "../src/open-node-vessel.js";
 import { vesselGate } from "../src/vessel-gates.js";
-import { gateSessionSettles, seatGateLeg } from "../src/wire-legs.js";
+import { gateLegs, gateSessionSettles, seatGateLeg } from "../src/wire-legs.js";
 
 class MemoryStore implements StorageAdapterInterface {
   readonly #records = new Map<string, { key: StorageKey; data: Uint8Array }>();
@@ -78,11 +78,11 @@ async function standVessel(answeringOf: (a: Hat, b: Hat) => readonly Hat[]) {
   }, { bundle: w.bundle, nexus: w.nexus, sessions: { attach: (_socket, session) => ({ open() { seated.push(session); }, abandon() {} }) } });
   const mine = { ...w, gate } as World;
 
-  const wire = wireIdentityOf({ store: new MemoryStore(), face: GROUP_A });
+  const wire = wireIdentityOf({ store: new MemoryStore(), face: null }), sessionLegs = gateLegs(() => GROUP_A);
   let connected!: () => void;
   const ready = new Promise<void>((r) => { connected = r; });
-  const gateSync = gateSyncServer({ adapterConnected: ready, settle: gateSessionSettles(wire, GROUP_A) });
-  const network = seatGateLeg(wire, new ListeningWSServerAdapter(gateSync.wss as never), gateSync, GROUP_A);
+  const gateSync = gateSyncServer({ adapterConnected: ready, settle: gateSessionSettles(wire, sessionLegs) });
+  const network = seatGateLeg(wire, new ListeningWSServerAdapter(gateSync.wss as never), gateSync, sessionLegs);
   void network.connected.then(connected);
   const repo = new Repo({ storage: wire.storage, peerId: wire.peerId, network: [network] });
   downs.push(async () => { gateSync.close(); await repo.shutdown(); });

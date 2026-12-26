@@ -65,6 +65,19 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.lit()).toEqual([1]);
   });
 
+  test("`dark` answers past CLOSED, once the island answered its drop; a face dark already answers at once", async () => {
+    const t = island();
+    await t.lives.dark(1);
+    await lit(t, 1);
+    let dark = false;
+    const closing = t.lives.close(1, "the vessel turns to another face");
+    void t.lives.dark(1).then(() => { dark = true; });
+    t.drains.get(1)!.resolve(); await closing; await settle();
+    expect(dark, "closed, and its island still holds it").toBe(false);
+    t.drops.get(1)!.resolve(); await settle();
+    expect(dark).toBe(true);
+  });
+
   test("SOL R6 H (reply after close across an await): a visit admitted while lit, whose reply lands after the close, is refused at the close and writes nothing at delivery", async () => {
     const t = island();
     await lit(t, 1);

@@ -260,7 +260,7 @@ describe("the boot climb stays scoped to antigen and crossroads", () => {
     // ④ NESTING. The climb sits at the boot's own depth (4 spaces), not inside the `if (personaKelPrefix)`
     //    guard (6) — a faceless vessel holds an antigen too, and must still carry it.
     expect(src, "a climb nested under the persona-KEL guard would stop a FACELESS vessel from carrying")
-      .toMatch(/\n {4}await climbNexusBoards\(\{/);
+      .toMatch(/\n {4}if \(first\) await climbNexusBoards\(\{/);
 
     // ⑤ and the climb runs AFTER the scope door, so a torn charter halts before a board is addressed.
     expect(src.indexOf("nexusScopeOrThrow(nexusStanding)"))

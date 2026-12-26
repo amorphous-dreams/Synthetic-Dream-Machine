@@ -244,11 +244,21 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
     attachRefusals(w, {}, "session");
   }
   const post = w.postMessage.bind(w) as (msg: unknown, transfer?: unknown[]) => void;
+  // A WORKER ENDS ONCE AND SAYS SO ONCE, and a wait may begin after that: a body spawned ahead of its mount, a teardown of an
+  // island that never stood. The handle keeps the end, and whoever listens later hears it in their own next step.
+  let fault: Error | null = null, left: string | null = null;
+  w.once("error", (err) => { fault = err as Error; });
+  w.once("exit", (code) => { left = `the island exited (code ${String(code)})`; });
+  const late = (tell: () => void): (() => void) => { let on = true; queueMicrotask(() => { if (on) tell(); }); return () => { on = false; }; };
   return {
     post:      (msg, transfer) => post(msg, transfer),
     listen:    (cb) => hear(w, cb),
-    onError:   (cb) => { w.on("error",   cb); return () => { w.off("error",   cb); }; },
+    onError:   (cb) => {
+      if (fault !== null) { const err = fault; return late(() => cb(err)); }
+      w.on("error", cb); return () => { w.off("error", cb); };
+    },
     onExit:    (cb) => {
+      if (left !== null) { const why = left; return late(() => cb(why)); }
       const fn = (code: number): void => cb(`the island exited (code ${String(code)})`);
       w.on("exit", fn); return () => { w.off("exit", fn); };
     },

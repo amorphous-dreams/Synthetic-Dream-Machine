@@ -72,7 +72,7 @@ import { checkCarrier } from "./carrier-check.js";
 import { metaKeyRedefinitions } from "./root-meta.js";
 
 export type IngestDecision<R = TiddlerFields> =
-  | { readonly kind: "noop"; readonly reason: "disk-matches-synced" | "canonical-equivalent" }
+  | { readonly kind: "noop"; readonly reason: "disk-matches-synced" | "canonical-equivalent" | "same-but-stamps" }
   | { readonly kind: "ingest"; readonly records: readonly R[]; readonly canonicalText: string; readonly diagnostics: readonly MemeDiagnostic[] }
   | { readonly kind: "conflict"; readonly reason: IngestConflictReason; readonly records: readonly R[]; readonly canonicalText: string; readonly diagnostics: readonly MemeDiagnostic[] }
   | { readonly kind: "refuse"; readonly warnings: readonly string[]; readonly diagnostics: readonly MemeDiagnostic[] };
@@ -252,6 +252,8 @@ export interface IngestGateInput {
   readonly syncedHash: string | null;
   /** Hash of render(current records) — the merge seat's present canonical view. */
   readonly currentRenderHash: string;
+  /** Whether the arriving text says the records' own words, its stamps aside. Asked only where the renders differ. */
+  readonly sameWords?: () => boolean;
   /** The caller's hash function — applied to the candidate canonical render. */
   readonly hash: (text: string) => string;
   /**
@@ -343,6 +345,8 @@ export function decideIngest<R = TiddlerFields>(
     // render cannot reproduce, so the records have not caught up — treat it as
     // a clean ingest (never-projected or records-unmoved) or a conflict below.
   }
+
+  if (candidateHash !== currentRenderHash && input.sameWords?.() === true) return { kind: "noop", reason: "same-but-stamps" };
 
   return settle(input, records, canonicalText, diagnostics);
 }

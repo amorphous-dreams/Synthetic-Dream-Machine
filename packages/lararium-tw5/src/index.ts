@@ -192,7 +192,7 @@ export {
   makeVesselResidency,
 } from "./vessel-residency-wiring.js";
 export type {
-  HatIslands, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
+  HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
   VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";

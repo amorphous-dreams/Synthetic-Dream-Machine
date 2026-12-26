@@ -162,6 +162,9 @@ export interface MountManifest {
 }
 
 /** What the keel assembles before the wiki recipe mounts daemon + wiki. */
+/** The urls of one face's planes, as the bootstrap names them; a place that wears none names none. */
+export type FacePlaneUrls = Pick<VesselBootstrap, "personaBagId" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl">;
+
 export interface VesselCoreAssembly {
   repo:          Repo;
   composite:     CompositeStore;
@@ -180,6 +183,9 @@ export interface VesselCoreAssembly {
   sealedMounts: Promise<void>;
   /** THE PLANES STANDING UNSYNCED (`mountUnsynced`), each a wait the person may end: the wait board's `plane/<bag>` road. */
   planeWaits: () => readonly EndableWait[];
+  /** THE WORN FACE'S PLANES TURN: the standing face's layers leave this composite whole, then the named face's mount in their seat.
+   *  A bootstrap that names no face leaves none mounted. */
+  turnFace: (face: FacePlaneUrls) => Promise<void>;
   /** Hears each move of `planeWaits` (a plane's bytes land, or a wait ends); answers its unsubscribe. */
   onPlaneWaitsMoved: (listener: () => void) => () => void;
 }
@@ -257,6 +263,13 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const resolve = (url: AutomergeUrl, bagId: string) => waitHandle<LarDoc>(url, bagId);
   const entries: MountEntry[] = [];
   const manifest: { entries: MountEntry[]; degraded: boolean } = { entries, degraded: false };
+  /** One plane's line in the manifest: `set` moves it in place, and a plane that left the composite (`turnFace`) moves nothing more. */
+  interface PlaneSeat { readonly set: (entry: MountEntry) => void; readonly here: () => boolean }
+  const seatEntry = (entry: MountEntry): PlaneSeat => {
+    let now = entry;
+    entries.push(entry);
+    return { here: () => entries.includes(now), set: (next) => { const i = entries.indexOf(now); if (i !== -1) entries[i] = now = next; } };
+  };
   const sealedSettling: Promise<void>[] = [];
   /** The planes standing unsynced, by bag (`mountUnsynced`): the wait board's `plane/<bag>` road. */
   const planeWaiting = new Map<string, EndableWait>();
@@ -277,7 +290,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const own = (repo.handles as Record<DocumentId, DocHandle<LarDoc> | undefined>)[documentId as DocumentId];
     const reading = own ?? standIn(repo);
     markStandIn(reading);
-    const at = entries.push({ bagId, documentId, status: "sealed", reason }) - 1;
+    const at = seatEntry({ bagId, documentId, status: "sealed", reason });
     let mounted = new AutomergeDocStore(reading, bagId, wearOf(repo));
     composite.addLayer({ bagId, store: mounted, writable: false });
     const mountWritable = (store: AutomergeDocStore): void => {
@@ -288,21 +301,22 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
       composite.addLayer({ bagId, store, writable: true, defaultWritable: false }, index);
     };
     sealedSettling.push(sealedLoadEnding(progress, documentId, keel.sealedRefusalOf).then((ending) => {
+      if (!at.here()) return;
       if (ending.status === "opened") {
         releaseStandIn(reading);
         mountWritable(new AutomergeDocStore(ending.handle, bagId, wearOf(repo)));
-        entries[at] = { bagId, documentId, status: "mounted" };
+        at.set({ bagId, documentId, status: "mounted" });
       } else if (ending.status === "refused") {
         // ONLY INTEGRITY EVIDENCE MOVES BYTES (`sealedLoadEnding`): the quarantine, held across boots, and the read-only layer
         // over the real handle stays as it stands, still reading unknown, so no write reaches it.
         const verdict = { documentId, status: "load-error" as const, reason: `sealed: the keyed load refused (${ending.why})` };
         keel.quarantineDoc?.(verdict, bagId);
-        entries[at] = { bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason}` };
+        at.set({ bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason}` });
         manifest.degraded = true;
       } else {
         // Liveness (no session yet, the rest standing down at a stop), a foreign face, custody, or no named refusal: read-only,
         // nothing moved, nothing held, nothing minted at a stop, and the next boot probes it fresh.
-        entries[at] = { bagId, documentId, status: "pending", reason: `sealed: the keyed load ended with no integrity evidence (${ending.why}); no bytes moved, the next boot probes it again` };
+        at.set({ bagId, documentId, status: "pending", reason: `sealed: the keyed load ended with no integrity evidence (${ending.why}); no bytes moved, the next boot probes it again` });
       }
     }));
   };
@@ -392,7 +406,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const own = (repo.handles as Record<DocumentId, DocHandle<LarDoc> | undefined>)[documentId as DocumentId];
     const reading = own ?? standIn(repo);
     markStandIn(reading);
-    const at = entries.push({ bagId, documentId, status: "pending", reason: "unsynced: no source holds it yet; it mounts writable once a peer's sync lands it" }) - 1;
+    const at = seatEntry({ bagId, documentId, status: "pending", reason: "unsynced: no source holds it yet; it mounts writable once a peer's sync lands it" });
     const store = new AutomergeDocStore(reading, bagId, wearOf(repo));
     composite.addLayer({ bagId, store, writable: false });
     let ended = false;
@@ -404,7 +418,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
       end: (why: string) => {
         ended = true;
         planeWaiting.delete(bagId);
-        entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: the person ended its wait (${why}); it stays read-only, and the next boot reads it again` };
+        at.set({ bagId, documentId, status: "pending", reason: `unsynced: the person ended its wait (${why}); it stays read-only, and the next boot reads it again` });
         planeWaitsMoved();
         return { plane: bagId, readOnly: true };
       },
@@ -422,12 +436,12 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     }, (error: unknown) => {
       if (ended) return;
       planeWaiting.delete(bagId);
-      entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: its load failed (${error instanceof Error ? error.message : String(error)}); no bytes moved, the next boot reads it again` };
+      at.set({ bagId, documentId, status: "pending", reason: `unsynced: its load failed (${error instanceof Error ? error.message : String(error)}); no bytes moved, the next boot reads it again` });
       planeWaitsMoved();
     });
   };
-  const mountResolved = (bagId: string, documentId: string, url: string, handle: DocHandle<LarDoc>, seat?: number, index?: number): void => {
-    const put = (entry: MountEntry): number => { if (seat === undefined) return entries.push(entry) - 1; entries[seat] = entry; return seat; };
+  const mountResolved = (bagId: string, documentId: string, url: string, handle: DocHandle<LarDoc>, seat?: PlaneSeat, index?: number): void => {
+    const put = (entry: MountEntry): PlaneSeat => { if (seat === undefined) return seatEntry(entry); seat.set(entry); return seat; };
     composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false }, index !== undefined && index >= 0 ? index : undefined);
     if (sealedUnopened(handle) === undefined) { put({ bagId, documentId, status: "mounted" }); return; }
     // A SEALED PLANE STILL LOADING, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
@@ -435,13 +449,14 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     // reads `sealed` and moves, in place, as the load ends.
     const at = put({ bagId, documentId, status: "sealed", reason: "sealed: read-only over its own id while its keyed load waits" });
     sealedSettling.push(sealedLoadEnding(repo.findWithProgress<LarDoc>(url as AutomergeUrl), documentId, keel.sealedRefusalOf).then((ending) => {
-      if (ending.status === "opened") { entries[at] = { bagId, documentId, status: "mounted" }; return; }
+      if (!at.here()) return;
+      if (ending.status === "opened") { at.set({ bagId, documentId, status: "mounted" }); return; }
       if (ending.status === "refused") {
-        entries[at] = { bagId, documentId, status: "degraded", reason: `load-error: sealed: the keyed load refused (${ending.why})` };
+        at.set({ bagId, documentId, status: "degraded", reason: `load-error: sealed: the keyed load refused (${ending.why})` });
         manifest.degraded = true;
         return;
       }
-      entries[at] = { bagId, documentId, status: "pending", reason: `sealed: the keyed load ended with no integrity evidence (${ending.why}); no bytes moved, the next boot reads it again` };
+      at.set({ bagId, documentId, status: "pending", reason: `sealed: the keyed load ended with no integrity evidence (${ending.why}); no bytes moved, the next boot reads it again` });
     }));
   };
   // A PLACE names no social plane, so each mount rides its own url standing. A faceless vessel carries
@@ -450,20 +465,36 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   // THE NAME IS THE INDEX. The four sibling planes that travel with a face answer to names derived off the SAME
   // tag as the persona plane already mounted here, so the plane id in hand yields its own siblings and
   // nothing stores a second copy to drift from. A vessel that names no persona plane names none of them.
-  const face = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
-  if (face) {
-    if (bootstrap.identitiesUrl) await mountSocial(face.identities, bootstrap.identitiesUrl);
-    if (bootstrap.circlesUrl)    await mountSocial(face.circles,    bootstrap.circlesUrl);
-    if (bootstrap.sessionsUrl)   await mountSocial(face.sessions,   bootstrap.sessionsUrl);
-    if (bootstrap.intentsUrl)    await mountSocial(face.intents,    bootstrap.intentsUrl);
-  }
+  let facePlanes: readonly string[] = [];
+  const mountFaceSiblings = async (planes: FacePlaneUrls): Promise<void> => {
+    const face = planes.personaBagId ? personaSiblingBagIds(planes.personaBagId) : null;
+    if (!face) return;
+    facePlanes = [face.identities, face.circles, face.sessions, face.intents, planes.personaBagId!];
+    if (planes.identitiesUrl) await mountSocial(face.identities, planes.identitiesUrl);
+    if (planes.circlesUrl)    await mountSocial(face.circles,    planes.circlesUrl);
+    if (planes.sessionsUrl)   await mountSocial(face.sessions,   planes.sessionsUrl);
+    if (planes.intentsUrl)    await mountSocial(face.intents,    planes.intentsUrl);
+  };
+  await mountFaceSiblings(bootstrap);
   await mountSocial(DAEMON_BAG_ID,      bootstrap.daemonUrl);
   // The PersonaGroup plane this vessel stands in, mounted under its own derived name. Exactly one face
   // mounts: the composite resolves a title by walking layers, so a second writable plane would answer
   // reads meant for the first, in load order — and one face's circles would answer for another's.
-  if (bootstrap.personaBagId && bootstrap.personaUrl) {
-    await mountSocial(bootstrap.personaBagId, bootstrap.personaUrl);
-  }
+  const mountPersona = async (planes: FacePlaneUrls): Promise<void> => {
+    if (planes.personaBagId && planes.personaUrl) await mountSocial(planes.personaBagId, planes.personaUrl);
+  };
+  await mountPersona(bootstrap);
+  const turnFace = async (planes: FacePlaneUrls): Promise<void> => {
+    for (const bagId of facePlanes) {
+      planeWaiting.get(bagId)?.end("another face took its seat");
+      await composite.removeLayerLive(bagId);
+      const at = entries.findIndex((entry) => entry.bagId === bagId);
+      if (at !== -1) entries.splice(at, 1);
+    }
+    facePlanes = [];
+    await mountFaceSiblings(planes);
+    await mountPersona(planes);
+  };
   const mountManifest: MountManifest = manifest;
   const sealedMounts = Promise.all(sealedSettling).then(() => undefined);
 
@@ -474,7 +505,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 
   const planeWaits = (): readonly EndableWait[] => [...planeWaiting.values()];
   const onPlaneWaitsMoved = (listener: () => void): (() => void) => { planeWaitListeners.add(listener); return () => { planeWaitListeners.delete(listener); }; };
-  return { repo, composite, catalogHandle, islandHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved };
+  return { repo, composite, catalogHandle, islandHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved, turnFace };
 }
 
 /**

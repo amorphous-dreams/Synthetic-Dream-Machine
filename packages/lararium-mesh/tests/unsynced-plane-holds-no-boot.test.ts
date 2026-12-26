@@ -83,3 +83,24 @@ describe("a plane no source holds yet never holds the boot", () => {
     expect(assembly.mountManifest.entries.find((e) => e.bagId === face.identities)?.reason).toMatch(/the person ended its wait/);
   });
 });
+
+describe("the worn face's planes turn over a standing composition", () => {
+  const OTHER = "b".repeat(64);
+  it("the face that leaves takes its layers, and a plane it still waited for never lands under the next", async () => {
+    const { keel, face, opened } = await standLeaf();
+    const assembly = await assembleVessel(keel);
+    const next = personaScopedBagIds(OTHER);
+    const theirs = keel.repo.create<LarDoc>(emptyLarDoc());
+    theirs.change((doc) => { doc.tiddlers[TITLE] = storedLarRecord(TITLE, { text: "the other" }, "test"); });
+    await assembly.turnFace({ personaBagId: next.persona, identitiesUrl: theirs.url });
+    expect(assembly.composite.layerIds).not.toContain(face.identities);
+    expect(assembly.planeWaits()).toEqual([]);
+    opened();
+    await new Promise<void>((done) => { setImmediate(done); });
+    expect(assembly.composite.layerIds).not.toContain(face.identities);
+    expect((await assembly.composite.storeForBag(next.identities)?.get(TITLE))?.tiddler.text).toBe("the other");
+    await assembly.turnFace({});
+    expect(assembly.composite.layerIds.filter((id) => id === next.identities || id === face.identities)).toEqual([]);
+    expect(assembly.mountManifest.entries.map((e) => e.bagId)).not.toContain(next.identities);
+  });
+});

@@ -56,7 +56,7 @@ import type {
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
-import { STAMP_FIELDS, compareValue } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, withoutStamps, compareValue } from "@lararium/mesh/field-form";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -2260,9 +2260,7 @@ async function floorAnswersFamily(
 
 /** A record's carrier render with the hot stamps (`STAMP_FIELDS`) left out: the form two records compare by at ingest. */
 function stamplessRender(render: (uri: string, records: readonly Record<string, unknown>[]) => string, uri: string, record: Record<string, unknown>): string {
-  const kept: Record<string, unknown> = {};
-  for (const [field, value] of Object.entries(record)) if (!STAMP_FIELDS.has(field)) kept[field] = value;
-  return render(uri, [kept]);
+  return render(uri, [withoutStamps(record)]);
 }
 
 async function landInBag(

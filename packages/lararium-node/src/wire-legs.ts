@@ -9,8 +9,10 @@
  *
  *   · A GATE SESSION FACES ONE LOCAL FACE AT ITS NEXUS (`gateLegAt`). A same-operator session proved a PersonaGroup of
  *     this vessel (a device of that face, lit here or worn): it faces THAT face. Every other session (a contracted
- *     peer, a guest, a place's seat) faces the hearth as the composition wears it: the daemon mount, or the floor. The
- *     Nexus reads off the session's own scope, or off the standing a place's seat holds.
+ *     peer, a guest, a place's seat) faces the hat worn as it opened, or the floor. The Nexus reads off the session's own
+ *     scope, or off the standing a place's seat holds.
+ *   · A SESSION KEEPS THE HAT IT OPENED TO (`gateLegs`). Its pair reads once and rides that session to its end, so a wear never
+ *     moves a standing session under another hat's alias; the wear cuts it, and the peer's next session meets the new hat.
  *   · THE ALIAS SETTLES BEFORE THE SESSION'S FIRST WORD (`gateSessionSettles`). The gate sync server holds an opened
  *     session until its pair's alias settled, so the adapter's answer to a join already leaves under it. A session
  *     whose alias cannot settle (the store refused) closes, and no word leaves for it.
@@ -36,9 +38,23 @@ export function gateLegAt(session: GateSession, worn: string | null): WireLegAt 
   };
 }
 
+/** The pair each gate session faces: read once, with the hat worn then, and kept for that session's life. */
+export type GateLegs = (session: GateSession) => WireLegAt;
+
+export function gateLegs(worn: () => string | null): GateLegs {
+  const kept = new WeakMap<GateSession, WireLegAt>();
+  return (session) => {
+    const held = kept.get(session);
+    if (held !== undefined) return held;
+    const at = Object.freeze(gateLegAt(session, worn()));
+    kept.set(session, at);
+    return at;
+  };
+}
+
 /** The gate sync server's `settle`: the session's pair settles its alias before the adapter hears the session. */
-export function gateSessionSettles(wire: Pick<WireIdentity, "alias">, worn: string | null): (session: GateSession) => Promise<void> {
-  return async (session) => { await wire.alias(gateLegAt(session, worn)); };
+export function gateSessionSettles(wire: Pick<WireIdentity, "alias">, legs: GateLegs): (session: GateSession) => Promise<void> {
+  return async (session) => { await wire.alias(legs(session)); };
 }
 
 /** What the seat reads of the server adapter: the socket filed for each peer, and the socket whose message it holds now. */
@@ -52,12 +68,12 @@ interface GateLegAdapter {
  * behind no gated session reads nothing.
  */
 export function seatGateLeg<T extends GateLegAdapter>(
-  wire: Pick<WireIdentity, "leg">, adapter: T, gateSync: { sessionOf(socket: unknown): GateSession | null }, worn: string | null,
+  wire: Pick<WireIdentity, "leg">, adapter: T, gateSync: { sessionOf(socket: unknown): GateSession | null }, legs: GateLegs,
   onRefusal?: (refusal: WireLegRefusal, peerId: string) => void,
 ): T {
   return wire.leg(adapter, (remote: PeerId, arriving: boolean) => {
     const socket = arriving ? adapter.arriving : adapter.sockets[remote];
     const session = socket !== null && typeof socket === "object" ? gateSync.sessionOf(socket) : null;
-    return session === null ? null : gateLegAt(session, worn);
+    return session === null ? null : legs(session);
   }, onRefusal);
 }
