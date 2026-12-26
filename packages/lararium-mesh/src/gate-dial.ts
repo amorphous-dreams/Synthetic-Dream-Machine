@@ -75,6 +75,8 @@ export interface GateDialOptions {
   /** This vessel's own wire key, and the one backend its links feed (`gate-link`). */
   key:        WireKey;
   backend:    LinkBackend;
+  /** The hive keys of the peers this vessel hopes to meet at the far end; read at each call. None named seeks none. */
+  seeks?:     () => readonly string[];
   /** Where the leaf says a silence; `console.warn` where none is named. A hearer that throws changes nothing. */
   onLog?: (line: string) => void;
   /** A hearer or the backend threw; the dial stands on. */
@@ -199,7 +201,7 @@ export class GateDial {
     this.#session = { handshakeHash: hex(outcome.transport.handshakeHash), gatePubKey };
     const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => { socket.send(f); }, recv: () => socket.recv(), cut: call.cut } });
     call.link = linkOverGate(channel, "caller", {
-      key: this.#opts.key, backend: this.#opts.backend,
+      key: this.#opts.key, backend: this.#opts.backend, ...(this.#opts.seeks ? { seeks: this.#opts.seeks } : {}),
       stood: (peer) => { if (call.live) this.#turn({ state: "connected", peer, gatePubKey }); },
       onSession: (msg) => {
         if (!call.live) return;

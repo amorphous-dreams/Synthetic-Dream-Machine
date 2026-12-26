@@ -370,7 +370,7 @@ export type { CarryOutcome } from "./walk-carry.js";
 export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
 export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
 export { GateDial } from "./gate-dial.js";
-export { linkOverGate, HIVE_KEY_SESSION_KIND, type GateLink, type GateLinkPorts, type LinkBackend } from "./gate-link.js";
+export { linkOverGate, HIVE_KEY_SESSION_KIND, HIVE_SEEK_SESSION_KIND, type GateLink, type CallerLinkPorts, type AnswererLinkPorts, type LinkHome, type LinkBackend } from "./gate-link.js";
 export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation } from "./gate-dial.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";

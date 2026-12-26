@@ -54,7 +54,7 @@ describe("a dial over a real gate", () => {
     for (const said of [other, "ab".repeat(32), "short"]) {
       const rig = await faceGateRig(), dial = dialGate(rig.dialOptions()), down = turns(dial, "disconnected");
       dial.connect();
-      rig.answer(await rig.nextChannel(), { key: { id: said, pair: rig.gateKey.pair }, fault: () => {} });
+      rig.answer(await rig.nextChannel(), { homes: () => [{ key: { id: said, pair: rig.gateKey.pair }, backend: rig.gateBackend }], fault: () => {} });
       await down;
       expect([rig.callerBackend.links, rig.gateBackend.links], said.slice(0, 8)).toEqual([[], []]);
     }

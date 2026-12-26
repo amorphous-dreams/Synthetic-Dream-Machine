@@ -28,6 +28,7 @@ function memoryRest() {
     archive: { read: async () => archive, swap: async (next: Uint8Array) => { archive = Uint8Array.from(next); } },
     pieces_: { names: async (s: string) => [...at(s).keys()], read: async (s: string, n: string) => at(s).get(n) ?? null, write: async (s: string, n: string, p: Uint8Array) => { at(s).set(n, p); }, drop: async (s: string) => { pieces.delete(s); } },
     folds: { read: async (s: string) => folds.get(s) ?? [], write: async (s: string, fold: unknown) => { folds.set(s, [...folds.get(s) ?? [], fold]); }, drop: async (s: string) => { folds.delete(s); } },
+    locks: { all: async () => [] as [string, string][], add: async () => {} },
     circle: { read: async () => circle, write: async (named: string) => { circle = named; } },
     first: async () => [...pieces.keys()][0],
   };
@@ -42,7 +43,9 @@ test("two devices linked over a gate read each other's words, and nothing either
 
   const ends = channels(), faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
   const link = (i: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
-    linkOverGate(ends[i]!, end, { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend, stood, fault });
+    const home = { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend };
+    if (end === "caller") linkOverGate(ends[i]!, end, { ...home, stood, fault });
+    else linkOverGate(ends[i]!, end, { homes: () => [home], stood, fault });
   });
   expect(await Promise.all([link(0, "caller"), link(1, "answerer")])).toEqual([phone.id, laptop.id]);
 

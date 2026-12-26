@@ -75,6 +75,8 @@ export const FACE_GRANT_DOMAIN = mint("face-join-grant");
 export const FACE_CHECKPOINT_INFO = mint("face-checkpoint");
 /** A face operation record seals issued bytes under the acting atom seed on its PersonaGroup plane. */
 export const FACE_OPERATION_RECORD_INFO = mint("face-operation-record");
+/** A caller's digest of the hive key it seeks over a gate: the domain, the caller's nonce, then the key. */
+export const HIVE_SEEK_DOMAIN = mint("hive-seek");
 /** A persona's key-event log entry — the inception/rotation chain at persona scale. */
 export const PERSONA_KEL_DOMAIN = mint("persona-kel");
 /** The announced outward face: a self-certifying HandleCard. */
