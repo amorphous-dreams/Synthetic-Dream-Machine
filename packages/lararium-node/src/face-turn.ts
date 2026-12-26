@@ -6,7 +6,7 @@ import { faceTurnLadder } from "@lararium/mesh/face-turn";
 import { clearDaemonMount, daemonMountState, mountedFaceOrdinal, restoreDaemonMount, setMountedFace } from "./node-vessel-identity.js";
 import { shoreFlushLines, shoreStuckFaces } from "./shore-verb.js";
 import type { CustodyAnswer, CustodyFrameDeps } from "./custody-frames.js";
-import { heldSavesRefusal, turnFace } from "./custody-frames.js";
+import { turnFace } from "./custody-frames.js";
 
 export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolean, setMountByOpening: (value: boolean) => void): (face: number, yes?: boolean) => Promise<CustodyAnswer> {
   const { holder, pulama } = deps;
@@ -27,7 +27,6 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
         strands: lines.filter((_, i) => { const part = shore.islands[i]!; return !part.answered || part.unwrittenCount > 0; }),
         stuck: (worn) => shoreStuckFaces(shore, worn) };
     },
-    heldSaves: (act) => heldSavesRefusal(deps.refusedHolds?.() ?? [], pulama !== undefined, act),
     standing: () => deps.standing(),
     onLog: (line) => deps.onLog(line),
   });

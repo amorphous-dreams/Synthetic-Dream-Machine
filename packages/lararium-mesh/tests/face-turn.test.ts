@@ -6,7 +6,7 @@ type Mount = { readonly raw: number | undefined };
 
 /** A vessel over in-memory ports: `open` names the faces standing unlocked, `lit` the pūlama's lit set (absent: no pūlama). */
 function vessel(opts: {
-  open?: readonly number[]; lit?: readonly number[]; worn?: number; unlocked?: boolean; held?: string | null;
+  open?: readonly number[]; lit?: readonly number[]; worn?: number; unlocked?: boolean;
   shore?: FaceTurnShoreRead<Shore>; recompose?: (worn: number | undefined) => FaceTurnStanding;
 } = {}) {
   const logs: string[] = [];
@@ -26,7 +26,6 @@ function vessel(opts: {
     },
     recompose: async () => { composed.push(raw); order.push("recompose"); return opts.recompose?.(raw) ?? { standing: `sovereign h${raw}` }; },
     ...(opts.shore ? { shoreFlush: async () => { order.push("shore"); return opts.shore; } } : {}),
-    heldSaves: (act) => (opts.held ? `${act} would drop them: ${opts.held}` : null),
     standing: () => `sovereign h${raw}`,
     onLog: (line) => { logs.push(line); },
   };
@@ -59,11 +58,6 @@ describe("the wear ladder refuses in one order", () => {
     expect(v.byOpening()).toBe(false);
     expect(v.told).toEqual([0]);
     expect(v.composed).toEqual([]);
-  });
-  test("saves-held refuses before the shore flushes, and yes never turns it", async () => {
-    const v = vessel({ held: "h2 holds 3", shore: unwritten });
-    expect(reason(await v.wear(1, true))).toBe("saves-held");
-    expect(v.order).toEqual([]);
   });
   test("shore-unwritten refuses with the reading; yes turns past it, the flush running before the recompose", async () => {
     const v = vessel({ shore: unwritten });

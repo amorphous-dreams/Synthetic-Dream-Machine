@@ -83,18 +83,6 @@ export function settleFaceSaves(owned: readonly string[], why: "refused" | undef
   return { dropped: rest.forget(owned), held: 0 };
 }
 
-/**
- * THE REFUSED FACES THAT HOLD SAVES, as every gate, the census and the loss line read them: keyed on the saves alone. A
- * refusal's cause clears when a relight begins (and stays cleared where that light was cut short), while the saves it left
- * still wait; such a face reads under `fallback`. A face whose saves sealed reads nowhere.
- */
-export function refusedHoldEntries(ordinals: Iterable<number>, heldSavesOf: (ordinal: number) => number, causeOf: (ordinal: number) => string | null, fallback = "its light refused"): Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }> {
-  return [...ordinals].sort((a, b) => a - b).flatMap((ordinal) => {
-    const saves = heldSavesOf(ordinal);
-    return saves > 0 ? [{ ordinal, cause: causeOf(ordinal) ?? fallback, saves }] : [];
-  });
-}
-
 export interface FaceLight {
   /** Read the served set once and send each face its message. */
   sweep(): Promise<void>;

@@ -50,8 +50,6 @@ export interface FaceTurnPorts<S, M> {
   readonly recompose: () => Promise<FaceTurnStanding>;
   /** Flush every shore while the face the wear leaves still stands mounted; absent or undefined where no shore stands. */
   readonly shoreFlush?: () => Promise<FaceTurnShoreRead<S> | undefined>;
-  /** The refusal's words where a refused face holds saves in memory that this turn could drop, else null. */
-  readonly heldSaves: (act: string) => string | null;
   readonly standing: () => string;
   readonly onLog: (line: string) => void;
 }
@@ -103,10 +101,6 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     const before = mount.worn();
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.
     if (before === face) { mount.setByOpening(false); tellWorn(); return { op: "wear", face, held: true, already: true, standing: ports.standing() }; }
-    // A TURN THAT CANNOT STAND IN PLACE COMPOSES THE VESSEL AGAIN, and that drops a refused face's saves held in memory alone: the wear
-    // refuses first, by name, and no word turns it; `yes` speaks for the shore's flush and nothing else.
-    const overSaves = ports.heldSaves(`wearing ${faceWho(face)} composes the vessel again, which`);
-    if (overSaves !== null) return refuse("saves-held", overSaves);
     // THE ROLLBACK RESTORES THE MOUNT EXACTLY: a named face, the default rule, or NO MOUNT (never the default rule in NO MOUNT's place).
     const flushed = (await ports.shoreFlush?.()) ?? undefined;
     if (flushed !== undefined) {

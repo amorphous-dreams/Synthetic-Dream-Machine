@@ -774,7 +774,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** Hold every face this composition knows past CLOSED right before the vessel key locks; false where any stands lit. */
   holdFaces: () => boolean;
   /** Each face dark here because its last light refused, with its cause (the census names it served-but-dark). */
-  refusedLights: () => Array<{ readonly ordinal: number; readonly cause: string; readonly heldSaves?: number }>;
+  refusedLights: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each face the island's open refused that still holds closing over unsealed saves, with its cause (`FaceLives.refusedCloses`). */
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
@@ -998,7 +998,7 @@ interface NodeBootPrep {
   releaseFaces: () => void;
   holdFace: (ordinal: number) => boolean;
   holdFaces: () => boolean;
-  refusedLights: () => Array<{ readonly ordinal: number; readonly cause: string; readonly heldSaves?: number }>;
+  refusedLights: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   replayLight: () => Promise<void>;
@@ -5844,16 +5844,10 @@ async function prepareNodeBootOn(
     closeFaces: (reason, options) => { recardArmed.clearAll(); return faceLife.closeAll(reason, { hold: true, ...(options?.strict === true ? { strict: true } : {}), ...(options?.stop === true ? { stop: true } : {}) }); },
     releaseFace,
     releaseFaces: () => { for (const ordinal of faceLife.ordinals()) releaseFace(ordinal); },
-    // A REFUSED FACE'S HELD SAVES HOLD THE VESSEL KEY OPEN: a dark face reads past CLOSED, and its saves still wait unsealed
-    // here, so no whole lock lands over them (the custody door names the refusal and its cures first; `holdFaces` answers no behind it).
-    // ONE FACE'S OWN LOCK composes nothing unless it is the mount (the door gates that): an unmounted refused face may shut for
-    // itself, its saves staying held in this composition's memory, so its hold reads the actor alone.
     holdFace: (ordinal) => { recardArmed.clear(ordinal); return faceLife.hold(ordinal); },
     // Every face reads, none skipped: each past CLOSED takes its hold, and one standing lit answers no.
     holdFaces: () => { recardArmed.clearAll(); return faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal)).every(Boolean); },
-    // EACH REFUSED FACE THAT HOLDS SAVES, whether or not a lock holds it: the gate every composition-ending act reads.
-    // EACH DARK ENTRY COUNTS ITS HELD SAVES: what a refused face's teardown kept in memory for its next light.
-    refusedLights: () => faceLife.refusedLights().map((r) => ({ ...r, heldSaves: 0 })),
+    refusedLights: () => faceLife.refusedLights(),
     refusedCloses: () => faceLife.refusedCloses(),
     replayLight: () => replayLightNow(),
     poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); return pourOutcome(); },
