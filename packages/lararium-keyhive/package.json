@@ -36,6 +36,10 @@
     "./layer-seats": {
       "import": "./dist/src/layer-seats.js",
       "types": "./dist/src/layer-seats.d.ts"
+    },
+    "./layer-standing": {
+      "import": "./dist/src/layer-standing.js",
+      "types": "./dist/src/layer-standing.d.ts"
     }
   },
   "main": "./dist/src/index.js",

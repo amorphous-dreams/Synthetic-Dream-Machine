@@ -234,4 +234,5 @@ export { boardDyadReader, intentDoorStandings } from "./board-dyad-reader.js";
 export { kahuReachSourceOf } from "./kahu-reach-source.js";
 export { serveHive, hiveOverPort, HivePortRefused, type HiveDoor } from "./hive-port.js";
 export { homesBackend, type Home } from "./homes-backend.js";
+export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { landLayerSeats, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";
