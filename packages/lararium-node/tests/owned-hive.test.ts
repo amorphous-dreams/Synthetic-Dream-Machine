@@ -6,6 +6,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { hiveDir, openHiveFiles } from "../src/hive-files.js";
+import { homesOf } from "@lararium/keyhive/repo-homes";
 import { ownedStore } from "../src/owned-store.js";
 
 const seeded = (byte: number) => async () => new Uint8Array(32).fill(byte);
@@ -22,7 +23,7 @@ test("offline opener saves a word across openings", async () => {
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test("offline opener reads a face's word once the caller hands that face's seed", async () => {
+test("an offline act reads a face's word once it lights that face", async () => {
   const dir = await mkdtemp(join(tmpdir(), "owned-hive-"));
   try {
     const rests = async (key: string) => openHiveFiles(hiveDir(dir, key));
@@ -32,7 +33,9 @@ test("offline opener reads a face's word once the caller hands that face's seed"
     const { url } = await repo.create<{ word: string }>({ word: "kept" });
     await repo.shutdown();
     await hives.close();
-    await ownedStore(dir, { ...place, faces: [{ key: "face", seed: seeded(9) }] }, async (opened) => {
+    await ownedStore(dir, place, async (opened) => {
+      await expect(waitHandle(opened, url), "control: the place alone holds no such document").rejects.toThrow();
+      await homesOf(opened).light("face", await seeded(9)(), "0xcircle");
       expect((await waitHandle<{ word: string }>(opened, url)).doc().word).toBe("kept");
     });
   } finally { await rm(dir, { recursive: true, force: true }); }

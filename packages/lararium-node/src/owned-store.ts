@@ -30,11 +30,10 @@
  */
 
 import { createConnection, type Socket } from "node:net";
-import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
-import { seatHiveArchive } from "@lararium/keyhive/hive";
-import { faceHomeOver, type LightFaceHome } from "@lararium/keyhive/resolve-binding";
-import { addressOfDocument } from "@lararium/mesh/automerge-repo";
-import { standVesselHives, type HomeLit, type VesselHives } from "@lararium/keyhive/vessel-hives";
+import type { Repo } from "@lararium/mesh/automerge-repo";
+import { join } from "node:path";
+import { standRepoHomes, type KeyedHome } from "@lararium/keyhive/repo-homes";
+import { bootPlanes } from "./boot-planes.js";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 
@@ -362,39 +361,14 @@ async function bindClaim(storageDir: string, holder: StoreHolder, refuse: () => 
   };
 }
 
-/** A home the opener lights: its key names its hive directory, its seed opens it. */
-export type OwnedHome = Omit<HomeLit, "rests"> & { readonly key: string };
-
-/** The place an offline act opens: the hive, the faces whose seeds the caller hands, and where hive faults go. */
-export type OwnedPlace = OwnedHome & { readonly faces?: readonly OwnedHome[]; readonly fault: (where: string, error: unknown) => void };
+/** The place an offline act opens, and where hive faults go. An act that needs a face lights it itself (`homesOf`). */
+export type OwnedPlace = KeyedHome & { readonly fault: (where: string, error: unknown) => void };
 
 /** This vessel's own place, under its own signing seed. */
 export async function vesselPlace(): Promise<OwnedPlace> {
   const key = await loadVesselVerifyingKey();
   return { key, seed: loadVesselSigningSeed, fault: (where, error) => console.error(`[hive] ${where}`, error) };
 }
-
-/** What a Repo's opener keeps for the acts that run on it: its hives, and its road to light one more face's home. */
-export interface RepoHomes { readonly hives: VesselHives; light(key: string, atomSeed: Uint8Array, group: string): Promise<unknown> }
-const REPO_HOMES = new WeakMap<Repo, RepoHomes>();
-/** Whoever opens a Repo over hives names them here once: the offline opener below, and the standing vessel. */
-export function nameRepoHomes(repo: Repo, homes: RepoHomes): void { REPO_HOMES.set(repo, homes); }
-
-/** Name the place's own hive as a document's home before its first word, on a Repo this opener stood. */
-export function beginsAtPlace(repo: Repo, documentId: string): void { REPO_HOMES.get(repo)?.hives.begins(documentId, null); }
-
-/** The road a ceremony lights a new face's home by: its archive seats first, then the home opens on it and knows the face's circle. */
-export const lightFaceHome = (repo: Repo, storageDir: string): LightFaceHome => async ({ key, group, atomSeed, archive }) => {
-  const homes = REPO_HOMES.get(repo);
-  if (!homes) throw new Error("repo-homes-unnamed: no opener named the hives behind this Repo, so no face's home can light");
-  if (!homes.hives.face(key)) {
-    const rests = await openHiveFiles(hiveDir(storageDir, key));
-    try { await seatHiveArchive(atomSeed, rests.archive, archive); } finally { await rests.close(); }
-    await homes.light(key, atomSeed, group);
-  }
-  const { backend } = homes.hives.face(key)!;
-  return faceHomeOver(repo, { begins: (id) => homes.hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });
-};
 
 /** Hold the store for one offline act: claim its name, stand the hives and one Repo, then close the Repo and the hives. */
 export async function ownedStore<T>(
@@ -404,16 +378,9 @@ export async function ownedStore<T>(
 ): Promise<T> {
   const claim = await claimStore(storageDir);
   try {
-    const { key, fault, faces = [], ...home } = place;
-    const rests = async (of: string) => openHiveFiles(hiveDir(storageDir, of));
-    const hives = await standVesselHives({ ...home, rests: await rests(key) }, fault);
+    const { fault, ...home } = place;
+    const { repo, hives } = await standRepoHomes({ place: home, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: bootPlanes(join(storageDir, "social-bootstrap.json")), fault });
     try {
-      for (const { key: face, ...lit } of faces) await hives.light(face, { ...lit, rests: await rests(face) });
-      const repo = openRepo({ backend: hives.backend });
-      nameRepoHomes(repo, { hives, light: async (face, atomSeed, group) => {
-        const seed = atomSeed.slice();
-        await hives.light(face, { seed: async () => seed.slice(), circle: group, rests: await rests(face) });
-      } });
       try { return await act(repo); }
       finally { await repo.shutdown(); }
     } finally { await hives.close(); }

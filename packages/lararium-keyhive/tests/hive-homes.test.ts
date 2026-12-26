@@ -5,7 +5,7 @@ import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive } from "../src/hive.js";
 import { HiveBackend } from "../src/hive-backend.js";
 import { homesBackend } from "../src/homes-backend.js";
-import { faceHomeOver } from "../src/resolve-binding.js";
+import { faceHomeOver } from "../src/face-home.js";
 import { standVesselHives, type HiveRests, type HomeLit } from "../src/vessel-hives.js";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
@@ -182,4 +182,19 @@ test("a vessel lights two faces under one Repo: each document rests at the face 
   await expect(later.find<Note>(urls[0]!)).rejects.toThrow();
   await later.shutdown(); await again.close();
   expect(faults).toEqual([]);
+});
+
+test("a document asked for before its home lights reads there once the home stands", async () => {
+  const place = await home(0x51), face = await home(0x52), homes = [place.backend] as [HiveBackend, ...HiveBackend[]];
+  const made = await openRepo({ backend: face.backend }).create<Note>({ word: "founded" });
+  let moved: () => Promise<void> = async () => {};
+  const repo = openRepo({ backend: homesBackend(() => homes, undefined, (hear) => { moved = hear; }) });
+  await expect(repo.find<Note>(made.url), "control: the place alone holds no such document").rejects.toThrow();
+  homes.push(face.backend);
+  await moved();
+  const read = await repo.find<Note>(made.url);
+  expect(read.doc()?.word).toBe("founded");
+  await read.change((d) => { d.word = "edited"; });
+  await repo.flush();
+  expect([face.pieces.size, place.pieces.size], "the edit rests at the face's home, never the place's").toEqual([1, 0]);
 });

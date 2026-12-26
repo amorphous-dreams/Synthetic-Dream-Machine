@@ -234,5 +234,8 @@ export { boardDyadReader, intentDoorStandings } from "./board-dyad-reader.js";
 export { kahuReachSourceOf } from "./kahu-reach-source.js";
 export { serveHive, serveHives, hiveOverPort, hivesOverPort, type PortHomes, HivePortRefused, type HiveDoor } from "./hive-port.js";
 export { homesBackend, type Home } from "./homes-backend.js";
+export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed-session.js";
+export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
+export { beginsAtPlace, homesOf, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { landLayerSeats, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";

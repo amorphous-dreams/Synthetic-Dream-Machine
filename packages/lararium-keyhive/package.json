@@ -33,6 +33,18 @@
       "import": "./dist/src/hive-port.js",
       "types": "./dist/src/hive-port.d.ts"
     },
+    "./face-home": {
+      "import": "./dist/src/face-home.js",
+      "types": "./dist/src/face-home.d.ts"
+    },
+    "./homed-session": {
+      "import": "./dist/src/homed-session.js",
+      "types": "./dist/src/homed-session.d.ts"
+    },
+    "./repo-homes": {
+      "import": "./dist/src/repo-homes.js",
+      "types": "./dist/src/repo-homes.d.ts"
+    },
     "./vessel-hives": {
       "import": "./dist/src/vessel-hives.js",
       "types": "./dist/src/vessel-hives.d.ts"

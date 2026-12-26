@@ -28,7 +28,7 @@ import {
 } from "@lararium/mesh/secret-home";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
-import { beginsAtPlace } from "./owned-store.js";
+import { beginsAtPlace } from "@lararium/keyhive/repo-homes";
 import { larIdentityDir } from "./vessel-paths.js";
 
 /** The record the vessel's secret home's address rests in. */

@@ -49,15 +49,16 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
   const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, string | null>();
+  let moved: () => Promise<void> = async () => {};
   const darkeners = new Set<(key: string) => void>();
   return {
     place: own,
-    backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => { const key = begun.get(id); return key === undefined ? undefined : key === null ? own.backend : standing.get(key)?.backend; }),
+    backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => { const key = begun.get(id); return key === undefined ? undefined : key === null ? own.backend : standing.get(key)?.backend; }, (hear) => { moved = hear; }),
     face: (key) => standing.get(key) ?? null,
     light: (key, lit) => {
       let home = faces.get(key);
       if (!home) {
-        home = stand(lit).then((stood) => { standing.set(key, stood); return stood; });
+        home = stand(lit).then(async (stood) => { standing.set(key, stood); await moved(); return stood; });
         faces.set(key, home); home.catch(() => { faces.delete(key); });
       }
       return home;

@@ -57,7 +57,8 @@ import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@l
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
 import type { HeldLayer } from "./layer-standing.js";
-import { resolveOrMintBinding, standFreshDoc, type FaceHome, type BindingKind, type DocMinter } from "./resolve-binding.js";
+import { resolveOrMintBinding, standFreshDoc, type BindingKind, type DocMinter } from "./resolve-binding.js";
+import type { FaceHome } from "./face-home.js";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 

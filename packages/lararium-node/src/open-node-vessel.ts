@@ -1,12 +1,11 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { nameFaceDocuments } from "@lararium/keyhive/resolve-binding";
-import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { bootPlanes } from "./boot-planes.js";
 import { circleSeeks } from "@lararium/mesh/home-dials";
-import type { GateLink, LinkHome } from "@lararium/mesh/gate-link";
-import { wireKey } from "@lararium/mesh/proven-wire";
+import type { GateLink } from "@lararium/mesh/gate-link";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
-import { nameRepoHomes, vesselPlace } from "./owned-store.js";
+import { vesselPlace } from "./owned-store.js";
 import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandShutdownCut, closeRefusedComposition, type ShutdownEntry, type ShutdownPhase } from "./composition-shutdown.js";
 /**
  * openNodeVessel — local-first Node.js vessel factory.
@@ -75,7 +74,7 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, } from "@automerge/automerge-repo";
-import { interpretAsDocumentId, openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { interpretAsDocumentId, type Repo } from "@lararium/mesh/automerge-repo";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarariumVesselOptions, VesselResult, LarOpenPhase } from "@lararium/mesh/lararium-vessel";
@@ -1324,31 +1323,19 @@ async function prepareNodeBootOn(
   };
   /** Every home this vessel keeps, under one backend (`vessel-hives`): the place's own, and one for each face lit here. */
   const place = await vesselPlace();
-  const homeRests = async (key: string) => openHiveFiles(hiveDir(storageDir, key));
-  const hives = await standVesselHives({ seed: place.seed, rests: await homeRests(place.key) }, place.fault);
-  const placeWireSeed = await place.seed();
-  const placeWire = wireKey(placeWireSeed);
-  placeWireSeed.fill(0);
-  /** Each lit face's wire key, held while its home stands: the gate answers as that face and proves that key alone. */
-  const faceWires = new Map<string, LinkHome["key"]>();
-  const lightHome = async (key: string, atomSeed: Uint8Array, group: string): Promise<void> => {
-    if (hives.face(key)) return;
-    const seed = atomSeed.slice();
-    await hives.light(key, { seed: async () => seed.slice(), circle: group, rests: await homeRests(key) });
-    faceWires.set(key, wireKey(seed));
-    const record = readBootTiddlers(larBootstrapPath()) ?? {};
-    if (bootFacePlanes(record, null).personaPlanes.some((plane) => plane.personaGroupId === group)) {
-      const { personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl } = bootFacePlanes(record, group);
-      nameFaceDocuments(hives, key, group, [personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl]);
-    }
+  let homeLit: () => void = () => {};
+  const { fault, ...placeHome } = place;
+  const { repo, hives, light: lightHome, links: answeringHomes } = await standRepoHomes({
+    place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
+  });
+  /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
+  const lightHomeOf = async (group: string): Promise<FaceAtomKey | null> => {
+    const seed = await loadFaceAtomOfGroup(group);
+    if (!seed) return null;
+    const atom = faceAtomKeyFromSeed(seed, group);
+    await lightHome(atom.key, seed, group);
+    return atom;
   };
-  const darkenHome = async (key: string): Promise<void> => { faceWires.delete(key); await hives.darken(key); };
-  const answeringHomes = (): readonly LinkHome[] => [
-    { key: placeWire, backend: hives.place.backend },
-    ...[...faceWires].flatMap(([key, wire]) => { const home = hives.face(key); return home ? [{ key: wire, backend: home.backend }] : []; }),
-  ];
-  const repo = openRepo({ backend: hives.backend });
-  nameRepoHomes(repo, { hives, light: lightHome });   // a face founded beside this standing vessel lights by the same road
   /** THE FLOOR STANDS KEYED BY THE PLACE'S OWN HIVE, which opens with no face; a place asked to stand as a herm registers no floor wiki. */
   const floorKeyGrant = opts.askedHerm ? "floor-unkeyed" as const : "stands" as const;
   const floorKeyRefusal = (): FloorKeyRefusal | null => floorKeyGrant === "stands" ? null : floorKeyGrant;
@@ -2294,7 +2281,7 @@ async function prepareNodeBootOn(
     const closing = faceEntries.get(ordinal);
     if (closing) {
       dropSiblingPlanes(closing.personaGroupId);
-      if (!standsDown) void darkenHome(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
+      if (!standsDown) void hives.darken(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
     }
     // THE CUSTODY ID STAYS PAST DARK: the lit set sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
@@ -2777,7 +2764,8 @@ async function prepareNodeBootOn(
         catch (error) { line = `[engine-bless] running ${engineCid}; lineage unread here (${error instanceof Error ? error.message : String(error)})`; }
         if (line && line !== lastBlessing) { lastBlessing = line; console.log(line); }
       };
-      await reportBlessing();
+      // The founding face signs the blessings, so the line waits for a home: read before one lights, its plane rests nowhere yet.
+      homeLit = () => { void reportBlessing().catch(() => {}); };
       engineServedMoved = () => { void reportBlessing().catch(() => {}); };
       // The floor may boot locked. Re-read after a face opens, without holding that open or the boot on the report.
       const stopBlessingWatch = watchCustodyOpened(() => { void reportBlessing().catch(() => {}); });
@@ -2893,10 +2881,8 @@ async function prepareNodeBootOn(
       // selection already names the face; open that atom before any face board read.
       const named = hats.worn();
       if (named && !named.atom) {
-        const seed = await loadFaceAtomOfGroup(named.group);
-        if (!seed) throw new Error("face-not-named: system canon needs the selected face atom");
-        const atom = faceAtomKeyFromSeed(seed, named.group);
-        await lightHome(atom.key, seed, named.group);
+        const atom = await lightHomeOf(named.group);
+        if (!atom) throw new Error("face-not-named: system canon needs the selected face atom");
         hats.dress(named.group, { atom });
         classDeviceLedgers(vesselPrivate, [atom.key]);
       }
@@ -3519,6 +3505,7 @@ async function prepareNodeBootOn(
         // and the same opening still stands when the proof is accepted; a lock, or a lock and re-open, voids it. Nothing it
         // reads reaches the live Repo, proved or not. Under a pūlama, a lock not yet heard stays a message's latency wide; the gate's
         // contract (`SiblingFaceGate`) names that window and why a read inside it proves nothing a read before the lock would not.
+        if (!await lightHomeOf(plane.personaGroupId)) return null;
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         const sibling = await proveSiblingFromRest({ read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null, personaUrl: plane.url, group: plane.personaGroupId,
           face: {

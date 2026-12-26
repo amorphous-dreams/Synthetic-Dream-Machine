@@ -101,7 +101,7 @@ import { kahuaPlaneUrl } from "@lararium/mesh/kahua-stage";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { freshDocUrl } from "@lararium/mesh/layer-address";
 import { KeyhiveProvider } from "./keyhive-provider.js";
-import type { FaceHome, LightFaceHome } from "./resolve-binding.js";
+import type { FaceHome, LightFaceHome } from "./face-home.js";
 import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 import { InMemoryEventStore } from "./event-store.js";
 import { capEventTitle, absorbCapEvents } from "./daemon-event-store.js";

@@ -43,7 +43,8 @@ import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { listPersonaRoots, makeNodePersonaPetnameStore } from "../node-vessel-identity.js";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
-import { lightFaceHome, vesselPlace, type OwnedPlace } from "../owned-store.js";
+import { homesOf } from "@lararium/keyhive/repo-homes";
+import { vesselPlace, type OwnedPlace } from "../owned-store.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
@@ -338,7 +339,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
         hearthIslandScope: payload.hearthIslandScope,
         ownVesselKey:      operatorIdentity.verifyingKey,
       }),
-      lightHome: lightFaceHome(repo, storageDir),
+      lightHome: homesOf(repo).found,
     });
     await repo.flush();
 
@@ -677,7 +678,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.
     vesselTag: foundingVesselFaceTagDoor(askDigest, ward),
-    lightHome: lightFaceHome(repo, defaults.storageDir ?? larDataDir()),
+    lightHome: homesOf(repo).found,
     // THE ISLAND, resolved by the SAME mesh ruling the boot composes — the charter this vessel holds, then
     // the hearth it dials, then its own key as a private nexus of one. A face seated on one board while the
     // boot walks another cannot reach a head, and the Binding Gate HALTS.

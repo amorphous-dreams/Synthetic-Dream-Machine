@@ -237,7 +237,8 @@ export { FACE_LANE_VERBS } from "./face-lane.js";
 import { HiveRefused, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
-import { faceHomeOver, unboundMints, type FaceHome } from "./resolve-binding.js";
+import { faceHomeOver, type FaceHome } from "./face-home.js";
+import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
 
