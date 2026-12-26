@@ -77,6 +77,9 @@ test("RED: a session's delegated verb reaches main's handler wearing the face ma
   expect(await delegate("never-placed", ATOM_1)).toBeNull();
   core.placeVerb({ origin: "channel", verb: "probe-worn", args: {}, requestedBy: ATOM_1, requestId: "m-1" });
   expect(await delegate("m-1", ATOM_1)).toBeNull();
+  // A page's call names the face the vessel booted worn by its ordinal alone, and speaks as it.
+  core.placeVerb({ origin: "channel", verb: "probe-worn", args: {}, requestedBy: ATOM_1, requestId: "g-1", ordinal: 1 });
+  expect(await delegate("g-1", ATOM_1)).toEqual({ ordinal: 1, presenter: ATOM_1 });
   core.placeVerb({ origin: "surface", verb: "probe-worn", args: {}, requestedBy: ATOM_1, face: "subject-1", requestId: "p-1", ordinal: 1 } as never);
   expect(await delegate("p-1", ATOM_1)).toBeNull();
 });
