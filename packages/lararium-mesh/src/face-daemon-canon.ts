@@ -33,7 +33,7 @@ export async function standFaceDaemonCanon(opts: {
   if (named && named.startsWith("automerge:")) return { bagId, url: named, documentId: parseAutomergeUrl(named as AutomergeUrl).documentId };
   return oneMaking(opts.repo, title, async () => {
     const handle = await opts.repo.create<LarDoc>(emptyLarDoc());
-    nameInCatalog(opts.state, title, handle.url, { kind: "registry" }, "daemon-face-canon");
+    await nameInCatalog(opts.state, title, handle.url, { kind: "registry" }, "daemon-face-canon");
     return { bagId, url: handle.url, documentId: handle.documentId };
   });
 }

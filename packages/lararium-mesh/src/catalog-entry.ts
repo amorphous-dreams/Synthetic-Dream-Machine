@@ -40,17 +40,16 @@ export function catalogEntryFor(
 }
 
 /** Name `title`'s document in a catalog. Answers whether the entry moved; an entry already true takes no write. */
-export function nameInCatalog(
+export async function nameInCatalog(
   catalog:   Pick<DocHandle<LarDoc>, "change" | "doc">,
   title:     string,
   url:       string,
   fields:    CatalogEntryFields,
   authority: string,
-): boolean {
+): Promise<boolean> {
   const entry = catalogEntryFor(ownEntry(catalog.doc()?.tiddlers, title), title, url, fields, authority);
   if (entry === null) return false;
-  // The answer comes at the call, so no caller waits on the write: the island's flush names a refused one.
-  catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); }).catch((error: unknown) => console.warn(`[catalog] "${title}" landed nothing: ${String(error)}`));
+  await catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); });
   return true;
 }
 
@@ -97,7 +96,7 @@ export async function resolveCatalogEntry(
   if (entryUrl) return resolve(entryUrl);
   return oneMaking(catalogHandle, entryKey, async () => {
     const handle = await resolve(null);
-    nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
+    await nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
     return handle;
   });
 }

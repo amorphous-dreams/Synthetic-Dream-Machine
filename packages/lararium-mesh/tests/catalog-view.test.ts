@@ -59,8 +59,8 @@ describe("the catalog splits by face (U1)", () => {
     one.change((doc) => { doc.tiddlers[bag] = storedLarRecord(bag, { text: "automerge:x", kind: "registry" }, "test"); });
     const far = repo.clone(face);
     const two = makeCatalogView(floor, far);
-    nameInCatalog(one, bag, "automerge:x", { caption: "Garden" }, "here");
-    nameInCatalog(two, bag, "automerge:x", { color: "green" }, "there");
+    await nameInCatalog(one, bag, "automerge:x", { caption: "Garden" }, "here");
+    await nameInCatalog(two, bag, "automerge:x", { color: "green" }, "there");
     face.merge(far);
     expect(plainRecord(face.doc()!.tiddlers[bag]!).tiddler).toEqual({ title: bag, text: "automerge:x", kind: "registry", caption: "Garden", color: "green" });
   });
@@ -70,13 +70,13 @@ describe("the catalog splits by face (U1)", () => {
     const bag = bagUri("garden");
     const parked = makeCatalogView(floor);
     parked.expectFace();
-    nameInCatalog(parked, bag, "automerge:x", { kind: "registry" }, "test");
+    await nameInCatalog(parked, bag, "automerge:x", { kind: "registry" }, "test");
     let heard = 0; parked.on("change", () => { heard++; });
-    nameInCatalog(parked, bag, "automerge:x", { caption: "Garden" }, "test");
+    await nameInCatalog(parked, bag, "automerge:x", { caption: "Garden" }, "test");
     expect(heard, "a write to a parked entry speaks").toBeGreaterThan(0);
     const face = await faceA; parked.bindFace(face);
     expect(plainRecord(face.doc()!.tiddlers[bag]!).tiddler).toMatchObject({ caption: "Garden" });
-    nameInCatalog(parked, bag, "automerge:x", { "cap-tier": "public" }, "test");
+    await nameInCatalog(parked, bag, "automerge:x", { "cap-tier": "public" }, "test");
     expect(titlesOf(face.doc())).not.toContain(bag);
     expect(plainRecord(floor.doc()!.tiddlers[bag]!).tiddler).toMatchObject({ caption: "Garden", "cap-tier": "public" });
   });
@@ -221,7 +221,7 @@ describe("the catalog splits by face (U1)", () => {
     expect(catalogNamedBags(view.doc())).toEqual([priv]);
   });
 
-  test("NONSENSE — the classifier: floor entries name public, signed infrastructure alone; everything else routes D", () => {
+  test("NONSENSE — the classifier: floor entries name public, signed infrastructure alone; everything else routes D", async () => {
     for (const t of [CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, catalogCorpusEntryUri("x"), bagUri("lararium"),
       bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`, wikiDraftDocKey("w", `0x${"cd".repeat(32)}` as never)]) {
       expect([t, catalogEntryHalf(t)]).toEqual([t, "floor"]);
@@ -358,13 +358,13 @@ describe("a vessel that wears no face boots no user wiki", () => {
   const user = bagUri("floor-user");
   const pub = bagUri("shelf");
   const catalog = { [pub]: storedLarRecord(pub, { text: "automerge:x", kind: "registry", "cap-tier": "public" }, "test") };
-  test("a user wiki waits `wiki-awaits-face` by name while no face is worn", () => {
+  test("a user wiki waits `wiki-awaits-face` by name while no face is worn", async () => {
     const waits = facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: false, catalog });
     expect(waits).toBeInstanceOf(FloorWikiRefusal);
     expect({ reason: waits?.reason, wikiId: waits?.wikiId, source: waits?.source }).toEqual({ reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
     expect(waits?.message).toMatch(/floor-user.*awaits your face.*lares wear/);
   });
-  test("controls: a worn face, a floor entry's wiki and a public bag's wiki wait for nothing", () => {
+  test("controls: a worn face, a floor entry's wiki and a public bag's wiki wait for nothing", async () => {
     expect(facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: true, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: "lararium", source: "boot-arg", wikiBagId: bagUri("lararium"), faceWorn: false, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: FLOOR_WIKI, source: "boot-arg", wikiBagId: recipeHostFacets(FLOOR_WIKI).wikiBagId, faceWorn: false, catalog }), "the floor wiki waits for no face").toBeNull();
@@ -393,7 +393,7 @@ describe("house canon takes no entry in any face's catalog (cap-tier.mem, house 
     });
   });
 
-  test("HC-D2 — the sealed map seals no house canon bag under a lit face, and still seals its sibling user bag", () => {
+  test("HC-D2 — the sealed map seals no house canon bag under a lit face, and still seals its sibling user bag", async () => {
     seated(() => {
       const canon = bagUri("elyncia"), user = bagUri("ledger");
       const catalog = { tiddlers: { [user]: entry(user, "automerge:userDoc") } } as unknown as LarDoc;
@@ -403,12 +403,12 @@ describe("house canon takes no entry in any face's catalog (cap-tier.mem, house 
     });
   });
 
-  test("CONTROL — unseated, sdm is an ordinary bag title and rests on the face", () => {
+  test("CONTROL — unseated, sdm is an ordinary bag title and rests on the face", async () => {
     expect(catalogEntryHalf(bagUri("sdm"))).toBe("face");
     expect(catalogEntryHalf(bagUri("lararium"))).toBe("floor");
   });
 
-  test("RED VEIL — a wiki the vessel itself minted at its floor (`face-reach = vessel-only`) mounts with no face; a face-sealed one still waits", () => {
+  test("RED VEIL — a wiki the vessel itself minted at its floor (`face-reach = vessel-only`) mounts with no face; a face-sealed one still waits", async () => {
     const veil = bagUri("tabs"), sealed = bagUri("journal");
     const catalog = {
       [veil]: storedLarRecord(veil, { text: "automerge:veil", kind: "registry", "face-reach": "vessel-only" }, "test"),

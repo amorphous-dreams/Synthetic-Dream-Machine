@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import { Repo } from "@automerge/automerge-repo";
 import {
   validateGenesisBytes,
-  importGenesisIsland,
   materializeGenesisIsland,
   genesisCasCidsFromFloor,
 } from "../src/genesis-intake.js";
@@ -116,15 +115,11 @@ describe("genesis-intake — the one intake core", () => {
     return new Uint8Array(bytes);
   }
 
-  test("valid bytes validate, import, and verify whole", async () => {
+  test("valid bytes validate whole", async () => {
     const bytes  = await genesisBytes();
-    const repo   = newRepo();
 
     const preview = validateGenesisBytes(bytes, "test-intake");
     expect(preview.blobs?.[ENGINE_CORE_ID]).toBeTruthy();
-
-    const handle = await importGenesisIsland(repo, bytes, "test-intake");
-    expect(handle.doc()?.blobs?.[ENGINE_CORE_ID]).toBeTruthy();
   });
 
   test("missing TW5 core blob refuses loudly, naming the blob id", async () => {

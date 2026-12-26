@@ -42,17 +42,7 @@ import { canonicalJson } from "./field-form-structure.js";
 import { STAMP_FIELDS, compareValue } from "./field-form.js";
 import { sha256HexSync } from "./crypto.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
-import { VerbRefusal } from "./verb-refusal.js";
-import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 import { landOn } from "./land-on.js";
-
-/** The door a store writes a worn face's change through: the actor that face derives for a document in this composition. */
-export type FaceActorDoor = Pick<WireIdentity, "actor">;
-
-/** A write naming a face the store cannot write as (it holds no actor door): it refuses, and lands nothing. */
-export const WORN_FACE_UNWRITABLE = "worn-face-unwritable";
-/** A stale-base write naming a face the store cannot write as at its base: it refuses, never landing under the engine's actor. */
-export const STALE_BASE_UNDER_WORN_FACE = "stale-base-under-worn-face";
 
 /**
  * WHERE THE MARK HOLDS TWO VALUES AT ONCE, RAISED READS LIVE, on every device alike: the plain read takes the one value Automerge
@@ -155,13 +145,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
    *  origin, marked a redelivery. Undefined outside the store's own change: the event then carries a remote or sync merge. */
   private _applying: ChangeOrigin | undefined;
   private readonly _draftListeners = new Set<(change: ParallelDraftsChange) => void | Promise<void>>();
-  /** The composition's actor door: a write whose origin names a face lands under that face's actor through it. */
-  private readonly _wear: FaceActorDoor | undefined;
-
-  constructor(handle: DocHandle<LarDoc>, bagId?: string, options?: { readonly wear?: FaceActorDoor }) {
+  constructor(handle: DocHandle<LarDoc>, bagId?: string) {
     this.handle  = handle;
     this.bagId   = bagId;
-    this._wear   = options?.wear;
     // MemeProvider gets the tiddlers submap — keeps MemeProvider path-agnostic.
     this.provider = new MemeProvider(
       (title) => { const raw = ownEntry(handle.doc()?.tiddlers, title); return raw ? _freezeRecord(raw) : null; },
@@ -181,7 +167,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       // writer's own envelope); only a remote or sync merge arrives as crdt-remote.
       const own = this._applying;
       this.provider.handleChange(remapped, own ?? remoteOrigin, own !== undefined);
-      this._foldContainers(remapped);
+      void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
       if (own === undefined) this._surfaceUnseen(remapped.map((p) => p.path.length === 1 ? p.path[0] : undefined), patchInfo?.before);
@@ -194,24 +180,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
 
   /** Stop hearing the handle: a layer that leaves the cascade (a remount over the same handle) drops its listener. */
   dispose(): void { this.handle.off("change", this._onChange as never); }
-
-  /**
-   * THE WORN FACE'S ACTOR for a write whose origin names one (undefined: the write names no face, and rides the engine's
-   * actor). A store with no actor door refuses by name, so a face's write never lands under the engine's actor: a write
-   * at a stale base refuses `stale-base-under-worn-face`, any other `worn-face-unwritable`.
-   */
-  private async _faceActor(origin: ChangeOrigin, base: readonly string[] | undefined): Promise<string | undefined> {
-    if (origin?.face === undefined) return undefined;
-    const wear = this._wear;
-    if (wear === undefined) {
-      const now = this.handle.doc() ? this.headsNow() : null;
-      const stale = base !== undefined && (now === null || !headsEqual(base, now));
-      const who = origin.face === null ? "the veil floor" : "a worn face";
-      if (stale) throw new VerbRefusal(STALE_BASE_UNDER_WORN_FACE, `${STALE_BASE_UNDER_WORN_FACE}: a write at a stale base names ${who}, and the store of ${this.bagId ?? "this document"} holds no actor door to write at that base under the face's actor; it refuses rather than land under the engine's actor`);
-      throw new VerbRefusal(WORN_FACE_UNWRITABLE, `${WORN_FACE_UNWRITABLE}: a write names ${who}, and the store of ${this.bagId ?? "this document"} holds no actor door to write under the face's actor; it refuses rather than land under the engine's actor`);
-    }
-    return wear.actor(origin.face, this.handle.documentId);
-  }
 
   private _own<T>(origin: ChangeOrigin, apply: () => T): T {
     const held = this._applying;
@@ -242,7 +210,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * read-only handle folds nothing and says so.
    */
   private _folding = false;
-  private _foldContainers(patches: ReadonlyArray<{ path: unknown[] }>): void {
+  private async _foldContainers(patches: ReadonlyArray<{ path: unknown[] }>): Promise<void> {
     if (this._folding) return;
     const wanted = new Map<string, Set<string> | null>();
     for (const p of patches) {
@@ -254,19 +222,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (held === null) continue;
       if (held === undefined) wanted.set(title, new Set([key])); else held.add(key);
     }
+    const folds: Promise<void>[] = [];
     for (const [title, only] of wanted) {
       const fields = ownEntry(ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined, "tiddler") as Record<string, unknown> | undefined;
       if (!fields) continue;
       const owed = foldsOwed(this.handle.doc(), title, fields, only ?? undefined);
       if (owed.length === 0) continue;
       this._folding = true;
-      // The change and its events run inside this call. No caller waits on a fold: the refusal lands here, and the island's flush names a failed save.
-      void landOn(this.handle, (doc: LarDoc) => {
+      // The change and its events run inside this call; a fold starts off a change event, so no writer holds its promise.
+      folds.push(landOn(this.handle, (doc: LarDoc) => {
         const standing = ownEntry(ownEntry(doc.tiddlers as unknown as Record<string, { tiddler?: Record<string, unknown> }>, title), "tiddler");
         if (standing) foldInto(standing, owed);
-      }).catch((error: unknown) => { console.warn(`[AutomergeDocStore] the container fold of "${title}" landed nothing: ${String(error)}`); });
+      }).catch((error: unknown) => { console.warn(`[AutomergeDocStore] the container fold of "${title}" landed nothing: ${String(error)}`); }));
       this._folding = false;
     }
+    await Promise.all(folds);
   }
 
   /** A patch Automerge marks as a conflict (`action: "conflict"`, or a put carrying `conflict: true`)
@@ -661,9 +631,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const record of puts) assertStorableTitle(record.tiddler.title);
     for (const title of tombstones) assertStorableTitle(title);
     const requestedBase = options?.base;
-    // THE FACE'S ACTOR SETTLES FIRST, ahead of every read: no await stands between the read of the doc and the change,
-    // and a write that names no face awaits nothing here (the store notifies synchronously).
-    const faceActor = origin?.face === undefined ? undefined : await this._faceActor(origin, requestedBase);
+    // No await stands between this read of the doc and the change.
     const docNow = this.handle.doc();
     let currentHeads: readonly string[] | null = null;
     if (requestedBase !== undefined) {
@@ -763,11 +731,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     origin?.fence?.look();
     options?.guard?.();
     try {
-      if (faceActor !== undefined) {
-        // A WORN FACE'S WRITE lands under the face's actor, a stale base at its base (the isolation form of that actor).
-        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined, options?.message));
-        if (atBaseRoad && made) madeAt = made;
-      } else if (atBaseRoad) {
+      if (atBaseRoad) {
         saved = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change, mark));
         // The change `changeAt` made names the base as its parents, so it reads off the document before it rests.
         const made = getChangesSince(this.handle.doc()!, heard as string[]).map((bytes) => decodeChange(bytes))
@@ -858,7 +822,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
    *  the cascade), never a kāpae tombstone. The MOVE/promotion source retract. */
   async remove(title: string, origin: ChangeOrigin, options?: LarRemoveOptions): Promise<void> {
     let removed = true;
-    const faceActor = origin?.face === undefined ? undefined : await this._faceActor(origin, undefined);
     const removal = (doc: LarDoc) => {
       const tiddlers = doc.tiddlers as unknown as Record<string, MutableLarTiddlerRecord>;
       // THE TEST AND THE REMOVAL SHARE ONE CHANGE: no write lands between them.
@@ -871,8 +834,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     };
     const held = ownEntry(this.handle.doc()?.tiddlers, title) !== undefined;
     origin?.fence?.look();
-    const saved: unknown = this._own(origin, () => faceActor !== undefined ? changeUnderActor(this.handle, faceActor, removal) : this.handle.change(removal));
-    Promise.resolve(saved).catch(() => {});   // awaited below
+    const saved = this._own(origin, () => this.handle.change(removal));
+    saved.catch(() => {});   // awaited below
     if (!removed) { await saved; return; }
     if (held) origin?.fence?.took([title]);
     // Fire record:null — absence; the adaptor's cross-bag resolution surfaces

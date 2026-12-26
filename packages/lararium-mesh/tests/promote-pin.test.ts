@@ -5,8 +5,8 @@
  * is no input. A pinned face adopts the board doc into the repo; an unpinned face adopts nothing. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
-import { makeIslandRepo } from "../src/index.js";
 import { heldDocOf } from "../src/persona-act-board.js";
 import { PROMOTE_PLANE, adoptPromoteBoard, adoptPromotePlane, promoteBoardDocUrl, promoteBoardMint, promotePlaneUrl } from "../src/promote-board.js";
 
@@ -28,7 +28,7 @@ describe("the board mounts from the verified pin alone", () => {
   });
 
   test("RED: a pinned face stands the board doc in the repo and answers its url; an unpinned face stands nothing and answers null", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = new Repo();
     expect(await adoptPromoteBoard({ repo, group: GROUP, projection: { planes: {} } })).toBeNull();
     expect(heldDocOf(repo, promoteBoardDocUrl(GROUP))).toBeUndefined();
     expect(await adoptPromoteBoard({ repo, group: GROUP, projection: pinned })).toBe(promoteBoardDocUrl(GROUP));

@@ -84,7 +84,7 @@ export async function seedIntentsDoc(repo: Repo, bagId: string): Promise<DocHand
 
 export async function seedDaemonDoc(repo: Repo): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyLarDoc());
-  nameInCatalog(handle, DAEMON_BAG_ID, handle.url, { kind: "registry" }, "lararium-seed");
+  await nameInCatalog(handle, DAEMON_BAG_ID, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] DaemonDoc seeded  url=${handle.url}`);
   return handle;
 }
@@ -99,7 +99,7 @@ export async function seedDaemonDoc(repo: Repo): Promise<DocHandle<LarDoc>> {
  */
 export async function seedPersonaDoc(repo: Repo, personaBagId: string): Promise<DocHandle<LarDoc>> {
   const handle = await repo.create<LarDoc>(emptyLarDoc());
-  nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
+  await nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] PersonaDoc seeded url=${handle.url}`);
   return handle;
 }

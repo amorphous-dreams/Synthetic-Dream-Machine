@@ -17,7 +17,6 @@
  * grow into init/PersonaGroup/genesis/corpus/residency.
  */
 
-import { wearOf } from "./repo-wear.js";
 import type { Repo, DocHandle, AutomergeUrl, DocumentId } from "@automerge/automerge-repo";
 import type { LarOpenPhase } from "./lararium-vessel.js";
 import { CompositeStore } from "./composite-store.js";
@@ -180,12 +179,12 @@ const blankDoc = (repo: Repo): Promise<DocHandle<LarDoc>> => repo.create<LarDoc>
 const standIn = async (repo: Repo): Promise<DocHandle<LarDoc>> => { const handle = await blankDoc(repo); markStandIn(handle); return handle; };
 
 /** Canon layer (the lararium bag): writable, defaultWritable:false. */
-function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo: Repo): void {
-  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false });
+function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
+  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId), writable: true, defaultWritable: false });
 }
 /** Read-only layer (catalog registry, corpus bags). */
-function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo: Repo): void {
-  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: false });
+function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
+  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId), writable: false });
 }
 
 /**
@@ -198,11 +197,11 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const emit = (p: LarOpenPhase) => keel.onPhase?.(p);
 
   const composite = new CompositeStore();
-  addReadOnlyLayer(composite, BAG_IDS.catalog, catalogHandle, repo);
+  addReadOnlyLayer(composite, BAG_IDS.catalog, catalogHandle);
 
   // ── genesis island (REQUIRED — coreless boot deleted) + the bootstrap it carries ──
   const { islandHandle, coreHash, bootstrap } = await loadGenesis();
-  addSubstrateLayer(composite, BAG_IDS.floor, islandHandle, repo);
+  addSubstrateLayer(composite, BAG_IDS.floor, islandHandle);
   // The lararium bag — the LIVE system document, mounted only from what the shore names (`keel.systemCanon`):
   // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog entry names the bag.
   // The named document resolves through the tideline resolver, never the blank-mint fallback: a document that has not
@@ -214,10 +213,10 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
       tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lararium} (the Kahu realm's live canon)`,
     });
     if (isStillJoining(resolved)) {
-      void resolved.ready.then(handle => { larariumHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo); }, error => console.warn(String(error)));
+      void resolved.ready.then(handle => { larariumHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle); }, error => console.warn(String(error)));
     } else {
       larariumHandle = resolved;
-      addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo);
+      addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle);
     }
   }
   const existingRef = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, FLOOR_DOC_URI)) ?? null;
@@ -262,7 +261,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         // recovery, no second move: the degraded stand-in, read-only, until a hand act restores or releases the id.
         manifest.degraded = true;
         entries.push({ bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId, wearOf(repo)), writable: false });
+        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
         return;
       }
       if (isCondemned(verdict)) {
@@ -275,7 +274,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         // condemn's quarantine (real integrity evidence already stands on the base verdict).
         const promoted = keel.recoverCleanTail ? await keel.recoverCleanTail(verdict) : null;
         if (promoted && promoted.status === "ok") {
-          composite.addLayer({ bagId, store: new AutomergeDocStore(await resolve(url as AutomergeUrl), bagId, wearOf(repo)), writable: true, defaultWritable: false });
+          composite.addLayer({ bagId, store: new AutomergeDocStore(await resolve(url as AutomergeUrl), bagId), writable: true, defaultWritable: false });
           const cut = promoted.cleanTail;
           entries.push({ bagId, documentId, status: "promoted", reason: cut ? `clean-tail: kept ${cut.kept}, moved ${cut.movedAside.length} aside` : "clean-tail recovery" });
           return;
@@ -285,7 +284,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         entries.push({ bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
         // Read-only blank stands in — the plane reads empty until L4 rematerializes it,
         // and no write forks a placeholder the real doc will later reconcile against.
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId, wearOf(repo)), writable: false });
+        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
         return;
       }
       if (isUnresolved(verdict)) {
@@ -295,7 +294,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         // later reconcile against) — a read-only blank, named `pending`, until a later
         // re-probe (doctor, or an operator receipt) actually decides.
         entries.push({ bagId, documentId, status: "pending", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId, wearOf(repo)), writable: false });
+        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
         return;
       }
     }
@@ -321,7 +320,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const reading = repo.handles[documentId as DocumentId] as DocHandle<LarDoc>;
     markStandIn(reading);
     const at = seatEntry({ bagId, documentId, status: "pending", reason: "unsynced: no source holds it yet; it mounts writable once a peer's sync lands it" });
-    const store = new AutomergeDocStore(reading, bagId, wearOf(repo));
+    const store = new AutomergeDocStore(reading, bagId);
     composite.addLayer({ bagId, store, writable: false });
     let ended = false;
     planeWaiting.set(bagId, {
@@ -355,7 +354,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     });
   };
   const mountResolved = (bagId: string, documentId: string, handle: DocHandle<LarDoc>, seat?: PlaneSeat, index?: number): void => {
-    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false }, index !== undefined && index >= 0 ? index : undefined);
+    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId), writable: true, defaultWritable: false }, index !== undefined && index >= 0 ? index : undefined);
     const entry: MountEntry = { bagId, documentId, status: "mounted" };
     if (seat === undefined) seatEntry(entry); else seat.set(entry);
   };
@@ -456,12 +455,12 @@ export async function mountWikiSlot(
   const workingHandle = workingUrl === null ? null : await findOrThrow(repo, workingUrl, `${workingSlot} (working layer)`, { refusal: WorkingDocumentUnavailableRefusal });
   const writeSlot = await resolveWriteSlot?.(canonAddress);
   const flags = (bagId: string) => slotLayerFlags(bagId, slot.wikiSlug, writeSlot);
-  if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId, wearOf(repo)), ...flags(slot.wikiBagId) });
-  if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot, wearOf(repo)), ...flags(workingSlot) });
+  if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId), ...flags(slot.wikiBagId) });
+  if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot), ...flags(workingSlot) });
 
   const draftUrl = await resolveDraft(canonAddress);
   const draftHandle = draftUrl === null ? null : await waitHandle<LarDoc>(draftUrl as AutomergeUrl);
-  if (draftHandle) composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId, wearOf(repo)), ...flags(slot.draftBagId) });
+  if (draftHandle) composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId), ...flags(slot.draftBagId) });
 
   const tempSlot = wikiSlotUri(slot.wikiSlug, "temp");
   composite.addLayer({ bagId: tempSlot, store: keel.tempStore(), ...flags(tempSlot) });
