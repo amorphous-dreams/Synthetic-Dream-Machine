@@ -17,15 +17,10 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
-import {
-  bindSecretHomeRest,
-  enrollSecretHome,
-  mintSecretHomeAddress,
-  SecretHomeUnavailable,
-  vesselHeldHomes,
-} from "@lararium/mesh/secret-home";
+import type { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { SecretHomeUnavailable } from "@lararium/mesh/secret-home";
 import { concludeVerb, verbInputDigest } from "@lararium/mesh/verb-tiddler";
 import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { answerStore, vesselStandingOf, PLACE_FACELESS, VESSEL_LOCKED, type VesselUnavailable } from "@lararium/mesh/answer-home";
@@ -41,7 +36,7 @@ const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 describe("a place that stands refused answers its floor", () => {
   test("F1/F2/F4 — RED (the Saltmere herm): a faceless place answers `where` and a carry take; a memory write refuses `place-faceless`", async () => {
     const v = faceless();
-    const standing = await vesselStandingOf(v.repo);
+    const standing = await vesselStandingOf(v.door);
     expect(standing?.refusal).toBe(PLACE_FACELESS);
     const store = answerStore();
     const placed: string[] = [];
@@ -72,7 +67,7 @@ describe("a place that stands refused answers its floor", () => {
 
   test("F7 — a refused place reads out its shared herm and names its standing; a miss, a write and another wiki's page refuse as before", async () => {
     const v = faceless();
-    const standing = await vesselStandingOf(v.repo);
+    const standing = await vesselStandingOf(v.door);
     const placed: string[] = [];
     const seat = await door(standing, answerStore(), v.repo, (o) => { placed.push(o.verb); }, undefined,
       hermDoor(async ({ args }) => (args as { params: { title: string } }).params.title.endsWith("/gone") ? { miss: {} } : { text: "canon" }, standing!.refusal));
@@ -91,7 +86,7 @@ describe("a place that stands refused answers its floor", () => {
 
   test("F6 — RED (ledger diet, step 1): the floor compares too: a held answer that names its request's digest refuses a reused id carrying another input, and reads back for the same input", async () => {
     const v = faceless();
-    const standing = await vesselStandingOf(v.repo);
+    const standing = await vesselStandingOf(v.door);
     const store = answerStore();
     let placed = 0;
     // The island's answer names the digest its request carried, as `writeOutcome` stamps it.
@@ -122,7 +117,7 @@ describe("a place that stands refused answers its floor", () => {
     expect(VEIL_FLOOR_VERBS.filter((verb) => floorVerbsFor(false).has(verb)), "a locked hearth and a herm pass none of the four").toEqual([]);
     for (const keyed of [true, false]) {
       const v = faceless();
-      const standing = await vesselStandingOf(v.repo);
+      const standing = await vesselStandingOf(v.door);
       expect(standing?.refusal).toBe(PLACE_FACELESS);
       const store = answerStore();
       const placed: string[] = [];
@@ -145,8 +140,8 @@ describe("a place that stands refused answers its floor", () => {
   });
 
   test("F3 — CONTROL (Gaia Tuesday, locked): a place entry runs on the floor; the memory write still refuses `vessel-locked`", async () => {
-    const v = await foundedThenLocked();
-    const standing = await vesselStandingOf(v.repo);
+    const v = foundedThenLocked();
+    const standing = await vesselStandingOf(v.door);
     expect(standing?.refusal).toBe(VESSEL_LOCKED);
     const store = answerStore();
     const placed: string[] = [];
@@ -203,41 +198,12 @@ function send(socketPath: string, inv: unknown): Promise<Record<string, unknown>
 const titles = async (answers: CompositeStore, prefix: string): Promise<string[]> =>
   (await answers.listVisible()).filter((t) => t.startsWith(prefix));
 
-/** A herm: a sealed rest whose custody names no secret home. */
+/** A herm: its custody names no secret home. */
 function faceless() {
-  const held = heldRepo(memoryAdapter(), async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home; found the place first"); });
-  return { repo: held.repo };
+  return { repo: openRepo({ backend: new MemoryBackend() }), door: async (): Promise<boolean> => { throw new SecretHomeUnavailable("this vessel's custody names no secret home; found the place first"); } };
 }
 
-/** A vessel founded with its face (its secret home minted), then booted locked. */
-async function foundedThenLocked() {
-  const inner = memoryAdapter();
-  const founding = heldRepo(inner);
-  await enrollSecretHome(founding.repo, mintSecretHomeAddress());
-  await founding.repo.flush();
-  await founding.repo.shutdown();
-  const locked = heldRepo(inner);
-  return { repo: locked.repo, store: locked.store };
-}
-
-function memoryAdapter(): StorageAdapterInterface {
-  const bytes = new Map<string, Uint8Array>();
-  const name = (key: StorageKey): string => key.join("\u0000");
-  const starts = (key: string, prefix: StorageKey): boolean => key.split("\u0000").slice(0, prefix.length).join("\u0000") === name(prefix);
-  return {
-    async load(key) { const got = bytes.get(name(key)); return got ? Uint8Array.from(got) : undefined; },
-    async save(key, data) { bytes.set(name(key), Uint8Array.from(data)); },
-    async remove(key) { bytes.delete(name(key)); },
-    async loadRange(prefix): Promise<Chunk[]> { return [...bytes].filter(([k]) => starts(k, prefix)).map(([k, data]) => ({ key: k.split("\u0000"), data: Uint8Array.from(data) })); },
-    async removeRange(prefix) { for (const k of [...bytes.keys()]) if (starts(k, prefix)) bytes.delete(k); },
-  };
-}
-
-function heldRepo(inner: StorageAdapterInterface, standKey?: () => Promise<boolean>) {
-  const homes = vesselHeldHomes();
-  const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-  const store = new SealedDocumentStore({ inner, bagOf: (id) => homes.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, waitOverSealed: true, hydrates: false });
-  const repo = new Repo({ storage: store, network: [] });
-  bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id), () => { store.mapMoved(); void store.reseal(); }, standKey));
-  return { repo, store };
+/** A vessel founded with its face, then booted locked: its key stays shut. */
+function foundedThenLocked() {
+  return { repo: openRepo({ backend: new MemoryBackend() }), door: async (): Promise<boolean> => false };
 }

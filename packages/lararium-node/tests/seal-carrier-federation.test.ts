@@ -21,7 +21,6 @@ import { makeCidResolver, type CasTransitTransport } from "@lararium/mesh/cas-tr
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { freshTestBodyKey, TEST_SCOPE, TEST_NEXUS_AID, TEST_HEAD_EPOCH, openAsMember } from "./cas-test-setup.js";
 import { sealCarrierForFederation, ContentKeyUnavailable } from "../src/seal-carrier-federation.js";
-import { cadSealDir } from "../src/sealed-store-island.js";
 import { makeSealedPlaneRegistry } from "../src/plane-seal.js";
 import { makeBagTracker } from "../src/bag-tracker.js";
 import { readCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
@@ -39,7 +38,7 @@ describe("seal-carrier-federation — the seal's first producer (additive)", () 
     const registry = makeSealedPlaneRegistry();
     const tracker  = makeBagTracker();
     const under = freshTestBodyKey();
-    const cadDir   = cadSealDir(storageDir);
+    const cadDir   = join(storageDir, "cad");
 
     // THE PRODUCER — a production shore (not a test's own installSealedBody call).
     const installed = sealCarrierForFederation({ registry, cadDir, plaintext: BODY, under, scope: TEST_SCOPE, tracker, self: "self-holder" });
@@ -70,7 +69,7 @@ describe("seal-carrier-federation — the seal's first producer (additive)", () 
 
   test("with no content key the producer refuses and nothing lands", () => {
     const registry = makeSealedPlaneRegistry();
-    const cadDir = cadSealDir(storageDir);
+    const cadDir = join(storageDir, "cad");
     expect(() => sealCarrierForFederation({ registry, cadDir, plaintext: BODY, scope: TEST_SCOPE })).toThrow(ContentKeyUnavailable);
     expect(registry.size).toBe(0);
     expect(existsSync(cadDir) ? readdirSync(cadDir) : []).toEqual([]);
@@ -78,7 +77,7 @@ describe("seal-carrier-federation — the seal's first producer (additive)", () 
 
   test("WAKE UNCHANGED: the seal writes only the ciphertext cad/ tier — the cleartext corpus CAS is untouched", () => {
     const registry = makeSealedPlaneRegistry();
-    const cadDir   = cadSealDir(storageDir);
+    const cadDir   = join(storageDir, "cad");
 
     // The cleartext-local wake path: cas-stage wrote the plaintext to the corpus CAS under sha256; the wake reads
     // it cleartext. Model that dir as DISTINCT from the seal's cad/ tier.
