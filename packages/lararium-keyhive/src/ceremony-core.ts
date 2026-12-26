@@ -85,6 +85,7 @@ import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { KAHUA_PLANE, kahuaStageDocUrl } from "@lararium/mesh/kahua-stage";
 import { PROMOTE_PLANE, promoteBoardDocUrl, promotePlaneUrl } from "@lararium/mesh/promote-board";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
+import type { DocHandle } from "@automerge/automerge-repo";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { landSecret } from "@lararium/mesh/secret-home";
@@ -183,7 +184,7 @@ export type FoundingBinding =
 export interface FoundingCeremonyInput {
   repo:                Repo;
   /** A caller-held secret document whose storage never rests plaintext; absence refuses before founding. */
-  secretHandle?:       ReturnType<typeof seedDaemonDoc>;
+  secretHandle?:       DocHandle<LarDoc>;
   /** Trusted storage capability for that secret document. */
   secretRest?:         SecretRestCapability;
   /** The PUBLIC place key; never a face identity. */
@@ -273,7 +274,7 @@ export interface PlaceFoundingResult {
   daemonUrl:            string;
   /** That island's live handle. `seedDaemonDoc` CREATES, so a face-founding must be handed this one
    *  rather than seeding again — a second call would stand a second daemon doc and orphan the first. */
-  daemonHandle:         ReturnType<typeof seedDaemonDoc>;
+  daemonHandle:         DocHandle<LarDoc>;
 }
 
 /**
@@ -290,7 +291,7 @@ export async function foundThePlace(input: PlaceFoundingInput): Promise<PlaceFou
   // a place founding neither creates nor names it.
   // NO TRUE NAME LANDS HERE. The true-name record states the hearth a FACE's edge binds (the seed-charter Nexus AID, or
   // the stated empty name of a leaf), so it lands with the face. A place alone binds no hearth and writes none.
-  const daemonHandle = seedDaemonDoc(repo);
+  const daemonHandle = await seedDaemonDoc(repo);
 
   return {
     daemonUrl: daemonHandle.url as string,
@@ -298,7 +299,7 @@ export async function foundThePlace(input: PlaceFoundingInput): Promise<PlaceFou
   };
 }
 
-async function requireSecretHandle(secretHandle: ReturnType<typeof seedDaemonDoc> | undefined, daemonHandle: ReturnType<typeof seedDaemonDoc>, rest: SecretRestCapability | undefined): Promise<ReturnType<typeof seedDaemonDoc>> {
+async function requireSecretHandle(secretHandle: DocHandle<LarDoc> | undefined, daemonHandle: DocHandle<LarDoc>, rest: SecretRestCapability | undefined): Promise<DocHandle<LarDoc>> {
   if (!secretHandle) throw new Error("secret-home-unavailable: the vessel did not supply its secret document");
   if (secretHandle.url === daemonHandle.url) throw new Error("secret-home-shared: the secret document must differ from the daemon document");
   if (!rest || !await rest.assertSealed()) throw new Error("secret-home-unavailable: the secret document has no confirmed sealed rest");
@@ -318,9 +319,9 @@ export function meshCabalSentinelUriFor(hearthAid: string): string {
 export interface FaceFoundingInput {
   repo:               Repo;
   /** The daemon handle the place-founding stood. The face seats no pin in it: its mount entry rests in the face's own anchors. */
-  daemonHandle:       ReturnType<typeof seedDaemonDoc>;
+  daemonHandle:       DocHandle<LarDoc>;
   /** The place's separately held secret document. Absence refuses before any secret write. */
-  secretHandle?:      ReturnType<typeof seedDaemonDoc>;
+  secretHandle?:      DocHandle<LarDoc>;
   secretRest?:        SecretRestCapability;
   placeVerifyingKey: string;
   vesselDisplayName:  string;
@@ -373,7 +374,7 @@ type FaceCheckpoint = {
   events: readonly { hash: string; variant: string; bytes: string; island?: string }[];
 };
 
-async function readFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array, scope: string): Promise<FaceCheckpoint | null> {
+async function readFaceCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array, scope: string): Promise<FaceCheckpoint | null> {
   const record = ownEntry(handle.doc()?.tiddlers, `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`);
   const body = record ? tiddlerText(record) : null;
   if (!body) return null;
@@ -382,17 +383,17 @@ async function readFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atom
 }
 
 /** Retire the founding write-ahead record after the node commits this face's local carriers. */
-export async function retireFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
+export async function retireFaceCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array): Promise<void> {
   await retireCheckpoint(handle, FACE_FOUNDING_CHECKPOINT_PREFIX, atomSeed);
 }
 
 /** The twins' one door: the record leaves the secret home in one change, only where it stands. */
-async function retireCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, prefix: string, atomSeed: Uint8Array): Promise<void> {
+async function retireCheckpoint(handle: DocHandle<LarDoc>, prefix: string, atomSeed: Uint8Array): Promise<void> {
   const title = `${prefix}${await checkpointId(atomSeed)}`;
   await landSecret(handle, (doc) => { if (ownEntry(doc.tiddlers, title)) delete doc.tiddlers[title]; });
 }
 
-async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>, checkpoint: FaceCheckpoint): Promise<void> {
+async function landFaceCheckpoint(secretHandle: DocHandle<LarDoc>, checkpoint: FaceCheckpoint): Promise<void> {
   const result = checkpoint.result;
   const events = new InMemoryEventStore();
   for (const e of checkpoint.events) await events.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
@@ -516,11 +517,11 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // reading it correlates the faces a multitude exists to hold apart.
   const planes        = personaScopedBagIds(personaGroup.groupId);
   const personaBagId  = planes.persona;
-  const personaHandle = seedPersonaDoc(repo, personaBagId);
-  const identitiesHandle = seedIdentitiesDoc(repo, planes.identities);
-  const circlesHandle    = seedCirclesDoc(repo, planes.circles);
-  const sessionsHandle   = seedSessionsDoc(repo, planes.sessions);
-  const intentsHandle    = seedIntentsDoc(repo, planes.intents);
+  const personaHandle = await seedPersonaDoc(repo, personaBagId);
+  const identitiesHandle = await seedIdentitiesDoc(repo, planes.identities);
+  const circlesHandle    = await seedCirclesDoc(repo, planes.circles);
+  const sessionsHandle   = await seedSessionsDoc(repo, planes.sessions);
+  const intentsHandle    = await seedIntentsDoc(repo, planes.intents);
 
   // The operator's own identity + circle tiddlers land on the planes that now carry this face's tag.
   const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
@@ -664,7 +665,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
 /** Write an event store's cap events into the secret document. Idempotent. */
 async function flushCapEvents(
   store: InMemoryEventStore,
-  secretHandle: ReturnType<typeof seedDaemonDoc>,
+  secretHandle: DocHandle<LarDoc>,
   face: string,
   authority = "lares-init",
 ): Promise<void> {
@@ -698,7 +699,7 @@ async function flushCapEvents(
 
 /** Read the secret document's cap events back into a fresh store for replay. */
 export async function replayCapEvents(
-  secretHandle: ReturnType<typeof seedDaemonDoc>,
+  secretHandle: DocHandle<LarDoc>,
   face: string,
   secretRest?: SecretRestCapability,
 ): Promise<InMemoryEventStore> {
@@ -867,9 +868,9 @@ export async function runDeviceAdmitEdge(
 
 export interface ApplyAdmitInput {
   repo:                 Repo;
-  daemonHandle:         ReturnType<typeof seedDaemonDoc>;
+  daemonHandle:         DocHandle<LarDoc>;
   /** The joinee's separately held secret document. */
-  secretHandle?:        ReturnType<typeof seedDaemonDoc>;
+  secretHandle?:        DocHandle<LarDoc>;
   secretRest?:          SecretRestCapability;
   /** The joinee's atom seed, which signs its edge and contact card. */
   atomSeed:           Uint8Array;
@@ -920,7 +921,7 @@ type ApplyCheckpoint = {
   events: readonly { hash: string; variant: string; bytes: string; island?: string }[];
 };
 
-async function readApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array, scope: string): Promise<ApplyCheckpoint | null> {
+async function readApplyCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array, scope: string): Promise<ApplyCheckpoint | null> {
   const record = ownEntry(handle.doc()?.tiddlers, `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`);
   const body = record ? tiddlerText(record) : null;
   if (!body) return null;
@@ -929,7 +930,7 @@ async function readApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, ato
 }
 
 /** Retire the admission write-ahead record after the node commits this face's local carriers. */
-export async function retireApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
+export async function retireApplyCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array): Promise<void> {
   await retireCheckpoint(handle, APPLY_ADMIT_CHECKPOINT_PREFIX, atomSeed);
 }
 
@@ -1004,11 +1005,11 @@ export async function runApplyAdmitPayload(
   // and decisions cross devices, never motion.
   const planeUrlOf = (name: string): string | undefined => carriedPlanes[name];
   const sharedIdentitiesUrl = planeUrlOf("identities"), sharedCirclesUrl = planeUrlOf("circles"), sharedIntentsUrl = planeUrlOf("intents")!;
-  const identitiesHandle: ReturnType<typeof seedIdentitiesDoc> | null = sharedIdentitiesUrl ? null
-    : checkpoint ? await repo.find(checkpoint.result.identitiesUrl as never) : seedIdentitiesDoc(repo, planes.identities);
-  const circlesHandle: ReturnType<typeof seedCirclesDoc> | null = sharedCirclesUrl ? null
-    : checkpoint ? await repo.find(checkpoint.result.circlesUrl as never) : seedCirclesDoc(repo, planes.circles);
-  const sessionsHandle: ReturnType<typeof seedSessionsDoc> = checkpoint ? await repo.find(checkpoint.result.sessionsUrl as never) : seedSessionsDoc(repo, planes.sessions);
+  const identitiesHandle: DocHandle<LarDoc> | null = sharedIdentitiesUrl ? null
+    : checkpoint ? await repo.find(checkpoint.result.identitiesUrl as never) : await seedIdentitiesDoc(repo, planes.identities);
+  const circlesHandle: DocHandle<LarDoc> | null = sharedCirclesUrl ? null
+    : checkpoint ? await repo.find(checkpoint.result.circlesUrl as never) : await seedCirclesDoc(repo, planes.circles);
+  const sessionsHandle: DocHandle<LarDoc> = checkpoint ? await repo.find(checkpoint.result.sessionsUrl as never) : await seedSessionsDoc(repo, planes.sessions);
   // The persona doc: the joinee RECEIVES the founder's shared veiled-identity doc to SYNC it
   // (the membership-sync foundation) — REQUIRED now (guarded above), never a fresh local seed.
   const personaBagId = planes.persona;
