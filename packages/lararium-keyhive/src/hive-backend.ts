@@ -173,6 +173,12 @@ export class HiveBackend implements DocumentBackend {
   async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
   /** Hold a store's pieces and answer for them, opening none. */
   carry(store: string): Promise<void> { return this.trade.hold(store); }
+  /** Whether this backend's own hive may read a store, or serves the public board at its address. */
+  async holds(store: string): Promise<boolean> {
+    if (isOpenGround(store)) return this.ports.serves?.(store) === true;
+    const power = await this.ports.hive.power(store, this.ports.hive.id);
+    return power !== null && power !== "relay";
+  }
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
   async news(): Promise<void> {
     if (this.#toldAt === this.ports.hive.moves) return;

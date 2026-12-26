@@ -1,0 +1,68 @@
+/**
+ * homes-backend — one Repo over several homes: the face's own hive first, then the place's, then each other the caller names.
+ *
+ * Each face keeps its stores under a hive of its own, and the place keeps the herm's. A wiki lays documents from more than one of
+ * them side by side, so its Repo stands over this one backend, which hands each act to the home that holds the document.
+ *
+ * THE FIRST HOME MAKES EVERY NEW DOCUMENT: whoever stands first writes for itself.
+ *
+ * A HOME HOLDS A DOCUMENT WHERE ITS OWN HIVE MAY READ IT. Where none may yet, the first home searches, since a seat still on its
+ * way arrives there. The answer gets asked again at each opening, and stays put while any session stands.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/homes-backend
+ */
+import { BackendError, type DocumentAddress, type DocumentBackend, type DocumentSession } from "@lararium/mesh/document-backend";
+import { RecordSession } from "@lararium/mesh/record-session";
+
+export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
+
+export function homesBackend(homes: readonly [Home, ...Home[]]): DocumentBackend {
+  const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
+  /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
+  const wrote = new Map<string, Home>();
+  const find = async (id: string): Promise<Home> => { for (const home of homes) if (await home.holds(id)) return home; return homes[0]; };
+  const homeOf = (id: string): Promise<Home> => {
+    let home = settled.get(id);
+    if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
+    return home;
+  };
+  const leave = (id: string): void => {
+    const left = (standing.get(id) ?? 1) - 1;
+    if (left > 0) standing.set(id, left); else { standing.delete(id); settled.delete(id); }
+  };
+  return {
+    create: async (records, options) => {
+      const id = await homes[0].create(records, options);
+      settled.set(id, Promise.resolve(homes[0])); wrote.set(id, homes[0]);
+      return id;
+    },
+    open: (id: DocumentAddress): DocumentSession => {
+      if (!standing.has(id)) settled.delete(id);
+      standing.set(id, (standing.get(id) ?? 0) + 1);
+      let inner: DocumentSession | null = null, over = false;
+      const session = new RecordSession(() => { if (over) return; over = true; leave(id); void inner?.close(); });
+      void homeOf(id).then(async (home) => {
+        if (over) return;
+        inner = home.open(id);
+        for await (const event of inner.events) {
+          if (event.type === "failure" || event.type === "deleted") { session.end(event); return; }
+          if (event.type !== "extension") session.push(event);
+        }
+        session.end();
+      }).catch((cause: unknown) => { session.end({ type: "failure", sequence: 0, error: new BackendError("open", "io", "No home answered for this document", false, { cause }) }); });
+      return session;
+    },
+    store: async (id, records) => { const home = await homeOf(id); wrote.set(id, home); await home.store(id, records); },
+    deleteLocal: async (id) => { await (await homeOf(id)).deleteLocal(id); settled.delete(id); wrote.delete(id); },
+    flush: async (ids) => {
+      await Promise.all(settled.values());   // a store asked before this flush has reached its home once these settle
+      const by = new Map<Home, DocumentAddress[]>();
+      for (const id of ids ?? [...wrote.keys()] as DocumentAddress[]) { const home = wrote.get(id) ?? await homeOf(id); by.set(home, [...by.get(home) ?? [], id]); }
+      const ends = await Promise.allSettled([...by].map(([home, held]) => home.flush(held)));
+      const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
+      if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
+    },
+    // The homes outlive any one Repo over them: whoever opened a home closes it.
+    close: async () => { settled.clear(); standing.clear(); },
+  };
+}

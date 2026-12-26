@@ -1,0 +1,85 @@
+/** Two joints a vessel stands its islands on: a face's hive asked through a port, and one Repo over several faces' stores. */
+import { afterEach, expect, test } from "vitest";
+import { openRepo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge-repo";
+import type { PieceRest } from "@lararium/mesh/piece-trade";
+import { Hive } from "../src/hive.js";
+import { HiveBackend } from "../src/hive-backend.js";
+import { homesBackend } from "../src/homes-backend.js";
+import { HivePortRefused, hiveOverPort, serveHive } from "../src/hive-port.js";
+
+type Note = { word: string };
+const hives: Hive[] = [], ports: MessagePort[] = [];
+afterEach(async () => { for (const port of ports.splice(0)) port.close(); for (const hive of hives.splice(0)) await hive.close(); });
+
+async function home(seed: number): Promise<{ hive: Hive; backend: HiveBackend; pieces: Map<string, Map<string, Uint8Array>> }> {
+  let archive: Uint8Array | null = null;
+  const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } } });
+  hives.push(hive);
+  const pieces = new Map<string, Map<string, Uint8Array>>(), at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
+  const rest: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } };
+  return { hive, pieces, backend: new HiveBackend({ hive, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, fault: (_where, error) => { throw error; } }) };
+}
+const channel = (): [MessagePort, MessagePort] => { const { port1, port2 } = new MessageChannel(); ports.push(port1 as never, port2 as never); return [port1 as never, port2 as never]; };
+const stands = async (hive: Hive): Promise<string> => hive.storeBorn();
+
+test("an island seats, reads and unseats through the port; news follows each act before it answers", async () => {
+  const mine = await home(0x11), guest = await home(0x12), [vessel, island] = channel();
+  let news = 0;
+  serveHive(mine.hive, vessel, async () => { news += 1; });
+  const door = hiveOverPort(island, mine.hive.id), store = await stands(mine.hive);
+  expect(await door.knows(guest.hive.id)).toBe(false);
+  const id = await door.meet(await guest.hive.card());
+  expect([id, await door.knows(id), await door.power(store, id)]).toEqual([guest.hive.id, true, null]);
+  await door.seat(store, id, "read");
+  expect(news, "every act told the peers before it answered").toBe(5);
+  expect([await door.power(store, id), (await door.seats(store)).get(id), await mine.hive.power(store, id)]).toEqual(["read", "read", "read"]);
+  expect((await door.eventsFor(id)).length).toBeGreaterThan(0);
+  await door.unseat(store, id);
+  expect(await door.power(store, id)).toBeNull();
+});
+
+test("a refusal crosses by its words, a closed port refuses what waits, and no ask reaches a seal", async () => {
+  const mine = await home(0x13), [vessel, island] = channel();
+  const stop = serveHive(mine.hive, vessel, async () => {});
+  const door = hiveOverPort(island, mine.hive.id);
+  await expect(door.seats("ab".repeat(32))).rejects.toBeInstanceOf(HivePortRefused);
+  const answers: unknown[] = [];
+  island.addEventListener("message", (e: MessageEvent) => { answers.push(e.data); });
+  island.postMessage({ hive: "ask", n: 900, act: "seal", args: [await stands(mine.hive), new Uint8Array(1)] });
+  island.postMessage({ hive: "ask", n: 901, act: "close", args: [] });
+  expect(await door.power(await stands(mine.hive), mine.hive.id), "the port still answers after both").toBe("admin");
+  expect(answers.map((a) => (a as { n: number }).n).filter((n) => n >= 900)).toEqual([]);
+  stop();
+  const waits = door.card();
+  vessel.close();
+  await expect(waits).rejects.toThrow(/hive-port-closed/);
+  await expect(door.card()).rejects.toThrow(/hive-port-closed/);
+});
+
+test("one Repo over a face's home and the place's: each document keeps to its own home, and a new one is the face's", async () => {
+  const face = await home(0x21), place = await home(0x22);
+  const canon = await openRepo({ backend: place.backend }).create<Note>({ word: "canon" });
+  const repo = openRepo({ backend: homesBackend([face.backend, place.backend]) });
+  const read = await repo.find<Note>(canon.url);
+  expect(read.doc()?.word).toBe("canon");
+  await read.change((d) => { d.word = "edited in the face's wiki"; });
+  const own = await repo.create<Note>({ word: "mine" });
+  await repo.flush();
+  expect([[...face.pieces.keys()].length, [...place.pieces.keys()].length]).toEqual([1, 1]);
+  expect((await place.hive.seats([...place.pieces.keys()][0]!)).has(face.hive.id), "the face took no seat").toBe(false);
+  const later = openRepo({ backend: homesBackend([place.backend, face.backend]) });
+  expect((await later.find<Note>(canon.url)).doc()?.word).toBe("edited in the face's wiki");
+  expect((await later.find<Note>(own.url)).doc()?.word).toBe("mine");
+});
+
+test("a document no home holds reads as not here, and opens at the next asking once a home makes it readable", async () => {
+  const face = await home(0x31), other = await home(0x32), stranger = await home(0x33);
+  const made = await openRepo({ backend: stranger.backend }).create<Note>({ word: "theirs" });
+  const seen = (url: AutomergeUrl, repo: ReturnType<typeof openRepo>): Promise<DocHandle<Note>> => repo.find<Note>(url);
+  await expect(seen(made.url, openRepo({ backend: homesBackend([face.backend, other.backend]) }))).rejects.toThrow();
+  const id = await stranger.hive.meet(await other.hive.card()), [store] = [...stranger.pieces.keys()];
+  await stranger.hive.seat(store!, id, "read");
+  await other.hive.hear(await stranger.hive.eventsFor(id));
+  for (const [name, piece] of stranger.pieces.get(store!)!) await other.backend.trade.add(store!, piece).then((as) => { expect(as).toBe(name); });
+  expect((await seen(made.url, openRepo({ backend: homesBackend([face.backend, other.backend]) }))).doc()?.word).toBe("theirs");
+});
