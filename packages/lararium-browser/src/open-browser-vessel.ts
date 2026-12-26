@@ -986,7 +986,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE SECRET HOME (placement over patterns): this vessel's own secret document maps sealed under its held key, with no
   // face and no session, from the moment an enrollment or an open names it (`browser-secret-home`). The device table and the
   // held homes file through one composition (`browserDeviceFiling`), the path a suite stands.
-  const filing = browserDeviceFiling({ repo: () => repo, litDevices });
+  const filing = browserDeviceFiling();
   const deviceDocs = filing.deviceDocs;
   const secretHomes = filing.secretHomes;
   /** The release of the catalog watch that moves the map (`watchCatalogNames`), re-seated with each face's mount. */
