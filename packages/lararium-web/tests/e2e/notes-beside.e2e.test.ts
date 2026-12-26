@@ -99,6 +99,12 @@ test("N0–N9 a note rests as a badge beside the words, outlives a reload, refus
   const rail = body.locator("xpath=..").locator(":scope > .lar-note-rail");
   const badge = rail.locator(".lar-note-badge"), aside = rail.locator(".lar-note-aside"), card = rail.locator(".lar-note-card");
   const said = (code: string): Locator => rail.locator(`.lar-note-said[data-code="${code}"]`);
+  /** The door's answer as the card shows it: the first line past the wait, asserted by its code. */
+  const answers = async (code: string): Promise<void> => {
+    const line = card.locator('.lar-note-said:not([data-code="owed"])').first();
+    await line.waitFor({ state: "visible", timeout: STEP }).catch(async () => { throw new Error(`the card still reads: ${await rail.innerText()}`); });
+    assert.equal(await line.getAttribute("data-code"), code, await line.innerText());
+  };
   const standing = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).herm.filterTiddlers("[[]lar.notes:every[]]") as string[]);
   // N0
   await open();
@@ -107,7 +113,7 @@ test("N0–N9 a note rests as a badge beside the words, outlives a reload, refus
   await card.locator("textarea").click();
   await page.keyboard.type(WORDS);
   await card.locator(".lar-note-save").click();
-  await said("speaker-unknown").waitFor({ state: "visible", timeout: STEP });
+  await answers("speaker-unknown");
   assert.match(await said("speaker-unknown").innerText(), /^Wear a face to leave a note\. Your words stay here\./);
   assert.equal(await card.locator("textarea").inputValue(), WORDS);
   assert.deepEqual(await standing(), []);
@@ -176,7 +182,7 @@ test("N0–N9 a note rests as a badge beside the words, outlives a reload, refus
   await offer.click();
   await card.locator("textarea").fill(WORDS);
   await card.locator(".lar-note-save").click();
-  await said("note-stands").waitFor({ state: "visible", timeout: STEP });
+  await answers("note-stands");
   assert.deepEqual(await standing(), [mine]);
   await shot(page, "n1-already-stands");
   await card.locator(".lar-note-drop").click();
