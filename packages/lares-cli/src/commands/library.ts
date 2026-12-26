@@ -44,6 +44,8 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { LIBRARY_VERBS } from "../door-verbs.js";
+import { houseAsk } from "../house-door.js";
+import { readVerbOutcome } from "../verb-result.js";
 
 class LibraryUsageError extends Error {}
 
@@ -59,10 +61,14 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     switch (v) {
       case "list":    return libraryList(args);
       case "show":    return libraryShow(args);
-      case "acquire": return libraryAcquire(args);
-      case "move":    return libraryMove(args);
+      case "acquire":
+      case "move":
+        await requireLibraryDoor();
+        return v === "acquire" ? libraryAcquire(args) : libraryMove(args);
       case "verify":  return libraryVerify(args);
-      case "index":   return libraryIndex(args);
+      case "index":
+        await requireLibraryDoor();
+        return libraryIndex(args);
       case "path":    return libraryPath(args);
       default:        tableCovers(v); return usage(args, verb);
     }
@@ -72,6 +78,22 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     emit(args, { ok: false, error: { code, message: msg }, human: () => console.error(`lares library ${verb ?? ""}: ${msg}`) });
     return exitFor(code);
   }
+}
+
+/** Ask the library wiki before any shelf or source moves; no write takes the outbox road. */
+async function requireLibraryDoor(): Promise<void> {
+  try {
+    const ask = await houseAsk();
+    if (ask !== null) {
+      const read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title: "lar:///ha.ka.ba/lares/library" }));
+      if (read.ok) return;
+      throw new LibraryRefusal("library-house-down", `the library door refused the standing check: ${read.error ?? "no answer"}`);
+    }
+  } catch (err) {
+    if (err instanceof LibraryRefusal) throw err;
+    throw new LibraryRefusal("library-house-down", `the library door did not answer: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  throw new LibraryRefusal("library-house-down", "the library door did not answer; stand the house before moving a shelf");
 }
 
 function kindArg(args: ParsedArgs, verb: string): string {

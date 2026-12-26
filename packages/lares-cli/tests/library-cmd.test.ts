@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { dispatch } from "../src/bin/lares.js";
+import * as houseDoor from "../src/house-door.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = []; const err: string[] = [];
@@ -31,7 +32,10 @@ function realmHistory(house: string): void {
 
 let root: string;
 const savedRoot = process.env["LAR_ROOT"];
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root); });
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root);
+  vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(async () => ({ status: "done", requestId: "scratch" }));
+});
 afterEach(() => {
   if (savedRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = savedRoot;
   rmSync(root, { recursive: true, force: true });
@@ -39,6 +43,18 @@ afterEach(() => {
 });
 
 describe("lares library reads the realm", () => {
+  test("a dark library refuses before the source or shelf moves", async () => {
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(null);
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    const out = await run(["library", "acquire", source, "to=x/c", "json=true"]);
+    expect(out.code).not.toBe(0);
+    expect(JSON.parse(out.out).error.code).toBe("library-house-down");
+    expect(readFileSync(source, "utf8")).toBe("body");
+    expect(existsSync(join(root, "realms", "library", "shelves"))).toBe(false);
+  });
+
   test("★ acquire → verify → path by name and by cid → list ★", async () => {
     mkdirSync(join(root, "in"));
     const file = join(root, "in", "kumulipo-beckwith.mem");
