@@ -37,14 +37,15 @@ import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary,
 } from "@lararium/node";
-import { LIBRARY_REF_PREFIX, libraryRef } from "@lararium/mesh/library-tier";
+import { LIBRARY_REF_PREFIX, libraryIndexTitle, libraryRef } from "@lararium/mesh/library-tier";
 import { existsSync, statSync } from "node:fs";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { LIBRARY_VERBS } from "../door-verbs.js";
-import { houseAsk } from "../house-door.js";
+import { houseAsk, type HouseAsk } from "../house-door.js";
+import { newChangeId } from "@lararium/mesh/residency-actions";
 import { readVerbOutcome } from "../verb-result.js";
 
 class LibraryUsageError extends Error {}
@@ -94,6 +95,43 @@ async function requireLibraryDoor(): Promise<void> {
     throw new LibraryRefusal("library-house-down", `the library door did not answer: ${err instanceof Error ? err.message : String(err)}`);
   }
   throw new LibraryRefusal("library-house-down", "the library door did not answer; stand the house before moving a shelf");
+}
+
+const LIBRARY_BAG = "lar:///ha.ka.ba/bags/library";
+const LIBRARY_WORKING = "lar:///ha.ka.ba/wikis/library/working";
+
+/** Put one page through the wiki and carry it into its library bag. */
+export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<"moved" | "held"> {
+  const title = libraryIndexTitle(kind);
+  const call = async (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const out = readVerbOutcome(await ask(verb, args));
+    if (!out.ok) throw new LibraryRefusal(out.named ?? "library-door-refused", `${title}: ${out.error ?? "the library door refused"}`);
+    return out.output;
+  };
+  const words = (out: Record<string, unknown>): string | null => {
+    const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
+    return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
+  };
+  const bag = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
+  const working = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
+  if (bag !== null && bag !== text && bag !== previous) {
+    throw new LibraryRefusal("library-page-conflict", `${title}: the library bag holds other words; the page stays untouched`);
+  }
+  if (working !== null && working !== text) {
+    throw new LibraryRefusal("library-page-working", `${title}: the working layer holds other words; the page stays untouched`);
+  }
+  if (bag === text && working === null) return "held";
+  if (working === null) {
+    const put = await call("tiddler-put", { recipe: "library", title, text, fields: { type: "text/memetic-wikitext+tiddlywiki" } });
+    if (put["decision"] !== "put" && put["decision"] !== "noop") {
+      throw new LibraryRefusal("library-page-refused", `${title}: the put answered ${String(put["decision"] ?? "without a decision")}`);
+    }
+  }
+  await call("wiki-act", { wiki: "library", verb: "MOVE", args: { title, "from-bag": LIBRARY_WORKING, "to-bag": LIBRARY_BAG, "change-id": newChangeId() } });
+  const landed = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
+  const left = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
+  if (landed !== text || left !== null) throw new LibraryRefusal("library-page-unsettled", `${title}: the bag and working layer did not read back the requested move`);
+  return "moved";
 }
 
 function kindArg(args: ParsedArgs, verb: string): string {

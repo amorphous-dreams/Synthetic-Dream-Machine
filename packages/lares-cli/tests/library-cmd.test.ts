@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { dispatch } from "../src/bin/lares.js";
 import * as houseDoor from "../src/house-door.js";
+import { landLibraryPage } from "../src/commands/library.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = []; const err: string[] = [];
@@ -158,5 +159,41 @@ describe("lares library reads the realm", () => {
     const list = await run(["library", "list"]);
     expect(list.code).toBe(0);
     expect(list.out).toContain("holds no shelf");
+  });
+});
+
+describe("the library page crosses the door", () => {
+  test("a put moves from working to the bag and a second call writes nothing", async () => {
+    const calls: string[] = [];
+    let bag: string | null = null, working: string | null = null;
+    const ask: houseDoor.HouseAsk = async (verb, args) => {
+      calls.push(verb);
+      let output: Record<string, unknown> = {};
+      if (verb === "tiddler-get") {
+        const text = String(args["bag"]).endsWith("/working") ? working : bag;
+        output = { tiddler: text === null ? null : { fields: { text } } };
+      } else if (verb === "tiddler-put") { working = String(args["text"]); output = { decision: "put" }; }
+      else if (verb === "wiki-act") {
+        expect(args).toMatchObject({ wiki: "library", verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/library/working", "to-bag": "lar:///ha.ka.ba/bags/library" } });
+        bag = working; working = null;
+      }
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
+    };
+    expect(await landLibraryPage(ask, "x/c", "new words", null)).toBe("moved");
+    expect(bag).toBe("new words");
+    calls.length = 0;
+    expect(await landLibraryPage(ask, "x/c", "new words", "new words")).toBe("held");
+    expect(calls).toEqual(["tiddler-get", "tiddler-get"]);
+  });
+
+  test("a bag with another hand's words refuses before either write", async () => {
+    const calls: string[] = [];
+    const ask: houseDoor.HouseAsk = async (verb, args) => {
+      calls.push(verb);
+      const text = String(args["bag"]).endsWith("/working") ? null : "hand words";
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { tiddler: text === null ? null : { fields: { text } } } } } };
+    };
+    await expect(landLibraryPage(ask, "x/c", "new words", "old words")).rejects.toMatchObject({ code: "library-page-conflict" });
+    expect(calls).toEqual(["tiddler-get", "tiddler-get"]);
   });
 });
