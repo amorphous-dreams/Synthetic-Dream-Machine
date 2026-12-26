@@ -648,10 +648,11 @@ export function verifyShelf(kind: string): LibraryVerdict[] {
   return out;
 }
 
-/** The files a kind's index rests as, each with the bytes these entries render: the catalogue first, so no page names one that has yet to stand. */
-function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): ReadonlyArray<readonly [string, string]> {
+/** Render the page text the catalogue anchor names, ready to travel through a record door. */
+export function renderLibraryIndexPage(kind: string, entries: readonly LibraryEntryMeta[]): string {
+  assertStanding(kind);
   const catalogue = renderShelfCatalogue(kind, entries);
-  const page = [
+  return [
     "```toml meta",
     kv("bytes", String(entries.reduce((n, e) => n + e.size, 0))),
     kv("entries", String(entries.length)),
@@ -660,10 +661,15 @@ function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): Readon
     "",
     renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(Buffer.from(catalogue, "utf8")))),
   ].join("\n");
+}
+
+/** Render the catalogue before the page that names its anchor. */
+function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): ReadonlyArray<readonly [string, string]> {
+  const catalogue = renderShelfCatalogue(kind, entries);
   return [
     [libraryCataloguePath(kind), catalogue],
     [`${libraryCataloguePath(kind)}.meta`, renderCatalogueMeta(kind)],
-    [libraryIndexPath(kind), renderCarrier(libraryIndexTitle(kind), page)],
+    [libraryIndexPath(kind), renderCarrier(libraryIndexTitle(kind), renderLibraryIndexPage(kind, entries))],
   ];
 }
 

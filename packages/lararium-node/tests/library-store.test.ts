@@ -28,7 +28,7 @@ import {
 import { renderIndexPage, renderShelfCatalogue, shelfMediaType } from "@lararium/mesh/library-tier";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
-import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, type FolderManifestEntry } from "../src/library-store.js";
+import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, renderLibraryIndexPage, type FolderManifestEntry } from "../src/library-store.js";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -228,6 +228,7 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
     expect(readFileSync(out, "utf8")).toBe(readFileSync(libraryCataloguePath("x/c"), "utf8"));
     expect(readFileSync(out, "utf8")).not.toContain(root);
     expect(readFileSync(libraryIndexPath("x/c"), "utf8")).not.toContain(root);
+    expect(readFileSync(libraryIndexPath("x/c"), "utf8")).toContain(renderLibraryIndexPage("x/c", listShelf("x/c")).split("\n\n").slice(1).join("\n\n"));
     writeLibraryIndex("x/c");
     expect(listShelf("x/c")).toEqual([expect.objectContaining({ name: "b.txt", origin: "somewhere", cid: sha("body") })]);
   });
