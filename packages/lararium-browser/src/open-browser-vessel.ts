@@ -46,7 +46,7 @@ import { standBrowserFloorKey } from "./browser-floor-key.js";
 import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js";   // leaf-fleet (Leaf-Finisher)
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
-import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo";
+import type { DocHandle, AutomergeUrl } from "@automerge/automerge-repo";
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
@@ -57,21 +57,12 @@ import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import {
-  DeterministicFederationGate,
   type AsksFirstFn,
   type FederationGate,
 } from "@lararium/mesh/federation-gate";
-import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
+import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
-import { GatedSyncLeg, oneWayDocumentsGate } from "@lararium/mesh/gated-sync-leg-door";
 import { GateDial } from "@lararium/mesh/gate-dial";
-import {
-  standSiblingChannel,
-  siblingRefusalLine,
-  type SiblingNetworkAdapter,
-  type SiblingChannelStatus,
-} from "@lararium/mesh/sibling-channel";
-import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { islandPeersOf } from "@lararium/mesh/island-repo-door";
@@ -114,7 +105,7 @@ import {
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
 import { carryPersonaKelUpTheGradient } from "@lararium/mesh/persona-kel-climb";
 import { readLedgeredEdgeBoard, raisesSeenThrough } from "@lararium/mesh/edge-ledger";
-import { fleetEdgeAuthority, deviceEdgeId } from "@lararium/mesh/dyad";
+import { fleetEdgeAuthority } from "@lararium/mesh/dyad";
 import { type EdgeReading } from "@lararium/mesh/edge-kapae";
 import { type CapModule } from "@lararium/mesh/cap-compose";
 import { type LarariumVesselOptions, type VesselResult } from "@lararium/mesh/lararium-vessel";
@@ -157,7 +148,7 @@ import {
   COHERENCE_FRAME,
   SENSORIUM_FRAME,
   createWikiSenseSupervisor, registerWikiSenseVerbs,
-  makeCatalogAccessor, effectiveRecipe, liveKahuaFace,
+  effectiveRecipe, liveKahuaFace,
 }                                            from "@lararium/tw5";
 import type { WikiSenseSupervisor }          from "@lararium/tw5";
 import type { CoherenceStatus } from "@lararium/tw5";
@@ -168,7 +159,7 @@ import { browserJoinedFacePorts } from "./browser-joined-face-ports.js";
 import { faceGroupDigest, readFaceIndexEntries } from "./browser-face-custody.js";
 import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
-import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
+import { foundTheFace, runApplyAdmitPayload, foundThePlace, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, vesselFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
@@ -502,17 +493,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    */
   floorAnchor?: FloorAnchor;
   /**
-   * The pinned relay addresses of the HERMS this vessel's PersonaGroup siblings meet through
-   * (`ws://host:port#<gate key hex>`, two or more under distinct gate keys for tolerance) — leaf kind 3, a fleet in which no
-   * vessel listens (`docs/pono/identity-slot-policy#/the-leaf-taxonomy`). PRESENT and a face stands → the vessel
-   * stands its sibling channel (`standSiblingChannel`, the one composition the node vessel calls too): siblings
-   * prove their device edges to each other through every herm and sync over the session the proof binds, and
-   * every herm carries the KEL successor drops the leaf catches up from. ONE herm stands it DEGRADED: withholding
-   * cannot be tolerated through one herm, said on every dial and in `siblingChannel()`. An address that pins no gate
-   * key refuses the channel, said alike. Either way the rest of the vessel boots. ABSENT → no sibling channel stands.
-   */
-  siblingHerms?: readonly string[];
-  /**
    * A `device-admit` payload — this vessel JOINS an existing PersonaGroup instead of FOUNDING its
    * own. The founder's root signed it, so it is self-verifying and CARRIAGE-AGNOSTIC: it may arrive by
    * QR, by paste, by a URL fragment (which never reaches a server), by a file on a stick. It is DATA,
@@ -631,7 +611,6 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   /** Reactive crossing snapshot for the served page; peer identity carries the pinned gate key. */
   connectionState: BrowserConnectionState;
   /** The sibling channel as it stands — null when no channel was configured, its refusal when it refuses to stand. */
-  siblingChannel: () => SiblingChannelStatus | null;
   /**
    * Hand out one invite from this walker's wallet at the hearth it dials — the oldest unspent token, removed
    * before it returns, as the one `lar-invite:` string to carry. Null when the wallet holds none (or this vessel
@@ -813,7 +792,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     genesisSeed,
     genesisCasBaseUrl,
     daemonWorkerUrl, workerScriptUrl, onFrame, onControlResult, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
-    admit, walkInvite, siblingHerms,
+    admit, walkInvite,
   } = opts;
   // THE SEED THIS BOOT HEARS (`browser-seed-follow`): once the served seed's files rest whole, the floor that seed names stands
   // OFFERED where it differs from the floor this boot stands on. Nothing mounts by the seed alone: a person's take records the
@@ -878,13 +857,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let   fedGate: FederationGate | null = null;
   /** The public boards and the admitted hearth canon alone (`hearthCrossingOf().clearShelf`): what the clear-name roster reads. */
   let   clearShelf: FederationGate | null = null;
-  // THE SIBLINGS — peers this face's sibling channel PROVED (below, once the KEL is walked). A sibling holds
-  // standing, never the house: it never shares freely, and only `siblingGate` (the ring's sibling path over the
-  // public boards) decides what reaches it. Null denies every doc.
-  let   siblings: SiblingNetworkAdapter | null = null;
   // leaf-fleet (Leaf-Finisher): what a carried seat grant verifies against, set once the face's pins read (none at the floor).
   let seatGround: () => SeatVerifyGround | null = () => null;
-  let   siblingGate: FederationGate | null = null;
   // ONE SOCKET, ONE RING. The PersonaGroup identity ring composes ONTO `fedGate` itself (the assembly
   // below, once the daemon island boots), so the share verdict reads one gate and the ring has no second
   // socket to stand empty in.
@@ -2660,72 +2634,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // worker's, locks and flushes while the island still answers the document store's door.
       held.stood.push({ what: "the lift's flush", down: async () => { await flushLift?.(); } });
 
-      // ── THE PERSONAGROUP IDENTITY-SLOT RING (docs/pono/identity-slot-policy, arm B) ─────────────────
-      // The ONE assembly the node vessel composes (`assemblePersonaGroupRing`), over the face this boot
-      // wears, its pinned root and the KEL chain the Binding Gate just walked. Only the PROOF SOURCE differs:
-      // a leaf dials out, so the key it reads for a peer is the key that peer PROVED to this leaf — the gate
-      // key that signed this leaf's verdict on the relay socket — never a key the wire named. It widens the
-      // cross-operator gate by the face's own planes and nothing else; with no cross-operator gate armed the
-      // relay is the operator's own node and every doc already syncs, so there is nothing to widen.
-      //
-      // The SAME ring decides for this face's SIBLINGS by its own path (`composeSiblings`), reading the device
-      // key each one proved over the sibling session: the face's own planes and the public boards, never the
-      // daemon-plane, never another face's planes.
-      const ringRelay = relayAdapter;
-      const ringRoot = daemonAuth.deviceEdge?.personaRootDid;
-      if (ringRoot && daemonAuth.personaKel && daemonAuth.personaGroupId) {
-        const ring = await assemblePersonaGroupRing({
-          catalog: makeCatalogAccessor(repo, catalogHandle.url),
-          personaGroupId: daemonAuth.personaGroupId,
-          personaRootDid: ringRoot,
-          personaKel: daemonAuth.personaKel,
-          provenKeyOf: (peerId) => ringRelay?.state.state === "connected" && ringRelay.state.peer === peerId ? ringRelay.state.gatePubKey : null,
-          siblingKeyOf: (peerId) => siblings?.provenKeyOf(peerId) ?? null,
-          // THE DYAD'S SHADOW at the face-grant seat and the sibling lane (kapae#/reach): a device the fleet root
-          // set aside holds no seat here. Until this leaf's first read of the fleet board lands, every key reads aside.
-          deviceAside: (vesselKey) => !fleetShadows || fleetShadows.frontier.status !== "known" || fleetShadows.readings.get(deviceEdgeId(fleetShadows.root, vesselKey))?.stands === true,
-        });
-        if (fedGate && ringRelay) fedGate = ring.compose(fedGate);
-        // THE FLEET'S EDGE BOARD rides the sibling lane beside the public boards, so the root's raise reaches every
-        // device; this leaf read it before its island booted (above) and re-reads it whenever it changes.
-        const fleetBoardUrl = fleetEdgeBoardDocUrl(ringRoot);
-        siblingGate = ring.composeSiblings(new DeterministicFederationGate(nexusPubkey, [fleetBoardUrl]));
-      }
-
-      // ── THE SIBLING CHANNEL (leaf kind 3, docs/pono/identity-slot-policy#/the-leaf-taxonomy) ────────
-      // The ONE composition the node vessel calls (`standSiblingChannel`). This face's siblings — devices
-      // its own PersonaGroup delegated — prove their edges to each other through every pinned herm against the
-      // KEL chain the Binding Gate just walked, under the PersonaGroup secret the root sealed to this device at
-      // enrolment and the lease epoch this vessel holds, and sync over the session that proof binds. Each herm
-      // carries sealed frames and reads none; every pinned herm carries the KEL drops this leaf pulls before it
-      // joins. Herms the channel cannot stand over refuse the channel alone, never the vessel. The seed stays in
-      // these closures.
-      const siblingEdge = daemonAuth.deviceEdge;
-      const siblingKel = daemonAuth.personaKel;
-      if (siblingHerms && siblingHerms.length > 0 && siblingEdge && siblingGate && wornGroup && wornAtom && personaKelPrefix && siblingKel) {
-        const group = wornGroup;
-        const sealText = tiddlerText(ownEntry(secretHome?.handle.doc()?.tiddlers, groupSecretSealTitle(group)));
-        let sealRaw: unknown = null;
-        try { sealRaw = sealText ? JSON.parse(sealText) : null; } catch { sealRaw = null; }
-        const seal = await verifyGroupSecretSeal(sealRaw);
-        if (!seal) {
-          console.warn("[sibling] this face holds no PersonaGroup secret sealed to this device — its enrolment delivered none, so no sibling channel stands.");
-        } else {
-          // THE LEASE READER: the face reading over the vessel state's lease slots, read at every licensing act, so a
-          // roll that lands after the channel stood refuses an edge bound below it at the next act.
-          const leasePrefix = leaseEpochPrefix(group);
-          const leaseSlotsNow = (): Array<string | null> => Object.entries(secretHome?.handle.doc()?.tiddlers ?? {})
-            .filter(([title]) => title.startsWith(leasePrefix)).map(([, rec]) => tiddlerText(rec));
-          siblings = await standSiblingChannel({
-            // THE CHANNEL SEATS AS THE WIRE LEG OF THIS FACE AT THIS NEXUS: a sibling reads the pair's alias store id.
-            repo, wire, face: group, herms: siblingHerms, nexusPubkey, personaKelPrefix,
-            deviceKey: wornAtom.key, sign: wornAtom.sign,
-            enrolment: { edge: siblingEdge, seal }, open: wornAtom.opener,
-            expectedEpoch: () => readFace(siblingKel.chain, faceAnchor ?? undefined)?.leaseEpoch(group, leaseSlotsNow()) ?? null,
-            onRefusal: (r) => console.warn(`[sibling] ${siblingRefusalLine(r)}`),
-          });
-        }
-      }
       return { workerEa: daemon.workerEa, mountMainVerbs: daemon.mountMainVerbs, resolveBinding: daemon, answers: daemon.answers };
     },
 
@@ -3234,7 +3142,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     onPlaneWaitsMoved: result.assembly.onPlaneWaitsMoved,
     reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,
-    siblingChannel: () => siblings?.status() ?? null,
     handOutInvite: () => walked !== null ? popInvite(walkStore, walked.gatePubKey, relayUrl) : Promise.resolve(null),
     // Shut by name (`walker-route-shut`): no walk is presented at the sealed gate, so nothing is carried or fetched.
     carryAtHearth: () => Promise.resolve(null),
