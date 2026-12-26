@@ -48,7 +48,7 @@ def test_passage_preserves_words_and_ledger_without_writes(tmp_path):
 def test_refused_session_never_returns_its_passage(tmp_path):
     state, _, rows = store(tmp_path, "5bbead2c-invented")
     before = (state / "trial-intake-v2.sqlite3").read_bytes()
-    with pytest.raises(ValueError, match="session 5bbead2c is refused"):
+    with pytest.raises(ValueError, match="refused: session 5bbead2c"):
         summon(state, rows[0][0])
     assert (state / "trial-intake-v2.sqlite3").read_bytes() == before
 

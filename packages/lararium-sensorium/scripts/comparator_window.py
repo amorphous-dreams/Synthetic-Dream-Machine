@@ -35,7 +35,7 @@ def select_window(root: Path, end_date: date) -> dict[str, list[dict[str, str]]]
     if EXCLUDED_SESSION in str(root.resolve()).lower():
         raise ValueError("excluded session root")
     if not root.is_dir():
-        raise ValueError("session root must be a directory")
+        raise ValueError("session root names something other than a directory")
     start = datetime.combine(end_date - timedelta(days=89), time.min, timezone.utc)
     end = datetime.combine(end_date + timedelta(days=1), time.min, timezone.utc)
     result: dict[str, list[dict[str, str]]] = {"taken": [], "left_out": [], "refused": []}
