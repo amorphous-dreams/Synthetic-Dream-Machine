@@ -10,9 +10,8 @@ seatSuiteWard();
 import { afterEach, describe, expect, vi } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { restEvery, restingRepo } from "./resting-repo.js";
+import { type AutomergeUrl } from "@automerge/automerge-repo";
+import { restEvery, restingRepo, livePeer } from "./resting-repo.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc, crossroadsDocUrl } from "@lararium/mesh/deterministic-doc";
 import { offeringAnnounceKey, writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
@@ -131,7 +130,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     const { dir } = seedOfferingSource();
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const board = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     board.change((doc) => { doc.tiddlers[offeringAnnounceKey(offered.offeringCid)] = { tiddler: { title: offeringAnnounceKey(offered.offeringCid), text: "not-json" }, meta: { authority: "test" } }; });
     await repo.rest();
@@ -143,7 +142,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     const { dir } = seedOfferingSource();
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const board = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     const key = offeringAnnounceKey(offered.offeringCid);
     const prior = tiddlerText(board.doc()?.tiddlers[key]);
@@ -166,7 +165,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     const { dir } = seedOfferingSource();
     await stand();
     const offered = await direct(runNexusPublishPlugins)({ source: dir, storageDir: larDataDir() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const publication = await materializeSharedLarDoc(repo, offered.boardUrl as AutomergeUrl, "board:publication");
     publication.change((doc) => { delete doc.tiddlers[offeringAnnounceKey(offered.offeringCid)]; });
     const crossroads = await materializeSharedLarDoc(repo, crossroadsDocUrl(await loadVesselVerifyingKey()), "board:crossroads");
@@ -179,9 +178,8 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
   it("RED: as a door entry over a standing vessel's own Repo, it inspects and leaves that Repo syncing its peers", async () => {
     const { dir } = seedOfferingSource();
     await stand();
-    const { port1, port2 } = new MessageChannel();
-    const live = restingRepo(larDataDir(), { network: [new MessageChannelNetworkAdapter(port1)], sharePolicy: async () => true });
-    const peer = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], sharePolicy: async () => true });
+    const live = await restingRepo(larDataDir());
+    const reader = livePeer(live), peer = reader.peer;
     try {
       const offered = await runNexusPublishPlugins({ source: dir, storageDir: larDataDir(), repo: live });
       const doors = storeDoorReactors({ storageDir: larDataDir(), sealHome: join(root, "state", "nexus"), repo: live });
@@ -190,7 +188,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
       expect(out["refused"]).toBeUndefined();
       expect((out["verification"] as { ok: boolean }).ok).toBe(true);
       // The vessel's Repo still serves: a change it makes after the entry reaches its live peer.
-      const after = live.create<{ n: number }>({ n: 1 });
+      const after = await live.create<{ n: number }>({ n: 1 });
       after.change((d) => { d.n = 2; });
       const seen = await peer.find<{ n: number }>(after.url as AutomergeUrl);
       expect(seen.doc()!.n).toBe(2);
@@ -198,9 +196,8 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
       const unknown = await entry({ offeringCid: `sha256:${"f".repeat(64)}` }, {} as never);
       expect(String(unknown["refused"])).toMatch(/not present on the local publication board/);
     } finally {
-      await peer.shutdown();
+      await reader.close();
       await live.rest();
-      port1.close(); port2.close();
     }
   });
 });

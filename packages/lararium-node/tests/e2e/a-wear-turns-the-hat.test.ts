@@ -21,12 +21,10 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { WebSocketServer } from "isomorphic-ws";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
-import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
+import { GatePeer } from "./gate-peer.js";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -62,43 +60,6 @@ const ROOT = mkdtempSync(join(tmpdir(), "a-wear-turns-the-hat-"));
 const STORAGE = join(ROOT, "hearth", "vessel"), GENESIS = join(ROOT, "genesis");
 const PAGE = "lar:///ha.ka.ba/memory/the-same-title";
 
-/** One peer's reach at the gate: its Repo asks for documents by url, and `holds` names each one whose bytes arrived. */
-class Peer {
-  readonly #client: LarWSClientAdapter;
-  readonly #repo: Repo;
-  readonly #got = new Set<string>();
-  /** How many of this peer's sessions the vessel ended. */
-  ended = 0;
-  #met = false;
-  constructor(url: string, pin: GateBundlePin, face: CrossingFace) {
-    const pins = hearthPinIndex();
-    pins.put("hearth", pin);
-    this.#client = new LarWSClientAdapter({ url, pins, hearth: "hearth", nexus: pin.nexus, audience: DAEMON_BAG_ID,
-      presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history } });
-    this.#client.on("peer-candidate", () => { this.#met = true; });
-    this.#client.on("peer-disconnected", () => { this.ended += 1; });
-    this.#repo = new Repo({ network: [this.#client] });
-  }
-  /** Ask once for `url`; true where its bytes arrived, false where the gate answered it holds none. */
-  async reads(url: string, signal?: AbortSignal): Promise<boolean> {
-    try { const h = await this.#repo.find<LarDoc>(url as AutomergeUrl, signal ? { signal } : {}); if (h.isReady() && h.doc()) this.#got.add(url); } catch { /* unavailable */ }
-    return this.#got.has(url);
-  }
-  /** Ask for all of `urls` at once: the first whose bytes arrive, or null once each was answered none. No silent ask hides another's bytes. */
-  async firstOf(urls: readonly string[], until?: AbortSignal): Promise<string | null> {
-    const done = new AbortController();
-    until?.addEventListener("abort", () => done.abort());
-    try { return await Promise.any(urls.map(async (url) => { if (await this.reads(url, done.signal)) return url; throw new Error("answered none"); })); }
-    catch { return null; }
-    finally { done.abort(); }
-  }
-  /** Whether the gate opened a session to this peer: a line that never opened refuses nothing. */
-  get met(): boolean { return this.#met; }
-  /** Ask over and over until its bytes arrive. */
-  async readsAtLast(url: string): Promise<void> { while (!await this.reads(url)) await new Promise((r) => setTimeout(r, 100)); }
-  async leave(): Promise<void> { this.#client.disconnect(); await this.#repo.shutdown(); }
-}
-
 describe("a wear turns the hat over a standing vessel", () => {
   let vessel: NodeVesselResult, http: Server, wss: WebSocketServer, url: string, pin: GateBundlePin, nexus: string, requestedBy: string;
   let release = (): void => {};
@@ -110,7 +71,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     const group = groups[from]!, bag = personaScopedBagIds(group).persona;
     const anchors = (await loadIdentityAnchors(from))!, seed = (await loadFaceAtomOfGroup(group))!;
     const joineeAgentIdHex = `0x${to.certificate.scope.faceKey}`;
-    const rec = await signFaceGrantRecord({ kind: "face-join-grant", groupId: group, joineeAgentIdHex, founderCard: "test-founder-card", capEvents: [], reKeyed: false, serial: 1, reSealed: [], founderEdge: anchors.deviceEdge! }, ed25519SignerFromSeed(seed));
+    const rec = await signFaceGrantRecord({ kind: "face-join-grant", groupId: group, joineeAgentIdHex, founderCard: "test-founder-card", capEvents: [], reKeyed: false, serial: 1, founderEdge: anchors.deviceEdge! }, ed25519SignerFromSeed(seed));
     const catalog = makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl);
     await (await catalog.homeStoreOf!(bag))!.put({ tiddler: { title: faceGrantTitle(group, joineeAgentIdHex), text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } }, { kind: "lares-verb", requestId: `grant-${from}` });
     return (await catalog.urlOf(bag))!;
@@ -124,7 +85,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     const leaked = new Promise<never>((_, reject) => { leaks = reject; });
     leaked.catch(() => {});
     const round = async (): Promise<void> => {
-      const peer = new Peer(url, pin, face);
+      const peer = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
       try { const doc = await peer.firstOf(docs, done.signal); if (doc !== null) { served.add(doc); leaks(new Error(`the gate served ${doc} to a peer its face never granted`)); } } finally { if (peer.met) met += 1; await peer.leave(); }
     };
     const beats = (async () => { while (!done.signal.aborted && served.size === 0) { rounds.push(round()); await new Promise((r) => setTimeout(r, 250)); } })();
@@ -169,7 +130,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       http = createServer();
       wss = new WebSocketServer({ noServer: true });
       await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
-      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, wss, dispatcher: mountHttpFaceDispatcher(http) });
+      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, dispatcher: mountHttpFaceDispatcher(http) });
       pin = await hearthSovereignPin(nexus);
       url = `ws://127.0.0.1:${(http.address() as AddressInfo).port}${pin.route}`;
       front = serveUdsFront({ claim: vessel.storeClaim });
@@ -217,11 +178,11 @@ describe("a wear turns the hat over a standing vessel", () => {
     const second = documentsOf(1);
     expect(second.length, "the second face's documents stand named").toBeGreaterThan(0);
     const face = await holderFace();
-    const standing = new Peer(url, pin, face);
+    const standing = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
     await standing.readsAtLast(planeOf0);
     expect(await standing.firstOf(second), "before the wear").toBeNull();
     const endedBefore = standing.ended, during = asking(face, second);
-    const granted: Peer[] = [];
+    const granted: GatePeer[] = [];
     try {
       await during.beside(async () => {
       expect(await wear(1)).toEqual({ turned: true });
@@ -229,9 +190,9 @@ describe("a wear turns the hat over a standing vessel", () => {
       // CONTROL: the second face's plane crosses this same gate, to the peer it granted.
       const other = await strangerFace(nexus, "holds a grant of the second face"), planeOf1 = await grants(1, other);
       expect(second).toContain(planeOf1);
-      granted.push(new Peer(url, pin, other));
+      granted.push(await GatePeer.stand(url, pin, other, DAEMON_BAG_ID));
       await granted[0]!.readsAtLast(planeOf1);
-      const fresh = new Peer(url, pin, face);
+      const fresh = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
       // The first face's grant opens nothing under the second face's proof either.
       try { expect(await fresh.firstOf([...second, planeOf0]), "a new session after the wear").toBeNull(); expect(fresh.met, "the gate opened that session").toBe(true); }
       finally { await fresh.leave(); }
@@ -244,7 +205,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       expect(served, "during the wear and after it").toEqual([]);
     }
     expect(await wear(0)).toEqual({ turned: true });
-    const again = new Peer(url, pin, face);
+    const again = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
     try { await again.readsAtLast(planeOf0); } finally { await again.leave(); }
   });
 
@@ -271,7 +232,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       ["the first face's plane named as its own", (book) => { book.entries[bagsOf(1).persona]!.text = book.entries[bagsOf(0).persona]!.text; }, /./],
     ];
     const face = await holderFace();
-    const standing = new Peer(url, pin, face);
+    const standing = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
     await standing.readsAtLast(planeOf0);
     const during = asking(face, documentsOf(1));
     try {
@@ -282,7 +243,7 @@ describe("a wear turns the hat over a standing vessel", () => {
         expect(await wear(1), what).toMatchObject({ turned: false, refused: expect.stringMatching(why) });
         expect(vessel.mountOrdinal(), `${what}: no face stands worn`).toBeNull();
         expect(await reads(), what).not.toMatch(/written by (one|two)/);
-        const peer = new Peer(url, pin, face);
+        const peer = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
         try { expect(await peer.firstOf([...documentsOf(1), planeOf0]), what).toBeNull(); expect(peer.met, `${what}: with no face worn, the gate opens no session`).toBe(false); }
         finally { await peer.leave(); }
         expect(standing.ended, `${what}: the session held under the first face ended`).toBeGreaterThan(0);

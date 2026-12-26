@@ -78,7 +78,12 @@ export function foundHearthDirect(opts: Omit<FoundHearthOptions, "repo" | "custo
   readonly readBack?: FoundHearthOptions["readBack"];
 }) {
   const run = direct(runFoundHearth);
-  return run({ ...opts, custody: opts.custody ?? TEST_CUSTODY, name: opts.name ?? "staged", readBack: opts.readBack ?? (async () => {}) });
+  const readBack: FoundHearthOptions["readBack"] = opts.readBack ?? (async () => {});
+  // The opener mints the place's key to open the hive, so it needs the place card's read-back before the act runs.
+  const placeFoundingCard = opts.placeFoundingCard ?? {
+    readBack: async (card: { seed: Uint8Array; digest: string }, fingerprint: string) => readBack([{ chair: "place", seed: card.seed, digest: card.digest }], fingerprint),
+  };
+  return run({ ...opts, placeFoundingCard, custody: opts.custody ?? TEST_CUSTODY, name: opts.name ?? "staged", readBack });
 }
 
 /**

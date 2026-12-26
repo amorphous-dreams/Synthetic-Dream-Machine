@@ -9,22 +9,18 @@
  * mounted face and the fence admits a peer's synced document.
  */
 import { afterEach, expect, test } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { islandEventAsk } from "@lararium/mesh/lar-uris";
 import { VerbTable, placedAskIsLocal } from "@lararium/tw5";
-import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
+import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 
 test("R4 RED: a content-born summon naming the place key reaches no fenced verb; CONTROL: the same summon as a surface act lands", async () => {
   const a = await standFoundedIsland(teardown);
-  const root = mkdtempSync(join(tmpdir(), "content-origin-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: a.daemonAuth } as never,
-    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a) });
+    { dyadReading: () => "clear", archives: await veilArchives(a) });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();

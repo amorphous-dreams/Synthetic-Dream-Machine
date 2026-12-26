@@ -13,7 +13,8 @@
 import { describe, test, expect } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Repo, type PeerId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -23,6 +24,7 @@ import { resolveSurfaceRecipe } from "../../lararium-mesh/src/surface-recipe.js"
 import { casDirForStorage, readCasBlobFromFs } from "../src/node-cas.js";
 import { repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { groundOfRecipe, wikiGrantOf } from "@lararium/tw5";
+import type { SessionDocumentView } from "../../lararium-mesh/src/session-document-view.js";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
 import { setupCasFromGenesis } from "./cas-test-setup.js";
 import { GENESIS_SEED, loadGenesisBytes } from "./genesis-test-source.js";
@@ -35,20 +37,23 @@ const skipReason =
   !existsSync(fileURLToPath(ISLAND_JS)) ? "dist/src/node-wiki-island.js absent — run: pnpm --filter @lararium/node build" :
   false;
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe.skipIf(skipReason)(`a session surface on the real island kernel${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
   test("the kernel boots TW5 from the view's content door and the resolved slots, and leaves no store", async () => {
     const genesisBytes = loadGenesisBytes();
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
     const coreHash = genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string;
     const cas = setupCasFromGenesis(genesisDoc);
-    const repo = new Repo({ peerId: "owner" as PeerId });
-    const oracle = repo.import<LarDoc>(genesisBytes);
-    const make = (title: string) => {
-      const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const oracle = await repo.import<LarDoc>(genesisBytes);
+    const make = async (title: string) => {
+      const handle = await repo.create<LarDoc>(emptyLarDoc());
       handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
       return handle;
     };
-    const catalog = make("catalog"), canon = make("CanonTiddler"), working = make("WorkingTiddler"), plane = make("PlaneTiddler");
+    const catalog = await make("catalog"), canon = await make("CanonTiddler"), working = await make("WorkingTiddler"), plane = await make("PlaneTiddler");
     canon.change((d) => { d.tiddlers["LastTiddler"] = storedLarRecord("LastTiddler", { text: "copied in the island's last breath" }, "test"); });
     catalog.change((d) => { d.tiddlers[wikiBagUri(SLUG)] = storedLarRecord(wikiBagUri(SLUG), { text: canon.url }, "test"); });
 
@@ -68,7 +73,7 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
     expect(verdict.recipe.pluginCids.length).toBeGreaterThan(0);                         // the floor resolved
 
     const pool = new VesselIslandPool({ caps: {},
-      workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,
+      workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
     });
     try {
@@ -77,8 +82,8 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
       const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: verdict.recipe });
       expect(pool.tier(key)).toBe("wela");
       expect(pool.surfaceOf(key)).toMatchObject({ wikiId: wikiUri(SLUG), capabilityProfile: "face" });
-      // The island's leg stands under the minted ID, and through it the island reached only its recipe's documents.
-      const view = [...repo.peers].map((peer) => pool.viewOfPeer(peer)).find((v) => v !== null);
+      // The island's view stands in its slot, and through it the island reached only its recipe's documents.
+      const view = (pool as unknown as { _slots: Map<string, { surface: { view: SessionDocumentView } | null }> })._slots.get(key)?.surface?.view;
       expect(view).toBeTruthy();
       expect(view!.catalog(wikiSlotUri(SLUG, "working"))).toEqual({ ok: true, documentUrl: working.url });
       expect(view!.fetch(catalog.url).ok).toBe(false);

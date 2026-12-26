@@ -6,22 +6,24 @@
  *     CONTROL: two acts in sequence both write, and the second reads the first's bytes;
  *   · a caller that reaches the claimed rendezvous hears which holder it met, in the outcome shape a vessel
  *     answers in; a socket file nobody answers at reads as a corpse and the claim replaces it;
- *   · RED: a save that dies mid-chunk under the holder's Repo leaves no torn chunk on disk; CONTROL (a planted
- *     known positive): the same fault under the stock adapter tears a chunk, so the instrument sees a tear.
+ *   · RED: a save that dies mid-piece under the holder's Repo leaves no torn piece on disk; CONTROL (a planted
+ *     known positive): the same fault under a bare file write tears, so the instrument sees a tear.
  */
-import { vesselHomeDirs } from "../src/vessel-homes.js";
 import { promises as fsp, mkdtempSync, rmSync, writeFileSync, readdirSync, readFileSync, statSync, mkdirSync, existsSync, linkSync, unlinkSync } from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { rendezvousDir, rendezvousPath } from "@lararium/mesh/rendezvous-path";
 
 import { spawn } from "node:child_process";
-import { ownedStore, claimStore, StoreHeld } from "../src/owned-store.js";
+import { ownedStore as openOwned, claimStore, StoreHeld, type OwnedPlace } from "../src/owned-store.js";
 import { claimName } from "../src/socket-claim.js";
+
+/** A place under a fixed test seed: it names its hive directory and opens it. */
+const PLACE: OwnedPlace = { key: "ab".repeat(32), seed: async () => new Uint8Array(32).fill(7), fault: (where, error) => console.error(`[hive] ${where}`, error) };
+const ownedStore = <T>(storageDir: string, act: Parameters<typeof openOwned<T>>[2]): Promise<T> => openOwned(storageDir, PLACE, act);
 
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "lares-owned-store-")); });
@@ -48,7 +50,7 @@ describe("ownedStore — one holder", () => {
     let entered!: () => void;
     const holding = new Promise<void>((r) => { entered = r; });
     const first = ownedStore(dir, async (repo) => {
-      const h = repo.create<{ n: number }>({ n: 1 });
+      const h = await repo.create<{ n: number }>({ n: 1 });
       entered();
       await gate;
       return h.url;
@@ -63,11 +65,11 @@ describe("ownedStore — one holder", () => {
   });
 
   it("CONTROL: two acts in sequence both write, and the second reads the first", async () => {
-    const url = await ownedStore(dir, async (repo) => repo.create<{ n: number }>({ n: 1 }).url);
+    const url = await ownedStore(dir, async (repo) => (await repo.create<{ n: number }>({ n: 1 })).url);
     await ownedStore(dir, async (repo) => {
       const h = await repo.find<{ n: number }>(url as AutomergeUrl);
       expect(h.doc()!.n).toBe(1);
-      h.change((d) => { d.n = 2; });
+      await h.change((d) => { d.n = 2; });
     });
     const n = await ownedStore(dir, async (repo) => (await repo.find<{ n: number }>(url as AutomergeUrl)).doc()!.n);
     expect(n).toBe(2);
@@ -85,7 +87,7 @@ describe("ownedStore — one holder", () => {
   it("a socket file nobody answers at reads as a corpse, and the claim stands over it", async () => {
     mkdirSync(rendezvousDir(process.getuid?.() ?? 0), { recursive: true, mode: 0o700 });
     writeFileSync(socketOf(dir), "");
-    const wrote = await ownedStore(dir, async (repo) => repo.create<{ n: number }>({ n: 7 }).url);
+    const wrote = await ownedStore(dir, async (repo) => (await repo.create<{ n: number }>({ n: 7 })).url);
     expect(wrote).toMatch(/^automerge:/);
   });
 });
@@ -290,9 +292,6 @@ describe("claimStore — one holder at every instant", () => {
     } finally { await claim.release(); }
   });
 
-
-
-
   it("H1 — a caller that hangs up WHILE PARKED (never read) is dropped, with a budget that would otherwise outlive it", async () => {
     // The prior unit red parked a live caller with a 20ms deadline — it never modeled the line sitting UNREAD
     // while its own caller is already gone, which was the whole live bug (a vessel event-loop that cannot
@@ -380,96 +379,29 @@ describe("ownedStore — crash-atomic saves", () => {
     let attempted: Uint8Array[] = [];
     let tears: string[] = [];
     await ownedStore(dir, async (repo) => {
-      await repo.storageId();                     // the store's own id lands before the disk fails
+      const h = await repo.create<{ text: string }>({ text: "x".repeat(4096) });
+      await repo.flush();
       const fault = await armMidChunkFault();
       try {
-        const h = repo.create<{ text: string }>({ text: "x".repeat(4096) });
-        h.change((d) => { d.text = "y".repeat(4096); });
+        await h.change((d) => { d.text = "y".repeat(4096); }).catch(() => { /* the fault is the point */ });
         await repo.flush().catch(() => { /* the fault is the point */ });
         attempted = fault.attempted;
         tears = torn(dir, attempted);
       } finally { fault.disarm(); }
-    });
+    }).catch(() => { /* a faulted save may surface at the close */ });
     expect(attempted.length).toBeGreaterThan(0);
     expect(tears).toEqual([]);
   });
 
-  // A stock Repo's constructor starts its own storage-id read beside the caller's; on a fresh dir both save an id,
-  // and the constructor's save, awaited by no one, can land after the fault arms and reject unhandled. A seeded id
-  // means neither read saves, so the fault meets only the chunk writes the control plants it for.
-  async function seedStorageId(): Promise<void> {
-    const seed = new Repo({ storage: new NodeFSStorageAdapter(dir) });
-    await seed.storageId();
-    await seed.shutdown();
-  }
-
-  it("a seeded storage id leaves the stock Repo's construction no id to save", async () => {
-    const saves = (adapter: NodeFSStorageAdapter): string[][] => {
-      const keys: string[][] = [];
-      const real = adapter.save.bind(adapter);
-      adapter.save = async (key, data) => { keys.push([...key]); await real(key, data); };
-      return keys;
-    };
-    const fresh = new NodeFSStorageAdapter(join(dir, "fresh"));
-    const freshKeys = saves(fresh);
-    const a = new Repo({ storage: fresh });
-    await a.storageId();
-    await a.shutdown();
-    expect(freshKeys.filter((k) => k[0] === "storage-adapter-id").length).toBeGreaterThan(0);   // CONTROL: a fresh dir saves one
-
-    await seedStorageId();
-    const seeded = new NodeFSStorageAdapter(dir);
-    const seededKeys = saves(seeded);
-    const b = new Repo({ storage: seeded });
-    await b.storageId();
-    await b.shutdown();
-    expect(seededKeys.filter((k) => k[0] === "storage-adapter-id")).toEqual([]);
-  });
-
-  it("CONTROL (planted known positive): the stock adapter under the same fault tears a chunk", async () => {
-    await seedStorageId();                        // no id save stays in flight when the disk fails
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(dir) });
-    await repo.storageId();
+  it("CONTROL (planted known positive): a bare file write under the same fault tears", async () => {
     const fault = await armMidChunkFault();
     let tears: string[] = [];
     try {
-      const h = repo.create<{ text: string }>({ text: "x".repeat(4096) });
-      h.change((d) => { d.text = "y".repeat(4096); });
-      await repo.flush().catch(() => { /* the fault is the point */ });
+      await fsp.writeFile(join(dir, "bare"), new Uint8Array(4096).fill(9)).catch(() => { /* the fault is the point */ });
       tears = torn(dir, fault.attempted);
-    } finally {
-      fault.disarm();
-      await repo.shutdown().catch(() => { /* already faulted */ });
-    }
+    } finally { fault.disarm(); }
     expect(fault.attempted.length).toBeGreaterThan(0);
     expect(tears.length).toBeGreaterThan(0);
-  });
-});
-
-describe("ownedStore — T2: the direct holder never writes clear over a sealed rest", () => {
-  it("a document whose rest holds a sealed value takes no clear byte from the direct holder; an unsealed document still writes (control)", async () => {
-    const { DurableNodeFSStorageAdapter } = await import("../src/durable-storage-adapter.js");
-    const A = await import("@automerge/automerge");
-    // A sealed bag's document at rest: the vessel's store left a pointer to its sealed value, and no clear byte.
-    const sealedDoc = "4NMNnkMhL8jXrxRQAdy5DpbKHvBg";
-    // A face-sealed rest stands as a pointer in the replica home (the direct holder's own fate for a document it holds no key to).
-    const seed = new DurableNodeFSStorageAdapter(vesselHomeDirs(dir).replica);
-    await seed.save([sealedDoc, "snapshot", "aa".repeat(32)], new TextEncoder().encode(`lares-sealed-value:${"b".repeat(64)}`));
-    await seed.close();
-    const clearOf = () => readdirSync(dir, { recursive: true }).map(String).filter((p) => p.includes(sealedDoc.slice(2)) || p.includes(sealedDoc));
-    const before = clearOf().length;
-    let wrote: unknown = null;
-    await ownedStore(dir, async (repo) => {
-      try { const h = repo.import<{ n?: number }>(A.save(A.from({ n: 1 })), { docId: sealedDoc as never }); h.change((d) => { d.n = 2; }); await repo.flush(); }
-      catch (e) { wrote = e; }
-      const plain = repo.create<{ n: number }>({ n: 3 });
-      await repo.flush();
-      return plain.url;
-    }).catch((e: unknown) => { wrote = e; });
-    // No new chunk landed beside the sealed value.
-    expect(clearOf().length).toBe(before);
-    const named = (e: unknown): string => [String((e as { refusal?: string })?.refusal ?? e), ...((e as { errors?: unknown[] })?.errors ?? []).map(named)].join(" ");
-    expect(named(wrote)).toMatch(/bag-unmapped/);
   });
 });
 

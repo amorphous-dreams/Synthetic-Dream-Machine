@@ -39,8 +39,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { mkdirSync, rmSync, existsSync, cpSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { Repo } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
+
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
@@ -52,8 +51,7 @@ import {
 import { InMemoryEventStore } from "@lararium/keyhive";
 import { runFoundTheFace, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinAnswer, runFleetJoinLand } from "../../src/index.js";
 import { larSealHome } from "../../src/vessel-paths.js";
-import { ownedStore } from "../../src/owned-store.js";
-import { vesselHomeDirs } from "../../src/vessel-homes.js";
+import { ownedStore, vesselPlace } from "../../src/owned-store.js";
 import { openVesselSecretHome } from "../../src/secret-home-store.js";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
@@ -127,32 +125,26 @@ function readBootstrap(bootstrapPath: string): BootstrapTiddlers {
 // `~/.local/share/lares/identity` home). This file and `persona-ring-cross-operator-admit.test.ts`
 // both import the one copy rather than each reinventing it.
 
-/** Open a bag doc from a SEPARATE repo — the reader's vantage, not the writer's.
- *
- * `repo.find()` rather than `findWithProgress().handle.whenReady()`: the latter resolves on a handle
- * whose document never loaded from storage, so a reader gets an EMPTY doc and every assertion over its
- * contents fails as though the writer had never run. `find()` rejects on unavailable instead, which
- * turns a silent empty read into a named failure.
- */
+/** Read a bag doc through the direct holder of the store, after the writer let it go. `find` rejects on a doc no home
+ *  holds, so an empty read never reads as silence. */
 async function openDaemonDocTiddlers(storageDir: string, daemonUrl: string): Promise<Record<string, unknown>> {
-  const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(storageDir).replica) });
-  const handle = await Promise.race([
-    repo.find(daemonUrl as AutomergeUrl),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`bag doc unavailable within 8s: ${daemonUrl}`)), 8000)),
-  ]);
-  const doc      = handle.doc() as Record<string, unknown> | null;
-  // Every record unwrapped through the one read door: a document rests its strings as immutable scalars.
-  const tiddlers = Object.fromEntries(plainEntries((doc?.["tiddlers"] ?? {}) as never)) as Record<string, unknown>;
-  await repo.flush();
-  return tiddlers;
+  const root = [VESSEL_A, VESSEL_B].find((v) => v.storage === storageDir)!.root;
+  return await withLarRoot(root, async () => {
+    await openTestCustody();
+  return await ownedStore(storageDir, await vesselPlace(), async (repo) => {
+      const handle = await repo.find(daemonUrl as AutomergeUrl);
+      const doc = handle.doc() as Record<string, unknown> | null;
+      // Every record unwrapped through the one read door: a document rests its strings as immutable scalars.
+      return Object.fromEntries(plainEntries((doc?.["tiddlers"] ?? {}) as never)) as Record<string, unknown>;
+    });
+  });
 }
 
 /** The vessel's secret home, read through the direct holder with its custody open: the home rests sealed under the
  *  vessel's key, so no reader of the raw store reads a byte of it. */
 async function openSecretHomeTiddlers(storageDir: string): Promise<Record<string, unknown>> {
   await openTestCustody();
-  return await ownedStore(storageDir, async (repo) => {
+  return await ownedStore(storageDir, await vesselPlace(), async (repo) => {
     const home = await openVesselSecretHome(repo);
     const doc = home.handle.doc() as Record<string, unknown> | null;
     return Object.fromEntries(plainEntries((doc?.["tiddlers"] ?? {}) as never)) as Record<string, unknown>;

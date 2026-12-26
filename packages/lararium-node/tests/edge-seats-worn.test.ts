@@ -64,7 +64,7 @@ afterEach(async () => {
 async function raiseOnBoard(fleetRoot: string): Promise<{ actCid: string; edgeId: string }> {
   const act = await signEdgeKapae({ edgeId: deviceEdgeId(fleetRoot, REMOVED), raised: true, hand: "holder", parents: [] },
     [{ signer: fleetRoot, sign: ed25519SignerFromSeed(ROOT_SEED) }]);
-  const repo = restingRepo(larDataDir());
+  const repo = await restingRepo(larDataDir());
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
   board.change((d) => { writeEdgeKapae(d, act); });
   await repo.flush();
@@ -80,7 +80,7 @@ describe("a joinee reads the fleet it wears (T34)", () => {
   it("W1 — RED: the worn fleet's facts name the counted raise and the fold reads it owed; CONTROL: another fleet refuses", async () => {
     const worn = await wornOf();
     const raise = await raiseOnBoard(worn.fleetRoot);
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const facts = await (runEdgeSeatFacts as unknown as WornFacts)({ repo, worn });
       expect(facts.fleets.map((f) => f.fleetRoot), "the worn fleet reads").toEqual([worn.fleetRoot]);
@@ -97,7 +97,7 @@ describe("a joinee reads the fleet it wears (T34)", () => {
     const raise = await raiseOnBoard(worn.fleetRoot);
     const roll = await signSeatRoll({ kind: "seat-roll", scope: worn.fleetRoot, edgeId: raise.edgeId, raiseCids: [raise.actCid], how: "no-authority" },
       ed25519SignerFromSeed(await atomSeedOf(0)));
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const marked = await (runEdgeSeatMarks as unknown as WornMarks)({ repo, worn, rolls: [roll] });
       expect(marked.marked).toEqual([raise.actCid]);
@@ -108,7 +108,7 @@ describe("a joinee reads the fleet it wears (T34)", () => {
   it("W3 — RED (T35): a worn face with no root or no atom refuses by name; CONTROL: a faceless vessel reads unread", async () => {
     const worn = await wornOf();
     await raiseOnBoard(worn.fleetRoot);
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const fold = fleetRaisesOf as unknown as WornFold;
       await expect(fold({ repo, worn: { fleetRoot: null, atomKey: worn.atomKey } }), "no root read yet").rejects.toThrow(EdgeSeatError);
@@ -120,7 +120,7 @@ describe("a joinee reads the fleet it wears (T34)", () => {
   it("W4 — RED (M1): the store door's edge-seat records read the worn fleet; CONTROL: a door lent none refuses it", async () => {
     const worn = await wornOf();
     const raise = await raiseOnBoard(worn.fleetRoot);
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const base = { storageDir: larDataDir(), sealHome: larSealHome(), repo };
       const lent = storeDoorReactors({ ...base, wornFleet: () => worn } as never);

@@ -33,7 +33,7 @@ import { runNexusCarryFor, runNexusContract, runNexusRollAnchor } from "../src/c
 import { liveBoardOpener, readCarriedNexuses } from "../src/nexus-carriage.js";
 import { unionReadings, placeCarriedNexuses } from "../src/vessel-raise.js";
 import { vesselCarriagePull } from "../src/herm-carriage.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { primaryNexusAid } from "../src/carried-set.js";

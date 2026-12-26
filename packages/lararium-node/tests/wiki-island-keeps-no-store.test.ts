@@ -16,7 +16,8 @@ import { describe, expect, test } from "vitest";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Repo, type PeerId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -35,29 +36,32 @@ const SLUG = "keeps-no-store";
 const islandStorePath = (storageRoot: string, wikiId: string): string =>
   join(storageRoot, wikiId.replace(/^lar:\/\/\//, "").replace(/[^a-zA-Z0-9@._-]/g, "_"));
 
-function stand() {
+async function stand() {
   if (missing) throw new Error(missing);
   const genesisBytes = loadGenesisBytes();
   const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
   const coreHash = genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string;
   const cas = setupCasFromGenesis(genesisDoc);
-  const repo = new Repo({ peerId: "keeps-no-store-vessel" as PeerId });
-  const oracle = repo.import<LarDoc>(genesisBytes);
-  const wiki = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const oracle = await repo.import<LarDoc>(genesisBytes);
+  const wiki = await repo.create<LarDoc>(emptyLarDoc());
   wiki.change((doc) => { doc.tiddlers["Held By The Vessel"] = storedLarRecord("Held By The Vessel", { text: "only the vessel rests me" }, "test"); });
-  const working = repo.create<LarDoc>(emptyLarDoc());
+  const working = await repo.create<LarDoc>(emptyLarDoc());
   // The receipt capability stands as the vessel composes it: the pool answers each receipt ask from its main Repo.
   const pool = new VesselIslandPool({ caps: { receipt: async () => {} },
-    workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,
+    workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
     resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
   });
   const spec = { coreHash, recipe: { wikiSlug: SLUG }, grants: { islandUrl: oracle.url, wikiUrl: wiki.url, workingUrl: working.url } };
   return { cas, repo, wiki, working, pool, spec, close: async () => { await pool.disposeAll(); await repo.shutdown(); cas.cleanup(); } };
 }
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe("a wiki island keeps no store of its own", () => {
   test("W1 — a mount and a teardown leave no island store directory under the storage root", async () => {
-    const s = stand();
+    const s = await stand();
     const wikiId = wikiUri(SLUG);
     try {
       await s.pool.mountWiki(wikiId, s.spec);
@@ -68,7 +72,7 @@ describe("a wiki island keeps no store of its own", () => {
   });
 
   test("W2 — a slot document the vessel alone holds arrives with no island-local read", async () => {
-    const s = stand();
+    const s = await stand();
     const wikiId = wikiUri(SLUG);
     // A file where the island's store directory stood: any read of an island store there fails at once.
     writeFileSync(islandStorePath(s.cas.storageDir, wikiId), "not a store");
@@ -79,7 +83,7 @@ describe("a wiki island keeps no store of its own", () => {
   });
 
   test("W3 — a write made in the island reaches the vessel's Repo before the teardown ack", async () => {
-    const s = stand();
+    const s = await stand();
     const wikiId = wikiUri(SLUG);
     try {
       await s.pool.mountWiki(wikiId, s.spec);

@@ -15,7 +15,7 @@ import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { foldWithdrawals } from "@lararium/mesh/face-authority-door";
 import { hex } from "@lararium/mesh/crypto";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import {
   generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
@@ -87,13 +87,13 @@ describe("runEdgeSeatFacts", () => {
     const fleetRoot = (await loadPersonaGroupRootVerifyingKey(0))!;
     const device = "ae".repeat(32);
     const raise = await direct(runEdgeKapae)({ device, raised: true });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
     board.change((d) => { delete d.tiddlers[edgeKapaeKey({ edgeId: raise.edgeId, hand: "holder", raised: true, actCid: raise.actCid })]; });
     await repo.flush();
+    await repo.rest();
     const facts = await direct(runEdgeSeatFacts)({ fleetRoot });
     expect(facts.fleets[0]!.edges).toContainEqual({ edgeId: raise.edgeId, aside: true, raiseCids: [raise.actCid] });
-    await repo.rest();
   });
 });
 
@@ -243,7 +243,7 @@ describe("the device removal door signs the second act, or says which one it cou
 describe("a planted roll mark answers no raise (road T33)", () => {
   /** A hand that writes this vessel's ledger plants `rolled/<raise>`: no receipt, or one under another key. */
   const plant = async (fleetRoot: string, cid: string, text: string): Promise<void> => {
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(await atomKeyOf()), "ledger:edge");
     const key = `${EDGE_LEDGER_PREFIX}${fleetRoot.toLowerCase()}/rolled/${cid}`;
     ledger.change((d) => { d.tiddlers[key] = storedLarRecord(key, { text }, fleetRoot.toLowerCase()); });
@@ -274,7 +274,7 @@ describe("a planted roll mark answers no raise (road T33)", () => {
     const fleetRoot = (await loadPersonaGroupRootVerifyingKey(0))!;
     const raise = await direct(runEdgeKapae)({ device: "b3".repeat(32), raised: true });
     await plant(fleetRoot, raise.actCid, JSON.stringify({ edgeId: raise.edgeId, how: "revoked" }));
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const fold = await fleetRaisesOf({ repo, worn: { fleetRoot, atomKey: await atomKeyOf() } });
       expect(fold.read).toBe(true);
@@ -283,7 +283,7 @@ describe("a planted roll mark answers no raise (road T33)", () => {
     } finally { await repo.rest(); }
     // CONTROL: the vessel's own signed roll answers it.
     await direct(runEdgeSeatMarks)({ fleetRoot, rolls: [await rollOf(fleetRoot, raise.edgeId, raise.actCid)] });
-    const again = restingRepo(larDataDir());
+    const again = await restingRepo(larDataDir());
     try { expect((await fleetRaisesOf({ repo: again, worn: { fleetRoot, atomKey: await atomKeyOf() } })).unanswered).not.toContain(raise.actCid); }
     finally { await again.rest(); }
   });

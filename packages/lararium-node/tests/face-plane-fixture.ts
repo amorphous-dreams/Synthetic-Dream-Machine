@@ -12,7 +12,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
@@ -26,7 +26,7 @@ export async function standFacePlane(storageDir: string, handleIndex = 0): Promi
   const planeUrl = ownEntry(tiddlers, bagId)?.text;
   if (!planeUrl) throw new Error("fixture: the founding's bootstrap names no PersonaGroup plane; found the face first");
   return ownedStore(storageDir, async (repo: Repo) => {
-    const catalog = repo.create<LarDoc>({
+    const catalog = await repo.create<LarDoc>({
       tiddlers: { [bagId]: { tiddler: { title: bagId, text: planeUrl } } },
     } as unknown as LarDoc);
     await repo.flush([catalog.documentId]);

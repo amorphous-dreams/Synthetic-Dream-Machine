@@ -23,10 +23,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer } from "isomorphic-ws";
 import * as ed from "@noble/ed25519";
-import { Repo } from "@automerge/automerge-repo";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
-import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
+import { GatePeer } from "./gate-peer.js";
 import { hex } from "@lararium/mesh/crypto";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
@@ -59,23 +57,13 @@ cpSync(BUILT_GENESIS, GENESIS, { recursive: true, filter: (src) => !src.endsWith
 
 const turn = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** A stranger seated at a gate: its client, and whether the gate's side ever closed its socket. */
-interface Seat { readonly client: LarWSClientAdapter; readonly repo: Repo; closed: boolean; seated: boolean }
+/** A stranger seated at a gate: its peer, and whether its link ever fell. */
+interface Seat { readonly peer: GatePeer; readonly closed: boolean; readonly seated: boolean }
 
-function dial(url: string, pin: GateBundlePin, face: CrossingFace): Seat {
-  const pins = hearthPinIndex();
-  pins.put("hearth-carried", pin);
-  const client = new LarWSClientAdapter({
-    url, pins, hearth: "hearth-carried", nexus: pin.nexus, audience: DAEMON_BAG_ID,
-
-    presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-    // One seat per dial: a closed socket stays closed for the test to read, never re-dialled under it.
-
-  });
-  const seat: Seat = { client, repo: new Repo({ network: [client] }), closed: false, seated: false };
-  client.on("peer-candidate", () => { seat.seated = true; });
-  client.on("peer-disconnected", () => { seat.closed = true; });
-  return seat;
+async function dial(url: string, pin: GateBundlePin, face: CrossingFace): Promise<Seat> {
+  // One seat per dial: a fallen link stays down for the test to read.
+  const peer = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID, { once: true });
+  return { peer, get closed() { return peer.ended > 0; }, get seated() { return peer.met; } };
 }
 
 describe("a carried Nexus's posture: a stranger seated under OPEN, the charter tightened", () => {
@@ -128,7 +116,7 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
     await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     const port = (http.address() as AddressInfo).port;
     // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
-    const rooted = await holdLarRoot(ROOT, () => openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, wss, dispatcher }));
+    const rooted = await holdLarRoot(ROOT, () => openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, dispatcher }));
     vessel = rooted.value;
     release = rooted.release;
     pin = await withLarRoot(ROOT, async () => hearthSovereignPin(carriedAid));
@@ -144,12 +132,12 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
 
   /** Seat a fresh stranger at the carried gate; answers once the gate seated it, or throws by name. */
   async function seatStranger(label: string): Promise<Seat> {
-    const seat = dial(url, pin, await strangerFace(carriedAid, label));
+    const seat = await dial(url, pin, await strangerFace(carriedAid, label));
     for (let i = 0; i < 150 && !seat.seated; i++) await turn(100);
     if (!seat.seated) throw new Error(`[carried-nexus-posture] the carried gate never seated stranger ${label}`);
     return seat;
   }
-  const leave = async (seat: Seat): Promise<void> => { seat.client.disconnect(); await seat.repo.shutdown(); };
+  const leave = (seat: Seat): Promise<void> => seat.peer.leave();
 
   test("T19-b RED: a carried charter tightened to PRIVATE closes its seated stranger in that refold; CONTROL: an idle refold keeps it", async () => {
     const seat = await seatStranger("carried stranger");
@@ -167,7 +155,7 @@ describe("a carried Nexus's posture: a stranger seated under OPEN, the charter t
       const warned: string[] = [];
       const realWarn = console.warn;
       console.warn = (...a: unknown[]): void => { warned.push(a.map(String).join(" ")); realWarn(...a); };
-      const late = dial(url, pin, await strangerFace(carriedAid, "late stranger"));
+      const late = await dial(url, pin, await strangerFace(carriedAid, "late stranger"));
       try {
         for (let i = 0; i < 100 && !warned.some((l) => l.includes("fell silent: sorted-silent")); i++) await turn(100);
         expect(warned.some((l) => l.includes("fell silent: sorted-silent")), "the refold never read the carried charter PRIVATE").toBe(true);

@@ -31,7 +31,7 @@ describe("daemon VM host composite working binding", () => {
     const workerHandle = (st.ctx as unknown as { handles: Map<string, { url: string }> }).handles.get(working)!;
     expect(workerHandle, "the worker attached no working layer").toBeDefined();
 
-    const personaHandle = seated ? st.vesselRepo.create<LarDoc>(emptyLarDoc()) : undefined;
+    const personaHandle = seated ? await st.vesselRepo.create<LarDoc>(emptyLarDoc()) : undefined;
     const listeners: Array<(message: unknown) => void> = [];
     const posted: Array<{ type?: string }> = [];
     const worker = {

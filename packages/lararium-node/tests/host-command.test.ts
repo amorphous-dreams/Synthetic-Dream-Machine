@@ -35,7 +35,7 @@ import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldNexusLeaves, mintNexusLeaf, mintFaceNexusLeaf, nexusLeafFor } from "../src/nexus-leaf.js";
 import { runHostRoll, runHostInvite, runHostState, landEveryHostingAct, HostRefusal } from "../src/commands/host.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { readHostingState, rollHosting, liveEpochs, spendToken } from "../src/hosting-store.js";
 import { hostingDirPath } from "../src/hosting-face.js";
@@ -67,7 +67,7 @@ const HOST = 0;
 
 /** The hosting acts a doc carries, read by a fresh opener of the vessel's store. */
 async function docActs(url: Parameters<typeof materializeSharedLarDoc>[1]): Promise<ReturnType<typeof hostingActsFromBoard>> {
-  const repo = restingRepo(larDataDir());
+  const repo = await restingRepo(larDataDir());
   try { return hostingActsFromBoard((await materializeSharedLarDoc(repo, url, "hosting")).doc()); }
   finally { await repo.rest(); }
 }
@@ -92,7 +92,7 @@ describe("lares host — roll, invite, state", () => {
     const { aid } = await seatOwnCharter();
     const doc = hostingDocUrl(aid, await loadVesselVerifyingKey());
     // The running vessel holds its store and already carries its hosting doc in its replica.
-    const live = restingRepo(larDataDir());
+    const live = await restingRepo(larDataDir());
     const told: string[] = [];
     const beside = (hosting: SealedActContext["hosting"]): SealedActContext => ({ kelHead: null, island: null, personaSelves: null, walk: null, hosting, backup: null });
     try {
@@ -193,7 +193,7 @@ describe("lares host — roll, invite, state", () => {
     const leaf = (await mintFaceNexusLeaf(aid, HOST))!.verifyingKey;
     // A board writer plants a well-shaped act under this face's leaf, with a signature nobody made.
     const forged = { kind: HOSTING_ACT_DOMAIN, nexusAid: aid, hearthLeaf: leaf, prev: null, oprfPub: "e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76", cap: 3, sig: "00".repeat(64) };
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const handle = await materializeSharedLarDoc(repo, url, "hosting");
       handle.change((d) => writeHostingAct(d, forged as never));
@@ -210,7 +210,7 @@ describe("lares host — roll, invite, state", () => {
     const held = (await mintFaceNexusLeaf(aid, HOST))!;
     // A genuine act, signed by this very leaf, naming another Nexus: the signature verifies and the Nexus does not match.
     const elsewhere = await mintHostingAct({ leafSeed: held.seed, nexusAid: `nexus-${"e7".repeat(32)}`, prev: null, cap: 3 });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const handle = await materializeSharedLarDoc(repo, url, "hosting");
       handle.change((d) => writeHostingAct(d, elsewhere.act));

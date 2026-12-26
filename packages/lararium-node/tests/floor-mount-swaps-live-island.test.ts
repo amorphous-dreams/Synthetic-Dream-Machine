@@ -13,7 +13,8 @@ import { describe, test, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Repo, type PeerId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -36,15 +37,18 @@ const skipReason =
   !existsSync(fileURLToPath(ISLAND_JS)) ? "dist/src/node-wiki-island.js absent — run: pnpm --filter @lararium/node build" :
   false;
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe.skipIf(skipReason)(`a live island follows its floor tiddler${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
   test("the vessel moves the tiddler and the island swaps its floor face on the document's change; CONTROL: another slug's tiddler moves nothing", async () => {
     const genesisBytes = loadGenesisBytes();
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
     const coreHash = genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string;
     const cas = setupCasFromGenesis(genesisDoc);
-    const repo = new Repo({ peerId: "owner" as PeerId });
-    const floorDoc = repo.import<LarDoc>(genesisBytes);
-    const canon = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const floorDoc = await repo.import<LarDoc>(genesisBytes);
+    const canon = await repo.create<LarDoc>(emptyLarDoc());
     canon.change((d) => { d.tiddlers["CanonTiddler"] = storedLarRecord("CanonTiddler", { text: "canon" }, "test"); });
 
     // The second floor keeps the genesis code (engine and plugin offering) and carries the one witness record.
@@ -59,7 +63,7 @@ describe.skipIf(skipReason)(`a live island follows its floor tiddler${skipReason
     writeCasEntriesFs([...members.mount, ...members.envelopes], cas.cidDir);
 
     const pool = new VesselIslandPool({ caps: {},
-      workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,
+      workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
     });
     const key = wikiUri(SLUG);

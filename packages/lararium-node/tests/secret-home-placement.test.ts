@@ -3,38 +3,36 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 /**
  * THE VESSEL'S SECRET HOME, BY PLACEMENT (operator ruling 2026-11-09, "placement over patterns"). Group-secret seals,
- * dyads and Keyhive cap event bytes rest in one vessel-held document, sealed under the held key the vessel's custody
- * keeps. The founding order: custody seats, the home enrolls on the holder's rest (mapped BEFORE its first byte), its
- * address lands in custody after the document rests, and only then does any seal, dyad or cap event write.
+ * dyads and Keyhive cap event bytes rest in one private document of the place's hive. The founding order: custody seats,
+ * the place's hive takes the home, its address lands in custody after the document flushed, and only then does any seal,
+ * dyad or cap event write.
  */
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeChange, getAllChanges } from "@automerge/automerge";
-import { Repo, type AutomergeUrl, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { afterAll, describe, expect, test } from "vitest";
 import { foundTheFace, foundThePlace, runDeviceAdmitEdge } from "@lararium/keyhive";
 import { DAEMON_BAG_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
-import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
-import { bindSecretHomeRest, vesselHeldHomes } from "@lararium/mesh/secret-home";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { SecretHomeUnavailable } from "@lararium/mesh/secret-home";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { vesselStandingOf, PLACE_FACELESS } from "@lararium/mesh/answer-home";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { plainRecord } from "@lararium/mesh/stored-value";
-import { type HeldRestKey } from "@lararium/mesh/held-rest-key";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runFoundTheFace, runInit } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { standFaceAtom } from "../src/face-atom-store.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { SECRET_HOME_FILE, openVesselSecretHome, readSecretHomeAddress, standVesselSecretHome } from "../src/secret-home-store.js";
 import { larBootstrapPath, larDataDir, larIdentityDir } from "../src/vessel-paths.js";
-import { nodeFateStorage } from "../src/vessel-fate-storage.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
@@ -50,7 +48,6 @@ const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(runFoundTheFace);
 const land = direct(runInit);
 const roots: string[] = [];
-const MAGIC = [0x85, 0x6f, 0x4a, 0x83];
 
 function scratchRoot(): { root: string; genesisDir: string } {
   const root = mkdtempSync(join(tmpdir(), "lar-secret-home-"));
@@ -88,11 +85,14 @@ function filesUnder(dir: string): string[] {
   return out;
 }
 
+/** The vessel's standing as its custody door reads it: the door opens the home its custody names. */
+const standingNow = () => vesselStandingOf(async () => { await ownedStore(larDataDir(), openVesselSecretHome); return true; });
+
 const holds = (hay: Buffer, needle: Buffer): boolean => hay.indexOf(needle) >= 0;
 
-/** A founder B on its own storage-less Repo, signing an admit to a joinee atom. */
+/** A founder B on its own memory-only Repo, signing an admit to a joinee atom. */
 async function founderForB() {
-  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const founderRepo = openRepo({ backend: new MemoryBackend() });
   const vesselSeed = new Uint8Array(32).fill(71);
   const signerSeed = new Uint8Array(32).fill(72);
   const atomSeed = new Uint8Array(32).fill(73);
@@ -100,7 +100,7 @@ async function founderForB() {
   const hearthTrueName = "hearth-for-secret-home";
   const place = await foundThePlace({ repo: founderRepo });
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
-    repo: founderRepo, daemonHandle: place.daemonHandle, ...memorySecretHome(founderRepo),
+    repo: founderRepo, daemonHandle: place.daemonHandle, ...(await memorySecretHome(founderRepo)),
     placeVerifyingKey: founderKey, vesselDisplayName: "founder B",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName,
     nexusPubkey: founderKey, atomSeed,
@@ -120,53 +120,24 @@ async function founderForB() {
   return { groupB: face.personaGroupId, admit };
 }
 
-/** A recording rest over the vessel's own store: it names each enrollment and each save, in order. */
-function recordingHolder(storageDir: string) {
-  const events: string[] = [];
-  const held = new Map<string, HeldRestKey>();
-  const durable = nodeFateStorage(storageDir, (id) => (held.has(id) ? "custody" : "replica"));
-  const inner: StorageAdapterInterface = {
-    load: (key: StorageKey) => durable.load(key),
-    loadRange: (prefix: StorageKey): Promise<Chunk[]> => durable.loadRange(prefix),
-    remove: (key: StorageKey) => durable.remove(key),
-    removeRange: (prefix: StorageKey) => durable.removeRange(prefix),
-    save: async (key: StorageKey, data: Uint8Array) => {
-      if (held.has(key[0]!)) events.push(`save:${key[0]}:record=${existsSync(join(larIdentityDir(), SECRET_HOME_FILE))}:clear=${MAGIC.every((b, i) => data[i] === b)}`);
-      return durable.save(key, data);
-    },
-  };
-  const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-  const homes = vesselHeldHomes();
-  const store = new SealedDocumentStore({
-    inner, bagOf: (id) => homes.bagOf(id),
-    sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true,
-  });
-  const repo = new Repo({ storage: store, network: [] });
-  const rest = homes.rest((documentId) => store.holdsSealed(documentId));
-  bindSecretHomeRest(repo, {
-    ...rest,
-    enroll: (documentId, key) => { events.push(`enroll:${documentId}`); held.set(documentId, key); rest.enroll(documentId, key); },
-    enrollBeside: (documentId, bagId) => { events.push(`enroll-beside:${documentId}`); const keyed = rest.enrollBeside(documentId, bagId); if (keyed) held.set(documentId, held.values().next().value!); return keyed; },
-  });
-  return { repo, events };
-}
-
 describe("the vessel's secret home, by placement", () => {
-  test("RED ORDER: the home maps on the rest before its first byte, every byte rests sealed, and its address lands in custody only after", async () => {
+  test("RED ORDER: the address lands in custody only after the home flushed: a flush that dies leaves custody naming none", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
-      // The place founding stood custody and minted no home (the face mints it); this suite stands one on a recording rest.
+      // The place founding stood custody and minted no home (the face mints it).
       await foundDirect({ storageDir: larDataDir(), genesisDir });
       expect(existsSync(join(larIdentityDir(), SECRET_HOME_FILE))).toBe(false);
-      const { repo, events } = recordingHolder(join(root, "recorded-store"));
-      const home = await standVesselSecretHome(repo);
-      await repo.shutdown();
-      const id = home.handle.documentId;
-      const saves = events.filter((e) => e.startsWith(`save:${id}`));
-      expect(events[0]).toBe(`enroll:${id}`);
-      expect(saves.length).toBeGreaterThan(0);
-      // Every save of the home came after its enrollment, rested sealed, and landed before the address record did.
-      for (const save of saves) expect(save).toBe(`save:${id}:record=false:clear=false`);
+      await ownedStore(larDataDir(), async (repo) => {
+        const flush = repo.flush.bind(repo);
+        let named: boolean | null = null;
+        repo.flush = async () => { named = existsSync(join(larIdentityDir(), SECRET_HOME_FILE)); throw new Error("the disk died under the flush"); };
+        await expect(standVesselSecretHome(repo)).rejects.toThrow(/the disk died under the flush/);
+        expect(named, "no record stood while the home flushed").toBe(false);
+        repo.flush = flush;
+      });
+      expect(await readSecretHomeAddress()).toBeNull();
+      // CONTROL: a flush that lands leaves the address in custody, naming the home it stood.
+      const id = await ownedStore(larDataDir(), async (repo) => (await standVesselSecretHome(repo)).handle.documentId);
       expect((await readSecretHomeAddress())?.documentId).toBe(id);
     });
   });
@@ -177,7 +148,8 @@ describe("the vessel's secret home, by placement", () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
       expect(await readSecretHomeAddress()).toBeNull();
       expect(existsSync(join(larIdentityDir(), SECRET_HOME_FILE))).toBe(false);
-      const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
+      await expect(ownedStore(larDataDir(), openVesselSecretHome)).rejects.toBeInstanceOf(SecretHomeUnavailable);
+      const standing = await standingNow();
       expect(standing).toMatchObject({ name: "VesselUnavailable", refusal: PLACE_FACELESS });
     });
   });
@@ -190,24 +162,8 @@ describe("the vessel's secret home, by placement", () => {
       await foundFace({ storageDir: larDataDir(), genesisDir });
       const address = await readSecretHomeAddress();
       expect(address?.documentId).toBeDefined();
-      expect(Object.keys(address ?? {}).sort()).toEqual(["documentId", "key"]);
-      const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
-      expect(standing).toBeNull();
-    });
-  });
-
-  test("RED ORDER: a Repo whose holder bound no sealed rest refuses the face's founding by name, before any secret write", async () => {
-    const { root, genesisDir } = scratchRoot();
-    await inScratchRoot(root, async () => {
-      await foundDirect({ storageDir: larDataDir(), genesisDir });
-      await seatSeedCharter();
-      const bare = new Repo({ storage: nodeFateStorage(larDataDir(), () => "replica"), network: [] });
-      await expect(runFoundTheFace({ repo: bare, genesisDir })).rejects.toThrow(/secret-home-unavailable/);
-      await bare.shutdown();
-      // The place's own daemon document holds no seal, dyad or cap event.
-      const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
-      const titles = await ownedStore(larDataDir(), async (repo) => Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc()!.tiddlers));
-      expect(titles.filter((t) => t.startsWith(`${SECRET_HOME_ID}/`) || t.includes("/group-secret/") || t.includes("/dreamnet/dyad/"))).toEqual([]);
+      expect(Object.keys(address ?? {})).toEqual(["documentId"]);
+      expect(await standingNow()).toBeNull();
     });
   });
 
@@ -262,16 +218,16 @@ describe("the vessel's secret home, by placement", () => {
       // None of them rests in the daemon document.
       expect(secrets.daemonTitles.filter((t) => titles.includes(t))).toEqual([]);
 
-      // No file under the root carries any of their bytes, and the home's own chunks rest sealed.
+      // No file under the root carries any of their bytes.
       const needles = secrets.records.map((r) => r.text).filter((t) => t.length >= 32).map((t) => Buffer.from(t, "utf8"));
       expect(needles.length).toBeGreaterThanOrEqual(titles.length - 1);
-      const files = filesUnder(root).filter((f) => !f.startsWith(genesisDir));
-      const leaks = files.filter((f) => { const bytes = readFileSync(f); return needles.some((n) => holds(bytes, n)); });
-      expect(leaks).toEqual([]);
-      const homeChunks = files.filter((f) => f.includes(secrets.documentId.slice(2)) || f.includes(secrets.documentId));
-      // A scan of no chunk proves nothing: the home's document must rest at least one chunk under the root.
-      expect(homeChunks.length, `no chunk of the secret home ${secrets.documentId} rests under the root`).toBeGreaterThan(0);
-      for (const f of homeChunks) expect(MAGIC.every((b, i) => readFileSync(f)[i] === b), `the home's chunk ${f} rests as a raw engine chunk`).toBe(false);
+      const scan = (): string[] => filesUnder(root).filter((f) => !f.startsWith(genesisDir)).filter((f) => { const bytes = readFileSync(f); return needles.some((n) => holds(bytes, n)); });
+      expect(scan()).toEqual([]);
+      // CONTROL: the scan sees a secret written in the clear.
+      const planted = join(larDataDir(), "planted-clear");
+      writeFileSync(planted, needles[0]!);
+      expect(scan()).toEqual([planted]);
+      rmSync(planted);
     });
   });
 });

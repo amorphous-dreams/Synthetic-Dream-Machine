@@ -48,12 +48,11 @@ import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer } from "isomorphic-ws";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import type { Repo, AutomergeUrl } from "@automerge/automerge-repo";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
-import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
+import { GatePeer } from "./gate-peer.js";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -131,19 +130,8 @@ async function makePeerFace(nexusAid: string, label: string): Promise<{ face: Cr
 }
 
 /** Dial the founder's sealed sync gate as `face`. `anergy` resolves with the leaf's own word when the gate answered it nothing. */
-function dialFounder(url: string, pin: GateBundlePin, face: CrossingFace): { client: LarWSClientAdapter; anergy: Promise<string> } {
-  const pins = hearthPinIndex();
-  pins.put("hearth-founder", pin);
-  let onAnergy: (reason: string) => void = () => { /* set below */ };
-  const anergy = new Promise<string>((resolve) => { onAnergy = resolve; });
-  const client = new LarWSClientAdapter({
-    url, pins, hearth: "hearth-founder", nexus: pin.nexus, audience: DAEMON_BAG_ID,
-
-    presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-     onAnergy: (reason) => onAnergy(reason),
-  });
-  return { client, anergy };
-}
+const dialFounder = (url: string, pin: GateBundlePin, face: CrossingFace): Promise<GatePeer> =>
+  GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
 
 /** Race a doc-find against a bound timeout — a denied peer never resolves, so "pending" reads as refused
  *  (mirrors live-wire-node-crossing.test.ts's denial race). */
@@ -251,7 +239,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
 
     vessel = await withLarRoot(FOUNDER.root, () => openNodeVessel({
       hostId: "lararium-node", wikiId: "lararium",
-      storageDir: FOUNDER.storage, genesisDir: FOUNDER.genesis, wss, dispatcher,
+      storageDir: FOUNDER.storage, genesisDir: FOUNDER.genesis, dispatcher,
     }));
     // The pin a dialer holds for the founder's gate: the public half of the sovereign bundle its custody root derives.
     gatePin = await withLarRoot(FOUNDER.root, async () => hearthSovereignPin(nexusAid));
@@ -287,15 +275,17 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     try { rmSync(TEST_ROOT, { recursive: true, force: true }); } catch { /* best-effort */ }
   });
 
+  // RED: the gate seats the grant-holder, and no document answers it. A hive admits by Keyhive seat; a face-join grant
+  // record seats nobody, and no node source calls `assemblePersonaGroupRing` (persona-group-ring-assembly.ts).
   test("★ a cross-operator peer holding a VALID face-join grant record reaches the face's persona-plane doc ★", async () => {
     const holder = await makePeerFace(nexusAid, grantHolderLabel);
     expect(holder.faceKey).toBe(grantHolderFaceKey);
     const lines: string[] = [];
     const realLog = console.log;
     console.log = (...args: unknown[]) => { lines.push(args.map(String).join(" ")); realLog(...args); };
-    const { client } = dialFounder(syncUrl, gatePin, holder.face);
-    const joineeRepo = new Repo({ network: [client] });
+    const peer = await dialFounder(syncUrl, gatePin, holder.face), joineeRepo = peer.repo;
     try {
+      expect(await peer.seated(8_000), "the gate seated the grant-holder").toBe(true);
       const grantTitle = faceGrantTitle(personaGroupId, `0x${holder.faceKey}`);
       const outcome = await awaitTitle(joineeRepo, personaBagUrl, grantTitle, 8_000);
       expect(outcome, "the grant-holder never synced the persona-plane doc — the ring did not admit it").toBe("synced");
@@ -306,21 +296,19 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       expect(admission[0]).not.toContain(holder.faceKey);
     } finally {
       console.log = realLog;
-      client.disconnect();
-      await joineeRepo.shutdown();
+      await peer.leave();
     }
   });
 
   test("CONTROL: a stranger (real proof, no grant record) is REFUSED the same persona-plane doc", async () => {
     const stranger = await makePeerFace(nexusAid, strangerLabel);
-    const { client } = dialFounder(syncUrl, gatePin, stranger.face);
-    const strangerRepo = new Repo({ network: [client] });
+    const peer = await dialFounder(syncUrl, gatePin, stranger.face), strangerRepo = peer.repo;
     try {
+      expect(await peer.seated(8_000), "CONTROL: the gate seated the stranger at the shelf").toBe(true);
       const outcome = await findWithin(strangerRepo, personaBagUrl, 4_000);
       expect(outcome, "a stranger with no grant record synced the persona-plane doc — the gate did not hold").not.toBe("found");
     } finally {
-      client.disconnect();
-      await strangerRepo.shutdown();
+      await peer.leave();
     }
   });
 
@@ -330,8 +318,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     await withLarRoot(FOUNDER.root, async () => { writeNexusDoc(larSealHome(), nexusPrivate); });
     try {
       const stranger = await makePeerFace(nexusAid, "ring private stranger");
-      const { client } = dialFounder(syncUrl, gatePin, stranger.face);
-      const strangerRepo = new Repo({ network: [client] });
+      const peer = await dialFounder(syncUrl, gatePin, stranger.face), strangerRepo = peer.repo;
       // The gate's own word: it logs each dial it let fall silent. Read it off the vessel's warnings.
       const silences: string[] = [];
       const realWarn = console.warn;
@@ -343,8 +330,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
         expect(await findWithin(strangerRepo, personaBagUrl, 2_000)).not.toBe("found");
       } finally {
         console.warn = realWarn;
-        client.disconnect();
-        await strangerRepo.shutdown();
+        await peer.leave();
       }
     } finally {
       // CONTROL rides the other tests: the OPEN posture admits the grant-holder at the same gate.

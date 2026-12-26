@@ -1,7 +1,4 @@
 import { afterEach, expect, test } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { FACE_LANE_VERBS, FACE_NEUTRAL_VERBS, operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { makeCapVerify, VerbDispatcher, VerbTable } from "@lararium/tw5";
 import * as ed25519 from "@noble/ed25519";
@@ -14,7 +11,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
+import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -28,9 +25,8 @@ const entry = (auth: any) => {
 async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({})) {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const root = mkdtempSync(join(tmpdir(), "content-fence-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)], ...facts } } as never,
-    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b) });
+    { dyadReading: () => "clear", archives: await veilArchives(a, b) });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
@@ -160,17 +156,17 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
   expect(opened.filter((told) => told.startsWith("faced persona") || told.startsWith("bare place afar"))).toEqual([]);
 });
 
-const SEALED = ["sealed-seal", "sealed-open", "sealed-reading", "sealed-choose-head", "sealed-hand-over", "sealed-admit", "sealed-parcels", "sealed-receive", "sealed-serve", "sealed-memory-cut", "sealed-memory-door", "sealed-memory-import", "sealed-rolls", "seat-duties"];
+const KEY_VERBS = ["seat-duties"];
 // The verbs that close over the mounted face's mint, slot documents or catalog (Aftermath M1 on PR #110).
 const MOUNTED_MATERIAL = ["add-bag", "remove-bag", "prune-stale", "bag-census", "rotate-recipe", "restamp-bag-tier", "draft"];
 
 test("a content verb refuses a presenter that is not the mounted face, by name", async () => {
   const { registry, call, sibling, mounted } = await standTwoFaces();
-  const args = { sealed: { bag: BAG, text: "x", ref: "" }, create: { bag: BAG, plane: "persona" }, wiki: { slug: "fence" }, bag: { bag: BAG, wiki: "fence", slug: "fence" } };
+  const args = { keys: { bag: BAG, text: "x", ref: "" }, create: { bag: BAG, plane: "persona" }, wiki: { slug: "fence" }, bag: { bag: BAG, wiki: "fence", slug: "fence" } };
   // Silent-zero guard: this fixture lights a face with a catalog and an oracle, so EVERY named verb stands.
-  expect(SEALED.filter((verb) => registry.has(verb))).toEqual(SEALED);
+  expect(KEY_VERBS.filter((verb) => registry.has(verb))).toEqual(KEY_VERBS);
   expect(MOUNTED_MATERIAL.filter((verb) => registry.has(verb))).toEqual(MOUNTED_MATERIAL);
-  const cases = [["CREATE", args.create], ["init-wiki", args.wiki], ...SEALED.map((v) => [v, args.sealed] as const), ...MOUNTED_MATERIAL.map((v) => [v, args.bag] as const)] as const;
+  const cases = [["CREATE", args.create], ["init-wiki", args.wiki], ...KEY_VERBS.map((v) => [v, args.keys] as const), ...MOUNTED_MATERIAL.map((v) => [v, args.bag] as const)] as const;
   for (const [verb, a2] of cases) {
     expect(await call(verb, sibling, a2), verb).toMatchObject({ reason: "content-mounted-only" });
     // The fence fails closed: a call that names no presenter refuses too.
@@ -209,7 +205,7 @@ test("THE CENSUS: every daemon verb is fenced unless it stands on the named neut
   registry.register("planted-unlisted", async () => ({ verb: "planted-unlisted" }));
   const verbs = registry.list();
   // Silent-zero guard: the census must see the wired registry, every named content verb and the plant among it.
-  for (const verb of [...SEALED, ...MOUNTED_MATERIAL, "CREATE", "init-wiki", "planted-unlisted"]) expect(verbs, verb).toContain(verb);
+  for (const verb of [...KEY_VERBS, ...MOUNTED_MATERIAL, "CREATE", "init-wiki", "planted-unlisted"]) expect(verbs, verb).toContain(verb);
   // Each neutral entry names a verb this daemon registers, and carries its one-line reason.
   for (const [verb, why] of Object.entries(neutral)) {
     expect(verbs, `neutral ${verb} registers`).toContain(verb);

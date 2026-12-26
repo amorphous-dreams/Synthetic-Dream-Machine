@@ -18,7 +18,7 @@
  *   C3 — a broken persona-KEL chain → refuse
  */
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -29,7 +29,9 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { leaseEpochSlotUri } from "@lararium/mesh/epoch-lease";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { makeIslandRepo, attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
+import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -58,9 +60,9 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 /** Found a face, then stand the island the way an owned-document vessel does: a main repo that DENIES the
  *  daemon doc, an oracle registry that names it anyway, and the daemon doc reaching the composite as a layer. */
 async function standIsland(opts: { daemonLayer?: boolean } = {}) {
-  const vesselRepo = new Repo({ sharePolicy: async () => true });
+  const vesselRepo = openRepo({ backend: new MemoryBackend() });
   const key = await pubOf(FOUNDER_SEED);
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(vesselRepo), repo: vesselRepo, placeVerifyingKey: key,
+  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(vesselRepo)), repo: vesselRepo, placeVerifyingKey: key,
     vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: key,
   });
   const kelBoard = await materializeSharedLarDoc(vesselRepo, personaKelBoardDocUrl(key), "board:persona-kel");
@@ -68,10 +70,10 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   if (!chain) throw new Error("fixture: no persona-KEL chain on the founder's board");
 
   // The oracle registry names the daemon doc — the address the old road walked.
-  const oracle = vesselRepo.create<LarDoc>({
+  const oracle = await vesselRepo.create<LarDoc>({
     tiddlers: { [DAEMON_BAG_ID]: { tiddler: { title: DAEMON_BAG_ID, text: cer.daemonUrl } } },
   } as unknown as LarDoc);
-  const catalog = vesselRepo.create<LarDoc>({
+  const catalog = await vesselRepo.create<LarDoc>({
     tiddlers: { [wikiBagUri("daemon")]: { tiddler: { title: wikiBagUri("daemon"), text: cer.daemonUrl } } },
   } as unknown as LarDoc);
 
@@ -79,7 +81,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   // A plain MessageChannel (the global one) — the sync leg the kernel's island repo rides; no nested island stands.
   const { port1, port2 } = new MessageChannel();
   const islandRepo = makeIslandRepo({ docsPort: port1 as never });
-  const detach = attachMessageChannelSync(vesselRepo, port2 as never);
+  const detach = serveIsland(vesselRepo, port2 as never, () => true);
   teardown.push(() => { detach(); port1.close(); port2.close(); });
 
   // The composite's daemon layer — the owned doc, as the kernel layers it.

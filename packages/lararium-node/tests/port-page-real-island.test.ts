@@ -2,7 +2,8 @@
 import { describe, expect, test } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Repo, type PeerId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -19,6 +20,9 @@ const ISLAND_JS = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 const missing = !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — build genesis" :
   !existsSync(fileURLToPath(ISLAND_JS)) ? "dist/src/node-wiki-island.js absent — build node" : null;
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe("page port on the real island kernel", () => {
   test("write echoes once before written; a second binding cannot close its port", async () => {
     if (missing) throw new Error(missing);
@@ -26,14 +30,14 @@ describe("page port on the real island kernel", () => {
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
     const coreHash = genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string;
     const cas = setupCasFromGenesis(genesisDoc);
-    const repo = new Repo({ peerId: "port-page-owner" as PeerId });
-    const oracle = repo.import<LarDoc>(genesisBytes);
-    const make = (title: string) => {
-      const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const oracle = await repo.import<LarDoc>(genesisBytes);
+    const make = async (title: string) => {
+      const handle = await repo.create<LarDoc>(emptyLarDoc());
       handle.change((doc) => { doc.tiddlers[title] = storedLarRecord(title, { text: title }, "test"); });
       return handle;
     };
-    const catalog = make("catalog"), canon = make("Canon"), working = make("Working"), plane = make("Plane");
+    const catalog = await make("catalog"), canon = await make("Canon"), working = await make("Working"), plane = await make("Plane");
     catalog.change((doc) => { doc.tiddlers[wikiBagUri("port-page")] = storedLarRecord(wikiBagUri("port-page"), { text: canon.url }, "test"); });
     const verdict = await resolveSurfaceRecipe({
       wikiSlug: "port-page",
@@ -48,7 +52,7 @@ describe("page port on the real island kernel", () => {
     const received: PortHolderMsg[] = [];
     const waiting: Array<() => void> = [];
     const pool = new VesselIslandPool({ caps: {},
-      workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,
+      workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
       portPolicy: (binding) => ({ faceId: "face:port-page", actor: binding, edits, bags: [], admin: false }),
       onPortMessage: (_binding, _key, msg) => { received.push(msg); waiting.shift()?.(); },

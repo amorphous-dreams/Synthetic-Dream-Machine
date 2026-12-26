@@ -10,7 +10,7 @@ import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/nod
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { runNexusCarryFor, runNexusContract } from "../src/commands/nexus-contract.js";
 import { takeCarryBundle, CarryBundleError, type CarryBundle } from "../src/carry-bundle.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { restEvery } from "./resting-repo.js";

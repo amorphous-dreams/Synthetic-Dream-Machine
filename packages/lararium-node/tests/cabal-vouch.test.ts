@@ -60,7 +60,7 @@ afterEach(async () => {
 
 /** Read the board back the way any consumer must — through the verifying read. */
 async function boardVouches(realm = REALM) {
-  const repo   = restingRepo(larDataDir());
+  const repo   = await restingRepo(larDataDir());
   const handle = await materializeSharedLarDoc(repo, realmVouchBoardDocUrl(realm), "board:vouch-registry");
   const out    = await verifiedVouchesFromBoard(handle.doc(), realm, verify);
   await repo.rest();

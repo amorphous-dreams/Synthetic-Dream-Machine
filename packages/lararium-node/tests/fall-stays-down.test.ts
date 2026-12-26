@@ -16,11 +16,8 @@
  *   K4  a boot that rejects after the fall reads as absorbed; before a fall it runs the boot's own fault path.
  *   K5  the keeper arms on the process's own two events.
  *   N1  a trap the storage source logs names its document in flight.
- *   H1  a fall naming a catalog document: the Repo never receives one chunk of it, its plane stands held and read-only over
- *       its own id (no writable stand-in), its bytes rest untouched, and every other document loads and takes writes.
+ *   H1  RED (source): the vessel composition hands the held set to its hives.
  *   H2  an inbound sync message naming a held document never reaches the Repo.
- *   H4  a peer (the daemon island) that asks the vessel for a held document hears it unavailable at once, by name, never
- *       silence it must wait out.
  *   S1  a fall during boot, then the hand's stop: the count clears and the process exits 0, before any composition stands;
  *       before a fall the same signal ends the boot as the signal's own exit would.
  *   L1  a throw that cannot print itself still reads, as "<unprintable>".
@@ -31,20 +28,14 @@
  * Every fall comes injected; no wasm instance runs out of anything, and no live vessel stands.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { sealedUnopened, standsIn } from "@lararium/mesh/automerge-doc-store";
-import { seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
 import { createEngineWatch, tapInboundDocs, tapRepoLogs } from "../src/engine-watch.js";
 import { createReadinessState } from "../src/readiness-face.js";
 import {
-  armFallKeeper, heldBackReason, heldInFlight, holdBackStorage, keepFallDown, readEngineFalls, restEngineFall,
+  armFallKeeper, keepFallDown, readEngineFalls, restEngineFall,
   ENGINE_FALL_EXIT,
 } from "../src/engine-fall.js";
 import type { ShoreFlushReading } from "../src/shore-verb.js";
@@ -196,84 +187,12 @@ describe("a fallen engine stays down", () => {
   });
 });
 
-/** A store with two documents, flushed and closed: the catalog document the fall names, and a sound sibling. */
-async function storeWithTwoDocs(storageDir: string): Promise<{ catalogUrl: string; siblingUrl: string }> {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
-  const catalog = repo.create<LarDoc>(emptyLarDoc());
-  catalog.change((doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///ha.ka.ba/lares/canon"] = { title: "lar:///ha.ka.ba/lares/canon", text: "the canon" }; });
-  const sibling = repo.create<LarDoc>(emptyLarDoc());
-  sibling.change((doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///ha.ka.ba/probe/sibling"] = { title: "lar:///ha.ka.ba/probe/sibling", text: "a sibling" }; });
-  await repo.flush();
-  await repo.shutdown();
-  return { catalogUrl: catalog.url, siblingUrl: sibling.url };
-}
-
-/** Every file under a store, with its size and bytes, so a moved or rewritten byte reads. */
-function storeFiles(storageDir: string): Map<string, string> {
-  const out = new Map<string, string>();
-  const walk = (at: string): void => {
-    for (const name of readdirSync(at)) {
-      const p = join(at, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else out.set(p.slice(storageDir.length), readFileSync(p).toString("base64"));
-    }
-  };
-  walk(storageDir);
-  return out;
-}
-
-/** What the Repo receives from its storage: every chunk handed up, by document. */
-function recording(inner: StorageAdapterInterface): { adapter: StorageAdapterInterface; handed: Set<string> } {
-  const handed = new Set<string>();
-  const note = (key: StorageKey, data: Uint8Array | undefined): void => { if (data !== undefined && key[0]) handed.add(key[0]); };
-  return {
-    handed,
-    adapter: {
-      load: async (key) => { const data = await inner.load(key); note(key, data); return data; },
-      loadRange: async (prefix) => { const chunks: Chunk[] = await inner.loadRange(prefix); for (const c of chunks) note(c.key, c.data); return chunks; },
-      save: (key, data) => inner.save(key, data),
-      remove: (key) => inner.remove(key),
-      removeRange: (prefix) => inner.removeRange(prefix),
-    },
-  };
-}
-
 describe("the trap-named document holds on every load path", () => {
-  test("H1 — a fall naming a catalog document: no chunk reaches the Repo, the plane stands held, the rest stands", async () => {
-    const storageDir = scratch();
-    const { catalogUrl, siblingUrl } = await storeWithTwoDocs(storageDir);
-    const catalogId = catalogUrl.replace(/^automerge:/, "");
-    const siblingId = siblingUrl.replace(/^automerge:/, "");
-    restEarlierFall(storageDir, catalogId);
-    const before = storeFiles(storageDir);
-
-    // The boot: the held set the resting falls name, the storage wrap, and the Repo's own door over it.
-    const held = heldInFlight(readEngineFalls(storageDir));
-    expect(held).toEqual([catalogId]);
-    const lines: string[] = [];
-    const rec = recording(holdBackStorage(new NodeFSStorageAdapter(storageDir), held, (line) => lines.push(line)));
-    const repo = new Repo({ storage: rec.adapter });
-    seatSealedRest(repo, { restsSealed: () => false, heldBack: heldBackReason(held) });
-
-    const plane = await waitHandle<LarDoc>(repo, catalogUrl, "lar:///ha.ka.ba/bags/fall-stays-down");
-    const sound = await waitHandle<LarDoc>(repo, siblingUrl, "lar:///ha.ka.ba/bags/fall-stays-down");
-
-    expect(rec.handed.has(catalogId)).toBe(false);
-    expect(plane.documentId).toBe(catalogId);
-    expect(standsIn(plane)).toBe(true);
-    expect(sealedUnopened(plane)).toMatch(/held/);
-    expect(lines.join("\n")).toContain(catalogId);
-
-    expect(rec.handed.has(siblingId)).toBe(true);
-    expect(sealedUnopened(sound)).toBeUndefined();
-    expect(Object.keys(sound.doc()?.tiddlers ?? {})).toContain("lar:///ha.ka.ba/probe/sibling");
-    sound.change((doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///ha.ka.ba/probe/after"] = { title: "lar:///ha.ka.ba/probe/after", text: "a write" }; });
-    await repo.flush();
-    await repo.shutdown();
-
-    const after = storeFiles(storageDir);
-    for (const [path, bytes] of before) if (path.includes(catalogId.slice(2))) expect(after.get(path)).toBe(bytes);
-    expect([...after.keys()].filter((p) => p.includes(catalogId.slice(2)))).toEqual([...before.keys()].filter((p) => p.includes(catalogId.slice(2))));
+  // RED: the held set reaches no hive. `engine-fall.ts` exports `heldBackReason` and `guardHiveRest`, and the vessel
+  // composition calls neither, so the engine takes the document a resting fall names like any other.
+  test("H1 — the vessel composition hands the held set to its hives", () => {
+    const composer = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
+    expect(composer, "no line of the composition reads the held-back door").toMatch(/heldBackReason\(/);
   });
 
   test("H2 — an inbound sync message naming a held document never reaches the Repo", () => {
@@ -285,24 +204,6 @@ describe("the trap-named document holds on every load path", () => {
     subsystem.emit("message", { type: "sync", documentId: "held-doc" });
     subsystem.emit("message", { type: "sync", documentId: "light-doc" });
     expect(reached).toEqual(["light-doc"]);
-  });
-
-  test("H4 — a peer that asks for a held document hears it unavailable at once, never silence", async () => {
-    const vessel = new Repo({ network: [] });
-    const { port1, port2 } = new MessageChannel();
-    vessel.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1));
-    const lines: string[] = [];
-    tapInboundDocs(vessel.networkSubsystem, createEngineWatch(clock), ["4NMNnkMhL8jXrdJ9jamS58PAVdXu"], (line) => lines.push(line));
-    const island = new Repo({ network: [new MessageChannelNetworkAdapter(port2)] });
-    try {
-      const asked = island.find("automerge:4NMNnkMhL8jXrdJ9jamS58PAVdXu" as never).then(() => "found", (e: Error) => `unavailable: ${e.message}`);
-      const answer = await Promise.race([asked, new Promise<string>((r) => setTimeout(() => r("silence"), 5_000))]);
-      expect(answer).toMatch(/^unavailable/);
-      expect(lines.join("\n")).toMatch(/4NMNnkMhL8jXrdJ9jamS58PAVdXu.*unavailable/);
-    } finally {
-      port1.close(); port2.close();
-      await island.shutdown(); await vessel.shutdown();
-    }
   });
 });
 

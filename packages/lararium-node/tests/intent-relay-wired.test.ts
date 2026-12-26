@@ -1,7 +1,6 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { Repo } from "@automerge/automerge-repo";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,10 +17,9 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { intentAdmissionCid, intentAdmissionRecordsOfGroup } from "../../lararium-mesh/src/intent-admission.js";
 import { admitAgentEntry, makeFaceIntentDoor } from "../../lararium-keyhive/src/face-intent-door.js";
 import { runFoundTheFace } from "../src/index.js";
-import { nodeFateStorage } from "../src/vessel-fate-storage.js";
-// The vessel dir rests by fate (custody/, replica/): a test repo over it opens the same router, every fresh save to replica.
-const vesselStore = (dir: string) => nodeFateStorage(dir, () => "replica");
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore } from "./direct-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { intentRelayPorts, resolveIntentRelayFace } from "../src/intent-relay-face.js";
@@ -61,7 +59,7 @@ test("RED: a sibling's lock and light refresh the relay at once; CONTROL: the ce
   // The drop first clears the face's recard arm (one use, never carried past the face's life), then closes through the actor.
   expect(source).toMatch(/const dropFace = \(ordinal: number\): Promise<void> => \{ recardArmed\.clear\(ordinal\); return faceLife\.close\(/);
   expect(source).toMatch(/dropWorker: \(_ordinal, atomKey\) => daemonVm\.dropFace\(atomKey\)/);
-  const teardownStart = source.indexOf("const teardownFaceHost = (ordinal: number, why?: \"refused\"): void =>");
+  const teardownStart = source.indexOf("const teardownFaceHost = (ordinal: number): void =>");
   expect(teardownStart).toBeGreaterThan(-1);
   expect(source.slice(teardownStart, source.indexOf("\n  };", teardownStart))).toMatch(/intentRelay\??\.refresh\s*\(/);
   const lightStart = source.indexOf("lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) =>");
@@ -85,8 +83,8 @@ beforeAll(async () => {
     const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
-    catalogUrl = await ownedStore(storage, async repo => {
-      const catalog = repo.create<LarDoc>({ tiddlers: {
+    catalogUrl = await holdStore(storage, async repo => {
+      const catalog = await repo.create<LarDoc>({ tiddlers: {
         [bags.persona]: { tiddler: { title: bags.persona, text: packed.tiddlers[bags.persona]!.text } },
         [bags.intents]: { tiddler: { title: bags.intents, text: packed.tiddlers[bags.intents]!.text } },
       } } as unknown as LarDoc);
@@ -115,32 +113,31 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
   await withLarRoot(ROOT, async () => {
     // The relay admits only a face its ring enables (`face-off` otherwise): the operator's switch stands first.
     await openTestCustody(); await intentRelayKeyOrMint(); await enableIntentRelayFace(group);
-    const open = () => { const adapter = vesselStore(storage); return { adapter, repo: new Repo({ storage: adapter, network: [] }) }; };
     clockless();
     try {
-      const failed = open();
-      const failedFace = await resolveIntentRelayFace(group, { repo: failed.repo, catalogUrl });
-      if (!failedFace) throw Error("held face missing");
-      vi.spyOn(failed.repo, "flush").mockRejectedValueOnce(Error("flush failed"));
-      expect(await failedFace.admit(failedEntry)).toEqual({ status: "fault" });
-      await failed.adapter.close();
-      const first = open();
-      const before = await loadIntentFace(first.repo, catalogUrl, { group });
+      await holdStore(storage, async (repo) => {
+        const failedFace = await resolveIntentRelayFace(group, { repo, catalogUrl });
+        if (!failedFace) throw Error("held face missing");
+        vi.spyOn(repo, "flush").mockRejectedValueOnce(Error("flush failed"));
+        expect(await failedFace.admit(failedEntry)).toEqual({ status: "fault" });
+      });
+      const receipt = await holdStore(storage, async (repo) => {
+      const before = await loadIntentFace(repo, catalogUrl, { group });
       expect(intentAdmissionRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === intentEntryCid(failedEntry))).toHaveLength(0);
       expect(intentEntryRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(0);
-      const face = await resolveIntentRelayFace(group, { repo: first.repo, catalogUrl });
+      const face = await resolveIntentRelayFace(group, { repo, catalogUrl });
       if (!face) throw Error("held face missing");
       const admitted = await face.admit(entry);
       expect(admitted.status).toBe("admitted");
       if (admitted.status !== "admitted") throw Error("entry not admitted");
       const receipt = intentAdmissionCid(admitted.receipt as Parameters<typeof intentAdmissionCid>[0]);
-      await first.adapter.close();
-      const reopened = open();
-      try {
-        const loaded = await loadIntentFace(reopened.repo, catalogUrl, { group });
+      return receipt;
+      });
+      await holdStore(storage, async (repo) => {
+        const loaded = await loadIntentFace(repo, catalogUrl, { group });
         expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(1);
         expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map((a) => intentAdmissionCid(a as Parameters<typeof intentAdmissionCid>[0]))).toEqual([receipt]);
-        const fresh = await resolveIntentRelayFace(group, { repo: reopened.repo, catalogUrl });
+        const fresh = await resolveIntentRelayFace(group, { repo, catalogUrl });
         if (!fresh) throw Error("held face missing");
         const retry = await fresh.admit(entry);
         expect(retry.status).toBe("duplicate");
@@ -150,7 +147,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
         const door = makeFaceIntentDoor({ ...intentRelayPorts(loaded), atom: loaded.signer, effects: new Map([["MOVE", effect]]), log: () => {} });
         await door.heed(); await door.heed();
         expect(effect).toHaveBeenCalledTimes(1);
-      } finally { await reopened.repo.shutdown(); await reopened.adapter.close(); }
+      });
     } finally { vi.restoreAllMocks(); }
   });
 });
@@ -158,7 +155,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
 test("RED: a locked face resolves no relay face; CONTROL: the same face resolves while unlocked", async () => {
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
       const open = await resolveIntentRelayFace(group, { repo, catalogUrl });
       expect(open?.group).toBe(group);
@@ -172,8 +169,7 @@ test("RED: a locked face resolves no relay face; CONTROL: the same face resolves
 test("RED: a broken sibling anchor does not hide a healthy relay face; CONTROL: healthy records resolve and an unknown group does not", async () => {
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = vesselStore(storage), repo = new Repo({ storage: adapter, network: [] });
-    try {
+    await holdStore(storage, async (repo) => { try {
       const indexes = await identityAnchors.listAnchoredPersonas();
       const realLoad = identityAnchors.loadIdentityAnchors;
       const anchors = await realLoad(indexes[0]!);
@@ -187,7 +183,7 @@ test("RED: a broken sibling anchor does not hide a healthy relay face; CONTROL: 
       expect(face?.group).toBe(group);
       // The admission handler loads the face again: a malformed sibling record must not turn every admission into a fault.
       expect(await face?.admit({})).not.toEqual({ status: "refused", refusal: "fault" });
-    } finally { vi.restoreAllMocks(); await repo.shutdown(); await adapter.close(); }
+    } finally { vi.restoreAllMocks(); } });
   });
 });
 
@@ -235,8 +231,7 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
     const run = async (rotates: boolean) => {
       // A copy of the store per run, so the rotation never reaches the file's other tests.
       const copy = mkdtempSync(join(ROOT, "rotation-")); cpSync(storage, copy, { recursive: true });
-      const adapter = vesselStore(copy), repo = new Repo({ storage: adapter, network: [] });
-      try {
+      return holdStore(copy, async (repo) => {
         const loaded = await loadIntentFace(repo, catalogUrl, { group });
         if (rotates) {
           // The face's own recovery signer rotates its op-key on the KEL board the loader read, after the load returned.
@@ -252,7 +247,7 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
           expect(personaKelChainForPrefix(board.doc() as LarDoc, prefix)).toHaveLength(2);
         }
         return await admitAgentEntry(relayPortsOf(loaded), entry, relay);
-      } finally { await repo.shutdown(); await adapter.close(); }
+      });
     };
     expect(await run(true)).toEqual({ status: "refused", refusal: "entry-refused" });
     expect((await run(false)).status).toBe("admitted");

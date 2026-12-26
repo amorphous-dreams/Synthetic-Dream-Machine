@@ -1,7 +1,7 @@
 /**
  * federation-shore.test.ts — §8 archipelago gate (node-level pure Repo proof).
  *
- * Proves: two in-process Repos joined by a MessageChannel converge on the same
+ * Proves: a vessel Repo and an island Repo served its backend over a MessageChannel converge on the same
  * Automerge doc without any manifest payload, routeChangeset, or pool machinery.
  *
  * This is the Repo-level primitive that VesselIslandPool.mountWiki() and
@@ -11,7 +11,7 @@
  *
  * Island Sovereignty Law §8:
  *   When a grant in `manifest.grants` carries a non-empty AutomergeUrl, the vessel
- *   wires MessageChannelNetworkAdapter(mainPort) before delivering manifest; the
+ *   serves the island its backend over mainPort before delivering the manifest; the
  *   island calls repo.find(docUrl).whenReady() before declaring ea. CRDT sync
  *   carries content — the manifest carries hash only.
  *
@@ -22,30 +22,25 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 
-describe("§8 federation shore — docUrl non-null, two Repos, one MessageChannel", () => {
+describe("§8 federation shore — docUrl non-null, two Repos, one port", () => {
 
   test("vessel doc change reaches island Repo via CRDT — no manifest payload", async () => {
     const { port1, port2 } = new MessageChannel();
 
-    const vesselRepo = new Repo({
-      network: [new MessageChannelNetworkAdapter(port1)],
-      sharePolicy: async () => true,
-    });
-    const islandRepo = new Repo({
-      network: [new MessageChannelNetworkAdapter(port2)],
-      sharePolicy: async () => true,
-    });
+    const vesselRepo = openRepo({ backend: new MemoryBackend() });
+    const stop = serveIsland(vesselRepo, port1 as never, () => true);
+    const islandRepo = makeIslandRepo({ docsPort: port2 as never });
 
     // Vessel creates the doc. AutomergeUrl IS the capability token (§8).
-    const wikiHandle = vesselRepo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    const wikiHandle = await vesselRepo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     // Island-side: find by URL, await CRDT sync — no bytes in the handshake.
-    // repo.find() returns Promise<DocHandle>; whenReady() resolves when synced.
+    // repo.find() resolves once the doc stands here.
     const found = await islandRepo.find<{ tiddlers: Record<string, unknown> }>(wikiHandle.url);
-    await found.whenReady();
 
     // Vessel writes a change after the island is synced.
     wikiHandle.change((d) => {
@@ -75,6 +70,7 @@ describe("§8 federation shore — docUrl non-null, two Repos, one MessageChanne
       found.doc()?.tiddlers?.["lar:///ha.ka.ba/bags/test/federation/page"],
     ).toBeDefined();
 
+    stop();
     port1.close();
     port2.close();
     await vesselRepo.shutdown();
@@ -85,19 +81,13 @@ describe("§8 federation shore — docUrl non-null, two Repos, one MessageChanne
     const { port1, port2 } = new MessageChannel();
 
     // Bidirectionality matters: the real island boot path writes `ea` back
-    // through the same MessageChannelNetworkAdapter used to receive the manifest.
-    const vesselRepo = new Repo({
-      network: [new MessageChannelNetworkAdapter(port1)],
-      sharePolicy: async () => true,
-    });
-    const islandRepo = new Repo({
-      network: [new MessageChannelNetworkAdapter(port2)],
-      sharePolicy: async () => true,
-    });
+    // through the same port used to receive the manifest.
+    const vesselRepo = openRepo({ backend: new MemoryBackend() });
+    const stop = serveIsland(vesselRepo, port1 as never, () => true);
+    const islandRepo = makeIslandRepo({ docsPort: port2 as never });
 
-    const wikiHandle = vesselRepo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    const wikiHandle = await vesselRepo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
     const found = await islandRepo.find<{ tiddlers: Record<string, unknown> }>(wikiHandle.url);
-    await found.whenReady();
 
     // Island writes — vessel observes via the same channel.
     found.change((d) => {
@@ -126,6 +116,7 @@ describe("§8 federation shore — docUrl non-null, two Repos, one MessageChanne
       wikiHandle.doc()?.tiddlers?.["lar:///ha.ka.ba/bags/test/federation/reply"],
     ).toBeDefined();
 
+    stop();
     port1.close();
     port2.close();
     await vesselRepo.shutdown();

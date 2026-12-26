@@ -30,7 +30,9 @@ import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { kahuCabalBoardReader, runCabalAct } from "../src/commands/nexus-cabal.js";
 import { nexusCharterDocPath } from "../src/nexus-doc.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
@@ -144,7 +146,7 @@ describe("the shore's reader of a REAL one-seat founding", () => {
         });
       });
       await withLarRoot(bare, async () => {
-        expect(await ownedStore(larDataDir(), (repo) => kahuCabalBoardReader(repo, larSealHome(), "ab".repeat(32))())).toBeNull();
+        expect(await kahuCabalBoardReader(openRepo({ backend: new MemoryBackend() }), larSealHome(), "ab".repeat(32))()).toBeNull();
       });
     } finally { rmSync(root, { recursive: true, force: true }); rmSync(bare, { recursive: true, force: true }); }
   });

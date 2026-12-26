@@ -4,7 +4,7 @@
  *
  * Proven, per writer (`nexus-kapae` · `edge-kapae` · `cabal-vouch` · `nexus-publish`):
  *   · RED: the record runs inside a "running vessel" — a Repo on the store that already holds the board in its
- *     replica, with a live peer joined by a MessageChannel and syncing that board — and the act reaches that
+ *     replica, with a live peer reading that board through the vessel's backend — and the act reaches that
  *     peer with no refresh and no restart (a second opener's disk write never reaches a replica already held);
  *   · CONTROL: a copy of the same root, with no vessel standing, runs the same record through `storeDoorDirect`
  *     and lands the IDENTICAL act (same content id) on disk, where a later opener reads it;
@@ -18,9 +18,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import * as ed from "@noble/ed25519";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { restEvery, restingRepo } from "./resting-repo.js";
+import { type Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import { restEvery, restingRepo, livePeer } from "./resting-repo.js";
 import { antigenEntriesFromBoard } from "@lararium/mesh/antigen-board";
 import { edgeKapaeActsFromBoard } from "@lararium/mesh/edge-kapae";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
@@ -54,7 +53,8 @@ import { writeNexusDoc, readNexusDoc } from "../src/nexus-doc.js";
 import { mintNexusLeaf } from "../src/nexus-leaf.js";
 import { admitBundlePathFor } from "../src/admit-bundle.js";
 import { storeDoorReactors, storeDoorDirect, type StoreDoorVerb } from "../src/store-door-verbs.js";
-import { claimStore, StoreHeld, ownedStore } from "../src/owned-store.js";
+import { claimStore, StoreHeld } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { seatChairs } from "./seat-fixture.js";
 import { seedFaceAtom } from "./atom-fixture.js";
@@ -217,9 +217,8 @@ describe("the store door — a writer reaches the standing vessel's live peers",
 
       // ── the twin stands a vessel: its Repo holds the store, a peer syncs it live ──
       at(twin);
-      const { port1, port2 } = new MessageChannel();
-      const live = restingRepo(larDataDir(), { network: [new MessageChannelNetworkAdapter(port1)], sharePolicy: async () => true }, { heldHomes: true });
-      const peer = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], sharePolicy: async () => true });
+      const live = await restingRepo(larDataDir());
+      const served = livePeer(live), peer = served.peer;
       let liveOut: Record<string, unknown>;
       let liveSig: string | undefined;
       try {
@@ -236,9 +235,8 @@ describe("the store door — a writer reaches the standing vessel's live peers",
         expect(await peerSees(peer, url, (doc) => w.carries(doc, w.id(liveOut))), `the live peer never saw the ${w.verb} act`).toBe(true);
         if (w.verb === "cabal-vouch") liveSig = await vouchSigOf((await live.find<LarDoc>(url as AutomergeUrl)).doc()!);
       } finally {
-        await peer.shutdown().catch(() => {});
+        await served.close();
         await live.rest();
-        port1.close(); port2.close();
       }
 
       // ── the original stands none: the direct holder runs the same record ──
@@ -246,7 +244,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
       const directOut = await storeDoorDirect(w.verb, args, { sealHome: sealHome() });
       expect(directOut["refused"], String(directOut["refused"])).toBeUndefined();
       expect(w.id(directOut)).toBe(w.id(liveOut));
-      const reader = restingRepo(larDataDir());
+      const reader = await restingRepo(larDataDir());
       try {
         const doc = (await reader.find<LarDoc>(String(directOut["boardUrl"]) as AutomergeUrl)).doc()!;
         expect(await w.carries(doc, w.id(directOut))).toBe(true);
@@ -274,7 +272,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
   it("RED nexus-posture: a flip over a live Repo fires the after-roll hook once; CONTROL: a bare read fires it never", async () => {
     const root = join(base, "posture-root");
     await seatVessel(root);
-    const live = restingRepo(larDataDir());
+    const live = await restingRepo(larDataDir());
     const rolled: Array<string | undefined> = [];
     try {
       const doors = storeDoorReactors({
@@ -341,7 +339,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
       carriageCommit: admitCarriageCommit(opening) }, quorum, consent);
     const raw = JSON.stringify({ aid: aidP, gatePubKey: pin.signingKey, admit, lineage: [], opening });
 
-    const live = restingRepo(larDataDir());
+    const live = await restingRepo(larDataDir());
     const rolled: Array<string | undefined> = [];
     try {
       const doors = storeDoorReactors({

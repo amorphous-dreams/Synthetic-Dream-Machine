@@ -164,7 +164,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
     expect(second.offeringCid).toBe(first.offeringCid);
     expect(second.offering).toEqual(first.offering);
 
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const board = await materializeSharedLarDoc(repo, first.boardUrl as AutomergeUrl, "board:publication");
     const records = offeringAnnouncesFromDoc(board.doc());
     expect(records).toHaveLength(1);

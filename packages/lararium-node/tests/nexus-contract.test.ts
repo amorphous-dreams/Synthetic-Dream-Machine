@@ -32,9 +32,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
-import { Repo } from "@automerge/automerge-repo";
-import { restEvery, restingRepo } from "./resting-repo.js";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import type { Repo } from "@automerge/automerge-repo";
+import { restEvery, restingRepo, livePeer } from "./resting-repo.js";
 import { hearthSovereignPin } from "../src/hearth-sovereign-pin.js";
 import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc, carriageDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -263,7 +262,7 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
 
     const first = await direct(runNexusContract)({ action: "admit", nym: joinerNym, sealHome: sealHome() });
     const ownVesselKey = await loadVesselVerifyingKey();
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const handle = await materializeSharedLarDoc(
         repo,
@@ -277,7 +276,7 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
       handle.change((draft) => writeCarriageEntry(draft, rejected));
       await repo.flush();
     } finally {
-      await repo.flush().catch(() => { /* best effort */ });
+      await repo.rest();
     }
 
     const second = await direct(runNexusContract)({ action: "admit", nym: joinerNym, sealHome: sealHome() });
@@ -339,12 +338,12 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
     await seatCharter(roots.slice(0, 3).map((r) => r.verifyingKey));
     await direct(runNexusContract)({ action: "admit", nym: await leafOf(3), sealHome: sealHome() });
     const ownKey = (await loadVesselVerifyingKey()).toLowerCase();
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const handle = await materializeSharedLarDoc(repo, carriageDocUrl(ownKey), "board:carriage-contracts");
       expect(carriageEntriesFromBoard(handle.doc())).toHaveLength(0);
     } finally {
-      await repo.flush().catch(() => { /* best effort */ });
+      await repo.rest();
     }
   });
 
@@ -421,7 +420,7 @@ describe("the presented-admit gate — the sharePolicy member gate reads what a 
   async function standHolder() {
     const ownVesselKey = await loadVesselVerifyingKey();
     const nexusPubkey = nodeNexusIsland({ ownVesselKey, sealHome: sealHome() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
     const holder = makeNexusMembership({
       sealHome: sealHome(), repo, nexusPubkey,
@@ -464,7 +463,7 @@ describe("the presented-admit gate — the sharePolicy member gate reads what a 
     await Promise.all([0, 1].map((i) => landTestRoot(i)));
     // No seatCharter, no admit — the local replica is blank (as-of-a-sync-that-never-happened).
     const ownVesselKey = await loadVesselVerifyingKey();
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
     const holder = makeNexusMembership({ sealHome: sealHome(), repo, nexusPubkey: ownVesselKey,
       readCarried: () => readCarriedNexuses({ sealHome: sealHome(), ownVesselKey, open }) });
@@ -614,9 +613,10 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
 
   async function boardNow() {
     const nexusPubkey = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: sealHome() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const doc = (await materializeSharedLarDoc(repo, carriageDocUrl(nexusPubkey), "board:carriage-contracts")).doc();
     await repo.flush();
+    await repo.rest();
     return { doc, entries: carriageEntriesFromBoard(doc), anchors: rollAnchorsFromBoard(doc) };
   }
 
@@ -641,17 +641,17 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
       await signCarriageContract(lateNym, closing.sealEpochCid, ed25519SignerFromSeed((await mintNexusLeaf(0, aid)).seed)));
     {
       const nexusPubkey = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: sealHome() });
-      const repo = restingRepo(larDataDir());
+      const repo = await restingRepo(larDataDir());
       const handle = await materializeSharedLarDoc(repo, carriageDocUrl(nexusPubkey), "board:carriage-contracts");
       handle.change((d) => writeCarriageEntry(d, late));
-      await repo.flush();
+      await repo.rest();
     }
 
     const { doc: boardDoc, anchors } = await boardNow();
     expect(anchors.map(rollAnchorCid)).toEqual([landed.anchorCid]);
     const head = foundingRoster(readNexusDoc(sealHome()));
     const ownVesselKey = await loadVesselVerifyingKey();
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
     const holder = makeNexusMembership({ readCarried: () => readCarriedNexuses({ sealHome: sealHome(), ownVesselKey, open }) });
     try {
@@ -672,7 +672,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
       expect(holder.membership.holdsCarriagePeer("peer-joiner")).toBe(true);     // in the anchor's past → held
       expect(holder.membership.holdsCarriagePeer("peer-stripped")).toBe(false);  // CONTROL: no anchor → wrong-epoch
       expect(holder.membership.holdsCarriagePeer("peer-late")).toBe(false);      // CONTROL: after the anchor → wrong-epoch
-    } finally { holder.dispose(); await repo.flush(); }
+    } finally { holder.dispose(); await repo.rest(); }
   });
 
   it("★ members --list reads an admit the anchor carries as MEMBER after the roll; one minted after the anchor stays off ★", async () => {
@@ -693,10 +693,10 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
       await signCarriageContract(lateNym, closing.sealEpochCid, ed25519SignerFromSeed((await mintNexusLeaf(0, aid)).seed)));
     {
       const nexusPubkey = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: sealHome() });
-      const repo = restingRepo(larDataDir());
+      const repo = await restingRepo(larDataDir());
       const handle = await materializeSharedLarDoc(repo, carriageDocUrl(nexusPubkey), "board:carriage-contracts");
       handle.change((d) => writeCarriageEntry(d, late));
-      await repo.flush();
+      await repo.rest();
     }
 
     const list = await direct(runNexusMembersList)({ sealHome: sealHome() });
@@ -728,7 +728,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
     expect(findings).toEqual([]);   // CONTROL: one anchor opens the head epoch — nothing to surface
 
     const ownVesselKey = await loadVesselVerifyingKey();
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     try {
       const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
       const readings = await readCarriedNexuses({ sealHome: sealHome(), ownVesselKey, open });
@@ -738,7 +738,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
       // CONTROL: the same grant with its anchor stripped refuses at the rolled head.
       const stripped = { ...grant, presentedAdmit: { ...grant.presentedAdmit, lineage: grant.presentedAdmit.lineage.filter((e) => !isRollAnchor(e)) } };
       expect(await verifyRaiseGrant({ grant: stripped, live: challenge, readings, verify })).toMatchObject({ ok: false, why: "wrong-epoch" });
-    } finally { await repo.flush(); }
+    } finally { await repo.rest(); }
   });
 
   /** Land an ORPHAN anchor for the same roll by hand: the opened quorum signs it, and it cites no act this board holds. */
@@ -748,10 +748,10 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
       (await heldHands(opened.keys)).slice(0, opened.threshold),
     );
     const nexusPubkey = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: sealHome() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const handle = await materializeSharedLarDoc(repo, carriageDocUrl(nexusPubkey), "board:carriage-contracts");
     handle.change((d) => writeRollAnchor(d, orphan));
-    await repo.flush();
+    await repo.rest();
     return orphan;
   }
 
@@ -811,7 +811,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
 });
 
 describe("the door record — a held Repo, never a second opener", () => {
-  /** Stand ONE live holder, a MessageChannel peer already syncing the board, and a 2-of-3 seated charter the
+  /** Stand ONE live holder, a live peer already reading the board, and a 2-of-3 seated charter the
    *  held persona-roots satisfy. Mirrors `store-door-live.test.ts`'s WRITERS table for this file's own door. */
   async function standLiveAndPeer(): Promise<{
     live: Repo; peer: Repo; boardUrl: string; close: () => Promise<void>;
@@ -821,18 +821,15 @@ describe("the door record — a held Repo, never a second opener", () => {
     await seatCharter(roots.slice(0, 3).map((r) => r.verifyingKey));
     const ownVesselKey = await loadVesselVerifyingKey();
     const boardUrl = carriageDocUrl(nodeNexusIsland({ ownVesselKey, sealHome: sealHome() }));
-    const { port1, port2 } = new MessageChannel();
-    const live = restingRepo(larDataDir(), {
-      network: [new MessageChannelNetworkAdapter(port1)], sharePolicy: async () => true,
-    });
-    const peer = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], sharePolicy: async () => true });
+    const live = await restingRepo(larDataDir());
+    const reader = livePeer(live), peer = reader.peer;
     // The running vessel's replica and its peer's ALREADY hold the board before the write — a running vessel
     // never meets a cold board.
     await materializeSharedLarDoc(live, boardUrl, "board:carriage-contracts");
     await materializeSharedLarDoc(peer, boardUrl, "board:carriage-contracts");
     return {
       live, peer, boardUrl,
-      close: async () => { await peer.shutdown().catch(() => {}); await live.rest(); port1.close(); port2.close(); },
+      close: async () => { await reader.close(); await live.rest(); },
     };
   }
 
@@ -891,7 +888,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
   async function standHolderAt() {
     const ownVesselKey = await loadVesselVerifyingKey();
     const nexusPubkey = nodeNexusIsland({ ownVesselKey, sealHome: sealHome() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
     const holder = makeNexusMembership({ sealHome: sealHome(), repo, nexusPubkey, readCarried: () => readCarriedNexuses({ sealHome: sealHome(), ownVesselKey, open }) });
     await holder.refold();
@@ -957,7 +954,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
       expect(again.admitted).toBe(joinerNym);
       head = again.to;
       await repo.flush();
-    } finally { holder.dispose(); }
+    } finally { holder.dispose(); await repo.rest(); }
     // The face's own admit bundle, taken after the re-issue: the held key is the admitted nym's successor.
     expect((await takeAdmitBundle({ sealHome: sealHome(), raw: JSON.stringify(admitAct.bundle) })).nym).toBe(joinerNym);
     // THE DIALER'S OWN SIDE: a raise signs under the head and presents the admit that names the admitted nym.
@@ -975,7 +972,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
     const joinerNym = await leafOf(3);
     const half = await beginNexusKeyReissue(3, aid);                                         // the process stops here
     expect((await nexusLeafFor(3, aid))!.verifyingKey).toBe(joinerNym);                     // the standing key still signs
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const resumed = await runNexusKeyReissue({ sealHome: sealHome(), nexusAid: aid, repo, face: 3 });
     expect(resumed.to).toBe(nexusKeyPublicOf(half.to));
     // A hand-over from the admitted key to a stranger already stands on the board: the line forks at the next try.

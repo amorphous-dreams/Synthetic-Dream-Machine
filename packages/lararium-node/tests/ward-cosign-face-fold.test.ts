@@ -16,7 +16,6 @@
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
-import { Repo } from "@automerge/automerge-repo";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,13 +26,12 @@ import { wardCosignGate } from "@lararium/mesh/ward-cosign-gate";
 import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
-import { nodeFateStorage } from "../src/vessel-fate-storage.js";
-import { ownedStore } from "../src/owned-store.js";
+
 import { larBootstrapPath } from "../src/vessel-paths.js";
 import { loadIntentFace, loadNodeWardCosignPort, runKeeperCosign } from "../src/commands/intent.js";
 import { riteFaceOf } from "../src/commands/rite.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
-import { direct } from "./direct-store.js";
+import { direct, holdStore } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
 import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
@@ -55,9 +53,9 @@ beforeAll(async () => {
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     personaBag = bags.persona;
     const entry = (bag: string) => ({ [bag]: { tiddler: { title: bag, text: packed.tiddlers[bag]!.text } } });
-    await ownedStore(storage, async (repo) => {
+    await holdStore(storage, async (repo) => {
       const make = async (tiddlers: Record<string, unknown>) => {
-        const catalog = repo.create<LarDoc>({ tiddlers } as unknown as LarDoc);
+        const catalog = await repo.create<LarDoc>({ tiddlers } as unknown as LarDoc);
         await repo.flush([catalog.documentId]); return catalog.url as string;
       };
       catalogs["whole"] = await make({ ...entry(bags.persona), ...entry(bags.intents) });
@@ -87,14 +85,13 @@ const withPersonaEntry = async <T>(how: PersonaEntry, run: () => Promise<T>): Pr
 /** Run one gated act over the port the node loads at the act, under one catalog and one bootstrap persona entry. */
 const gated = (which: keyof typeof catalogs, entry: PersonaEntry = "kept") => withLarRoot(ROOT, () => withPersonaEntry(entry, async () => {
   await openTestCustody();
-  const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
-  try {
+  return holdStore(storage, async (repo) => {
     let ran = 0;
     // The port loads at the act, inside the gated call: a fold that cannot be read refuses there, as the door's own call would.
     const code = await (async () => wardCosignGate(await loadNodeWardCosignPort(repo, catalogs[which], { group }), lower, async () => { ran += 1; }))()
       .then(() => null, (e: { reading?: string; message: string }) => e.reading ?? e.message);
     return { ran, code, repo };
-  } finally { await repo.shutdown(); await adapter.close(); }
+  });
 }));
 
 test("CONTROL: the whole catalog lowers the one-device face on the unlock alone, and its intents plane takes no entry", async () => {
@@ -102,12 +99,11 @@ test("CONTROL: the whole catalog lowers the one-device face on the unlock alone,
   expect(r).toMatchObject({ ran: 1, code: null });
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
-    try {
+    await holdStore(storage, async (repo) => {
       const loaded = await loadIntentFace(repo, catalogs["whole"], { group });
       expect(loaded.projection.devices).toHaveLength(1);
       expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group)).toHaveLength(0);
-    } finally { await repo.shutdown(); await adapter.close(); }
+    });
   });
 });
 
@@ -130,8 +126,7 @@ test("RED: a bootstrap persona entry naming a doc with no signed log reads no fo
 test("RED: ONE OWNER NAMES THE FACE'S GROUP: the kūkulu offer's face (the group its vouch signs) and the keeper vest's co-sign (the group its proof carries) both read the PersonaGroup id through the real builders, so the keeper's ordinal-to-group check never drifts apart from them", async () => {
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
-    try {
+    await holdStore(storage, async (repo) => {
       const { index } = await loadIntentFace(repo, catalogs["whole"], { group });
       const offered = await riteFaceOf(repo, catalogs["whole"], index);
       const carried = await runKeeperCosign({ repo, catalogUrl: catalogs["whole"], face: index, next: "sha256:" + "94".repeat(32), prev: null, nonce: "ab".repeat(32) });
@@ -141,6 +136,6 @@ test("RED: ONE OWNER NAMES THE FACE'S GROUP: the kūkulu offer's face (the group
       // The one-device face carries its roster and no proof, at the ordinal the vouch's face stands at.
       expect(cosign).toMatchObject({ ordinal: index, proof: null });
       expect(cosign.devices).toHaveLength(offered.devices!);
-    } finally { await repo.shutdown(); await adapter.close(); }
+    });
   });
 });
