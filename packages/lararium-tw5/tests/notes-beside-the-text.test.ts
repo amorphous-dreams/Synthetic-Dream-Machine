@@ -93,6 +93,10 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const AHU = "lar:///ha.ka.ba/lararium/templates/ahu/html";
     expect(draw(AHU, SECTION)).toContain('id="lar-note:lar:///test/noted#/first"');
     expect(draw(AHU, SECTION, false)).not.toContain("lar-margin");
+    e.setTiddler({ title: "static-draws", text: `<$let tv-config-static="yes" currentTiddler="${SECTION}" storyTiddler="${SECTION}"><$transclude $tiddler="${AHU}" $mode="block"/></$let>` });
+    const exported = e.wiki.renderTiddler("text/html", "static-draws") as string;
+    expect(exported).toContain("holds a stone");
+    for (const control of ["lar-margin", "<button", "<a "]) expect(exported).not.toContain(control);
     e = await bootTestWiki(); seat();
     const bare = draw(AHU, SECTION);
     expect(bare).toContain("holds a stone");

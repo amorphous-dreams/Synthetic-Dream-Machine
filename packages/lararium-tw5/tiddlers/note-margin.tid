@@ -47,7 +47,7 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 <%if [<lar-note-measure>is[blank]] %>
-<%if [<storyTiddler>!is[blank]then[$:/plugins/tiddlywiki/dynannotate]has[plugin-type]] %>
+<%if [<storyTiddler>!is[blank]then[$:/plugins/tiddlywiki/dynannotate]has[plugin-type]] :filter[<tv-config-static>!match[yes]] %>
 <$let lar-note-select=<<qualify "$:/temp/lares/note/select">> lar-note-open=<<qualify "$:/temp/lares/note/open">>>
 <div class="lar-margin" data-selection-actions-title={{{ [<lar-wiki>is[blank]then[lar:///ha.ka.ba/lararium/templates/note/select]] }}} data-lar-note-state=<<lar-note-select>>>
 <div class="dynannotate-chunk" id={{{ [<currentTiddler>addprefix[lar-note:]] }}}>
