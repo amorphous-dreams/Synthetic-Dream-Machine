@@ -6,7 +6,7 @@
  *
  * A family whose root reads absent once unlinked the root's file and wrote nothing for its children: they
  * stayed in the store and the wiki, vanished from disk, and no flag rose. Here each orphan projects as a
- * plain `.tid` under `<root-stem>.orphans/`, the wiki raises `$:/temp/lares/alert/meme-orphan/<root>`, and a
+ * plain `.tid` under `<root-stem>#/`, the wiki raises `$:/temp/lares/alert/meme-orphan/<root>`, and a
  * root that returns takes the folder and the flag away again.
  *
  * The run: the real `LarDiskProjector` over a real wiki, a real `IslandAdaptor` and real documents. The
@@ -109,13 +109,13 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     await p.projector.idle();
     expect(r.wiki.getTiddler(root)).toBeUndefined();
     expect(r.wiki.getTiddler(`${root}#/a`), "the children stay live, never collected").toBeDefined();
-    expect(tree(dir).filter((f) => f.includes(".orphans/"))).toEqual([
-      `${stem}.orphans/a.tid`, `${stem}.orphans/a/deep.tid`, `${stem}.orphans/b.tid`, `${stem}.orphans/c.tid`,
+    expect(tree(dir).filter((f) => f.includes("#/"))).toEqual([
+      `${stem}#/a.tid`, `${stem}#/a/deep.tid`, `${stem}#/b.tid`, `${stem}#/c.tid`,
     ]);
     expect(existsSync(join(dir, `${stem}.mem`)), "the root's own file leaves with the root").toBe(false);
 
     // Each orphan reads back as a plain record under its own title.
-    const back = readTid(join(dir, `${stem}.orphans/a/deep.tid`));
+    const back = readTid(join(dir, `${stem}#/a/deep.tid`));
     expect(back).toMatchObject({ title: `${root}#/a/deep`, text: "deep body" });
 
     // The flag: one alert per root, naming the orphans and a log cursor, never a clock.
@@ -146,7 +146,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     const p = stand(r);
     await peerChange(r, (store) => store.put(child, peer), [child.tiddler.title]);
     await p.projector.idle();
-    expect(tree(dir)).toEqual(["ha.ka.ba/test/orphans/never-stood.orphans/lone.tid"]);
+    expect(tree(dir)).toEqual(["ha.ka.ba/test/orphans/never-stood#/lone.tid"]);
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root))?.fields["orphans"]).toBe(`${root}#/lone`);
     await p.stop();
     await r.stop();
@@ -162,7 +162,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root)), "nothing raised it before the projector stood").toBeUndefined();
     const p = stand(r);
     await p.projector.idle();
-    expect(tree(dir)).toEqual(["ha.ka.ba/test/orphans/before-boot.orphans/lone.tid"]);
+    expect(tree(dir)).toEqual(["ha.ka.ba/test/orphans/before-boot#/lone.tid"]);
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root))).toBeDefined();
     await p.stop();
     await r.stop();
@@ -181,7 +181,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     }, [root, `${root}#/fact`, plain]);
     await p.projector.idle();
     const files = tree(dir);
-    expect(files.filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands.mem", "ha.ka.ba/test/orphans/stands.orphans/fact.tid"]);
+    expect(files.filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands#/fact.tid", "ha.ka.ba/test/orphans/stands.mem"]);
     expect(files.filter((f) => !f.startsWith("ha.ka.ba/")).map((f) => readTid(join(dir, f))["title"])).toEqual([plain]);
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root)), "its page stands, so nobody needs telling").toBeUndefined();
     // Once the page calls it, the page's file carries it and its own file leaves.
@@ -189,7 +189,34 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     await p.projector.idle();
     expect(tree(dir).filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands.mem"]);
     expect(readFileSync(join(dir, `${root.slice("lar:///".length)}.mem`), "utf8")).toContain("a fact beside it");
+    expect(r.wiki.getTiddler(`${root}#/fact`)?.fields["text"]).toBe("a fact beside it");
     await p.stop();
     await r.stop();
   });
+  test("loose names that collide keep distinct files beside a real path", async () => {
+    const r = await shoreRig();
+    await r.adaptor.armSeedCheckpoint();
+    await r.adaptor.landingIdle();
+    const root = "lar:///ha.ka.ba/test/collision/page";
+    const titles = [`${root}#/A`, `${root}#/a`, `${root}#/x:y`, `${root}#/x?y`];
+    const p = stand(r);
+    await peerChange(r, async (store) => {
+      for (const title of titles) await store.put({ tiddler: { title, text: title } }, peer);
+      await store.put({ tiddler: { title: `${root}/x`, text: "a real page" } }, peer);
+    }, [...titles, `${root}/x`]);
+    await p.projector.idle();
+    const files = tree(dir);
+    const loose = files.filter((f) => f.includes("page#/"));
+    expect(loose).toHaveLength(4);
+    expect(new Set(loose.map((f) => f.toLowerCase())).size).toBe(4);
+    expect(loose.map((f) => readTid(join(dir, f))["title"]).sort()).toEqual(titles.sort());
+    expect(files.some((f) => f.startsWith("ha.ka.ba/test/collision/page/x."))).toBe(true);
+    await p.stop();
+    const again = p.projector.start(r.engine as never);
+    await p.projector.idle();
+    expect(tree(dir)).toEqual(files);
+    await again();
+    await r.stop();
+  });
+
 });

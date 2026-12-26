@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-orphans"
 
 <<~ ahu slot=`#/purpose`>>
 
-`reconcileOrphans` writes each orphan slot record as a plain record file under `<root-stem>.orphans/`, raises the root's orphan flag, and gives the folder back once the root returns. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
+`reconcileOrphans` writes each orphan slot record as a plain record file under `<root-stem>#/`, raises the root's orphan flag, and gives the folder back once the root returns. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-orphans"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gys7t9VO2GxBVkjtAYU2Y081edzTYk1pWgw6u9n0kwE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KmUo5thm1fK7mmNuRVV9ftIifP4wRUWvbEva0Z2Gqu8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

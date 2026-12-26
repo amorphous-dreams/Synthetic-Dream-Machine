@@ -1,6 +1,6 @@
 /**
  * THE ORPHAN FOLDER (disk-projection#/the-orphan-folder): slot records whose chain reaches no standing root project as
- * plain record files under `<root-stem>.orphans/`, the wiki raises the root's orphan flag, and a root that returns takes
+ * plain record files under `<root-stem>#/`, the wiki raises the root's orphan flag, and a root that returns takes
  * its slots back.
  * Heleuma ha: see lararium/mesh/disk-projector-orphans.
  */
@@ -21,13 +21,14 @@ import { orphanRecordFile, orphanRelPath } from "./orphan-files.js";
 import { ownBaseAt, pin, forgetAt, mountsBag } from "./bases.js";
 import { bytesAt, stillHolds } from "./write.js";
 import { neverOnDisk } from "./reconcile.js";
+import { uniquifyBase } from "./siting.js";
 
 /** Every mirror an orphan folder may rest in: each over a bag this composition mounts. */
 export function orphanMirrors(core: ProjectorCore): readonly BagMirrorConfig[] {
   return core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId));
 }
 
-/** Every root whose orphan folder a mirror holds on disk: `<stem>.orphans/` names `lar:///<stem>`. */
+/** Every root whose orphan folder a mirror holds on disk: `<stem>#/` names `lar:///<stem>`. */
 export function orphanFolderRoots(core: ProjectorCore): string[] {
   const roots = new Set<string>();
   const walk = (dir: string, rel: string): void => {
@@ -69,7 +70,7 @@ export function pruneEmptyDirs(dir: string, top: string): void {
 
 /**
  * A LOOSE TITLE KEEPS ITS OWN FILE. A `<root>#/…` title no text calls (a bench fact, a section whose root left) stands as a plain tiddler,
- * and rests as a plain record file under `<root-stem>.orphans/`, in the mirror of the bag that holds it. Once a text calls it the
+ * and rests as a plain record file under `<root-stem>#/`, in the mirror of the bag that holds it. Once a text calls it the
  * carrier renders it, and its file here leaves.
  *
  * The pass runs where a title under the root moved (`orphanSuspects`), where the root reads absent, or where a mirror holds the folder.
@@ -100,6 +101,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
   for (const [mirror, folder] of folders) {
     if (signal?.aborted) return;
     const wanted = new Map<string, { body: string; key: string }>();
+    const reserved = new Set<string>();
     for (const title of orphans) {
       if (signal?.aborted) return;
       const tiddler = wiki.getTiddler(title);
@@ -108,15 +110,19 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
       if (signal?.aborted) return;
       const strings = tiddler.getFieldStrings?.() ?? Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, String(v)]));
       const file = orphanRecordFile(strings);
-      const rel = `${stem}${ORPHAN_FOLDER_SUFFIX}/${orphanRelPath(rootUri, title)}`;
+      const base = `${stem}${ORPHAN_FOLDER_SUFFIX}/${orphanRelPath(rootUri, title)}`;
+      const sited = uniquifyBase(mirror, base, file.ext, false, title, reserved);
+      if ("reason" in sited) { core.onRefusal?.({ bagId: mirror.bagId, uri: title, reason: sited.reason }); continue; }
+      const rel = sited.base;
       const gate = confineMirrorWrite(mirror.mirrorRoot, rel + file.ext, mirror.allowBagsRootFiles);
       if (!gate.ok) {
         console.error(`[disk-ward] orphan write refused (${mirror.bagId} <- ${title}): ${gate.reason}`);
         core.onRefusal?.({ bagId: mirror.bagId, uri: title, reason: gate.reason });
         continue;
       }
-      // The key the ingest leg derives for this file (`mirrorDirFileToUri`): the base it reads stands here.
-      wanted.set(gate.path, { body: file.body, key: `lar:///${rel}` });
+      // The base names the section itself, so the ingest leg reads its edits under that title.
+      reserved.add(gate.path.toLowerCase());
+      wanted.set(gate.path, { body: file.body, key: title });
     }
     for (const [path, { body, key }] of wanted) {
       if (signal?.aborted) return;
@@ -141,7 +147,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
       if (signal?.aborted) return;
       if (wanted.has(path)) continue;
       const rel = relativePath(resolvePath(mirror.mirrorRoot), path).split("\\").join("/");
-      const key = `lar:///${rel.replace(/\.[^/.]+$/, "")}`;
+      const key = core.syncedTree.uriAt(path, mirror.bagId) ?? `lar:///${rel.replace(/\.[^/.]+$/, "")}`;
       const base = ownBaseAt(core, mirror.bagId, key, path);
       let standing: string | null = null;
       try { standing = readFileSync(path, "utf-8"); } catch { standing = null; }

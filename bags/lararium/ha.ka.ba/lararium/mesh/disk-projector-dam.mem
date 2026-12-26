@@ -39,7 +39,7 @@ The split moved `LarDiskProjector` (2,536 lines) into modules under `packages/la
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-agreement`>> `disk-projector/agreement.ts` | 106 | pins agreements it reads itself; folds the records' render | composer | `recordsRenderOf` chooses the render as reconcile chooses (the view's winner, else a shadowed own record that still projects). |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-settle-word`>> `disk-projector/settle-word.ts` | 188 | waits until a gesture's projection ran | composer | No clock: a handshake with change events and the drain. One look loop of ~64 lines ends on two breaks (every carrier answered or the projector stopping; a look after the far side closed); `closed = false as boolean` defeats narrowing on purpose. |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-watches`>> `disk-projector/watches.ts` | 72 | arms wakes; watches the next reconcile; lists what the queue owes | start, settle-word, composer | `failedRoots` holds every root whose last reconcile threw until one lands; `reconcileWatched` rethrows after marking. |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-disk-files`>> `disk-projector/disk-files.ts` | 85 | lists a carrier's files; reads which title owns a path | flush, siting, composer re-exports | Directory and parse errors collapse to empty or unknown; `.kapae` and `.orphans` take explicit exclusions. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-disk-files`>> `disk-projector/disk-files.ts` | 85 | lists a carrier's files; reads which title owns a path | flush, siting, composer re-exports | Directory and parse errors collapse to empty or unknown; `.kapae` takes an explicit exclusion. |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-orphan-files`>> `disk-projector/orphan-files.ts` | 30 | serializes an orphan record; maps its slot path | orphans, composer re-exports | A deny set strips host and draft fields; a newline in a value or a colon in a name routes the record to JSON. |
 
 !!! The shore cut ~ what it closes, what stays open
@@ -68,6 +68,6 @@ The operator's ruling (2026-11-28) holds the projector to rendering: siting, ren
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LrwrEUdGcfI1hybqIj0hEBhWDP8bxHSkc-BdrOySqZs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;37oqmvS0xZFOU-iGaclw63PnGnHoZ406vGMbnhayKa0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

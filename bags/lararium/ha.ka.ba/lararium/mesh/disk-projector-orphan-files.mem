@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-orphan-files"
 
 <<~ ahu slot=`#/purpose`>>
 
-The module serializes orphan records and maps their slot paths. `disk-projector.ts` calls its exports and re-exports them for existing callers. Node filesystem and projector dependencies keep this compiled module outside the meme graph; its source window names the code-file seat. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
+The module serializes loose records and maps their slot paths beneath `<root-stem>#/`. `disk-projector.ts` calls its exports and re-exports them for existing callers. Node filesystem and projector dependencies keep this compiled module outside the meme graph; its source window names the code-file seat. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ The module serializes orphan records and maps their slot paths. `disk-projector.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ruBscnhTmaP32_X6dNHWm203_KpfhcvtPpWMX_H1l5o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-7YqUNtt8GUzqe5FgUP24w2rwddojesh-QVIiVrv4J8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

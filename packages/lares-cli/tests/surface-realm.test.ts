@@ -51,7 +51,7 @@ describe("lares surface init realm=true", () => {
     expect(git(garden, "config", "--local", "user.email").out.trim()).toBe("garden@realm.invalid");
     expect(git(garden, "config", "--local", "commit.gpgsign").out.trim()).toBe("false");
     const exclude = readFileSync(join(garden, ".git", "info", "exclude"), "utf8");
-    for (const line of [".shore/", "temp/", "*.orphans/", "/wikis/*/recovery/", "/wikis/*/temp/"]) expect(exclude.split("\n"), line).toContain(line);
+    for (const line of [".shore/", "temp/", "/wikis/*/recovery/", "/wikis/*/temp/"]) expect(exclude.split("\n"), line).toContain(line);
     expect(readFileSync(join(garden, ".git", "hooks", "pre-commit"), "utf8")).toMatch(/exec lares surface check/);
     expect(existsSync(join(rig.projections, "faces"))).toBe(false);
 

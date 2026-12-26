@@ -42,11 +42,11 @@
  *   memetic-wikitext records form a FAMILY keyed by the carrier root, read by the one
  *   family law (`@lararium/mesh/family`). A child change climbs its parent edges to the
  *   root; the gate queues each root once across bags; reconcile renders the ROOT — one
- *   carrier, one file. A fragment URI never owns a disk path of its own.
+ *   carrier, one file. A fragment no text calls owns its own loose file.
  *
  * THE ORPHAN FOLDER (disk-projection#/the-orphan-folder): a slot record whose parent chain reaches no
  *   standing record stays live in the store and the wiki, and nothing renders it inside a carrier. Each
- *   projects as a plain `.tid` under `<root-stem>.orphans/<slot>.tid`, in the mirror of the bag it rests
+ *   projects as a plain `.tid` under `<root-stem>#/<slot>.tid`, in the mirror of the bag it rests
  *   in, and the wiki raises `$:/temp/lares/alert/meme-orphan/<root>`. A root that returns takes its slots
  *   back: the folder's files leave and the flag clears. The flag lives in `$:/temp` and re-derives at boot.
  *
