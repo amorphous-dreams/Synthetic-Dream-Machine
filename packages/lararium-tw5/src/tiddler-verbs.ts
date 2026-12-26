@@ -501,6 +501,7 @@ export async function askedAtDoor(opts: TiddlerVerbOptions & Pick<MemeVerbOption
   const stacking = bag === null ? undefined : await opts.recipesStacking?.(bagUriOf(bag));
   return {
     ...(linksAt === undefined ? {} : { linksAt }),
+    ...(ctx.lineage === undefined ? {} : { lineage: ctx.lineage }),
     ...(stacking === undefined ? {} : { stacking }),
     ...(directory === null ? {} : { cards: { asker: directory.asker, wikis: directory.wikis.map(({ open: _open, ...card }) => card) } }),
   };
