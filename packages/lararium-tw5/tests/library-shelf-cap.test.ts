@@ -9,8 +9,8 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { libraryIndexTitle } from "@lararium/mesh/library-tier";
-import { LIBRARY_SHELF_PLUGIN, SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, layLibraryShelf, shelfKindOf, shelfLineTitle, shelfShadows } from "../src/library-shelf-cap.js";
+import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue, shelfMediaType, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
+import { LIBRARY_SHELF_PLUGIN, SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, layLibraryShelf, shelfKindOf, shelfLineTitle, readShelves, shelfCataloguePlugin, shelfShadows } from "../src/library-shelf-cap.js";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -39,41 +39,50 @@ function carrier(title: string, words: string): string {
 }
 
 interface Line { name: string; bytes: Uint8Array; pinned?: boolean; anchorOf?: Uint8Array }
+const catalogues = new Map<string, Uint8Array>();
 function indexText(kind: string, lines: readonly Line[]): string {
-  const cells = lines.map((l) => {
-    const anchor = niUriSha256FromHex(sha256HexBytesSync(l.anchorOf ?? l.bytes));
-    const rests = l.pinned === false ? "—" : `\`library@${COMMIT}:shelves/${kind}/${l.name}\``;
-    return `| ${l.name} | ${(l.anchorOf ?? l.bytes).byteLength} | \`${anchor}\` | ${rests} | — | — |`;
+  const entries: LibraryEntryMeta[] = lines.map((line) => {
+    const bytes = line.anchorOf ?? line.bytes;
+    const cid = sha256HexBytesSync(bytes);
+    return { name: line.name, kind, cid, size: bytes.byteLength, mediaType: shelfMediaType(line.name),
+      integrity: niUriSha256FromHex(cid),
+      ...(line.pinned === false ? {} : { rests: { realm: "library", commit: COMMIT, path: `shelves/${kind}/${line.name}` } }) };
   });
-  return ["! Library", "", "| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|", ...cells, ""].join("\n");
+  const bytes = enc.encode(renderShelfCatalogue(kind, entries));
+  const cid = sha256HexBytesSync(bytes);
+  catalogues.set(cid, bytes);
+  return renderIndexPage(kind, niUriSha256FromHex(cid));
 }
 
 /** The house's cas door over a map of bodies: bytes by their own digest, as the vessel's git reader answers. */
 function houseOf(bodies: readonly Uint8Array[]): (cid: string) => Promise<Uint8Array | null> {
   const held = new Map(bodies.map((b) => [sha256HexBytesSync(b), b]));
-  return async (cid) => held.get(cid) ?? null;
+  return async (cid) => held.get(cid) ?? catalogues.get(cid) ?? null;
 }
+
+/** The records a set of pages lays, each index read through the house's door first. */
+const laidBy = async (indexes: Parameters<typeof readShelves>[0], door: (cid: string) => Promise<Uint8Array | null>) => shelfShadows(await readShelves(indexes, door), door);
 
 describe("shelfShadows — the records one set of indexes lays", () => {
   test("a pinned body that answers its anchor splits into its carrier records, each naming the pin it read through", async () => {
     const body = enc.encode(carrier(READING, "Sublime creative power."));
-    const records = await shelfShadows([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: body }]) }], houseOf([body]));
+    const records = await laidBy([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: body }]) }], houseOf([body]));
     expect(records.map((r) => r["title"]).sort()).toEqual([READING, `${READING}#/reading`]);
     expect(records.find((r) => r["title"] === READING)?.[SHELF_RESTS_FIELD]).toBe(`library@${COMMIT}:shelves/oracles/e-jing/hexagram-01.mem`);
   });
 
   test("a frameless body (a .txt) lays nothing: it serves by cid alone", async () => {
     const body = enc.encode("Letters from the Earth.");
-    expect(await shelfShadows([{ kind: "mark-twain", text: indexText("mark-twain", [{ name: "letters.txt", bytes: body }]) }], houseOf([body]))).toEqual([]);
+    expect(await laidBy([{ kind: "mark-twain", text: indexText("mark-twain", [{ name: "letters.txt", bytes: body }]) }], houseOf([body]))).toEqual([]);
   });
 
   test("a shelf of images asks the house for no body: only a `.mem` line can declare a carrier", async () => {
     const svg = enc.encode("<svg/>"), mem = enc.encode(carrier(READING, "one reading"));
     const asked: string[] = [];
     const door = houseOf([svg, mem]);
-    const records = await shelfShadows([{ kind: "game-icons/icons", text: indexText("game-icons/icons", [{ name: "lorc-anvil.svg", bytes: svg }]) },
+    const records = await laidBy([{ kind: "glyphs/game-icons", text: indexText("glyphs/game-icons", [{ name: "lorc-anvil.svg", bytes: svg }]) },
       { kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: mem }]) }], (cid) => { asked.push(cid); return door(cid); });
-    expect(asked).toEqual([sha256HexBytesSync(mem)]);
+    expect(asked.filter((cid) => !catalogues.has(cid))).toEqual([sha256HexBytesSync(mem)]);
     expect(records.map((r) => r["title"])).toContain(READING);
   });
 
@@ -86,7 +95,7 @@ describe("shelfShadows — the records one set of indexes lays", () => {
 
   test("a body declaring a title outside the library refuses at its line and lays none of its records", async () => {
     const body = enc.encode(carrier("lar:///ha.ka.ba/lares/api/noosphere-boot", "a seed in a shelf's clothes"));
-    const records = await shelfShadows([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: body }]) }], houseOf([body]));
+    const records = await laidBy([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: body }]) }], houseOf([body]));
     expect(records.map((r) => r["title"])).toEqual([shelfLineTitle("oracles/e-jing", "hexagram-01.mem")]);
     expect(String(records[0]![SHELF_REFUSED_FIELD])).toContain("outside the library");
   });
@@ -94,7 +103,7 @@ describe("shelfShadows — the records one set of indexes lays", () => {
   test("two bodies declaring one title both refuse, and neither lays its words", async () => {
     const a = enc.encode(carrier(READING, "first words"));
     const b = enc.encode(carrier(READING, "second words"));
-    const records = await shelfShadows([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "a.mem", bytes: a }, { name: "b.mem", bytes: b }]) }], houseOf([a, b]));
+    const records = await laidBy([{ kind: "oracles/e-jing", text: indexText("oracles/e-jing", [{ name: "a.mem", bytes: a }, { name: "b.mem", bytes: b }]) }], houseOf([a, b]));
     expect(records.every((r) => typeof r[SHELF_REFUSED_FIELD] === "string")).toBe(true);
     expect(records.map((r) => r["title"])).toContain(READING);
     expect(JSON.stringify(records)).not.toContain("first words");
@@ -109,7 +118,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
   async function wikiOver(text: string, bodies: readonly Uint8Array[]): Promise<{ engine: TW5Engine; settled: () => Promise<void>; teardown: () => void }> {
     const e = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle("oracles/e-jing"), type: "text/vnd.tiddlywiki", text }] });
     const wiki = e.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0];
-    const teardown = layLibraryShelf(wiki, (records) => e.setShadowTiddlers(LIBRARY_SHELF_PLUGIN, records), houseOf(bodies));
+    const teardown = layLibraryShelf(wiki, (plugin, records) => e.setShadowTiddlers(plugin, records), houseOf(bodies));
     await teardown.settled();
     return { engine: e, settled: teardown.settled, teardown };
   }
@@ -130,10 +139,10 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     const honest = enc.encode(carrier(READING, "the words the anchor vouches for"));
     const tampered = enc.encode(carrier(READING, "words someone slipped onto the shelf"));
     // The line anchors the honest bytes; the house serves the tampered ones under that cid (a cas that lies).
-    const lying = async (): Promise<Uint8Array> => tampered;
+    const lying = async (cid: string): Promise<Uint8Array> => catalogues.get(cid) ?? tampered;
     const e = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle("oracles/e-jing"), type: "text/vnd.tiddlywiki", text: indexText("oracles/e-jing", [{ name: "hexagram-01.mem", bytes: honest }]) }] });
     engine = e;
-    const teardown = layLibraryShelf(e.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0], (records) => e.setShadowTiddlers(LIBRARY_SHELF_PLUGIN, records), lying);
+    const teardown = layLibraryShelf(e.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => e.setShadowTiddlers(plugin, records), lying);
     await teardown.settled();
     const rendered = renderWikitext(e, `{{${READING}}} {{${READING}#/reading}} {{${shelfLineTitle("oracles/e-jing", "hexagram-01.mem")}}}`);
     expect(rendered).toContain("Refused.");
@@ -163,5 +172,35 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     expect(renderWikitext(engine, "{{lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-02#/reading}}")).toContain("second reading");
     stood.teardown();
     expect(wiki.isShadowTiddler(READING)).toBe(false);
+  });
+
+  test("★ RED: a page draws its catalogue by cid: a filter over the shelf's tag answers every entry as a shadow, the page's table shows them, and a catalogue the house holds none of refuses by name ★", async () => {
+    const kind = "glyphs/game-icons", svg = "<svg/>", cid = sha256HexBytesSync(enc.encode(svg));
+    const entry = (name: string): LibraryEntryMeta => ({ cid, name, kind, size: svg.length, mediaType: "image/svg+xml", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: COMMIT, path: `shelves/${kind}/${name}` }, licence: "CC0-1.0", fields: { artist: "lorc" } });
+    const paged = (...names: string[]) => { const bytes = enc.encode(renderShelfCatalogue(kind, names.map(entry))); return { bytes, text: renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(bytes))) }; };
+    const one = paged("lorc-quill.svg"), two = paged("lorc-quill.svg", "lorc-anvil.svg"), dark = paged("lorc-bow.svg");
+    const e = engine = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle(kind), type: "text/vnd.tiddlywiki", text: one.text }] });
+    const wiki = e.$tw.wiki, shelf = () => wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${libraryIndexTitle(kind)}]sort[title]]`);
+    const laid: string[] = [];
+    const teardown = layLibraryShelf(wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => { laid.push(plugin); e.setShadowTiddlers(plugin, records); }, houseOf([one.bytes, two.bytes]));
+    await teardown.settled();
+    expect(shelf()).toEqual(["lar:///game-icons.lorc.quill"]);
+    expect(wiki.getTiddler("lar:///game-icons.lorc.quill")?.fields).toMatchObject({ textCid: cid, _is_skinny: "yes", licence: "CC0-1.0", artist: "lorc" });
+    expect(wiki.tiddlerExists("lar:///game-icons.lorc.quill"), "an entry rests as a shadow, never a record").toBe(false);
+    const page = renderWikitext(e, wiki.getTiddler(libraryIndexTitle(kind))!.fields["text"] as string);
+    expect(page).toContain(cid);
+    expect(page).toContain("Bodies: 1");
+    const move = async (text: string): Promise<void> => {
+      const changed = new Promise<void>((resolve) => { (wiki as unknown as { addEventListener(n: string, f: () => void): void }).addEventListener("change", () => resolve()); });
+      e.setTiddler({ title: libraryIndexTitle(kind), type: "text/vnd.tiddlywiki", text });
+      await changed; await teardown.settled();
+    };
+    await move(two.text);
+    expect(shelf()).toEqual(["lar:///game-icons.lorc.anvil", "lar:///game-icons.lorc.quill"]);
+    await move(dark.text);
+    expect(shelf()).toEqual([]);
+    expect(String(wiki.getTiddler(shelfLineTitle(kind, "catalogue"))?.fields[SHELF_REFUSED_FIELD])).toContain("serves no bytes");
+    teardown();
+    expect(new Set(laid)).toEqual(new Set([shelfCataloguePlugin(kind), LIBRARY_SHELF_PLUGIN]));
   });
 });

@@ -18,7 +18,7 @@ import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_THROW_STANDS, askingCastTitle, askingId, dieReadingTitle, readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
-import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
+import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeTiddlerGetReactor } from "../src/tiddler-verbs.js";
@@ -73,11 +73,19 @@ function readingBody(title: string, words: string): Uint8Array {
   ].join("\n"));
 }
 
-/** The doa shelf's index record, as the library wiki holds it: one line naming the body's cid. */
+/** One shelf's index record as the library wiki holds it, naming the catalogue its house serves by cid. */
+const CATALOGUES = new Map<string, Uint8Array>();
+function shelfPage(kind: string, entries: readonly LibraryEntryMeta[]): string {
+  const bytes = new TextEncoder().encode(renderShelfCatalogue(kind, entries)), cid = sha256HexBytesSync(bytes);
+  CATALOGUES.set(cid, bytes);
+  return renderIndexPage(kind, niUriSha256FromHex(cid));
+}
+
+/** The doa shelf's index record: its catalogue's one line names the body's cid. */
 function doaIndex(body: Uint8Array): Record<string, string> {
   const cid = sha256HexBytesSync(body);
-  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: "oracles/doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/oracles/doa/hexagram-15.mem" } }]);
-  return { title: libraryIndexTitle("oracles/doa"), text: `! Library — doa\n\n${table}\n` };
+  const text = shelfPage("oracles/doa", [{ cid, name: "hexagram-15.mem", kind: "oracles/doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/oracles/doa/hexagram-15.mem" } }]);
+  return { title: libraryIndexTitle("oracles/doa"), text };
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
@@ -114,7 +122,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       bodies.set(sha256HexBytesSync(next), next);
       library.wiki.addTiddler(doaIndex(next));
     };
-    const resolveByCid = async (cid: string): Promise<Uint8Array | null> => bodies.get(cid) ?? null;
+    const resolveByCid = async (cid: string): Promise<Uint8Array | null> => bodies.get(cid) ?? CATALOGUES.get(cid) ?? null;
     const libraryComposite = new CompositeStore();
     libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
     const composite = new CompositeStore();
@@ -316,11 +324,10 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const slotText = (name: string): string => String(r.engine.wiki.getTiddler(`${title}${name}`)?.fields["text"] ?? "");
     expect(slotText(SLOT_NAMES[0]!)).toContain("lar:///ha.ka.ba/memory/plan/x");
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
-    // The cast points at the library (2a1945b3b): the reading and its credit ride transclusions, never copies.
-    const doa15 = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";
-    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}#/reading}}`);
-    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}!!license}}`);
-    expect(slotText(SLOT_NAMES[3]!)).not.toContain("A reading.");
+    // The record quotes the reading with its credit, and points nowhere this wiki cannot draw.
+    expect(slotText(SLOT_NAMES[3]!)).toContain("A reading.");
+    expect(slotText(SLOT_NAMES[3]!)).toContain("Kopyleft 2022");
+    expect(slotText(SLOT_NAMES[3]!)).not.toContain("{{");
     expect(SLOT_NAMES.some((s) => slotText(s).includes("owed"))).toBe(false);
     expect((out["next"] as Record<string, unknown>)["append"]).toBeUndefined();
   });
@@ -395,7 +402,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("which lane first?");
     expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, bag: DAEMON });
     expect(String(out["has"])).toContain(`carrier/${ORACLE_AFFORDANCE}${RECORD_SLOT}`);
-    expect(String(out["has"])).toContain(`bag/${DAEMON}`);
+    expect(String(out["has"])).toContain(`carrier-bag/${DAEMON}`);
     // CONTROL: the canon seat answers where no bare root stands; the floor names the pack where the stack answers nothing.
     const canon = await rig();
     const seat = await canon.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, canon.ctx);
@@ -437,7 +444,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       bodies,
       library: [
         { title: "lar:///ha.ka.ba/lares/library/oracles/d6/index", method: "die", ...(sides === null ? {} : { sides: String(sides) }), text: "" },
-        { title: libraryIndexTitle("oracles/d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n` },
+        { title: libraryIndexTitle("oracles/d6"), text: shelfPage("oracles/d6", lines) },
       ],
     };
   }

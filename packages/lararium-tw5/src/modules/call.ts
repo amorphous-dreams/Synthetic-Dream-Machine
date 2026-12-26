@@ -108,9 +108,10 @@ export interface CallReader {
 /** Where a call's carrier rested. `silent` names the wiki that did not answer, where the pack it last handed spoke for it. */
 export interface CallReceipt extends RestingPlace { readonly carrier: string; readonly base: string; readonly silent?: string }
 
-/** Where a carrier rests: its bag by `lar:` address, or the plugin that packs it; neither where nobody can say. */
+/** Where a carrier rests: its bag by `lar:` address, or the plugin that packs it; neither where nobody can say. The has line says
+ *  whose place it names, since the record an answer speaks of rests elsewhere. */
 export interface RestingPlace { readonly bag?: string; readonly plugin?: string }
-export const placeParams = (at: RestingPlace): string[] => [...(at.bag === undefined ? [] : [param("bag", at.bag)]), ...(at.plugin === undefined ? [] : [param("plugin", at.plugin)])];
+export const placeParams = (at: RestingPlace): string[] => [...(at.bag === undefined ? [] : [param("carrier-bag", at.bag)]), ...(at.plugin === undefined ? [] : [param("carrier-plugin", at.plugin)])];
 
 function restingPlace(wiki: ReaderWiki, title: string): RestingPlace {
   const bag = restsIn(wiki, title);
@@ -1082,6 +1083,8 @@ export interface CallSeat {
   readonly verb: string;
   readonly args?: Readonly<Record<string, string>>;
   readonly fold?: (args: Record<string, unknown>) => Record<string, unknown>;
+  /** A door whose record rests where another param's address names: the bound params with that wiki named, read through the caller's reach. */
+  readonly rests?: (params: Readonly<Record<string, unknown>>, reach: import("@lararium/mesh/address-fold").AddressReach) => Readonly<Record<string, unknown>>;
   /** A seat that chooses its verb by the call's args (a get with `meme` and no title lists the families, `meme-list`). */
   readonly verbOf?: (args: Readonly<Record<string, unknown>>) => string;
   /** True where the seat walks a dry path (landing 7): its fold turns a `_` carry into its reactor's `dry` arg. */
@@ -1149,7 +1152,7 @@ export function bandOf(answer: Readonly<Record<string, unknown>>): DoorBand {
 export type VoiceSeat = "registry" | "host" | "seat";
 
 /**
- * STAMP: the carrier that shaped the answer rides the has line (`carrier/ bag/ base/`) and the answer's `carrier`, the band
+ * STAMP: the carrier that shaped the answer rides the has line (`carrier/ carrier-bag/ base/`) and the answer's `carrier`, the band
  * rides it as `band/<band>` (Iris #/bands), and a door run past the registry names its seat there as `seat/<seat>`. The stamp
  * says only what is new: the has line's name already names the door, and its carrier the shape, so no envelope repeats them.
  * A has line already standing takes the params before its tagline; an answer with none gains one naming the address.

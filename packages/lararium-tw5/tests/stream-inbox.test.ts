@@ -1,6 +1,6 @@
 /**
  * stream-inbox — the glass inbox and compose (comms-ux-enacts landing 19), as the house engine renders them: the inbox lists
- * [lares.owed[<reader>]], the msgs the reader's shrine holds in the one msg shape; a scripted click on a msg's send fires `msg` back
+ * [lares.inbox[<reader>]], the msgs the reader's shrine holds in the one msg shape; a scripted click on a msg's send fires `msg` back
  * to its sender through the call face with `caused-by` naming the msg, and once the reply's entry lands the msg leaves the inbox. A stub face stands in for the door (its own suites prove `msg`);
  * here the view's half reads alone: what it sends, and what the inbox reads after.
  *
@@ -32,7 +32,7 @@ type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<s
 describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); });
-  const inbox = (): string[] => e.wiki.filterTiddlers("[lares.owed[skein]]");
+  const inbox = (): string[] => e.wiki.filterTiddlers("[lares.inbox[skein]]");
 
   /** Render the inbox into the fake document and hand back each send button's click, keyed by its draft. */
   const sends = (): Map<string, () => void> => {
@@ -62,9 +62,9 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     expect(html).not.toContain("an old-shape entry");
   });
 
-  test("RED: a reader that names one stream reads that stream's msgs and its shrine's", () => {
-    expect(e.wiki.filterTiddlers(`[lares.owed[${ARM}]]`)).toEqual([TO_ARM, ASK]);
-    expect(e.wiki.filterTiddlers(`[lares.owed[${SHRINE}skein/other.arm.reads]]`)).toEqual([ASK]);
+  test("RED: a reader that names one stream reads that stream's letters alone; the pet's stay the pet's", () => {
+    expect(e.wiki.filterTiddlers(`[lares.inbox[${ARM}]]`)).toEqual([TO_ARM]);
+    expect(e.wiki.filterTiddlers(`[lares.inbox[${SHRINE}skein/other.arm.reads]]`)).toEqual([]);
   });
 
   test("RED: a reply's send fires msg with caused-by naming the entry; when its entry lands, the entry leaves the inbox", async () => {

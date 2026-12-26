@@ -1,5 +1,5 @@
 /**
- * MARGIN NOTES REST BESIDE THE TEXT (lar:///ha.ka.ba/course/notes-rest-beside-the-text). A note stands as its own tiddler; the
+ * MARGIN NOTES REST BESIDE THE TEXT (lar:///ha.ka.ba/course/notes-rest-beside-the-text). A note rides an `ah` or a `msg`; the
  * page answers where each one stands, and a note whose words left shows under its page with the words it once pointed at.
  */
 import { readFileSync } from "node:fs";
@@ -7,17 +7,21 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { deserializeCarrier } from "../src/deserializer.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
+import { makeBesideStore } from "../src/beside-store.js";
+import { followLandings } from "../src/modules/note-landing.js";
 import { DAEMON, MEME, rig } from "./door-rig.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const PAGE = "lar:///test/noted", SECTION = `${PAGE}#/first`, LOST = "lar:///ha.ka.ba/lararium/templates/note/lost";
+/** Notes on one person's trail, and answers on a stream. */
+const TRAIL = "lar:///ha.ka.ba/shrine/daemon/trail", N1 = `${TRAIL}/ah/00000001`, N2 = `${TRAIL}/ah/00000002`, MSG = "lar:///ha.ka.ba/memory/stream/daemon-";
 const BODY = "! A page\n\nThe ''river'' runs [[here|Elsewhere]]. A bird sings. A bird sings.\n\n<<~ ahu slot=`#/first`>>\n\nThe section holds a stone.\n\n<<~/ahu>>\n\nWords after.";
 const plugin = (name: string): Record<string, unknown> => JSON.parse(readFileSync(new URL(`../plugins/${name}.json`, import.meta.url), "utf8")) as Record<string, unknown>;
 
 describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   let e: TW5Engine;
   const ask = (filter: string): string[] => e.wiki.filterTiddlers(filter) as string[];
-  const place = (note = "Note 1"): string => ask(`[[${note}]lar.note.place[]]`).join();
+  const place = (note = N1): string => ask(`[[${note}]lar.note.place[]]`).join();
   const draw = (template: string, title: string, river = true): string => {
     e.setTiddler({ title: "draws", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}<$let currentTiddler="${title}"${river ? ` storyTiddler="${title}"` : ""}><$transclude $tiddler="${template}" $mode="block"/></$let>` });
     return e.wiki.renderTiddler("text/html", "draws") as string;
@@ -28,7 +32,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const cut = ask("[[selection]get[text]lar.note.cut[]]")[0];
     return cut === undefined ? null : JSON.parse(cut) as Record<string, string>;
   };
-  const note = (of: string, cut: Record<string, string>, title = "Note 1"): void => e.setTiddler({ title, tags: "$:/tags/lares/Note", "note-of": of, "annotate-text": cut["text"]!, "annotate-prefix": cut["prefix"] ?? "", "annotate-suffix": cut["suffix"] ?? "", "annotate-twin": cut["twin"] ?? "", text: "a note's own words" });
+  const note = (of: string, cut: Record<string, string>, title = N1): void => e.setTiddler({ title, "note-of": of, "annotate-text": cut["text"]!, "annotate-prefix": cut["prefix"] ?? "", "annotate-suffix": cut["suffix"] ?? "", text: "a note's own words" });
   const edit = (title: string, from: string, to: string): void => e.setTiddler({ ...e.wiki.getTiddler(title)!.getFieldStrings(), text: e.wiki.getTiddlerText(title)!.replace(from, to) } as never);
   const seat = (): void => { for (const record of deserializeCarrier(frameCarrier({ head: { uri: PAGE, namespace: "⊙" }, body: BODY }), { title: PAGE }).records) e.setTiddler(record as Record<string, string>); };
   beforeEach(async () => { e = await bootTestWiki({ extraPlugins: [plugin("tiddlywiki-dynaview"), plugin("tiddlywiki-dynannotate")] }); seat(); });
@@ -44,9 +48,9 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
 
   test("a deleted section loses its note, and the page still lists it; a record with no text yet answers arriving", () => {
     note(SECTION, { text: "holds a stone" });
-    expect([place(), ask(`[[${PAGE}]lar.notes[]]`), ask(`[[${PAGE}]lar.notes:family[]]`)]).toEqual(["placed", [], ["Note 1"]]);
+    expect([place(), ask(`[[${PAGE}]lar.notes[]]`), ask(`[[${PAGE}]lar.notes:family[]]`)]).toEqual(["placed", [], [N1]]);
     e.wiki.deleteTiddler(SECTION);
-    expect([place(), ask(`[[${PAGE}]lar.notes:family[lost]]`)]).toEqual(["lost", ["Note 1"]]);
+    expect([place(), ask(`[[${PAGE}]lar.notes:family[lost]]`)]).toEqual(["lost", [N1]]);
     e.wiki.addTiddler({ title: SECTION });
     expect(place()).toBe("arriving");
   });
@@ -66,10 +70,10 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(first["prefix"]).toContain("here. ");
     expect(second["prefix"]).toContain("sings. ");
     expect(second["suffix"], "no neighbour crosses into a section").toBe("");
-    note(PAGE, first); note(PAGE, second, "Note 2");
-    expect([place("Note 1"), place("Note 2")]).toEqual(["placed", "placed"]);
+    note(PAGE, first); note(PAGE, second, N2);
+    expect([place(N1), place(N2)]).toEqual(["placed", "placed"]);
     edit(PAGE, "A bird sings. A bird sings.", "A bird sings.");
-    expect(place("Note 2")).toBe("lost");
+    expect(place(N2)).toBe("lost");
   });
 
   test("words that cross into a section, or stand nowhere, take no note", () => {
@@ -84,7 +88,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(draw(LOST, PAGE)).not.toContain("lost its place");
     edit(PAGE, "river", "stream");
     const html = draw(LOST, PAGE);
-    for (const said of ["This note lost its place", "<q>river runs</q>", "a note's own words", "Let this note go"]) expect(html).toContain(said);
+    for (const said of ["This note lost its place", "<q>river runs</q>", "a note's own words", ">Answer<"]) expect(html).toContain(said);
     e.wiki.deleteTiddler(PAGE);
     expect(draw(LOST, PAGE), "a page that left still draws its notes").toContain("This note lost its place");
   });
@@ -103,18 +107,28 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(bare).not.toContain("lar-margin");
   });
 
-  test("an edit beside the noted words keeps the note placed by the words alone; CONTROL: words that stood twice when noted read lost", () => {
+  test("a wiki that stands beside the face, holding the face's shadows alone, seats the margin and names itself", () => {
+    const beside = makeBesideStore(e.$tw as never).wiki as unknown as typeof e.wiki, tw = e.$tw as unknown as { Tiddler: new (fields: Record<string, string>) => never };
+    for (const title of [SECTION, "draws"]) beside.addTiddler(new tw.Tiddler({ title, text: title === "draws" ? `${GLOBAL_IMPORT}<$let currentTiddler="${SECTION}" storyTiddler="lar://camp/x" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/html" $mode="block"/></$let>` : "The section holds a stone." }));
+    beside.addTiddler(new tw.Tiddler({ title: N1, "note-of": SECTION, "annotate-text": "holds a stone", text: "camp's own note" }));
+    const html = beside.renderTiddler("text/html", "draws") as string;
+    expect(html).toContain('data-lar-note-wiki="camp"');
+    expect(html).toContain("lar-note-badge");
+  });
+
+  test("an edit beside the noted words keeps the note placed by the words alone; CONTROL: words with no neighbour left beside them read lost", () => {
     note(PAGE, { text: "river runs", prefix: "The ", suffix: " here" });
     edit(PAGE, "runs [[here|Elsewhere]].", "runs [[there|Elsewhere]].");
-    expect([place("Note 1"), ask("[[Note 1]lar.note.loose[]]")]).toEqual(["placed", ["Note 1"]]);
+    expect([place(N1), ask(`[[${N1}]lar.note.loose[]]`)]).toEqual(["placed", [N1]]);
     edit(PAGE, "A page", "A page\n\nA river runs too.");
     note(PAGE, { text: "river runs", prefix: "gone ", suffix: " here" });
-    expect([place(), ask("[[Note 1]lar.note.loose[]]")], "the words stand twice now").toEqual(["lost", []]);
-    const twin = select(PAGE, "A pageA river runs too.The river runs there. ", "A bird sings.", " A bird sings.")!;
-    expect(twin["twin"]).toBe("yes");
-    note(PAGE, { ...twin, prefix: "gone " });
+    expect([place(), ask(`[[${N1}]lar.note.loose[]]`)], "the words stand twice now").toEqual(["lost", []]);
+    // Two equal phrases tell apart by their neighbours alone: with one gone, the note of the other loses its place.
+    const second = select(PAGE, "A pageA river runs too.The river runs there. A bird sings. ", "A bird sings.", "#/firstThe section holds a stone.Words after.")!;
+    note(PAGE, second);
+    expect(place()).toBe("placed");
     edit(PAGE, "A bird sings. A bird sings.", "A bird sings.");
-    expect([place(), ask("[[Note 1]lar.note.loose[]]")]).toEqual(["lost", []]);
+    expect([place(), ask(`[[${N1}]lar.note.loose[]]`)]).toEqual(["lost", []]);
   });
 
   /** The popup state the margin of `title` names for itself. */
@@ -133,7 +147,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("a note being written shows as a card beside its words: one box, Save, Let go, and none of the four fields", () => {
     const AHU = "lar:///ha.ka.ba/lararium/templates/ahu/html";
     expect(draw(AHU, SECTION)).not.toContain("lar-note-card");
-    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "pre ", "annotate-suffix": " post", text: "half a thought" });
+    e.setTiddler({ title: "Draft of 'note 9'", "draft.of": "note 9", "draft.title": "note 9", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "pre ", "annotate-suffix": " post", text: "half a thought" });
     const html = draw(AHU, SECTION);
     expect(html).toContain("lar-note-card");
     expect(html.match(/<textarea/g)).toHaveLength(1);
@@ -147,21 +161,21 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   /** The margin's rail as the page draws it, without the body beside it. */
   const rail = (title = SECTION): string => /<div class="lar-note-rail"[\s\S]*$/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", title))?.[0].split('<div class="lar-note-popup"')[0] ?? "";
   /** Unfold a note as a press on its badge does. */
-  const unfold = (title: string, of = SECTION): void => { e.setTiddler({ title: /data-lar-note-open="([^"]+)"/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", of))![1]!, text: "", list: `[[${title}]]` }); };
+  const unfold = (title: string, of = SECTION): void => { e.setTiddler({ title: "$:/temp/lares/note/open", text: `${/data-lar-note-at="([^"]+)"/.exec(draw("lar:///ha.ka.ba/lararium/templates/ahu/html", of))![1]!} ${title}` }); };
   const glyph = (rest: string): string => `lar:///house.${rest}`;
 
-  test("a placed note rests as one badge in the margin, folded; unfolded, it shows its words and a way to let it go", () => {
+  test("a placed note rests as one badge in the margin, folded; unfolded, it shows its words", () => {
     expect(rail()).not.toContain("lar-note-badge");
     note(SECTION, { text: "holds a stone" });
     const folded = rail();
     expect(folded.match(/lar-note-badge/g)).toHaveLength(1);
-    expect(folded).toContain('data-lar-note="Note 1"');
+    expect(folded).toContain('data-lar-note="' + N1 + '"');
     expect(folded).toContain('aria-expanded="false"');
     expect(folded).not.toContain("a note's own words");
-    unfold("Note 1");
+    unfold(N1);
     const open = rail();
     expect(open).toContain('aria-expanded="true"');
-    for (const said of ["lar-note-aside", "a note's own words", ">Let this note go<"]) expect(open).toContain(said);
+    for (const said of ["lar-note-aside", "a note's own words", ">Answer<"]) expect(open).toContain(said);
     expect(open).not.toContain("<textarea");
   });
 
@@ -176,7 +190,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("a badge draws a quill; a note naming its signer's digest draws a glyph grown from it, the same digest the same glyph", () => {
     note(SECTION, { text: "holds a stone" });
     expect(rail()).toContain("lar-glyph-quill");
-    const signed = (digest: string): string => { e.setTiddler({ ...e.wiki.getTiddler("Note 1")!.getFieldStrings(), "signer-digest": digest } as never); return /<svg[\s\S]*?<\/svg>/.exec(rail())![0]; };
+    const signed = (digest: string): string => { e.setTiddler({ ...e.wiki.getTiddler(N1)!.getFieldStrings(), "signer-digest": digest } as never); return /<svg[\s\S]*?<\/svg>/.exec(rail())![0]; };
     const one = signed("9r3v6oNx7t4a");
     expect(one).toContain("lar-glyph-grown");
     expect(signed("9r3v6oNx7t4a")).toBe(one);
@@ -200,7 +214,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
 
   test("inside an unfolded note each house Persona's line leads with its glyph; other lines, a stranger's name and a fence stay bare", () => {
     note(SECTION, { text: "holds a stone" });
-    const says = (text: string): string => { e.setTiddler({ ...e.wiki.getTiddler("Note 1")!.getFieldStrings(), text } as never); unfold("Note 1"); return rail(); };
+    const says = (text: string): string => { e.setTiddler({ ...e.wiki.getTiddler(N1)!.getFieldStrings(), text } as never); unfold(N1); return rail(); };
     const two = says("A plain line.\n\nMap-Wisp (Scryer): the ''bridge'' shortens it.\nLares (Stranger): For whom?");
     expect(two.match(/lar-glyph-persona/g)).toHaveLength(2);
     expect(two).toMatch(/lar-glyph-persona[\s\S]*>S[a-z]?<[\s\S]*Map-Wisp \(Scryer\): the <strong>bridge<\/strong>/);
@@ -208,43 +222,173 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     for (const bare of ["Someone (Plumber): hello", "Note (aside): hello", "```\nMap-Wisp (Scryer): quoted\n```", "it says, Map-Wisp (Scryer): inside a line"]) expect(says(bare), bare).not.toContain("lar-glyph-persona");
   });
 
-  /** Press the one button of `named` on a drawn tiddler, as the core's own click handler does. */
-  const press = (title: string, named: string): void => {
-    type Drawn = { children: Drawn[]; getAttribute(name: string): string; invokeActionString(actions: string, widget: unknown, event: null): void };
-    const tw = e.$tw as unknown as { wiki: { makeWidget(parser: unknown, options: unknown): Drawn & { render(at: unknown, next: null): void }; parseTiddler(title: string): unknown }; fakeDocument: { createElement(tag: string): unknown } };
-    const root = tw.wiki.makeWidget(tw.wiki.parseTiddler(title), { document: tw.fakeDocument });
+  type Answer = (word: string, params: Record<string, string>) => Record<string, unknown>;
+  /** Press a drawn template's button as the core's click handler does; `door` stands for the house and answers each call. */
+  const press = async (variables: Record<string, string>, template: string, named: string, door: Answer): Promise<void> => {
+    type Drawn = { children: Drawn[]; getAttribute(name: string): string; invokeActionString(actions: string, widget: unknown, event: null): void; invokeActions(widget: unknown, event: null): void };
+    const tw = e.$tw as unknown as { lares: { call: unknown }; wiki: { makeWidget(parser: unknown, options: unknown): Drawn & { render(at: unknown, next: null): void }; parseText(type: string, text: string): unknown }; fakeDocument: { createElement(tag: string): unknown } };
+    tw.lares.call = async (word: string, params: Record<string, string>) => door(word, params);
+    const root = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/${template}" $mode="block"/>`), { document: tw.fakeDocument, variables });
     root.render(tw.fakeDocument.createElement("div"), null);
-    const find = (at: Drawn): Drawn | undefined => at.getAttribute?.("class") === named ? at : at.children.map(find).find(Boolean);
-    const button = find(root)!;
-    button.invokeActionString(button.getAttribute("actions"), button, null);
+    const find = (at: Drawn): Drawn | undefined => (at.getAttribute?.("class") ?? "").split(" ").includes(named) ? at : at.children.map(find).find(Boolean);
+    const button = find(root);
+    expect(button, named).toBeDefined();
+    button!.invokeActions(button, null);
+    if (button!.getAttribute("actions")) button!.invokeActionString(button!.getAttribute("actions"), button, null);
+    await new Promise((resolve) => setImmediate(resolve));
   };
+  const letGo = async (title: string, door: Answer): Promise<void> => press({ note: title, root: title }, "thread", "lar-note-release", door);
+  const refuse = (reason: string) => (): never => { throw Object.assign(new Error("the door's own words"), { reason }); };
+  const DRAFT = "Draft of 'note 9'";
+  const drafted = (more: Record<string, string> = {}): void => e.setTiddler({ title: DRAFT, "draft.of": "note 9", "draft.title": "note 9", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": ".", text: "half a thought", ...more });
 
-  test("a note being written stands in the rail, and saving it leaves the river alone and its record bare of the card's marks", () => {
-    e.setTiddler({ title: "Draft of 'Note 9'", "draft.of": "Note 9", "draft.title": "Note 9", tags: "$:/tags/lares/Note", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", text: "half a thought" });
-    expect(rail()).toContain("lar-note-card");
-    expect(rail()).toContain("half a thought");
-    e.setTiddler({ title: "$:/StoryList", text: "", list: `[[${PAGE}]]` });
-    e.setTiddler({ title: "presses", text: `<$navigator story="$:/StoryList" history="$:/HistoryList"><$let draft="Draft of 'Note 9'"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></$let></$navigator>` });
-    press("presses", "lar-note-save");
-    expect(ask("[list[$:/StoryList]]")).toEqual([PAGE]);
-    const fields = e.wiki.getTiddler("Note 9")!.getFieldStrings();
-    expect(fields).toMatchObject({ text: "half a thought", "note-of": SECTION });
-    for (const gone of ["draft.of", "draft.title", "lar-note-card"]) expect(fields).not.toHaveProperty([gone]);
+  test("Save calls the breath door and mints nothing; the draft waits until the landed note stands", async () => {
+    followLandings(e.wiki as never);
+    drafted();
+    const calls: unknown[] = [];
+    await press({ draft: DRAFT }, "card", "lar-note-save", (word, params) => { calls.push([word, params]); return { wrote: [N1], human: `stands: ${N1}` }; });
+    expect(calls).toEqual([["lar:///face.spirit.breathes", { title: "lar:///ha.ka.ba/shrine/daemon", words: "half a thought", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": "." }]]);
+    expect([ask("[[]lar.notes:every[]]"), e.wiki.tiddlerExists(DRAFT)], "the page mints no note").toEqual([[], true]);
+    expect(rail()).toContain('data-code="landed"');
+    note(SECTION, { text: "holds a stone" });
+    await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
+    expect(ask("[[]lar.notes:every,writing[]]")).toEqual([]);
+    expect(rail()).toContain("lar-note-badge");
   });
 
-  test("the filters alone say which notes stand and which a hand still writes; a template drawing notes names no tag", () => {
+  test("in a wiki beside the face, Save names that wiki, its landed address clears the draft, and no Answer shows", async () => {
+    followLandings(e.wiki as never);
+    drafted();
+    const calls: Array<Record<string, string>> = [];
+    await press({ draft: DRAFT, "lar-wiki": "camp" }, "card", "lar-note-save", (_word, params) => { calls.push(params); return { wrote: [N1.replace("lar:///", "lar://camp/")] }; });
+    expect(calls[0]!["title"]).toBe("lar://camp/ha.ka.ba/shrine/daemon");
     note(SECTION, { text: "holds a stone" });
-    note(PAGE, { text: "gone words" }, "Note 2");
-    e.setTiddler({ title: "Card", tags: "$:/tags/lares/Note", "draft.of": "Note 3", "draft.title": "Note 3", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "a stone", text: "" });
-    expect(ask("[[]lar.notes:every[]]")).toEqual(["Note 1", "Note 2"]);
-    expect(ask("[[]lar.notes:every[lost]]")).toEqual(["Note 2"]);
-    expect(ask("[[]lar.notes:every,writing[]]")).toEqual(["Card"]);
-    expect([ask(`[[${SECTION}]lar.notes[]]`), ask(`[[${SECTION}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:family,writing[]]`)]).toEqual([["Note 1"], ["Card"], [], ["Card"]]);
-    // The one act that makes a note names its tag; everything that draws one asks.
-    for (const name of ["margin", "lost", "shelf", "card", "glyph", "words"]) {
-      const drawing = e.wiki.getTiddlerText(`lar:///ha.ka.ba/lararium/templates/note/${name}`)!.replace(/\\procedure lar-note-make\(\)[\s\S]*?\\end/, "");
-      expect(drawing, name).not.toContain("tags/lares/Note");
+    await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
+    e.setTiddler({ title: "foot", text: `${GLOBAL_IMPORT}<$let note="${N1}" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/thread" $mode="block"/></$let>` });
+    const foot = e.wiki.renderTiddler("text/html", "foot") as string;
+    expect(foot).toContain("An answer cannot reach this wiki yet");
+    expect(foot).not.toContain("lar-note-answer");
+  });
+
+  test("on the face's own wiki, which seats no carrier, a press knocks on the herm's door and spells its own wiki", async () => {
+    drafted();
+    e.setTiddler({ title: "$:/temp/lares/wikis", here: "daemon" });
+    e.setTiddler({ title: "$:/temp/lares/wikis/herm", status: "open" });
+    const calls: unknown[] = [], lares = (e.$tw as unknown as { lares: Record<string, unknown> }).lares;
+    lares["wikis"] = { get: () => ({ wiki: { callDoor: async (word: string, params: Record<string, string>) => { calls.push([word, params["title"]]); return { wrote: [N1] }; } } }) };
+    const never: Answer = () => { throw new Error("the page's own door stands empty"); };
+    await press({ draft: DRAFT }, "card", "lar-note-save", never);
+    note(SECTION, { text: "holds a stone" });
+    lares["trailKey"] = () => "trail";
+    await letGo(N1, never);
+    expect(calls).toEqual([["lar:///face.spirit.breathes", "lar://daemon/ha.ka.ba/shrine/daemon"], ["lar:///engine.record.removes", N1.replace("lar:///", "lar://daemon/")]]);
+  });
+
+  test("a refusal reads by its code and keeps the words; a note that already stands says so", async () => {
+    followLandings(e.wiki as never);
+    drafted();
+    await press({ draft: DRAFT }, "card", "lar-note-save", refuse("speaker-unknown"));
+    expect(rail()).toMatch(/data-code="speaker-unknown">Wear a face to leave a note\. Your words stay here\./);
+    await press({ draft: DRAFT }, "card", "lar-note-save", refuse("bag-shut"));
+    expect(rail()).toMatch(/data-code="bag-shut">The house did not take it\. bag-shut: /);
+    await press({ draft: DRAFT }, "card", "lar-note-save", () => ({ decision: "refused", refusal: "tiddler-sealed", why: "tiddler-sealed: the note rests sealed", has: "<<~ has name=x>>" }));
+    expect(rail(), "a refusal inside an answer reads the same way").toMatch(/data-code="tiddler-sealed">The house did not take it\. tiddler-sealed: the note rests sealed Your words/);
+    await press({ draft: DRAFT }, "card", "lar-note-save", () => ({ wrote: [], human: "stands" }));
+    expect(rail()).toMatch(/data-code="note-stands">This same note already stands/);
+    expect(rail()).toContain("half a thought");
+    expect(e.wiki.getTiddlerText(DRAFT)).toBe("half a thought");
+  });
+
+  test("an answer asks who speaks, then rides the msg door with the passage and the note it answers", async () => {
+    note(SECTION, { text: "holds a stone", prefix: "section ", suffix: "." });
+    unfold(N1);
+    const calls: Array<[string, Record<string, string>]> = [], door: Answer = (word, params) => { calls.push([word, params]); return word.includes("breathes") ? { wrote: [] } : { decision: "exists", title: `${MSG}1` }; };
+    await press({ note: N1 }, "thread", "lar-note-answer", refuse("speaker-unknown"));
+    expect(rail()).toContain('data-code="speaker-unknown"');
+    expect(rail(), "no face, no Send").not.toContain("lar-note-send");
+    e.wiki.deleteTiddler("$:/temp/lares/note/speaks");
+    await press({ note: N1 }, "thread", "lar-note-answer", door);
+    expect(calls.pop()).toEqual(["lar:///face.spirit.breathes", { title: "lar:///ha.ka.ba/shrine/daemon", words: "-", hear: "home" }]);
+    const card = ask("[[]lar.notes:every,writing[]]")[0]!;
+    expect(ask(`[[${SECTION}]lar.notes:writing[]]`), "an answer's card draws inside the note").toEqual([]);
+    expect(rail().match(/<textarea/g)).toHaveLength(1);
+    e.setTiddler({ ...e.wiki.getTiddler(card)!.getFieldStrings(), text: "because it sank" } as never);
+    await press({ draft: card }, "card", "lar-note-send", door);
+    expect(calls.pop()).toEqual(["lar:///engine.msg.lands", { stream: "daemon", from: "lar:///ha.ka.ba/shrine/daemon", note: "because it sank", "caused-by": N1, "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": "." }]);
+    expect(rail()).toContain('data-code="note-stands"');
+    e.wiki.deleteTiddler(N1);
+    expect(ask(`[[${SECTION}]lar.notes:writing[]]`), "a card whose note left stands on its own").toEqual([card]);
+  });
+
+  const answer = (title: string, cause: string, more: Record<string, string> = {}): void => e.setTiddler({ title, stream: "daemon", from: "lar:///ha.ka.ba/shrine/daemon", note: `words of ${title.slice(-1)}`, "caused-by": cause, "note-of": SECTION, "annotate-text": "holds a stone", ...more });
+
+  test("answers stack under the note they answer, by who answered whom and never by a date; one badge stands for all", () => {
+    note(SECTION, { text: "holds a stone" });
+    answer(`${MSG}b`, N1, { created: "20260101000000000", prev: `${MSG}c` });
+    answer(`${MSG}c`, N1, { created: "20270101000000000" });
+    answer(`${MSG}a`, `${MSG}b`, { created: "20250101000000000" });
+    e.setTiddler({ title: `${MSG}d`, stream: "tern", note: "no passage", "caused-by": `${MSG}c` });
+    expect(ask(`[[${N1}]lar.note.thread[]]`)).toEqual([`1 ${MSG}c`, `2 ${MSG}d`, `1 ${MSG}b`, `2 ${MSG}a`]);
+    expect(ask(`[[${SECTION}]lar.notes[]]`)).toEqual([N1]);
+    unfold(N1);
+    const html = rail();
+    expect(html.match(/<button[^>]*lar-note-badge/g)).toHaveLength(1);
+    expect(["c", "no passage", "b", "a"].map((said) => html.indexOf(said.length > 1 ? said : `words of ${said}`))).toSatisfy((at: number[]) => at.every((n, i) => n > (at[i - 1] ?? 0)));
+    expect(html).toContain("2027-01-01");
+    e.wiki.deleteTiddler(N1);
+    expect(ask(`[[${SECTION}]lar.notes[]]`).sort(), "answers whose note left stand on their own").toEqual([`${MSG}b`, `${MSG}c`]);
+    answer(`${MSG}x`, `${MSG}y`); answer(`${MSG}y`, `${MSG}x`);
+    expect(ask(`[[${SECTION}]lar.notes[]]`), "a ring still shows").toContain(`${MSG}x`);
+  });
+
+  test("letting go rides the doors: one's own note, one's own answer, and nothing an answer names", async () => {
+    note(SECTION, { text: "holds a stone" });
+    unfold(N1);
+    const wears = (key: string | null): void => { (e.$tw as unknown as { lares: Record<string, unknown> }).lares["trailKey"] = () => key; };
+    for (const other of [null, "someone-else", "tra"]) {
+      wears(other);
+      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the vessel names ${other}`).toEqual([true, false]);
     }
+    wears("trail");
+    expect(rail()).toContain(">Let this note go<");
+    const calls: unknown[] = [], door: Answer = (word, params) => { calls.push([word, params]); return { decision: "removed" }; };
+    await letGo(N1, door);
+    expect(calls.pop()).toEqual(["lar:///engine.record.removes", { title: N1, way: "reveal" }]);
+    expect(e.wiki.tiddlerExists(N1), "the page deletes nothing itself").toBe(true);
+    answer(`${MSG}b`, N1);
+    unfold(N1);
+    expect(rail()).toContain("An answer names this, so it stays");
+    expect(rail()).not.toContain(">Let this note go<");
+    await letGo(`${MSG}b`, door);
+    expect(calls.pop()).toEqual(["lar:///engine.msg.lands", { stream: "daemon", mu: "00", title: `${MSG}b` }]);
+    for (const [code, said] of [["msg-followed", "A later answer follows this one"], ["msg-not-yours", "only they can take it back"], ["bag-shut", "It stays. bag-shut: "]] as const) {
+      await letGo(`${MSG}b`, refuse(code));
+      expect(rail()).toContain(`data-code="${code}"`);
+      expect(rail()).toContain(said);
+    }
+    await letGo(`${MSG}b`, () => ({ decision: "refused", refusal: "delete-mode-needed", why: "delete-mode-needed: name what happens", has: "<<~ has name=x>>" }));
+    expect(rail()).toContain('data-code="delete-mode-needed">It stays. delete-mode-needed: name what happens');
+  });
+
+  test("placing a lost note again asks the put door for the note's own fields", async () => {
+    note(SECTION, { text: "gone words" });
+    const state = stateOf(SECTION);
+    e.setTiddler({ title: `${state}/cut`, text: JSON.stringify({ text: "a stone", prefix: "holds ", suffix: "." }) });
+    const calls: unknown[] = [], tw = e.$tw as unknown as { lares: { call: unknown }; rootWidget: { invokeActionString(actions: string): void } };
+    tw.lares.call = async (...call: unknown[]) => { calls.push(call); return {}; };
+    tw.rootWidget.invokeActionString(`\\import lar:///ha.ka.ba/lararium/templates/note/margin\n<$let lar-note-select="${state}" currentTiddler="${SECTION}" note="${N1}"><<lar-note-replace>></$let>`);
+    expect(calls).toEqual([["lar:///engine.record.puts", { title: N1, fields: JSON.stringify({ "note-of": SECTION, "annotate-text": "a stone", "annotate-prefix": "holds ", "annotate-suffix": "." }) }]]);
+    expect(place(), "the page moves nothing itself").toBe("lost");
+  });
+
+  test("the fields alone say which notes stand and which a hand still writes, wherever a note rests", () => {
+    note(SECTION, { text: "holds a stone" });
+    note(PAGE, { text: "gone words" }, "Room 4");
+    drafted();
+    expect(ask("[[]lar.notes:every[]]")).toEqual(["Room 4", N1]);
+    expect(ask("[[]lar.notes:every[lost]]")).toEqual(["Room 4"]);
+    expect(ask("[[]lar.notes:every,writing[]]")).toEqual([DRAFT]);
+    expect([ask(`[[${SECTION}]lar.notes[]]`), ask(`[[${SECTION}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:writing[]]`), ask(`[[${PAGE}]lar.notes:family,writing[]]`)]).toEqual([[N1], [DRAFT], [], [DRAFT]]);
   });
 
   test("the core's selection tracker stands enabled", () => {
@@ -258,9 +402,9 @@ describe.skipIf(wikiSkip)(`a note follows its page${skipNote}`, () => {
     const r = await rig({ shore: true, personal: true, relink: true });
     await r.family("a");
     await r.hold(DAEMON, MEME, `${MEME}#/a`);
-    await r.seat(DAEMON, { title: "Note 1", tags: "$:/tags/lares/Note", "note-of": of, "annotate-text": "a", text: "mine" });
+    await r.seat(DAEMON, { title: N1, "note-of": of, "annotate-text": "a", text: "mine" });
     expect(await r.rename({ title: MEME, to: TO })).toMatchObject({ decision: "renamed" });
-    return r.fields("Note 1")!["note-of"];
+    return r.fields(N1)!["note-of"];
   };
   test("a note on a page follows the page's rename", async () => { expect(await noteOn(MEME)).toBe(TO); });
   test("a note on a section follows the whole page's rename", async () => { expect(await noteOn(`${MEME}#/a`)).toBe(`${TO}#/a`); });

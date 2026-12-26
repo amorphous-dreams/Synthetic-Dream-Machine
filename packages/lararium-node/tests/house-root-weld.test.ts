@@ -32,7 +32,7 @@ afterEach(() => {
 
 /** Run a Python expression against the scripts dir with `env`, and parse its JSON answer. */
 function python(expr: string, env: Record<string, string | undefined>): { status: number | null; out: unknown; err: string } {
-  const r = spawnSync(PYTHON, ["-c", `import json, house_root, lares_uds, guest_harvest\nprint(json.dumps(${expr}))`], {
+  const r = spawnSync(PYTHON, ["-c", `import json, house_root, lares_uds\nprint(json.dumps(${expr}))`], {
     env: { ...process.env, ...env, PYTHONPATH }, encoding: "utf8",
   });
   return { status: r.status, out: r.status === 0 ? JSON.parse(r.stdout) : null, err: r.stderr };
@@ -98,9 +98,9 @@ describe("the house table, welded", () => {
     process.env["LAR_ROOT"] = "/scratch/house";
     // meta_io (the `<config>/meta.json` reader) imports the vendored mempalace, so test_house_root.py pins it on
     // the Python side against the same `house_root.config_home()` this table welds.
-    const py = python("[lares_uds.data_dir(), lares_uds.identity_dir(), guest_harvest.default_stage_root()]", { LAR_ROOT: "/scratch/house" });
+    const py = python("[lares_uds.data_dir(), lares_uds.identity_dir()]", { LAR_ROOT: "/scratch/house" });
     expect(py.status, py.err).toBe(0);
-    expect(py.out).toEqual([larDataDir(), larIdentityDir(), join(larHarvestStagingDir(), "mempalace")]);
+    expect(py.out).toEqual([larDataDir(), larIdentityDir()]);
   });
 
   test("the table lays every class one level below the root, and nothing that outlives a re-founding inside the hearth", () => {

@@ -20,7 +20,7 @@ uri-path  = "ha.ka.ba/lararium/api/agent-worldline"
 
 ! Agent Worldline ~ the binding that names a spirit, attributes its acts, and times its life
 
-''The keystone the edge and the clock both ride.'' A spawned spirit (sub-agent)
+''The keystone the edge and the clock both ride.'' A spirit another mind summoned
 carries no binding to a CRDT replica — and architecturally it holds none: the
 ''daemon stands as the sole Automerge actor''; spirits mine //into// that one replica,
 never write it as peers. So a per-agent identity rides a ''logical handle'' — not a
@@ -430,6 +430,6 @@ attribute to the spirit that moved them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mvxiIIXXRIjW7O2HleE8SbNrl0OKIYLL1M0WxJpMp9Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cZHnV6Mp4xPTQUwBFBZwihqjoY_vi5yZbpL5lYDZaFs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

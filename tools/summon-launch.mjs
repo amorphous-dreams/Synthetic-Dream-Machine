@@ -27,7 +27,8 @@
  * CLI and the lares MCP seat, the seat started with the body; `bothHands` reads that off the argv, and the suite holds every shape to it.
  *
  *   codex-cli    `codex exec -c developer_instructions=<seed + the wake> [-c projects={<cwd>=trusted}] [-m <slug>] -c approval_policy="never"
- *                --skip-git-repo-check -s danger-full-access <the one line>`, detached, in `cwd=`, as claude-cli runs
+ *                --skip-git-repo-check -s danger-full-access <the one line>`, detached, in `cwd=`, as claude-cli runs; `project_doc_max_bytes=0`
+ *                keeps the bench's AGENTS.override.md (a link to the seed) out, so the seed reaches the model once
  *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `cwd=` (default: the
  *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `log=`
  *
@@ -41,9 +42,9 @@ import { constants, setPriority, tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyEnvOf, cardOf, turnFd, turnOf, wakeSeedOf } from "./body-wake.mjs";
+// Every body this launcher starts, and every test it runs, inherits the one-byte core limit.
+import "./core-ward.mjs";
 
-// The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
-const CODEX_DOC_BYTES = 65536;
 /**
  * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
  * stream tiddler's address, absolute where it crosses (`lar://<realm>/…`), never a recipe and never a wake record. The CLI's
@@ -86,7 +87,7 @@ export const LAUNCH_CAPS = {
   // approval ask, so a headless run never stalls; its reach rides the house's doors, the lares server named beside its shell.
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
   "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true"); } },
-  "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, ...CODEX_LARES_DOOR, "-"] },
+  "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=0", ...CODEX_LARES_DOOR, "-"] },
 };
 
 /**
@@ -270,11 +271,11 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   // body hears its words before the line, Claude and Codex alike.
   // A porch reader wakes in an empty room, so its turn names the checkout its file tools reach, and the one line its shell takes:
   // a body refused a plain command reads its whole shell as shut, and leaves its stream open.
-  const whereItReads = doorsOnly && reads && cap === "claude-cli" ? `The checkout you read stands at ${reads}: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included: land your words with \`lares spirit ah\` and end with \`lares spirit hum\`, and a shell refused for another command still takes those two.\n\n` : "";
+  const whereItReads = doorsOnly && reads && cap === "claude-cli" ? `The checkout you read stands at ${reads}: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included, so land your words through the lares tool.\n\n` : "";
   const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${whereItReads}${turnOf(cap, prompt, carded ? card : null)}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](turn, model, reads) : held.argv(model);
-  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
-  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
+  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded, doorsOnly === true)] : []));
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded, doorsOnly === true))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
   // Copilot reads its opening turn from `-p` alone; the others read it from stdin (body-wake `turnFd`).
   return { cap, bin: held.bin, argv, turn: cap === "copilot-cli" ? null : turn, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }

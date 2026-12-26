@@ -23,7 +23,7 @@ export const PAPALOHE_MSG_SEGMENT = "/msg/";
 /**
  * One wire as the pass reads it (the mesh's `ReactionBinding`, narrowed to what delivery needs). A ONE-SHOT wire (`msg-wire.ts`, a
  * hand's `lares msg`) names `once`, the drop it carries (its head, so its msg keys by it and lands once, never overwritten by the
- * next drop), and `carry`, fields the msg takes beside the shape (never `text`).
+ * next drop), and `carry`, fields the msg takes beside the shape (`text` on a one-shot alone).
  */
 export interface WireBinding {
   readonly fromUri: string; readonly toUri: string; readonly listenable: string; readonly subscribable: string;
@@ -134,7 +134,8 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
     if (was?.["caused-by"] === cause || (b.once !== undefined && was !== undefined)) continue;
     const msg: Record<string, unknown> = { ...(b.carry ?? {}), title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": cause,
       ...(crossing ? { place: crossing.place } : {}) };
-    delete msg["text"];
+    // A STANDING WIRE CARRIES NO TEXT (a router scans a record's text for wires); a hand's one-shot msg carries its whole words.
+    if (b.once === undefined) delete msg["text"];
     const ask = crossing && cross ? crossingAsk(title, msg, cross.spaceOf, cross.here?.()) : null;
     if (ask && "unreached" in ask) msg["unreached"] = ask.unreached;
     else if (ask) { cross!.fire(VERSE_EVENT, ask); msg["fired"] = cause; }

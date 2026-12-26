@@ -122,6 +122,8 @@ export interface VesselStatus {
     readonly activeWikiId: string;
     /** The wiki the vessel stands in for on its floor wiki, waiting on a face: its own line (`wiki-awaits-face`), or absent. */
     readonly wikiAwaits?: string;
+    /** The key the worn face's notes stand under, the same on every device that wears it; null where no face stands worn. */
+    readonly trailKey: string | null;
     readonly wikiDocUrl: string | null;
     readonly floorDocUrl: string | null;
   };
@@ -295,6 +297,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
     "a boot's foundFace reads true for a first face, or names the faces standing to found one more beside them",
     "a boot that carries no genesisSeed opens on the founding record and the files this browser holds, and asks no peer for a byte",
+    "a vessel's status names the worn face's trail key, or null where no face stands worn",
     "a boot's faceName carries the pet name its founded face wears; a founding ask with none refuses face-needs-a-pet-name",
   ] as readonly string[],
 };

@@ -7,6 +7,7 @@
  * DAM: imports the child process door and house-wait ports; holds no state; reads through the caller or CLI.
  */
 import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
+import { wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { restOnDoor } from "./house-door-rest.mjs";
 import { execFile } from "node:child_process";
 import { mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
@@ -31,11 +32,38 @@ export const WAKE_CLOSE = Object.freeze({
   "codex-cli": "`codex exec` ends the body at a final answer unless a goal you set still stands open; an open goal opens your next turn by itself, and nothing else wakes you.",
   "claude-cli": "`claude -p` ends the body at a final answer, and nothing else wakes you; keep calling your tools until the work stands done.",
 });
-export const wakeSeedOf = (cap, seed, line, carded = false) => {
+/**
+ * THE CALLS, NAMED (lar:///ha.ka.ba/kina/tool-talk-swells-every-request): a body that hunts its tool list prints descriptions
+ * that ride every later request, so the wake spells the few calls a stream makes, the pet and bearing read off its line. A
+ * `seated` body (the lanai) speaks them to the lares tool: its shell takes one plain `lares` line, and a line that carries a
+ * block of words runs in a sandbox that writes nothing. Pure.
+ */
+export const wakeCallsOf = (line, seated = false) => {
+  const { pet, name, stream } = wakeOfLine(line);
+  const breathes = (breath) => `\`act(address="lar:///face.spirit.breathes", args={"title": "${stream}", "breath": "${breath}", "words": "<your words>"})\``;
+  if (seated) return [
+    "Your calls, each to the `lares` MCP tools `act` and `get`; make them as written, listing no tools and printing no tool description to find them:",
+    `- your card again: \`get(title="${stream}", aperture="arc")\``,
+    `- an ah, as each step lands: ${breathes("ah")}`,
+    `- your hum, before you end: ${breathes("hum")}`,
+    '- any page: `get(title="<address>", aperture="arc")`',
+    "Your shell takes one plain `lares …` line for a read; your words never land through it.",
+  ].join("\n");
+  const bearing = name.startsWith("#/") ? "" : ` bearing=${name}`;
+  return [
+    "Your calls, each a shell command; run them as written, listing no tools and printing no tool description to find them:",
+    `- your card again: \`${line}\``,
+    `- an ah, as each step lands: \`lares spirit ah ${pet} <<'EOF'\`, the words, \`EOF\``,
+    `- your hum, before you end: \`lares spirit hum ${pet}${bearing} <<'EOF'\`, the words, \`EOF\``,
+    "- any page: `lares get title=<address> aperture=arc`",
+    "Where your card spells an ah or hum line with `home=`, keep it.",
+  ].join("\n");
+};
+export const wakeSeedOf = (cap, seed, line, carded = false, seated = false) => {
   const reads = carded
     ? `your user turn carries your waking card whole (the stream's orders, its words, the breath it owes), read live from the house just before you woke, and ends on one shell command, \`${line}\`, the way to read that card fresh. Go to the work the card names; run the line only when you want the card again.`
     : `your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names.`;
-  return `${seed}\n\nTHE WAKE: ${reads} Land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
+  return `${seed}\n\nTHE WAKE: ${reads} The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.\n\n${wakeCallsOf(line, seated)}`;
 };
 /**
  * EVERY MIND WORKS TOWARD THE BEARING'S GOAL (lar:///ha.ka.ba/memory/rulings/every-mind-works-toward-the-goal): one ask opens every
@@ -45,7 +73,7 @@ export const wakeSeedOf = (cap, seed, line, carded = false) => {
  * stands open in that same run (lar:///ha.ka.ba/memory/forge/findings/codex-stops-at-the-turn). The words name no work; the card does.
  */
 export const CARRY_ON = Object.freeze({
-  "codex-cli": "Set the same goal with your create_goal tool, so your next turn opens by itself.",
+  "codex-cli": "Set the same goal with `tools.goals__create_goal({objective: \"<the goal>\"})` in `exec` (your create_goal tool), so your next turn opens by itself.",
   "claude-cli": "Your one run carries the goal: keep calling your tools until it stands.",
   "copilot-cli": "Your one run carries the goal: keep calling your tools until it stands.",
 });

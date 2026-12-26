@@ -39,7 +39,7 @@ function rig() {
 
 describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
-    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
+    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
     expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_ENGINE_VERBS].sort());
   });
@@ -111,6 +111,13 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     expect(r.ran).toEqual(["island:h1"]);
     await r.reactor({ recipe: "default", filter: "[wiki[]] :visit[tag[x]]" }, r.ctx(`0x${SIB}`));
     expect(r.ran).toEqual(["island:h1", "visit"]);
+  });
+
+  it("THE HERM SERVES EVERY FACE: a sibling's verb there crosses as that face, and never runs in its own island", async () => {
+    const r = engineRig();
+    expect(await r.reactor({ recipe: "herm", title: "T" }, r.ctx(`0x${SIB}`))).toMatchObject({ face: 1 });
+    expect(r.ran).toEqual(["mounted"]);
+    await expect(r.reactor({ recipe: "herm", realm: "r", title: "T" }, r.ctx(`0x${SIB}`))).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
   });
 
   it("MOUNTED: the mount's engine answers as before and names the mounted face; no presenter reads as the mount", async () => {

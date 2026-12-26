@@ -145,28 +145,15 @@ export function quotedReadings(readings: readonly CastReading[]): QuotedText[] {
 }
 
 /**
- * The readings the cast points at: each distinct text once (the first source carrying it), its caption, prose and every
- * source's credit riding as transclusions of the library tiddlers, so the cast holds no copy of the library's words. The ones
- * the wiki holds none of stay named.
+ * The readings a cast's record keeps, quoted with their credits: the shelf rests in the library realm, and a transclusion
+ * draws from its own wiki alone. The ones the shelf holds none of stay named.
  */
 export function readingsText(readings: readonly CastReading[]): string {
-  const byText = new Map<string, { first: CastReading; sources: CastReading[] }>();
-  for (const r of readings) {
-    if (r.absent || typeof r.text !== "string" || r.text.trim() === "") continue;
-    const key = r.text.trim();
-    const held = byText.get(key);
-    if (held) held.sources.push(r); else byText.set(key, { first: r, sources: [r] });
-  }
+  const quoted = quotedReadings(readings);
   const absent = readings.filter((r) => r.absent).map((r) => r.title);
-  const creditLine = (r: CastReading): string => {
-    const parts = [r.attribution ? `{{${r.title}!!attribution}}` : "", r.license ? `{{${r.title}!!license}}` : ""].filter((p) => p !== "");
-    return `//${parts.length > 0 ? parts.join(" · ") : r.title}//`;
-  };
-  const blocks = [...byText.values()].map(({ first, sources }) => [
-    first.caption ? `''{{${first.title}!!caption}}''` : `''${first.title}''`, "", `{{${first.title}#/reading}}`, "", ...sources.map(creditLine),
-  ].join("\n"));
+  const blocks = quoted.map((q) => [`''${q.caption}''`, "", q.text, "", ...q.credits.map((c) => `//${c}//`)].join("\n"));
   if (absent.length > 0) blocks.push(`(this wiki holds none of: ${absent.join(" · ")})`);
-  if (byText.size === 0) blocks.unshift("(no reading answered; the throw stands without a quoted text)");
+  if (quoted.length === 0) blocks.unshift("(no reading answered; the throw stands without a quoted text)");
   return blocks.join("\n\n");
 }
 

@@ -105,7 +105,7 @@ interface StageOpts {
   one?: Record<string, string>;
   /** A plain record at the one address that names another pet (or none): no spirit answers there, and no shrine lands over it. */
   stray?: Record<string, string>;
-  /** The partner findings `[lares.owed[<stream>],[findings]]` answers for the returning stream; absent, none stands. */
+  /** The partner findings `[lares.inbox[<stream>],[findings]]` answers for the returning stream; absent, none stands. */
   unanswered?: Array<{ title: string; fields: Record<string, string> }>;
 }
 
@@ -203,7 +203,7 @@ function stage(opts: StageOpts = {}) {
         const titles = opts.titles ?? [];
         return { titles, entries: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
       }
-      if (filter.includes("lares.owed") && filter.includes("[findings]")) return { entries: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
+      if (filter.includes("lares.inbox") && filter.includes("[findings]")) return { entries: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
       if (args["fields"]) return { entries: opts.entries ?? [] };
       return { titles: opts.titles ?? [] };
     }
@@ -870,7 +870,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
       expect(error(held).message).toContain(`${FINDING} (${LUNA}: ${NOTE})`);
       expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
       expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.breathes", "report"]] : []);
-      expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed")).map((c) => c.args["filter"])).toEqual(home ? [] : [`[lares.owed[lar:///ha.ka.ba/shrine/spirit/${SECOND}],[findings]]`]);
+      expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.inbox")).map((c) => c.args["filter"])).toEqual(home ? [] : [`[lares.inbox[lar:///ha.ka.ba/shrine/spirit/${SECOND}],[findings]]`]);
       expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "msg")).toBe(false);
     }
   });
@@ -886,7 +886,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
   test("a return lands when its home findings list cannot be read, and says which list stayed unread", async () => {
     stage();
     const base = h.answer;
-    h.answer = (verb, args) => verb === "wiki-filter" && String(args["filter"]).includes("lares.owed")
+    h.answer = (verb, args) => verb === "wiki-filter" && String(args["filter"]).includes("lares.inbox")
       ? { refuse: "wiki-unreached: home list offline" } : base(verb, args);
     const seam = edgeSeam();
     const r = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second", home: "home-face" }), { stdin: async () => "report", edge: seam.edge });
@@ -1435,7 +1435,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
     expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "arc", null, { seat: "familiar", course: [] })]);
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
-    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed"))).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.inbox"))).toEqual([]);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
     expect(text).not.toContain("<<w>>");
@@ -1998,12 +1998,12 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
-  // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern keeps its own entry.
+  // lares-alpha: a (folded before), b, c (asks tern), d (a thought); tern keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
     entry(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
-    entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),
-    entry(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", prev: `${S}lares-alpha-bbbbbbbb-b`, to: "tern", note: "asked tern" }),
-    entry(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", prev: `${S}lares-alpha-cccccccc-c`, note: "the head" }),
+    entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", note: "built the leaf" }),
+    entry(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", to: "tern", note: "asked tern" }),
+    entry(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", note: "the last thought" }),
     entry(`${S}tern-t`, { stream: "tern", note: "tern's own" }),
     ...more,
   ];
@@ -2013,29 +2013,29 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
     stage({ entries: graph() });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
-    // b settles; a stands marked already, c waits on tern, d leads its stream, and tern's entry belongs to another entity.
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`]);
+    // b and d settle; a stands marked already, c waits on tern, and tern's entry belongs to another entity.
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-dddddddd-d`]);
     expect(slotPuts()).toHaveLength(1);
     expect(slotPuts()[0]!.args["title"]).toBe(`${URI}#/kulana`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 1 folded through [[${S}lares-alpha-bbbbbbbb-b]] · built the leaf`);
-    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-bbbbbbbb-b`, fields: { folded: `${URI}#/kulana` }, tagsAdd: ["ash-ready"] }]);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 2 folded through [[${S}lares-alpha-dddddddd-d]] · the last thought`);
+    expect(marks().map((c) => c.args)).toEqual(["b", "d"].map((x) => ({ recipe: "default", title: `${S}lares-alpha-${x.repeat(8)}-${x}`, fields: { folded: `${URI}#/kulana` }, tagsAdd: ["ash-ready"] })));
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     // The fold lands ahead of the marks: a mark never names a line the slot does not hold.
     const mark = new Set(marks());
-    expect(h.calls.map((c) => (isSlotPut(c.verb, c.args) ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean)).toEqual(["slot", "mark"]);
+    expect(h.calls.map((c) => (isSlotPut(c.verb, c.args) ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean)).toEqual(["slot", "mark", "mark"]);
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, "caused-by": `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
+    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", "caused-by": `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
     const r = await run(humStreams({ slot: "#/intent" }));
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`, `${S}lares-alpha-dddddddd-d`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/intent`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 2 folded through [[${S}lares-alpha-cccccccc-c]] · asked tern`);
-    expect(marks()).toHaveLength(2);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 3 folded through [[${S}lares-alpha-dddddddd-d]] · the last thought`);
+    expect(marks()).toHaveLength(3);
   });
 
   test("RED: nothing settled folds nothing and marks nothing", async () => {
-    stage({ entries: graph().slice(2, 4) });
+    stage({ entries: graph().slice(2, 3) });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     expect(fd(r)["folded"]).toEqual([]);
@@ -2055,23 +2055,23 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     entry(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
     entry(`${M}seat/lares-alpha/3`, { status: "revoked" }),
     entry(e("11111111", "claim"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", note: "claim: built the leaf" }),
-    entry(e("22222222", "finding"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/reader.reads.leaf", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
-    entry(e("33333333", "answer"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("22222222", "finding"), "caused-by": e("22222222", "finding"), note: "answer: it runs now" }),
-    entry(e("44444444", "ruling"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
-    entry(e("55555555", "close"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("44444444", "ruling"), note: "closed: the head" }),
+    entry(e("22222222", "finding"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/reader.reads.leaf", note: "finding: the test never runs" }),
+    entry(e("33333333", "answer"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", "caused-by": e("22222222", "finding"), note: "answer: it runs now" }),
+    entry(e("44444444", "ruling"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", note: "ruling: the fold rides hum" }),
+    entry(e("55555555", "close"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", note: "closed: the lane" }),
     entry(`${M}aftermath/lares-alpha/note`, { text: "a note", "memory-protection": "human" }),
     entry(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && Array.isArray(c.args["tagsAdd"]));
   const floorLastGone = { verb: "tiddler-delete", args: { recipe: "herm", title: "lar:///ha.ka.ba/herm/floor/last/lares-alpha" } };
 
-  test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked entry joins the day's ask; the ruling and the head stay; bytes ride the answer", async () => {
+  test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked entry joins the day's ask; the ruling stays; bytes ride the answer", async () => {
     stage({ entries: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const d = fd(r);
-    expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
-    for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}aftermath/lares-alpha/note`]) expect(d["folded"]).not.toContain(kept);
+    expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), e("55555555", "close"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
+    for (const kept of [e("44444444", "ruling"), `${M}aftermath/lares-alpha/note`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}aftermath/lares-alpha/note`]);
     expect(d["ask"]).toBe(`${MEMORY_PREFIX}aftermath-ask/2026-11-24`);
     const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${MEMORY_PREFIX}finding/lares-alpha#/findings`);
@@ -2108,7 +2108,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     const read = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lane-head/lares-alpha"));
     expect(read?.args["fields"]).toContain("ancestry");
     expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
-    expect(openLine()).toContain(`* lares-alpha · 3 folded through [[${e("33333333", "answer")}]]\n`);
+    expect(openLine()).toContain(`* lares-alpha · 4 folded through [[${e("55555555", "close")}]]\n`);
     expect(openLine()).not.toContain("it runs now");
   });
 

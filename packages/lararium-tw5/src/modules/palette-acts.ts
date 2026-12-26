@@ -155,7 +155,7 @@ function keepNoted(tw: House): void {
   const selection = (globalThis as { document?: { getSelection?(): Selected | null } }).document?.getSelection?.();
   const chunk = selection?.anchorNode?.parentElement?.closest('.lar-margin[data-selection-actions-title] .dynannotate-chunk[id^="lar-note:"]');
   const state = chunk?.closest(".lar-margin")?.getAttribute("data-lar-note-state");
-  if (chunk && state) tw.wiki.addTiddler({ title: NOTED, state, of: chunk.id.slice("lar-note:".length) });
+  if (chunk && state) tw.wiki.addTiddler({ title: NOTED, state, of: chunk.id.slice("lar-note:".length), wiki: chunk.closest(".lar-margin")!.getAttribute("data-lar-note-wiki") ?? "" });
 }
 
 /** Seat the house in the palette widget's prototype, once. */

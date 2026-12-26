@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CARRY_ON, WAKE_CLOSE, cardOf, cardOfAnswer, turnOf, wakeWordsOf } from "./body-wake.mjs";
+import { CARRY_ON, WAKE_CLOSE, cardOf, cardOfAnswer, turnOf, wakeSeedOf, wakeWordsOf } from "./body-wake.mjs";
 import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, arrivedLines, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run } from "./summon-launch.mjs";
 import { wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
@@ -48,6 +48,31 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
     assert.match(tail, /\bah\b/);
     assert.match(tail, /\bhum\b/);
     assert.equal(turn.split("\n").at(-1), LINE, "the prompt ends on the line, whole");
+  }
+});
+
+test("the wake spells the calls a stream makes, its pet and bearing read off the line, so no body lists tools to find them", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const tail = wakeSeedOf(cap, "SEED", LINE, true);
+    assert.ok(tail.includes("`lares spirit ah cold-reader <<'EOF'`"), "the ah, whole");
+    assert.ok(tail.includes("`lares spirit hum cold-reader bearing=reader.cold.reads <<'EOF'`"), "the hum, whole");
+    assert.ok(tail.includes("`lares get title=<address> aperture=arc`"), "a page read");
+    assert.ok(tail.includes(`your card again: \`${LINE}\``), "the card read");
+    assert.match(tail, /listing no tools and printing no tool description/);
+  }
+  assert.ok(wakeSeedOf("codex-cli", "SEED", `lares spirit om cold-reader stream=${OWN}#/intent`).includes("`lares spirit hum cold-reader <<'EOF'`"), "an #/intent stream hums with no bearing");
+  assert.match(CARRY_ON["codex-cli"], /tools\.goals__create_goal\(\{objective:/, "the goal call, named where Codex hunted its tool list for it");
+});
+
+test("a body that holds the doors alone hears its ah and hum as calls to the lares tool, never as a shell block its read-only sandbox refuses; CONTROL: a forge body keeps the terminal lines", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const heard = (doorsOnly) => launchPlan({ cap, prompt: LINE, doorsOnly }).argv.map((v) => v.startsWith("developer_instructions=") ? JSON.parse(v.slice("developer_instructions=".length)) : v).join("\n").split("THE WAKE:")[1];
+    const lanai = heard(true), forge = heard(false);
+    for (const breath of ["ah", "hum"]) {
+      assert.ok(lanai.includes(`"title": "${STREAM}", "breath": "${breath}"`), `${cap}: a lanai ${breath} goes to the lares tool`);
+      assert.ok(!lanai.includes(`lares spirit ${breath}`), `${cap}: no lanai ${breath} goes to the shell`);
+      assert.ok(forge.includes(`lares spirit ${breath} cold-reader`), `${cap}: a forge ${breath} stays a terminal line`);
+    }
   }
 });
 
@@ -133,11 +158,12 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
   assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${turnOf("copilot-cli", LINE)}`, "a Copilot lanai carries the seed, then the turn every body opens on");
 });
 
-test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
+test("a forge Codex seat hears the boot seed once: whole as developer instructions, the project docs read at zero bytes", () => {
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
-  const flag = argv.find((v) => v.startsWith("project_doc_max_bytes="));
-  assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
+  assert.ok(argv.includes("project_doc_max_bytes=0"), "AGENTS.override.md links the seed; a budget past zero reads it twice");
+  const handed = argv.find((v) => v.startsWith("developer_instructions="));
+  assert.ok(JSON.parse(handed.slice("developer_instructions=".length)).startsWith(seed), "the one copy stands whole");
 });
 
 test("each cap hands the stream it serves and refuses a pin, a grant, an address or a work= line", () => {
@@ -337,7 +363,7 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", "mcp_servers.lares.startup_timeout_sec=90", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=0", "--disable", "mcp_lazy_stdio_startup", "-c", "mcp_servers.lares.startup_timeout_sec=90", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
   assert.match(plan.turn, /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
@@ -678,7 +704,7 @@ test("a launch holding no card or a blank one opens on the one line; RED a doors
   assert.equal(doors.carded, true);
   assert.equal(doors.turn, turnOf("claude-cli", LINE, CARD));
   const reader = launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true, card: CARD, reads: "/w/checkout/" });
-  assert.equal(reader.turn, `The checkout you read stands at /w/checkout/: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included: land your words with \`lares spirit ah\` and end with \`lares spirit hum\`, and a shell refused for another command still takes those two.\n\n${turnOf("claude-cli", LINE, CARD)}`, "a porch reader wakes in an empty room, so its turn names the checkout");
+  assert.equal(reader.turn, `The checkout you read stands at /w/checkout/: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included, so land your words through the lares tool.\n\n${turnOf("claude-cli", LINE, CARD)}`, "a porch reader wakes in an empty room, so its turn names the checkout");
 });
 
 test("a card past the kernel's bound on one argument reaches a real body whole, and a command too long refuses by that name", async () => {

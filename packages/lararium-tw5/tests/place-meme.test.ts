@@ -43,6 +43,20 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
     expect(sink.store.has(`${URI}#/b`)).toBe(true);
   });
 
+  test("a copy takes the address it arrives at, sections and all, and a standing page refuses a stranger's title by both names", async () => {
+    const sink = memorySink(), COPY = "lar:///t/y", text = meme(["a", "b"]);
+    await placeMeme({ uri: URI, text }, sink);
+    const before = JSON.stringify([...sink.store]);
+    const r = await placeMeme({ uri: COPY, text, unattended: true }, sink);
+    expect([r.decision, [...r.landed].sort()]).toEqual(["ingest", [COPY, `${COPY}#/a`, `${COPY}#/b`]]);
+    expect(sink.store.get(COPY)).toMatchObject({ "uri-path": "t/y" });
+    expect(JSON.stringify([...sink.store.values()].filter((f) => String(f.title).startsWith(COPY)))).not.toContain(URI);
+    expect(JSON.stringify([...sink.store].filter(([title]) => title.startsWith(URI)))).toBe(before);
+    const over = await placeMeme({ uri: COPY, text: text.replace("! a", "! a, edited") }, sink);
+    expect(over.decision).toBe("refuse");
+    expect(over.warnings.join()).toContain(`the title inside names ${URI}`);
+  });
+
   test("a changed slot lands alone", async () => {
     const sink = memorySink(), lands: string[] = [];
     await placeMeme({ uri: URI, text: meme(["a", "b"]) }, sink);

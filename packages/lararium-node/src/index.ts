@@ -37,7 +37,7 @@ export type { BagSighting, BagMoveOutcome } from "./bag-declare.js";
 // The ACQUIRED shelves — bodies a human did not author, resting readable + verifiable in the library REALM
 // (`<root>/realms/library/shelves/<custody>/<content>/<name>`), fetched by file pet-name or by cid through each kind's index.
 export {
-  LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath,
+  LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath, libraryCataloguePath,
   resolveLibraryRef, readLibraryBody, readLibraryBlob, libraryBlobReader, tendLibrary, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, listShelves, listShelf, verifyShelf, writeLibraryIndex,
   LIBRARY_REALM,
 } from "./library-store.js";
@@ -104,11 +104,11 @@ export type {
 } from "./memetic-wikitext-sensorium.js";
 
 // The shared palace-organ registry — setup (`lares sense setup`) + teardown read the SAME list. SOVEREIGN
-// ONLY; the guest `~/.mempalace` rides its own lane (`guestMempalaceOrgan` / `initGuestMempalace`),
-// reached from `lares mempalace …`, never from the boot — the vessel must not write its comparator.
+// ONLY; the guest `~/.mempalace` rides its own lane (`guestMempalaceOrgan`),
+// stood by `lares rite mempalace`, never from the boot — the vessel must not write its comparator.
 export {
   palaceOrgans, setupPalaceOrgans, organHealthy,
-  guestMempalaceOrgan, initGuestMempalace,
+  guestMempalaceOrgan,
   materializeMemorySensorium, materializeMeshSensorium, materializeMemeticWikitextSensorium,
 } from "./palace-organs.js";
 export type { PalaceOrgan, PalaceSetupStep } from "./palace-organs.js";

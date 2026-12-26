@@ -28,6 +28,7 @@ import {
   DEFAULT_JING, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_SPREAD_PARAM, ORACLE_THROW_STANDS, RUN_METHODS, jingLayoutFault, parseJing, castDie, castFromCoins, castThreeCoins, castReadingTitles, oracleShelfKind,
   castRecord, castText, parseCoins,
 } from "@lararium/mesh/oracle-cast";
+import { quotedReadings } from "@lararium/mesh/oracle-record";
 import { DaemonUnreachable, verbFailure } from "../verb-call.js";
 import { containerArgs } from "../container-target.js";
 import { emit, exitFor } from "../render.js";
@@ -206,13 +207,13 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
     human: () => {
       if (!ok) { console.error(`lares oracle cast: ${message}`); return; }
       console.log(String(answer["text"] ?? ""));
-      for (const reading of (answer["readings"] as Reading[] | undefined) ?? []) {
-        console.log("");
-        if (reading.absent) { console.log(`(${reading.title}: this wiki holds no such reading)`); continue; }
-        console.log(`── ${reading.caption ?? reading.title}`);
-        if (reading.text) console.log(reading.text);
-        console.log(`   ${[reading.attribution, reading.license].filter(Boolean).join(" · ")}`);
+      // Each distinct text once, every source's credit beneath it, as the record itself keeps them.
+      const readings = (answer["readings"] as Reading[] | undefined) ?? [];
+      for (const { caption, text, credits } of quotedReadings(readings)) {
+        console.log(`\n── ${caption}\n${text}`);
+        for (const credit of credits) console.log(`   ${credit}`);
       }
+      for (const { title, absent } of readings) if (absent) console.log(`\n(${title}: this wiki holds no such reading)`);
       console.log("");
       console.log(`cast: ${String(answer["title"])}`);
       if (answer["replayed"] === true) {

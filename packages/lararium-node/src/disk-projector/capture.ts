@@ -70,7 +70,7 @@ async function landedMeanwhile(core: ProjectorCore, bagId: string, uri: string):
 function movedHome(core: ProjectorCore, given: MovedFile): boolean {
   const wiki = core._tw5?.$tw.wiki;
   if (given.base !== null || wiki === undefined) return false;
-  return wiki.filterTiddlers("[all[tiddlers]has[forward-to]]").some((from: string) =>
+  return wiki.allTitles().some((from: string) =>
     wiki.getTiddler(from)?.fields["forward-to"] === given.uri
     && ownBases(core, given.bagId, from).some((base) => digestsEqual(base.disk, given.disk)));
 }

@@ -2,12 +2,12 @@ title: lar:///ha.ka.ba/lararium/templates/note/words
 type: text/vnd.tiddlywiki
 
 <!-- A NOTE'S OWN WORDS. Where a line opens with a house Persona (`Map-Wisp (Scryer): …`), that Persona's glyph leads it; a note no
-     Persona speaks in draws as it stands. -->
+     Persona speaks in draws as it stands. A msg of one line holds it in its `note` field, with no text. -->
 \whitespace trim
 <$tiddler tiddler=<<note>>>
 <$let voiced={{{ [<note>lar.note.voiced[]] }}}>
 <%if [<voiced>is[blank]] %>
-<$transclude $tiddler=<<note>> $mode="block"/>
+<$transclude $tiddler=<<note>> $field={{{ [<note>get[text]!is[blank]then[text]else[note]] }}} $mode="block"/>
 <%else%>
 <$transclude $variable="voiced" $mode="block"/>
 <%endif%>

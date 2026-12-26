@@ -2,8 +2,10 @@
  * library-shelf-cap — THE LIBRARY WIKI SHOWS ITS SHELF BODIES THROUGH THE INDEX, never through a copy
  * (lar:///iris.the-shelf.shows-its-bodies).
  *
- * The library wiki keeps one index record per shelf (`lar:///ha.ka.ba/lares/library/<custody>/<content>`), and each of its lines pins one body:
- * `library@<commit>:shelves/<custody>/<content>/<name>` beside its `ni:///sha-256;…` anchor. This cap reads those lines in the wiki VM, asks the
+ * The library wiki keeps one index record per shelf (`lar:///ha.ka.ba/lares/library/<custody>/<content>`): a short page that names the
+ * shelf's catalogue by its anchor. This cap draws each catalogue by its cid (`readShelfIndex`) and lays its entries, one small tiddler
+ * per body tagged with the shelf, as one volatile plugin per shelf (`shelfCataloguePlugin`), so the page's table and any filter read them. Each entry pins one body:
+ * `library@<commit>:shelves/<custody>/<content>/<name>` beside its `ni:///sha-256;…` anchor. The cap reads those lines in the wiki VM, asks the
  * house for each pinned `.mem` body by its cid (`resolveByCid`: the vessel serves it out of the library realm's git at the commit the line
  * pins, `libraryBlobReader`), checks the bytes against the line's anchor and byte count, and splits each body that declares a carrier
  * frame into its records (`deserializeCarrier`: the root under the title its own meta declares, and each `#/slot`). It lays them into
@@ -26,13 +28,18 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { LIBRARY_INDEX_PREFIX, isStandingKind, libraryIndexTitle, parseShelfTable, renderRests, shelfPath, type ShelfIndexLine } from "@lararium/mesh/library-tier";
+import { LIBRARY_INDEX_PREFIX, isStandingKind, libraryIndexTitle, readShelfIndex, renderRests, shelfPath, type ShelfIndexLine, type ShelfIndexReading } from "@lararium/mesh/library-tier";
 import { ORACLE_LIBRARY_RECIPE } from "@lararium/mesh/oracle-cast";
 import { deserializeCarrier } from "./deserializer.js";
 import type { IslandCap } from "./island-caps.js";
 
 /** The volatile plugin the shelf bodies lay as: under `$:/temp/`, so it rests in memory alone. */
 export const LIBRARY_SHELF_PLUGIN = "$:/temp/lares/library/shelf";
+
+/** The volatile plugin one shelf's catalogue entries lay as. */
+export function shelfCataloguePlugin(kind: string): string {
+  return `$:/temp/lares/library/catalogue/${kind}`;
+}
 
 /** The field a refused record names its refusal under. */
 export const SHELF_REFUSED_FIELD = "shelf-refused";
@@ -47,6 +54,16 @@ const CARRIER_EXT = ".mem";
 export interface ShelfIndexRead {
   readonly kind: string;
   readonly text: string;
+}
+
+/** One shelf's index, read whole: its lines, its entries as tiddlers, and why a catalogue it names stayed away. */
+export type ShelfRead = { readonly kind: string } & ShelfIndexReading & { readonly why?: string };
+
+/** Read each index record's lines, a catalogue drawn by the cid its page names. */
+export async function readShelves(indexes: readonly ShelfIndexRead[], resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ShelfRead[]> {
+  const out: ShelfRead[] = [];
+  for (const { kind, text } of indexes) out.push({ kind, ...(await readShelfIndex(text, resolveByCid)) });
+  return out;
 }
 
 type ShadowFields = Record<string, string | string[]>;
@@ -87,7 +104,7 @@ function claimedTitles(bytes: Uint8Array | null): string[] {
  * THE SHADOWS ONE SET OF INDEXES LAYS: each pinned body the house serves under its line's anchor, split into its carrier records, and
  * a refused record wherever a line fails. Indexes and lines read in order; nothing here reads a clock or a file.
  */
-export async function shelfShadows(indexes: readonly ShelfIndexRead[], resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ShadowFields[]> {
+export async function shelfShadows(indexes: readonly ShelfRead[], resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ShadowFields[]> {
   const indexTitles = new Set(indexes.map((i) => libraryIndexTitle(i.kind)));
   const laid = new Map<string, ShadowFields>();
   const refusals = new Map<string, ShadowFields>();
@@ -104,8 +121,14 @@ export async function shelfShadows(indexes: readonly ShelfIndexRead[], resolveBy
   };
   const claims = new Map<string, number>();
   const verified: Array<{ kind: string; line: ShelfIndexLine; records: ShadowFields[] }> = [];
-  for (const { kind, text } of indexes) {
-    for (const line of parseShelfTable(text)) {
+  for (const { kind, lines, why } of indexes) {
+    if (why !== undefined) {
+      refusals.set(shelfLineTitle(kind, "catalogue"), {
+        title: shelfLineTitle(kind, "catalogue"), type: "text/vnd.tiddlywiki", tags: ["library/refused"], [SHELF_REFUSED_FIELD]: why,
+        text: `''Refused.'' The shelf \`library:${kind}\` lists nothing here: ${why}. \`lares library verify ${kind}\` reads the shelf.`,
+      });
+    }
+    for (const line of lines) {
       if (!line.rests) { refuse(kind, line, "its index line names no commit, and a body reads only through a pinned line", null); continue; }
       if (line.rests.path !== shelfPath(kind, line.name)) { refuse(kind, line, `its pin names \`${line.rests.path}\`, outside the line's own shelf path \`${shelfPath(kind, line.name)}\``, null); continue; }
       if (!line.name.endsWith(CARRIER_EXT)) continue;   // no other body declares a carrier frame, so none lays a record
@@ -165,33 +188,51 @@ export function hasLibraryShelf(): IslandCap {
       if (ctx.recipe.wikiSlug !== ORACLE_LIBRARY_RECIPE || !ctx.resolveByCid) return;
       const engine = ctx.tw5 as unknown as { ready?: boolean; $tw?: { wiki?: ShelfWiki }; setShadowTiddlers?: (plugin: string, records: ReadonlyArray<ShadowFields>) => void };
       if (!engine?.ready || typeof engine.setShadowTiddlers !== "function" || !engine.$tw?.wiki) return;
-      return layLibraryShelf(engine.$tw.wiki, (records) => engine.setShadowTiddlers!(LIBRARY_SHELF_PLUGIN, records), ctx.resolveByCid);
+      return layLibraryShelf(engine.$tw.wiki, (plugin, records) => engine.setShadowTiddlers!(plugin, records), ctx.resolveByCid);
     },
   };
 }
 
 /**
- * Lay the shelf bodies now and on each change that touches an index title; answers the teardown, which withdraws the layer. `settled`
+ * Lay the shelves' catalogues and bodies now and on each change that touches an index title; answers the teardown, which withdraws
+ * every layer. A catalogue lays again only where its page's text moved, so one shelf's change leaves the others' entries alone. `settled`
  * on the answer resolves once the laying in flight (if any) lands, for a reader that waits on it.
  */
 export function layLibraryShelf(
   wiki: ShelfWiki,
-  lay: (records: ReadonlyArray<ShadowFields>) => void,
+  lay: (plugin: string, records: ReadonlyArray<ShadowFields>) => void,
   resolveByCid: (cid: string) => Promise<Uint8Array | null>,
 ): (() => void) & { settled: () => Promise<void> } {
   let laid = "";
+  /** Each shelf whose index read whole, beside the page text it read from. */
+  let shelves = new Map<string, { readonly text: string; readonly read: ShelfRead }>();
+  const catalogued = new Map<string, ShelfRead>();
   let generation = 0;
   let flight: Promise<void> = Promise.resolve();
   const run = (): void => {
     const mine = ++generation;
     const indexes = shelfIndexesOf(wiki);
-    flight = shelfShadows(indexes, resolveByCid).then((records) => {
+    flight = (async () => {
+      const now = new Map<string, { readonly text: string; readonly read: ShelfRead }>();
+      for (const index of indexes) {
+        const held = shelves.get(index.kind);
+        now.set(index.kind, held?.text === index.text && held.read.why === undefined ? held : { text: index.text, read: (await readShelves([index], resolveByCid))[0]! });
+      }
+      const reads = [...now.values()].map(({ read }) => read);
+      const records = await shelfShadows(reads, resolveByCid);
       if (mine !== generation) return;   // a newer laying overtook this one
+      shelves = now;
+      for (const read of reads) {
+        if (catalogued.get(read.kind) === read || (!catalogued.has(read.kind) && read.tiddlers.length === 0)) continue;
+        catalogued.set(read.kind, read);
+        lay(shelfCataloguePlugin(read.kind), read.tiddlers);
+      }
+      for (const kind of [...catalogued.keys()].filter((k) => !now.has(k))) { catalogued.delete(kind); lay(shelfCataloguePlugin(kind), []); }
       const said = JSON.stringify(records);
       if (said === laid) return;
       laid = said;
-      lay(records);
-    }, (error: unknown) => { console.error(`[library-shelf] ${error instanceof Error ? error.message : String(error)}`); });
+      lay(LIBRARY_SHELF_PLUGIN, records);
+    })().catch((error: unknown) => { console.error(`[library-shelf] ${error instanceof Error ? error.message : String(error)}`); });
   };
   run();
   const onChange = (changes: Record<string, unknown>): void => {
@@ -201,7 +242,8 @@ export function layLibraryShelf(
   const teardown = (): void => {
     generation++;
     wiki.removeEventListener?.("change", onChange);
-    if (laid !== "") lay([]);
+    if (laid !== "") lay(LIBRARY_SHELF_PLUGIN, []);
+    for (const kind of catalogued.keys()) lay(shelfCataloguePlugin(kind), []);
   };
   return Object.assign(teardown, { settled: async () => { let seen: Promise<void> | null = null; while (seen !== flight) { seen = flight; await seen; } } });
 }

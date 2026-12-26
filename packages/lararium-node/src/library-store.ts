@@ -2,15 +2,16 @@
  * library-store — the node-fs shore for the ACQUIRED shelves: take a body in, keep it readable, verify it back,
  * and answer a reference by the file's pet-name or by its cid.
  *
- * The pure half (the layout law, the reference grammar, the index table) lives in `@lararium/mesh`'s
+ * The pure half (the layout law, the reference grammar, the catalogue) lives in `@lararium/mesh`'s
  * library-tier. This is the disk: where the shelves stand, how a body enters one, and what a verify reads.
  *
  * ── THE LIBRARY RESTS AS A REALM ─────────────────────────────────────────────────────────────────
  * `library` names one realm by its pet name: `<root>/realms/library/`, a git pool the house's own keep road
  * commits and pushes (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm). Bodies rest on
- * `shelves/<custody>/<content>/<name>` as ordinary files; each shelf's index carrier rests in the realm's bag folder
- * (`bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem`), which the bag-leaf pour brings into the canon bag
- * `lar:///ha.ka.ba/bags/library`. No env override re-sites it: the house root alone names where it stands.
+ * `shelves/<custody>/<content>/<name>` as ordinary files; each shelf's catalogue, one entry per body, rests at
+ * `catalogues/<custody>/<content>.json`; and its index carrier, a short page naming that catalogue by its anchor, rests in the
+ * realm's bag folder (`bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem`), which the bag-leaf pour brings into the canon
+ * bag `lar:///ha.ka.ba/bags/library`. No env override re-sites it: the house root alone names where it stands.
  *
  * ── ACQUIRING MOVES, IT DOES NOT COPY (by default) ───────────────────────────────────────────────
  * The point of the act is to get a body OUT of a tracked SDM tree. A copy leaves the original exactly where it
@@ -35,10 +36,10 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import {
-  LIBRARY_INDEX_PREFIX, cidFromAnchor, isShelfKind, isShelfName, isShelfSegment, isStandingKind, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfTable, renderShelfTable,
-  shelfPath, type LibraryEntryMeta, type LibraryRef, type ShelfIndexLine, type ShelfRests,
+  LIBRARY_INDEX_PREFIX, catalogueCidOf, cataloguePath, cidFromAnchor, isCatalogueField, isShelfKind, isShelfName, isShelfSegment, isStandingKind, libraryIndexTitle, libraryRef,
+  parseLibraryRef, parseShelfCatalogue, renderCatalogueMeta, renderIndexPage, renderShelfCatalogue, shelfMediaType, shelfPath,
+  type LibraryEntryMeta, type LibraryRef, type ShelfIndexLine, type ShelfIndexReading, type ShelfRests,
 } from "@lararium/mesh/library-tier";
-import { mediaTypeFromExt } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { kv, renderCarrier } from "./carrier-render.js";
 import { larLibraryRoot, larRealmsHome } from "./vessel-paths.js";
@@ -67,7 +68,7 @@ export function libraryBagHome(): string {
 
 /** The kind a body may land on: `<custody>/<content>`. */
 function assertKind(kind: string): string {
-  if (!isShelfKind(kind)) throw new LibraryRefusal("library-kind-malformed", `"${kind}" names no shelf a body lands on: a shelf reads <custody>/<content>, two lowercase path segments (oracles/e-jing, game-icons/icons)`);
+  if (!isShelfKind(kind)) throw new LibraryRefusal("library-kind-malformed", `"${kind}" names no shelf a body lands on: a shelf reads <custody>/<content>, two lowercase path segments (oracles/e-jing, glyphs/game-icons)`);
   return kind;
 }
 
@@ -90,6 +91,25 @@ export function libraryIndexHome(): string {
 /** Where one kind's index carrier stands. */
 export function libraryIndexPath(kind: string): string {
   return join(libraryIndexHome(), `${assertStanding(kind)}.mem`);
+}
+
+/** Where one kind's catalogue stands. */
+export function libraryCataloguePath(kind: string): string {
+  return join(larLibraryRoot(), cataloguePath(assertStanding(kind)));
+}
+
+/** Every file a kind's index rests as: its page, its catalogue, and the plugin fields beside that. */
+const indexFiles = (kind: string): readonly string[] => [libraryIndexPath(kind), libraryCataloguePath(kind), `${libraryCataloguePath(kind)}.meta`];
+
+/** Read a shelf's catalogue off disk; a page without its catalogue refuses. */
+function readIndexFiles(page: string, catalogue: string, kind: string): ShelfIndexReading | null {
+  if (existsSync(catalogue)) {
+    const read = parseShelfCatalogue(readFileSync(catalogue, "utf8"));
+    if (!read) throw new LibraryRefusal("library-catalogue-unread", `the ${kind} catalogue at ${catalogue} holds no plugin's JSON; the realm's git holds the one it committed`);
+    return read;
+  }
+  if (!existsSync(page)) return null;
+  throw new LibraryRefusal("library-catalogue-absent", `the ${kind} index has no catalogue at ${catalogue}; the realm's git holds the one it committed`);
 }
 
 /** What a body path read: the body, and the index line it answers to. */
@@ -196,28 +216,39 @@ export function readLibraryBody(ref: string): LibraryBodyRead {
  * The CAS face of the shelves, its realms home fixed when the reader forms: the bytes of the body any kind's index pins under
  * `cid`, served from git and re-hashed, or null where no pinned line names it or no pinned read verifies. The vessel hands
  * one to its record's `cas` (`makeNodeCasResolver`), so an island's `cas:want` reaches the same reader the CLI calls; it
- * serves no peer itself (the Pronaos holds that road). Each carrier parses once per standing file (its inode, size and mtime name
- * it): an index of thousands of lines never re-reads for a cid it lacks.
+ * serves no peer itself (the Pronaos holds that road). Each index parses once per standing file (its inode, size and mtime name
+ * it): an index of thousands of lines never re-reads for a cid it lacks. A catalogue answers by its own cid too, its file's bytes
+ * hashed as they leave: its page names it that way, and the wiki that draws the shelf asks for it here.
  */
 export function libraryBlobReader(realms: string): (cid: string) => Uint8Array | null {
   const indexDir = join(realms, LIBRARY_REALM, "bags", "library", ...LIBRARY_INDEX_PREFIX.slice("lar:///".length).split("/").filter(Boolean));
-  const parsed = new Map<string, { readonly stamp: string; readonly byCid: ReadonlyMap<string, readonly ShelfIndexLine[]> }>();
-  const linesOf = (kind: string): ReadonlyMap<string, readonly ShelfIndexLine[]> => {
-    const path = join(indexDir, `${kind}.mem`);
-    const s = statSync(path, { bigint: true });
-    const stamp = `${s.ino}:${s.size}:${s.mtimeNs}`;
+  interface Held { readonly stamp: string; readonly catalogue: string | null; readonly byCid: ReadonlyMap<string, readonly ShelfIndexLine[]> }
+  const parsed = new Map<string, Held>();
+  const catalogueAt = (kind: string): string => join(realms, LIBRARY_REALM, cataloguePath(kind));
+  const heldOf = (kind: string): Held => {
+    const page = join(indexDir, `${kind}.mem`), catalogue = catalogueAt(kind), standing = existsSync(catalogue);
+    const s = statSync(standing ? catalogue : page, { bigint: true });
+    const stamp = `${standing}:${s.ino}:${s.size}:${s.mtimeNs}`;
     const held = parsed.get(kind);
-    if (held?.stamp === stamp) return held.byCid;
+    if (held?.stamp === stamp) return held;
     const byCid = new Map<string, ShelfIndexLine[]>();
-    for (const line of parseShelfTable(readFileSync(path, "utf8"))) byCid.set(line.cid, [...(byCid.get(line.cid) ?? []), line]);
-    parsed.set(kind, { stamp, byCid });
-    return byCid;
+    for (const line of readIndexFiles(page, catalogue, kind)?.lines ?? []) byCid.set(line.cid, [...(byCid.get(line.cid) ?? []), line]);
+    const now: Held = { stamp, catalogue: standing ? sha256HexBytesSync(readFileSync(catalogue)) : null, byCid };
+    parsed.set(kind, now);
+    return now;
   };
   return (cid) => {
     const want = cid.toLowerCase();
     for (const kind of indexedKinds(indexDir)) {
       let lines: readonly ShelfIndexLine[];
-      try { lines = linesOf(kind).get(want) ?? []; } catch { continue; }
+      try {
+        const held = heldOf(kind);
+        if (held.catalogue === want) {
+          const bytes = readFileSync(catalogueAt(kind));
+          if (sha256HexBytesSync(bytes) === want) return bytes;
+        }
+        lines = held.byCid.get(want) ?? [];
+      } catch { continue; }
       for (const line of lines) {
         const meta = { ...line, kind, mediaType: "" } as LibraryEntryMeta;
         try { return servePinned(meta, libraryRef(kind, line.name), realms).bytes; } catch { /* another line may pin the same bytes */ }
@@ -269,12 +300,17 @@ export interface FolderBody {
   /** The RFC-6920 anchor and the byte count a manifest claims; the bytes must answer both. */
   readonly ni?:      string;
   readonly size?:    number;
+  /** Every other word the manifest tells of the body, each under its own field name (`artist`). */
+  readonly fields?:  Readonly<Record<string, string>>;
 }
 
 /** One entry of a folder's manifest: the name a body lands under, and what the shelf's index line says of it. */
 export type FolderManifestEntry = Omit<FolderBody, "path">;
 
-/** Read a manifest file: a JSON list whose entries each name a body (`name`, and optionally `origin`, `licence`, `ni`, `size`). */
+/**
+ * Read a manifest file: a JSON list whose entries each name a body (`name`, and optionally `origin`, `licence`, `ni`, `size`). Any
+ * other word under a name a catalogue entry may carry (`isCatalogueField`: an icon's `artist`) rides into the body's entry.
+ */
 export function readFolderManifest(path: string): FolderManifestEntry[] {
   const refuse = (why: string): never => { throw new LibraryRefusal("library-manifest-malformed", `${path} reads as no manifest: ${why}`); };
   let list: unknown;
@@ -290,7 +326,8 @@ export function readFolderManifest(path: string): FolderManifestEntry[] {
     const size = e["size"];
     if (size !== undefined && !(Number.isInteger(size) && (size as number) >= 0)) refuse(`entry ${i} (${name}) carries no byte count under \`size\``);
     const origin = word("origin"), licence = word("licence") ?? word("license"), ni = word("ni");
-    return { name, ...(origin ? { origin } : {}), ...(licence ? { licence } : {}), ...(ni ? { ni } : {}), ...(size !== undefined ? { size: size as number } : {}) };
+    const fields = Object.fromEntries(Object.keys(e).filter((k) => isCatalogueField(k) && typeof e[k] === "string").map((k) => [k, word(k)!.trim()]));
+    return { name, ...(Object.keys(fields).length > 0 ? { fields } : {}), ...(origin ? { origin } : {}), ...(licence ? { licence } : {}), ...(ni ? { ni } : {}), ...(size !== undefined ? { size: size as number } : {}) };
   });
 }
 
@@ -420,26 +457,26 @@ export function acquireAllIntoLibrary(bodies: readonly FolderBody[], opts: Acqui
     if (!rests) throw new LibraryRefusal("library-body-unserved", `${libraryRef(kind, w.name)}: no commit in the realm carries these bytes at ${shelfPath(kind, w.name)}`);
     const origin  = w.body.origin  ?? opts.origin  ?? w.prior?.origin;
     const licence = w.body.licence ?? opts.licence ?? w.prior?.licence;
+    const fields  = { ...w.prior?.fields, ...w.body.fields };
     const meta: LibraryEntryMeta = {
       cid: w.cid, name: w.name, kind, size: w.size,
-      mediaType: mediaTypeFromExt(extOf(w.name)),
+      mediaType: shelfMediaType(w.name),
       integrity: niUriSha256FromHex(w.cid),
       rests,
       ...(origin  ? { origin }  : {}),
       ...(licence ? { licence } : {}),
+      ...(Object.keys(fields).length > 0 ? { fields } : {}),
     };
     return { meta, path: w.path, held: w.held, moved: opts.keep !== true };
   });
   for (const { meta } of out) lines.set(meta.name, meta);
-  writeIndexCarrier(kind, [...lines.values()], libraryIndexPath(kind));
+  writeIndex(kind, [...lines.values()]);
 
   // The MOVE completes after the bodies stand safely on the shelf — never before, so a failure mid-act leaves
   // the operator with the originals rather than with neither.
   if (opts.keep !== true) for (const w of wave) rmSync(w.body.path, { force: true });
   return out;
 }
-
-const extOf = (name: string): string => (name.includes(".") ? name.slice(name.lastIndexOf(".")) : "");
 
 /** What a move did: the shelf the bodies left, the one they stand on, their names, and the two commits (bodies, then indexes). */
 export interface ShelfMove {
@@ -456,13 +493,15 @@ export interface ShelfMove {
  *
  * NOTHING MOVES UNTIL EVERY BODY ANSWERS: git must serve each one under its anchor, the shelf must hold no uncommitted change,
  * and the target must hold none of the names. The renames then commit once, each line pins that commit once the bytes there answer
- * its cid, and the two carriers commit once. A refused body commit puts every file back.
+ * its cid, and the two indexes commit once. A refused body commit puts every file back.
  */
-export function moveShelf(from: string, to: string, only?: readonly string[]): ShelfMove {
+export function moveShelf(from: string, to: string, only?: readonly string[], as?: string): ShelfMove {
   assertStanding(from); assertKind(to);
   const realm = assertHistory();
   const lines = listShelf(from);
-  if (lines.length === 0 || from === to) throw new LibraryRefusal("library-shelf-absent", from === to ? `${libraryRef(from)} already stands there` : `no index names a body on ${libraryRef(from)}`);
+  if (as !== undefined && !isShelfName(as)) throw new LibraryRefusal("library-name-malformed", `"${as}" reads as no shelf name (one path segment, no leading dot)`);
+  if (as !== undefined && only?.length !== 1) throw new LibraryRefusal("library-name-malformed", "a rename names exactly one body");
+  if (lines.length === 0 || (from === to && as === undefined)) throw new LibraryRefusal("library-shelf-absent", from === to ? `${libraryRef(from)} already stands there` : `no index names a body on ${libraryRef(from)}`);
   const wanted = new Set(only ?? lines.map((e) => e.name));
   for (const name of wanted) if (!lines.some((e) => e.name === name)) throw new LibraryRefusal("library-body-absent", `the ${from} index names no body ${name}`);
   const going = lines.filter((e) => wanted.has(e.name)), staying = lines.filter((e) => !wanted.has(e.name));
@@ -479,43 +518,55 @@ export function moveShelf(from: string, to: string, only?: readonly string[]): S
   const taken = new Set([...standing.map((e) => e.name), ...files(toDir)]);
   const blobAt = gitBlobWalker();
   for (const e of going) {
-    if (taken.has(e.name)) throw new LibraryRefusal("library-name-held", `${libraryRef(to, e.name)} already stands`);
+    const name = as ?? e.name;
+    if (taken.has(name)) throw new LibraryRefusal("library-name-held", `${libraryRef(to, name)} already stands`);
     servePinned(e, libraryRef(from, e.name), larRealmsHome(), blobAt);
     if (!existsSync(join(fromDir, e.name))) throw new LibraryRefusal("library-projection-absent", `${libraryRef(from, e.name)} holds no file on its shelf; \`lares library index\` projects it from git`);
   }
-  const paths = going.flatMap((e) => [shelfPath(from, e.name), shelfPath(to, e.name)]);
+  const paths = going.flatMap((e) => [shelfPath(from, e.name), shelfPath(to, as ?? e.name)]);
   let commit: string;
   mkdirSync(toDir, { recursive: true });
-  for (const e of going) renameSync(join(fromDir, e.name), join(toDir, e.name));
+  const renamed: typeof going = [];
   try {
-    commit = commitPaths(paths, `lar:///library.moves.a-shelf/${to} — ${going.length} ${going.length === 1 ? "body leaves" : "bodies leave"} ${from}, every byte as it stood`);
+    for (const e of going) {
+      const result = poolGit(realm, ["mv", "--", shelfPath(from, e.name), shelfPath(to, as ?? e.name)]);
+      if (result.code !== 0) throw new LibraryRefusal("library-commit-refused", `git mv refused: ${(result.err || result.out).trim()}`);
+      renamed.push(e);
+    }
+    const done = gitOver(["commit", "-q", "-m", `lar:///library.moves.a-shelf/${to} — ${going.length} ${going.length === 1 ? "body leaves" : "bodies leave"} ${from}, every byte as it stood`], paths);
+    if (done.code !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused the commit: ${(done.err || done.out).trim()}`);
+    commit = poolGit(realm, ["rev-parse", "HEAD"]).out.trim();
   } catch (err) {
     mkdirSync(fromDir, { recursive: true });
-    for (const e of going) renameSync(join(toDir, e.name), join(fromDir, e.name));
+    for (const e of renamed) renameSync(join(toDir, as ?? e.name), join(fromDir, e.name));
     gitOver(["reset", "-q"], paths);
     sweepEmpty(toDir);
     throw err;
   }
   const moved = going.map((e): LibraryEntryMeta => {
-    const path = shelfPath(to, e.name);
+    const name = as ?? e.name;
+    const path = shelfPath(to, name);
     const have = sha256HexBytesSync(blobAt(realm, commit, path));
     if (have !== e.cid) throw new LibraryRefusal("library-body-differs", `${libraryRef(to, e.name)}: commit ${commit} holds ${have}, and its line names ${e.cid}; the ${from} index still pins the older commit`);
-    return { ...e, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
+    return { ...e, name, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
   });
-  writeIndexCarrier(to, [...standing, ...moved], libraryIndexPath(to));
-  if (staying.length > 0) writeIndexCarrier(from, staying, libraryIndexPath(from)); else rmSync(libraryIndexPath(from));
-  sweepEmpty(fromDir);
-  sweepEmpty(dirname(libraryIndexPath(from)));
-  const fromIndex = relative(realm, libraryIndexPath(from)), toIndex = relative(realm, libraryIndexPath(to));
-  // A carrier no commit ever held leaves nothing for git to remove.
-  const known = existsSync(libraryIndexPath(from)) || poolGit(realm, ["ls-files", "--", fromIndex]).out.trim() !== "";
-  const indexed = commitPaths(known ? [toIndex, fromIndex] : [toIndex], `lar:///library.moves.a-shelf/${to}/index — each moved line pins the commit that holds its new path`);
-  return { from, to, bodies: going.map((e) => e.name), commits: [commit, indexed] };
+  if (from === to) {
+    writeIndex(to, [...staying, ...moved]);
+  } else {
+    writeIndex(to, [...standing, ...moved]);
+    if (staying.length > 0) writeIndex(from, staying); else for (const file of indexFiles(from)) rmSync(file, { force: true });
+    sweepEmpty(fromDir);
+    for (const file of indexFiles(from)) sweepEmpty(dirname(file));
+  }
+  // A file no commit ever held leaves nothing for git to remove.
+  const known = [...indexFiles(to), ...indexFiles(from)].filter((file) => existsSync(file) || poolGit(realm, ["ls-files", "--", relative(realm, file)]).out.trim() !== "");
+  const indexed = commitPaths(known.map((file) => relative(realm, file)), `lar:///library.moves.a-shelf/${to}/index — each moved line pins the commit that holds its new path`);
+  return { from, to, bodies: going.map((e) => as ?? e.name), commits: [commit, indexed] };
 }
 
 /** Remove a folder a move emptied, and its custody folder where that stands empty too; never the homes above. */
 function sweepEmpty(dir: string): void {
-  const homes = new Set([libraryShelvesHome(), libraryIndexHome()]);
+  const homes = new Set([libraryShelvesHome(), libraryIndexHome(), join(larLibraryRoot(), "catalogues")]);
   for (let at = dir; !homes.has(at) && at !== dirname(at); at = dirname(at)) {
     try { rmdirSync(at); } catch { return; }
   }
@@ -539,17 +590,12 @@ export function listShelves(): string[] {
 
 const direntsOf = (dir: string) => readdirSync(dir, { withFileTypes: true });
 
+/** One kind's index as it reads off the disk, or null where none stands. */
+const readIndex = (kind: string): ReturnType<typeof readIndexFiles> => readIndexFiles(libraryIndexPath(kind), libraryCataloguePath(kind), kind);
+
 /** Every body one kind's index names, ascending by name. An absent index reads an empty shelf. */
 export function listShelf(kind: string): LibraryEntryMeta[] {
-  const path = libraryIndexPath(kind);
-  if (!existsSync(path)) return [];
-  return parseShelfTable(readFileSync(path, "utf8")).map((r) => {
-    return {
-      cid: r.cid, name: r.name, kind, size: r.size, mediaType: mediaTypeFromExt(extOf(r.name)), integrity: r.integrity,
-      ...(r.rests ? { rests: r.rests } : {}),
-      ...(r.origin ? { origin: r.origin } : {}), ...(r.licence ? { licence: r.licence } : {}),
-    };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  return (readIndex(kind)?.lines ?? []).map((line) => ({ ...line, kind, mediaType: shelfMediaType(line.name) })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** What a verify found about one body. */
@@ -571,6 +617,14 @@ export function verifyShelf(kind: string): LibraryVerdict[] {
   const entries = listShelf(kind);
   const blobAt  = gitBlobWalker();
   const out: LibraryVerdict[] = [];
+  // THE INDEX ANSWERS FOR ITSELF FIRST: an entry that describes no body, and a page naming a catalogue that stands nowhere.
+  for (const line of readIndex(kind)?.unread ?? []) out.push({ kind, name: line, cid: "", ok: false, why: "this index entry describes no body: its name, byte count or anchor does not read" });
+  const catalogue = libraryCataloguePath(kind);
+  if (existsSync(catalogue)) {
+    const cid = sha256HexBytesSync(readFileSync(catalogue));
+    const named = existsSync(libraryIndexPath(kind)) ? catalogueCidOf(readFileSync(libraryIndexPath(kind), "utf8")) : null;
+    if (named !== cid) out.push({ kind, name: cataloguePath(kind), cid, ok: false, why: `the shelf's page names ${named ?? "no catalogue"}, and the catalogue digests ${cid}; \`lares library index\` writes the page again` });
+  }
   for (const meta of entries) {
     const v = { kind, name: meta.name, cid: meta.cid };
     let bytes: Uint8Array;
@@ -594,53 +648,78 @@ export function verifyShelf(kind: string): LibraryVerdict[] {
   return out;
 }
 
-/**
- * Render a kind's INDEX carrier — the human-readable table that says what the shelf holds and how to verify it,
- * with no path riding in it — through tw5's own canonical render (`carrier-render.ts`).
- */
-function renderLibraryIndex(kind: string, entries: readonly LibraryEntryMeta[]): string {
-  const total = entries.reduce((n, e) => n + e.size, 0);
-  const body = [
+/** The files a kind's index rests as, each with the bytes these entries render: the catalogue first, so no page names one that has yet to stand. */
+function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): ReadonlyArray<readonly [string, string]> {
+  const catalogue = renderShelfCatalogue(kind, entries);
+  const page = [
     "```toml meta",
-    kv("bytes", String(total)),
+    kv("bytes", String(entries.reduce((n, e) => n + e.size, 0))),
     kv("entries", String(entries.length)),
     kv("kind", kind),
     "```",
     "",
-    `! Library — ${kind}`,
-    "",
-    "The ACQUIRED bodies this shelf holds. ''The bytes rest on the library realm's shelf'' —",
-    `\`shelves/${kind}/<name>\`, never in a tracked SDM tree — ''and this index travels with them'': a reader`,
-    "learns what the shelf holds, and how to verify it, without holding it.",
-    "",
-    "Each line carries the RFC-6920 anchor a stranger checks with no tooling of ours.",
-    "",
-    renderShelfTable(entries),
-    "",
-    `Reference this shelf as \`${libraryRef(kind)}\`, one body as \`${libraryRef(kind, "<name>")}\` or by its cid — a name that travels, never a path.`,
+    renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(Buffer.from(catalogue, "utf8")))),
   ].join("\n");
-  return renderCarrier(libraryIndexTitle(kind), body);
+  return [
+    [libraryCataloguePath(kind), catalogue],
+    [`${libraryCataloguePath(kind)}.meta`, renderCatalogueMeta(kind)],
+    [libraryIndexPath(kind), renderCarrier(libraryIndexTitle(kind), page)],
+  ];
 }
 
-function writeIndexCarrier(kind: string, entries: readonly LibraryEntryMeta[], path: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  atomicWriteFileSync(path, renderLibraryIndex(kind, entries));
+/** What two readings of one body must share: everything its line told. */
+const toldOf = (e: ShelfIndexLine): string => JSON.stringify([e.name, e.size, e.cid, e.rests?.realm, e.rests?.commit, e.rests?.path, e.origin, e.licence,
+  Object.entries(e.fields ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))]);
+
+/**
+ * WRITE A KIND'S INDEX: the catalogue, its plugin fields and the page; answers the files that moved. NOTHING A LINE TOLD GETS LOST: an
+ * index holding an entry that would not read refuses before a byte moves, and so does a catalogue that reads back other than the
+ * lines it renders.
+ */
+function writeIndex(kind: string, entries: readonly LibraryEntryMeta[]): string[] {
+  const unread = readIndex(kind)?.unread ?? [];
+  if (unread.length > 0) throw new LibraryRefusal("library-index-unread", `the ${kind} index holds ${unread.length} ${unread.length === 1 ? "entry" : "entries"} that would not read, and a rewrite would lose them: ${unread.slice(0, 3).join(" · ")}`);
+  const files = renderIndex(kind, entries);
+  const back = new Set((parseShelfCatalogue(files[0]![1])?.lines ?? []).map(toldOf));
+  const lost = entries.filter((e) => !back.has(toldOf(e)));
+  if (lost.length > 0 || back.size !== entries.length) throw new LibraryRefusal("library-catalogue-differs", `the ${kind} catalogue reads back other than its lines: ${lost.slice(0, 3).map((e) => e.name).join(", ")}`);
+  const moved = files.filter(([path, text]) => !existsSync(path) || readFileSync(path, "utf8") !== text);
+  for (const [path, text] of moved) {
+    mkdirSync(dirname(path), { recursive: true });
+    atomicWriteFileSync(path, text);
+  }
+  return moved.map(([path]) => path);
+}
+
+export interface WriteIndexOptions {
+  /** Write the catalogue's text at this path instead, and leave the realm as it stands. */
+  readonly out?:      string | undefined;
+  /** What a manifest tells of bodies the shelf already holds: its words join each entry, and its claims must answer the entry. */
+  readonly manifest?: readonly FolderManifestEntry[] | undefined;
 }
 
 /**
- * Re-render a kind's index carrier through the canonical door, from its own lines — in place in the realm's bag
- * folder, or to `out` when the operator names another path. Each UNPINNED line takes the newest commit that carries its
- * bytes at its shelf path, where one stands; a pinned line keeps its commit. Answers the path written.
+ * WRITE ONE SHELF'S INDEX AGAIN FROM ITS OWN LINES, no body touched. Each
+ * UNPINNED line takes the newest commit that carries its bytes at its shelf path, where one stands; a pinned line keeps its commit. A
+ * second run over a written index moves nothing. Answers the catalogue's path.
  */
-export function writeLibraryIndex(kind: string, out?: string): string {
-  const path = out ?? libraryIndexPath(kind);
-  const lines = listShelf(kind).map((e) => {
-    if (e.rests) return e;
-    const rests = pinOf(kind, e.name, e.cid);
-    return rests ? { ...e, rests } : e;
+export function writeLibraryIndex(kind: string, opts: WriteIndexOptions = {}): string {
+  const told = new Map((opts.manifest ?? []).map((m) => [m.name, m]));
+  const lines = listShelf(kind).map((e): LibraryEntryMeta => {
+    const rests = e.rests ?? pinOf(kind, e.name, e.cid);
+    const m = told.get(e.name);
+    told.delete(e.name);
+    if ((m?.ni !== undefined && cidFromAnchor(m.ni) !== e.cid) || (m?.size !== undefined && m.size !== e.size)) {
+      throw new LibraryRefusal("library-manifest-differs", `${libraryRef(kind, e.name)} rests as ${e.integrity} (${e.size} bytes), and the manifest claims ${m.ni ?? "no anchor"} (${m.size ?? "no"} bytes)`);
+    }
+    const origin = e.origin ?? m?.origin, licence = e.licence ?? m?.licence, fields = { ...e.fields, ...m?.fields };
+    return { ...e, ...(rests ? { rests } : {}), ...(origin ? { origin } : {}), ...(licence ? { licence } : {}), ...(Object.keys(fields).length > 0 ? { fields } : {}) };
   });
-  writeIndexCarrier(kind, lines, path);
-  return path;
+  if (told.size > 0) throw new LibraryRefusal("library-body-absent", `the manifest names ${told.size} ${told.size === 1 ? "body" : "bodies"} the ${kind} index holds none of: ${[...told.keys()].slice(0, 3).join(", ")}`);
+  if (lines.length === 0) throw new LibraryRefusal("library-shelf-absent", `no index names a body on ${libraryRef(kind)}`);
+  if (opts.out !== undefined) { atomicWriteFileSync(opts.out, renderShelfCatalogue(kind, lines)); return opts.out; }
+  writeIndex(kind, lines);
+  return libraryCataloguePath(kind);
 }
 
 /** What one tend found and did on one shelf. Each list names bodies by their pet-names, ascending. */
@@ -677,7 +756,7 @@ export interface LibraryTendReading {
  * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
  * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
  * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. A body its line names and
- * no commit holds commits first, named in `bodied` so no line pins silently; the index carriers it re-renders then commit once, under the realm's own hooks, and only
+ * no commit holds commits first, named in `bodied` so no line pins silently; the indexes it writes again then commit once, under the realm's own hooks, and only
  * where a byte moved; a second tend over a tended realm moves nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
  * with no hand.
  */
@@ -686,7 +765,15 @@ export function tendLibrary(): LibraryTendReading {
   if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
   const kinds: ShelfTend[] = [];
   const moved: string[] = [];
-  const shelves = listShelves();
+  // One shelf whose index would not read keeps no other from its tend: it stands named, and nothing writes over it.
+  const shelves = listShelves().filter((kind) => {
+    try { readIndex(kind); return true; }
+    catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      kinds.push({ kind, pinned: [], bodied: [], projected: [], drift: [], unindexed: [], orphans: [], unpinned: [], broken: [{ name: cataloguePath(kind), why }] });
+      return false;
+    }
+  });
   // THE BODIES COMMIT FIRST: a line whose bytes rest on the shelf and in no commit takes its body into one commit under the
   // realm's hooks, so the index pass below pins it. A line cannot name the commit that holds itself, so where a body moved the
   // tend makes two commits, the bodies then the index; where none did, the index commit stands alone.
@@ -705,6 +792,7 @@ export function tendLibrary(): LibraryTendReading {
   for (const kind of shelves) {
     const dir = libraryShelfDir(kind);
     const t = { pinned: [] as string[], bodied: [] as string[], projected: [] as string[], drift: [] as string[], unindexed: [] as string[], orphans: [] as string[], unpinned: [] as string[], broken: [] as { name: string; why: string }[] };
+    const standing = readIndex(kind);
     const lines = listShelf(kind).map((meta) => {
       const body = join(dir, meta.name);
       const rests = meta.rests ?? pinOf(kind, meta.name, meta.cid);
@@ -729,12 +817,8 @@ export function tendLibrary(): LibraryTendReading {
       const named = new Set(lines.map((e) => e.name));
       for (const n of readdirSync(dir).sort()) if (!named.has(n) && statSync(join(dir, n)).isFile()) t.unindexed.push(n);
     }
-    const path = libraryIndexPath(kind);
-    const was = existsSync(path) ? readFileSync(path, "utf8") : null;
-    if (lines.length > 0 || was !== null) {
-      const now = renderLibraryIndex(kind, lines);
-      if (now !== was) { writeIndexCarrier(kind, lines, path); moved.push(path); }
-    }
+    if (standing !== null && standing.unread.length === 0) moved.push(...writeIndex(kind, lines));
+    for (const line of standing?.unread ?? []) t.broken.push({ name: line, why: "this index entry describes no body, so the tend writes nothing over it" });
     kinds.push({ kind, ...t });
   }
   if (moved.length === 0) return { kinds, committed: bodies };

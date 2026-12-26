@@ -99,7 +99,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, the words it points at, and the badges level with them
-  "filters/notes", "modules/note-crossing", "widgets/lar-note-rail",
+  "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
   // glyphs: the drawing every wiki shares, and the one filter that finds them
   "filters/glyph",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
@@ -115,7 +115,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/sections-follow", "modules/lararium-writable",
+  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/sections-follow", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",

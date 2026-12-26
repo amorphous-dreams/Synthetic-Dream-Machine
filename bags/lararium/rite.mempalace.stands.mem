@@ -1,0 +1,113 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///rite.mempalace.stands`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "stand the guest MemPalace and seat the Claude hooks that feed it live"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///rite.mempalace.stands"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "rite.mempalace.stands"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! rite.mempalace.stands ~ mempalace ~ the guest MemPalace at `~/.mempalace`, fed live by its own hook command
+
+`lares rite mempalace` reads six things and prints one entry each, the hooks one per event: the library at the pin · the place · the settings (auto_save and silent_save true, minilm, no embedding API address) · the MiniLM model files · the three Claude hook entries (Stop, SessionEnd, PreCompact) · a report of what the guest holds, read off its files alone. It reads by default. `yes=true` writes the entries that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every entry.
+
+`fresh=true` moves `~/.mempalace` aside and stands it again, and holds one aside at most: once the new guest stands, the newest `.mempalace.aside-<stamp>` stays and every older one the rite named leaves (a tree a hand renamed stays). A fresh whose new guest refuses or reads unreachable removes it and moves the old guest back, every aside untouched; model files and hook entries already written stay. `backfill=<days>` mines each Claude session file whose own last entry falls inside those days, one call per file, where it lies. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds entries to write or an entry refuses, 4 when a piece stands unreachable.
+
+Each hook hands its event to upstream's own `mempalace hook run`, silent where no guest config stands or where the hook lever (`run/hooks.paused`) stands.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ read · write
+
+```memetic-wikitext
+<<has entity=`example` name=`read` params=`~ read every entry and write nothing`>>
+<<has entity=`example` name=`write` params=`yes/true ~ write every entry that differs`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ yes · fresh · backfill
+
+```memetic-wikitext
+<<has entity=`arg` name=`yes` params=`kind/switch ~ write the entries that differ; absent, the read writes nothing`>>
+<<has entity=`arg` name=`fresh` params=`kind/switch ~ move the guest aside and stand it again`>>
+<<has entity=`arg` name=`backfill` params=`takes/number ~ mine the session files of the last N days, one a call`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ hand
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`hand` params=`who/hand ~ writes this home's guest config and Claude settings from the host; yes=true stands for the consent a terminal asks`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · rite-mempalace-refused · rite-mempalace-unreachable
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[rite.mempalace.stands]] ~ backfill names no count of days`>>
+<<has entity=`refusal` name=`rite-mempalace-refused` params=`~ a variable or config key aims elsewhere, or a config's bytes read as no object; the cure names the act`>>
+<<has entity=`refusal` name=`rite-mempalace-unreachable` params=`~ the library stands absent or off the pin; the cure names the install`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ aligned · wrote · pending
+
+```memetic-wikitext
+<<has entity=`band` name=`aligned` params=`exit/0 fields/[[rite mode wrote entries exit]] ~ every entry holds`>>
+<<has entity=`band` name=`wrote` params=`exit/3 fields/[[rite mode wrote entries exit]] ~ this run wrote`>>
+<<has entity=`band` name=`pending` params=`exit/1 fields/[[rite mode wrote entries exit]] ~ a dry read finds entries to write`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares rite mempalace
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares rite mempalace]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · mempalace-integration
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/mempalace-integration`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bfP0vvTY4TwdOh6icZDOkwiykUof_d0bwiS1f1CsfBQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

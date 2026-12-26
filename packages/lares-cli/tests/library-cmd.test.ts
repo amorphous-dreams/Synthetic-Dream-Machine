@@ -71,19 +71,22 @@ describe("lares library reads the realm", () => {
   });
 
   test("★ `index` with no kind tends every shelf the realm holds: each unpinned line pins to the commit carrying its bytes ★", async () => {
+    const catalogue = (kind: string): string => join(root, "realms", "library", "catalogues", `${kind}.json`);
     mkdirSync(join(root, "in"));
     for (const [kind, name] of [["k/k1", "one.txt"], ["j/k2", "two.txt"]] as const) {
       writeFileSync(join(root, "in", name), name, "utf8");
       expect((await run(["library", "acquire", join(root, "in", name), `to=${kind}`])).code).toBe(0);
-      const carrier = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`);
-      writeFileSync(carrier, readFileSync(carrier, "utf8").replace(/`library@[0-9a-f]{40}:[^`]+`/, "//(unpinned)//"), "utf8");
+      const plugin = JSON.parse(readFileSync(catalogue(kind), "utf8")) as { commit?: string; tiddlers: Record<string, Record<string, string>> };
+      delete plugin.commit;
+      for (const entry of Object.values(plugin.tiddlers)) { delete entry["rests"]; entry["name"] = name; }
+      writeFileSync(catalogue(kind), JSON.stringify(plugin), "utf8");
     }
     const tend = await run(["library", "index"]);
     expect(tend.code, tend.err).toBe(0);
     expect(tend.out).toContain("library:k/k1: pinned one.txt");
     expect(tend.out).toContain("library:j/k2: pinned two.txt");
     for (const kind of ["k/k1", "j/k2"]) {
-      expect(readFileSync(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`), "utf8")).toMatch(/`library@[0-9a-f]{40}:shelves\//);
+      expect(readFileSync(catalogue(kind), "utf8")).toMatch(/"commit": "[0-9a-f]{40}"/);
     }
   });
 
@@ -94,17 +97,33 @@ describe("lares library reads the realm", () => {
     writeFileSync(join(root, "in", "README.md"), "words", "utf8");
     const manifest = join(root, "manifest.json");
     writeFileSync(manifest, JSON.stringify(["anvil", "bow"].map((n) => ({ name: `lorc-${n}.svg`, artist: "lorc", licence: "CC-BY-3.0", origin: `https://example.org/${n}.svg` }))), "utf8");
-    const acq = await run(["library", "acquire", join(root, "in"), "to=game-icons/icons", `manifest=${manifest}`, "keep=true", "json=true"]);
+    const acq = await run(["library", "acquire", join(root, "in"), "to=glyphs/game-icons", `manifest=${manifest}`, "keep=true", "json=true"]);
     expect(acq.code, acq.err).toBe(0);
-    expect(JSON.parse(acq.out).data).toMatchObject({ ref: "library:game-icons/icons", acquired: 2, held: 0, unnamed: ["README.md"] });
-    expect((await run(["library", "show", "game-icons/icons"])).out).toContain("licence: CC-BY-3.0");
-    const one = await run(["library", "move", "game-icons/icons", "to=lorc/bows", "body=lorc-bow.svg"]);
+    expect(JSON.parse(acq.out).data).toMatchObject({ ref: "library:glyphs/game-icons", acquired: 2, held: 0, unnamed: ["README.md"] });
+    expect((await run(["library", "show", "glyphs/game-icons"])).out).toContain("licence: CC-BY-3.0");
+    // `index <shelf> manifest=` folds a manifest's own words into the entries that already stand.
+    const told = await run(["library", "index", "glyphs/game-icons", `manifest=${manifest}`]);
+    expect(told.code, told.err).toBe(0);
+    expect(readFileSync(join(root, "realms", "library", "catalogues", "glyphs", "game-icons.json"), "utf8")).toContain('"lar:///game-icons.lorc.anvil"');
+    const one = await run(["library", "move", "glyphs/game-icons", "to=lorc/bows", "body=lorc-bow.svg"]);
     expect(one.code, one.err).toBe(0);
-    const rest = await run(["library", "move", "game-icons/icons", "to=art/icons"]);
+    const rest = await run(["library", "move", "glyphs/game-icons", "to=art/icons"]);
     expect(rest.code, rest.err).toBe(0);
     const list = (await run(["library", "list"])).out;
     for (const ref of ["library:art/icons", "library:lorc/bows"]) expect(list).toContain(ref);
     expect(list).not.toContain("game-icons");
+    expect((await run(["library", "verify"])).code).toBe(0);
+  });
+
+  test("move renames one body in place and while changing shelves", async () => {
+    mkdirSync(join(root, "in"));
+    writeFileSync(join(root, "in", "old.txt"), "body", "utf8");
+    expect((await run(["library", "acquire", join(root, "in", "old.txt"), "to=x/c"])).code).toBe(0);
+    const rename = await run(["library", "move", "x/c", "body=old.txt", "as=new.txt", "json=true"]);
+    expect(rename.code, rename.err).toBe(0);
+    expect(JSON.parse(rename.out).data.bodies).toEqual(["new.txt"]);
+    const moved = await run(["library", "move", "x/c", "body=new.txt", "as=last.txt", "to=y/d"]);
+    expect(moved.code, moved.err).toBe(0);
     expect((await run(["library", "verify"])).code).toBe(0);
   });
 

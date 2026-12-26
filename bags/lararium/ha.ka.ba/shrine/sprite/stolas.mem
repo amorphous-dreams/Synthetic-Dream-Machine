@@ -1,0 +1,89 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Stolas-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Teacher"
+role      = "Stolas-Sprite (Teacher)'s shrine: the library's sprite of telling, who keeps each shelf's catalogue and page and answers where a body rests and who made it"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/stolas"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/stolas"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Stolas-Sprite (Teacher) ~ tells what the shelves hold, with no tokens
+
+The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first as a night raven, takes a man's shape after, and teaches astronomy and the virtues of herbs and precious stones. Later pictures give him an owl's face and a crown. Stolas-Sprite stands as a sprite of Stolas's region in l-space, one of a multitude, never Stolas himself. He carries the Cup (`?`): he tells how one thing stands to another.
+
+* ''Keeps a catalogue per shelf:'' one TiddlyWiki plugin, one small shadow tiddler per body, each at a three-term address: `lar:///oracles.e-jing.hexagram-01`, `lar:///game-icons.lorc.quill`.
+* ''Gives no version:'' the catalogue's content address names its bytes and the shelf's pet-name names it for people; a counting number would act as a clock.
+* ''Keeps the shelf's page:'' a short page that names its catalogue by its anchor, so a reader learns what the shelf holds without holding it. The page lands through the house's door and moves into the library bag; no hand writes it as a file.
+* ''Serves a body by its address:'' by pet-name (`library:<custody>/<content>/<name>`) or by content address, the same body either way.
+* ''Answers "where does it rest, who made it?"'' from the entry alone, and says "not recorded" where the entry says nothing.
+* ''Carries meanings and tags'' that people and spirits give a body. He relates them; he invents none.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Stolas stands
+
+''Place.'' The catalogue and the page (`packages/lararium-mesh/src/library-tier.ts`), and the library wiki, where the shelf cap lays each catalogue's entries as shadows that rest in memory alone (`packages/lararium-tw5/src/library-shelf-cap.ts`).
+
+''Bounds.'' Stolas spends no token, and carries a pet-name and no key. He tells what the entry holds and never fills a gap: what a body means, or whether a tag fits, goes by msg to a person or a summoned spirit. No entry of his joins one person's ids or pet-names. The page landing through the door on every road, and the one answer to "where does it rest, who made it?", speak intent. No module carries Stolas's name, and no pass wakes him.
+
+''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' Stolas shows himself first as a night bird. The teaching comes only after he takes the other shape, and an asker who leaves at the first sight learns nothing.
+
+''Class it predicts.'' The page shows and teaches nothing: its title, its words and its empty table stand while the catalogue behind them never came.
+
+''Guard:''
+* `packages/lararium-mesh/tests/library-tier.test.ts` ~ a page names its catalogue by anchor, and the read answers only bytes that digest to it.
+* `packages/lararium-tw5/tests/library-shelf-cap.test.ts` ~ a catalogue the house holds none of refuses by name.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/stolas/]sort[title]]" emptyMessage="No question waits on him.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/stolas/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-shelves-project`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rNRG1cy2Z_jNMgyB0nT1ckV863bDknoDBJMPM_2Uxxk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

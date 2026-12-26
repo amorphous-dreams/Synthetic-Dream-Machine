@@ -125,7 +125,7 @@ No aperture binds to a layer. `$:/temp`, drafts and saved titles each take any a
 
 Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears its comms through the wiki's own filters.
 
-A stream hears through its shrine, never a cursor or a fixed tail: a msg lands in the addressee's shrine in the one msg shape (`<shrine>/msg/hear/<slug>`), and the ewer pours each one whole into a breathing stream once, between its calls. Hearing answers nothing. `[lares.owed[<reader>]]` answers the msgs the shrine holds for the reader (a stream address, or the pet for a familiar) that no entry the reader's stream wrote (its `from`) names in `caused-by`; om names them at the wake's grain. Because an `ah` carries its aperture, a reader MAY read at the grain it needs.
+A stream hears through its shrine, never a cursor or a fixed tail: a msg lands in the addressee's shrine in the one msg shape (`<shrine>/msg/hear/<slug>`), and the ewer pours each one whole into a breathing stream once, between its calls. Hearing answers nothing. `[lares.inbox[<reader>]]` answers the letters on the reader's trail that no entry of the reader names in `caused-by`: the one inbox the waking card, an ah and a page ask. A stream reads the letters to its own bearing, and so does a person's trail. A letter to the bare pet belongs to the pet: it is no stream's debt, any one stream's `caused-by` answers it for all, and an ah shows how many stand beside the filter that lists them (`[lares.inbox[<pet>]]`). Because an `ah` carries its aperture, a reader MAY read at the grain it needs.
 
 <<~/ahu>>
 
@@ -138,7 +138,7 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 * ''The weave joins the receipt law.'' A stream's return (`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin) reads what its shrine holds for it and MUST refuse while a partner's finding stands unanswered, so no return lands over an unanswered finding. Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
 * ''hum lifts, then ashes.'' The aftermath reads the lane's traces by scale, lifts what earned durability (rulings, catmas) into the memory stage first, then ashes the rest with its paperwork through the ash ladder; receipts keep the restore, and the bytes get measured before and after.
 
-''Standing:'' the return reads `[lares.owed[<stream>],[findings]]` before anything lands: the partner findings (a sibling arm's msg, its note opening `finding:`) its shrine holds for the returning stream that no entry the stream wrote answers in `caused-by`. It refuses `return-unanswered` naming each open finding, its sender and its note, with the msg that answers it (`lares msg stream=<pet> caused-by=<finding> note='<answer>'`); the stream answers, then returns again.
+''Standing:'' the return reads `[lares.inbox[<stream>],[findings]]` before anything lands: the partner findings (a sibling arm's msg, its note opening `finding:`) sent to the returning stream's own bearing that no entry the stream wrote answers in `caused-by`. It refuses `return-unanswered` naming each open finding, its sender and its note, with the msg that answers it (`lares msg stream=<pet> caused-by=<finding> note='<answer>'`); the stream answers, then returns again.
 
 <<~/ahu>>
 
@@ -155,6 +155,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ERc37yUVOiKin3pbFfRxpA6ALO6zIQTa7RZv_ApH37g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GvwF0Z_Y7BWTqxJX5UBYFvaFXBTPDBwnDo81yU-ainU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

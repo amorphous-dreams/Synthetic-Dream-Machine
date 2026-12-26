@@ -18,8 +18,8 @@
  *     chat → sensorium → palace lifecycle, and it never writes into the guest tree or reads the guest's
  *     config (see `@lararium/mempalace` holder-cap: the House DECLARES its policy so it inherits none).
  *
- * So {@link initGuestMempalace} and {@link guestMempalaceOrgan} STAND — they carry the accept-lane, not
- * a fallback. A subtraction aimed at "the guest lane" MUST cut the binding and leave the accept-cap
+ * So {@link guestMempalaceOrgan} STANDS — it carries the accept-lane, not a fallback; `lares rite mempalace`
+ * stands the guest itself. A subtraction aimed at "the guest lane" MUST cut the binding and leave the accept-cap
  * whole; cutting both would delete a capability the operator holds by ruling.
  *
  * The sensoriums are PEERS of a guest install, never satellites of it: `memory` · `mesh` ·
@@ -44,13 +44,11 @@
  * Meme: lar:///ha.ka.ba/lararium/mempalace/genesis-doc
  */
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { childEnds, repoRoot } from "@lararium/mesh/node";
-import { atomicWriteFileSync } from "./fs-atomic.js";
 import {
   larMempalaceDir, larStructurePalaceDir, larFormPalaceDir, larPersistencePalaceDir, larContentDir, memorySensoriumDir,
-  meshSensoriumDir, meshWhoDir, meshAuthorityDir, meshFlowDir, resolveMempalaceExe,
+  meshSensoriumDir, meshWhoDir, meshAuthorityDir, meshFlowDir,
   memeticWikitextSensoriumDir, memeticWikitextFormalDir, memeticWikitextInformalDir,
 } from "./vessel-paths.js";
 import { buildSensoriumManifest, readManifest, writeManifest } from "./sensorium.js";
@@ -82,71 +80,8 @@ export interface PalaceOrgan {
   readonly healthProbe?: () => boolean;
 }
 
-const PALACE_CONFIG = (): string => join(larMempalaceDir(), "config.json");
-
 function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
-}
-
-/**
- * Stand up the GUEST mempalace as a standalone sidecar: `mempalace init <repo> --yes --no-llm` when
- * no config exists (non-interactive, heuristics-only), then pin `hooks.auto_save = false` — THE
- * re-pollution gate (a fresh init defaults it true and the plugin hooks fire independent of
- * settings.json, so without this the `sessions` mega-wing returns on the first turn). Both legs
- * idempotent.
- *
- * The GUEST LANE, never the boot path: writing `~/.mempalace` from a boot contradicts the comparator
- * ruling (`RUN-ARC.md:14`), so no founding reaches here. `lares mempalace setup` calls
- * it, so the operator raises the guest DELIBERATELY: as a standalone sanity-check sidecar to compare
- * the sovereign sensorium against, or as the source of the one-way import Act (`guest-import.ts`).
- */
-export function initGuestMempalace(): PalaceSetupStep[] {
-  const steps: PalaceSetupStep[] = [];
-  const mp = resolveMempalaceExe();
-  const cfgPath = PALACE_CONFIG();
-
-  if (!existsSync(cfgPath)) {
-    try {
-      const r = childEnds(mp, ["init", repoRoot, "--yes", "--no-llm"], {
-        // A fresh home seats config.json under ~/.config/mempalace unless this names the guest dir.
-        env: { ...process.env, MEMPALACE_CONFIG_DIR: larMempalaceDir() },
-      });
-      const ok = r.status === 0 && existsSync(cfgPath);
-      steps.push({
-        step: "mempalace",
-        ran: true,
-        ok,
-        detail: ok
-          ? `mempalace init ${repoRoot} --yes --no-llm`
-          : `init failed: ${(r.stderr ?? r.error?.message ?? "").toString().trim().slice(0, 160)}`,
-      });
-    } catch (e) {
-      steps.push({ step: "mempalace", ran: true, ok: false, detail: errText(e).slice(0, 160) });
-    }
-  } else {
-    steps.push({ step: "mempalace", ran: false, ok: true, detail: "palace config present" });
-  }
-
-  // The auto_save off-switch — pinned each pass (read fresh, idempotent).
-  try {
-    const cfg = existsSync(cfgPath)
-      ? (JSON.parse(readFileSync(cfgPath, "utf8")) as Record<string, unknown>)
-      : {};
-    const hooks = (cfg["hooks"] ?? {}) as Record<string, unknown>;
-    if (hooks["auto_save"] !== false) {
-      cfg["hooks"] = { ...hooks, auto_save: false };
-      // Atomic (temp + rename): a crash mid-write must never tear the DURABLE palace config —
-      // a torn config.json loses the auto_save re-pollution gate silently on the next boot.
-      atomicWriteFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
-      steps.push({ step: "mempalace:auto-save-off", ran: true, ok: true, detail: "hooks.auto_save=false (re-pollution gate)" });
-    } else {
-      steps.push({ step: "mempalace:auto-save-off", ran: false, ok: true, detail: "hooks.auto_save already false" });
-    }
-  } catch (e) {
-    steps.push({ step: "mempalace:auto-save-off", ran: true, ok: false, detail: errText(e).slice(0, 160) });
-  }
-
-  return steps;
 }
 
 /**
@@ -187,12 +122,12 @@ function ensureDirOrgan(name: string, dir: string): () => PalaceSetupStep[] {
 
 /**
  * The GUEST organ — `~/.mempalace` (or `$MEMPALACE_PALACE_PATH`). Enumerated SEPARATELY from
- * {@link palaceOrgans} and reached only through the guest lane (`lares mempalace …`), never from a
+ * {@link palaceOrgans} and reached only by a hand (`lares rite mempalace`), never from a
  * founding: the sovereign vessel must not write the comparator it measures itself against.
  */
 export function guestMempalaceOrgan(): PalaceOrgan {
   const dir = larMempalaceDir();
-  return { name: "mempalace", dir, init: initGuestMempalace, healthProbe: () => existsSync(join(dir, "config.json")) };
+  return { name: "mempalace", dir, healthProbe: () => existsSync(join(dir, "config.json")) };
 }
 
 /**
@@ -215,7 +150,7 @@ export function palaceOrgans(): PalaceOrgan[] {
     // plane {@link materializeMemorySensorium} declares. Stood like every other plane (ensureDirOrgan:
     // mkdir; the chroma collection lands lazily on first put), the SAME way the memetic-wikitext peers
     // stand their `engine:"mempalace"` content caps. This sovereign in-tree store supersedes the retiring
-    // external guest ~/.mempalace — one line here replaces the whole `initGuestMempalace` standing dance.
+    // external guest ~/.mempalace.
     { name: "mempalace", dir: join(memorySensoriumDir(), "mempalace"), init: ensureDirOrgan("mempalace", join(memorySensoriumDir(), "mempalace")) },
     // The `mesh` sensorium TREE — the parent dir plus its three nested children (who/authority/flow),
     // each enumerated so setup stands + teardown reaps them. Structure only; the parallel fills the caps.

@@ -58,8 +58,8 @@ export interface CaptureWiki {
 
 export interface DiskCaptureDeps {
   readonly wiki: CaptureWiki;
-  /** The tiddlers a memetic carrier's words say, through the ingest gate's own grade, or why the gate refuses them (`carrierLanding`). */
-  readonly land: (uri: string, text: string) => { readonly records: readonly Fields[] } | { readonly why: string };
+  /** The tiddlers a memetic carrier's words say, through the ingest gate's own grade, or why the gate refuses them (`carrierLanding`); `founds` where no base stands. */
+  readonly land: (uri: string, text: string, founds: boolean) => { readonly records: readonly Fields[] } | { readonly why: string };
   /** The one record a native carrier's bytes say (TW5's deserializer, the sidecar merged over), or why it lands nothing. */
   readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string };
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
@@ -138,9 +138,9 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   if (isOversizedBody(Buffer.byteLength(carrier.body, carrier.binary ? "base64" : "utf8"))) return refused(`${uri} holds a body too large for a record; the file stays as the hand left it`);
   // A BINARY OR POINTER BODY, and words the grade cannot parse, come inside raw: one draft of the carrier holds the text.
   const raw = carrier.binary || pointerBodyAt(path, carrier);
-  const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body) : deps.landNative(uri, ext, carrier.body, carrier.meta);
+  const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body, moved.base === null) : deps.landNative(uri, ext, carrier.body, carrier.meta);
   if (landed === null || "why" in landed) {
-    const fields: Record<string, unknown> = { title: uri, text: carrier.body, type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
+    const fields: Record<string, unknown> = { title: uri, text: carrier.body, "lar-conflict-why": landed === null ? "the file holds bytes the house reads no words in" : landed.why.replace(`${uri}: `, ""), type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
     const drafts = await standDrafts(deps, from, (title) => deps.wiki.get(title), [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };

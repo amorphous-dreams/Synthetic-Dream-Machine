@@ -24,7 +24,8 @@
  *
  * A real engine boots here (`bootTestWiki`), with the real recipe, adaptor and bridge.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { createRequire } from "node:module";
 import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
@@ -241,6 +242,27 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const posing = floorReadFace({ bags: [manual] });
     await expect(composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: posing }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
     await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
+  });
+
+  test("a save that crosses another shows in the view, and the view raises no draft: the page's own wiki stands it", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1, docs } = await visited(repo);
+    const view = await composeCrossFaceView(await crossFaceViewSource({
+      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
+      bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
+    }), { privateDocs: new Set() });
+    downs.push(() => view.close());
+    const other = await repo.clone(h1.working);
+    const says = (h: DocHandle<LarDoc>, text: string): Promise<void> => h.change((d) => { (d.tiddlers["Note of h1"] as unknown as { tiddler: { text: string } }).tiddler.text = text; }) as unknown as Promise<void>;
+    await says(h1.working, "one hand"); await says(other, "another hand");
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {}); downs.push(() => warned.mockRestore());
+    await h1.working.merge(other);
+    const live = h1.working.doc()!.tiddlers["Note of h1"] as unknown as { tiddler: { text: string } };
+    const wiki = (view.tw5 as unknown as { $tw: { wiki: { getTiddlerText(t: string): string; filterTiddlers(f: string): string[] } } }).$tw.wiki;
+    await vi.waitUntil(() => wiki.getTiddlerText("Note of h1") === live.tiddler.text, { timeout: 30_000 });
+    await turns(32);
+    expect(warned.mock.calls.flat().filter((line) => String(line).includes("unrouted-save"))).toEqual([]);
+    expect(wiki.filterTiddlers("[prefix[$:/temp/lares/alert/]]")).toEqual([]);
   });
 
   test("E8 RED: no layer of the view takes a write, temp included, and a store it hands out refuses a put", async () => {

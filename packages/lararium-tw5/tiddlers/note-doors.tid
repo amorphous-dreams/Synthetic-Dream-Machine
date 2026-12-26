@@ -1,0 +1,21 @@
+title: lar:///ha.ka.ba/lararium/templates/note/doors
+type: text/vnd.tiddlywiki
+
+<!-- WHICH DOOR A NOTE'S PRESS KNOCKS ON, AND WHAT ITS NO SAYS, READ IN ONE PLACE.
+
+     A face's own wiki seats none of the house's carriers, so a call planned over it finds no door (`act-unlisted`). There
+     `lar.note.door` names the herm that stands beneath the page, as the palette's presses do. The herm's door reads a blank address
+     as the herm, so `lar.note.at` spells a title with the wiki this page draws it from.
+
+     `reply` names the tiddler a door's answer rests in. A door refuses in two shapes: it
+     throws, and the reply reads `void` with its code in `refused`; or it answers, and the answer holds `refusal` beside `why`.
+     `lar.note.code` gives the code either way, and nothing where the door refused nothing; `lar-note-why` draws the code once, then the
+     door's words. The note's card, its foot and the lost block import this tiddler. -->
+\function lar.note.door(word) [<lar-wiki>is[blank]] :filter[<word>!is[tiddler]] :filter[[$:/temp/lares/wikis/herm]get[status]match[open]] +[then[herm]]
+\function lar.note.wiki() [<lar-wiki>!is[blank]] ~[[$:/temp/lares/wikis]get[here]]
+\function lar.note.at(title) [function[lar.note.wiki]!is[blank]addprefix[lar://]addsuffix[/]] ~[[lar:///]] =[<title>removeprefix[lar:///]] +[join[]]
+\function lar.note.code(reply) [<reply>get[band]match[void]then<reply>get[refused]] ~[<reply>get[answer]jsonget[refusal]]
+\function lar.note.door-words(reply) [<reply>get[band]match[void]then<reply>get[text]] ~[<reply>get[answer]jsonget[why]]
+\procedure lar-note-why(reply)
+<$let code={{{ [function[lar.note.code],<reply>] }}} lead={{{ [<code>addsuffix[: ]] }}}><$text text=<<lead>>/><$text text={{{ [function[lar.note.door-words],<reply>trim:prefix<lead>] }}}/></$let>
+\end

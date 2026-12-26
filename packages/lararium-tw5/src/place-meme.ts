@@ -36,7 +36,7 @@ module-type: library
  */
 
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
-import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
+import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE, retitled } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
 import { canonicalizeCarrierText } from "./carrier-canonical.js";
 import { callsShort, callsWhole, ownCalls } from "./meme-ast/ahu-scan.js";
@@ -373,14 +373,6 @@ export interface FamilyRenameWiki {
 
 const fieldsIn = (wiki: Pick<FamilyRenameWiki, "getTiddler">, title: string): Record<string, unknown> | undefined =>
   (wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields;
-
-/** One record under a new title: the address-bearing fields follow the title, and its calls to its own page's sections name the page it moved to. */
-export function retitled(fields: Record<string, unknown>, to: string): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...fields, title: to };
-  if (typeof fields["text"] === "string") next["text"] = callsWhole(to, callsShort(String(fields["title"] ?? to), fields["text"]));
-  if (typeof fields["uri-path"] === "string" && to.startsWith("lar:///")) next["uri-path"] = to.slice("lar:///".length);
-  return next;
-}
 
 /**
  * THE SECTIONS FOLLOW THEIR ROOT. Re-title every section and part beneath `from` under `to`, whether or not `from` itself still stands: the

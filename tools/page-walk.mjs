@@ -18,6 +18,7 @@
  * Playwright resolves from this repository's own modules, never from a bench path.
  */
 import { createRequire } from "node:module";
+import "./core-ward.mjs";
 import { fileURLToPath } from "node:url";
 
 const USAGE = "usage: page-walk.mjs <profile-dir> <url> [screenshot.png]";

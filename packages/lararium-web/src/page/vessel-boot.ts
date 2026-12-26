@@ -72,6 +72,8 @@ export interface StoodVessel {
   /** The wiki the vessel shows first; the page's engine opens its port on this one. */
   readonly activeWikiId: string;
   readonly wikiAwaits: string | null;
+  /** The key the worn face's notes stand under, or null where no face stands worn. */
+  readonly trailKey: string | null;
   readonly relayUrl: string | null;
   readonly tab: "owner" | "follower";
 }
@@ -285,7 +287,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     openedYet = true;
     endedAs = null;
     founding = null;
-    stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null,
+    stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null, trailKey: outcome.v.trailKey,
       relayUrl: boot.relayUrl ?? null, tab: port ? "follower" : "owner" };
     vesselMark(marks, VESSEL_STOOD_KEY, true);
     // THE VESSEL KEEPS ITS OWN CODE (`kept-build.ts`): the build it runs stands in this browser, and its next waking asks no peer

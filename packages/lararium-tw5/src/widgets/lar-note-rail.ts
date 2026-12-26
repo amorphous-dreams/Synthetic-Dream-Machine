@@ -13,12 +13,13 @@ module-type: widget
  *   .lar-note-badge[data-lar-note]   one badge per placed note
  *   .lar-note-aside[data-lar-note]   an unfolded note, or the card of a note being written
  *
- * TWO ACTION STRINGS. `turn` folds or unfolds the note in `note`; it runs where a press lands on noted words. `unfold` unfolds
- * every note in `notes`; the count runs it. The tint lets the pointer through, so a drag starts on noted words as on any others,
+ * THREE ACTION STRINGS. `turn` folds or unfolds the note in `note`; it runs where a press lands on noted words. `next` unfolds the
+ * one of `notes` after the note that stands unfolded; the count runs it. `fold` folds the note this margin holds unfolded; a press
+ * outside the note, its badge and its words runs it, a press on another control among them. The tint lets the pointer through, so a drag starts on noted words as on any others,
  * a link under the tint answers its own press, and this widget reads a plain press by where it lands.
  *
  * WHERE A BADGE STANDS. In the frame's right padding, level with the first line of its words. Badges on one line fan outward and
- * overlap; past three, a count stands for the rest, and a press on it unfolds every note of that line. A frame whose
+ * overlap; past three, a count stands for the rest, and each press on it unfolds the next of them. A frame whose
  * padding holds no badge (a narrow screen) seats each badge at the end of its words, small and raised.
  *
  * WHERE AN UNFOLDED NOTE STANDS. Outside the frame's right edge, level with its words, each one below the last, so it covers no
@@ -56,6 +57,7 @@ interface Rail extends WidgetBase {
   counts?: HTMLElement[];
   seat(): void;
   press(event: MouseEvent): void;
+  struck(event: MouseEvent): string | undefined;
 }
 interface Found { startNode: Node; startOffset: number; endNode: Node; endOffset: number }
 type TextMap = { findText(text: string, prefix: string, suffix: string): Found | null };
@@ -87,13 +89,15 @@ NoteRailWidget.prototype["render"] = function (this: Rail, parent: Node, nextSib
   this.rail = rail;
   this.renderChildren(rail, null);
   if (this.document.isTiddlyWikiFakeDom) return;
+  (hostRequire("lar:///ha.ka.ba/lararium/tw5/modules/note-landing")["followLandings"] as (store: unknown) => void)(this.wiki);
   this.letGo?.();
   // An observer answers once as it starts, so the first seating reads a page that already stands.
   const watching = new ResizeObserver(() => { this.seat(); }), body = rail.previousElementSibling as HTMLElement | null;
   for (const at of [body, rail.closest(".tc-tiddler-frame"), this.document.documentElement]) if (at) watching.observe(at);
   const press = (event: MouseEvent): void => { this.press(event); };
-  body?.addEventListener("click", press);
-  this.letGo = () => { watching.disconnect(); body?.removeEventListener("click", press); };
+  // A control stops its own press before the document hears it, so this listener reads the press on its way in.
+  this.document.addEventListener("click", press, true);
+  this.letGo = () => { watching.disconnect(); this.document.removeEventListener("click", press, true); };
 };
 
 NoteRailWidget.prototype["execute"] = function (this: Rail): void { this.makeChildWidgets(); };
@@ -109,17 +113,27 @@ NoteRailWidget.prototype["onDestroy"] = function (this: Rail): void { this.letGo
 
 const textMapOf = (body: Element): TextMap => new (hostRequire("$:/plugins/tiddlywiki/dynannotate/textmap.js")["TextMap"] as new (at: Element) => TextMap)(body);
 
-/** A plain press on noted words turns their note; where notes overlap, the one with the fewest words. */
+/** What a badge, an unfolded note and the count hold: a press there belongs to them. */
+const OWN = ".lar-note-aside, .lar-note-badge, .lar-note-count";
+
+/** A plain press on noted words turns their note; a press anywhere else outside an unfolded note folds it. */
 NoteRailWidget.prototype["press"] = function (this: Rail, event: MouseEvent): void {
-  const body = event.currentTarget as Element, selection = this.document.getSelection();
-  if (event.defaultPrevented || (selection && !selection.isCollapsed) || (event.target as Element).closest("a, button, input, textarea, select")) return;
+  const rail = this.rail, target = event.target as Element | null;
+  if (!rail || !target?.closest || !rail.isConnected) return;
+  const note = this.struck(event);
+  if (note !== undefined) this.invokeActionString(this.getAttribute("turn"), this, event, { note });
+  else if (!target.closest(OWN) && rail.querySelector(':scope > .lar-note-badge[aria-expanded="true"]')) this.invokeActionString(this.getAttribute("fold"), this, event, {});
+};
+
+/** The note whose words a plain press lands on; where notes overlap, the one with the fewest words. */
+NoteRailWidget.prototype["struck"] = function (this: Rail, event: MouseEvent): string | undefined {
+  const body = this.rail!.previousElementSibling, target = event.target as Element, selection = this.document.getSelection();
+  if (!body?.contains(target) || (selection && !selection.isCollapsed) || target.closest("a, button, input, textarea, select")) return undefined;
   const badges = [...this.rail!.querySelectorAll<HTMLElement>(":scope > .lar-note-badge")];
-  if (badges.length === 0) return;
+  if (badges.length === 0) return undefined;
   const map = textMapOf(body);
   // `lar.notes` orders the badges longest words first, so the last one struck holds the fewest.
-  const struck = badges.map((badge) => badge.dataset["larNote"] ?? "").filter((note) => linesOf(this.wiki, map, body, note)?.some((r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom));
-  const note = struck.pop();
-  if (note !== undefined) this.invokeActionString(this.getAttribute("turn"), this, event, { note });
+  return badges.map((badge) => badge.dataset["larNote"] ?? "").filter((note) => linesOf(this.wiki, map, body, note)?.some((r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom)).pop();
 };
 
 /** The line boxes of a note's words in a drawn body, or null where the body draws none of them. */
@@ -182,12 +196,12 @@ NoteRailWidget.prototype["seat"] = function (this: Rail): void {
         fanEnd.set(badge.dataset["larNote"] ?? "", start + steps * step + BADGE + tail);
       });
       if (!many) continue;
-      const count = this.document.createElement("button"), notes = fan.map((b) => `[[${b.dataset["larNote"] ?? ""}]]`).join(" ");
+      const count = this.document.createElement("button"), notes = fan.slice(SHOWN).map((b) => `[[${b.dataset["larNote"] ?? ""}]]`).join(" ");
       count.className = "lar-note-count";
       count.textContent = `+${fan.length - SHOWN}`;
-      count.setAttribute("aria-label", `Unfold all ${fan.length} notes on this line`);
+      count.setAttribute("aria-label", `Unfold the next of ${fan.length - SHOWN} more notes on this line`);
       count.style.top = top; count.style.left = px(start + steps * step + tail - origin.left);
-      count.addEventListener("click", (event) => { event.stopPropagation(); this.invokeActionString(this.getAttribute("unfold"), this, event, { notes }); });
+      count.addEventListener("click", (event) => { event.stopPropagation(); this.invokeActionString(this.getAttribute("next"), this, event, { notes }); });
       rail.appendChild(count);
       this.counts.push(count);
     }

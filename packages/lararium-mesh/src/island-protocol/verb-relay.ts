@@ -93,6 +93,8 @@ export interface WikiGrantAsked {
   readonly act: { readonly action: string; readonly requestId: string };
   /** The wiki's whole address, where a reader elsewhere takes the render. */
   readonly linksAt?: string;
+  /** The lineage of the face that speaks (its persona KEL's prefix); a card reads its trail key from it. */
+  readonly lineage?: string;
   /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
   readonly stacking?: readonly string[];
   /** Every wiki the asker reaches, one card each, where the ask looks at cards. */

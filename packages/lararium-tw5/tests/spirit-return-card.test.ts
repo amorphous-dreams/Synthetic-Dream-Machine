@@ -61,8 +61,9 @@ describe.skipIf(wikiSkip)(`the breath card, on a hum${skipNote}`, () => {
     expect(c.text(PAGE)).toContain("last $(title)$");
   });
 
-  test("a partner's finding no entry answered holds the whole return, and the answer names it", async () => {
-    seat(`${SHRINE}/msg/hear/f1`, { "msg-to": SHRINE, "msg-from": FAR, note: "finding: the $(title)$\n leaks", tags: "" });
+  test("a partner's finding sent to this bearing and unanswered holds the whole return, and the answer names it; one on the bare pet holds none", async () => {
+    seat(`${SHRINE}/msg/hear/f0`, { "msg-to": SHRINE, "msg-from": FAR, note: "finding: the pet's to answer", tags: "" });
+    seat(`${SHRINE}/msg/hear/f1`, { "msg-to": OWN, "msg-from": FAR, note: "finding: the $(title)$\n leaks", tags: "" });
     const held = await back(OWN);
     expect(held["wrote"]).toEqual([]);
     expect(String(held["human"]).trimEnd()).toBe(`${SHRINE}/msg/hear/f1 (${FAR}: finding: the $(title)$ leaks)`);

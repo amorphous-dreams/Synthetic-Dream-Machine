@@ -4,11 +4,13 @@
  *
  *   H1  the edited words stand in each tiddler the file holds, and no draft stands beside them
  *   H2  a file moved to another name takes its tiddlers along, and no draft of the whole file stands beside them
+ *   H3  a file copied under another name founds a page of its own, and the page it came from stands as it stood
+ *   H4  a file that takes another page's title over a standing page waits as a draft that says why
  *
  * Canon: lar:///ha.ka.ba/lararium/api/disk-projection
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -56,11 +58,11 @@ describe("a hand saves a file in a face's folder", () => {
   });
   const said = async (title: string): Promise<string> => JSON.stringify(await call({ title }));
   const drafts = async (of = PAGE): Promise<unknown> => {
-    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${of}]]`, fields: "title,lar-conflict-fields" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
+    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${of}]]`, fields: "title,lar-conflict-fields,lar-conflict-why" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
     return answer.results?.summary?.output?.entries;
   };
-  const fileUnder = (dir: string): string | undefined => existsSync(dir)
-    ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith("edited-by-hand.mem")).map((f) => join(dir, f))[0] : undefined;
+  const fileUnder = (dir: string, name = "edited-by-hand.mem"): string | undefined => existsSync(dir)
+    ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(name)).map((f) => join(dir, f))[0] : undefined;
 
   beforeAll(async () => {
     mkdirSync(STORAGE, { recursive: true });
@@ -116,5 +118,27 @@ describe("a hand saves a file in a face's folder", () => {
     await vessel.poolSettled();
     await until(() => readFileSync(file.replace("edited-by-hand", "moved-by-hand"), "utf8"), moved);
     expect(await drafts(moved)).toEqual([]);
+  });
+
+  test("H3: a file copied under another name founds a page of its own, and says its own title", async () => {
+    const from = PAGE.replace("edited", "moved"), copy = PAGE.replace("edited", "copied");
+    const source = fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!, file = source.replace("moved-by-hand", "copied-by-hand"), before = readFileSync(source, "utf8");
+    copyFileSync(source, file);
+    await until(() => said(`${copy}#/two`), "second by hand");
+    await vessel.poolSettled();
+    await until(() => readFileSync(file, "utf8"), copy);
+    expect(readFileSync(file, "utf8")).not.toContain(from);
+    expect(readFileSync(source, "utf8")).toBe(before);
+    expect(await said(`${from}#/two`)).toContain("second by hand");
+    expect([await drafts(copy), await drafts(from)]).toEqual([[], []]);
+  });
+
+  test("H4: a file that takes another page's title over a standing page waits as a draft that says why", async () => {
+    const from = PAGE.replace("edited", "moved"), copy = PAGE.replace("edited", "copied");
+    const file = fileUnder(join(ROOT, "faces"), "copied-by-hand.mem")!;
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll("copied-by-hand", "moved-by-hand").replace("second by hand", "a stranger's words"));
+    await until(async () => JSON.stringify(await drafts(copy)), `the title inside names ${from}`);
+    expect(await said(`${copy}#/two`)).toContain("second by hand");
+    expect(await said(`${from}#/two`)).toContain("second by hand");
   });
 });

@@ -30,10 +30,17 @@ MAX_LINE_BYTES = 4096
 _BOOK_OPEN = re.compile(rb"^\s*<<~\s*ahu\s+#source-text\b")
 _AHU_OPEN = re.compile(rb"^\s*<<~\s*ahu\b")
 _AHU_CLOSE = re.compile(rb"^\s*<<~/ahu\b")
-# Each collection's index carrier rests in the library realm's bag folder (`<root>/realms/library/bags/library/…`); the
-# path resolves at the read, since the house root names itself through LAR_ROOT alone.
+def _shelf_index(kind: str) -> Path:
+    """The file that names a shelf's bodies: its catalogue where one stands, else the page whose table still names them."""
+    realm = Path(house_root.library_root())
+    catalogue = realm / "catalogues" / f"{kind}.json"
+    return catalogue if catalogue.exists() else realm / "bags/library/ha.ka.ba/lares/library" / f"{kind}.mem"
+
+
+# Each collection's index rests in the library realm; the path resolves at the read, since the house root names itself through
+# LAR_ROOT alone.
 _CATALOG_PATHS: dict[str, Path | Callable[[], Path]] = {
-    "library:kumulipo": lambda: Path(house_root.library_root()) / "bags/library/ha.ka.ba/lares/library/kumulipo.mem",
+    "library:kumulipo": lambda: _shelf_index("kumulipo"),
 }
 
 
@@ -245,6 +252,32 @@ def _stable_descriptor(descriptor: dict) -> dict:
     return stable
 
 
+def _ni_of(digest: str) -> str:
+    """The RFC-6920 NI name of a hex SHA-256 digest."""
+    return "ni:///sha-256;" + base64.urlsafe_b64encode(bytes.fromhex(digest)).decode("ascii").rstrip("=")
+
+
+def _catalog_lines(catalog: Path) -> list[list[str]]:
+    """Each body the collection's index names, as [filename, bytes, anchor].
+
+    A shelf's catalogue (`<realm>/catalogues/<kind>.json`, library-tier.ts `renderShelfCatalogue`) answers where the index path names
+    one that stands; else the page's own table answers.
+    """
+    if catalog.suffix == ".json":
+        entries = json.loads(catalog.read_text(encoding="utf-8"))["tiddlers"].values()
+        # An entry spells its digest once: the NI anchor, or the hex `textCid` of a body the wiki holds as a pointer.
+        return [[e.get("name") or e.get("rests", "").rsplit("/", 1)[-1], e.get("size", ""),
+                 e.get("anchor") or _ni_of(e.get("textCid", ""))] for e in entries]
+    lines = []
+    for line in catalog.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 3:
+            lines.append(cells)
+    return lines
+
+
 def _verify_catalog_anchor(descriptor: dict) -> None:
     """Compare the declared witness to the library realm's collection index, not itself."""
     collection = descriptor["collection"]
@@ -259,13 +292,7 @@ def _verify_catalog_anchor(descriptor: dict) -> None:
     filename = locator[len(prefix):]
     if not filename or "/" in filename or filename in (".", ".."):
         raise ValueError("book witness locator needs one catalog filename")
-    matches = []
-    for line in catalog.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("|"):
-            continue
-        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
-        if len(cells) >= 3 and cells[0] == filename:
-            matches.append(cells)
+    matches = [cells for cells in _catalog_lines(catalog) if cells[0] == filename]
     if len(matches) != 1:
         raise ValueError("book witness needs exactly one catalog anchor entry")
     try:

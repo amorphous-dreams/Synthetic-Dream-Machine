@@ -13,7 +13,6 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
-import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
@@ -1560,6 +1559,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
     presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...providers.values()].some((face) => face.group === group), atomOf: (group) => [...providers.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
+    lineageOf: (presenter, bound) => {
+      const key = bareKey(presenter);
+      if (daemonAuth.atom && bareKey(daemonAuth.atom.key) === key) return daemonAuth.personaKel?.prefix ?? null;
+      return bound ? [...litSiblings].find(([atom]) => bareKey(atom) === key)?.[1].personaKel.prefix ?? null : null;
+    },
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.
@@ -1758,7 +1762,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
       // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
-      // A named wiki's island lays the worn face's layers, so a sibling draws no grant there. Its OWN daemon wiki stands in its own
+      // A named wiki's island lays the worn face's layers, so a sibling draws a grant in the herm alone. Its OWN daemon wiki stands in its own
       // island (`hat`), and that hat alone draws the grant that opens it.
       grantOf = async (slug, vctx, hat) => {
         if (hat !== undefined) {
@@ -1775,12 +1779,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await lighting.get(asks);
         const sibling = litSiblings.get(asks);
         if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
-        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, and what a search across every
-        // wiki finds there, by its own keys alone.
-        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && (vctx.invocation.action === "wiki-carriers" || vctx.invocation.action === "wiki-visited");
-        if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        // THE HERM STANDS UNDER EVERY FACE: any lit face reads and writes there by its own keys, as the worn one does. Every other wiki lays the
+        // worn face's layers, so another face draws no grant there.
+        const shared = sibling !== undefined && hat === undefined && isPlaceWiki(slug);
+        if (sibling && hat === undefined && !shared) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
-        const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
+        const worn = hat !== undefined || shared ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
           ground, ...(hat === undefined ? {} : { hat }),
@@ -1935,7 +1939,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registry.register("oracle-cast", engineVerb("oracle-cast", makeOracleCastReactor), { summary: "Consult an oracle from its library shelf at a named fork (`lar:///library.oracle.speaks`): `by` names the shelf (`library/oracles/<kind>/`, default `e-jing`) whose index declares its method (e-jing and doa: the I Ching by three coins a line), and an unknown kind or an unrun method refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`); the cast lands once as an OODA-HA meme under `lar:///ha.ka.ba/lares/oracle/casts/` whose slots read from the carrier the caller's stack seats (its #/record, which calls api/pono/oracle-record#/record): `ground` (context pointers) and `uncertain` (the gathered uncertainty) fill #/ground and #/question, the throw fills #/figure, and every reading with its credit fills #/readings. `at` (the time; the verb reads no clock) required; `asking` names the query, and the same asking answers the standing cast (`replayed`) with the uncertainty it kept. `coins`, `fresh`, `seed` and a seat's own `nonce` ride a person's hand: a seat that sends one reads `asks`. The loop reads from the stack, the baked pack the floor; where neither answers loop entries the cast refuses `oracle-record-unread`. Answers {has, band, intent, replayed, decision, created, title, carrier, cast, text, readings, asOf, uncertain, ground, slots, next, note}. A blind throw to collide uncertainty with: the throw stands, the reading stays open.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       // THE MSG DOOR (`lar:///engine.msg.lands`, comms-ux-enacts landings 14 and 15): one entry lands in its stream through the put
       // law, in the engine of the face whose session placed it; `mu=?0` reads the stream's inbox, `mu=00` withdraws an unanswered entry.
-      registry.register("msg", engineVerb("msg", makeMsgReactor), { summary: "Land one entry in a stream (`stream` names it, its Spirit's pet): a root record at `lar:///ha.ka.ba/memory/stream/<pet>` founds on the first msg, and each entry lands at `<root>-<h8>-<slug>` (h8 the birth hash, never recomputed) with fields `stream`, `bearing` (the ha.ka.ba bearing the writer takes), `prev` (the stream's one head; two heads refuse `stream-forked`), `re` (entries it answers or braids), `to` (a Spirit by its pet, or a repository's branch; none lands a thought on the caller's own stream), `about` (a title at its hash), `note` (one line, 72 characters or fewer) and the writer's set panel (`mode`, `mood`, `mu` from `carry`, `stance`, `aperture`, `drift-ward`). `read: \"inbox\"` answers the entries addressed to the stream that no entry of it names in `re`; `retract: true` withdraws the caller's own unanswered entry (`title`, else the stream's head). Every write rides `tiddler-put`; `dry` walks the landing and lands nothing. Reached through `call` (`lares msg`, the seat's `msg`).", surfaces: [] });
+      registry.register("msg", engineVerb("msg", makeMsgReactor), { summary: "Land one msg (`stream` names who writes: a Spirit by its pet, or daemon for the person who speaks). `to` names the reader (a pet, a stream by <pet>/<ha.ka.ba>, a place by its lar: address, or a repository's branch) and the msg lands whole on that reader's trail; with no `to` it rests on the writer's own stream. `caused-by` alone threads it, naming what it answers or braids. `about`, `note` (the whole words) and the writer's set panel (`mode`, `mood`, `mu` from `carry`, `stance`, `aperture`, `ooda-ha`, `drift-ward`) ride with it. `read: \"inbox\"` answers the letters on the caller's trail that nothing of theirs answers; `retract: true` withdraws the caller's own entry by `title` while no record names it in `caused-by`. Every write rides `tiddler-put`; `dry` walks the landing and lands nothing. Reached through `call` (`lares msg`, the seat's `msg`).", surfaces: [] });
       // THE ONE CALL (comms-ux-enacts landing 4): each core verb and the consult register by address, and the `call` verb resolves a
       // verb word, a skin spelling or an address through the live stack's routes, binds the params against the live `#/takes`,
       // and runs the registered verb under the caller's own context; every answer names the carrier that shaped it.
@@ -2563,10 +2567,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // stranger's DID names no face here, so it meets the fence below and refuses `content-mounted-only`.
           // A sibling's DID reaches its lane only on a session the vessel's door bound (`invocation.face`): a one-shot with no bound
           // session never admits as a face other than the mount (Sol 407c H4).
-          // THE LANE READS THE INNER VERB: a `call` passes as the verb its word names (`callInnerVerbOf`), never as its envelope.
+          // EACH ACT MEETS THE FENCE BY ITS OWN NAME: a `call` passes as an envelope, and every verb it runs comes off this
+          // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
           if (context.local === true && context.presenter !== undefined
             // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-            && (verb === "wiki-carriers" || FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined)))
+            && (verb === "call" || verb === "wiki-carriers" || FACE_LANE_VERBS.has(verb))
             && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
               || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
           // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over

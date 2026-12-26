@@ -190,7 +190,8 @@ describe("lares oracle cast", () => {
       decision: "put", created: true, title: castRecord(cast)["title"], cast: castRecord(cast), text: castText(cast), note: ORACLE_THROW_STANDS,
       readings: [
         { title: "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15", caption: "15. A Name", attribution: "DOA", license: "Kopyleft 2022", text: "! 15\n\nA reading." },
-        { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-15", absent: true },
+        { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-15", caption: "15. A Name", attribution: "E-Jing", license: "(K)opyLeft", text: "! 15\n\nA reading." },
+        { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-16", absent: true },
       ],
     };
     const r = await run(argv(["cast"], { coins: "889688" }, { json: false }));
@@ -198,8 +199,10 @@ describe("lares oracle cast", () => {
     expect(h.calls[0]!.verb).toBe("oracle-cast");
     expect(r.out).toContain("Hexagram 15");
     expect(r.out).toContain("15. A Name");
-    expect(r.out).toContain("A reading.");
-    expect(r.out).toContain("Kopyleft 2022");
+    expect(r.out.split("A reading.").length - 1, "one text two sources carry prints once").toBe(1);
+    expect(r.out).toContain("DOA · Kopyleft 2022");
+    expect(r.out).toContain("E-Jing · (K)opyLeft");
+    expect(r.out).toContain("hexagram-16: this wiki holds no such reading");
     expect(r.out).toContain(String(castRecord(cast)["title"]));
     expect(r.out).toContain(ORACLE_THROW_STANDS);
   });

@@ -24,6 +24,13 @@ describe("help flags", () => {
     }
   });
 
+  test("★ `lares <door> help` renders exactly `lares help <door>` at every door, so `put help` writes nothing ★", async () => {
+    const asked = { command: null, positional: ["help"], flags: {}, options: {} };
+    const doors = COMMANDS.filter((c) => c.verbs !== null || c.passesThrough?.(asked as never) !== true);
+    expect(doors.map((c) => c.name)).toEqual(expect.arrayContaining(["put", "get", "delete", "msg"]));
+    for (const c of doors) expect(await run([c.name, "help"]), c.name).toEqual(await run(["help", c.name]));
+  });
+
   test("a sub-verb still reaches validation", async () => {
     const unknownVerb = await run(["library", "not-a-verb"]);
     expect(unknownVerb.code).toBe(2);
