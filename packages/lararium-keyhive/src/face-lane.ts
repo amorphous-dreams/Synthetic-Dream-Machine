@@ -14,7 +14,8 @@
  * engine. The mount's engine answers the mounted face; a LIT sibling's verb runs in THAT face's own engine (`face-engine`), the
  * anchor composition over its own daemon canon and the working, draft and personal slots its own wear named, so its read sees
  * its own wiki and its write lands in its own working document. A sibling names its own daemon wiki (`recipe: "default"`)
- * alone; any other container refuses `face-lane-holds-its-own`, and a shut face refuses `face-not-open`. A `bag` beside the
+ * or a wiki of the place (the herm, the crossroads), which every face shares and whose island answers by the asking face's own keys;
+ * any other container refuses `face-lane-holds-its-own`, and a shut face refuses `face-not-open`. A `bag` beside the
  * wiki (`FACE_LANE_BAG_VERBS`) picks one layer: a layer the sibling's daemon wiki mounts (`mounts`) answers in that wiki's own
  * island, so its engine hears every write there, one another face left included. Any other bag reads, lands or leaves on the
  * sibling's own lane, over the one document the lit set resolves for that face, and a bag it owns none of refuses.
@@ -141,7 +142,7 @@ export function faceEngineReactor(
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
+      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own daemon wiki (\`title=lar:///<path>\`, in its own engine), the herm, or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
     // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
     // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.
@@ -152,6 +153,8 @@ export function faceEngineReactor(
       const { recipe: _recipe, ...laneArgs } = args;
       return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
     }
+    // THE HERM SERVES EVERY FACE ALIKE (lar:///ha.ka.ba/memory/rulings/one-herm-per-vessel): the ask crosses to its island as this face.
+    if (typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["bag"] === undefined && args["realm"] === undefined && !asksAVisit(args)) return withFace(await mounted(args, ctx), sibling.handleIndex);
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
     if (!asksAVisit(args)) return withFace(await ports.run(sibling.handleIndex, verb, args, ctx), sibling.handleIndex);
