@@ -1188,7 +1188,6 @@
   "tests/face-lifecycle.test.ts": 0.3,
   "tests/face-lit-and-dropped.test.ts": 4.1,
   "tests/face-plane-registration.test.ts": 0,
-  "tests/face-recard.test.ts": 4.8,
   "tests/face-records-per-face.test.ts": 18,
   "tests/face-relation-stance.test.ts": 0,
   "tests/face-root.test.ts": 0,
