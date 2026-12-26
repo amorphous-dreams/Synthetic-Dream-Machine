@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
-import { direct } from "./direct-store.js";
+import { direct } from "./direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "./found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeHerm, seatFaceCard, seatFaceRoute, seatWardGatherer, seatCustody, seatedCustody } from "../dist/src/index.js";
 import { houseFaceCard } from "./support/test-face-card.js";
@@ -51,7 +51,7 @@ describe("one composition reads one floor key", () => {
       if (holder) { await holder.lock(); seatCustody(holder, async (h) => { await h.unlock(route()); }); }
     });
     herm = await withLarRoot(root, () => openNodeHerm({ hostId: "one-reading", wikiId: "one-reading", storageDir, genesisDir, sovereign: null,
-      wss: new EventEmitter() as never, httpServer, dispatcher: undefined as never }));
+      httpServer, dispatcher: undefined as never }));
     await withLarRoot(root, () => herm!.daemon.workerEa);
     expect(herm.floorKey, "the composition reads the key its control document read under").toBe("stands");
     const recipeTrace = { wikiDocId: herm.daemon.daemonHandle.url, libraryBagDocIds: [] as readonly string[] };

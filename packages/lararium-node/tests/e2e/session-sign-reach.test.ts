@@ -21,7 +21,7 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
 import { answerSessionSign } from "../../dist/src/worker-handle.js";
@@ -54,7 +54,7 @@ async function stage(founded: boolean): Promise<Staged> {
 async function compose(at: Staged, floor: boolean): Promise<NodeVesselResult> {
   // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
   const { value: vessel, release } = await holdLarRoot(at.root, () => openNodeVessel({
-    hostId: "session-sign-reach", wikiId: "lararium", storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+    hostId: "session-sign-reach", wikiId: "lararium", storageDir: at.storageDir, genesisDir: at.genesisDir, 
     ...(floor ? { sovereign: null } : {}),
   }));
   leaving.push(async () => { try { await vessel.teardown(); } finally { release(); } });

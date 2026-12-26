@@ -30,7 +30,7 @@ module-type: tiddlerdeserializer
  *   child bodies, reconstructs the whole definition-form carrier.
  */
 
-import { carriageUri, type CarriagePart } from "@lararium/mesh/family";
+import { carriageUri, familyParentOf, partOwnerOf, rootAddressOf, type CarriagePart, type FamilyReference } from "@lararium/mesh/family";
 import {
   carrierHeadLinePattern,
   carrierHeadPattern,
@@ -47,8 +47,9 @@ import {
   frameShape,
   verdictOf,
   type FrameRead,
+  type FrameHeadSpec,
 } from "@lararium/memetic-frame";
-import { renderMetaTomlLine } from "./meme-normalize.js";
+import { metaTomlKey, renderMetaTomlLine } from "./meme-normalize.js";
 import { lendHostGlobals } from "./host-globals-lend.js";
 import {
   findTopLevelAhuBlocks,
@@ -56,6 +57,8 @@ import {
   type AhuBlock,
   type AhuScan,
   KAHEA_REF_RE,
+  ownCalls,
+  callsWhole,
 } from "./meme-ast/ahu-scan.js";
 
 // ── THE CODE SETS COME FROM THE DECLARATION (marks.ts) ──────────────────────────────────────────────
@@ -168,12 +171,11 @@ export function deserializeCarrier(
     const root = String(tiddlers[0]!["title"]);
     if (prologue.length > 0) carriage.push(...carriageRecord(root, "prologue", prologue));
     // The head names its namespace and its code by NAMED params, the one spelling a head is read in;
-    // the frame verdict's tear stays unread here. The Kapu SOH variant (&#x0011; DC1)
-    // carries its own semantics — the code survives on the
-    // parent as `$carrier-soh`, never normalized away.
+    // the frame verdict's tear stays unread here. A page under the Kapu head (&#x0011;)
+    // says so in a plain field of its own, `kapu`, and the head follows from that field.
     const namespace = (/^<<\^[^>\n]*?\bnamespace=`([^`]*)`/.exec(carrier.text)?.[1] ?? "").trim();
     if (namespace.length > 0) for (const t of tiddlers) t["namespace"] = namespace;
-    if (SOH_CODE_PARAM_RE.exec(carrier.text)?.[1] === "0011") tiddlers[0]!["$carrier-soh"] = "0011";
+    if (SOH_CODE_PARAM_RE.exec(carrier.text)?.[1] === "0011") tiddlers[0]!["kapu"] = "true";
     // WHAT MAY STAND BETWEEN ETX AND EOT — nothing. ETX ends the text and carries its own check in its
     // `bcc` slot (@lararium/memetic-frame check.ts holds the why). Content after ETX is the carrier
     // check's to refuse (`carrier-check.ts`), and a retired trailer check there tears the frame; this
@@ -492,8 +494,15 @@ function splitMemeToTiddlers(
     text:  stripEdgeNewlines(rewrittenText),
   };
   // Spacing between the head and STX is the frame's padding; anything more rides as carriage.
-  return [parent, ...children, ...carriageRecord(uri, "header-text", headerText.trim() === "" ? "" : headerText)];
+  return [wholeCalls(parent), ...children.map(wholeCalls), ...carriageRecord(uri, "header-text", headerText.trim() === "" ? "" : headerText)];
 }
+
+/** A record's own calls in full: a file writes `#/slot`, memory holds the address (`callsWhole`). */
+const wholeCalls = (record: TiddlerFields): TiddlerFields => {
+  const text = record["text"];
+  const whole = typeof text === "string" ? callsWhole(String(record["title"]), text) : text;
+  return whole === text ? record : { ...record, text: whole as string };
+};
 
 // ---------------------------------------------------------------------------
 // splitRecursive — full-depth ahu walk producing a flat tiddler set.
@@ -558,8 +567,8 @@ function splitRecursive(
     const openBytes  = text.slice(block.openStart, block.bodyStart);
     const closeBytes = text.slice(block.bodyEnd, block.closeEnd);
     allChildren.push(
-      ...(openBytes  === `<<~ ahu slot=\`${slot}\`>>` ? [] : carriageRecord(childUri, "worksite-open",  openBytes)),
-      ...(closeBytes === `<<~/ahu>>`         ? [] : carriageRecord(childUri, "worksite-close", closeBytes)),
+      ...(openBytes  === worksiteOpenSigil(slot) ? [] : carriageRecord(childUri, "worksite-open",  openBytes)),
+      ...(closeBytes === WORKSITE_CLOSE_SIGIL    ? [] : carriageRecord(childUri, "worksite-close", closeBytes)),
       ...carriageRecord(childUri, "preamble",  childStructure.preamble  ?? ""),
       ...carriageRecord(childUri, "postamble", childStructure.postamble ?? ""),
     );
@@ -741,11 +750,11 @@ export function splitBodyTiddler(
 ): { parent: TiddlerFields; children: TiddlerFields[] } {
   const uri = rootUri + fragmentPrefix;
   if (!bodyText.includes("<<~ ahu")) {
-    return { parent: { ...baseFields, title: uri, text: bodyText }, children: [] };
+    return { parent: wholeCalls({ ...baseFields, title: uri, text: bodyText }), children: [] };
   }
   const { children, rewrittenText } = splitRecursive(rootUri, bodyText, findTopLevelAhuBlocks(bodyText));
   const parent: TiddlerFields = { ...baseFields, title: uri, text: rewrittenText };
-  return { parent, children };
+  return { parent: wholeCalls(parent), children: children.map(wholeCalls) };
 }
 
 // ---------------------------------------------------------------------------
@@ -905,7 +914,7 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
   const fields = fieldsAsWritten(raw);
   const parentFields = rawParent && fieldsAsWritten(rawParent);
   const keys = Object.keys(fields).sort().filter((k) => {
-    if (deny.has(k) || k.charAt(0) === "$") return false;
+    if (deny.has(k)) return false;
     const v = fields[k];
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0)) return false;
     // Inherited-and-matching → skip (write only what the child changes from its parent).
@@ -914,13 +923,13 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
   });
   if (keys.length === 0) return "";
   // The column law lives in meme-normalize, so the projector's render and `meme normalize` agree.
-  const pad = Math.max(...keys.map((k) => k.length));
+  const pad = Math.max(...keys.map((k) => metaTomlKey(k).length));
   return keys.map((k) => {
     const v = fields[k] as string | string[];
     const rendered = k === "namespace" && typeof v === "string"
       ? fmtNamespaceEntities(v)
       : fmtTomlValue(v);
-    return renderMetaTomlLine(k, rendered, pad);
+    return renderMetaTomlLine(metaTomlKey(k), rendered, pad);
   }).join("\n") + "\n";
 }
 
@@ -944,9 +953,7 @@ function emitMetaToml(raw: TiddlerFields, deny: ReadonlySet<string>, rawParent?:
  * The `$` marks the host's slot and keeps the address whole; a `$:/`-prefixed system title would break
  * the carriage away from the thing it belongs to.
  *
- * Scalars stay fields. `$carrier-soh` holds a single
- * values that never carry a newline, and a record for each would cost the native filter surface and buy
- * nothing. The split runs scalar-or-multiline, never reserved-or-free.
+ * A value with no newline stays a plain field the page itself carries (`kapu`).
  */
 export { CARRIAGE_PARTS, carriageUri, type CarriagePart } from "@lararium/mesh/family";
 
@@ -966,23 +973,76 @@ function carriageText(reader: FieldsReader, carrierUri: string, part: CarriagePa
   return r && typeof r["text"] === "string" ? (r["text"] as string) : "";
 }
 
+/** The canonical worksite opener for `slot`: the one spelling the split compares authored bytes against and the recompose mints. */
+export const worksiteOpenSigil = (slot: string): string => "<<~ ahu slot=`" + slot + "`>>";
+/** The canonical worksite closer. */
+export const WORKSITE_CLOSE_SIGIL = "<<~/ahu>>";
+
+/**
+ * The opener and closer a worksite's file holds: the authored delimiters where a carriage record keeps them, else the canonical
+ * pair. The recompose and the drawn page's marks (`lar.sigil`) read this one answer.
+ */
+export function worksiteSigils(reader: FieldsReader, childUri: string, slot: string): { readonly open: string; readonly close: string } {
+  return {
+    open: carriageText(reader, childUri, "worksite-open") || worksiteOpenSigil(slot),
+    close: carriageText(reader, childUri, "worksite-close") || WORKSITE_CLOSE_SIGIL,
+  };
+}
+
+/** What a carrier root's head names, read off its record: the address, the namespace glyphs, the Kapu variant. */
+export function carrierHeadOf(f: TiddlerFields, memeUri: string): FrameHeadSpec {
+  return { uri: memeUri, namespace: typeof f["namespace"] === "string" ? f["namespace"] : "", kapu: f["kapu"] === "true" };
+}
+
+/** A carrier root's meta fence as its file holds it, or the empty string where the root writes no meta. */
+function rootMetaBlock(f: TiddlerFields): string {
+  const meta = emitMetaToml(f, META_DENY);
+  return meta ? "```toml meta\n" + meta + "```" : "";
+}
+
+/** Whether `caller` draws `section`: true once, for the title its family hangs it on. */
+type SectionHolder = (caller: string, section: string) => boolean;
+
+function sectionHolder(reader: FieldsReader): SectionHolder {
+  const drawn = new Set<string>(), calls = new Map<string, FamilyReference[]>();
+  const refs = (title: string): FamilyReference[] => {
+    let named = calls.get(title);
+    if (named === undefined) {
+      const page = rootAddressOf(title);
+      calls.set(title, named = ownCalls(title, String(reader(title)?.["text"] ?? "")).map((call) => ({ kind: "kahea", to: page + call.slot })));
+    }
+    return named;
+  };
+  const view = { titles: () => [], read: reader, refs };
+  return (caller, section) => {
+    if (drawn.has(section)) return false;
+    const holder = familyParentOf(view, section);
+    if (holder !== null && holder !== caller && partOwnerOf(holder) !== caller) return false;
+    drawn.add(section);
+    return true;
+  };
+}
+
 /**
  * Splice child definition blocks back over their kahea markers, full depth.
  * Quoted markers (fenced/inline-code) stay verbatim — the operator SHOWS
  * the grammar there, the recompose never expands inside the mask.
+ *
+ * A section draws once, where its family holds it (`familyParentOf`). Every other mention keeps its short call, so a file
+ * never carries two copies that a hand could edit apart, and two sections that name each other end.
  */
-function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentFields: TiddlerFields): string {
+function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentFields: TiddlerFields, holds: SectionHolder, caller = rootUri): string {
   const mask = fencedSpans(text);
-  return text.replace(KAHEA_REF_RE, (marker, slot: string, offset: number) => {
-    if (inMask(mask, offset)) return marker;
+  return text.replace(KAHEA_REF_RE, (marker, before: string, page: string | undefined, slot: string, after: string, offset: number) => {
+    if (inMask(mask, offset) || (page !== undefined && page !== rootUri)) return marker;
     // READ relation: the kahea marker already carries the slot's full rooted address (split emits it
     // verbatim), so the child's path is the marker's slot, never recomposed against `fragmentPrefix`.
     const slotPath = slot;
     const child = reader(rootUri + slotPath);
-    if (!child) return marker;   // missing child: keep the marker — honest residue, never invented bytes
+    if (!child || !holds(caller, rootUri + slotPath)) return before + slot + after;   // missing child: the file keeps the call, short — honest residue, never invented bytes
     // Diff the child against ITS parent; recurse with the child as the next level's parent.
     const meta   = emitMetaToml(child, CHILD_META_DENY, parentFields);
-    const inner = expandRefs(reader, rootUri, String(child["text"] ?? ""), child);
+    const inner = expandRefs(reader, rootUri, String(child["text"] ?? ""), child, holds, rootUri + slotPath);
     const pre   = carriageText(reader, rootUri + slotPath, "preamble");
     const post  = carriageText(reader, rootUri + slotPath, "postamble");
     // The meta block sits FLUSH against the ahu sigil line (mirroring the parent carrier's SOH+meta) —
@@ -1005,11 +1065,8 @@ function expandRefs(reader: FieldsReader, rootUri: string, text: string, parentF
     }
     // Both spellings reach one worksite record shape. Worksite carriage bytes hold authored delimiters;
     // an absent carriage uses the shared ahu opener and closer.
-    const spelt = slot;
-    const open = carriageText(reader, rootUri + slotPath, "worksite-open");
-    const close = carriageText(reader, rootUri + slotPath, "worksite-close");
-    const canonicalOpen = "<<~ ahu slot=`" + spelt + "`>>";
-    return `${open || canonicalOpen}${opened}\n\n${close || "<<~/ahu>>"}`;
+    const marks = worksiteSigils(reader, rootUri + slotPath, slot);
+    return `${marks.open}${opened}\n\n${marks.close}`;
   });
 }
 
@@ -1031,20 +1088,20 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
     return null;
   }
 
-  const str = (k: string): string => (typeof f[k] === "string" ? (f[k] as string) : "");
-  const meta = emitMetaToml(f, META_DENY);
+  const meta = rootMetaBlock(f);
+  const holds = sectionHolder(reader);
 
   // THE BODY IS THIS READER'S; THE FRAME IS THE FRAME WRITER'S. Root metadata, carried root content
   // and the root text travel inside STX..ETX — the root follows the same metadata/body pattern as an
   // ahu/fragment worksite, so the check seals parent fields along with the prose.
   const carriedRootContent = [
     carriageText(reader, memeUri, "preamble"),
-    expandRefs(reader, memeUri, carriageText(reader, memeUri, "header-text"), f),
+    expandRefs(reader, memeUri, carriageText(reader, memeUri, "header-text"), f, holds),
   ].filter((s) => s.trim() !== "").join("\n\n");
   const body =
-    (meta ? "```toml meta\n" + meta + "```\n\n" : "")
+    (meta ? meta + "\n\n" : "")
     + (carriedRootContent ? carriedRootContent + "\n\n" : "")
-    + expandRefs(reader, memeUri, String(f.text ?? ""), f);
+    + expandRefs(reader, memeUri, String(f.text ?? ""), f, holds);
 
   // Everything the frame carries is MINTED, never read back from a field: the declaration (a carrier
   // that never carried one gains it on its first projection), the head (both bearing ends quoted, so
@@ -1052,7 +1109,7 @@ export function expandMemeRefs(reader: FieldsReader, memeUri: string): string | 
   // check goes stale the moment the bytes move). What the author wrote above the declaration and past
   // the release rides its own carriage record and lands in its position.
   return frameCarrier({
-    head: { uri: memeUri, namespace: str("namespace"), kapu: f["$carrier-soh"] === "0011" },
+    head: carrierHeadOf(f, memeUri),
     body,
     prologue: carriageText(reader, memeUri, "prologue"),
     postamble: carriageText(reader, memeUri, "postamble"),

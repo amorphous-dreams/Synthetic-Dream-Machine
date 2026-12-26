@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { faceAtomPublicKey } from "@lararium/mesh/face-atom";
 import { placeProofSubjectRef } from "@lararium/mesh/face-proof-subjects";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
-import { direct } from "./direct-store.js";
+import { direct } from "./direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "./found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, loadIdentityAnchors, loadPlaceAid, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../dist/src/index.js";
 import { loadFaceAtomOfGroup } from "../dist/src/face-atom-store.js";
@@ -63,7 +63,7 @@ async function compose(founded: boolean, wikiId: string): Promise<{ root: string
     await withLarRoot(root, () => foundSeedCharter({ name: "face cell founder", readBack: async () => {} }));
     await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
   }
-  vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "face-cell", wikiId, storageDir, genesisDir, wss: new EventEmitter() as never }));
+  vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "face-cell", wikiId, storageDir, genesisDir, }));
   await withLarRoot(root, () => vessel!.daemon.workerEa);
   return { root, vessel };
 }

@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-styles
+role: Stylesheet: the saving line sits at the page's foot, small, and scrolls inside itself where many titles stand refused. A save the house answers within half a second draws no words, so ordinary work never blinks
+tags: $:/tags/Stylesheet
+type: text/vnd.tiddlywiki
+
+\rules only macrocallinline
+.lar-saving { position: fixed; left: 0; bottom: 0; z-index: 900; max-width: min(40em, 100vw); max-height: 30vh; overflow-y: auto; box-sizing: border-box; font-size: 0.85em; line-height: 1.6; color: <<colour foreground>>; background: <<colour background>>; border-top-right-radius: 4px; }
+.lar-saving > div { padding: 0.2em 0.8em; overflow-wrap: anywhere; }
+.lar-saving-refused { border-left: 4px solid <<colour alert-border>>; }
+.lar-saving-now { visibility: hidden; animation: lar-saving-shows 0s linear 0.5s forwards; }
+@keyframes lar-saving-shows { to { visibility: visible; } }

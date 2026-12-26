@@ -45,7 +45,7 @@ import { join } from "node:path";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { FLOOR_WIKI } from "@lararium/mesh/catalog-view";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
@@ -103,7 +103,7 @@ async function compose(at: Staged, wikiId: string, floor: boolean): Promise<{ ph
   const phases: NodeOpenPhase[] = [];
   // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
   const { value: vessel, release } = await holdLarRoot(at.root, () => openNodeVessel({
-    hostId: "floor-user-wiki", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+    hostId: "floor-user-wiki", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, 
     ...(floor ? { sovereign: null } : {}), onPhase: (p) => { phases.push(p); },
   }));
   let gone = false;

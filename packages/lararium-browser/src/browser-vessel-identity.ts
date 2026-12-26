@@ -430,7 +430,7 @@ export async function readBrowserPlaceHead(
  * Load the operator's 32-byte Ed25519 signing seed from IDB.
  * Throws when no keypair exists — call generateOrLoadBrowserVesselIdentity first.
  */
-async function loadBrowserSigningSeed(idbName = "lares:vessel"): Promise<Uint8Array> {
+export async function loadBrowserSigningSeed(idbName = "lares:vessel"): Promise<Uint8Array> {
   const existing = await idbKeypairStore(idbName).load();
   if (!existing) {
     throw new Error("[browser-vessel-identity] no keypair in IDB — call generateOrLoadBrowserVesselIdentity first");

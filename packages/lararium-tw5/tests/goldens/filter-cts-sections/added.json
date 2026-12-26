@@ -236,7 +236,7 @@
     ],
     "since": "5.5.0-prerelease",
     "context": {},
-    "host-bound": false,
+    "host-bound": true,
     "why": "wikisense recall by form reaches the engine's language shadows, not only the world"
   },
   {

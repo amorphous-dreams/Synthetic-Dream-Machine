@@ -2,7 +2,7 @@ title: lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-talk-story
 tags: $:/tags/Global lar:///ha.ka.ba/tags/SharktoothSigil
 lar-kind: metadata
 lar-pono-uri: lar:///ha.ka.ba/lares/api/pono/talk-story
-lar-pattern: <<~\s*talk-story(?=[\s>])(?:(?=(?:```(?:(?!```)[\s\S])*```|`[^`]*`|[^`>]|>(?!>))*?\sslot=`([^`]*)`)|)(?:(?=(?:```(?:(?!```)[\s\S])*```|`[^`]*`|[^`>]|>(?!>))*?\sground=`([^`]*)`)|)(?:```(?:(?!```)[\s\S])*```|`[^`]*`|[^`>]|>(?!>))*>>
+lar-pattern: <<~\s*talk-story(?=[\s>])(?:(?=(?:```(?:(?!```)[\s\S])*```|`(?!``)[^`]*`|[^`>]|>(?!>))*?\sslot=`([^`]*)`)|)(?:(?=(?:```(?:(?!```)[\s\S])*```|`(?!``)[^`]*`|[^`>]|>(?!>))*?\sground=`([^`]*)`)|)(?:```(?:(?!```)[\s\S])*```|`(?!``)[^`]*`|[^`>]|>(?!>))*>>
 lar-example: <<~ talk-story slot=`#test-recut-forks` ground=`eight forks the cut reads left owed`>>
 lar-render: literal
 type: text/vnd.tiddlywiki

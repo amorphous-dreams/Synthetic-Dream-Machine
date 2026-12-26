@@ -25,7 +25,7 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
@@ -81,7 +81,7 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
   let vessel: NodeVesselResult;
   try {
-    vessel = await openNodeVessel({ hostId: "noi-far-record", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never });
+    vessel = await openNodeVessel({ hostId: "noi-far-record", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, });
   } catch (err) { release(); throw err; }
   let gone = false;
   const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };

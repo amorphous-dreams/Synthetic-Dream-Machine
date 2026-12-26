@@ -369,9 +369,9 @@ export {
 export type { CarryOutcome } from "./walk-carry.js";
 export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
 export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
-export { GateDial } from "./gate-dial.js";
-export { linkOverGate, HIVE_KEY_SESSION_KIND, type GateLink, type GateLinkPorts, type LinkBackend } from "./gate-link.js";
-export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation } from "./gate-dial.js";
+export { GateDial, REDIAL_PACE } from "./gate-dial.js";
+export { linkOverGate, HIVE_KEY_SESSION_KIND, HIVE_SEEK_SESSION_KIND, type GateLink, type CallerLinkPorts, type AnswererLinkPorts, type LinkHome, type LinkBackend } from "./gate-link.js";
+export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation, DialPresentation, RedialPause } from "./gate-dial.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";
 export * from "./doc-census.js";
@@ -745,4 +745,4 @@ export * from "./stage-roots.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { casPackHeader, casPackIndex } from "./cas-pack.js";
-export { layerDocUrl, wikiAddressKey, LayerAddressRefused } from "./layer-address.js";
+export { layerDocUrl, wikiAddressKey, LayerAddressRefused, privateDocUrl } from "./layer-address.js";

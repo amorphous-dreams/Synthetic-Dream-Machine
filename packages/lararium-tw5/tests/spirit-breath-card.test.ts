@@ -1,7 +1,7 @@
 /** ONE BREATH, ONE ASK: the card lands a breath once where its stream rests, and its page draws the weave. */
 import { beforeAll, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { CANON, callRig, refusalOf, rig, type Answer, type CallRig, type Rig } from "./door-rig.js";
+import { callRig, refusalOf, rig, type Answer, type CallRig, type Rig } from "./door-rig.js";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -16,11 +16,11 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
     forge = await rig({ as: "forge" });
     const herm = await rig({ as: "herm" });
     c = await callRig({ cards: [CARD], wikis: { forge, herm } });
-    c.seatCanon(herm, CANON, CARD);
-    for (const [title, fields] of [[SHRINE, { text: "the shrine" }], [FAR, { breath: "om", text: "the brief" }]] as const) forge.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields });
+    await c.seatCanon(herm, CARD);
+    for (const [title, fields] of [[SHRINE, { text: "the shrine" }], [FAR, { breath: "om", text: "the brief" }]] as const) forge.wiki.addTiddler({ title, ...fields });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
-    const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields }); };
+    const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, ...fields }); };
     seat(SHRINE, { text: "the shrine" });
     seat(OWN, { breath: "om", text: "the brief" });
     seat(FAR, { "msg-to": `lar://forge/${FAR.slice(7)}` });
@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   });
 
   test("a msg no entry answered waits in the same answer", async () => {
-    c.wiki.addTiddler({ title: "lar:///ha.ka.ba/stream/kolea-1", stream: "kolea", to: "pueo", note: "the $(title)$ turns", tags: "", "$origin-bag": CANON });
+    c.wiki.addTiddler({ title: "lar:///ha.ka.ba/stream/kolea-1", stream: "kolea", to: "pueo", note: "the $(title)$ turns", tags: "" });
     expect(String((await breathe(SHRINE))["human"])).toContain("1 msg pending (answer one with `lares msg stream=pueo caused-by=<title> note=<words>`):\n  kolea-1 · from kolea · the $(title)$ turns");
   });
 

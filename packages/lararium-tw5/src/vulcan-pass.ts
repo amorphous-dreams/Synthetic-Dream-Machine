@@ -44,7 +44,7 @@
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
  */
 
-import { OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, TrunkUnnamed, VULCAN_RAISE, forgeRepoTitle, forgeTrunk, seatOfFields, trunkFactTitle, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { RAISE, raisePass } from "./raise/raise-proposal.ts";
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
 /** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
@@ -78,17 +78,6 @@ export const isDraft = (fields: Fields | null | undefined): boolean => (fields?.
 export const CREST_FILTER = `[prefix[${CREST}]!is[draft]]`;
 
 export type Fields = Readonly<Record<string, string>>;
-
-/** Each seat's landed trunk as a hand read it (`<root><forge>/<repo>`, @lararium/mesh `trunkFactTitle`), and the revision and
- *  seat the house stands on (host facts a hand lays). */
-export const TRUNK_FACTS = `${VULCAN_STATE}trunk/`;
-export const HOUSE_FACT = `${VULCAN_STATE}house`;
-/** The one raise proposal: a stream of Vulcan's shrine, so it rests on the forge's shore where the raise hand hears it. */
-export const RAISE = VULCAN_RAISE;
-/** Where the raise hand stands: outside the vessel it raises. */
-export const RAISE_PLACE = "host-seat";
-/** What the proposal asks the house: the hand answers it. */
-export const RAISE_TO = "lar:///ha.ka.ba/lararium/house";
 
 /** The reads and writes the pass takes; a Map in a test or a hand, a TW5 wiki behind a kilo module once the pointer wires it. */
 export interface VulcanWiki {
@@ -291,85 +280,6 @@ export function gitObjectsOf(text: string): number | null {
 export function duOf(text: string): number | null {
   const m = /^(\d+)\s/.exec(text);
   return m ? Number(m[1]) : null;
-}
-
-// ── THE RAISE: a landed head the house does not stand on asks one raise ──
-
-/** Two revisions name one commit: the shorter a prefix (seven hex at least) of the longer. Pure. */
-export function sameRevision(a: string | undefined, b: string | undefined): boolean {
-  const x = (a ?? "").trim().toLowerCase(), y = (b ?? "").trim().toLowerCase();
-  if (!/^[0-9a-f]{7,40}$/.test(x) || !/^[0-9a-f]{7,40}$/.test(y)) return false;
-  return x.length <= y.length ? y.startsWith(x) : x.startsWith(y);
-}
-
-/**
- * The raise proposal the trunk and house facts ask, or null where they ask none: no trunk head read, no house revision read (an
- * unread house never licenses a raise, nor one naming no seat), or the house already stands on the head. `named` reads the
- * trunk where the fact names no branch (the pass hands it the house seat's entry in its wiki); with none handed, that read
- * refuses (`TrunkUnnamed`). Pure.
- */
-export function raiseProposalOf(trunk: Fields | undefined, house: Fields | undefined, named?: () => string): Record<string, string> | null {
-  const head = (trunk?.["head"] ?? "").trim(), revision = (house?.["revision"] ?? "").trim();
-  const seat = seatOfFields(house);
-  if (!/^[0-9a-f]{7,40}$/i.test(head) || revision === "" || seat === null) return null;
-  if (sameRevision(head, revision)) return null;
-  return {
-    title: RAISE, "msg-to": RAISE_TO, "msg-from": VULCAN_FROM, "caused-by": head,
-    listenable: "trunk-landed", subscribable: "raise", place: RAISE_PLACE,
-    breath: "ask", asked: head, branch: trunk?.["branch"] || (named ?? (() => { throw new TrunkUnnamed(seat); }))(), revision, forge: seat.forge, repo: seat.repo,
-    why: `the trunk landed ${head.slice(0, 10)} and the house stands on ${revision.slice(0, 10)}`,
-  };
-}
-
-/** The raise the hand answers, or null: a proposal breathing `ask` at its place, naming its head. Pure. */
-export function raiseAskOf(fields: Fields | null | undefined): { title: string; head: string; asked: string } | null {
-  if (!fields || fields["title"] !== RAISE || fields["breath"] !== "ask" || fields["subscribable"] !== "raise" || fields["place"] !== RAISE_PLACE) return null;
-  const head = (fields["caused-by"] ?? "").trim();
-  return /^[0-9a-f]{7,40}$/i.test(head) ? { title: RAISE, head, asked: fields["asked"] ?? head } : null;
-}
-
-/**
- * THE RAISE ANSWERS ITS HEAD (vulcan.raise.answers-its-head): a proposal breathing `answered` whose answer reads `raised <rev>` at
- * another revision than its `caused-by` holds no answer for the head it asks (an answer for an older head landed over a newer
- * ask), so the pass and the hand ask that head again. A refusal, or `raised` at the head itself (prefix-safe), stands. Pure.
- */
-export function raiseAnsweredOff(fields: Fields | null | undefined): boolean {
-  if (!fields || fields["breath"] !== "answered") return false;
-  const m = /^raised\s+(\S+)/.exec(fields["answer"] ?? "");
-  return m !== null && !sameRevision(m[1], fields["caused-by"]);
-}
-
-/**
- * The trunk this wiki's entry names for one (forge, repo) (`$:/config/lares/forge/<forge>/repo/<repo>`, its `trunk` field); an
- * absent entry refuses (`TrunkUnnamed`). Pure over the wiki.
- */
-export const trunkOf = (wiki: Pick<VulcanWiki, "get">, at: ForgeRepo): string => forgeTrunk(wiki.get(forgeRepoTitle(at)), at);
-
-/**
- * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): a raise that stopped at the pūlama's gate on the
- * operator's light breathes `owed` and names `owes: operator-light`; it holds every later trunk head unasked while the house still
- * stands on the revision it names, so no rite piles up per head behind the light. Once the house moves off that revision (the
- * operator's terminal struck the light and raised), it owes nothing more. Pure.
- */
-export function raiseOwesLight(fields: Fields | null | undefined, revision: string | null | undefined): boolean {
-  if (!fields || fields["breath"] !== RAISE_OWED_BREATH || fields["owes"] !== OWES_OPERATOR_LIGHT) return false;
-  const at = (fields["revision"] ?? "").trim(), now = (revision ?? "").trim();
-  return at !== "" && now !== "" && sameRevision(at, now);
-}
-
-/** Write the one raise proposal where the facts ask one and none stands answered for that head. Answers whether it wrote. */
-export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string, string> | null {
-  // THE HOUSE'S SEAT picks the trunk fact: the house raises off the repo it builds from, never another seat's landing.
-  const house = wiki.get(HOUSE_FACT);
-  const seat = seatOfFields(house);
-  if (seat === null) return null;
-  const want = raiseProposalOf(wiki.get(trunkFactTitle(seat)), house, () => trunkOf(wiki, seat));
-  if (want === null) return null;
-  const was = wiki.get(RAISE);
-  if (raiseOwesLight(was, house?.["revision"])) return null;
-  if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"]) && !raiseAnsweredOff(was)) return null;
-  wiki.put(want);
-  return want;
 }
 
 export interface VulcanAnswer {

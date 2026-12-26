@@ -12,7 +12,7 @@
  * declaration, a file outside any holding folder, a file with no filetype extension.
  *
  * And the one list the house ignores inside every mirror (`houseIgnored`): `.git`, `.vscode`, `.shore` at the top, any
- * `<stem>.orphans/` folder, the atomic writer's temps, and the `temp/` layer beside a working mirror.
+ * the atomic writer's temps, and the `temp/` layer beside a working mirror.
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -37,6 +37,12 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
   test("(1) a loci carrier keeps the loci rule", () => {
     const r = siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/pond.tid", tid("lar:///ha.ka.ba/notes/pond")));
     expect(r).toEqual({ title: "lar:///ha.ka.ba/notes/pond", by: "loci" });
+  });
+
+  test("a loose section reads its stated title, including a collision suffix", () => {
+    const title = "lar:///ha.ka.ba/notes/pond#/A:B";
+    expect(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/pond#/A_B_1.tid", tid(title)))).toEqual({ title, by: "in-band" });
+    expect(whyOf(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/pond#/stray.tid", tid("lar:///ha.ka.ba/elsewhere#/stray"))))).toMatch(/must state its own title/);
   });
 
   test("(3) a hand-made plain-title tiddler reads by its in-band title, whatever its file name flattened", () => {
@@ -111,14 +117,14 @@ describe("SyncedTree.uriAt — the reverse lookup a base entry gives", () => {
 describe("HOUSE_IGNORED — the one list every scan, watcher and bundle honours", () => {
   test("names each ignored shape with its reason, and passes a carrier", () => {
     for (const rel of [".git/config", ".git/objects/ab/cdef", ".vscode/settings.json", ".shore/ha.ka.ba/x.mem",
-      "ha.ka.ba/notes/pond.orphans/part.mem", `ha.ka.ba/notes/pond.mem.4242.${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}.tmp`, "temp/scratch.tid",
+      `ha.ka.ba/notes/pond.mem.4242.${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}.tmp`, "temp/scratch.tid",
       // Every `.lar-tmp` stage: the projector's (`<file>.lar-tmp-<pid>.<start>`, and the pid-only spelling a host with no
       // start tick writes), a bundle's, a relay's. Read as a record, its suffix landed as the record's `type`.
       "wikis/daemon/x.tid.lar-tmp-7", "wikis/daemon/x.tid.lar-tmp-7.48213", "notes/.x.lar-tmp-a1b2c3", "notes/pond.json.lar-tmp",
       "$__StoryList.tid", "personal/lares/$__StoryList.tid", "wiki/$__HistoryList.tid", "$__StoryList.json.meta", "personal/lares/$__state_folded_Room 4.tid"]) {
       expect(houseIgnored(rel), rel).not.toBeNull();
     }
-    for (const rel of ["ha.ka.ba/notes/pond.mem", "My Notes.tid", "notes/.gitkeep-not-top/x.tid", "ha.ka.ba/git/x.mem",
+    for (const rel of ["ha.ka.ba/notes/pond.orphans/part.mem", "ha.ka.ba/notes/pond#/part.tid", "ha.ka.ba/notes/pond.mem", "My Notes.tid", "notes/.gitkeep-not-top/x.tid", "ha.ka.ba/git/x.mem",
       "$__config_lares_ProjectionFilter.tid", "$__StoryListing.tid", "StoryList.tid"]) expect(houseIgnored(rel), rel).toBeNull();
     expect(HOUSE_IGNORED.topDirs).toEqual(expect.arrayContaining([".git", ".vscode", ".shore", "temp"]));
   });

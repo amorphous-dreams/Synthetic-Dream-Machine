@@ -2,8 +2,7 @@
  * canon-standing — WHAT THE HERM'S ANSWER HOLDS OF CANON, once for every reader: a read door, a page's record port.
  *
  * Git says (lar:///ha.ka.ba/memory/rulings/git-says-what-canon-holds): canon's own record answers whether canon holds a page, and the two
- * CIDs whether the page still says canon's words. `$origin-bag`, stamped on the wiki's copy, decides nothing here, since any write may drop
- * it. The word rides beside a record and never as a field of it: a field would travel back in a save and land as part of the page.
+ * CIDs whether the page still says canon's words. The word rides beside a record and never as a field of it: a field would travel back in a save and land as part of the page.
  */
 import { rootAddressOf } from "@lararium/mesh/family";
 import { floorEnvelopeCid } from "@lararium/mesh/floor-envelope";
@@ -14,7 +13,7 @@ import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/m
 
 import type { CanonOf, CanonWord } from "./bag-of.js";
 import { CARRIAGE_PARTS, carriageUri } from "./deserializer.js";
-import { calledSlots } from "./meme-ast/ahu-scan.js";
+import { ownCalls } from "./meme-ast/ahu-scan.js";
 
 export type { CanonWord } from "./bag-of.js";
 
@@ -53,7 +52,7 @@ export function canonOfLayers(layers: Pick<CompositeStore, "standsNow" | "storeF
       if (page !== title && own(page) === "edited") return "edited";
       const record = canonNow(page), text = record?.tiddler.text;
       if (record === null) continue;
-      if (typeof text === "string") for (const slot of calledSlots(text)) pages.add(rootAddressOf(page) + slot);
+      if (typeof text === "string") for (const { slot } of ownCalls(page, text)) pages.add(rootAddressOf(page) + slot);
       for (const part of CARRIAGE_PARTS) if (canonNow(carriageUri(page, part)) !== null) pages.add(carriageUri(page, part));
     }
     return word;

@@ -60,7 +60,7 @@ vi.mock("../../dist/src/vessel-island-pool.js", async (importOriginal) => {
 const { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, openNodeHerm, seatFaceCard, seatFaceRoute, seatWardGatherer } = await import("../../dist/src/index.js");
 const { mountHttpFaceDispatcher } = await import("../../dist/src/http-face-dispatcher.js");
 const { withLarRoot } = await import("../../../../tests/harness/with-lar-root.js");
-const { direct } = await import("../direct-store.js");
+const { direct } = await import("../direct-built.js");
 const { TEST_CUSTODY, TEST_SLOT } = await import("../found-route.js");
 seatFaceRoute(async () => [TEST_SLOT]);
 seatFaceCard(houseFaceCard);

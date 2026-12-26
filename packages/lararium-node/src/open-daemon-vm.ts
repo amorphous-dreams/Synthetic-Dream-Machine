@@ -18,6 +18,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/open-daemon-vm
  */
 
+import { hearSlotNotices, type SlotNoticeMark } from "@lararium/mesh/slot-notice";
 import { daemonDiskMirrors } from "./bag-paths.js";
 import { loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
@@ -29,6 +30,7 @@ import {
   openDaemonVmCore,
   type DaemonVmHost,
   type DaemonVmCore,
+  type DaemonVmCoreOptions,
 } from "@lararium/tw5";
 import { isStillJoining, resolveBootDoc } from "./repo-helpers.js";
 import { nodeNewDocsChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
@@ -115,6 +117,10 @@ export interface DaemonVmOptions {
   casData?:          IslandCasData;
   /** The house's projections root (`<root>/projections`): `faces/<pet name>/wikis/daemon/` receives the daemon wiki's working layer. */
   projectionRoot?:   string;
+  /** The island's end of its hive's port (`DaemonVmCoreOptions.hivePort`). */
+  hivePort?:          DaemonVmCoreOptions["hivePort"];
+  /** The island named a slot's document, before that document's first byte (`slot-notice`). */
+  onSlot?:            (bagId: string, documentId: string, mark: SlotNoticeMark) => void;
   /** Override the daemon island script URL (tests). */
   workerScriptUrl?:  URL;
 }
@@ -193,13 +199,18 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
 
   const host: DaemonVmHost = {
     newDocsChannel: nodeNewDocsChannel,
-    spawnWorker:    (url) => nodeSpawnDaemonWorker(url, caps, casData),
+    spawnWorker:    (url) => {
+      const handle = nodeSpawnDaemonWorker(url, caps, casData);
+      if (opts.onSlot) hearSlotNotices(handle, opts.onSlot);
+      return handle;
+    },
   };
 
   // The wrapper IS the shore — host pieces + recipe/storage + merge-on-arrival daemonHandle;
   // the lifecycle and the whole result surface (DaemonVmCore) live once in the core.
   return openDaemonVmCore(host, {
     repo, daemonHandle, standing, recipe, grants, coreHash,
+    ...(opts.hivePort ? { hivePort: opts.hivePort } : {}),
     ...(opts.answers ? { answers: opts.answers } : {}),
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),

@@ -87,7 +87,7 @@ describe("the headroom rule (moved from bench-run.mjs)", () => {
 describe("the config record", () => {
   test("fields read as numbers over the defaults; a malformed field throws naming itself", () => {
     expect(floorConfigOf({})).toEqual(FLOOR_DEFAULTS);
-    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, stillLooks: 150, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
+    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 30, stillLooks: 150, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
     expect(floorConfigOf({ "still-looks": "7" }).stillLooks).toBe(7);
     expect(() => floorConfigOf({ "still-looks": "0" })).toThrow(/positive integer/);
     expect(() => floorConfigOf({ "still-looks": "2.5" })).toThrow(/positive integer/);
@@ -123,13 +123,13 @@ describe("judge: one ask against the live holds", () => {
     const o = [{ key: "o", free0: 100 * G, budgetBytes: 4 * G }];
     expect(judge({ key: "k", ancestry: [], cFree: 100 * G, load: 9, cores: 8, budgetBytes: 4 * G }, o, FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "load" });
     expect(judge({ key: "k", ancestry: [], cFree: 100 * G, load: 7, cores: 8, budgetBytes: 4 * G, saturated: true }, o, FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "load" });
-    expect(judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "disk" });
+    expect(judge({ key: "k", ancestry: [], cFree: 37 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 37 * G, budgetBytes: 4 * G }], FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "disk" });
   });
 
   test("a lone ask admits; a crowded one waits naming the reason", () => {
-    expect(judge({ key: "k", ancestry: [], cFree: 36 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [], config)).toEqual({ status: "admitted" });
-    const v = judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], config);
+    expect(judge({ key: "k", ancestry: [], cFree: 31 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [], config)).toEqual({ status: "admitted" });
+    const v = judge({ key: "k", ancestry: [], cFree: 37 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 37 * G, budgetBytes: 4 * G }], config);
     expect(v.status).toBe("waiting");
-    expect(v).toMatchObject({ reason: expect.stringMatching(/past the 35\.00G floor/) });
+    expect(v).toMatchObject({ reason: expect.stringMatching(/past the 30\.00G floor/) });
   });
 });

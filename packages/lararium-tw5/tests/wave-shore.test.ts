@@ -3,7 +3,7 @@ import { proposePass, PROPOSAL, WAVE, type KiloWiki } from "../src/kilo.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { hasWaveShore, islandWaveShore, landWave,WAVE_ASK, WAVE_CHANNEL, type WaveChannel } from "../src/wave-shore.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
-import { TRUNK_FACTS } from "../src/vulcan-pass.js";
+import { TRUNK_FACTS } from "../src/raise/raise-proposal.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { IslandKernel } from "../src/island-kernel.js";

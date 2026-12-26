@@ -97,7 +97,7 @@ TW5 no longer lives in the page. It boots inside a module Web Worker (browser) o
 
 ### 3.2 Store and direction of truth (TIDDLY)
 - **Truth is the CRDT**, one Automerge doc per bag (`sovereign-kernel.ts:292-313`). `buildIslandRecipe` (`island-recipe.ts:52-130`) stacks the CompositeStore and replays every doc.
-- **In:** doc → MemeProvider → `IslandAdaptor.onUriChanged` → `WaveLanding` → `$tw.lares.applyNalu` (sync add/delete stamped `$origin-bag`).
+- **In:** doc → MemeProvider → `IslandAdaptor.onUriChanged` → `WaveLanding` → `$tw.lares.applyNalu` (sync add/delete).
 - **Out:** `change` → `bridgeWikiToAdaptor` (`outbound-bridge.ts:27-47`) skips "foam" (values the LandedLedger just landed), the HandGate paced writes at scouting (400 ms trailing, 2 s cap, `hand-gate.ts:18-38`; since retired for the Drain, which paces by the durable ack), and the in-wiki `bag-paths` cascade routes each title (`$:/temp`, `$:/state`, history to temp; drafts to draft; personal to personal; everything else to working). Draft save, rename and cancel are discrete acts (`island-adaptor.ts:968-1127`).
 - **Disk** is a one-way projection, store → disk (`lararium-node/src/disk-projector.ts`). `bags/*` is canon, written only by residency verbs.
 - The plugin also ships tiddlyweb routes, door-charm and backstop for a stock-TW5-server mode, a second, syncer-based integration that stays inert inside islands.
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YtziXJGFlMOtmMxOp_axcVASXOayqbc_NcqSkCNrudM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RkbT8upKowIaNY0PaNDoft6YZzY6jhjfwSYJFRaGCpQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

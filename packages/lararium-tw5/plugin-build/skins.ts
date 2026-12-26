@@ -94,12 +94,16 @@ export const PLUGIN_SKINS: readonly PluginSkin[] = Object.freeze([GRAMMAR_SKIN, 
 /** The grammar's modules: what every meme reader needs. */
 export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "parsers/memetic-parser",
-  "wikirules/lar-declaration", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
+  "wikirules/lar-declaration", "wikirules/lar-address", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
+  // margin notes: where a note stands, the words it points at, and the badges level with them
+  "filters/notes", "modules/note-crossing", "widgets/lar-note-rail",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
+  // a meme draft's text box: its own section calls read `#/slot`
+  "widgets/edit-lar-text",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
@@ -109,17 +113,24 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/lararium-writable", "modules/draft-compare",
+  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/sections-follow", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
-  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
+  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki",
   // The house handlers load with the Relink offering.
-  "relink/relink-sigil", "relink/relink-memetic",
+  "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
-const FORGE_SET = new Set([`${TW5}modules/forge-passes`]);
+/** The forge's modules: its kilo passes, then the laws its hands read, one to a tiddler (`src/raise/`, `src/breath/`). */
+export const FORGE_MODULES: readonly string[] = Object.freeze([
+  "modules/forge-passes",
+  "modules/raise-revision", "modules/raise-proposal", "modules/raise-gate", "modules/raise-halves", "modules/raise-answer", "modules/raise-step",
+  "modules/breath-asks", "modules/breath-answers",
+].map((rest) => `${TW5}${rest}`));
+
+const FORGE_SET = new Set(FORGE_MODULES);
 const GRAMMAR_SET = new Set(GRAMMAR_MODULES);
 const LARARIUM_SET = new Set(LARARIUM_MODULES);
 

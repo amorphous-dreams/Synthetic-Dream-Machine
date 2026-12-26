@@ -24,7 +24,7 @@ describe.skipIf(wikiSkip)(`lar.bag[]${skipNote}`, () => {
   });
 
   test("a stamp on the tiddler says nothing: the layers answer", () => {
-    r.wiki.addTiddler({ ...r.wiki.getTiddler("Law")!.fields, "$origin-bag": "lar:///ha.ka.ba/bags/elsewhere" });
+    r.wiki.addTiddler({ ...r.wiki.getTiddler("Law")!.fields });
     expect(ask("[[Law]lar.bag[]]")).toEqual([CANON]);
   });
 

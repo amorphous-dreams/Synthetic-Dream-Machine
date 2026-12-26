@@ -135,6 +135,40 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(roads.get("camp")!.writes().length).toBe(1);
   });
 
+  test("a write the wiki beside refuses shows on the page's saving line under its full address, and its buttons answer there", async () => {
+    const { tw, roads, paint, find, openCamp } = await page();
+    const camp = await openCamp();
+    const line = () => paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line}}`);
+    expect(line().html()).not.toContain("lar-saving");
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "Room 5", text: "typed over" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The road answered it kept; a second word gets a refusal in its place.
+    await turn();
+    const road = roads.get("camp")!, send = road.transport.send;
+    road.transport.send = (message) => { if (message["type"] !== "port:write") { send(message); return; } road.sent.push(message);
+      queueMicrotask(() => road.hear({ type: "port:written", records: message["records"].map((record: Wire) => ({ title: record.title, fields: { text: "camp's own copy" }, refused: "receipt-refused" })) })); };
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "Room 5", text: "typed once more" }));
+    await turn();
+    expect(line().html()).toContain("not saved:");
+    expect(line().html()).toContain("(receipt-refused)");
+    expect(line().html()).toContain(addressIn("camp", "Room 5"));
+    expect(tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/wiki/camp/]]")).toHaveLength(1);
+    const press = (name: string): void => { find(line().root, (widget: any) => widget.parseTreeNode?.type === "button" && String(widget.getAttribute?.("class")).includes(name)).invokeActions({}, {}); };
+    const before = road.writes().length;
+    press("lar-saving-again");
+    await turn();
+    expect(road.writes().slice(before)).toMatchObject([{ title: "Room 5", fields: { text: "typed once more" } }]);
+    press("lar-saving-let-go");
+    await turn();
+    const ask = road.sent.filter((message) => message["type"] === "port:ask").at(-1)!;
+    expect(ask).toMatchObject({ kind: "load", subject: "Room 5" });
+    road.hear({ type: "port:answer", askId: ask["askId"], status: "answered", result: [{ title: "Room 5", fields: { text: "camp's own copy" } }] });
+    await turn();
+    expect(camp.wiki.getTiddlerText("Room 5")).toBe("camp's own copy");
+    expect(line().html()).not.toContain("lar-saving");
+    expect(tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/wiki/camp/]] [prefix[$:/temp/lares/saving/]]")).toEqual([]);
+  });
+
   test("a passage under <$lar-wiki> reads that wiki, and repaints when that wiki's record moves", async () => {
     const { tw, paint, openCamp } = await page();
     const camp = await openCamp();

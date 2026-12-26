@@ -146,7 +146,7 @@ describe("★ the deserializer and the normalizer read the ticked head ★", () 
 describe("★ an ahu opener names its slot ★", () => {
   test("ahu slot= and kahea ahu slot= read their paths", () => {
     expect([..."<<~ ahu slot=`#/a/b`>>".matchAll(new RegExp(AHU_OPEN_RE.source, "g"))].map((m) => m[1])).toEqual(["#/a/b"]);
-    expect([..."<<~ kahea ahu slot=`#/a/b`>>".matchAll(new RegExp(KAHEA_REF_RE.source, "g"))].map((m) => m[1])).toEqual(["#/a/b"]);
+    expect([..."<<~ kahea ahu slot=`#/a/b`>>".matchAll(new RegExp(KAHEA_REF_RE.source, "g"))].map((m) => m[3])).toEqual(["#/a/b"]);
     expect([...collectAhuSlots("<<~ ahu slot=`#/one` to=`lar:///x/y`>>\nbody\n<<~/ahu>>\n")]).toEqual(["#/one"]);
   });
 

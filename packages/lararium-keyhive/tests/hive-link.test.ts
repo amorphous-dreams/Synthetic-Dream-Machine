@@ -28,6 +28,7 @@ function memoryRest() {
     archive: { read: async () => archive, swap: async (next: Uint8Array) => { archive = Uint8Array.from(next); } },
     pieces_: { names: async (s: string) => [...at(s).keys()], read: async (s: string, n: string) => at(s).get(n) ?? null, write: async (s: string, n: string, p: Uint8Array) => { at(s).set(n, p); }, drop: async (s: string) => { pieces.delete(s); } },
     folds: { read: async (s: string) => folds.get(s) ?? [], write: async (s: string, fold: unknown) => { folds.set(s, [...folds.get(s) ?? [], fold]); }, drop: async (s: string) => { folds.delete(s); } },
+    locks: { all: async () => [] as [string, string][], add: async () => {} },
     circle: { read: async () => circle, write: async (named: string) => { circle = named; } },
     first: async () => [...pieces.keys()][0],
   };
@@ -42,7 +43,9 @@ test("two devices linked over a gate read each other's words, and nothing either
 
   const ends = channels(), faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
   const link = (i: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
-    linkOverGate(ends[i]!, end, { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend, stood, fault });
+    const home = { key: wireKey(new Uint8Array(32).fill(seeds[i]!)), backend: vessels[i]!.backend };
+    if (end === "caller") linkOverGate(ends[i]!, end, { ...home, stood, fault });
+    else linkOverGate(ends[i]!, end, { homes: () => [home], stood, fault });
   });
   expect(await Promise.all([link(0, "caller"), link(1, "answerer")])).toEqual([phone.id, laptop.id]);
 
@@ -59,4 +62,45 @@ test("two devices linked over a gate read each other's words, and nothing either
     for (const bytes of rest.resting()) expect(new TextDecoder("latin1").decode(bytes)).not.toContain(shown);
   }
   expect([...faults, ...await laptop.acts.faults(), ...await phone.acts.faults()]).toEqual([]);
+});
+
+test("a guest with one seat overhears nothing of the rest: no other document's address, lock, piece or device crosses the link", async () => {
+  const rests = [memoryRest(), memoryRest(), memoryRest()], seeds = [81, 82, 83];
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
+  const [host, sibling, guest] = vessels as [typeof vessels[0], typeof vessels[0], typeof vessels[0]];
+  const cards = await Promise.all(vessels.map((v) => v.acts.card()));
+  await host.acts.meet(cards[1]); await host.acts.meet(cards[2]); await sibling.acts.meet(cards[0]); await guest.acts.meet(cards[0]);
+
+  // The private document stands, with a sibling device seated on it, before the guest ever links.
+  const secret = await host.acts.create(); await host.acts.seat(secret.store, sibling.id, "edit"); await host.acts.write(secret.url, 0, 4, 64);
+  const secretLocks = [...rests[0]!.pieces.keys()];
+  const { url } = await host.acts.create(), shared = { url, store: [...rests[0]!.pieces.keys()].find((lock) => !secretLocks.includes(lock))! };
+  expect(shared.store).not.toBe(secret.store);
+  await host.acts.seat(shared.store, guest.id, "edit"); await host.acts.write(shared.url, 0, 2, 64);
+
+  const ends = channels(), crossed: Uint8Array[] = [], faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
+  /** The host's backend, its words to the guest kept as they leave, before the wire seals them. */
+  const heard = (backend: typeof host.backend) => {
+    const made = new Map<object, { peer: string; send(m: Uint8Array): void }>();
+    const over = (link: { peer: string; send(m: Uint8Array): void }) => made.get(link) ?? made.set(link, { peer: link.peer, send: (m) => { crossed.push(Uint8Array.from(m)); link.send(m); } }).get(link)!;
+    return { link: (l: Parameters<typeof backend.link>[0]) => backend.link(over(l)), unlink: (l: Parameters<typeof backend.unlink>[0]) => backend.unlink(over(l)), trade: { hear: (l: Parameters<typeof backend.link>[0], m: Uint8Array) => backend.trade.hear(over(l), m) } };
+  };
+  const link = (at: number, vessel: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
+    const backend = vessel === 0 ? heard(vessels[0]!.backend) : vessels[vessel]!.backend;
+    linkOverGate(ends[at]!, end, { key: wireKey(new Uint8Array(32).fill(seeds[vessel]!)), backend, stood, fault });
+  });
+  await Promise.all([link(0, 2, "caller"), link(1, 0, "answerer")]);
+  await guest.acts.until(shared.url, 2);
+  // And what happens to it while the guest listens stays as quiet.
+  await host.acts.write(secret.url, 4, 3, 64); await host.acts.write(shared.url, 2, 1, 64);
+  expect(await guest.acts.until(shared.url, 3)).toBe(3);
+
+  const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex"), text = crossed.map((m) => Buffer.from(m).toString("latin1")).join("\n"), raw = crossed.map(hexOf).join("|");
+  const names = secretLocks.flatMap((lock) => [...rests[0]!.pieces.get(lock)!.keys()]);
+  expect(crossed.length).toBeGreaterThan(2);
+  expect(names.length).toBeGreaterThan(2);
+  // The shared document's lock and pieces do cross in these same bytes, so the look below reads the right place.
+  for (const word of [shared.store, ...rests[0]!.pieces.get(shared.store)!.keys()].slice(0, 2)) expect(text + raw).toContain(word);
+  for (const word of [secret.store, sibling.id, ...secretLocks, ...names]) { expect(text, word).not.toContain(word); expect(raw, word).not.toContain(word); }
+  expect(faults).toEqual([]);
 });

@@ -64,6 +64,10 @@
       "import": "./dist/carrier-canonical.js",
       "types": "./dist/carrier-canonical.d.ts"
     },
+    "./captured-marks": {
+      "import": "./dist/captured-marks.js",
+      "types": "./dist/captured-marks.d.ts"
+    },
     "./meme-ast": {
       "import": "./dist/meme-ast/index.js",
       "types": "./dist/meme-ast/index.d.ts"
@@ -129,11 +133,11 @@
     "tiddlywiki": "workspace:*"
   },
   "devDependencies": {
-    "fast-check": "4.10.2",
+    "fast-check": "5.0.1",
     "tiddlywiki-pristine": "npm:tiddlywiki@5.4.1",
     "tsx": "4.23.16",
     "tw5-typed": "1.1.5",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }

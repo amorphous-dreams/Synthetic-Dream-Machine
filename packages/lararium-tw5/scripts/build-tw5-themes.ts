@@ -22,6 +22,12 @@ const require = createRequire(import.meta.url);
 /** The stock theme folders this bake packs, each named by its place in the TW5 tree; the plugin's own title names the blob. */
 export const STOCK_THEME_FOLDERS = ["themes/tiddlywiki/vanilla", "themes/tiddlywiki/snowwhite"] as const;
 
+/**
+ * The stock plugin folders this bake packs beside the themes: the core's kin every wiki takes (`CORE_FLOOR_PLUGINS`, mesh
+ * wiki-recipe). The genesis bake names each a `recipe-plugin`, mounted where a wiki's selection names its title.
+ */
+export const STOCK_PLUGIN_FOLDERS = ["plugins/tiddlywiki/dynaview", "plugins/tiddlywiki/dynannotate", "plugins/tiddlywiki/text-slicer", "plugins/tiddlywiki/sax"] as const;
+
 const tw5Root = dirname(require.resolve("tiddlywiki/package.json"));
 const tw = require("tiddlywiki").TiddlyWiki() as {
   boot: { argv: string[]; boot(callback: () => void): void };
@@ -30,7 +36,7 @@ const tw = require("tiddlywiki").TiddlyWiki() as {
 tw.boot.argv = [join(tw5Root, "editions", "empty")];
 await new Promise<void>((resolve) => tw.boot.boot(resolve));
 
-for (const folder of STOCK_THEME_FOLDERS) {
+for (const folder of [...STOCK_THEME_FOLDERS, ...STOCK_PLUGIN_FOLDERS]) {
   const packed = tw.loadPluginFolder(join(tw5Root, folder));
   if (!packed) throw new Error(`build-tw5-themes: TW5 packed no plugin at ${folder}`);
   const shadows = (JSON.parse(packed["text"]!) as { tiddlers: Record<string, Record<string, unknown>> }).tiddlers;

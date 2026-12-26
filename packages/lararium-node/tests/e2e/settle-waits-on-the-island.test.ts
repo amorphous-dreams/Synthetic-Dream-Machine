@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, runEdgeKapae, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
@@ -46,7 +46,7 @@ async function compose(owesRaise: boolean): Promise<{ root: string; vessel: Node
   await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
   if (owesRaise) await withLarRoot(root, () => direct(runEdgeKapae)({ device: "ab".repeat(32), raised: true }));
   // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
-  const held = await holdLarRoot(root, () => openNodeVessel({ hostId: "mounts", wikiId: "mounts", storageDir, genesisDir, wss: new EventEmitter() as never }));
+  const held = await holdLarRoot(root, () => openNodeVessel({ hostId: "mounts", wikiId: "mounts", storageDir, genesisDir, }));
   vessel = held.value;
   release = held.release;
   return { root, vessel };

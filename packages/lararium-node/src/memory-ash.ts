@@ -52,7 +52,7 @@ export type PinReading = { readonly ok: true; readonly sha: string; readonly pat
 const SLUG = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
 /** The fields the engine stamps on every write (and the layer that answered): a restore never carries them as identity. */
-export const VOLATILE_FIELDS: ReadonlySet<string> = new Set(["modified", "revision", "bag", "$origin-bag"]);
+export const VOLATILE_FIELDS: ReadonlySet<string> = new Set(["modified", "revision", "bag"]);
 
 /** The canonical byte form of a field set: keys sorted, values as they stand, the engine's own stamps left out. */
 export function canonicalFields(fields: Fields): string {

@@ -18,7 +18,7 @@ uri-path  = "engine.record.removes"
 
 A delete deletes plainly: with no `way`, each record leaves its own layer to absent and no tombstone rises (the receipt reads `mode: "plain"` and names each title under `retracted`). `base` carries the version last read (a record's heads, or a family's carrier hash): a delete that read an older version lands over what moved. Where its key would take a newer edit with it, the kāpae rises over the newer words instead, and the answer's `covered` names whose edit it set aside and `at`, the heads where those words last stood: they stay in history, and `lares get title=<address> at=heads:…` reads them back. A title the wiki reads absent answers `absent`, and a plain delete there retracts a kāpae that hides nothing (its `.kapae` shadow leaves the disk). The address stays a candidate until the operator reads the landing's list.
 
-The family law decides what moves, read over the reader's view before anything lands. A plain tiddler leaves alone. A meme root answers the consequence the delete would land (every title it would move, what it would leave) and refuses `tiddler-delete-in-a-family` unless `family` names the family act, which lands the root and its slots as one change per layer (the answer adds `canonicalHash`). A slot (`<root>#/x`) stands as its own tiddler: an edit of it leaves alone, the slot beneath shows again, and the parent keeps every word. A slot with no copy beneath leaves with the call in its parent's text (a cut), and the family reseals.
+The family law decides what moves, read over the reader's view before anything lands. A plain tiddler leaves alone, and so does a meme with no slots: the hand named the one record that moves. A meme root whose delete would move more answers the consequence the delete would land (every title it would move, what it would leave) and refuses `tiddler-delete-in-a-family` unless `family` names the family act, which lands the root and its slots as one change per layer (the answer adds `canonicalHash`). A slot (`<root>#/x`) stands as its own tiddler: an edit of it leaves alone, the slot beneath shows again, and the parent keeps every word. A slot with no copy beneath leaves with the call in its parent's text (a cut), and the family reseals.
 
 A wiki composes layers (canon under working under personal), and one title may stand in several. A plain delete takes the topmost copy, as TiddlyWiki's own delete of an edited shadow does; the copy beneath shows, and the answer's `shows` names its bag. `way=kapae` hides the title instead: a tombstone in a writable layer shadows every copy beneath, and the lower layers keep theirs. A copy this face cannot take away (canon's own) refuses a plain delete with `delete-mode-needed`, and so does a title over a layer nobody could read; `way=kapae` hides it. `way=reveal` says the plain delete aloud, and refuses `reveal-top-unwritable` where the face cannot write the layer that holds the top copy.
 
@@ -84,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ the address in title names the wiki; nothing moved, and the refusal carries the whole call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> family/true]] ~ the title stands in a meme family; the answer quotes the consequence, and family names the act`>>
+<<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> family/true]] ~ the delete would move records the call never named; the answer quotes the consequence, and family names the act`>>
 <<has entity=`refusal` name=`delete-mode-needed` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the copy rests in a layer this face cannot take it from, or a layer nobody could read stands beneath; kapae hides it`>>
 <<has entity=`refusal` name=`reveal-top-unwritable` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the face cannot write the layer holding the top record, so a reveal retracts nothing`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; it leaves when its source drops projection: rendered`>>
@@ -152,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW1MryC1OU2c6getb_DU9qHoJJSQAiQMniso0Zx_Ca4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uqBXBZYC_o6h2e-Q3RYJphgH60ZZ2l23s0QK2ItyUdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

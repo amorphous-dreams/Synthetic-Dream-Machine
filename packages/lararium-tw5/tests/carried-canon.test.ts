@@ -1,4 +1,5 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
@@ -29,10 +30,11 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const e = await bootTestWiki({});
     const titles = (filter: string): string[] => e.wiki.filterTiddlers(filter);
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
-    // THE PACKED LIST: the plugin carries exactly these glass pages and palettes, each a slot child included.
-    const PALETTES = ["dark", "light"].flatMap((shade) => [`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}`, `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`]);
-    const PAGES = ["dock-styles", "herm-button", "herm-vessel", "herm-waits", "herm-window", "hidden-here", "house-acts", "kapae-button", "layers", "layout-settings", "palette-herm-window", "palette-house-acts", "palette-kukulu-preview", "palette-layers", "palette-spirit-graph", "spirit-graph"].map((name) => `${GLASS}/${name}`);
-    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual([...PALETTES, ...PAGES].sort());
+    // THE FOLDER NAMES THE PACK: every file in `tiddlers-lararium/glass/` rides in the plugin under its own title, and nothing else does.
+    const folder = new URL("../tiddlers-lararium/glass/", import.meta.url);
+    const held = readdirSync(folder).map((file) => /^title: (.+)$/m.exec(readFileSync(new URL(file, folder), "utf8"))![1]!);
+    expect(held).toContain(`${GLASS}/dock-styles`);
+    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual(held.sort());
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
     expect(houseCanon("lar:///ha.ka.ba/lararium/tw5/ui/lar-hud").length, "the page stands in canon").toBeGreaterThan(0);
     expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);
@@ -73,5 +75,33 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
   test("a layer's own card answers above the carried one", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: WAKING_CARD_URI, text: "my own card", type: "text/vnd.tiddlywiki" }] });
     expect(e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", wakingCardCall("tern", "beat")!)).toBe("my own card");
+  });
+});
+
+describe.skipIf(wikiSkip)(`the house's red ink and starting story${skipNote}`, () => {
+  test("both palettes carry the fenced block and rubric colours; another palette keeps a fallback", async () => {
+    const e = await bootTestWiki({});
+    for (const shade of ["dark", "light"]) {
+      const title = `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`;
+      const palette = e.wiki.getTiddlerDataCached(title, {}) as Record<string, string>;
+      expect(palette["pre-background"]).toBe(palette["code-background"]);
+      expect(palette["pre-border"]).toBe(palette["code-border"]);
+      expect(palette["lar-rubric"]).toMatch(/^#[0-9a-f]{6}$/);
+      expect(palette["lar-rubric"]).not.toBe(palette["toolbar-delete-button"]);
+      e.setTiddler({ title: "$:/palette", text: title });
+      expect(e.wiki.renderTiddler("text/plain", "$:/core/ui/PageStylesheet")).toContain(`color: ${palette["lar-rubric"]};`);
+    }
+    e.setTiddler({ title: "$:/palette", text: "$:/palettes/Vanilla" });
+    const css = e.wiki.renderTiddler("text/plain", "$:/core/ui/PageStylesheet");
+    expect(css).toMatch(/color: [^;]+;\s*color: ;/);
+    expect(css).toContain("font-size: 0.9em");
+  });
+
+  test("the welcome precedes the seed's entry in a fresh story", async () => {
+    const e = await bootTestWiki({});
+    const filter = e.wiki.getTiddlerText("$:/DefaultTiddlers")!;
+    const story = e.wiki.filterTiddlers(filter);
+    expect(story[0]).toBe("lar:///ha.ka.ba/lares/docs/welcome");
+    expect(story[1]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry");
   });
 });

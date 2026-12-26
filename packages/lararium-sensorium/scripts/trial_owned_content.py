@@ -100,6 +100,8 @@ def _typed_entries(conn: sqlite3.Connection, observation_id: int) -> tuple[dict,
         "FROM projection_block b JOIN typed_content t ON t.cid=b.cid "
         "WHERE b.observation_id=? ORDER BY b.block_index", (observation_id,),
     ).fetchall()
+    # A block that arrived empty stays in the ledger; a content view holds nothing to embed for it.
+    blocks = [found for found in blocks if found[2].strip()]
     return {"source_key": entry[0], "revision": entry[1], "frontier": entry[2],
             "typed_receipt_sha256": _sha(entry[5].encode())}, blocks
 

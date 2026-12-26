@@ -124,7 +124,7 @@ The catalog registry never rides a bag-stack (access ≠ load). `CompositeStore.
 
 !!! The non-meme round trip, measured (from api/pono/recipe-layer-model#/tw5-surfaces)
 
-''The non-meme round trip, measured'' (`tests/e2e/nonmeme-parity.test.ts`, both doors real): `note.md` + `.meta` — bytes identical, fields identical; `pack.json` — both doors keep the membership in `$:/config/OriginalTiddlerPaths` (the server only under `retain-original-tiddler-path`), and the server's `--savewikifolder` explodes the pack into per-member `.tid` files where the island keeps it packed (REPACK) — named, on purpose. Two strays: (1) the island seeds the `.meta` BEFORE the deserialize (`action-handler.ts:870-873`) where TW5 merges it AFTER (`boot.js:1961`), so `type: text/markdown` in a sidecar lands as `text/x-markdown` on the island — a red held in the witness, owed to `action-handler.ts`; (2) `$origin-bag` reached the sidecar — cured in `tw5-file-info.ts` (`UNPERSISTED_FIELDS`). MEASURED, OPEN: a `.png` under bags/ enters the island as a skinny handle `photo.tid` on the `cid/` tier and the `.png` sweeps; the server keeps `photo.png` + `.meta` whole.
+''The non-meme round trip, measured'' (`tests/e2e/nonmeme-parity.test.ts`, both doors real): `note.md` + `.meta` — bytes identical, fields identical; `pack.json` — both doors keep the membership in `$:/config/OriginalTiddlerPaths` (the server only under `retain-original-tiddler-path`), and the server's `--savewikifolder` explodes the pack into per-member `.tid` files where the island keeps it packed (REPACK) — named, on purpose. Two strays: (1) the island seeds the `.meta` BEFORE the deserialize (`action-handler.ts:870-873`) where TW5 merges it AFTER (`boot.js:1961`), so `type: text/markdown` in a sidecar lands as `text/x-markdown` on the island — a red held in the witness, owed to `action-handler.ts`; (2) a field naming the bag reached the sidecar — cured: no tiddler carries one. MEASURED, OPEN: a `.png` under bags/ enters the island as a skinny handle `photo.tid` on the `cid/` tier and the `.png` sweeps; the server keeps `photo.png` + `.meta` whole.
 
 !!! The bridge's Road A against the bundle (from api/pono/recipe-layer-model#/one-bundle)
 
@@ -216,6 +216,6 @@ The bag meta law owes the `derived` key beside `cap-tier` and `home` (<<~ loulou
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3urSns651Ipt306boypQ7OCYCOZwWJdl6nomTjpEBGs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wx3ImxkH9h9DtwA4dqoQxnQc_bbgfAKzdAX1U4oC46g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -13,7 +13,7 @@ module-type: startup
  * ONE LISTENER PER WIKI. The book hears `change` with the same `changedTiddlers` map every widget's `refresh()` reads, and re-runs
  * only the watches a changed title could touch: a title the watch's reader view can see (its caller's face and recipe), whose
  * record moved past the hash the watch last read. A title that stays home (the verb trail, a temp title, the watch records'
- * own digests), a record in a bag the caller holds no read on, and the shore's echo (which moves only `$origin-bag`) re-run
+ * own digests), a record in a bag the caller holds no read on, and the shore's echo (which moves no field) re-run
  * nothing; N watchers cost at most N filter runs per change, counted (`runs`). No clock decides anything here.
  *
  * THE VIEW WEIGHS AGAIN BEFORE EACH RE-RUN (`reweigh`), against the caller's own reach: a bag the caller lost leaves the watch's
@@ -109,7 +109,7 @@ export interface WatchEntry extends WatchSpec {
 export function watchHashOf(title: string, tiddler: BookTiddler | undefined): string | null {
   if (tiddler === undefined) return null;
   const all = tiddler.getFieldStrings ? tiddler.getFieldStrings() : Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, String(v)]));
-  const { ["$origin-bag"]: _stamp, ...own } = all;
+  const own = { ...all };
   if (title.startsWith(WATCH_PREFIX)) for (const moving of WATCH_MOVING_FIELDS) delete own[moving];
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }

@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     const woke = await msg(WAKES);
     expect(woke["wrote"]).toContain(PAGE);
     expect(woke["human"]).toBe(`${TO} wakes to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}`);
-    const { bag: _bag, "$origin-bag": _origin, ...fields } = page()!;
+    const { bag: _bag, ...fields } = page()!;
     expect(fields).toEqual({ title: PAGE, text: "Read the tide.", breath: "owed", work: "read", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": FROM, branch: "bench/kept", stood: "none" });
     expect(c.stands(PAGE)).toBe(false);
   });
@@ -108,7 +108,8 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     await forge.seat(DAEMON, { title: PAGE, text: "Read the tide." });
     const spoke = await msg({ stream: "tern", to: TO, note: "the tide turns" });
     expect(c.fields(String(spoke["title"]))).toMatchObject({ to: PAGE });
-    expect((await msg({ stream: "tern", to: "floor", note: "the bench waits" }))["title"]).toContain("tern");
+    const floor = await msg({ stream: "tern", to: "floor", note: "the bench waits" });
+    expect(c.fields(String(floor["title"]))).toMatchObject({ stream: "tern", "msg-to": "lar:///ha.ka.ba/shrine/spirit/floor" });
     expect(page()!["breath"]).toBeUndefined();
   });
 });

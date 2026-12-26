@@ -18,7 +18,7 @@ ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca9
 
 # Python and Node both ride Debian Bookworm in the combined serve image. Pin
 # the Python image digest so a mutable tag cannot silently change its ABI.
-FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS sensorium-python-seat
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS sensorium-python-seat
 WORKDIR /app
 COPY mempalace/pyproject.toml mempalace/README.md ./mempalace/
 COPY mempalace/mempalace/ ./mempalace/mempalace/
@@ -36,7 +36,7 @@ FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 
 # The exact pnpm package.json `packageManager` names; any other pnpm writes a different lock.
-RUN npm install -g pnpm@11.28.5
+RUN npm install -g pnpm@12.31.0
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* tsconfig.base.json ./
 COPY TiddlyWiki5/package.json                         TiddlyWiki5/
@@ -237,7 +237,7 @@ CMD ["--root", "/workspace", "--genesis", "/app/genesis"]
 
 # Bounded custody witness. This stdlib-only trial seat is separate from the
 # product holder until the pinned Python/MemPalace dependency closure lands.
-FROM python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 AS sensorium-trial
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS sensorium-trial
 WORKDIR /app/packages/lararium-sensorium/scripts
 COPY packages/lararium-sensorium/scripts/trial_inventory.py ./
 COPY packages/lararium-sensorium/scripts/trial_intake.py ./
@@ -247,10 +247,10 @@ ENTRYPOINT ["python", "trial_intake.py"]
 
 # The disposable QA runner owns the exact walk bytes it executes. The official
 # image supplies Chromium; npm installs only the pinned client these walks import.
-FROM mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f AS browser-harness
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS browser-harness
 WORKDIR /app
 RUN printf '{"private":true,"type":"module"}\n' > package.json
-RUN npm install --no-save --no-package-lock --ignore-scripts playwright@1.64.1
+RUN npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
 COPY tools/browser-ci-smoke.mjs tools/browser-ci-join.mjs ./tools/
 COPY packages/lararium-web/tests/live-wiki.mjs ./packages/lararium-web/tests/
 COPY --from=build /app/packages/lararium-node/dist/probes/browser-test-custody.js ./packages/lararium-node/dist/probes/browser-test-custody.js

@@ -38,6 +38,7 @@ import { join, basename, resolve }                                          from
 import { repoRoot } from "@lararium/mesh/node";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { CORE_FLOOR_PLUGINS } from "@lararium/mesh/wiki-recipe";
 import {
   isStockTw5PluginTitle,
   buildGenesisDoc,
@@ -145,6 +146,8 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
     if (id === LARES_LARARIUM_FORGE_PLUGIN_URI) kind = "recipe-plugin";
     // A stock TW5 plugin (the vanilla and snowwhite themes, packed from the core's own revision) declares itself by its title's
     // TW5-reserved namespace: it ships in the boot set and folds into no epoch region.
+    // The core's kin every wiki takes pack from the same vendored tree, and mount by selection as the shelf plugins do.
+    if (CORE_FLOOR_PLUGINS.includes(id)) kind = "recipe-plugin";
     if (kind === "plugin" && isStockTw5PluginTitle(id)) kind = "stock";
 
     const att = attestations.get(id);

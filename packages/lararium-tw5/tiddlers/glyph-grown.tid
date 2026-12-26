@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/glyphs/grown
+caption: Grown from a key's digest
+type: text/vnd.tiddlywiki
+
+<!-- A NEUTRAL GLYPH, GROWN FROM `digest`. The same digest grows the same cells on every screen, and the drawing prints no part of
+     it. -->
+\whitespace trim
+<svg class="lar-glyph-grown" width="24" height="24" viewBox="0 0 24 24"><$list filter="[<digest>lar.note.cells[]]" variable="cell"><rect x={{{ [<cell>split[ ]first[]multiply[3]add[4.5]] }}} y={{{ [<cell>split[ ]last[]multiply[3]add[4.5]] }}} width="3" height="3"/></$list></svg>

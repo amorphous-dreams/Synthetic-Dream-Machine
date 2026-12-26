@@ -1,12 +1,11 @@
 /**
- * `bag` IS USER SPACE. `$origin-bag` IS THE HOST'S PROVENANCE. RESIDENCY RIDES THE ENVELOPE.
+ * `bag` IS USER SPACE. RESIDENCY RIDES THE ENVELOPE.
  *
  * TiddlyWeb stamps `bag` on a tiddler as server-side provenance and ignores it for routing. An author
  * here may hold a `bag` field of their own — an NPC's inventory — and it must pass every hand the
  * house lays on a record without being read, rewritten or stripped: the inbound nalu, the outbound
- * adaptor, the placement sinks. The host's own "which bag did this come from" wears `$origin-bag`,
- * a name no author collides with, present on the wiki tiddler and absent from every render and
- * every persisted record.
+ * adaptor, the placement sinks. The host's own "which bag did this come from" stands off the tiddler:
+ * the wiki's connector answers it (`bagOf`, bag-of.ts).
  */
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 import { toWikiFields } from "../src/modules/nalu-engine.js";
@@ -24,7 +23,7 @@ const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const BAG_PATHS_CONFIG = "lar:///ha.ka.ba/lararium/config/bag-paths";
 
 describe("★ the inbound nalu ★", () => {
-  test("a record's own `bag` survives; the envelope's bag lands as `$origin-bag` only", () => {
+  test("a record's own `bag` survives, and the envelope's bag writes no field", () => {
     const change: LarTiddlerChange = {
       title: URI,
       record: { tiddler: { title: URI, text: "an NPC", bag: INVENTORY } },
@@ -32,19 +31,7 @@ describe("★ the inbound nalu ★", () => {
       bag: ORIGIN_BAG,
     };
     const fields = toWikiFields(change) as Record<string, unknown>;
-    expect(fields["bag"]).toBe(INVENTORY);
-    expect(fields["$origin-bag"]).toBe(ORIGIN_BAG);
-  });
-
-  test("CONTROL: no envelope bag → no `$origin-bag`, and the author's field still stands", () => {
-    const change: LarTiddlerChange = {
-      title: URI,
-      record: { tiddler: { title: URI, bag: INVENTORY } },
-      origin: { kind: "crdt-remote", edgeIsland: "automerge" },
-    };
-    const fields = toWikiFields(change) as Record<string, unknown>;
-    expect(fields["bag"]).toBe(INVENTORY);
-    expect(fields["$origin-bag"]).toBeUndefined();
+    expect(fields).toEqual({ title: URI, text: "an NPC", bag: INVENTORY });
   });
 });
 
@@ -106,15 +93,13 @@ describe("★ the outbound adaptor ★", () => {
   afterEach(() => { void adaptor.stop(); vi.useRealTimers(); });
 
   test("★ an author's `bag` never routes the save and rides into the record whole ★", async () => {
-    const done = adaptor.saveTiddler({ fields: { title: URI, text: "an NPC", bag: INVENTORY, "$origin-bag": ORIGIN_BAG } });
+    const done = adaptor.saveTiddler({ fields: { title: URI, text: "an NPC", bag: INVENTORY } });
     await adaptor.boundary();
     await done;
     expect(puts).toHaveLength(1);
     // Residency rides the envelope: the cascade's bag, never the field's value.
     expect(puts[0]!.bag).toBe(ORIGIN_BAG);
-    // The author's field persists; the host's provenance does not.
     expect(puts[0]!.fields["bag"]).toBe(INVENTORY);
-    expect(puts[0]!.fields["$origin-bag"]).toBeUndefined();
   });
 });
 

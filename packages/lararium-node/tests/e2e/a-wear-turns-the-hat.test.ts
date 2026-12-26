@@ -50,7 +50,7 @@ import { nameRealm, placeInRealm } from "../../dist/src/realm-labels.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import { houseFaceCard } from "../support/test-face-card.js";
 

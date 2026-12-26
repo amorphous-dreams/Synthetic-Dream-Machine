@@ -9,7 +9,7 @@
  *
  *   put (three slots)        → one carrier file; no orphan folder; no flag            (CONTROL)
  *   delete                   → the family leaves whole; the carrier file leaves; nothing orphaned
- *   LOAD of a lone slot      → the child lands with no root above it: `<stem>.orphans/<slot>.tid` appears in
+ *   LOAD of a lone slot      → the child lands with no root above it: `<stem>#/<slot>.tid` appears in
  *                              the daemon wiki's folder and the flag reads back through the one read door
  *                              (`get title=`: a house alert reads, though the rest of `$:/temp` stays home)
  *   put (the root returns)   → the slot re-roots: the folder leaves and the flag clears, read through the same door
@@ -117,24 +117,24 @@ describe.skipIf(gaps.length > 0)("★ the orphan gradient on a staged hearth ★
     expect([...(d["tombstoned"] as string[]), ...(d["retracted"] as string[])].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`, `${URI}#/c`]);
     expect(await until(() => !existsSync(join(mirror, `${PATH}.mem`)))).toBe(true);
     console.error(`[walk] after delete: ${JSON.stringify(walkFiles())}`);
-    expect(walkFiles().filter((f) => f.includes(".orphans/"))).toEqual([]);
+    expect(walkFiles().filter((f) => f.includes("#/"))).toEqual([]);
   });
 
-  test("★ a lone slot that lands with no root projects under `<stem>.orphans/` and the wiki raises the flag ★", async () => {
+  test("★ a lone slot that lands with no root projects under `<stem>#/` and the wiki raises the flag ★", async () => {
     const holding = join(scratch, "wikis", "holding", "ha.ka.ba/t/orphan-walk");
     mkdirSync(holding, { recursive: true });
     writeFileSync(join(holding, "stray.tid"),
       `title: ${URI}#/a\ntype: text/memetic-wikitext+tiddlywiki\n\nan orphaned slot body`);
     const ld = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${holding}`, `to=${DAEMON_WORKING}`, "yes=true", "json=true"]);
     expect(ld.json?.["ok"], `the LOAD refused — ${said(ld)}`).toBe(true);
-    const orphanFile = join(mirror, `${PATH}.orphans/a.tid`);
+    const orphanFile = join(mirror, `${PATH}#/a.tid`);
     expect(await until(() => existsSync(orphanFile)), `no orphan file under ${mirror}: ${JSON.stringify(walkFiles())}`).toBe(true);
     console.error(`[walk] after the lone landing: ${JSON.stringify(walkFiles())}`);
-    console.error(`[walk] ${PATH}.orphans/a.tid reads:\n${readFileSync(orphanFile, "utf8")}`);
+    console.error(`[walk] ${PATH}#/a.tid reads:\n${readFileSync(orphanFile, "utf8")}`);
     expect(readFileSync(orphanFile, "utf8")).toContain(`title: ${URI}#/a`);
     expect(readFileSync(orphanFile, "utf8")).toContain("an orphaned slot body");
     // THE OUTSIDE READ OF THE FLAG: the wiki's orphan alert reads through the one door (a house alert, the named exception to
-    // `$:/temp` staying home), beside the `<stem>.orphans/` folder above.
+    // `$:/temp` staying home), beside the `<stem>#/` folder above.
     let flag: Record<string, unknown> | null = null;
     for (let tries = 0; tries < 20 && flag === null; tries++) {
       flag = flagOf(await lar.cli(["get", `title=${FLAG}`, "json=true"]));
@@ -144,11 +144,22 @@ describe.skipIf(gaps.length > 0)("★ the orphan gradient on a staged hearth ★
     expect(String(flag!["title"])).toBe(FLAG);
   });
 
+  test("a hand edits the loose file and the wiki takes its words", async () => {
+    const file = join(mirror, `${PATH}#/a.tid`);
+    writeFileSync(file, readFileSync(file, "utf8").replace("an orphaned slot body", "a hand edited the loose section"));
+    const result = await lar.cli(["ingest", `source=${mirror}`, `to=${DAEMON_WORKING}`, "apply=true", "yes=true", "json=true"]);
+    expect(result.json?.["ok"], said(result)).toBe(true);
+    const held = await lar.cli(["get", `title=${URI}#/a`, "json=true"]);
+    expect(JSON.stringify(held.json)).toContain("a hand edited the loose section");
+  });
+
   test("★ the root returns: the slot re-roots, the orphan folder leaves and the flag clears ★", async () => {
     const r = await lar.cli(["put", `title=${URI}`, `file=${join(scratch, "abc.mem")}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
-    expect(await until(() => existsSync(join(mirror, `${PATH}.mem`)) && !existsSync(join(mirror, `${PATH}.orphans`))), `the folder stayed: ${JSON.stringify(walkFiles())}`).toBe(true);
+    expect(await until(() => existsSync(join(mirror, `${PATH}.mem`)) && !existsSync(join(mirror, `${PATH}#`))), `the folder stayed: ${JSON.stringify(walkFiles())}`).toBe(true);
     console.error(`[walk] after the root returned: ${JSON.stringify(walkFiles())}`);
+    const held = await lar.cli(["get", `title=${URI}#/a`, "json=true"]);
+    expect(held.json?.["ok"]).toBe(true);
     // The pass that removes the folder clears the flag first, so a folder that left names a flag that left: the door reads none.
     expect(flagOf(await lar.cli(["get", `title=${FLAG}`, "json=true"])), "the flag cleared with the folder").toBeNull();
   });

@@ -14,7 +14,7 @@ export async function standVessel(seed, rest, weigh = async () => null) {
   const faults = [], key = wireKey(new Uint8Array(32).fill(seed));
   if (key.id !== hive.id) throw new Error("the wire and the hive name this vessel apart");
   let circle = await rest.circle.read();
-  const backend = new HiveBackend({ hive, get circle() { return circle; }, rest: rest.pieces, folds: rest.folds, fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`) });
+  const backend = new HiveBackend({ hive, get circle() { return circle; }, rest: rest.pieces, folds: rest.folds, locks: rest.locks, fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`) });
   const repo = openRepo({ backend }), docs = new Map();
 
   /** The proven wire says who speaks. */

@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
-import { shrineMsgTitle } from "../src/msg-wire.js";
+import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { SEALED, callRig, refusalOf, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
+import { SEALED, callRig, refusalOf, restIn, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
 import { vesselNotices } from "../../../tools/vessel-notices.mjs";
@@ -49,23 +49,28 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     const first = await msg({ ...reply, "caused-by": `${b} ${a}` });
     const again = await msg({ ...reply, "caused-by": `${a} ${b}` });
     expect([again["title"], again["decision"], again["delivers"]]).toEqual([first["title"], "exists", undefined]);
-    expect(first["title"]).toBe(`${STREAM_STAGE}skein-${birthHashOf({ from: shrine("skein"), causedBy: [a, b], to: "alpha", words: "answered both" })}-answered-both`);
+    const virtual = `${STREAM_STAGE}skein-${birthHashOf({ from: shrine("skein"), causedBy: [a, b], to: "alpha", words: "answered both" })}-answered-both`;
+    expect(first["title"]).toBe(shrineMsgTitle("alpha", shrine("skein"), virtual));
+    expect(r.stands(virtual)).toBe(false);
+    expect(r.fields(first["title"])).toMatchObject({ text: "answered both", "msg-from": shrine("skein"), "msg-to": shrine("alpha"), listenable: "msg", subscribable: "hear" });
+    expect(msgWireOf(first["title"], r.fields(first["title"])) ).toBeNull();
+    expect(msgWireOf(`${STREAM_STAGE}nested/msg/hear/x`, r.fields(first["title"])) ).toBeNull();
     const more = await msg({ ...reply, "caused-by": `${a} ${b}`, note: "answered both\nand more" });
     expect(more["title"]).not.toBe(first["title"]);
   });
 
-  test("names where it will arrive, here or on an island this wiki's labels reach, and writes nothing there itself", async () => {
+  test("lands here or names where a crossing will arrive", async () => {
     for (const [owner, slug] of [["worn", "herm"], ["kahu", "herm"], ["worn", "forge"]] as const) r.wiki.addTiddler({ title: `lar:///ha.ka.ba/lararium/islands/${owner}/${slug}`, owner, slug, petname: slug, space: slug });
     const herm = "lar://herm/ha.ka.ba/shrine/spirit/tern", from = FERRY;
     for (const [params, to, at, place] of [
       [{ to: "tern" }, "tern", shrine("skein"), undefined], [{ to: "tern", from }, "tern", from, undefined], [{ to: herm, from }, herm, from, "herm"], [{ to: `kahu:${herm}` }, `kahu:${herm}`, shrine("skein"), "kahu:herm"], [{ to: shrine("tern") }, "tern", shrine("skein"), undefined],
     ] as const) {
       const sent = await msg({ stream: "skein", note: "a word", ...params });
-      expect([sent["delivers"], sent["place"]], to).toEqual([shrineMsgTitle(to, at, sent["title"]), place]);
+      expect([sent["delivers"], sent["place"]], to).toEqual([place === undefined ? sent["title"] : shrineMsgTitle(to, at, sent["title"]), place]);
     }
     expect((await msg({ stream: "skein", note: "a thought" }))["delivers"]).toBeUndefined();
     expect((await msg({ stream: "skein", to: "github.com/o/r@develop", note: "wave" }))["delivers"]).toBeUndefined();
-    expect(await titles("[prefix[lar:///ha.ka.ba/shrine/spirit/]]")).toEqual([]);
+    expect((await titles("[prefix[lar:///ha.ka.ba/shrine/spirit/]]")).length).toBeGreaterThan(0);
     const queued: Answer[] = [], waits = `${shrine("owl")}/watch.house.waits`;
     await vesselNotices({ records: async () => [{ title: waits, breath: "om" }], enqueue: (intent: Answer) => queued.push(intent), pour: async () => {} })("standing");
     expect(await r.call(queued[0]!["args"].verb, queued[0]!["args"].params), "the vessel's own notice speaks this door").toMatchObject({ place: "forge", decision: "put" });
@@ -106,7 +111,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     await send("skein", "to another", { to: "tern" });
     const read = async (by?: By): Promise<string[][]> => [await inbox("alpha", by), await titles("[lares.inbox[alpha]]", by)];
     expect(await read()).toEqual([[ask, other].sort(), [ask, other].sort()]);
-    r.wiki.addTiddler({ title: `${STREAM_STAGE}alpha-00000000-sealed`, stream: "alpha", "caused-by": other, note: "sealed", "$origin-bag": SEALED });
+    await restIn(r, SEALED, { title: `${STREAM_STAGE}alpha-00000000-sealed`, stream: "alpha", "caused-by": other, note: "sealed" });
     const blind: Cap = async (_access, bag) => (bag === SEALED ? { ok: false, reason: "no-grant" } : { ok: true });
     await send("alpha", "read it", { "caused-by": ask });
     expect([await read(blind), await read()]).toEqual([[[other], [other]], [[], []]]);

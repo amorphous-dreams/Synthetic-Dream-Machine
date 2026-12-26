@@ -19,11 +19,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { causeLines } from "./provision-worktree.mjs";
-import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-launch.mjs";
+import { HOME_RECIPE, twinBurns, twinOnly } from "./summon-launch.mjs";
+import { streamAddressOf } from "../packages/lararium-mesh/src/wake-line.ts";
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
-import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { CREST_FILTER, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { sameRevision } from "../packages/lararium-tw5/src/raise/raise-revision.ts";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
@@ -165,8 +167,9 @@ export function laidText(rootText, slot, line) {
   const text = String(rootText ?? "");
   if (text.includes(`<<~ ahu slot=\`${slot}\`>>`)) return null;
   const block = `<<~ ahu slot=\`${slot}\`>>\n\n${line}\n\n<<~/ahu>>`;
-  const call = `<<~ kahea ahu slot=\`${slot}\`>>`;
-  return text.includes(call) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
+  // Memory spells the call with its page's address, an older record short.
+  const call = new RegExp(`<<~ kahea ahu slot=\`(?:lar:[^\`#\\n]+)?${slot}\`>>`);
+  return call.test(text) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
 }
 /**
  * THE LANDING HUMS ITS LANE (forge-hand.landing.hums-its-lane): a lane a harness om'd rests in the home wiki, beside its shrine,
@@ -365,7 +368,8 @@ export async function bakeLanding(bench, { run, git }) {
   // did after each bake; type-parity (CI's rest cell) otherwise reads the landed dist as stale.
   await run("node", ["tools/stamp-build.mjs", ".", "--pkg", "lararium-tw5"], { cwd: bench, env });
   await git(["-C", bench, "add", "-u"]);
-  if (existsSync(join(bench, GENESIS))) await git(["-C", bench, "add", "-A", "--", GENESIS]);
+  // `-u` passes a file nobody tracked yet, and the first landing that names a new plugin writes just such a file.
+  for (const cut of [GENESIS, "packages/lararium-tw5/plugins"]) if (existsSync(join(bench, cut))) await git(["-C", bench, "add", "-A", "--", cut]);
   let moved = false;
   try { await git(["-C", bench, "diff", "--cached", "--quiet"]); } catch { moved = true; }
   if (moved) await git(["-C", bench, "commit", "-q", "-m", BAKE_MESSAGE]);

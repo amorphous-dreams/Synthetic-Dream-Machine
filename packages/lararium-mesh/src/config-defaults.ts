@@ -46,7 +46,7 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   [SIBLING_HERMS_TITLE]: { text: "", kind: "list" },
   // The forge's bounds: the broker root's size, the disk floors beneath the house, the lane and Codex worktree caps.
   [BROKER_MAX_GB_TITLE]: { text: "10", kind: "number" },
-  [DISK_MIN_C_GB_TITLE]: { text: "35", kind: "number" },
+  [DISK_MIN_C_GB_TITLE]: { text: "30", kind: "number" },
   [DISK_MIN_ROOT_GB_TITLE]: { text: "40", kind: "number" },
   [DISK_MAX_SPIRITS_TITLE]: { text: "10", kind: "number" },
   [DISK_MAX_CODEX_TITLE]: { text: "12", kind: "number" },

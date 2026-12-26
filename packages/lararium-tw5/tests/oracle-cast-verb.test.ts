@@ -77,17 +77,17 @@ function readingBody(title: string, words: string): Uint8Array {
 function doaIndex(body: Uint8Array): Record<string, string> {
   const cid = sha256HexBytesSync(body);
   const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: "doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/doa/hexagram-15.mem" } }]);
-  return { title: libraryIndexTitle("doa"), text: `! Library — doa\n\n${table}\n`, "$origin-bag": LIBRARY_BAG };
+  return { title: libraryIndexTitle("doa"), text: `! Library — doa\n\n${table}\n` };
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; herm?: Array<Record<string, string>>; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, string>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
+  async function rig(opts: { canon?: boolean; herm?: Array<Record<string, string>>; hermBag?: string; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, string>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
     const doa15 = readingTitle("doa", 15);
     const record = opts.canon === false ? [] : [
-      { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
-      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD, "$origin-bag": DAEMON },
-      { title: LOOP_CALL.uri, text: "", "$origin-bag": DAEMON },
-      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES, "$origin-bag": DAEMON },
+      { title: ORACLE_CARRIER, text: "" },
+      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD },
+      { title: LOOP_CALL.uri, text: "" },
+      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES },
     ];
     const engine = await bootTestWiki({ tiddlers: [
       ...record,
@@ -104,8 +104,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const library = await bootTestWiki({ tiddlers: [
       { title: WORKING_POINTER, text: LIBRARY_BAG },
       doaIndex(body),
-      { title: doa15, caption: "a stale wiki record", "$origin-bag": LIBRARY_BAG },
-      { title: `${doa15}#/reading`, text: "words the wiki holds, never the body", "$origin-bag": LIBRARY_BAG },
+      { title: doa15, caption: "a stale wiki record" },
+      { title: `${doa15}#/reading`, text: "words the wiki holds, never the body" },
       ...(opts.library ?? []),
     ] });
     /** A new body for doa 15: its bytes serve by their own cid, and the index line moves to name it. */
@@ -119,13 +119,14 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
+    for (const tiddler of [...record, ...(opts.extra ?? [])]) await composite.storeForBag(DAEMON)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "canon-hydrate", receipt: "test" } as never);
     const consult = { packed: opts.packed ?? seated({}) };
     // THE LIBRARY ANSWERS AT HOME: its own island's get serves every shelf, and this island stands no engine of it.
     const herm = opts.herm === undefined ? null : await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...opts.herm] });
-    const hermComposite = new CompositeStore();
-    for (const { "$origin-bag": bag, ...tiddler } of opts.herm ?? []) {
-      if (hermComposite.storeForBag(bag!) === null) hermComposite.addLayer({ bagId: bag!, store: new MemoryTiddlerStore(bag!), writable: false });
-      await hermComposite.storeForBag(bag!)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "canon-hydrate", receipt: "test" } as never);
+    const hermComposite = new CompositeStore(), hermBag = opts.hermBag ?? DAEMON;
+    for (const tiddler of opts.herm ?? []) {
+      if (hermComposite.storeForBag(hermBag) === null) hermComposite.addLayer({ bagId: hermBag, store: new MemoryTiddlerStore(hermBag), writable: false });
+      await hermComposite.storeForBag(hermBag)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "canon-hydrate", receipt: "test" } as never);
     }
     const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : slug === "herm" && herm !== null ? { tw5: herm, composite: hermComposite } : null) } });
     const wikis = { of: async (slug: string) => { if (slug === "library") throw new Error("a second library engine composed here"); return null; }, get: atHome };
@@ -374,7 +375,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a shelf whose method the verb runs not yet refuses oracle-method-unrun; the library wiki's own shelf record answers first", async () => {
     const dice = "lar:///ha.ka.ba/lares/library/oracles/sdm-dice/index";
-    const r = await rig({ library: [{ title: dice, method: "roll", text: "", "$origin-bag": LIBRARY_BAG }] });
+    const r = await rig({ library: [{ title: dice, method: "roll", text: "" }] });
     const unrun = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/sdm-dice/hexagram", at: AT });
     expect(unrun.reason).toBe("oracle-method-unrun");
     expect(unrun.message).toContain("`roll`");
@@ -386,8 +387,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
   test("RED: a carrier seated at the bare root with one more record slot shapes the act record in canon's place, and the answer's has line names it", async () => {
     const witness = "<<has entity=`slot` name=`#/witness` params=`fills/uncertain ~ the uncertainty a working layer re-reads`>>";
     const r = await rig({ extra: [
-      { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
-      { title: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, text: `${RECORD_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
+      { title: ORACLE_AFFORDANCE, text: "" },
+      { title: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, text: `${RECORD_ENTRIES}\n${witness}` },
     ] });
     const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", ground: ["lar:///x/y"], at: AT }, r.ctx);
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual([...SLOT_NAMES, "#/witness"]);
@@ -406,11 +407,11 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
   });
 
   test.each(["lar:///ha.ka.ba/bags/floor", "lar:///ha.ka.ba/bags/lararium"])("RED: a wiki that holds no canon casts by the shape the herm holds, stamped %s", async (CANON) => {
-    const r = await rig({ canon: false, herm: [
-      { title: ORACLE_CARRIER, text: "", "$origin-bag": CANON },
-      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD, "$origin-bag": CANON },
-      { title: LOOP_CALL.uri, text: "", "$origin-bag": CANON },
-      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES, "$origin-bag": CANON },
+    const r = await rig({ canon: false, hermBag: CANON, herm: [
+      { title: ORACLE_CARRIER, text: "" },
+      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD },
+      { title: LOOP_CALL.uri, text: "" },
+      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES },
     ] });
     const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "whose shape?", at: AT }, r.ctx);
     expect(out).toMatchObject({ decision: "put", created: true, carrier: { carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: CANON } });
@@ -435,8 +436,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     return {
       bodies,
       library: [
-        { title: "lar:///ha.ka.ba/lares/library/oracles/d6/index", method: "die", ...(sides === null ? {} : { sides: String(sides) }), text: "", "$origin-bag": LIBRARY_BAG },
-        { title: libraryIndexTitle("d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n`, "$origin-bag": LIBRARY_BAG },
+        { title: "lar:///ha.ka.ba/lares/library/oracles/d6/index", method: "die", ...(sides === null ? {} : { sides: String(sides) }), text: "" },
+        { title: libraryIndexTitle("d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n` },
       ],
     };
   }

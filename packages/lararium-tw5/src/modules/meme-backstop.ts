@@ -50,13 +50,13 @@ module-type: startup
  * ── THE FENCE IS A WRITE, AND A HEARTH WRITES ONLY WHERE IT KEEPS ─────────────────────────────────
  * Fencing commits the child's body back into the wiki, and the outbound shore carries that write into
  * the bag the cascade routes the child to. A child that arrived through the envelope from a bag this
- * hearth does not keep — `$origin-bag` (the nalu's stamp) names a bag the cascade never routes it to,
+ * hearth does not keep — the layers name a bag the cascade never routes it to,
  * such as a read-only mounted library — is a peer's record: a fence over it would copy it up into
  * this hearth's own bag and shadow every later edit the peer makes there. So on such a child the
  * gate SURFACES only (the `quoteblocked` alert, naming that bag) and writes nothing; the fence waits
- * on the bag's keeper. A child this hearth wrote itself — no envelope stamp, or a stamp naming the
- * bag the cascade routes it to — is fenced: the fence commits as its stored body. Only a SLOT verdict
- * keeps: a stamped child the cascade withholds, or reaches by no rule, or a wiki with no readable
+ * on the bag's keeper. A child this hearth wrote itself — no layer holds it yet, or the bag
+ * the cascade routes it to holds it — is fenced: the fence commits as its stored body. Only a SLOT verdict
+ * keeps: a child some layer holds and the cascade withholds, or reaches by no rule, or a wiki with no readable
  * cascade at all, surfaces only.
  */
 
@@ -125,8 +125,8 @@ function cascadeBagOf(wiki: BackstopWiki, title: string): string | null {
  * title to that same bag; anywhere else, a write over it would copy it up into a bag of this hearth's
  * own. Answers the bag when it is NOT kept (or words for one nobody could read yet), null when it is.
  */
-function unkeptBagOf(wiki: BackstopWiki, child: string, fields: Record<string, unknown>): string | null {
-  const bag = restsIn(wiki, child, fields);
+function unkeptBagOf(wiki: BackstopWiki, child: string): string | null {
+  const bag = restsIn(wiki, child);
   if (bag === undefined) return "a bag this vessel has not read yet";
   return bag === null || cascadeBagOf(wiki, child) === bag ? null : bag;
 }
@@ -197,7 +197,7 @@ export function armBackstop(tw: TwBackstop, options: BackstopOptions = {}): void
 
         // Heals — but a fence is a write, and a peer's child on a bag this hearth does not keep is not
         // this hearth's to write: surface the finding with the bag named, and leave the body standing.
-        const unkept = unkeptBagOf(wiki, child, fields);
+        const unkept = unkeptBagOf(wiki, child);
         if (unkept !== null) {
           surfaceMemeAlert(wiki, root, {
             child,

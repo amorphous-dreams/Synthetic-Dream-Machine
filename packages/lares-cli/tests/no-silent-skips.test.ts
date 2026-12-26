@@ -8,7 +8,7 @@
  *   S1  a mirror wave reads plain-title files back under their in-band titles (`Time: dusk`, not `Time_ dusk`)
  *   S2  every skip carries its file and its reason, and `skipped + entries == files` holds over a scan
  *   S4  a personal-layer file under an ingest (`fileToUriForSource`) derives its title: a loci `.mem` and a plain one
- *   S6  the mirror walk honours HOUSE_IGNORED: no `.git/`, `.vscode/`, `.shore/`, atomic temp, `.orphans/` or view-state file rides
+ *   S6  the mirror walk honours HOUSE_IGNORED: no `.git/`, `.vscode/`, `.shore/`, atomic temp, view-state file rides
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -89,7 +89,8 @@ describe("no silent skips", () => {
     put(`faces/hearth-one/wikis/daemon/ha.ka.ba/notes/pond.tid.4242.00000000-0000-4000-8000-000000000000.tmp`, "x");
     put(`faces/hearth-one/wikis/daemon/$__StoryList.tid`, tid("$:/StoryList"));
     const rels = mirrorFiles(P(`faces/hearth-one/wikis/daemon`));
-    expect(rels.filter((r) => r.startsWith(".") || r.includes(".orphans/") || r.endsWith(".tmp") || r === "$__StoryList.tid")).toEqual([]);
+    expect(rels.filter((r) => r.startsWith(".") || r.endsWith(".tmp") || r === "$__StoryList.tid")).toEqual([]);
     expect(rels).toContain("My Notes.tid");
+    expect(rels).toContain("ha.ka.ba/notes/pond.orphans/part.mem");
   });
 });

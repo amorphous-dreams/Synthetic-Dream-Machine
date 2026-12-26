@@ -28,7 +28,7 @@ export type CourseStore = LarTiddlerStore & {
 const stringsOf = (tiddler: Readonly<Record<string, unknown>>): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(tiddler)) {
-    if (key === "$origin-bag" || value === undefined || value === null) continue;
+    if (value === undefined || value === null) continue;
     out[key] = Array.isArray(value) ? value.map(String).join(" ") : String(value);
   }
   return out;

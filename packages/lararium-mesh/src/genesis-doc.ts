@@ -681,7 +681,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // Bag descriptor tiddlers.
   for (const { bagId, label, readPolicy, writePolicy } of ROOT_BAGS) {
     tiddlers[bagDescriptorUri(bagId)] = {
-      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy, "$origin-bag": FLOOR_DOC_URI },
+      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy },
       meta: { authority: "genesis" },
     };
   }
@@ -732,7 +732,6 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
           pluginJsonSha256:   att.pluginJsonSha256,
         }),
         tags: isPlugin ? "blob-descriptor plugin-descriptor" : "blob-descriptor",
-        "$origin-bag": FLOOR_DOC_URI,
       },
       meta: { authority: "genesis" },
     };
@@ -746,7 +745,6 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     tiddler: {
       title: GENESIS_CID_ENGINE_TIDDLER, text: "", cid: engineCid,
       note:  "engine content-CID (the TW5 core blob's sha256 alone) — slow ratchet",
-      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
@@ -754,14 +752,13 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     tiddler: {
       title: GENESIS_CID_PLUGINS_TIDDLER, text: "", cid: pluginsCid,
       note:  "plugins content-CID — the shared seed's optional plugins, folded over none (each operator's own collection travels as a signed offering, never in the seed)",
-      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
 
   if (inputs.floor) {
     const cid = ownEntry(blobs, FLOOR_MANIFEST_BLOB_ID)!.sha256;
-    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID", "$origin-bag": FLOOR_DOC_URI }, meta: { authority: "genesis" } };
+    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID" }, meta: { authority: "genesis" } };
   }
   return { format: GENESIS_SEED_FORMAT, actorSeed: inputs.actorSeed, blobs, tiddlers };
 }

@@ -20,6 +20,7 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/ahu-scan
  */
 
+import { rootAddressOf } from "@lararium/mesh/family";
 import { fencedSpans, maskedExecAll } from "@lararium/memetic-frame";
 
 /**
@@ -50,12 +51,41 @@ export const SLOT_PATH_SRC = `#\\/${SLOT_SEGMENT_SRC}(?:\\/${SLOT_SEGMENT_SRC})*
  * from the slot rides a named ``to=`…` `` after it; no arrow tail stands.
  */
 export const AHU_OPEN_RE  = new RegExp(`<<(?:~[^>]*\\bahu|fragment)\\s+slot=\`(${SLOT_PATH_SRC})\`(?:\\s+to=\`[^\`\\n]*\`)?\\s*>>`, "g");
-/** A kahea call naming a slot — ``<<~ kahea ahu slot=`#/a/b`>>`` — the path captured. Global: `replace` and the masked scans reset it. */
-export const KAHEA_REF_RE = new RegExp(`<<~\\s*kahea\\s+ahu\\s+slot=\`(${SLOT_PATH_SRC})\`(?:\\s+to=\`[^\`\\n]*\`)?\\s*>>`, "g");
-/** The sections a text calls, by rooted path, in the order it calls them; a call quoted in a fence calls nothing. */
-export function calledSlots(text: string): string[] {
-  return text.includes("kahea") ? maskedExecAll(text, KAHEA_REF_RE).map((match) => match[1]!) : [];
+/**
+ * A kahea call naming a section, in either spelling: ``<<~ kahea ahu slot=`#/a/b`>>``, or with its page's address before the path. Groups:
+ * the page (absent in the short form), the path. Global: `replace` and the masked scans reset it.
+ */
+export const KAHEA_REF_RE = new RegExp(`(<<~\\s*kahea\\s+ahu\\s+slot=\`)(lar:[^\`#\\n]+)?(${SLOT_PATH_SRC})(\`(?:\\s+to=\`[^\`\\n]*\`)?\\s*>>)`, "g");
+
+/** One call a text makes to a section of its own page: where it stands, and the section's rooted path. */
+export interface SectionCall { readonly index: number; readonly length: number; readonly slot: string }
+
+/** The calls a tiddler's text makes to its own page's sections, in order; a call to another page, or one quoted in a fence, names none. */
+export function ownCalls(title: string, text: string): SectionCall[] {
+  if (!text.includes("kahea")) return [];
+  const page = rootAddressOf(title);
+  return maskedExecAll(text, KAHEA_REF_RE).filter((m) => m[2] === undefined || m[2] === page).map((m) => ({ index: m.index, length: m[0].length, slot: m[3]! }));
 }
+
+function respelled(title: string, text: string, page: string): string {
+  if (!title.startsWith("lar:") || !text.includes("kahea")) return text;
+  const own = rootAddressOf(title);
+  let out = "", at = 0;
+  for (const m of maskedExecAll(text, KAHEA_REF_RE)) {
+    if (m[2] !== undefined && m[2] !== own) continue;
+    out += text.slice(at, m.index) + m[1]! + page + m[3]! + m[4]!;
+    at = m.index + m[0].length;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * FULL IN MEMORY, SHORT WHERE A HAND READS. A record's calls to its own page's sections carry the whole `lar:` address (`callsWhole`); a file
+ * and an edit box show them as `#/slot` (`callsShort`). A call to another page's section keeps its address both ways, and a title that opens
+ * no `lar:` address has no sections, so its text comes back as it stands.
+ */
+export const callsWhole = (title: string, text: string): string => respelled(title, text, rootAddressOf(title));
+export const callsShort = (title: string, text: string): string => respelled(title, text, "");
 export const AHU_CLOSE_RE = /<<(?:~\/ahu|\/fragment)\s*>>/g;
 
 /**

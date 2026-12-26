@@ -12,7 +12,8 @@ import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_ACT_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
-import { deterministicDocUrl, materializeSharedLarDoc } from "./deterministic-doc.js";
+import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { privateDocUrl } from "./layer-address.js";
 import { storedLarRecord } from "./stored-record.js";
 import { foldCausalHeads, type EdgeKapaeVerdict } from "./edge-kapae.js";
 import { promoteEdgeKey } from "./promote.js";
@@ -21,7 +22,7 @@ import { wardActRefusal, type WardActRefusal, type WardActWitness } from "./ward
 export { promoteEdgeKey } from "./promote.js";
 export const PROMOTE_ACT_PREFIX = "lar:///ha.ka.ba/dreamnet/promote-act/";
 const PROMOTE_BOARD_URI = "lar:///ha.ka.ba/bags/promote-board";
-export function promoteBoardDocUrl(group: string): AutomergeUrl { return deterministicDocUrl(`${PROMOTE_BOARD_URI}/${group.trim().toLowerCase()}`); }
+export function promoteBoardDocUrl(group: string): AutomergeUrl { return privateDocUrl(`${PROMOTE_BOARD_URI}/${group.trim().toLowerCase()}`); }
 interface Base { readonly kind: typeof PROMOTE_ACT_DOMAIN; readonly group: string; readonly epoch: number; readonly wiki: string; readonly digest: string }
 export interface PromotePrepareBody extends Base { readonly act: "prepare"; readonly title: string; readonly classes: readonly string[]; readonly why: string; readonly intent?: "promote" | "kapae" }
 export interface PromoteKapaeBody extends Base { readonly act: "kapae"; readonly raised: boolean; readonly parents: readonly string[] }

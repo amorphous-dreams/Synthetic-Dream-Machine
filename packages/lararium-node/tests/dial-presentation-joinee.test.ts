@@ -7,8 +7,8 @@
  *
  *   J1  RED (witness): a joinee holding the hearth's charter, the face's kept admit and its join record composes its
  *       dial through the vessel's own defaults (no doors), dials the hearth through the production mount
- *       (`maybeStartNexusClientDial` → `LarWSClientAdapter` → `faceGateServer` over `vesselGate`), sorts same-operator,
- *       and syncs a document both ways. Before the fix the joinee read `leaf-absent`: it holds no roster, so no leaf.
+ *       (`maybeStartNexusClientDial` → `GateDial` → `faceGateServer` over `vesselGate`), sorts same-operator, and words
+ *       cross the link both ways. Before the fix the joinee read `leaf-absent`: it holds no roster, so no leaf.
  *   J2  RED: a founder wearing face h0 whose only leaf answering the admit is face h1's refuses `leaf-other-face`, and
  *       no founder door is reached and no record is kept. CONTROL: the worn face's own leaf presents.
  *   J3  RED: a joinee whose join record names no certificate at the dialed Nexus reads `leaf-absent`; one with no record
@@ -17,14 +17,11 @@
  *       it refuses `face-unworn` and presents nothing, never falling to the joinee branch. CONTROL: the same vessel
  *       holding no root reads as the joinee and presents.
  */
-import { createServer, type Server } from "node:http";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createPrivateKey, createPublicKey } from "node:crypto";
 import * as ed from "@noble/ed25519";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";
-import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import {
   admitCarriageCommit,
@@ -38,7 +35,7 @@ import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { heldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { hex } from "@lararium/mesh/crypto";
 import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
-import { memoryBackedWithdrawals, type GateSession } from "@lararium/mesh/face-gate-door";
+import { memoryBackedWithdrawals } from "@lararium/mesh/face-gate-door";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { SessionTable, sessionBinding } from "../../lararium-mesh/src/session-contract.js";
@@ -49,17 +46,17 @@ import { composeDialPresentation } from "../src/dial-presentation.js";
 import * as dialPresentation from "../src/dial-presentation.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceDeviceBook } from "../src/face-device-book.js";
-import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
 import { keepFaceJoinRecord, noteIssuedFaceKeys, readFaceJoinRecord } from "../src/fleet-join-custody.js";
 import { ensureFounderCertificate } from "../src/founder-self-certificate.js";
 import { gateGrantRing } from "../src/gate-rings.js";
 import { gateShadowRing } from "../src/gate-shadow-ring.js";
-import { gateSyncServer } from "../src/gate-sync-server.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { maybeStartNexusClientDial, type NexusClientDial } from "../src/nexus-client-dial.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { vesselGate } from "../src/vessel-gates.js";
+import { heardBackend } from "./gate-dial-fixture.js";
+import { standGatedNode } from "./gated-node-rig.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
@@ -137,7 +134,7 @@ const compose = (j: Joinee, over: Partial<Parameters<typeof composeDialPresentat
     table: new SessionTable(`dial-${globalThis.crypto.randomUUID()}`), binding: sessionBinding("socket"), profile: "face", ...over,
   });
 
-/** The hearth: one sovereign sync gate on a live socket, as the vessel composes it, and a doc it holds for the face. */
+/** The hearth: one sovereign sync gate on a live socket, as the vessel composes it. */
 async function standHearth(j: Joinee) {
   const record = (await readFaceJoinRecord(GROUP))!;
   await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: record.rootKey, device: JOINEE_DEVICE, certificates: record.certificates as never });
@@ -145,68 +142,23 @@ async function standHearth(j: Joinee) {
   // holds ITS certificates, never the joinee's: the joinee's key reaches the hearth's book through the issued note alone.
   const book = faceDeviceBook({ records: async () => [{ ...(await readFaceJoinRecord(GROUP))!, certificates: [] }], ownVesselKey: async () => FOUNDER_DEVICE });
   await book.refresh();
-  const sessions = new Map<string, GateSession>();
-  const repo = new Repo({ sharePolicy: async (peerId: PeerId) => sessions.get(peerId)?.class === "same-operator" } as never);
-  const doc = repo.create<{ fleet: string; back?: string }>({ fleet: "the face's own document" });
-  const gateSync = gateSyncServer();
-  const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
-  const server = faceGateServer();
-  const adapter = new NodeWSServerAdapter(gateSync.wss as never, 60_000);
-  adapter.on("peer-candidate", ({ peerId }) => {
-    queueMicrotask(() => {
-      const session = gateSync.sessionOf((adapter.sockets as Record<string, unknown>)[peerId]);
-      if (session) sessions.set(peerId, session);
-    });
-  });
-  repo.networkSubsystem.addNetworkAdapter(adapter);
   const held = heldNexusRoot({ nexus: j.aid, charter: j.charter, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
   if ("absent" in held) throw new Error(held.absent);
   const reading = { ...held, aid: j.aid, via: "charter", island: `island-${j.aid}`, posture: "private" } as unknown as CarriedNexusReading;
-  const gate = vesselGate({
-    readings: async () => [reading],
-    posture: () => "private",
-    shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => book.deviceOf(x) }),
-    grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: record.rootKey, scopes: [j.scope] }] }),
-    withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
-    onRefuse: (_at, reason, detail) => refusals.push(`${reason}${detail ? ` ${JSON.stringify(detail)}` : ""}`),
-    onShut: (arm) => refusals.push(`shut ${String(arm)}`),
-  }, { bundle: j.bundle, nexus: j.aid, sessions: registry.table });
-  server.stand({ gate, pin: j.bundle.pin });
-  const http: Server = createServer();
-  http.on("upgrade", (req, socket, head) => { if (!server.handleUpgrade(req, socket, head)) socket.destroy(); });
-  await new Promise<void>((r) => http.listen(0, "127.0.0.1", r));
-  const port = (http.address() as { port: number }).port;
-  const hearth = {
-    syncUrl: `ws://127.0.0.1:${port}/ws`, repo, doc, sessions,
-    async close() {
-      server.close(); registry.close(); gateSync.close();
-      await repo.shutdown().catch(() => undefined);
-      await new Promise<void>((r) => http.close(() => r()));
-    },
-  };
+  const hearth = await standGatedNode((sessions) => ({
+    pin: j.bundle.pin,
+    gate: vesselGate({
+      readings: async () => [reading],
+      posture: () => "private",
+      shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => book.deviceOf(x) }),
+      grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: record.rootKey, scopes: [j.scope] }] }),
+      withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
+      onRefuse: (_at, reason, detail) => refusals.push(`${reason}${detail ? ` ${JSON.stringify(detail)}` : ""}`),
+      onShut: (arm) => refusals.push(`shut ${String(arm)}`),
+    }, { bundle: j.bundle, nexus: j.aid, sessions }),
+  }));
   opened.push(hearth);
   return hearth;
-}
-
-function findWhenReady<T>(repo: Repo, url: AutomergeUrl, ms: number): Promise<DocHandle<T>> {
-  return new Promise<DocHandle<T>>((resolve, reject) => {
-    const progress = repo.findWithProgress<T>(url);
-    let unsub: () => void = () => undefined;
-    const timer = setTimeout(() => { unsub(); reject(new Error(`timeout: ${url} never became ready`)); }, ms);
-    const settle = (state: ReturnType<typeof progress.peek>): void => {
-      if (state.state === "ready") { clearTimeout(timer); unsub(); resolve(state.handle); }
-    };
-    unsub = progress.subscribe(settle);
-    settle(progress.peek());
-  });
-}
-
-async function until(check: () => boolean, ms: number, what: string): Promise<void> {
-  const start = Date.now();
-  while (!check()) {
-    if (Date.now() - start > ms) throw new Error(`timeout: ${what}`);
-    await new Promise((r) => setTimeout(r, 25));
-  }
 }
 
 describe("an own-fleet joinee composes its dial", () => {
@@ -233,23 +185,21 @@ describe("an own-fleet joinee composes its dial", () => {
     const hearth = await standHearth(j);
     const pins = hearthPinIndex();
     expect(pins.put("hearth-one", j.bundle.pin)).toBe(true);
-    const repo = new Repo({ peerId: "joinee-leaf" as PeerId, sharePolicy: async () => true } as never);
-    opened.push({ close: () => repo.shutdown().catch(() => undefined) });
-    const logs: string[] = [];
+    const near = heardBackend(), logs: string[] = [];
     const dial: NexusClientDial | null = maybeStartNexusClientDial({
-      repo, syncUrl: hearth.syncUrl, pins, hearth: "hearth-one", nexus: j.bundle.pin.nexus,
-      presentation: composed.presentation,  onLog: (l) => logs.push(l),
+      syncUrl: hearth.url, pins, hearth: "hearth-one", nexus: j.bundle.pin.nexus, hives: { darken: async () => {} },
+      homes: [{ home: "face", seed: new Uint8Array(32).fill(62), backend: near, presentation: composed.presentation }],
+      onLog: (l) => logs.push(l),
     });
     expect(dial, logs.join("\n")).not.toBeNull();
     opened.push({ close: () => dial!.stop() });
 
-    await until(() => [...hearth.sessions.values()].length > 0, 10_000, `the gate never seated the joinee (${refusals.join(" | ")}; ${logs.join(" | ")}; anergized ${dial!.adapter.anergized}; ready ${dial!.adapter.isReady()}; peers ${repo.peers.join(",")}; hearth peers ${hearth.repo.peers.join(",")}; state ${(dial!.adapter.socket as unknown as { readyState?: number } | undefined)?.readyState})`);
-    expect([...hearth.sessions.values()][0]!.class).toBe("same-operator");
-    // The hearth's document reaches the joinee, and the joinee's change reaches the hearth.
-    const there = await findWhenReady<{ fleet: string; back?: string }>(repo, hearth.doc.url, 10_000);
-    expect(there.doc()?.fleet).toBe("the face's own document");
-    there.change((d) => { d.back = "from the joinee"; });
-    await until(() => hearth.doc.doc()?.back === "from the joinee", 10_000, "the joinee's change never reached the hearth");
+    await expect.poll(() => [near.links.length, hearth.backend.links.length], { timeout: 10_000, message: `no link (${refusals.join(" | ")}; ${logs.join(" | ")})` }).toEqual([1, 1]);
+    expect(hearth.gateSync.sessionOf(hearth.gateSync.links()[0]!)!.class).toBe("same-operator");
+    // Words cross the link both ways.
+    hearth.backend.links[0]!.send(new TextEncoder().encode("from the hearth"));
+    near.links[0]!.send(new TextEncoder().encode("from the joinee"));
+    await expect.poll(() => [near.heard, hearth.backend.heard]).toEqual([["from the hearth"], ["from the joinee"]]);
   });
 
   test("J2 RED: a founder wearing h0 never presents h1's leaf, and no root of h1 signs; CONTROL: h0's own leaf presents", async () => {

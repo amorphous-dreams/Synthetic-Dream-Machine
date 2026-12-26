@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-merge"
 role          = "code-meme: merges one record into the doc's copy field by field and compares content in the VM's form"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store/merge.ts"
-source-sha256 = "sha256:bdc8202ee25636866d673dfc55da2e089ee696bbfa85926fc95a1e5d7e1bda90"
+source-sha256 = "sha256:7318f922bb5f3affd347b94ade88799a8f8f565aca55c4385e987b18ba5bf4b5"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-merge"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-merge"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rhNKXBbTObeZXb3qKbUqlzYFIRRcEADVLcrK6N2p3hU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ofNrC59Q4yAaEGIyA5O9N3UzfelX3vUcu_EXnUIALZ4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

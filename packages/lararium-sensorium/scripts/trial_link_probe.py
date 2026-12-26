@@ -15,6 +15,8 @@ import os
 import re
 from pathlib import Path
 
+from trial_inventory import object_entries
+
 
 def _verified_entries(receipt_path: Path) -> tuple[dict, list[dict]]:
     with receipt_path.open(encoding="utf-8") as handle:
@@ -23,7 +25,7 @@ def _verified_entries(receipt_path: Path) -> tuple[dict, list[dict]]:
     raw = evidence.read_bytes()
     if hashlib.sha256(raw).hexdigest() != receipt["evidence_sha256"]:
         raise ValueError(f"frozen evidence hash changed: {evidence}")
-    return receipt, [json.loads(line) for line in raw.splitlines()]
+    return receipt, object_entries(raw)[0]
 
 
 def _blocks(entry: dict) -> list[dict]:
@@ -45,7 +47,7 @@ def probe_linked(trial_root: Path) -> dict:
     trial_root = trial_root.resolve()
     with (trial_root / "linked-freeze-receipt.json").open(encoding="utf-8") as handle:
         link = json.load(handle)
-    if link.get("schema") != "lararium.sensorium.trial-linked-freeze.claude.v1":
+    if link.get("schema") != "lararium.sensorium.trial-linked-freeze.claude.v2":
         raise ValueError("unsupported linked freeze receipt")
     main, main_entries = _verified_entries(Path(link["main_receipt"]))
     child, child_entries = _verified_entries(Path(link["subagent_receipt"]))
@@ -82,7 +84,7 @@ def probe_linked(trial_root: Path) -> dict:
             "main_evidence_sha256": main["evidence_sha256"],
             "subagent_evidence_sha256": child["evidence_sha256"],
             "typed_source_declared_edges": edges,
-            "scope": "frozen excerpt only; no claim about excluded entries or other sub-agents"}
+            "scope": "the two frozen sources only; no claim about other sub-agents"}
 
 
 def main() -> None:

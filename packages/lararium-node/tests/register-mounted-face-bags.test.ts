@@ -122,7 +122,7 @@ async function captureRegisterBags(root: string): Promise<string[]> {
     wikiId: "register-bags",
     storageDir,
     projectionRoot: root,
-    wss: new EventEmitter() as never,
+    
     genesisDir: join(root, "genesis"),
   } as never)).rejects.toThrow(/capture-register-bags/);
   const latest = capture.registerBags.at(-1);

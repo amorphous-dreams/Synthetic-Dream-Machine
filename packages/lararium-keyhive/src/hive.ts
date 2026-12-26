@@ -48,6 +48,16 @@ export interface HiveRest {
   swap(archive: Uint8Array): Promise<void>;
 }
 
+/**
+ * Rest a ceremony's raw Keyhive archive as this seed's first hive rest, sealed as a hive seals its own, so the home opens on the
+ * key agreement the ceremony made. A rest that already holds an archive keeps it: that one moved on since the ceremony.
+ */
+export async function seatHiveArchive(seed: Uint8Array, rest: HiveRest, archive: Uint8Array): Promise<void> {
+  if (await rest.read() !== null) return;
+  const key = hiveRestKey(seed);
+  try { await rest.swap(sealHiveArchive(key, archive)); } finally { key.fill(0); }
+}
+
 export interface HivePorts {
   /** The face's 32-byte seed. It may wait on a person's act. The hive wipes the copy it takes. */
   seed(): Promise<Uint8Array>;

@@ -17,7 +17,7 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId } from "@automerge/automerge-repo";
-import { utf8Bytes } from "./crypto.js";
+import { sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
 
 const KEY_BYTES = 32;
@@ -35,3 +35,27 @@ export const wikiAddressKey = (privateName: Uint8Array, wiki: string): Uint8Arra
 /** The address of one layer of that wiki: all 32 bytes filled, so no store reads it as open ground. */
 export const layerDocUrl = (wikiKey: Uint8Array, layer: string): AutomergeUrl =>
   stringifyAutomergeUrl({ documentId: grow(wikiKey, "layer", layer) as BinaryDocumentId });
+
+/**
+ * THE DERIVED ADDRESSES THIS PROCESS COMPUTED, by URL: each names the document a derivation reaches, labelled by the seed's head
+ * (the part before any `#`, so no key a seed carries after it rides the label) or by the board label a materialize names
+ * (`materializeSharedLarDoc`). The document census reads them as `derived` names.
+ */
+const derived = new Map<string, string>();
+export function derivedDocAddresses(): ReadonlyMap<string, string> { return derived; }
+export const labelDerived = (url: AutomergeUrl, label: string): void => { derived.set(url, label); };
+
+/** An address computed from a seed, under the label the seed's head gives it unless the address already carries one. */
+export const derivedDocUrl = (documentId: Uint8Array, seed: string): AutomergeUrl => {
+  const url = stringifyAutomergeUrl({ documentId: documentId as BinaryDocumentId });
+  if (!derived.has(url)) derived.set(url, (seed.split("#")[0] ?? seed).slice(0, 96));
+  return url;
+};
+
+/**
+ * ONE PRIVATE DOCUMENT'S ADDRESS, computed from a seed: all 32 bytes filled, so no store reads it as open ground, and every
+ * holder of the same seed reaches the one document. Under a `secret` the address takes a MAC, so only its holder computes it.
+ * The address grants nothing: a key document guards what rests there, and whoever begins it names its home (`vessel-hives`).
+ */
+export const privateDocUrl = (seed: string, secret?: Uint8Array): AutomergeUrl =>
+  derivedDocUrl(secret ? hmac(sha256, secret, utf8Bytes(seed)) : sha256BytesSync(utf8Bytes(seed)), seed);

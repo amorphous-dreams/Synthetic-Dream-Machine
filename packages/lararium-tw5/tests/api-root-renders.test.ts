@@ -23,7 +23,7 @@ const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { re
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }] });
   for (const title of [API, HOUSE_FILTERS_TITLE, "lar:///engine.record.reads", "lar:///engine.msg.lands", "lar:///face.draft.reads"]) {
-    engine.ingestCarrier(title, houseCarrier(title), { "$origin-bag": FLOOR_BAG });
+    engine.ingestCarrier(title, houseCarrier(title), { });
   }
   const composite = new CompositeStore();
   const oracle = new MemoryTiddlerStore(FLOOR_BAG);

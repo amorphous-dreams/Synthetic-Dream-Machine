@@ -16,7 +16,7 @@ uri-path  = "engine.record.renames"
 
 ! engine.record.renames ~ a move over TiddlyWiki's own relink, the old title left as a forwarder
 
-A rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering and a `get` there says first that the record moved, and to which address. The whole move lands as one change: a rename that stops partway leaves the wiki as it stood, and the same ask sent again lands it whole; asked once more it answers `renamed` with `already` and writes nothing. The address stays a candidate until the operator reads the landing's list.
+A rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows, to the record and to each slot that moves with it (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering and a `get` there says first that the record moved, and to which address. The whole move lands as one change: a rename that stops partway leaves the wiki as it stood, and the same ask sent again lands it whole; asked once more it answers `renamed` with `already` and writes nothing. The address stays a candidate until the operator reads the landing's list.
 
 The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. An address in another face's realm (`<realm>:lar:///<old>`) moves the record inside that face's own daemon wiki: at once where the face stands lit, at its next light where it stands locked; any other wiki of that face refuses `cross-face-write-refused`. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
 
@@ -150,6 +150,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZzqWymBID8dyaODMZl5cQB36UoaLdDiv_APHl-W8hfI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5hm8CUg-rKYri5sUVwRZanLZnW7zVDnl_EDgCgQEtI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -104,7 +104,7 @@ describe("★ the decomposer is machine: the split reads no vocabulary ★", () 
 
   test("splitBodyTiddler decomposes root + children without a getGrammar call or a vocabulary read", () => {
     const { parent, children } = splitBodyTiddler(URI, "", BODY, { title: URI });
-    expect(String(parent.text)).toContain("<<~ kahea ahu slot=`#/a`>>");
+    expect(String(parent.text)).toContain(`<<~ kahea ahu slot=\`${URI}#/a\`>>`);
     expect(children.map((c) => String(c.title))).toEqual(
       expect.arrayContaining([`${URI}#/a`, `${URI}#/a/b`, `${URI}#/c`]),
     );

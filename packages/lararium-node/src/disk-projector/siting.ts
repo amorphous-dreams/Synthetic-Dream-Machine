@@ -4,6 +4,8 @@
  * Heleuma ha: see lararium/mesh/disk-projector-siting.
  */
 
+import { readdirSync } from "fs";
+import { basename, dirname, join } from "path";
 import type { CarrierFile } from "@lararium/tw5";
 import { confineMirrorWrite, carrierBaseRelPath, titleRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
@@ -47,7 +49,7 @@ export function mirrorCarrierFilesAt(mirror: BagMirrorConfig, base: string): str
  * MINE when what sits there names this very title (`projectedFileTitle`). Same walk, same
  * assignment, and it survives a restart because the evidence never left the filesystem.
  *
- * Where the format proves nothing, this REFUSES rather than clobber a stranger's bytes or grow a
+ * The loose-section pass also reserves candidates before its writes land. Where the format proves nothing, this REFUSES rather than clobber a stranger's bytes or grow a
  * `_1` per boot. Applied ONLY to the flattened default — a ruled path and a loci path both keep
  * exactly the siting they had (the loci path is injective by construction, and a `.mem` carries
  * no `title:` to read back, so uniquifying there could only misfire).
@@ -58,12 +60,19 @@ export function uniquifyBase(
   ext: string,
   hasMeta: boolean,
   title: string,
+  reserved: ReadonlySet<string> = new Set(),
 ): { readonly base: string } | { readonly reason: string } {
   for (let count = 0; count < 1000; count++) {
     const candidate = count === 0 ? base : `${base}_${count}`;
     const gate = confineMirrorWrite(mirror.mirrorRoot, candidate + ext, mirror.allowBagsRootFiles);
     if (!gate.ok) return { reason: gate.reason };
-    const owner = projectedFileTitle(gate.path, ext, hasMeta);
+    if (reserved.has(gate.path.toLowerCase())) continue;
+    let actual = gate.path;
+    try {
+      const name = readdirSync(dirname(gate.path)).find((n) => n.toLowerCase() === basename(gate.path).toLowerCase());
+      if (name !== undefined) actual = join(dirname(gate.path), name);
+    } catch { /* absent directory */ }
+    const owner = projectedFileTitle(actual, ext, hasMeta);
     if (owner === null || owner === title) return { base: candidate };   // free, or already mine
     if (owner === undefined) {
       return { reason: `${candidate}${ext} is occupied and its format proves no ownership — refusing to clobber or to grow a copy per boot (${title})` };

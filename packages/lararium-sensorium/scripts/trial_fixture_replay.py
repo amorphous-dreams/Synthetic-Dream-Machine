@@ -62,13 +62,14 @@ def replay_fixture(manifest_path: Path, trial_root: Path, *, source_host: str) -
             target.write(raw)
             target.flush()
             os.fsync(target.fileno())
-        freeze = {"schema": "lararium.sensorium.trial-freeze.claude-fixture.v1",
+        freeze = {"schema": "lararium.sensorium.trial-freeze.claude-fixture.v2",
                   "fixture_id": fixture_id, "fixture_source": entry["path"],
-                  "window": manifest["window"], "scope": entry["scope"],
                   "entries_by_type": entry["entries_by_type"],
                   "entries_without_event_time": 0, "invalid_json": 0,
                   "evidence": entry["path"], "evidence_bytes": entry["bytes"],
                   "evidence_sha256": entry["sha256"]}
+        if "agent_meta" in entry:
+            freeze["agent_meta"] = entry["agent_meta"]
         receipt_path = trial_root / "handoff" / entry["role"] / "freeze-receipt.json"
         receipt_path.write_text(json.dumps(freeze, sort_keys=True, indent=2) + "\n")
         intent = f"{fixture_id}:{entry['role']}:{entry['sha256']}"

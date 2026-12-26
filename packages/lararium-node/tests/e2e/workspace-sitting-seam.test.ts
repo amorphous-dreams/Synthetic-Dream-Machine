@@ -19,7 +19,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
@@ -78,7 +78,7 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   let vessel: NodeVesselResult;
   try {
     vessel = await openNodeVessel({
-      hostId: "workspace-sitting-seam", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+      hostId: "workspace-sitting-seam", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, 
     });
   } catch (err) { release(); throw err; }
   let gone = false;

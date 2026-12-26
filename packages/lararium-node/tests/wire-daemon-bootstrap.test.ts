@@ -127,7 +127,7 @@ async function bootRefusal(floorDaemon: string | null, bootstrapDaemon: string |
   mkdirSync(storageDir, { recursive: true });
   const refusal = await openNodeVessel({
     hostId: "wire", wikiId: "wire", storageDir, rootDir: root,
-    wss: new EventEmitter() as never,
+    
     genesisDir: genesisCarrying(floorDaemon),
   } as never).then(() => null, (e: unknown) => e);
   expect(refusal, "the boot is refused before any daemon island stands").toBeInstanceOf(Error);

@@ -520,8 +520,8 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
     if (root) rmSync(root, { recursive: true, force: true });
   });
 
-  test("a framed root added in the browser arrives split; a plain tiddler arrives through the native door", async () => {
-    if (!browser) return;
+  test("a framed root added in the browser arrives split; a plain tiddler arrives through the native door", async ({ skip }) => {
+    if (!browser) return skip("no Chromium launches here");
     const page = await browser.newPage();
     try {
       await page.goto(`${fork!.base}/`);
@@ -543,7 +543,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
       expect(seen.filter((t) => t.startsWith("lar:///t/client"))).toEqual([uri, `${uri}#/a`, "lar:///t/client-plain"]);
       // The shelf holds the root SPLIT — the door ran, the native PUT never landed it whole.
       const shelf = JSON.parse((await http("GET", `/recipes/default/tiddlers/${encodeURIComponent(uri)}`)).body) as { text: string };
-      expect(shelf.text).toBe("<<~ kahea ahu slot=`#/a`>>");
+      expect(shelf.text).toBe(`<<~ kahea ahu slot=\`${uri}#/a\`>>`);
     } finally {
       await page.close();
     }
@@ -588,7 +588,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (c): a root landed by `--load` 
     }
     expect(seen).toEqual([uri, `${uri}#/a`, "lar:///t/loaded-plain"]);
     const shelf = JSON.parse(await (await fetch(`${fork!.base}/recipes/default/tiddlers/${encodeURIComponent(uri)}`)).text()) as { text: string };
-    expect(shelf.text).toBe("<<~ kahea ahu slot=`#/a`>>");
+    expect(shelf.text).toBe("<<~ kahea ahu slot=`lar:///t/loaded#/a`>>");
     const lines = fork!.log.join("").split("\n").filter((l) => l.includes("[memetic-wikitext]"));
     expect(lines).toEqual([`[memetic-wikitext] re-stamped ${uri} (landed via a native write)`]);
   });

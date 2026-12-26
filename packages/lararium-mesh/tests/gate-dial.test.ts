@@ -54,7 +54,7 @@ describe("a dial over a real gate", () => {
     for (const said of [other, "ab".repeat(32), "short"]) {
       const rig = await faceGateRig(), dial = dialGate(rig.dialOptions()), down = turns(dial, "disconnected");
       dial.connect();
-      rig.answer(await rig.nextChannel(), { key: { id: said, pair: rig.gateKey.pair }, fault: () => {} });
+      rig.answer(await rig.nextChannel(), { homes: () => [{ key: { id: said, pair: rig.gateKey.pair }, backend: rig.gateBackend }], fault: () => {} });
       await down;
       expect([rig.callerBackend.links, rig.gateBackend.links], said.slice(0, 8)).toEqual([[], []]);
     }
@@ -73,15 +73,18 @@ describe("a dial over a real gate", () => {
     dial.disconnect();
   });
 
-  it("a link the far end dropped reads disconnected, and an edge calls again", async () => {
-    const rig = await faceGateRig(), { dial, gate } = await crossed(rig), down = turns(dial, "disconnected");
-    gate.close();
-    await down;
+  it("wake leaves a linked dial alone, cuts it where the wire changed, and moves no stopped dial", async () => {
+    const rig = await faceGateRig(), { dial } = await crossed(rig);
+    dial.wake();
+    expect([dial.state.state, rig.sockets.length]).toEqual(["connected", 1]);
     const up = turns(dial, "connected");
-    dial.represent(dial.presentation);
+    dial.wake({ relink: true });
     rig.answer(await rig.nextChannel());
     await up;
-    dial.disconnect();
+    expect(rig.sockets).toHaveLength(2);
+    await dial.disconnect();
+    dial.wake();
+    expect([dial.state.state, rig.sockets.length]).toEqual(["disconnected", 2]);
   });
 });
 
@@ -92,8 +95,10 @@ describe("a dial that stays down", () => {
       const dial = dialGate(rig.dialOptions({ pins })), refused = turns(dial, "refused");
       dial.connect();
       expect(await refused).toEqual({ state: "refused", reason });
-      dial.connect();
       expect(dial.anergized).toBe(reason);
+      const again = turns(dial, "refused");
+      dial.connect();
+      expect(await again).toEqual({ state: "refused", reason });
     }
     expect(rig.sockets).toHaveLength(0);
   });

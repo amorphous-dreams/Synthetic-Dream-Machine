@@ -71,13 +71,12 @@ describe.skipIf(wikiSkip)(`outbound bridge — a live wiki change reaches the ad
 
   afterEach(() => { store.puts.length = 0; store.tombstones.length = 0; });
 
-  test("(1) SEAM `change`→saveTiddler: `$tw.wiki.addTiddler` of a plain title → `store.put` in working, `$origin-bag` stripped", async () => {
-    wiki.addTiddler(new Tiddler({ title: "Shopping List", text: "kalo, poi", "$origin-bag": SLOTS.working }));
+  test("(1) SEAM `change`→saveTiddler: `$tw.wiki.addTiddler` of a plain title → `store.put` in working", async () => {
+    wiki.addTiddler(new Tiddler({ title: "Shopping List", text: "kalo, poi" }));
     await settle();
     const put = store.puts.find((p) => p.title === "Shopping List");
     expect(put, "no put reached the store — nothing carries the wiki's change event to saveTiddler").toBeDefined();
     expect(put!.bag).toBe(SLOTS.working);
-    expect(put!.fields["$origin-bag"], "the host's provenance stamp persisted as a field").toBeUndefined();
   });
 
   test("(2) SEAM `change`→saveTiddler: a tiddler whose `draft.of` stands → `store.put` in the draft slot", async () => {

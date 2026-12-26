@@ -93,7 +93,7 @@ write reaches `store.writeFamily()` via the Path-H auto-split (`splitBodyTiddler
 routes LIKE A SAVE, and the tiddler has left the wiki by then, so no field answers: the bag of this shore's own last acknowledged write of the title answers first, then the landed ledger's bag,
 a title never seen this session falls to the cascade's title read, and `_tombstoneBag` picks the bag by the composition's layer order (the landed layer at or
 above the working layer; else where a save of the title would land; else the working layer). The
-tombstone lands through `tombstoneInBag` with its base, then ahu fragment-parent children
+tombstone lands through `tombstoneInBag` with its base, then the sections that page's text calls
 get removed from the wiki directly (outbound housekeeping). A composition with no working layer
 refuses the delete by name.
 
@@ -155,6 +155,6 @@ whose topmost record the join moves, nothing for a title a higher layer already 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hZLLhLl56Knm769ZdwbECZg-ZUAIDf4HY1W-sWSQJUk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ueKLVaDoMmZ8TYntcRfg1D2grnX1zLsqF8WWUaFNWlg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

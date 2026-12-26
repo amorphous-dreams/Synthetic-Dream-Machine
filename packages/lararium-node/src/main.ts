@@ -43,7 +43,6 @@ import type { PourOutcome } from "./founding-pour.js";
 import { isPromoteAct, promoteActEdge } from "./promote-act-gate.js";
 import { createServer }  from "http";
 import { networkInterfaces }             from "os";
-import WebSocket                         from "isomorphic-ws";
 import { resolve }                       from "path";
 import { deriveReachFaces, wsUrlForOrigin, crossingBannerLines, floorCarriageBannerLines, originCompositionForFace, assertWaystoneCustody, OriginCustodyRefusal, type ExplicitOriginComposition, type InterfaceTable } from "./lan-address.js";
 import { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders, type AskedStanding, type NodeFloor, type SovereignReaders } from "./open-node-vessel.js";
@@ -340,7 +339,6 @@ async function main(): Promise<void> {
   // A MISMATCH LOGS ONCE. The watch observes each request and each upgrade and answers neither: nothing a
   // request says names the vessel, and the first one that arrives under another host earns one line per boot.
   mountReachFaceWatch({ httpServer, declaredUrl: process.env["LAR_PUBLIC_URL"], log: (line) => console.log(`[lararium] ${line}`) });
-  const wss = new WebSocket.Server({ noServer: true });
   // Health names only the local boot posture. It carries no peer, document,
   // Oracle, Pronaos, or causal truth and begins unavailable until setup stands.
   // It binds on a lararium alone; a herm describes nothing to a stranger.
@@ -468,7 +466,7 @@ async function main(): Promise<void> {
   // builds stands as ONE composition that tears down whole. What a composition stands AS reads off what holds
   // at the moment it composes: the face lit then, and whether it was handed the sovereign records.
   const ctx: BootContext = {
-    askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
+    askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
     reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front,
     lanSocket: () => lanSocket,
     // THE CLEAN GOODBYE rides the stand-by, so the session it ends composes no floor after it.
@@ -679,7 +677,6 @@ interface BootContext {
   readonly genesisDir: string;
   readonly rootDir: string;
   readonly catalogUrl: string | null;
-  readonly wss: WebSocket.Server;
   readonly httpServer: ReturnType<typeof createServer>;
   readonly dispatcher: ReturnType<typeof mountHttpFaceDispatcher>;
   readonly meshSelf: ReturnType<typeof deriveMeshSelf>;
@@ -770,7 +767,7 @@ const processBanner = bannerMemo();
 
 /** The floor every vessel stands on: the daemon immune core and a served FLOW-map, no wiki, no pool. */
 async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null): Promise<StandingComposition> {
-  const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
+  const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
   // A HOUSE WITH NO KEY STILL READS OUT ITS SHARED HERM, saved pages with canon
@@ -789,7 +786,6 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     storageDir,
     genesisDir,
     rootDir,
-    wss,
     catalogUrl,
     httpServer,
     dispatcher,
@@ -947,7 +943,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
 
 /** The hearth: the floor's caps with the wiki, the pool and the porch lit over them. */
 async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null, ward?: WardCredential): Promise<StandingComposition> {
-  const { wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
+  const { wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
           reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front, lanSocket,
           standing, faceLit, sessionActs, goodbye } = ctx;
 
@@ -970,7 +966,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     storageDir,
     genesisDir,
     rootDir,
-    wss,
     dispatcher,
     catalogUrl,
     meshSelf,
@@ -1049,7 +1044,8 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     petnames:     async () => (await makeNodePersonaPetnameStore()).entries(),
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
     get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
-    beforeSignerDrops: (signer) => result.sealedRestLock(signer),
+    // A leaving signer's words rest before its key drops.
+    beforeSignerDrops: async () => { await result.repo.flush(); },
     switchActs:   nodeSwitchActLog,
     sessionVerbs: STORE_DOOR_FACE_VERBS,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS,
@@ -1187,7 +1183,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: result.restartDaemonIsland },
     lightFace: result.lightFace, dropFace: result.dropFace,
-    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
+    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
     closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,
     onSignal: (sig) => void shutdown(sig),
     teardown: () => result.teardown(() => front.detach()),

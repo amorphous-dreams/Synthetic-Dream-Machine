@@ -76,6 +76,8 @@ export type SealedBindingKeys = Readonly<Partial<Record<BindingKey, string>>>;
 const CANON_LINE_RE = /^(title|uri-path|namespace)[ \t]*=[ \t]*"([^"\\\n]*)"[ \t]*$/;
 /** A bare key, dotted segments allowed, then `=`. Capture 1 holds the key. */
 const KEY_RE = /^[ \t]*([A-Za-z0-9_-]+(?:[ \t]*\.[ \t]*[A-Za-z0-9_-]+)*)[ \t]*=[ \t]*/;
+/** A field name no bare key can spell (`"two words"`, `"$mood"`), quoted whole, in the escapes TOML and JSON read alike. */
+const QUOTED_KEY_RE = /^[ \t]*("(?:[^"\\\t]|\\(?:["\\bfnrt]|u[0-9a-fA-F]{4}))+")[ \t]*=[ \t]*/;
 const BLANK_OR_COMMENT_RE = /^[ \t]*(?:#[^\n]*)?$/;
 const HEADER_RE = /^[ \t]*\[\[?[ \t]*[A-Za-z0-9_.-]+(?:[ \t]*\.[ \t]*[A-Za-z0-9_-]+)*[ \t]*\]\]?[ \t]*(?:#[^\n]*)?$/;
 /** No multi-line string, no byte-order mark, no control character but tab and newline. */
@@ -154,15 +156,17 @@ function readBindingKeys(body: string): { keys: Partial<Record<BindingKey, strin
   for (const line of body.split("\n")) {
     if (BLANK_OR_COMMENT_RE.test(line)) continue;
     if (HEADER_RE.test(line)) { root = false; continue; }
-    const key = KEY_RE.exec(line);
+    const quoted = QUOTED_KEY_RE.exec(line);
+    const key = quoted ?? KEY_RE.exec(line);
     const end = key ? valueEnd(line, key[0].length) : -1;
     if (!key || end < 0 || !BLANK_OR_COMMENT_RE.test(line.slice(end))) {
-      faults.push(split(`\`${line.trim()}\` — the head binds only a meta whose every line reads whole by itself (a blank, a comment, a header, or a bare \`key = value\` closing on its line); nothing repairs it`));
+      faults.push(split(`\`${line.trim()}\` — the head binds only a meta whose every line reads whole by itself (a blank, a comment, a header, or a \`key = value\` closing on its line); nothing repairs it`));
       continue;
     }
     if (!root) continue;
-    const name = key[1]!.replace(/[ \t]/g, "");
-    const head = name.split(".")[0]!;
+    // A quoted name reads as the one name it spells, dots and all; one that spells a binding key tears below, since those bind bare.
+    const name = quoted ? JSON.parse(quoted[1]!) as string : key[1]!.replace(/[ \t]/g, "");
+    const head = quoted ? name : name.split(".")[0]!;
     if (head !== "title" && head !== "uri-path" && head !== "namespace") continue;
     const canon = CANON_LINE_RE.exec(line);
     if (!canon || name !== head) {

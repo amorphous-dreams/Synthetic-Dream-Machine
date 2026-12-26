@@ -22,7 +22,7 @@
  * answer nothing, and the tree hangs under no parent, so no `tm-*` message reaches a handler.
  *
  * THE RENDER STANDS WHERE ITS SOURCE TAKES WRITES. A source renders in the island whose composite holds the bag it surfaced
- * from (`$origin-bag`) as a writable layer; a source this island only reads (the oracle floor every recipe stands on, a
+ * from (`wiki.bagOf`) as a writable layer; a source this island only reads (the oracle floor every recipe stands on, a
  * read-only library) renders nowhere here, and a render standing from one leaves at arm. So a floor tiddler marked rendered
  * derives its render in the wiki whose own live layer carries it, never one copy per wiki that reads the floor, and a cold
  * wiki's working layer holds no render it never wrote. A source copied up into a writable layer renders from then on; a source
@@ -145,7 +145,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
   // nothing here, and one whose bag nobody could read yet waits. A tiddler no layer holds renders as the engine holds it.
   const derives = (fields: Fields | null | undefined, title: string): boolean => {
     if (!marksRendered(fields)) return false;
-    const bag = restsIn(wiki, title, fields);
+    const bag = restsIn(wiki, title);
     return bag !== undefined && (bag === null || ports.ownsBag(bag));
   };
 

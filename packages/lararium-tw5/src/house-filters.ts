@@ -22,6 +22,7 @@
 
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
+import { bagsOf } from "./bag-of.js";
 
 /** The one canon carrier that defines the house's functions. */
 export const HOUSE_FILTERS_TITLE = "lar:///ha.ka.ba/lares/api/filters";
@@ -238,12 +239,6 @@ export function refuseUnknownHouseOperators(filter: string, known: readonly stri
 
 interface WikiLike { getTiddler(title: string): { fields: Record<string, unknown> } | undefined }
 
-/** The bag a wiki record names (`$origin-bag`), or null for a record the engine itself holds (a shadow, a boot tiddler). */
-const stampOf = (fields: Record<string, unknown> | undefined): string | null => {
-  const stamp = fields?.["$origin-bag"];
-  return typeof stamp === "string" && stamp !== "" ? stamp : null;
-};
-
 /** The carrier's text as the wiki's cascade answers it, whatever layer stamps it; the floor where the wiki holds none. */
 export function filtersTextOfWiki(wiki: WikiLike): string {
   const text = wiki.getTiddler(HOUSE_FILTERS_TITLE)?.fields["text"];
@@ -255,9 +250,8 @@ export function filtersTextOfWiki(wiki: WikiLike): string {
  * reader reads the layer that stamps it; else the topmost store layer the reader reads that holds it, any layer; then the floor.
  */
 export async function filtersText(composite: CompositeStore, wiki: WikiLike, mayRead: (bag: string | null) => Promise<boolean>): Promise<string> {
-  const held = wiki.getTiddler(HOUSE_FILTERS_TITLE)?.fields;
-  const live = held?.["text"];
-  if (typeof live === "string" && live !== "" && (await mayRead(stampOf(held)))) return live;
+  const live = wiki.getTiddler(HOUSE_FILTERS_TITLE)?.fields["text"], rests = bagsOf(wiki, composite)(HOUSE_FILTERS_TITLE);
+  if (typeof live === "string" && live !== "" && rests !== undefined && (await mayRead(rests))) return live;
   for (const bag of [...composite.layerIds].reverse()) {
     if (!(await mayRead(bag))) continue;
     const record = await composite.storeForBag(bag)?.get(HOUSE_FILTERS_TITLE);

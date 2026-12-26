@@ -45,7 +45,7 @@ import type { DocumentId, PeerId, AutomergeUrl } from "@automerge/automerge-repo
 import { REALM_BAG_DOMAIN, REALM_BAG_ANNOUNCE_DOMAIN } from "./domains.js";
 import { interpretAsDocumentId } from "@automerge/automerge-repo";
 import { canonicalJsonBytes } from "./crypto.js";
-import { deterministicDocUrl } from "./deterministic-doc.js";
+import { privateDocUrl } from "./layer-address.js";
 import { bagUri } from "./lar-uris.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -138,7 +138,7 @@ const stewardName = (name: string): string => name.trim().toLowerCase();
 
 /** The realm's shared-CRDT doc URL — deterministic from the realm id, so every member resolves ONE doc. */
 export function realmDocUrl(realmId: string): AutomergeUrl {
-  return deterministicDocUrl(`${REALM_DOC_URI}#${realmId}`);
+  return privateDocUrl(`${REALM_DOC_URI}#${realmId}`);
 }
 
 // ── THE REGISTRATION RECORD ──────────────────────────────────────────────────────────────────────

@@ -12,7 +12,7 @@ import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { heldCharter } from "../../../lararium-mesh/tests/charter-fixture.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, readNexusDoc, writeNexusDoc,
   carriedCharterHome, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
@@ -58,7 +58,7 @@ describe("nexus-rekey on a booted vessel", () => {
     await withLarRoot(root, async () => writeNexusDoc(carriedCharterHome(larSealHome(), foreign.aid), foreign.doc()));
     // The root holds for the vessel's whole life: islands spawn after `openNodeVessel` returns and copy the env at their spawn.
     const held = await holdLarRoot(root, () => openNodeVessel({ hostId: "rekey", wikiId: "rekey", storageDir, genesisDir,
-      wss: new EventEmitter() as never }));
+      }));
     vessel = held.value;
     release = held.release;
     // The vessel stands as the boot stands it (main.ts): the island's ea; the lease slots rest in the vessel's fixed-title state.

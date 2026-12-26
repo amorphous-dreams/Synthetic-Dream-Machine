@@ -36,7 +36,6 @@ export interface AfterRollStages {
   refoldMembership: () => Promise<void>;
   refreshRealmPlane?: () => Promise<void>;
   refoldEdgeShadows?: () => Promise<void>;
-  reverdict: () => void;
   /** Re-present the dial. `ward` is the route of the act that asked for this pass (a take's), for a founder's first presentation at a new scope;
    *  `nexusAid` names the Nexus the pass rolls for (its holder), the one scope that route answers for. */
   representIfMoved?: (ward?: WardCredential, nexusAid?: string) => Promise<void>;
@@ -74,7 +73,6 @@ async function runPass(stages: AfterRollStages, ward?: WardCredential, holder?: 
   } catch (e) {
     stages.log(`after-roll refold failed (edge shadows): ${says(e)}`);
   }
-  stages.reverdict();
   try {
     await stages.representIfMoved?.(ward, holder);
     return { represented: true };
