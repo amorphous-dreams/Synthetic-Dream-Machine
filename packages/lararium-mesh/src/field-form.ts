@@ -33,6 +33,11 @@ export type FieldForm = "register" | "instant" | "members" | "structure";
  */
 export const STAMP_FIELDS: ReadonlySet<string> = new Set(["created", "creator", "modified", "modifier"]);
 
+/** A record without its stamps: what two sides compare when only their words count. */
+export function withoutStamps<R extends Readonly<Record<string, unknown>>>(record: R): R {
+  return Object.fromEntries(Object.entries(record).filter(([field]) => !STAMP_FIELDS.has(field))) as unknown as R;
+}
+
 /** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
 export interface FieldModule { readonly parse?: (value: unknown) => unknown }
 

@@ -38,6 +38,7 @@ module-type: library
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
+import { canonicalizeCarrierText } from "./carrier-canonical.js";
 import { KAHEA_REF_RE } from "./meme-ast/ahu-scan.js";
 import { readCarrierEdges } from "./carrier-edges.js";
 import type { MemeDiagnostic } from "./meme-ast/diagnostics.js";
@@ -538,6 +539,13 @@ async function evaluate(
     hash,
     ...(input.unattended === true ? { unattended: true } : {}),
     recordsAbsent: !group.includes(uri),
+    // Only a standing page whose own drawing reads back whole compares here: a second reading of a broken one would fence it, and
+    // the arriving fence would then pass for words the records already hold.
+    sameWords: () => {
+      if (currentText === "" || canonicalizeCarrierText(uri, currentText) !== currentText) return false;
+      const arriving = canonicalizeCarrierText(uri, text, true);
+      return arriving !== null && arriving === canonicalizeCarrierText(uri, currentText, true);
+    },
   }, input.ops);
   if (decision.kind === "ingest") {
     const wall = stageMemeRefusal(uri);

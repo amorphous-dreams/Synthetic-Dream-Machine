@@ -28,6 +28,7 @@
 
 import { memeticVerdict } from "./meta-parity.js";
 import { memeticIngestOps } from "./ingest-gate.js";
+import { withoutStamps } from "@lararium/mesh/field-form";
 
 /**
  * The canonical text `diskText` SAYS, read through the memetic-wikitext
@@ -57,10 +58,14 @@ import { memeticIngestOps } from "./ingest-gate.js";
  * the guard belongs inside this door, where every caller of `≈` gets it, rather
  * than in the pure gate (which holds no text to scan) or in one caller's body.
  *
+ * `stampless` leaves each record's stamps out before it draws (a dropped line of drawn text would shift the head's columns), so
+ * two texts that differ in a date alone say the same words.
+ *
  * Pure: no I/O, no clock, no hashing. The caller hashes what comes back.
  */
-export function canonicalizeCarrierText(uri: string, diskText: string): string | null {
-  const { records, diagnostics, declared } = memeticIngestOps.deserialize(uri, diskText, memeticVerdict(diskText));
+export function canonicalizeCarrierText(uri: string, diskText: string, stampless = false): string | null {
+  const { records: read, diagnostics, declared } = memeticIngestOps.deserialize(uri, diskText, memeticVerdict(diskText));
+  const records = stampless ? read.map(withoutStamps) : read;
   if (memeticIngestOps.grade(diagnostics) === "error") return null;
   const canonical = memeticIngestOps.render(uri, records);
   if (canonical === "") return null;
