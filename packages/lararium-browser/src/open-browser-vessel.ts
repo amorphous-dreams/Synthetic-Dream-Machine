@@ -1,3 +1,4 @@
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { documentIdToBinary } from "@automerge/automerge-repo";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { openHiveIdb } from "./hive-idb.js";
@@ -135,7 +136,7 @@ import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
-import { admittedCanonDocs, hearthCanonDocIds, hearthCrossingOf, provenCrossingPlanes, provenHearthDaemon, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
+import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, provenHearthDaemon, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
 import { makeSurfaceReturnLeg, type ReturnLegVerdict } from "./surface-return-leg.js";
 import {
   readLarControlResult,
@@ -145,7 +146,7 @@ import {
   type LarMsg_Frame,
 } from "@lararium/mesh/lar-camera";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { createBrowserConnectionState, crossingStandingOf, observeRelayConnection } from "./browser-connection-state.js";
+import { createBrowserConnectionState, crossingStandingOf } from "./browser-connection-state.js";
 import type { BrowserConnectionState } from "./browser-connection-state.js";
 import { browserWalkStore, requireAdmittedFaceIsland } from "./browser-walk.js";
 import {
@@ -262,7 +263,6 @@ import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "./guarded-boot.js";
 import { daemonIslandDown } from "./daemon-island-down.js";
 import { addressInVessel, type AddressRead } from "./address-in-vessel.js";
-import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
 
 const BOOTSTRAP_KEY  = "social-bootstrap";
@@ -1705,37 +1705,36 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     console.warn(`[lararium-browser] the relay dial is idle: ${why}`);
   }
   if (relayUrl && social.contactCard && relayHeld !== null && facePresentation !== null && sovereignNexus !== null) {
-    // THE LEG'S SEAT (`seatDialLeg`, the door the node's client dial calls too): the dialed hearth reads the alias of the
-    // worn face at the Nexus this relay names, and its own store id rests here under that pair's scope. The face settled
-    // above, so the seat names it outright; every listener and wrapper below stands on the seated adapter.
-    const adapter = seatDialLeg(wire, new GateDial({
+    const seed = await loadBrowserSigningSeed(idbName);
+    const key = wireKey(seed);
+    seed.fill(0);
+    const adapter = new GateDial({
       url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus,
-      presentation: facePresentation, audience: DAEMON_BAG_ID,
-    }), { face: social.personaGroupId ?? null, nexus: sovereignNexus });
-    observeRelayConnection(connectionState, adapter);
+      presentation: facePresentation, audience: DAEMON_BAG_ID, key, backend: hives.backend,
+    });
     relayAdapter = adapter;
+    const stopState = adapter.onState((state) => {
+      relayPeers.clear();
+      if (state.state === "connected") {
+        relayPeers.add(state.peer);
+        connectionState.transition({ status: "connected", peer: { gatePubKey: state.gatePubKey } });
+        return;
+      }
+      const current = connectionState.getSnapshot();
+      const gatePubKey = current.status === "connected" ? current.peer.gatePubKey
+        : "gatePubKey" in current ? current.gatePubKey : null;
+      if (!gatePubKey) return;
+      if (state.state === "connecting") connectionState.transition({ status: "connecting", gatePubKey });
+      if (state.state === "disconnected") connectionState.transition({ status: "disconnected", gatePubKey });
+      if (state.state === "refused") connectionState.transition({ status: "refused", gatePubKey, reason: state.reason });
+    });
     const online = () => adapter.represent(adapter.presentation);
     globalThis.addEventListener?.("online", online);
     held.stood.push({ what: "relay online edge", down: () => globalThis.removeEventListener?.("online", online) });
-    held.stood.push({ what: "relay adapter", down: () => adapter.disconnect() });
-    // Tag the relay ring: every peer reached through this adapter enters `relayPeers`, so the
-    // sharePolicy gates them while the in-process island peers keep sharing freely. Listeners
-    // attach BEFORE addNetworkAdapter so a peer is classified before any doc is announced to it.
-    adapter.on("peer-candidate",    ({ peerId }: { peerId: PeerId }) => { relayPeers.add(peerId); });
-    adapter.on("peer-disconnected", ({ peerId }: { peerId: PeerId }) => { relayPeers.delete(peerId); });
-    // Arm the deny-by-default gate for the pinned crossing: the Nexus's deterministic crossroads doc and WHO board are
-    // the public surface, widened at the face's own hearth by exactly the canon its admit names (`hearthCrossingOf`).
+    held.stood.push({ what: "relay adapter", down: () => { adapter.disconnect(); stopState(); } });
     fedGate = crossing.gate;
-    // THE CLEAR SHELF never widens with the face's planes or the hearth's daemon working document (`hearthCrossingOf`).
     clearShelf = crossing.clearShelf;
-    // CANON CROSSES HEARTH TO LEAF ALONE. The gate above decides which documents this leaf FETCHES from its
-    // hearth; it says nothing about which way a change travels. The leg reads every sync message this Repo
-    // sends toward the hearth and keeps back any that carries a change to a canon document the admit named.
-    const canonIds = hearthCanonDocIds(hearthCanon);
-    // THE PROTOTYPE-KEY SHORE rides every leg: a sync message carrying a `__proto__` key never reaches the Repo.
-    repo.networkSubsystem.addNetworkAdapter(shoreInbound(
-      canonIds.size > 0 ? new GatedSyncLeg(adapter, oneWayDocumentsGate({ receiveOnly: canonIds })) : adapter,
-    ));
+    adapter.connect();
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
@@ -2680,7 +2679,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           personaGroupId: daemonAuth.personaGroupId,
           personaRootDid: ringRoot,
           personaKel: daemonAuth.personaKel,
-          provenKeyOf: (peerId) => ringRelay?.provenKeyOf(peerId) ?? null,
+          provenKeyOf: (peerId) => ringRelay?.state.state === "connected" && ringRelay.state.peer === peerId ? ringRelay.state.gatePubKey : null,
           siblingKeyOf: (peerId) => siblings?.provenKeyOf(peerId) ?? null,
           // THE DYAD'S SHADOW at the face-grant seat and the sibling lane (kapae#/reach): a device the fleet root
           // set aside holds no seat here. Until this leaf's first read of the fleet board lands, every key reads aside.
