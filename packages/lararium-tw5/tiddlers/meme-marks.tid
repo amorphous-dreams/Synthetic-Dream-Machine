@@ -10,6 +10,8 @@ type: text/vnd.tiddlywiki
        sigil    the literal sigil for the hover; blank draws the word alone
        unfolds  the title whose info panel a press unfolds; blank draws a mark that presses nothing
 
+     A static export (`tv-config-static`) draws the word and the sigil alone: no press, no panel, no pencil.
+
      lar-mark-info — THE PANEL A PRESS UNFOLDS. The file's meta fence stands on the page as TiddlyWiki's own info panel, with all
      its tabs; the caller seats it beneath the marks that unfold it, and a second press folds it. One state per title
      (`lar.info.state`) holds the fold, in the store of the wiki the title lives in, and the core's own close button writes it too.
@@ -32,7 +34,7 @@ type: text/vnd.tiddlywiki
 \procedure lar-mark(word:"" sigil:"" unfolds:"")
 \whitespace trim
 <span class="lar-mark">
-<%if [<unfolds>!is[blank]] %>
+<%if [<unfolds>!is[blank]] :filter[<tv-config-static>!match[yes]] %>
 <$button tag="a" class="lar-mark-word" actions=<<lar-mark-press>>><$text text=<<word>>/></$button>
 <%else%>
 <span class="lar-mark-word"><$text text=<<word>>/></span>
@@ -46,7 +48,7 @@ type: text/vnd.tiddlywiki
 \procedure lar-mark-info(of:"")
 \whitespace trim
 <$let tiddlerInfoState={{{ [lar.info.state<of>] }}}>
-<%if [<tiddlerInfoState>get[text]!is[blank]] %>
+<%if [<tiddlerInfoState>get[text]!is[blank]] :filter[<tv-config-static>!match[yes]] %>
 <div class="tc-tiddler-info lar-mark-info" data-lar-info=<<of>>>
 <$tiddler tiddler=<<of>>><$transclude $tiddler="$:/core/ui/TiddlerInfo" $mode="block"/></$tiddler>
 </div>
@@ -60,7 +62,8 @@ type: text/vnd.tiddlywiki
 
 \procedure lar-mark-pencil(edits:"")
 \whitespace trim
-<%if [<lar-wiki>!is[blank]] %>
+<%if [<tv-config-static>match[yes]] %>
+<%elseif [<lar-wiki>!is[blank]] %>
 <$link to=<<edits>> class="lar-mark-pencil" tooltip={{$:/language/Buttons/Edit/Hint}}>{{$:/core/images/edit-button}}</$link>
 <%else%>
 <$button class="tc-btn-invisible lar-mark-pencil" actions=<<lar-mark-pencil-press>> tooltip={{$:/language/Buttons/Edit/Hint}} aria-label={{$:/language/Buttons/Edit/Caption}}>{{$:/core/images/edit-button}}</$button>

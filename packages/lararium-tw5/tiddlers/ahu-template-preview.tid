@@ -2,7 +2,7 @@ title: lar:///ha.ka.ba/lararium/templates/ahu/preview
 type: text/vnd.tiddlywiki
 
 <!-- A CALL TO A SECTION, DRAWN IN THE PREVIEW BESIDE A DRAFT'S BOX. A section that stands draws in place under
-     its quiet mark: a press unfolds its info panel, and the pencil beside the mark opens its draft. A section nobody wrote yet draws one button, and a press opens its draft under the whole address the call names.
+     its quiet mark: a press unfolds its info panel, the pencil beside the mark opens its draft, and a link goes to the section. A section nobody wrote yet draws one button, and a press opens its draft under the whole address the call names.
 
      Inside a tiddler drawn from a wiki beside the face (`lar-address`), a new-tiddler message climbs to the face's own wiki; the
      draft belongs beside its page, so the press writes it there and opens the address after the page's own, whose frame shows the
@@ -23,7 +23,7 @@ type: text/vnd.tiddlywiki
 <section class="lar-ahu lar-ahu-unresolved" data-uri=<<currentTiddler>> data-slot-state="unresolved"><$button class="tc-btn-invisible tc-tiddlylink lar-ahu-create" actions=<<lar-ahu-create>> tooltip=<<currentTiddler>>>Create&#32;<$text text=<<_ahu-word>>/></$button></section>
 <%else%>
 <section class="lar-ahu" data-uri=<<currentTiddler>>>
-<header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word=<<_ahu-word>> sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/></header>
+<header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word=<<_ahu-word>> sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/><%if [<lar-wiki>is[blank]] %><$link to=<<currentTiddler>> class="lar-mark-go" tooltip=<<currentTiddler>>>{{$:/core/images/link}}</$link><%endif%></header>
 <$transclude $variable="lar-mark-info" of=<<currentTiddler>>/>
 <div class="lar-ahu-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div>
 </section>
