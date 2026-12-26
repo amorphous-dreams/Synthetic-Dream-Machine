@@ -13,8 +13,8 @@ import { DAEMON, MEME, rig } from "./door-rig.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const PAGE = "lar:///test/noted", SECTION = `${PAGE}#/first`, LOST = "lar:///ha.ka.ba/lararium/templates/note/lost";
-/** Notes on one person's trail, and answers on a stream. */
-const TRAIL = "lar:///ha.ka.ba/shrine/daemon/trail", N1 = `${TRAIL}/ah/00000001`, N2 = `${TRAIL}/ah/00000002`, MSG = "lar:///ha.ka.ba/memory/stream/daemon-";
+/** Notes on one person's trail, and the answers that landed on it. */
+const TRAIL = "lar:///ha.ka.ba/shrine/daemon/trail", N1 = `${TRAIL}/ah/00000001`, N2 = `${TRAIL}/ah/00000002`, MSG = `${TRAIL}/msg/hear/0000000`;
 const BODY = "! A page\n\nThe ''river'' runs [[here|Elsewhere]]. A bird sings. A bird sings.\n\n<<~ ahu slot=`#/first`>>\n\nThe section holds a stone.\n\n<<~/ahu>>\n\nWords after.";
 const plugin = (name: string): Record<string, unknown> => JSON.parse(readFileSync(new URL(`../plugins/${name}.json`, import.meta.url), "utf8")) as Record<string, unknown>;
 
@@ -256,7 +256,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail()).toContain("lar-note-badge");
   });
 
-  test("in a wiki beside the face, Save names that wiki, its landed address clears the draft, and no Answer shows", async () => {
+  test("in a wiki beside the face, Save names that wiki, its landed address clears the draft, and Answer stands", async () => {
     followLandings(e.wiki as never);
     drafted();
     const calls: Array<Record<string, string>> = [];
@@ -266,8 +266,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
     e.setTiddler({ title: "foot", text: `${GLOBAL_IMPORT}<$let note="${N1}" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/thread" $mode="block"/></$let>` });
     const foot = e.wiki.renderTiddler("text/html", "foot") as string;
-    expect(foot).toContain("An answer cannot reach this wiki yet");
-    expect(foot).not.toContain("lar-note-answer");
+    expect(foot).toContain("lar-note-answer");
   });
 
   test("on the face's own wiki, which seats no carrier, a press knocks on the herm's door and spells its own wiki", async () => {
@@ -314,27 +313,44 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail().match(/<textarea/g)).toHaveLength(1);
     e.setTiddler({ ...e.wiki.getTiddler(card)!.getFieldStrings(), text: "because it sank" } as never);
     await press({ draft: card }, "card", "lar-note-send", door);
-    expect(calls.pop()).toEqual(["lar:///engine.msg.lands", { stream: "daemon", from: "lar:///ha.ka.ba/shrine/daemon", note: "because it sank", "caused-by": N1, "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": "." }]);
+    expect(calls.pop()).toEqual(["lar:///engine.msg.lands", { stream: "daemon", to: TRAIL, note: "because it sank", "caused-by": N1, "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": "." }]);
     expect(rail()).toContain('data-code="note-stands"');
     e.wiki.deleteTiddler(N1);
     expect(ask(`[[${SECTION}]lar.notes:writing[]]`), "a card whose note left stands on its own").toEqual([card]);
   });
 
-  const answer = (title: string, cause: string, more: Record<string, string> = {}): void => e.setTiddler({ title, stream: "daemon", from: "lar:///ha.ka.ba/shrine/daemon", note: `words of ${title.slice(-1)}`, "caused-by": cause, "note-of": SECTION, "annotate-text": "holds a stone", ...more });
+  test("an answer goes to the trail its note stands on, by that trail's address in the note's wiki; a landing there clears the draft", async () => {
+    followLandings(e.wiki as never);
+    const stream = "lar:///ha.ka.ba/shrine/spirit/tern/river.runs.on";
+    for (const [cause, to] of [[N1, TRAIL], [`${MSG}b`, TRAIL], [`${stream}/ah/00000001`, stream], [`${stream}/hum/00000001`, stream], ["lar:///ha.ka.ba/shrine/spirit/tern/ah/00000001", "lar:///ha.ka.ba/shrine/spirit/tern"], ["Room 4", "lar:///ha.ka.ba/shrine/daemon"]] as const) {
+      drafted({ "caused-by": cause.includes(" ") ? `[[${cause}]]` : cause });
+      e.setTiddler({ title: "$:/temp/lares/note/speaks", band: "answered" });
+      const calls: Array<Record<string, string>> = [], landed = `${to}/msg/hear/0000000z`;
+      await press({ draft: DRAFT, "lar-wiki": "camp" }, "card", "lar-note-send", (_word, params) => { calls.push(params); return { decision: "put", title: landed.replace("lar:///", "lar://camp/") }; });
+      expect(calls.map((call) => call["to"]), cause).toEqual([to.replace("lar:///", "lar://camp/")]);
+      e.setTiddler({ title: landed, text: "it landed" });
+      await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
+      e.wiki.deleteTiddler(landed);
+    }
+  });
 
-  test("answers stack under the note they answer, by who answered whom and never by a date; one badge stands for all", () => {
+  const answer = (title: string, cause: string, more: Record<string, string> = {}): void => e.setTiddler({ title, stream: "daemon-trail", "msg-from": TRAIL, note: `words of ${title.slice(-1)}`, "caused-by": cause, "note-of": SECTION, "annotate-text": "holds a stone", ...more });
+
+  test("answers stack under the note they answer, by who answered whom, then by title, and never by a date; one badge stands for all", () => {
     note(SECTION, { text: "holds a stone" });
-    answer(`${MSG}b`, N1, { created: "20260101000000000", prev: `${MSG}c` });
+    answer(`${MSG}b`, N1, { created: "20280101000000000" });
     answer(`${MSG}c`, N1, { created: "20270101000000000" });
     answer(`${MSG}a`, `${MSG}b`, { created: "20250101000000000" });
     e.setTiddler({ title: `${MSG}d`, stream: "tern", note: "no passage", "caused-by": `${MSG}c` });
-    expect(ask(`[[${N1}]lar.note.thread[]]`)).toEqual([`1 ${MSG}c`, `2 ${MSG}d`, `1 ${MSG}b`, `2 ${MSG}a`]);
+    expect(ask(`[[${N1}]lar.note.thread[]]`)).toEqual([`1 ${MSG}b`, `2 ${MSG}a`, `1 ${MSG}c`, `2 ${MSG}d`]);
     expect(ask(`[[${SECTION}]lar.notes[]]`)).toEqual([N1]);
     unfold(N1);
     const html = rail();
     expect(html.match(/<button[^>]*lar-note-badge/g)).toHaveLength(1);
-    expect(["c", "no passage", "b", "a"].map((said) => html.indexOf(said.length > 1 ? said : `words of ${said}`))).toSatisfy((at: number[]) => at.every((n, i) => n > (at[i - 1] ?? 0)));
+    expect(["b", "a", "c", "no passage"].map((said) => html.indexOf(said.length > 1 ? said : `words of ${said}`))).toSatisfy((at: number[]) => at.every((n, i) => n > (at[i - 1] ?? 0)));
     expect(html).toContain("2027-01-01");
+    expect(html, "a Spirit's answer names its writer").toContain(">tern<");
+    expect(html, "a person's key stays out of view").not.toContain("daemon-trail<");
     e.wiki.deleteTiddler(N1);
     expect(ask(`[[${SECTION}]lar.notes[]]`).sort(), "answers whose note left stand on their own").toEqual([`${MSG}b`, `${MSG}c`]);
     answer(`${MSG}x`, `${MSG}y`); answer(`${MSG}y`, `${MSG}x`);
@@ -361,7 +377,14 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(rail()).not.toContain(">Let this note go<");
     await letGo(`${MSG}b`, door);
     expect(calls.pop()).toEqual(["lar:///engine.msg.lands", { stream: "daemon", mu: "00", title: `${MSG}b` }]);
-    for (const [code, said] of [["msg-followed", "A later answer follows this one"], ["msg-not-yours", "only they can take it back"], ["bag-shut", "It stays. bag-shut: "]] as const) {
+    await press({ note: `${MSG}b`, root: `${MSG}b`, "lar-wiki": "camp" }, "thread", "lar-note-release", door);
+    expect((calls.pop() as [string, Record<string, string>])[1]["title"], "an answer beside the face leaves by its address there").toBe(`${MSG}b`.replace("lar:///", "lar://camp/"));
+    for (const [key, from] of [[null, TRAIL], ["trail", `${TRAIL}s`], ["trail", "camp:lar:///ha.ka.ba/shrine/spirit/tern/river.runs.on"], ["trail", "camp:lar:///ha.ka.ba/shrine/daemon/trail"]] as const) {
+      wears(key); answer(`${MSG}b`, N1, { "msg-from": from });
+      expect([rail().includes(">Let this answer go<"), ask(`[[${MSG}b]lar.note.mine[]]`)], `${key} reads an answer from ${from}`).toEqual([false, []]);
+    }
+    wears("trail"); answer(`${MSG}b`, N1);
+    for (const [code, said] of [["msg-answered", "An answer stands under this one"], ["msg-not-yours", "only they can take it back"], ["bag-shut", "It stays. bag-shut: "]] as const) {
       await letGo(`${MSG}b`, refuse(code));
       expect(rail()).toContain(`data-code="${code}"`);
       expect(rail()).toContain(said);
