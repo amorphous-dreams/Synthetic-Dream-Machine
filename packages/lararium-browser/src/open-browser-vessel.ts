@@ -52,7 +52,7 @@ import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
-import { browserHomeDials, circleSeeks } from "./browser-home-dials.js";
+import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
@@ -1417,9 +1417,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the floor offers (`readFloor`). A hearth resting at its floor stands no sovereign gate, so its dial meets silence
   // and re-dials until a person unlocks it.
   let relayAdapter: GateDial | null = null;
-  // EACH LIT HOME DIALS FOR ITSELF (`browser-home-dials`): each face's home as the face lights, under that face's own key.
+  // EACH LIT HOME DIALS FOR ITSELF (`home-dials`): each face's home as the face lights, under that face's own key.
   const gateHeld = relayUrl && relayHeld !== null && sovereignNexus !== null;
-  const homeDials = browserHomeDials(hives, gateHeld
+  const homeDials = standHomeDials(hives, gateHeld
     ? { url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus, audience: DAEMON_BAG_ID }
     : null);
   held.stood.push({ what: "relay adapter", down: () => homeDials.close() });

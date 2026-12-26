@@ -509,7 +509,7 @@ export { bulbCap } from "./node-caps.js";
 export { pullBulb, pullArrival, kindleFromBulb, httpBulbTransport } from "./kindle.js";
 export type { BulbPullTransport, KindleResult } from "./kindle.js";
 export { startNexusClientDial, maybeStartNexusClientDial } from "./nexus-client-dial.js";
-export type { NexusClientDial, NexusClientDialConfig, NexusClientDialInput } from "./nexus-client-dial.js";
+export type { NexusClientDial, NexusClientDialConfig, NexusClientDialInput, NexusHome } from "./nexus-client-dial.js";
 export { FileMembershipChannel } from "./file-membership-channel.js";
 export { makeFormPalace } from "./sensorium.js";
 export type {

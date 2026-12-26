@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome } from "@lararium/keyhive/vessel-hives";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { faceGateRig } from "../../lararium-mesh/tests/gate-dial-fixture.js";
-import { browserHomeDials, circleSeeks } from "../src/browser-home-dials.js";
+import { homeDials, circleSeeks } from "@lararium/mesh/home-dials";
 
 const rests = (): HiveRests => {
   let archive: Uint8Array | null = null;
@@ -33,7 +33,7 @@ test("two devices of one face meet through a gate that stands several homes", as
   expect(sought).not.toContain(inHand.hive.id);
 
   const { key: _key, backend: _backend, presentation, ...gate } = rig.dialOptions();
-  const dials = browserHomeDials(phone, gate);
+  const dials = homeDials(phone, gate);
   let reads = 0;
   const dial = dials.stand("face", { seed: seedOf(0x65), backend: inHand.backend, presentation, seeks: () => { reads += 1; return circleSeeks(inHand.hive, circle); } })!;
   const link = (home: LitHome, byte: number) => ({ key: wireKey(seedOf(byte)), backend: home.backend });

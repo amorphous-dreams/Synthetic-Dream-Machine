@@ -47,6 +47,7 @@ export const heavy = [
   "tests/nexus-client-dial.test.ts",
   // a real WebSocketServer under the engine's own server adapter: a gate's leg seats each dialing peer (V6)
   "tests/face-wire-alias.test.ts",
+  "tests/gate-sync-hives.test.ts",
   "tests/nexus-client-dial-listener-order.test.ts",
   "tests/live-wire-node-crossing.test.ts",
   "tests/crossing-matrix.test.ts",

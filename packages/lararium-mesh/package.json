@@ -948,6 +948,10 @@
       "import": "./dist/lar-vessel.js",
       "types": "./dist/lar-vessel.d.ts"
     },
+    "./home-dials": {
+      "import": "./dist/home-dials.js",
+      "types": "./dist/home-dials.d.ts"
+    },
     "./gate-dial": {
       "import": "./dist/gate-dial.js",
       "types": "./dist/gate-dial.d.ts"

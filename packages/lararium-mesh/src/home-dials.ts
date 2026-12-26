@@ -1,5 +1,5 @@
 /**
- * browser-home-dials: one gate dial for each lit home.
+ * home-dials: one gate dial for each lit home. A node and a browser both stand this one module.
  *
  * Each home dials under its own hive wire key and feeds its own backend. One link proves one key, so a link belongs to one
  * home: a link merged over all homes would show a peer which faces share a device.
@@ -7,11 +7,11 @@
  * A face's dial stands as the face lights and closes before the face's home darkens. The place's home dials only as the place:
  * its own key and the carriage contract it holds, never a face's chain.
  *
- * Meme: lar:///ha.ka.ba/lararium/browser/browser-home-dials
+ * Meme: lar:///ha.ka.ba/lararium/mesh/home-dials
  */
-import { GateDial, type DialPresentation, type GateDialOptions } from "@lararium/mesh/gate-dial";
-import type { LinkBackend } from "@lararium/mesh/gate-link";
-import { wireKey } from "@lararium/mesh/proven-wire";
+import { GateDial, type DialPresentation, type GateDialOptions } from "./gate-dial.js";
+import type { LinkBackend } from "./gate-link.js";
+import { wireKey } from "./proven-wire.js";
 
 /** The one gate every home dials. */
 export type HomeGate = Omit<GateDialOptions, "presentation" | "key" | "backend" | "seeks">;
@@ -41,7 +41,7 @@ export interface HomeDials {
   close(): Promise<void>;
 }
 
-export function browserHomeDials(hives: { darken(key: string): Promise<void> }, gate: HomeGate | null): HomeDials {
+export function homeDials(hives: { darken(key: string): Promise<void> }, gate: HomeGate | null): HomeDials {
   const standing = new Map<string, GateDial>();
   const drop = async (home: string): Promise<void> => {
     const dial = standing.get(home);

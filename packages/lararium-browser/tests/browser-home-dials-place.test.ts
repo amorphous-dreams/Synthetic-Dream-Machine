@@ -7,7 +7,7 @@ import { channelSessionTable, type GateSessionChannel } from "@lararium/mesh/gat
 import type { GateSession } from "@lararium/mesh/face-gate-door";
 import { dialSocketTo, faceGateRig, gateOver } from "../../lararium-mesh/tests/gate-dial-fixture.js";
 import { place } from "../../lararium-mesh/tests/face-gate-fixture.js";
-import { browserHomeDials } from "../src/browser-home-dials.js";
+import { homeDials } from "@lararium/mesh/home-dials";
 
 const rests = (): HiveRests => {
   let archive: Uint8Array | null = null;
@@ -31,7 +31,7 @@ test("the place presents its own key and contract, and nothing of the face the v
   const hives = await standVesselHives(lit(own.seed), () => {});
   const faceSeed = new Uint8Array(32).fill(0x52), face = await hives.light("face", lit(faceSeed));
   const { key: _key, backend: _backend, presentation, ...base } = rig.dialOptions();
-  const dials = browserHomeDials(hives, { ...base, dialSocket: () => dialSocketTo(gate).socket });
+  const dials = homeDials(hives, { ...base, dialSocket: () => dialSocketTo(gate).socket });
 
   const stand = async (home: string, seed: Uint8Array, backend: typeof face.backend, shown: Parameters<typeof dials.stand>[1]["presentation"]) => {
     const dial = dials.stand(home, { seed, backend, presentation: shown })!;

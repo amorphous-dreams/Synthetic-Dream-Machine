@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { standVesselHives, type HiveRests, type HomeLit } from "@lararium/keyhive/vessel-hives";
 import { faceGateRig } from "../../lararium-mesh/tests/gate-dial-fixture.js";
-import { browserHomeDials } from "../src/browser-home-dials.js";
+import { homeDials } from "@lararium/mesh/home-dials";
 
 const rests = (): HiveRests => {
   let archive: Uint8Array | null = null;
@@ -20,7 +20,7 @@ test("each lit home dials under its own key, and a darkened face's dial closes a
   const rig = await faceGateRig(), faults: unknown[] = [];
   const hives = await standVesselHives(lit(0x41), (_where, error) => { faults.push(error); });
   const { key: _key, backend: _backend, presentation, ...gate } = rig.dialOptions();
-  const dials = browserHomeDials(hives, gate);
+  const dials = homeDials(hives, gate);
 
   /** Light a face, stand its dial, and answer it at the gate: the gate's own link says which key proved. */
   const face = async (seed: number) => {
