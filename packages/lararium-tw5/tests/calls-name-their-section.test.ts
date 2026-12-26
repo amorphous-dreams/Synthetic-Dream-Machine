@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { carrierFiles } from "../src/carrier-files.js";
 import { callsShort, callsWhole, ownCalls } from "../src/meme-ast/ahu-scan.js";
 import { expandMemeRefs, memeticWikitextDeserializer } from "../src/deserializer.js";
-import { familyRefsOf, retitled, retitleSlotsInWiki } from "../src/place-meme.js";
+import { retitled } from "../src/ingest-gate.js";
+import { familyRefsOf, retitleSlotsInWiki } from "../src/place-meme.js";
 
 const PAGE = "lar:///a.b.c/page";
 const call = (slot: string): string => `<<~ kahea ahu slot=\`${slot}\`>>`;
