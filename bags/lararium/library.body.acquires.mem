@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "take a body onto its shelf in the library realm, moving it by default, keep=true to copy"
+role      = "take a body, or a folder of them in one wave, onto a shelf in the library realm; moves by default, keep=true copies"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.body.acquires"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,28 +16,32 @@ uri-path  = "library.body.acquires"
 
 ! library.body.acquires ~ a body a human did not author comes onto the shelf
 
-`lares library acquire <file> to=<kind>` digests the file and lands it on the library realm's shelf at `shelves/<kind>/<name>` under its own filename, writing its line (name · bytes · `ni:///sha-256` anchor · origin · licence) in the kind's index carrier. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the line. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
+`lares library acquire <file> to=<custody>/<content>` digests the file and lands it on the library realm's shelf at `shelves/<custody>/<content>/<name>` under its own filename, writing its line (name · bytes · `ni:///sha-256` anchor · origin · licence) in the shelf's index carrier. A shelf names whose hands hold the work, then what it holds: `oracles/e-jing`, `game-icons/icons`. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the line. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
+
+A folder lands as one wave and one commit: each file takes its path inside the folder for its name, `a/b.svg` landing as `a-b.svg`, and dot-files and links stay out. `manifest=<json>` hands a list of entries (`name`, and any of `origin`, `licence`, `ni`, `size`); the bodies it names enter, each under its own words, and the answer names every file it lists none of. One entry that fails its check stops the wave before a byte moves.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ acquire · keep
+!! shows ~ acquire · keep · folder
 
 ```memetic-wikitext
-<<has entity=`example` name=`acquire` params=`file/book.epub to/mark-twain origin/https://example.org/book licence/public-domain ~ move a body onto the shelf with its provenance`>>
-<<has entity=`example` name=`keep` params=`file/book.epub to/mark-twain keep/true ~ copy, and leave the source where it stood`>>
+<<has entity=`example` name=`acquire` params=`file/anvil.svg to/game-icons/icons origin/https://example.org/anvil licence/CC-BY-3.0 ~ move a body onto the shelf with its provenance`>>
+<<has entity=`example` name=`keep` params=`file/anvil.svg to/game-icons/icons keep/true ~ copy, and leave the source where it stood`>>
+<<has entity=`example` name=`folder` params=`file/icons to/game-icons/icons manifest/manifest.json keep/true ~ copy the bodies the manifest names, in one wave`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ file · to · origin · licence · license · keep
+!! takes ~ file · to · manifest · origin · licence · license · keep
 
 ```memetic-wikitext
-<<has entity=`arg` name=`file` params=`takes/host-path needs/required seat/1 as/<file> ~ the file to acquire`>>
-<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the shelf kind it joins`>>
+<<has entity=`arg` name=`file` params=`takes/host-path needs/required seat/1 as/<file> ~ the file or folder to acquire`>>
+<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the shelf it joins, <custody>/<content>`>>
+<<has entity=`arg` name=`manifest` params=`takes/host-path ~ a JSON list naming the bodies of a folder, each with its own origin and licence`>>
 <<has entity=`arg` name=`origin` params=`takes/words ~ where the body came from`>>
 <<has entity=`arg` name=`licence` params=`takes/words ~ the licence it travels under`>>
 <<has entity=`arg` name=`license` params=`takes/words ~ the same licence, the other spelling`>>
@@ -60,10 +64,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · error
+!! refuses ~ usage · library-kind-malformed · library-name-held · library-names-collide · library-manifest-malformed · library-manifest-file-absent · library-manifest-differs · error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.body.acquires file/book.epub to/mark-twain]] ~ no file, no to=, or no such file on the host`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.body.acquires file/anvil.svg to/game-icons/icons]] ~ no file, no to=, no such file on the host, or a manifest over one file`>>
+<<has entity=`refusal` name=`library-kind-malformed` params=`cure/[[library.body.acquires file/anvil.svg to/game-icons/icons]] ~ the shelf reads otherwise than two lowercase segments`>>
+<<has entity=`refusal` name=`library-name-held` params=`~ the shelf holds other bytes under that name; the body wants its own`>>
+<<has entity=`refusal` name=`library-names-collide` params=`~ two bodies of the wave claim one shelf name`>>
+<<has entity=`refusal` name=`library-manifest-malformed` params=`~ the manifest reads as no list of named entries`>>
+<<has entity=`refusal` name=`library-manifest-file-absent` params=`~ the manifest names a body the folder lacks`>>
+<<has entity=`refusal` name=`library-manifest-differs` params=`~ a body's bytes miss the size or anchor its manifest claims`>>
 <<has entity=`refusal` name=`error` params=`~ the shelf could not take the body; the message names why`>>
 ```
 
@@ -71,10 +81,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ acquired
+!! answers ~ acquired · wave
 
 ```memetic-wikitext
 <<has entity=`band` name=`acquired` params=`exit/0 fields/[[held moved path meta]] ~ the body stands on the shelf; held where the same bytes already stood`>>
+<<has entity=`band` name=`wave` params=`exit/0 fields/[[ref acquired held bytes commits unnamed moved]] ~ a folder's bodies stand on the shelf; unnamed lists each file the manifest left out`>>
 ```
 
 <<~/ahu>>
@@ -104,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lEQSkDzoKR8O4mzhjEULGIW92psLrdDoNDeauijPER8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x5QNqsprKSnQYxnboYN_7SsJAwAPRMlfakaah39dxn8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
