@@ -3,6 +3,10 @@
  *
  * Every write asks for `strict` durability and answers only once its transaction completes, so a tab that closes or a worker that
  * ends mid-write leaves the old bytes or the new ones. The bytes arrive sealed; nothing here opens them.
+ *
+ * ONE HOLDER AT A TIME. A hive reads its archive once and swaps it whole, so two holders over one database would each overwrite the
+ * keys the other just earned. Opening takes the browser's own lock on the database's name and keeps it for the holder's life. A
+ * second one waits its turn, however long; the browser hands the turn on when the first closes, ends or crashes.
  */
 import type { HiveRest } from "@lararium/keyhive/hive";
 import type { Fold, FoldNotes } from "@lararium/keyhive/hive-backend";
@@ -10,18 +14,26 @@ import type { PieceRest } from "@lararium/mesh/piece-trade";
 
 export interface HiveIdb { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; close(): void }
 
+/** Wait for this name's turn, and hold it until the answered function gets called or this realm ends. */
+const turn = (name: string): Promise<() => void> => new Promise((mine, no) => {
+  void navigator.locks.request(`lares:hive:${name}`, () => new Promise<void>((leave) => { mine(leave); })).catch(no);
+});
+
 type Shelf = "archive" | "pieces" | "folds";
 const ARCHIVE = "archive";
 /** Every key of one store: `[store, name]`, for any name. */
 const of = (store: string): IDBKeyRange => IDBKeyRange.bound([store], [store, []]);
 
 export async function openHiveIdb(name: string): Promise<HiveIdb> {
+  const leave = await turn(name);
   const db = await new Promise<IDBDatabase>((ok, no) => {
     const asked = indexedDB.open(name, 1);
     asked.onupgradeneeded = () => { for (const shelf of ["archive", "pieces", "folds"] satisfies Shelf[]) asked.result.createObjectStore(shelf); };
     asked.onsuccess = () => { ok(asked.result); };
-    asked.onerror = () => { no(asked.error!); };
+    asked.onerror = () => { leave(); no(asked.error!); };
   });
+  // A clearing of the store, or a later build's new shape, asks every holder to let go first.
+  db.onversionchange = () => { db.close(); leave(); };
   const ask = <T>(shelf: Shelf, make: (at: IDBObjectStore) => IDBRequest<T>): Promise<T> => new Promise((ok, no) => {
     const asked = make(db.transaction(shelf, "readonly").objectStore(shelf));
     asked.onsuccess = () => { ok(asked.result); };
@@ -49,6 +61,6 @@ export async function openHiveIdb(name: string): Promise<HiveIdb> {
       write: (store, fold) => move("folds", (at) => { at.put(fold, [store, fold.name]); }),
       drop: (store) => move("folds", (at) => { at.delete(of(store)); }),
     },
-    close: () => { db.close(); },
+    close: () => { db.close(); leave(); },
   };
 }

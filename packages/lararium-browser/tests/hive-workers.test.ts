@@ -65,3 +65,19 @@ test("two devices and a relay in workers, each ended while words travel, end wit
   for (const v of [laptop, phone, relay]) expect(await v.ask("faults")).toEqual([]);
   expect(await phone.ask<number>("read", url)).toBeGreaterThanOrEqual(sure);
 });
+
+test("a second holder of one database waits, and takes up every rested word when the first ends mid-write", async () => {
+  const first = await new Vessel("tabs", 31).stand(), second = new Vessel("tabs", 31);
+  let stood = false;
+  const waiting = second.stand().then(() => { stood = true; });
+  const { url } = await first.ask<{ url: string }>("create");
+  await first.ask("write", url, 0, 20, 100);
+  const late = first.ask<number>("write", url, 100, 40, 100).then((n) => n, () => 0);
+  await first.ask("read", url);
+  expect(stood).toBe(false);
+  first.end();
+  await waiting;
+  expect(await second.ask<number>("read", url)).toBeGreaterThanOrEqual(20 + await late);
+  await second.ask("write", url, 200, 5, 100);
+  expect(await second.ask("faults")).toEqual([]);
+});
