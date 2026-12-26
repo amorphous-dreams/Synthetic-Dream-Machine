@@ -5,6 +5,10 @@ import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive } from "../src/hive.js";
 import { HiveBackend } from "../src/hive-backend.js";
 import { homesBackend } from "../src/homes-backend.js";
+import { standVesselHives, type HiveRests, type HomeLit } from "../src/vessel-hives.js";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { automergeSave } from "@lararium/mesh/automerge";
+import { parseAutomergeUrl, stringifyAutomergeUrl, type BinaryDocumentId } from "@lararium/mesh/automerge-repo";
 import { HivePortRefused, hiveOverPort, serveHive } from "../src/hive-port.js";
 
 type Note = { word: string };
@@ -59,7 +63,7 @@ test("a refusal crosses by its words, a closed port refuses what waits, and no a
 test("one Repo over a face's home and the place's: each document keeps to its own home, and a new one is the face's", async () => {
   const face = await home(0x21), place = await home(0x22);
   const canon = await openRepo({ backend: place.backend }).create<Note>({ word: "canon" });
-  const repo = openRepo({ backend: homesBackend([face.backend, place.backend]) });
+  const repo = openRepo({ backend: homesBackend(() => [face.backend, place.backend]) });
   const read = await repo.find<Note>(canon.url);
   expect(read.doc()?.word).toBe("canon");
   await read.change((d) => { d.word = "edited in the face's wiki"; });
@@ -67,7 +71,7 @@ test("one Repo over a face's home and the place's: each document keeps to its ow
   await repo.flush();
   expect([[...face.pieces.keys()].length, [...place.pieces.keys()].length]).toEqual([1, 1]);
   expect((await place.hive.seats([...place.pieces.keys()][0]!)).has(face.hive.id), "the face took no seat").toBe(false);
-  const later = openRepo({ backend: homesBackend([place.backend, face.backend]) });
+  const later = openRepo({ backend: homesBackend(() => [place.backend, face.backend]) });
   expect((await later.find<Note>(canon.url)).doc()?.word).toBe("edited in the face's wiki");
   expect((await later.find<Note>(own.url)).doc()?.word).toBe("mine");
 });
@@ -76,10 +80,49 @@ test("a document no home holds reads as not here, and opens at the next asking o
   const face = await home(0x31), other = await home(0x32), stranger = await home(0x33);
   const made = await openRepo({ backend: stranger.backend }).create<Note>({ word: "theirs" });
   const seen = (url: AutomergeUrl, repo: ReturnType<typeof openRepo>): Promise<DocHandle<Note>> => repo.find<Note>(url);
-  await expect(seen(made.url, openRepo({ backend: homesBackend([face.backend, other.backend]) }))).rejects.toThrow();
+  await expect(seen(made.url, openRepo({ backend: homesBackend(() => [face.backend, other.backend]) }))).rejects.toThrow();
   const id = await stranger.hive.meet(await other.hive.card()), [store] = [...stranger.pieces.keys()];
   await stranger.hive.seat(store!, id, "read");
   await other.hive.hear(await stranger.hive.eventsFor(id));
   for (const [name, piece] of stranger.pieces.get(store!)!) await other.backend.trade.add(store!, piece).then((as) => { expect(as).toBe(name); });
-  expect((await seen(made.url, openRepo({ backend: homesBackend([face.backend, other.backend]) }))).doc()?.word).toBe("theirs");
+  expect((await seen(made.url, openRepo({ backend: homesBackend(() => [face.backend, other.backend]) }))).doc()?.word).toBe("theirs");
+});
+
+test("a vessel lights two faces under one Repo: each document rests at the face it was begun for, and a darkened face's answers no more", async () => {
+  const shut: number[] = [], homes = new Map<number, { rests: () => HiveRests; pieces: Map<string, Map<string, Uint8Array>> }>();
+  const lit = (seed: number): HomeLit => {
+    const home = homes.get(seed) ?? (() => {
+      let archive: Uint8Array | null = null;
+      const pieces = new Map<string, Map<string, Uint8Array>>(), locks: [string, string][] = [], at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
+      const made = { pieces, rests: (): HiveRests => ({
+        archive: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } },
+        pieces: { names: async (s) => [...pieces.get(s)?.keys() ?? []], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } },
+        folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [...locks], add: async (s, l) => { locks.push([s, l]); } },
+        close: () => { shut.push(seed); },
+      }) };
+      homes.set(seed, made); return made;
+    })();
+    return { seed: async () => new Uint8Array(32).fill(seed), rests: home.rests() };
+  };
+  const faults: unknown[] = [], vessel = await standVesselHives(lit(0x31), (_where, error) => { faults.push(error); });
+  const repo = openRepo({ backend: vessel.backend }), blank = automergeSave(pinnedDoc<Note>({ word: "" }));
+  const [first] = await Promise.all([vessel.light("one", lit(0x32)), vessel.light("one", lit(0x32)), vessel.light("two", lit(0x33))]);
+  expect(vessel.face("one")).toBe(first);
+  const urls = await Promise.all((["one", "two", null] as const).map(async (face, n) => {
+    const id = new Uint8Array(32).fill(0xa0 + n) as BinaryDocumentId, url = stringifyAutomergeUrl({ documentId: id });
+    vessel.begins([...id].map((b) => b.toString(16)).join(""), face);
+    const doc = await repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId });
+    await doc.change((d) => { d.word = String(face); }); return url;
+  }));
+  await repo.flush();
+  expect([0x31, 0x32, 0x33].map((seed) => homes.get(seed)!.pieces.size), "one lock each, at its own home").toEqual([1, 1, 1]);
+  await repo.shutdown(); await vessel.close();
+  expect(shut.sort()).toEqual([0x31, 0x32, 0x33]);
+
+  const again = await standVesselHives(lit(0x31), (_where, error) => { faults.push(error); }), later = openRepo({ backend: again.backend });
+  await again.light("two", lit(0x33));
+  expect((await later.find<Note>(urls[1]!)).doc()!.word, "a home finds its own document with nobody naming it").toBe("two");
+  await expect(later.find<Note>(urls[0]!)).rejects.toThrow();
+  await later.shutdown(); await again.close();
+  expect(faults).toEqual([]);
 });

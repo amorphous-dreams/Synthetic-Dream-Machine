@@ -20,6 +20,22 @@
     "./operator-daemon-behavior": {
       "import": "./dist/src/operator-daemon-behavior.js",
       "types": "./dist/src/operator-daemon-behavior.d.ts"
+    },
+    "./homes-backend": {
+      "import": "./dist/src/homes-backend.js",
+      "types": "./dist/src/homes-backend.d.ts"
+    },
+    "./hive-port": {
+      "import": "./dist/src/hive-port.js",
+      "types": "./dist/src/hive-port.d.ts"
+    },
+    "./vessel-hives": {
+      "import": "./dist/src/vessel-hives.js",
+      "types": "./dist/src/vessel-hives.d.ts"
+    },
+    "./layer-seats": {
+      "import": "./dist/src/layer-seats.js",
+      "types": "./dist/src/layer-seats.d.ts"
     }
   },
   "main": "./dist/src/index.js",

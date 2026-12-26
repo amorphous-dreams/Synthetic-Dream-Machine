@@ -3,13 +3,11 @@ import { chmodSync, closeSync, openSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { HiveRest } from "@lararium/keyhive/hive";
-import type { Fold, FoldNotes } from "@lararium/keyhive/hive-backend";
+import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { ownerOnlyDir, stageAtomicWrite } from "./fs-atomic.js";
 import { flockOn } from "./kernel-lock.js";
 
-// The keyhive export replaces this local shape once it lands.
-export interface LockNotes { all(): Promise<readonly (readonly [store: string, lock: string])[]>; add(store: string, lock: string): Promise<void> }
 export interface HiveFiles { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): Promise<void> }
 
 const name = (value: string): string => { if (!/^[0-9a-f]+$/.test(value)) throw new Error(`hive-files-bad-name: ${value}`); return value; };

@@ -1,10 +1,10 @@
 /**
- * homes-backend — one Repo over several homes: the face's own hive first, then the place's, then each other the caller names.
+ * homes-backend — one Repo over several homes: the first the caller names, then each other.
  *
  * Each face keeps its stores under a hive of its own, and the place keeps the herm's. A wiki lays documents from more than one of
  * them side by side, so its Repo stands over this one backend, which hands each act to the home that holds the document.
  *
- * THE FIRST HOME MAKES EVERY NEW DOCUMENT: whoever stands first writes for itself.
+ * A NEW DOCUMENT GOES TO THE HOME SOMEBODY NAMED FOR IT, and to the first home where nobody did.
  *
  * A HOME HOLDS A DOCUMENT WHERE ITS OWN HIVE MAY READ IT. Where none may yet, the first home searches, since a seat still on its
  * way arrives there. The answer gets asked again at each opening, and stays put while any session stands.
@@ -16,11 +16,13 @@ import { RecordSession } from "@lararium/mesh/record-session";
 
 export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
 
-export function homesBackend(homes: readonly [Home, ...Home[]]): DocumentBackend {
+/** `homes` answers who stands now, first home first; `named` answers the home somebody already gave a document. */
+export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => Home | undefined = () => undefined): DocumentBackend {
+  const sessions = new Set<RecordSession>();
   const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
   /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
   const wrote = new Map<string, Home>();
-  const find = async (id: string): Promise<Home> => { for (const home of homes) if (await home.holds(id)) return home; return homes[0]; };
+  const find = async (id: string): Promise<Home> => { const own = named(id); if (own) return own; for (const home of homes()) if (await home.holds(id)) return home; return homes()[0]; };
   const homeOf = (id: string): Promise<Home> => {
     let home = settled.get(id);
     if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
@@ -32,15 +34,16 @@ export function homesBackend(homes: readonly [Home, ...Home[]]): DocumentBackend
   };
   return {
     create: async (records, options) => {
-      const id = await homes[0].create(records, options);
-      settled.set(id, Promise.resolve(homes[0])); wrote.set(id, homes[0]);
+      const home = options?.documentId === undefined ? homes()[0] : await homeOf(options.documentId), id = await home.create(records, options);
+      settled.set(id, Promise.resolve(home)); wrote.set(id, home);
       return id;
     },
     open: (id: DocumentAddress): DocumentSession => {
       if (!standing.has(id)) settled.delete(id);
       standing.set(id, (standing.get(id) ?? 0) + 1);
       let inner: DocumentSession | null = null, over = false;
-      const session = new RecordSession(() => { if (over) return; over = true; leave(id); void inner?.close(); });
+      const session = new RecordSession(() => { if (over) return; over = true; sessions.delete(session); leave(id); void inner?.close(); });
+      sessions.add(session);
       void homeOf(id).then(async (home) => {
         if (over) return;
         inner = home.open(id);
@@ -62,7 +65,7 @@ export function homesBackend(homes: readonly [Home, ...Home[]]): DocumentBackend
       const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
       if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
     },
-    // The homes outlive any one Repo over them: whoever opened a home closes it.
-    close: async () => { settled.clear(); standing.clear(); },
+    // The homes outlive any one Repo over them: whoever opened a home closes it. A Repo that leaves waits for its own sessions.
+    close: async () => { for (const session of [...sessions]) session.end(); settled.clear(); standing.clear(); },
   };
 }
