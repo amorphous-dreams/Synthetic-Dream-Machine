@@ -5,7 +5,7 @@
  * powers there, so it holds no key and no copy of one. The vessel wires a port to exactly one face's hive: no ask names a face,
  * and none can.
  *
- * NEWS FOLLOWS EACH ACT THAT MOVED A SEAT, before the act answers (`moved`), so every linked peer hears of it.
+ * NEWS FOLLOWS EACH ACT THAT MOVED A SEAT, before the act answers, so every linked peer hears of it.
  *
  * THE FIRST WORD ON THE PORT NAMES THE HIVE, so an island holds a door only once a hive stands behind it.
  *
@@ -14,11 +14,14 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/hive-port
  */
 import type { Hive } from "./hive.js";
+import type { HiveBackend } from "./hive-backend.js";
 
 /** What an island may ask of its face's hive. Sealing, opening and minting a store stay with the vessel's backend. */
-export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn" | "seat" | "unseat" | "power" | "seats" | "eventsFor" | "hear">;
+export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn" | "seat" | "unseat" | "power" | "seats" | "eventsFor" | "hear"> & Pick<HiveBackend, "locks">;
+/** One home as the vessel hands it to a port: the hive, and the backend that knows which locks guard a document and tells the peers. */
+export interface PortHome { readonly hive: Omit<HiveDoor, "locks">; readonly backend: Pick<HiveBackend, "locks" | "news"> }
 type HiveAct = Exclude<keyof HiveDoor, "id">;
-const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear"]);
+const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks"]);
 
 type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[] };
 type Stands = { readonly hive: "stands"; readonly id: string };
@@ -33,10 +36,11 @@ const readsAsAsk = (raw: unknown): raw is Ask => {
 };
 
 /** Answer one island's asks from one face's hive. Answers its stop. */
-export function serveHive(hive: HiveDoor, port: MessagePort, moved: () => Promise<void>): () => void {
+export function serveHive({ hive, backend }: PortHome, port: MessagePort): () => void {
   const run = async ({ act, args }: Ask): Promise<unknown> => {
+    if (act === "locks") return backend.locks(args[0] as Parameters<HiveBackend["locks"]>[0]);
     const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, [...args]);
-    await moved();
+    await backend.news();
     return value;
   };
   const hear = ({ data }: MessageEvent): void => {
@@ -84,6 +88,6 @@ export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
   const id = await naming;
   return {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
-    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"),
+    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"), locks: ask("locks"),
   };
 }

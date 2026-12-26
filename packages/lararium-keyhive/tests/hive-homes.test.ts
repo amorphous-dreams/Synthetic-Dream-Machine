@@ -7,6 +7,7 @@ import { HiveBackend } from "../src/hive-backend.js";
 import { homesBackend } from "../src/homes-backend.js";
 import { standVesselHives, type HiveRests, type HomeLit } from "../src/vessel-hives.js";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type BinaryDocumentId } from "@lararium/mesh/automerge-repo";
 import { HivePortRefused, hiveOverPort, serveHive } from "../src/hive-port.js";
@@ -29,7 +30,7 @@ const stands = async (hive: Hive): Promise<string> => hive.storeBorn();
 test("an island seats, reads and unseats through the port; news follows each act before it answers", async () => {
   const mine = await home(0x11), guest = await home(0x12), [vessel, island] = channel();
   let news = 0;
-  serveHive(mine.hive, vessel, async () => { news += 1; });
+  serveHive({ hive: mine.hive, backend: { locks: (id) => mine.backend.locks(id), news: async () => { news += 1; } } }, vessel);
   const door = await hiveOverPort(island), store = await stands(mine.hive);
   expect(await door.knows(guest.hive.id)).toBe(false);
   const id = await door.meet(await guest.hive.card());
@@ -42,9 +43,25 @@ test("an island seats, reads and unseats through the port; news follows each act
   expect(await door.power(store, id)).toBeNull();
 });
 
+test("a share made before the first word seats a guest on the very lock that word then rests under", async () => {
+  const mine = await home(0x15), guest = await home(0x16), [vessel, island] = channel();
+  serveHive(mine, vessel);
+  const door = await hiveOverPort(island), id = await door.meet(await guest.hive.card());
+  const layer = privateDocUrl("a shared layer"), address = Buffer.from(parseAutomergeUrl(layer).binaryDocumentId as Uint8Array).toString("hex") as never;
+  const [lock, ...more] = await door.locks(address);
+  expect([lock === undefined, more]).toEqual([false, []]);
+  await door.seat(lock!, id, "read");
+  const repo = openRepo({ backend: mine.backend }), made = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ word: "bread" })), { docId: parseAutomergeUrl(layer).documentId });
+  await repo.flush();
+  expect([made.doc()?.word, [...mine.pieces.keys()], await door.locks(address)]).toEqual(["bread", [lock], [lock]]);
+  await guest.hive.meet(await mine.hive.card()); await guest.hive.hear(await door.eventsFor(id));
+  const [piece] = [...mine.pieces.get(lock!)!.values()];
+  expect(await guest.hive.open(lock!, piece!)).not.toBeNull();
+});
+
 test("a refusal crosses by its words, a closed port refuses what waits, and no ask reaches a seal", async () => {
   const mine = await home(0x13), [vessel, island] = channel();
-  const stop = serveHive(mine.hive, vessel, async () => {});
+  const stop = serveHive(mine, vessel);
   const door = await hiveOverPort(island);
   await expect(door.seats("ab".repeat(32))).rejects.toBeInstanceOf(HivePortRefused);
   const answers: unknown[] = [];

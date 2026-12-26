@@ -2207,7 +2207,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const home = (wornAtom ? hives.face(wornAtom.key) : null) ?? hives.place;
         const channel = new MessageChannel();
         stopHive();
-        stopHive = serveHive(home.hive, channel.port1, () => home.backend.news());
+        stopHive = serveHive(home, channel.port1);
         return channel.port2;
       };
       held.stood.push({ what: "the island's hive port", down: () => stopHive() });

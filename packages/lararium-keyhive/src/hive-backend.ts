@@ -245,6 +245,16 @@ export class HiveBackend implements DocumentBackend {
     return session;
   }
 
+  /**
+   * The locks a document's readers need a seat on: every one this hive trusts there. A document nobody wrote yet gets its first
+   * lock now, so a share may seat a face before the first word. A lock somebody only claimed never shows here.
+   */
+  locks(id: DocumentAddress): Promise<readonly string[]> {
+    try { this.#standing("open"); this.#served("open", id); } catch (error) { return Promise.reject(error as Error); }
+    if (isOpenGround(id)) return Promise.resolve([]);
+    return this.#turn(id, async () => { const shelf = await this.#shelf(id); await this.#sealsUnder(id, shelf); return [...shelf.trusted].sort(); });
+  }
+
   store(id: DocumentAddress, batch: RecordBatch): Promise<void> {
     try { this.#standing("store"); this.#served("store", id); } catch (error) { return Promise.reject(error as Error); }
     const own = batch.map(copyRecord);

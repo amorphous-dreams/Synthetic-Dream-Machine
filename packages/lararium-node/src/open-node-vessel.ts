@@ -1321,7 +1321,7 @@ async function prepareNodeBootOn(
     const key = wornAtomKey(), home = (key ? hives.face(key) : null) ?? hives.place;
     const channel = new MessageChannel();
     stopHive();
-    stopHive = serveHive(home.hive, channel.port1 as unknown as MessagePort, () => home.backend.news());
+    stopHive = serveHive(home, channel.port1 as unknown as MessagePort);
     return channel.port2 as unknown as MessagePort;
   };
   /** Every home this vessel keeps, under one backend (`vessel-hives`): the place's own, and one for each face lit here. */
