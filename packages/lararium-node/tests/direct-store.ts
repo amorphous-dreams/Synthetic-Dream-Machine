@@ -23,3 +23,7 @@ export const directOver = (open: Opener) =>
         (repo) => run({ sealHome: larSealHome(), ...opts, repo } as unknown as O, ...rest));
 
 export const direct = directOver({ ownedStore, vesselPlace, foundingPlace });
+
+/** Hold this vessel's own place over `storageDir` for one act, as a direct command holds it. */
+export const holdStore = async <T>(storageDir: string, act: (repo: Repo) => Promise<T>): Promise<T> =>
+  ownedStore(storageDir, await vesselPlace(), act);

@@ -139,7 +139,7 @@ async function leafAt(root: string, sealHome: string): Promise<string> {
  * own leaf seed. Run inside `asRoot(hearth.root)`.
  */
 async function standGate(h: Hearth) {
-  const repo = restingRepo(larDataDir());
+  const repo = await restingRepo(larDataDir());
   const ownVesselKey = await loadVesselVerifyingKey();
   const open = async (url: Parameters<typeof materializeSharedLarDoc>[1], label: string) => (await materializeSharedLarDoc(repo, url, label)).doc();
   const holder = makeNexusMembership({
@@ -153,7 +153,9 @@ async function standGate(h: Hearth) {
     if (!presented) throw new Error(`no admit for ${nym.slice(0, 12)}… on ${h.island.slice(0, 12)}…`);
     await holder.present(peerId, { presentedAdmit: { admit: presented.admit, lineage: presented.lineage }, faceKey: await ed.getPublicKeyAsync(leafSeed).then(hex) });
   };
-  return { holder, present };
+  /** Drop the holder and give the store back before the next direct command claims it. */
+  const down = async (): Promise<void> => { holder.dispose(); await repo.rest(); };
+  return { holder, present, down };
 }
 
 /** hex → bytes (test-local; the mesh keeps its own private one). */
@@ -241,7 +243,7 @@ describe("LIVE-WIRE B4 — two hearths write each other into membership (the bil
     const joshLeafSeed   = await asRoot(rootA, async () => (await nexusLeafFor(0, B.aid))!.seed);
 
     await asRoot(rootA, async () => {
-      const { holder, present } = await standGate(A);
+      const { holder, present, down } = await standGate(A);
       try {
         await present("peer-b", freyjaAtA, freyjaLeafSeed);                         // the peer operator PRESENTS
         await holder.present("peer-b-silent", null);                                 // her nym at the wire, presenting nothing
@@ -249,7 +251,7 @@ describe("LIVE-WIRE B4 — two hearths write each other into membership (the bil
         expect(holder.membership.holdsCarriagePeer("peer-b")).toBe(true);            // A holds B's presented admit
         expect(holder.membership.holdsCarriagePeer("peer-b-silent")).toBe(false);    // no presentation → STRANGER
         expect(holder.membership.holdsCarriagePeer("peer-stranger")).toBe(false);
-      } finally { holder.dispose(); }
+      } finally { await down(); }
 
       const list = await direct(runNexusMembersList)({ sealHome: A.bags });
       expect(list.members).toContain(freyjaAtA);
@@ -260,11 +262,11 @@ describe("LIVE-WIRE B4 — two hearths write each other into membership (the bil
     });
 
     await asRoot(rootB, async () => {
-      const { holder, present } = await standGate(B);
+      const { holder, present, down } = await standGate(B);
       try {
         await present("peer-a", joshAtB, joshLeafSeed);
         expect(holder.membership.holdsCarriagePeer("peer-a")).toBe(true);            // B holds A's presented admit
-      } finally { holder.dispose(); }
+      } finally { await down(); }
 
       const list = await direct(runNexusMembersList)({ sealHome: B.bags });
       expect(list.members).toContain(joshAtB);

@@ -43,7 +43,7 @@ import { takeCarryBundle, type CarryBundle } from "../src/carry-bundle.js";
 import { placeCarriedNexuses } from "../src/vessel-raise.js";
 import { liveBoardOpener, readCarriedNexuses } from "../src/nexus-carriage.js";
 import { unionReadings } from "../src/vessel-raise.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { primaryNexusAid } from "../src/carried-set.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";

@@ -2,8 +2,7 @@ import { afterEach, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
+import { ownedStore } from "../src/owned-store.js";
 import { buildGenesisDoc, computeEngineCid, type GenesisPluginEntry } from "@lararium/mesh/genesis-doc";
 import { cutFloor } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
@@ -15,6 +14,8 @@ import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { genesisCasDir, genesisSeedFileBytes, loadOrMaterializeFloor, readGenesisCasManifest } from "../src/genesis-artifact.js";
 import { mirrorGenesisCasFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { PAGE, PLUGIN, PLUGIN_TEXT } from "../../lararium-mesh/tests/release-floor-fixture.js";
+
+const PLACE = { key: "ee".repeat(32), seed: async () => new Uint8Array(32).fill(11), fault: (where: string, error: unknown) => { throw new Error(`${where}: ${String(error)}`); } };
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -43,8 +44,7 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
   for (const path of [".git", "bags", "house/cache/floor"]) expect(existsSync(join(root, path))).toBe(false);
   const storageDir = join(root, "house/hearth/repo");
   for (let boot = 0; boot < 2; boot++) {
-    const repo = new Repo({ network: [], storage: new NodeFSStorageAdapter(storageDir) });
-    try {
+    await ownedStore(storageDir, PLACE, async (repo) => {
       const island = await loadOrMaterializeFloor(repo, genesisDir);
       const cid = await vesselMountFloorCid({ source: "release", daemon: async () => null, pick: { nexus: null }, islandDoc: () => island.doc() });
       expect(cid).toBe(floor.manifestCid);
@@ -56,6 +56,7 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
       }
       expect(new Set(bootSetPluginCids(island.doc()!.blobs))).toEqual(new Set(plugins.map((p) => p.sha256)));
       expect(Object.hasOwn(island.doc()!.tiddlers, PAGE)).toBe(false);
-    } finally { await repo.shutdown(); }
+      await repo.flush();
+    });
   }
 });

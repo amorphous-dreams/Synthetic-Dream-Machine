@@ -46,7 +46,7 @@ import { writeNexusDoc } from "../src/nexus-doc.js";
 import { carriedCharterHome } from "../src/carried-set.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
 import { noteVesselRealm } from "../src/edge-board.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { runCabalVouch } from "../src/commands/cabal-vouch.js";
 import { runCabalJoin } from "../src/commands/cabal-join.js";
 import { runEdgeKapae, EdgeKapaeError } from "../src/commands/edge-kapae-cmd.js";
@@ -113,7 +113,7 @@ const notedNexus = (realm: string) => ownedStore(larDataDir(), async (repo) => {
   return ledgerRealmNexus(ledger.doc(), realm);
 });
 const boardActs = async (realm: string) => {
-  const repo = restingRepo(larDataDir());
+  const repo = await restingRepo(larDataDir());
   try { return edgeKapaeActsFromBoard((await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl(realm), "board:edge-kapae")).doc()); }
   finally { await repo.rest(); }
 };

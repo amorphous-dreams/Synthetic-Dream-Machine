@@ -24,7 +24,7 @@ import { landTestRoot } from "./support/test-face-root.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { runCabalAct, runCabalCosign, runCabalStanding, NexusCabalError } from "../src/commands/nexus-cabal.js";
 import { chairKey, seatChairs } from "./seat-fixture.js";
 

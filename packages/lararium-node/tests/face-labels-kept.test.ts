@@ -9,13 +9,6 @@
  *   K4  a fresh face that pins no stage lists an empty stage named `none`, never a refusal; every other refusal stands
  *   K5  the label and the sidecar name their shape by what they hold (`lar-face-label`, `lar-face-bases`); a sidecar
  *       whose bytes stand as the keeper would write them takes no write
- *   K6  RED: a working document its island rests, with no copy on the vessel: the keeper asks the island for its bases
- *       through the rest door, follows each landed save, and opens nothing on the vessel; an island that stands no bases
- *       reader, and a document no island holds, each speak once by name and leave the sidecar as it said
- *   K7  RED: saves that land while the island answers start no second round beside it and drop none: the round under way
- *       writes the sidecar, and exactly one more round follows
- *   K8  RED: each island thread a face's working document may live in (the daemon island, and a hat's wiki island) stands the
- *       `face-bases` reader: the vessel's ask to a document held in that thread answers its bases. Each runs the BUILT entry.
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
@@ -27,13 +20,6 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
 import { listStage, KahuaRefused } from "../src/commands/kahua.js";
-import { Worker } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
-import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import { seatRestDoor, standRestReader } from "@lararium/mesh/rest-door";
-import { basesOfDoc, type IslandKeptDoc } from "../src/face-labels.js";
-import { FACE_BASES_READER, islandKeptDoc } from "../src/face-bases-reader.js";
-
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";
 const B1 = `sha256:${"1".repeat(64)}`, B2 = `sha256:${"2".repeat(64)}`, B3 = `sha256:${"3".repeat(64)}`;

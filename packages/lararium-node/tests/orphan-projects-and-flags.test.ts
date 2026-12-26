@@ -22,7 +22,9 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { LarDiskProjector } from "./view-projector.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
-import { Repo, arrived, shoreRig, turns, workingBag, type Rig } from "../../lararium-tw5/tests/wiki-shore-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { arrived, shoreRig, turns, workingBag, type Rig } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { wikiSkip, skipNote } from "../../lararium-tw5/tests/test-wiki.js";
 
 const CARRIER = "text/memetic-wikitext+tiddlywiki";
@@ -54,8 +56,8 @@ function stand(r: Rig): { readonly projector: LarDiskProjector; readonly stop: (
 }
 
 async function peerChange(r: Rig, write: (store: AutomergeDocStore) => Promise<void>, titles: readonly string[]): Promise<void> {
-  const peerRepo = new Repo({ network: [] });
-  const peerHandle = peerRepo.import<LarDoc>(r.saved().working);
+  const peerRepo = openRepo({ backend: new MemoryBackend() });
+  const peerHandle = await peerRepo.import<LarDoc>(r.saved().working);
   await write(new AutomergeDocStore(peerHandle, workingBag));
   const before = r.arrivals.length;
   r.handles[workingBag]!.merge(peerHandle);

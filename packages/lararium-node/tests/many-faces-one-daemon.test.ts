@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { DaemonEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
+import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
@@ -105,7 +105,7 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge,
     signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [DAEMON_BAG_ID, B_BAG] }] };
-  const { shore } = await veilShore(teardown, a, b);
+  const archives = await veilArchives(a, b);
   const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
   const providers: KeyhiveProvider[] = [];
   let gate: Promise<void> = Promise.resolve();
@@ -122,7 +122,7 @@ test("RED: a sibling grants, hands over, cards again, revokes, and the house sto
   const logs = vi.spyOn(console, "log").mockImplementation((...words: unknown[]) => { lines.push(words.join(" ")); });
   const crossed = (): string[] => lines.filter((line) => line.includes("rested cap event(s) crossed"));
   const live = async () => (await Promise.all(providers.map(async (p) => { try { await p.whoami(); return p; } catch { return null; } }))).filter((p): p is KeyhiveProvider => p !== null);
-  const stand = () => operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", sealedStore: shore });
+  const stand = () => operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", archives });
   // The house stops: every hive that stood leaves, and a sibling still held at its gate stays there.
   const stop = async (): Promise<void> => { await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); providers.length = 0; };
   try {

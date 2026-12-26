@@ -86,7 +86,7 @@ async function vault(label: string): Promise<Vault> {
   drops.push(c);
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
   await landTestRoot(0); await seedFaceAtom(0);
-  return { c, repo: restingRepo(larDataDir()) };
+  return { c, repo: await restingRepo(larDataDir()) };
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.c.root; };
 

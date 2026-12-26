@@ -5,8 +5,9 @@
  * anyway, and the daemon doc reaches the composite as a layer. Shared by the suites that boot the real
  * `operatorDaemonOptions` over a founded face.
  */
-import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -15,13 +16,9 @@ import { answerStore } from "@lararium/mesh/answer-home";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex, hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
-import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
-import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavior";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
-import { makeIslandRepo, attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
+import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
+import type { FaceArchives } from "@lararium/keyhive/operator-daemon-behavior";
+import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -42,12 +39,12 @@ const seed  = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 /** Found a face, then stand the island the way an owned-document vessel does: a main repo that DENIES the
  *  daemon doc, an oracle registry that names it anyway, and the daemon doc reaching the composite as a layer. */
 export async function standFoundedIsland(teardown: Array<() => void>, opts: { composite?: CompositeStore; tw5?: unknown; seedOffset?: number } = {}) {
-  const vesselRepo = new Repo({ sharePolicy: async () => true });
+  const vesselRepo = openRepo({ backend: new MemoryBackend() });
   const founderSeed = seed(71 + (opts.seedOffset ?? 0));
   const key = await pubOf(founderSeed);
-  // The vessel's secret home: this fixture's vessel Repo holds no storage, so it rests nothing (`memorySecretHome`); the
-  // daemon island reaches it as the kernel hands it (`islandSecretHome`): a store and the vessel's sealed-rest answer.
-  const secret = memorySecretHome(vesselRepo);
+  // The vessel's secret home: this fixture's vessel Repo rests in memory alone (`memorySecretHome`); the daemon island
+  // reaches it as the kernel hands it, a store over the home's document.
+  const secret = await memorySecretHome(vesselRepo);
   const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...secret, repo: vesselRepo, atomSeed: seed(72 + (opts.seedOffset ?? 0)), placeVerifyingKey: key,
     vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: founderSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: key,
   });
@@ -56,10 +53,10 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   if (!chain) throw new Error("fixture: no persona-KEL chain on the founder's board");
 
   // The oracle registry names the daemon doc — the address a registry walk resolves.
-  const oracle = vesselRepo.create<LarDoc>({
+  const oracle = await vesselRepo.create<LarDoc>({
     tiddlers: { [DAEMON_BAG_ID]: { tiddler: { title: DAEMON_BAG_ID, text: cer.daemonUrl } } },
   } as unknown as LarDoc);
-  const catalog = vesselRepo.create<LarDoc>({
+  const catalog = await vesselRepo.create<LarDoc>({
     tiddlers: { [wikiBagUri("daemon")]: { tiddler: { title: wikiBagUri("daemon"), text: cer.daemonUrl } } },
   } as unknown as LarDoc);
 
@@ -67,7 +64,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   // A plain MessageChannel (the global one) — the sync leg the kernel's island repo rides; no nested island stands.
   const { port1, port2 } = new MessageChannel();
   const islandRepo = makeIslandRepo({ docsPort: port1 as never });
-  const detach = attachMessageChannelSync(vesselRepo, port2 as never);
+  const detach = serveIsland(vesselRepo, port2 as never, () => true);
   teardown.push(() => { detach(); port1.close(); port2.close(); });
 
   // The composite's daemon layer — the owned doc, as the kernel layers it.
@@ -115,24 +112,18 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
 }
 
 /**
- * THE ISLAND'S REST, WITH EACH FOUNDING'S VEIL LANDED: a scratch storage root whose `sealed/` holds each island's founding
- * Archive, sealed under the key its atom derives (`@lararium/mesh/veil-rest`), as the founding ceremony lands it. The island
- * the shore stands under restores each face's keyhive from there; no manifest carries an Archive.
+ * THE ISLAND'S ARCHIVES, WITH EACH FOUNDING'S VEIL LANDED: a memory shelf holding each island's founding Archive, sealed
+ * under the key its atom seed grows (`@lararium/mesh/hive-rest`), as the founding ceremony lands it. The island that
+ * stands over it restores each face's keyhive from there; no manifest carries an Archive.
  */
-export async function veilShore(teardown: Array<() => void>, ...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<{ root: string; shore: SealedStoreShore }> {
-  const root = mkdtempSync(join(tmpdir(), "veil-shore-"));
-  teardown.push(() => rmSync(root, { recursive: true, force: true }));
-  const shore = nodeSealedStoreShore(root);
-  for (const st of islands) await restVeilArchive(shore.rest, meshHexToBytes(st.daemonAuth.atom.seed), st.daemonAuth.personaGroupId, st.veil.archive, null);
-  return { root, shore };
-}
-
-/** Land the founding's Archive at `root`'s island rest unless an Archive already rests there (a later stand's own). */
-export async function veilShoreAt(root: string, ...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<SealedStoreShore> {
-  const shore = nodeSealedStoreShore(root);
+export async function veilArchives(...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<FaceArchives> {
+  const sealed = new Map<string, Uint8Array>();
   for (const st of islands) {
-    const seed = meshHexToBytes(st.daemonAuth.atom.seed);
-    if ((await readVeilRest(shore.rest, seed, st.daemonAuth.personaGroupId)).state === "absent") await restVeilArchive(shore.rest, seed, st.daemonAuth.personaGroupId, st.veil.archive, null);
+    const key = hiveRestKey(meshHexToBytes(st.daemonAuth.atom.seed));
+    try { sealed.set(st.daemonAuth.personaGroupId, sealHiveArchive(key, st.veil.archive)); } finally { key.fill(0); }
   }
-  return shore;
+  return {
+    read: async (face) => sealed.get(face)?.slice() ?? null,
+    swap: async (face, next) => { sealed.set(face, next.slice()); },
+  };
 }

@@ -23,7 +23,8 @@
 import { describe, test, expect } from "vitest";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, mutableLarRecord } from "@lararium/mesh/base-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -88,6 +89,9 @@ const CONTRACT = {
 
 // ── Suite ──────────────────────────────────────────────────────────────────
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe.skipIf(skipReason)(
   `M.3 breathing gate — move-button nalu end-to-end${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`,
   () => {
@@ -102,13 +106,13 @@ describe.skipIf(skipReason)(
         expect(coreHash, "genesis must carry ENGINE_CORE_ID coreHash").not.toBeNull();
 
         // ── Vessel repo — imports genesis so island can sync lararium ────
-        const vesselRepo    = new Repo({ sharePolicy: async () => true });
-        const laraiumHandle = vesselRepo.import<LarDoc>(genesisBytes);
+        const vesselRepo    = openRepo({ backend: new MemoryBackend() });
+        const laraiumHandle = await vesselRepo.import<LarDoc>(genesisBytes);
 
         // ── Wiki doc — carries the move-button instance tiddler ────────
         // verb + listenable fields are the exact contract fireReactionsForUri reads.
         // No papalohe edge wiring needed — direct field dispatch (M.2 architecture).
-        const wikiHandle = vesselRepo.create<LarDoc>();
+        const wikiHandle = await vesselRepo.create<LarDoc>();
         wikiHandle.change((d) => {
           (d as unknown as Record<string, unknown>)["tiddlers"] = {
             // Seed the summon via the SHARED dispatch-field battery (verb + listenable +
@@ -125,6 +129,7 @@ describe.skipIf(skipReason)(
         const pool = new VesselIslandPool({ caps: {},
           workerScriptUrl: ISLAND_JS,
           mainRepo:        vesselRepo,
+      docBooks:        OPEN_BOOKS,
           storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
           resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
           onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },

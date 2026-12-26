@@ -20,7 +20,8 @@
 import { describe, test, expect } from "vitest";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -92,6 +93,9 @@ const SENTINEL_URI = "lar:///test/devices/drain-sentinel";
 // Suite
 // ---------------------------------------------------------------------------
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe.skipIf(skipReason)(
   `M.3 verb-tiddler-dispatch — full TW5 boot${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`,
   () => {
@@ -104,9 +108,9 @@ describe.skipIf(skipReason)(
       const genesisDoc    = automergeLoad<LarDoc>(genesisBytes);
       const coreHash      = (genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string | undefined) ?? null;
 
-      const vesselRepo    = new Repo({ sharePolicy: async () => true });
-      const laraiumHandle = vesselRepo.import<LarDoc>(genesisBytes);
-      const wikiHandle    = vesselRepo.create<LarDoc>();
+      const vesselRepo    = openRepo({ backend: new MemoryBackend() });
+      const laraiumHandle = await vesselRepo.import<LarDoc>(genesisBytes);
+      const wikiHandle    = await vesselRepo.create<LarDoc>();
       wikiHandle.change((d) => {
         (d as unknown as Record<string, unknown>)["tiddlers"] = {};
       });
@@ -117,6 +121,7 @@ describe.skipIf(skipReason)(
       const pool = new VesselIslandPool({ caps: {},
         workerScriptUrl: ISLAND_JS,
         mainRepo:        vesselRepo,
+      docBooks:        OPEN_BOOKS,
         storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
         resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
         onWorkerEvent:   (_id, msg) => { console.log("[test] onWorkerEvent:", JSON.stringify(msg)); if (msg.type === "event") events.push(msg); },
@@ -185,9 +190,9 @@ describe.skipIf(skipReason)(
       const genesisDoc    = automergeLoad<LarDoc>(genesisBytes);
       const coreHash      = (genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string | undefined) ?? null;
 
-      const vesselRepo    = new Repo({ sharePolicy: async () => true });
-      const laraiumHandle = vesselRepo.import<LarDoc>(genesisBytes);
-      const wikiHandle    = vesselRepo.create<LarDoc>();
+      const vesselRepo    = openRepo({ backend: new MemoryBackend() });
+      const laraiumHandle = await vesselRepo.import<LarDoc>(genesisBytes);
+      const wikiHandle    = await vesselRepo.create<LarDoc>();
       wikiHandle.change((d) => {
         (d as unknown as Record<string, unknown>)["tiddlers"] = {};
       });
@@ -198,6 +203,7 @@ describe.skipIf(skipReason)(
       const pool = new VesselIslandPool({ caps: {},
         workerScriptUrl: ISLAND_JS,
         mainRepo:        vesselRepo,
+      docBooks:        OPEN_BOOKS,
         storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
         resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
         onWorkerEvent:   (_id, msg) => {

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
+import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 
@@ -12,12 +12,12 @@ test("mounted and sibling retain separate vessel bag documents across reboot", a
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [DAEMON_BAG_ID] }] };
   // Each face's Archive rests in the island's custody, and each boot restores from there.
-  const { shore } = await veilShore(teardown, a, b);
+  const archives = await veilArchives(a, b);
   const providers: KeyhiveProvider[] = [];
   const init = KeyhiveProvider.prototype.init;
   const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(function (this: KeyhiveProvider, ...args) { providers.push(this); return init.apply(this, args); });
   const standWhole = async (): Promise<void> => {
-    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", sealedStore: shore });
+    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", archives });
     await stand.verifierFactory!(a.ctx);
     await stand.facesSettled();
   };

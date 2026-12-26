@@ -27,7 +27,7 @@ import { landTestRoot } from "./support/test-face-root.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
 import { primaryAid, seatOwnCharter, presentFace } from "./acting-face-fixture.js";
 import { larDataDir, larBootstrapPath } from "../src/vessel-paths.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { runCabalVouch } from "../src/commands/cabal-vouch.js";
 import { runCabalJoin } from "../src/commands/cabal-join.js";
 import { runEdgeKapae } from "../src/commands/edge-kapae-cmd.js";

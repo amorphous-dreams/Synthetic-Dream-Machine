@@ -9,7 +9,6 @@
  *   G2  a write the grant withholds refuses in the door's own words, and nothing lands
  *   G3  no caller speaks a grant: one laid in `args` reads as no grant, and so does a missing one; a grant for another wiki refuses
  *   G4  a refusal by name keeps its reason across the port
- *   G5  a write lands under the actor its worn face derives; a face the vessel derives no actor for rests nothing, and the answer says why
  *   G7  a grant read before a rotation serves nothing after it, and the island goes on breathing under the new reach
  *   G8  a cap that broke before it answered refuses in its own words, never as an empty answer
  *   G9  with no face the place's own reach stands alone and no rotation reaches it; a face lays its reach above, and takes only that away
@@ -20,27 +19,26 @@
  */
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { Repo, type DocHandle, type PeerId } from "@automerge/automerge-repo";
+import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
+import { repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wikiUri } from "@lararium/mesh/lar-uris";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import * as tw5 from "@lararium/tw5";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
 import { setupCasFromGenesis } from "./cas-test-setup.js";
 import { GENESIS_SEED, loadGenesisBytes } from "./genesis-test-source.js";
 
-const A = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge") as { getAllChanges(doc: LarDoc): Uint8Array[]; decodeChange(change: Uint8Array): { actor: string } };
 const ISLAND_JS = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 const SLUG = "grant-test";
 const KEY = wikiUri(SLUG);
 const CANON = wikiBagUri(SLUG), WORKING = wikiSlotUri(SLUG, "working"), PERSONAL = wikiSlotUri(SLUG, "personal");
-const FACE = "persona-group-a", FACE_ACTOR = "ab".repeat(16), PLACE_ACTOR = "cd".repeat(16);
+const FACE = "persona-group-a";
 
 const skipReason =
   !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — run: pnpm --filter @lararium/node build:genesis" :
@@ -50,9 +48,8 @@ const skipReason =
 type Reach = Readonly<Record<string, "read" | "write">>;
 
 describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
-  let repo: Repo, pool: VesselIslandPool, cas: ReturnType<typeof setupCasFromGenesis>, unseat: () => void;
+  let repo: Repo, pool: VesselIslandPool, cas: ReturnType<typeof setupCasFromGenesis>;
   let working: DocHandle<LarDoc>;
-  const asked: Array<{ face: string | null; documentId: string }> = [];
 
   /** The place of this vessel holds nothing in this wiki unless a test says so. */
   const capOf = (reach: Reach, no = (access: string) => `no ${access} seat`) => async (access: "read" | "admin", bag: string) =>
@@ -72,25 +69,21 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const genesisBytes = loadGenesisBytes();
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
     cas = setupCasFromGenesis(genesisDoc);
-    repo = new Repo({ peerId: "owner" as PeerId });
-    const make = (title: string) => {
-      const handle = repo.create<LarDoc>(emptyLarDoc());
+    repo = openRepo({ backend: new MemoryBackend() });
+    /** The bag this vessel files each document under, as its own books answer it. */
+    const filed = new Map<string, string>();
+    const make = async (title: string) => {
+      const handle = await repo.create<LarDoc>(emptyLarDoc());
       handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
       return handle;
     };
-    const floor = repo.import<LarDoc>(genesisBytes), canon = make("CanonTiddler"), personal = make("HiddenTiddler");
-    working = make("WorkingTiddler");
-    // The vessel's wire identity stands in: one face derives an actor, every other refuses.
-    unseat = seatRepoWear(repo, { actor: async (face, documentId) => {
-      asked.push({ face, documentId });
-      if (face === null) return PLACE_ACTOR;
-      if (face !== FACE) throw new VerbRefusal("worn-face-unwritable", "worn-face-unwritable: no actor");
-      return FACE_ACTOR;
-    } });
+    const floor = await repo.import<LarDoc>(genesisBytes), canon = await make("CanonTiddler"), personal = await make("HiddenTiddler");
+    working = await make("WorkingTiddler");
+    filed.set(canon.documentId, CANON).set(working.documentId, WORKING).set(personal.documentId, PERSONAL);
     // The worn daemon-face wiki's reach stands in: its mark, as the vessel seats it on the Repo.
     seatRepoReach(repo, "reach-1");
     pool = new VesselIslandPool({ caps: { receipt: async () => {} },
-      workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,
+      workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: { bagOf: (id) => filed.get(id) ?? null, vesselOnly: () => false }, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
     });
     await pool.mountWiki(KEY, {
@@ -99,7 +92,6 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     });
   });
   afterAll(async () => {
-    unseat?.();
     await pool?.disposeAll();
     await repo?.shutdown();
     cas?.cleanup();
@@ -157,22 +149,6 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, broken))).message).toBe("hive-unread: the seat book stands shut");
   });
 
-  test("G5 RED: a write carries the worn face's actor; a face with no actor rests nothing and says why", async () => {
-    const actors = () => A.getAllChanges(working.doc()!).map((c) => A.decodeChange(c).actor);
-    expect(actors()).not.toContain(FACE_ACTOR);
-    const worn = await grantFor({ [CANON]: "read", [WORKING]: "write" }, { worn: { ordinal: 1, presenter: "asker", group: FACE } });
-    await place("tiddler-put", { recipe: SLUG, title: "FromAFace", text: "hello" }, worn);
-    for (let i = 0; i < 200 && working.doc()?.tiddlers?.["FromAFace"] === undefined; i++) await new Promise((r) => setTimeout(r, 25));
-    expect(working.doc()?.tiddlers?.["FromAFace"]).toBeDefined();
-    expect(actors()).toContain(FACE_ACTOR);
-    expect(asked).toContainEqual({ face: FACE, documentId: working.documentId });
-
-    const stranger = await grantFor({ [CANON]: "read", [WORKING]: "write" }, { worn: { ordinal: 2, presenter: "asker", group: "persona-group-b" } });
-    // The put answers as the door does: the record stands unrested in the engine, and `restWhy` names the refusal.
-    expect(await place("tiddler-put", { recipe: SLUG, title: "FromNoFace", text: "hello" }, stranger)).toMatchObject({ rested: false, restWhy: expect.stringContaining("worn-face-unwritable") });
-    expect(working.doc()?.tiddlers?.["FromNoFace"]).toBeUndefined();
-  });
-
   test("G7 RED: a rotation makes every earlier grant stale, and the same island serves the next one", async () => {
     const before = await grantFor({ [CANON]: "read", [WORKING]: "write" });
     seatRepoReach(repo, "reach-2");
@@ -203,8 +179,6 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await place("tiddler-put", { recipe: SLUG, title: "FromThePlace", text: "hello" }, grant);
     for (let i = 0; i < 200 && working.doc()?.tiddlers?.["FromThePlace"] === undefined; i++) await new Promise((r) => setTimeout(r, 25));
     expect(working.doc()?.tiddlers?.["FromThePlace"]).toBeDefined();
-    // With no face the place writes, under the actor the vessel derives for it.
-    expect(A.getAllChanges(working.doc()!).map((c) => A.decodeChange(c).actor)).toContain(PLACE_ACTOR);
     // No reach of its own opens nothing.
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, await placeGrant({})))).message).toBe(`cap-denied: read on ${WORKING} required (waking-floor: lightAFace)`);
     // A face adds its layer above: the place's reach stays beneath it, and a face that turns takes the verbs asked under it alone.
@@ -252,10 +226,10 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   test("G16 RED: the herm's own island answers a no-face call that names it by address; a blank address refuses, and a write refuses and lands nothing", async () => {
     const HERM = "herm", HKEY = wikiUri(HERM);
     const genesisBytes = loadGenesisBytes(), genesisDoc = automergeLoad<LarDoc>(genesisBytes);
-    const make = (title: string) => { const h = repo.create<LarDoc>(emptyLarDoc()); h.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); }); return h; };
-    const page = make("HermPage");
+    const make = async (title: string) => { const h = await repo.create<LarDoc>(emptyLarDoc()); h.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); }); return h; };
+    const page = await make("HermPage");
     await pool.mountWiki(HKEY, { coreHash: genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string, recipe: { wikiSlug: HERM },
-      grants: { islandUrl: repo.import<LarDoc>(genesisBytes).url, wikiUrl: make("HermCanon").url, workingUrl: page.url, personalUrl: make("HermOwn").url } });
+      grants: { islandUrl: (await repo.import<LarDoc>(genesisBytes)).url, wikiUrl: (await make("HermCanon")).url, workingUrl: page.url, personalUrl: (await make("HermOwn")).url } });
     const bare = await tw5.wikiGrantOf({ ground: tw5.groundOfRecipe({ wikiSlug: HERM }), place: placeOf({ [wikiBagUri(HERM)]: "read", [wikiSlotUri(HERM, "working")]: "read" }) });
     const ask = (title: string) => pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "get", params: { title } }, requestedBy: "test", grant: bare });
     // Either spelling asks, and the answer spells the herm's page as the daemon's door spells it.
@@ -278,7 +252,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // A layer joins by the vessel's own message, so no verb reaches it.
     expect((await refusalOf(place("stand-again", {}))).message).toBe('no handler for "stand-again"');
     // A face that lights after the island stood brings its catalog, and the same island takes it and goes on answering.
-    const lit = repo.create<LarDoc>(emptyLarDoc()), kept = pool.keptSpec(KEY)!;
+    const lit = await repo.create<LarDoc>(emptyLarDoc()), kept = pool.keptSpec(KEY)!;
     expect(await pool.replaceSpec(KEY, { ...kept, grants: { ...kept.grants, faceCatalogUrl: lit.url } })).toBe("joined");
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
   });

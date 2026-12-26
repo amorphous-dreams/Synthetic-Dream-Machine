@@ -46,7 +46,7 @@ afterEach(async () => {
 });
 
 async function boardState(url: string, authority: string) {
-  const repo = restingRepo(larDataDir());
+  const repo = await restingRepo(larDataDir());
   const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
   const acts = edgeKapaeActsFromBoard(handle.doc());
   const counted = await countEdgeActs(acts, [], () => ({ holder: authority }));
@@ -117,7 +117,7 @@ describe("runEdgeKapae", () => {
   it("refuses a quorum hand without a seated charter and writes nothing", async () => {
     await expect(direct(runEdgeKapae)({ edgeId: EDGE, realm: REALM, hand: "quorum", raised: true })).rejects.toThrow(EdgeKapaeError);
     const url = realmEdgeBoardDocUrl(REALM);
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
     expect(edgeKapaeActsFromBoard(handle.doc())).toEqual([]);
     await repo.rest();
@@ -136,7 +136,7 @@ describe("runEdgeKapae", () => {
     const vouch = await direct(runCabalVouch)({ joiner: MEMBER, realm: REALM, boundEpoch: 0 });
     const url = realmEdgeBoardDocUrl(REALM);
     const assertEmpty = async () => {
-      const repo = restingRepo(larDataDir());
+      const repo = await restingRepo(larDataDir());
       const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
       expect(edgeKapaeActsFromBoard(handle.doc())).toEqual([]);
       await repo.rest();
@@ -156,33 +156,33 @@ describe("runEdgeKapae", () => {
 
   it("does not use a raw act stored under the wrong id as a parent", async () => {
     const up = await direct(runEdgeKapae)({ edgeId: EDGE, raised: true });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const handle = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(up.signers[0]!), "board:edge-kapae");
     const rawSeed = await loadPersonaGroupRootSeed(0);
     const raw = await signEdgeKapae({ edgeId: EDGE, raised: true, hand: "holder", parents: [] }, [{ signer: up.signers[0]!, sign: (bytes) => ed.signAsync(bytes, rawSeed).then(hex) }]);
     const poisoned = { ...raw, actCid: "f".repeat(64) };
     handle.change((d) => { d.tiddlers["wrong-id"] = mutableLarRecord("wrong-id", { text: JSON.stringify(poisoned) }, "test"); });
     await repo.flush();
+    await repo.rest();
     const next = await direct(runEdgeKapae)({ edgeId: EDGE, raised: false });
     expect(next.parents).toEqual([up.actCid]);
-    await repo.rest();
   });
 
   it("keeps counted acts in the vessel ledger and restores a deleted raise", async () => {
     const rootDid = await loadPersonaGroupRootVerifyingKey(0), vessel = await atomKeyOf();
     const raised = await direct(runEdgeKapae)({ edgeId: EDGE, raised: true });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(rootDid!), "board:edge-kapae");
     board.change((d) => { delete d.tiddlers[edgeKapaeKey({ edgeId: EDGE, hand: "holder", raised: true, actCid: raised.actCid })]; });
     await repo.flush();
     const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(vessel!), "ledger:edge");
     expect(keptFromLedger(ledger.doc(), rootDid!).acts.map((a) => a.actCid)).toContain(raised.actCid);
+    await repo.rest();
     const next = await direct(runEdgeKapae)({ edgeId: EDGE, raised: true });
     expect(next.parents).toEqual([raised.actCid]);
     expect(next.shadowStands).toBe(true);
     expect(rootDid).toBe(raised.signers[0]);
-    await repo.rest();
-    const restoredRepo = restingRepo(larDataDir());
+    const restoredRepo = await restingRepo(larDataDir());
     const restored = await materializeSharedLarDoc(restoredRepo, fleetEdgeBoardDocUrl(rootDid!), "board:edge-kapae");
     expect(edgeKapaeActsFromBoard(restored.doc()).some((a) => a.actCid === raised.actCid)).toBe(true);
     await restoredRepo.rest();

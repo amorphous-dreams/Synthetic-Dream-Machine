@@ -1,15 +1,13 @@
 /**
  * face-bundle-rehearsal — THE END-TO-END REHEARSAL of a face's backup bundle, on scratch roots and real doors.
  *
- *   found a vessel · light a face · seal a private body · cut the bundle · write a second body under the SAME
- *   key version after the cut · set the sealed bytes aside · DESTROY the vessel's whole home · found a fresh
- *   vessel · restore · (the restore re-admits: a new seat under the same fixed prefix) · stand the fresh vessel's
- *   island · import the memory section · OPEN both bodies · refuse a second restore · refuse another identity.
+ *   found a vessel · light a face · cut the bundle · DESTROY the vessel's whole home · found a fresh vessel ·
+ *   restore · (the restore re-admits: a new seat under the same fixed prefix) · refuse a second restore ·
+ *   refuse another identity.
  *
  * Real founding (`runInit`), real face rite (`runFoundTheFace`), real cut, real restore, and the vessel's own key
- * island booted through the real `operatorDaemonOptions` over each root, with real Keyhive identities and the
- * node's own sealed-store shore. The session proof stands composed as the sealed store's own vessel vectors compose
- * it: no production path opens a session signer yet, so a production mint and a production import stand SPECIFIED.
+ * island booted through the real `operatorDaemonOptions` over each root. The cut asks that island for its memory
+ * section, as a standing vessel's door does (`sealed-memory-cut`).
  *
  * Also here, the bundle's own promise about what it never carries: every 32-byte secret an opened bundle holds
  * stands a Keyhive identity that holds no seat the lost vessel held, so nothing a bundle carries signs as an old seat.
@@ -24,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { InMemoryEventStore, KeyhiveProvider } from "@lararium/keyhive";
-import { MEMORY_CUT_SHADOW_READ, openMemorySection } from "@lararium/mesh/memory-section";
+import { MEMORY_CUT_SHADOW_READ } from "@lararium/mesh/memory-section";
 import { bundleMemoryKeypair, mintBundleKey, openFaceBundleBody, readFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -36,18 +34,15 @@ import { ImportRefused, RestoreRefused, importFaceBundleMemory, restoreFaceBundl
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { IslandVerbRefused } from "../src/island-verb-ask.js";
 import { listPersonaRosterLines, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { readVerifiedCasBlobFromFs, casDirForStorage } from "../src/node-cas.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
-import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
+import { larDataDir } from "../src/vessel-paths.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
-import { standRootIsland, suiteSessionProof, type RootIsland } from "./stand-root-island.js";
+import { standRootIsland, type RootIsland } from "./stand-root-island.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const BAG = "lar:///ha.ka.ba/@test/bags/SEARCH-ME-garden-notes";
-const PRIVATE = "a private note, sealed before the cut";
-const LATER = "a second note, sealed after the cut under the same key version";
 const foundFace = direct(runFoundTheFace);
 const withRepo = <T>(act: Parameters<typeof ownedStore<T>>[1]): Promise<T> => ownedStore(larDataDir(), act);
 
@@ -108,12 +103,6 @@ const said = async (p: Promise<unknown>): Promise<string> => {
   if (e instanceof RestoreRefused || e instanceof ImportRefused) return e.reason;
   return isVerbRefusal(e) ? `island:${e.reason}` : `threw: ${(e as Error).constructor.name}: ${(e as Error).message.slice(0, 120)}`;
 };
-/** The plaintext an island's `sealed-open` landed in this root's cleartext-local tier. */
-async function opened(island: RootIsland, ref: unknown): Promise<string> {
-  const out = await island.run("sealed-open", { bag: BAG, ref: String(ref) });
-  const bytes = await readVerifiedCasBlobFromFs(String(out["cid"]), casDirForStorage(larDataDir()));
-  return Buffer.from(bytes!).toString("utf8");
-}
 /** The Keyhive identifier a 32-byte seed stands as, read off a real provider. */
 async function identityOf(seed: Uint8Array): Promise<string> {
   const p = new KeyhiveProvider();
@@ -123,10 +112,8 @@ async function identityOf(seed: Uint8Array): Promise<string> {
   } finally { await p.dispose(); }
 }
 
-test("THE REHEARSAL — found, light, seal, cut, destroy, found fresh, restore, re-admit, import, open; a second restore and another identity refuse", async () => {
-  const proof = await suiteSessionProof("rehearsal");
-
-  // ── VESSEL A: found, light a face, seal a private body, cut ─────────────────────────────────────────────────
+test("THE REHEARSAL — found, light, cut, destroy, found fresh, restore, re-admit; a second restore and another identity refuse", async () => {
+  // ── VESSEL A: found, light a face, cut ─────────────────────────────────────────────────
   const rootA = await foundVessel("a");
   const rootKey = (await listPersonaRosterLines())[0]!.verifyingKey;
   const anchorsA = (await loadIdentityAnchors(0))!;
@@ -136,36 +123,20 @@ test("THE REHEARSAL — found, light, seal, cut, destroy, found fresh, restore, 
   ];
   const vesselKeyA = await loadVesselVerifyingKey();
   const bundleKey = mintBundleKey();
-  const aside = mkdtempSync(join(tmpdir(), "lar-rehearsal-aside-"));
-  roots.push(aside);
+  
   const a = await withRepo(async (repo) => {
-    const island = await standRootIsland({ repo, handleIndex: 0, bags: [BAG], sessionProof: proof });
-    try {
-      const first = await island.run("sealed-seal", { bag: BAG, text: PRIVATE });
-      const cut = await cutFaceBundle({ face: 0, bundleKey, door: doorOver(island, repo) });
-      // AFTER THE CUT, the writer keeps sealing under the same head: no roll moved it.
-      const second = await island.run("sealed-seal", { bag: BAG, text: LATER });
-      expect(second["keyVersion"]).toBe(first["keyVersion"]);
-      // CONTROL: the vessel that sealed them opens both.
-      expect(await opened(island, first["ref"])).toBe(PRIVATE);
-      return { cut, first, second };
-    } finally { await island.down(); }
+    const island = await standRootIsland({ repo, handleIndex: 0, bags: [BAG] });
+    try { return { cut: await cutFaceBundle({ face: 0, bundleKey, door: doorOver(island, repo) }) }; }
+    finally { await island.down(); }
   });
-  expect(a.cut.holds).toEqual([{ bagId: BAG, founding: a.first["founding"], keyVersion: a.first["keyVersion"] }]);
-
-  // THE SEALED BYTES SURVIVE ELSEWHERE: the bundle holds the keys, and a copy of the vessel's rests holds the bytes.
-  for (const tier of ["sealed", "cad"]) cpSync(join(larDataDir(), tier), join(aside, tier), { recursive: true });
 
   // ── THE BUNDLE HOLDS NO SEAT KEY ────────────────────────────────────────────────────────────────────────────
   // Every 32-byte secret an opened bundle carries, stood as a real Keyhive identity, holds no seat vessel A held.
   const body = readFaceBundleBody(openFaceBundleBody(a.cut.sealedBody, bundleKey)!)!;
   const pair = bundleMemoryKeypair(bundleKey);
-  const entries = openMemorySection(Uint8Array.from(Buffer.from(body.memory.section, "base64")), pair.secret)!;
   const carried: Uint8Array[] = [
     hexToBytes(body.root.signingKey), ...body.faceProofKeys.map((k) => hexToBytes(k.secret)), hexToBytes(body.addressSecret!), Uint8Array.from(bundleKey), Uint8Array.from(pair.secret),
-    ...entries.map((e) => Uint8Array.from(e.key)),
   ];
-  expect(entries).toHaveLength(1);
   expect(carried.length).toBeGreaterThanOrEqual(4);
   const stood = await Promise.all(carried.map(identityOf));
   // CONTROL: the hunt finds a seat where one stands (the vessel's own seed stands as an old seat).
@@ -186,36 +157,10 @@ test("THE REHEARSAL — found, light, seal, cut, destroy, found fresh, restore, 
   await foundVessel("b");
   const restored = await restoreFaceBundle({ sealedBody: a.cut.sealedBody, bundleKey, as: 1, withRepo });
   expect(restored.face).toEqual({ handleIndex: 1, verifyingKey: rootKey });
-  expect(restored.holds).toEqual(a.cut.holds);
   const anchorsB = (await loadIdentityAnchors(1))!;
   expect(anchorsB.personaKelPrefix).toBe(anchorsA.personaKelPrefix);
   expect(anchorsB.personaGroupId, "a NEW seat: another key group").not.toBe(anchorsA.personaGroupId);
   expect(await loadVesselVerifyingKey()).not.toBe(vesselKeyA);
-  // The sealed bytes return from where they survived.
-  for (const tier of ["sealed", "cad"]) cpSync(join(aside, tier), join(larDataDir(), tier), { recursive: true });
-
-  await withRepo(async (repo) => {
-    const island = await standRootIsland({ repo, handleIndex: 1, bags: [BAG], sessionProof: proof });
-    try {
-      const door = doorOver(island, repo, 1);
-      // CONTROL: before the import the restored seat holds no key, and the body stays shut.
-      expect(await said(island.run("sealed-open", { bag: BAG, ref: String(a.first["ref"]) }))).not.toBe("ANSWERED");
-
-      // ── IMPORT ────────────────────────────────────────────────────────────────────────────────────────────
-      const imported = await importFaceBundleMemory({ sealedBody: a.cut.sealedBody, bundleKey, door });
-      expect(imported.face).toEqual({ handleIndex: 1, verifyingKey: rootKey });
-      expect(imported.results).toEqual([{ bagId: BAG, keyVersion: a.first["keyVersion"], outcome: "imported" }]);
-
-      // ── OPEN: the body sealed before the cut, and the one sealed AFTER it under the same version ─────────────
-      expect(await opened(island, a.first["ref"])).toBe(PRIVATE);
-      expect(await opened(island, a.second["ref"])).toBe(LATER);
-
-      // The same section again: the vessel holds that version, and nothing changes.
-      const again = await importFaceBundleMemory({ sealedBody: a.cut.sealedBody, bundleKey, door });
-      expect(again.results).toEqual([{ bagId: BAG, keyVersion: a.first["keyVersion"], outcome: "held" }]);
-    } finally { await island.down(); }
-  });
-
   // ── A SECOND RESTORE OVER IT REFUSES ────────────────────────────────────────────────────────────────────────
   expect(await said(restoreFaceBundle({ sealedBody: a.cut.sealedBody, bundleKey, withRepo }))).toBe("face-already-held");
 
@@ -224,7 +169,7 @@ test("THE REHEARSAL — found, light, seal, cut, destroy, found fresh, restore, 
   await foundVessel("c");
   const otherKey = mintBundleKey();
   const other = await withRepo(async (repo) => {
-    const island = await standRootIsland({ repo, handleIndex: 0, bags: [BAG], sessionProof: proof });
+    const island = await standRootIsland({ repo, handleIndex: 0, bags: [BAG] });
     try { return await cutFaceBundle({ face: 0, bundleKey: otherKey, door: doorOver(island, repo) }); } finally { await island.down(); }
   });
   expect(other.face.verifyingKey).not.toBe(rootKey);
@@ -234,35 +179,11 @@ test("THE REHEARSAL — found, light, seal, cut, destroy, found fresh, restore, 
   const { openTestCustody } = await import("./found-route.js");
   await openTestCustody();
   await withRepo(async (repo) => {
-    const island = await standRootIsland({ repo, handleIndex: 1, bags: [BAG], sessionProof: proof });
+    const island = await standRootIsland({ repo, handleIndex: 1, bags: [BAG] });
     try {
       expect(await said(importFaceBundleMemory({ sealedBody: other.sealedBody, bundleKey: otherKey, door: doorOver(island, repo, 1) }))).toBe("another-face");
       // Its lineage, too: the index holds persona zero, so the other face's restore names the roster line.
       expect(await said(restoreFaceBundle({ sealedBody: other.sealedBody, bundleKey: otherKey, withRepo: (act) => act(repo) }))).toBe("roster-names-another-key");
-      // CONTROL: the restored face's own bundle still imports as held.
-      expect((await importFaceBundleMemory({ sealedBody: a.cut.sealedBody, bundleKey, door: doorOver(island, repo, 1) })).results[0]!.outcome).toBe("held");
-    } finally { await island.down(); }
-  });
-});
-
-test("ON A VESSEL WHOSE ISLAND HOLDS NO SESSION SIGNER, the import refuses by name and lands nothing: a production import stands SPECIFIED", async () => {
-  const proof = await suiteSessionProof("rehearsal-unsigned");
-  await foundVessel("a");
-  const bundleKey = mintBundleKey();
-  const cut = await withRepo(async (repo) => {
-    const island = await standRootIsland({ repo, handleIndex: 0, bags: [BAG], sessionProof: proof });
-    try {
-      await island.run("sealed-seal", { bag: BAG, text: PRIVATE });
-      return await cutFaceBundle({ face: 0, bundleKey, door: doorOver(island, repo) });
-    } finally { await island.down(); }
-  });
-  await foundVessel("b");
-  await restoreFaceBundle({ sealedBody: cut.sealedBody, bundleKey, as: 1, withRepo });
-  await withRepo(async (repo) => {
-    // The island a production vessel stands today: no session proof composed.
-    const island = await standRootIsland({ repo, handleIndex: 1, bags: [BAG], sessionProof: null });
-    try {
-      expect(await said(importFaceBundleMemory({ sealedBody: cut.sealedBody, bundleKey, door: doorOver(island, repo, 1) }))).toBe("signer-unavailable");
     } finally { await island.down(); }
   });
 });

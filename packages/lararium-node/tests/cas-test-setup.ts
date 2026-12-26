@@ -32,7 +32,6 @@ import { makeSealedPlaneRegistry } from "../src/plane-seal.js";
 import type { NexusEpochName } from "../src/plane-seal.js";
 import type { InstalledSealedBody } from "../src/ciphertext-cas-seal.js";
 import { sealCarrierForFederation } from "../src/seal-carrier-federation.js";
-import { cadSealDir } from "../src/sealed-store-island.js";
 
 // L9 — this plane pins the repo's OWN tracked genesis dir (`<repo>/genesis`), derived from THIS
 // file's own path, never the ambient `LAR_GENESIS`/`LAR_ROOT`-resolved one (`defaultGenesisDir`
@@ -138,7 +137,7 @@ export function sealABody(plaintext: Uint8Array): SealedBodyFixture {
   const storageDir = mkdtempSync(join(tmpdir(), "lares-caswire-store-"));
   const registry = makeSealedPlaneRegistry();
   const under = freshTestBodyKey();
-  const cadDir = cadSealDir(storageDir);
+  const cadDir = join(storageDir, "cad");
   const installed = sealCarrierForFederation({ registry, cadDir, plaintext, under, scope: TEST_SCOPE });
   const cleanup = () => { rmSync(storageDir, { recursive: true, force: true }); };
   return { registry, cadDir, installed, under, cleanup };

@@ -106,14 +106,14 @@ describe("nexus kapae — the RAISE side end-to-end (#65)", () => {
     await Promise.all([0, 1, 2].map((i) => landTestRoot(i)));
     const chairs = await seatChairs([0, 1, 2]); seatCharter([...chairs.keys]);
     const ban = await direct(runNexusKapae)({ action: "kapae", nym: VICTIM, sealHome: sealHome() });
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const handle = await materializeSharedLarDoc(repo, kapaeAntigenDocUrl(await loadVesselVerifyingKey()), "board:kapae-antigen");
     const raw = { kind: "lararium/kapae-antigen", nym: VICTIM, action: "kapae", actCid: "sha256:raw-poison", parents: [], sealEpochCid: ban.sealEpochCid, signatures: [] };
     handle.change((d) => { d.tiddlers["raw-poison"] = mutableLarRecord("raw-poison", { text: JSON.stringify(raw) }, "test"); });
     await repo.flush();
+    await repo.rest();
     const lift = await direct(runNexusKapae)({ action: "un_kapae", nym: VICTIM, sealHome: sealHome() });
     expect(lift.parents).toEqual([ban.actCid]);
-    await repo.rest();
   });
 
   it("excludes a verified parent whose own grandparent is absent", async () => {
@@ -123,14 +123,14 @@ describe("nexus kapae — the RAISE side end-to-end (#65)", () => {
     const epoch = seatCharter([...chairs.keys]);
     const signers = chairs.hands.slice(0, 2);
     const branch = await signAntigenEntry({ nym: VICTIM, action: "kapae", parents: ["sha256:missing-grandparent"], sealEpochCid: epoch }, signers);
-    const repo = restingRepo(larDataDir());
+    const repo = await restingRepo(larDataDir());
     const handle = await materializeSharedLarDoc(repo, kapaeAntigenDocUrl(await loadVesselVerifyingKey()), "board:kapae-antigen");
     handle.change((d) => { d.tiddlers["unavailable-branch"] = mutableLarRecord("unavailable-branch", { text: JSON.stringify(branch) }, "test"); });
     await repo.flush();
+    await repo.rest();
     const next = await direct(runNexusKapae)({ action: "un_kapae", nym: VICTIM, sealHome: sealHome() });
     expect(next.parents).toEqual([]);
     expect(next.kapaedNow).toBe(false);
-    await repo.rest();
   });
 
   it("SUB-QUORUM REFUSES: one held seat key against a 2-of-3 roster writes NOTHING", async () => {

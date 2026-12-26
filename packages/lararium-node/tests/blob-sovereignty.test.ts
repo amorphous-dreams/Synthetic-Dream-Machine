@@ -18,7 +18,8 @@
 import { describe, test, expect } from "vitest";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -39,6 +40,9 @@ const skipReason =
   missingIsland  ? "dist/src/node-wiki-island.js absent — run: pnpm --filter @lararium/node build" :
   false;
 
+/** This vessel files none of these documents under a bag and keeps none for itself. */
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
+
 describe.skipIf(skipReason)(`§6 blob sovereignty — island reads coreBlob from the CID plane${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
   test("island boots TW5 and declares ea from CAS-sourced bytes", async () => {
 
@@ -57,10 +61,10 @@ describe.skipIf(skipReason)(`§6 blob sovereignty — island reads coreBlob from
 
     // Seed a vessel Repo — the island needs the lararium doc only for its structural tiddlers;
     // the engine bytes ride the CID plane, never the doc.
-    const vesselRepo    = new Repo({ sharePolicy: async () => true });
-    const laraiumHandle = vesselRepo.import<LarDoc>(genesisBytes);
+    const vesselRepo    = openRepo({ backend: new MemoryBackend() });
+    const laraiumHandle = await vesselRepo.import<LarDoc>(genesisBytes);
 
-    const wikiHandle = vesselRepo.create<LarDoc>();
+    const wikiHandle = await vesselRepo.create<LarDoc>();
     wikiHandle.change((d) => {
       (d as unknown as Record<string, unknown>)["tiddlers"] = {};
     });
@@ -68,6 +72,7 @@ describe.skipIf(skipReason)(`§6 blob sovereignty — island reads coreBlob from
     const pool = new VesselIslandPool({ caps: {},
       workerScriptUrl: ISLAND_JS,
       mainRepo:        vesselRepo,
+      docBooks:        OPEN_BOOKS,
       storageRoot:     cas.storageDir, cidDir:     cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
     });

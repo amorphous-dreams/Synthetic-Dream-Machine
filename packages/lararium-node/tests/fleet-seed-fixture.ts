@@ -43,7 +43,7 @@ export async function seedFleet(handleIndex = 0, opts: { genesis?: boolean; repo
   await persistIdentityAnchors({ ...prior, signerDid: deviceEdge.personaRootDid, personaKelPrefix: prov.inception.prefix, deviceEdge }, handleIndex);
   await keepFaceAnchorOfGroup(mintFaceAnchor({ personaGroup: prior.personaGroupId, personaKelPrefix: prov.inception.prefix,
     personaRootDid: deviceEdge.personaRootDid, edge: deviceEdge, leaseEpoch: 0 }));
-  const repo = opts.repo ?? restingRepo(larDataDir());
+  const repo = opts.repo ?? await restingRepo(larDataDir());
   try {
     const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel");
     kelBoard.change((d) => writePersonaKelEvent(d, prov.inception));
@@ -54,6 +54,6 @@ export async function seedFleet(handleIndex = 0, opts: { genesis?: boolean; repo
       board.change((d) => { Object.assign(d.tiddlers, draft.tiddlers); });
     }
     await repo.flush();
-  } finally { if (!opts.repo) await (repo as ReturnType<typeof restingRepo>).rest(); }
+  } finally { if (!opts.repo) await (repo as Awaited<ReturnType<typeof restingRepo>>).rest(); }
   return { root, lineage, prefix: prov.inception.prefix };
 }
