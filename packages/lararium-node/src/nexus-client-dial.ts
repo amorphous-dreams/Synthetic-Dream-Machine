@@ -45,7 +45,7 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
   });
   const refresh = armDialReconnect({ adapter, ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}), ...(cfg.onLog ? { onLog: cfg.onLog } : {}) });
   adapter.connect();
-  return { adapter, stop: () => { refresh.stop(); adapter.stop(); } };
+  return { adapter, stop: () => { refresh.stop(); adapter.disconnect(); } };
 }
 
 export interface NexusClientDialInput extends Omit<NexusClientDialConfig, "syncUrl" | "hearth" | "nexus" | "presentation"> {

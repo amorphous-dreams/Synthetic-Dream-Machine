@@ -57,7 +57,6 @@ const epochOf = (nexus: string): string => `epoch-${nexus}`;
 // THE ONE MODULE INSTANCE. A withdrawal memory is branded by a module-private WeakSet, so a dialer built from another copy of the mesh
 // package (a suite importing its TypeScript source beside this probe's built package) refuses every face this world wears as
 // `history-foreign`. A suite that dials with a face from this world takes the dialer from here.
-export { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
 export { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 export { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 
