@@ -3,7 +3,7 @@
  * hook command (lar:///ha.ka.ba/lararium/api/mempalace-integration).
  *
  * DRY by default, in `rite tend`'s shape; `yes=true` writes each entry that differs, and nothing where the library, the place or the
- * settings refuse. `fresh=true` moves `~/.mempalace` aside and stands it again (the old tree stays on disk for the hand to drop),
+ * settings refuse. `fresh=true` moves `~/.mempalace` aside and stands it again (the tree set aside stays on disk for the hand to drop),
  * and `backfill=<days>` mines each recent Claude session file where it lies, one call per file. The rite never runs `mempalace init`, which writes into the checkout it names: it writes the config itself.
  * It reads six things, one entry each (the hooks one entry per event): the library at the
  * pin · the place · the settings · the embedding model files · the Claude hook entries · a report of what the guest holds.
@@ -271,7 +271,7 @@ export async function liveQuiet(home: string): Promise<{ release: () => void } |
   return { held: `pid ${r.holdersLeft.map((h) => h.pid).join(", ")} still holds the guest` };
 }
 
-/** `fresh=true`: move `~/.mempalace` aside and stand it again. The old tree rests beside it: the rite destroys nothing. */
+/** `fresh=true`: move `~/.mempalace` aside and stand it again. The tree set aside rests beside it: the rite destroys nothing. */
 export async function freshGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
   const before = readGuest(p);
   const gate = before.filter((e) => ["library", "place"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));

@@ -839,7 +839,7 @@ describe("the home radius", () => {
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
     const hooks = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: unknown[] }>>;
     const at = (name: string, timeout = 15, extra = {}) => ({ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/${name}`], timeout, ...extra });
-    expect(hooks["PreCompact"]).toEqual([{ hooks: [at("lares-compact-hook.mjs", 27)] }, { hooks: [at("lares-mempalace-precompact-hook.mjs", 90)] }]);
+    expect(hooks["PreCompact"]).toEqual([{ hooks: [at("lares-compact-hook.mjs", 27)] }]);
     expect(hooks["SessionStart"]).toEqual([{ hooks: [at("lares-om-hook.mjs", 14, { statusMessage: "the familiar wakes from its card" })] }, { hooks: [at("lares-wake-hook.mjs")] }]);
   });
 
@@ -853,9 +853,9 @@ describe("the home radius", () => {
     const at = (name: string, timeout: number, args: string[], extra = {}) => ({ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/${name}`, ...args], timeout, ...extra });
     const pet = ["lares-alpha"];
     expect(hooks["SessionStart"]).toEqual([{ hooks: [at("lares-om-hook.mjs", 14, pet, { statusMessage: "the familiar wakes from its card" })] }, { hooks: [at("lares-wake-hook.mjs", 15, [])] }]);
-    expect(hooks["PreCompact"]).toEqual([{ hooks: [at("lares-compact-hook.mjs", 27, pet)] }, { hooks: [at("lares-mempalace-precompact-hook.mjs", 90, [])] }]);
+    expect(hooks["PreCompact"]).toEqual([{ hooks: [at("lares-compact-hook.mjs", 27, pet)] }]);
     expect(hooks["PostCompact"]).toEqual([{ hooks: [at("lares-postcompact-hook.mjs", 33, pet, { async: true, statusMessage: "the hoʻoili lands" })] }]);
-    expect(hooks["Stop"]).toEqual([{ hooks: [at("lares-true-up-hook.mjs", 11, pet)] }, { hooks: [at("lares-mempalace-stop-hook.mjs", 30, [])] }]);
+    expect(hooks["Stop"]).toEqual([{ hooks: [at("lares-true-up-hook.mjs", 11, pet)] }]);
     expect(hooks["UserPromptSubmit"]).toEqual([{ hooks: [at("lares-rename-hook.mjs", 5, pet)] }]);
     expect(hooks["PostToolUse"]).toEqual([{ matcher: "SubagentHandback", hooks: [at("lares-handback-hook.mjs", 23, pet, { async: true, statusMessage: "the return hums" })] }]);
     // The familiar stays where a tend seated it: a tend that names none writes nothing.
@@ -891,7 +891,7 @@ describe("the home radius", () => {
     writeFileSync(join(h.native, ".claude/settings.json"), `${JSON.stringify({ hooks: { SessionEnd: [mine] } }, null, 2)}\n`);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     const hooks = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: unknown[] }>>;
-    expect(hooks["SessionEnd"]).toEqual([mine, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-mempalace-session-end-hook.mjs`], timeout: 10 }] }]);
+    expect(hooks["SessionEnd"]).toEqual([mine, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs`], timeout: 10 }] }]);
     expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
     // The entry stands in the carrier, and the script it names stands in the house's hooks folder and runs the due keep.
     const entry = declared(REPO).home.find((s) => s.id === "claude.keep-hook");
@@ -953,10 +953,9 @@ describe("the home radius", () => {
     expect(settings.hooks.Stop).toEqual([
       { hooks: [{ type: "command", command: "my-own-stop" }] },
       { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-true-up-hook.mjs`], timeout: 11 }] },
-      { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-mempalace-stop-hook.mjs`], timeout: 30 }] },
     ]);
     // The stray leaves SessionEnd, and the house's own keep and hum hooks stand there.
-    expect(settings.hooks.SessionEnd).toEqual([{ hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-hum-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-mempalace-session-end-hook.mjs`], timeout: 10 }] }]);
+    expect(settings.hooks.SessionEnd).toEqual([{ hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-hum-hook.mjs`], timeout: 10 }] }]);
     // CONTROL: a command of another hand that names no script under the house's folder never moves, its matcher with it.
     expect(settings.hooks.Notification).toEqual([{ matcher: "idle", hooks: [{ type: "command", command: "bash /opt/mine/hooks/lares-notes.sh" }] }]);
     expect(settings.model).toBe("m");
