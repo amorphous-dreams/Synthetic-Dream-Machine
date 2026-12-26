@@ -15,7 +15,7 @@
  *
  * THE RETURN IS ARMED. A `find` that settled `unavailable` during a partition leaves nothing to re-offer.
  * `armDialReconnect` counts each dial's crossings: the first connects, every one after it RETURNS, and a return
- * re-folds through `onReconnect` and re-asks `docUrl`. A dial calls again on an edge alone (`represent`, `connect`).
+ * re-folds through `onReconnect` and re-asks `docUrl`. A fallen link calls again by itself (`gate-dial`).
  *
  * CLEAN LIFECYCLE. `stop()` stands each re-arm down and disconnects each dial, so no socket leaks past the vessel's close.
  *
