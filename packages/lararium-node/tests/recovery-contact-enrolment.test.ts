@@ -2,7 +2,7 @@
  * recovery-contact-enrolment (node) — a face on this vessel enrols its first recovery contacts, on the real doors.
  *
  * A hearth founds (place, seed charter, persona zero) and lights a second face; recovery contacts mint their halves; the
- * face's own key signs the typed first enrolment; the record lands sealed and the event lands on the board.
+ * face's own key and its card's recovery key sign the typed first enrolment; the record lands sealed and the event lands on the board.
  *
  *   G1  CONTROL: a fresh key per face enrols; the board's lineage reads the typed event under the same prefix and
  *       key, and the record holds the set.
@@ -11,6 +11,8 @@
  *       malformed line refuses offer-malformed; each before any write.
  *   G4  a run that stopped after the record lands the event when the same offers run again; other offers refuse
  *       record-names-another-set.
+ *
+ *   G7  RED: another key's signature, and the card's signature over other offers, each refuse recovery-key-did-not-sign.
  *
  * Scratch roots, synthetic keys. Canon: lar:///ha.ka.ba/lararium/mesh/persona-kel#/the-enrolment
  */
@@ -29,7 +31,7 @@ import { hex } from "@lararium/mesh/crypto";
 import * as init from "../src/commands/init.js";
 import { seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
 import {
-  RecoveryContactEnrolmentRefused, recoveryContactOffer, recoveryContactSetFile, recoveryContactStanding, readRecoveryContactSet, readRecoveryContactOffer, runRecoveryContactEnrolment,
+  RecoveryContactEnrolmentRefused, recoveryContactOffer, recoveryContactSetFile, recoveryContactStanding, readRecoveryContactSet, readRecoveryContactOffer, runRecoveryContactEnrolment, signRecoveryContactEnrolment,
 } from "../src/recovery-contact-enrolment.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { ownedStore } from "../src/owned-store.js";
@@ -37,7 +39,7 @@ import { readLocalPersonaKelEvents } from "../src/local-persona-kel.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
-import { houseFaceCard } from "./support/test-face-card.js";
+import { grownFace, houseFaceCard } from "./support/test-face-card.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
@@ -71,9 +73,14 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-const enrol = async (handleIndex: number, offers: readonly string[], threshold: number) => {
-  const recoveryKey = (await houseFaceCard({ index: handleIndex, stands: true })).recovery.verifyingKey;
-  return withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex, offers, threshold, recoveryKey }));
+/** The house card's recovery key signs `signed`, the offers the person brought, as the terminal does; a test may hand other `offers`. */
+const enrol = async (handleIndex: number, offers: readonly string[], threshold: number, signed = offers, seed?: Uint8Array) => {
+  const own = grownFace((await houseFaceCard({ index: handleIndex, stands: true })).root.verifyingKey).recovery;
+  return withRepo(async (repo) => {
+    const head = (await recoveryContactStanding(repo, handleIndex)).head!;
+    const recovery = await signRecoveryContactEnrolment({ head, offers: signed, threshold, recoverySeed: seed ?? own.seed });
+    return runRecoveryContactEnrolment({ repo, handleIndex, offers, threshold, recovery });
+  });
 };
 const refusalOf = async (p: Promise<unknown>): Promise<string> => {
   try { await p; return "LANDED"; } catch (err) { return err instanceof RecoveryContactEnrolmentRefused ? err.refusal : `THREW ${String(err)}`; }
@@ -109,7 +116,7 @@ describe("a face enrols its first recovery contacts on this vessel", () => {
     const { prefix0, prefix1 } = await twoFaces();
     const mine = async () => (await recoveryContactOffer(prefix0)).offer;
     expect(await refusalOf(enrol(0, [(await recoveryContactOffer(prefix1)).offer, await mine(), await mine()], 2))).toBe("possession-unproven");
-    expect(await refusalOf(enrol(0, ["lar-recovery-contact-offer:zz", await mine(), await mine()], 2))).toBe("offer-malformed");
+    expect(await refusalOf(enrol(0, ["lar-recovery-contact-offer:zz", await mine(), await mine()], 2, [await mine()]))).toBe("offer-malformed");
     expect(await readRecoveryContactSet(0)).toBeNull();
     expect(await lineage(prefix0)).toHaveLength(1);
     await enrol(0, [await mine(), await mine(), await mine()], 2);
@@ -128,6 +135,17 @@ describe("a face enrols its first recovery contacts on this vessel", () => {
     expect(await lineage(prefix0)).toHaveLength(1);
     // CONTROL: two of three enrols.
     expect(await enrol(0, offers, 2)).toMatchObject({ threshold: 2, recoveryContacts: 3, seq: 1 });
+  });
+
+  test("G7 — another key's signature, or the card's over other offers, refuses recovery-key-did-not-sign before any write", async () => {
+    const { prefix0 } = await twoFaces();
+    const offers = [await recoveryContactOffer(prefix0), await recoveryContactOffer(prefix0), await recoveryContactOffer(prefix0)].map((o) => o.offer);
+    const other = (await recoveryContactOffer(prefix0)).offer;
+    expect(await refusalOf(enrol(0, offers, 2, offers, new Uint8Array(32).fill(77)))).toBe("recovery-key-did-not-sign");
+    expect(await refusalOf(enrol(0, offers, 2, [offers[0]!, offers[1]!, other]))).toBe("recovery-key-did-not-sign");
+    expect(await readRecoveryContactSet(0)).toBeNull();
+    expect(await lineage(prefix0)).toHaveLength(1);
+    expect((await enrol(0, offers, 2)).seq).toBe(1);
   });
 
   test("G6 — the three offers read as three distinct contacts, each with its own slot and label", async () => {

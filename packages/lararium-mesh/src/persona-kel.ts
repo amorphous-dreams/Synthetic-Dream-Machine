@@ -15,12 +15,14 @@
  * FORK B — threshold-attest (identity-classes#the-two-forks): inception pre-commits the k-of-n DIGEST of
  * the recovery contacts' recovery PUBLIC keys (`sealKeySetHash`); a rotation carries k recovery contact SIGNATURES over
  * the event bytes, verified against that pre-commit. NOTHING reconstructs — no secret ever assembles. The
- * recovery authority signs ONLY rotations, never content; a thief of today's op-key learns nothing of it.
+ * recovery authority signs ONLY rotations and the first enrolment, never content; a thief of today's op-key learns nothing of it.
  *
  * RECOVERY CONTACT ENROLMENT (stable-founding-road#/rulings, "Recovery contact enrolment's shape"): a face founds one-of-one, its
  * genesis set naming its own recovery alone. Its first recovery contact set arrives by ONE typed event, `recovery-contact-enrolment`,
- * that the face's own CURRENT op-key signs: it keeps the prefix and the op-key and commits the set and threshold as
- * the rolling commitment. Every later change to the set takes the recovery contacts' quorum, by rotation.
+ * that TWO of the face's own keys sign: its CURRENT op-key, and the recovery key its inception committed. It keeps the
+ * prefix and the op-key and commits the set and threshold as the rolling commitment. The recovery key signs as it signs a
+ * rotation: the event reveals it, and the one quorum check reads it against the predecessor's commitment, so a thief of
+ * the root alone enrols no one (`RECOVERY_KEY_DID_NOT_SIGN`). Every later change to the set takes the recovery contacts' quorum, by rotation.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/persona-kel
  */
@@ -117,7 +119,8 @@ export function enrolmentsAttested(event: Pick<PersonaKelEvent, "enrolments" | "
  * At INCEPTION (seq 0): `recoveryRoster` stays EMPTY and `recoveryThreshold` reads 0 — inception commits
  * only the recovery DIGEST (`recoverySetHash`), never the roster (the KERI pre-rotation reveal happens at
  * the rotation, never before). At a ROTATION (seq > 0): the roster REVEALS (its digest MUST recompute to
- * the carried `recoverySetHash`) and `rotationSigs` carries ≥ threshold DISTINCT recovery contact signatures.
+ * the carried `recoverySetHash`) and `rotationSigs` carries ≥ threshold DISTINCT recovery contact signatures. A recovery
+ * contact ENROLMENT reveals the genesis set in the same fields: the face's own recovery key, signing once.
  */
 export interface PersonaKelEvent {
   readonly seq:               number;              // monotonic sequence; inception = 0
@@ -164,8 +167,13 @@ type PersonaEventCore = Pick<
 export const RECOVERY_CONTACT_COUNT = 3;
 export const RECOVERY_CONTACT_THRESHOLD = 2;
 
-/** The one typed event kind: a one-of-one face's first recovery contact set, signed by its own current op-key. */
+/** The one typed event kind: a one-of-one face's first recovery contact set, signed by its own current op-key and its own
+ *  committed recovery key. */
 export const RECOVERY_CONTACT_ENROLMENT_KIND = "recovery-contact-enrolment" as const;
+
+/** The code an enrolment refuses by, at the writer and at every reader, where the recovery key the face's log commits did
+ *  not sign it. It leads the reason. */
+export const RECOVERY_KEY_DID_NOT_SIGN = "recovery-key-did-not-sign" as const;
 
 /** The canonical bytes an event's cid commits AND each recovery contact rotation-signature signs over. Binding the
  *  seq + prefix + the seated op-key + the recovery-commit + the prev-link ties a recovery contact attestation to
@@ -406,18 +414,21 @@ function enrolmentCore(head: PersonaKelEvent, recoveryContactSetHash: string): P
   };
 }
 
-/** The exact bytes a face's current op-key signs to enrol the recovery contact set `recoveryContactSetHash` over `head`. */
+/** The exact bytes a face's current op-key and its recovery key each sign to enrol the recovery contact set
+ *  `recoveryContactSetHash` over `head`. */
 export function personaEnrolmentSigningBytes(head: PersonaKelEvent, recoveryContactSetHash: string): Uint8Array {
   return personaEventBytes(enrolmentCore(head, recoveryContactSetHash));
 }
 
 /**
- * Mint a one-of-one face's FIRST recovery contact enrolment: the face's own current op-key signs one typed event that commits
+ * Mint a one-of-one face's FIRST recovery contact enrolment: the face's own current op-key and the recovery key its
+ * inception committed sign one typed event that commits
  * `recoveryContactSetHash` (`recoverySetCommitment` over the face's prefix, the recovery contacts' recovery public keys and the threshold) as the rolling
  * recovery commitment. The prefix and the op-key stay as they stand, so every device edge and every device's
  * secret stand too. FAILS CLOSED where the reader would refuse the event: a provisional head, a face whose rolling
  * set already moved off its genesis set (the recovery contacts' quorum changes it, by rotation), a set that is no digest or
- * the genesis set again, and a signature that does not verify under the head's op-key.
+ * the genesis set again, a signature that does not verify under the head's op-key, and a recovery signature that falls
+ * short of the head's rolling commitment (`RECOVERY_KEY_DID_NOT_SIGN`).
  *
  * The event carries the law's count and threshold in its signed bytes (three at two): the verifier refuses any enrolment that does not, and the enrolment verb (`enrolRecoveryContacts`) is the friendly front that refuses first, by name.
  */
@@ -426,11 +437,16 @@ export async function mintRecoveryContactEnrolment(input: {
   readonly recoveryContactSetHash: string;
   /** The face's CURRENT op-key's signer over `personaEnrolmentSigningBytes`. */
   readonly sign:            (bytes: Uint8Array) => Promise<string>;
+  /** The face's own recovery key, off its card: its public half, and its signer over the same bytes. */
+  readonly recoverySigner:  { readonly signer: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
 }): Promise<PersonaRotateResult> {
   const core = enrolmentCore(input.head, input.recoveryContactSetHash);
+  const bytes = personaEventBytes(core);
+  const signer = input.recoverySigner.signer.toLowerCase();
   const event: PersonaKelEvent = {
-    ...core, eventCid: personaEventCidOf(core), recoveryRoster: [], recoveryThreshold: 0, rotationSigs: [],
-    enrolSig: await input.sign(personaEventBytes(core)),
+    ...core, eventCid: personaEventCidOf(core),
+    recoveryRoster: [signer], recoveryThreshold: 1, rotationSigs: [{ signer, sig: await input.recoverySigner.sign(bytes) }],
+    enrolSig: await input.sign(bytes),
   };
   const fault = personaSuccessorFault(input.head, event);
   return fault === null ? { ok: true, event } : { ok: false, reason: fault };
@@ -591,8 +607,8 @@ function successorStructureFault(prev: PersonaKelEvent, e: PersonaKelEvent): str
 /**
  * Why a typed event fails as the successor of `prev`, structurally, or null when it stands as a recovery contact enrolment:
  * it keeps the face's op-key and commits a new set as the rolling commitment, over a head that stands hardened and
- * still names the genesis set (one-of-one). It carries no reveal, no quorum and no device box: the op-key's own
- * signature (`enrolSig`) stands as its whole authority, checked beside the link.
+ * still names the genesis set (one-of-one). It carries no device box. Its authority, the op-key's own signature
+ * (`enrolSig`) and the recovery key's in the rotation form, gets checked beside the link.
  */
 function enrolmentStructureFault(prev: PersonaKelEvent, e: PersonaKelEvent): string | null {
   if (e.kind !== RECOVERY_CONTACT_ENROLMENT_KIND)                  return "an event kind the reader knows not";
@@ -606,9 +622,6 @@ function enrolmentStructureFault(prev: PersonaKelEvent, e: PersonaKelEvent): str
     return "an enrolment commits three recovery contacts at a threshold of two";
   }
   if (e.enrolmentDigest !== enrolmentDigestOf([]))         return "an enrolment re-enrols no device";
-  if (e.recoveryRoster.length !== 0 || e.recoveryThreshold !== 0 || e.rotationSigs.length !== 0) {
-    return "an enrolment carries no reveal and no quorum";
-  }
   return null;
 }
 
@@ -637,7 +650,8 @@ function revealedSetFault(enrolment: PersonaKelEvent, e: PersonaKelEvent): strin
 /**
  * Why `e` fails as the successor of `prev`, or null when it stands: the structural link, every sealed enrolment's
  * signature under the event's op-key, and the event's authority — a rotation's recovery contact quorum against the
- * predecessor's rolling commitment, or a veto's signature under the standing op-key. It reads `prev`'s bound core
+ * predecessor's rolling commitment, a veto's signature under the standing op-key, or an enrolment's op-key signature AND
+ * the same quorum a rotation takes, which on a one-of-one head means the face's own recovery key. It reads `prev`'s bound core
  * alone, so a herm that holds only the predecessor event checks a successor exactly as a reader walking the chain.
  */
 export function personaSuccessorFault(prev: PersonaKelEvent, e: PersonaKelEvent): string | null {
@@ -648,8 +662,11 @@ export function personaSuccessorFault(prev: PersonaKelEvent, e: PersonaKelEvent)
   }
   if (e.kind !== undefined) {
     if (!e.enrolSig) return "the recovery contact enrolment is unsigned";
-    return signatureHolds(e.enrolSig, personaEventBytes(coreOf(e)), verifyingKeyFromDid(prev.opKeyDid))
-      ? null : "the recovery contact enrolment's signature does not verify against the face's op-key";
+    if (!signatureHolds(e.enrolSig, personaEventBytes(coreOf(e)), verifyingKeyFromDid(prev.opKeyDid))) {
+      return "the recovery contact enrolment's signature does not verify against the face's op-key";
+    }
+    const own = rotationQuorum(coreOf(e), e.recoveryRoster, e.recoveryThreshold, e.rotationSigs, prev.nextRecoverySetHash);
+    return own.ok ? null : `${RECOVERY_KEY_DID_NOT_SIGN}: an enrolment takes the recovery key the face's own log commits, beside its op-key (${own.reason ?? "quorum unsatisfied"})`;
   }
   if (e.vetoOfCid !== null) {
     if (!e.vetoSig) return "the veto is unsigned";
@@ -682,7 +699,7 @@ export function verifyPersonaKel(chain: readonly PersonaKelEvent[]): boolean {
 /**
  * Verify the KEL structurally AND every event's authority — the full assurance a gate needs before trusting the
  * head op-key. Each rotation (seq > 0) MUST carry a ≥ threshold distinct recovery contact quorum over its own bytes, each
- * veto the standing op-key's signature, each enrolment its op-key's seal; inception carries none
+ * veto the standing op-key's signature, each enrolment its op-key's seal and its recovery key's; inception carries none
  * (self-authorized). FAILS CLOSED on the first event that does not verify, and names it.
  */
 export async function verifyPersonaKelFull(chain: readonly PersonaKelEvent[]): Promise<{ ok: boolean; reason?: string }> {
@@ -703,7 +720,7 @@ function eventNoun(e: PersonaKelEvent): string {
 
 /**
  * The authoritative operational key — the LATEST head's `opKeyDid`, IFF every step of the KEL verifies: the
- * structural walk AND each rotation's recovery contact quorum, each veto's signature, each enrolment's seal. Null on
+ * structural walk AND each rotation's recovery contact quorum, each veto's signature, each enrolment's two. Null on
  * anything less (a gate MUST NOT trust a head off an unverified lineage). EVERY read verifies: a rotation
  * carries its own proof (the revealed roster against the predecessor's commitment, and the recovery contacts'
  * signatures), and a junk rotation reads structurally whole, so structure alone never seats a head.
@@ -757,7 +774,7 @@ export interface PersonaKelFold {
  * THE ONE READER every KEL source folds through — the board, a herm's drops, a chain a caller hands. VERIFY, THEN
  * FOLD: at each seat of the lineage only the events that verify against the head already folded may compete (a
  * rotation by its recovery contact quorum against the head's rolling commitment, a veto by the head's own op-key, every
- * enrolment by its op-key's seal). An event that does not verify never enters the pick, so a board writer, a herm or
+ * enrolment by its op-key's seal and its recovery key's). An event that does not verify never enters the pick, so a board writer, a herm or
  * a sibling who plants one moves nothing and revokes no one; the fold names it (`setAside`).
  *
  * Among the verified: a veto that names a provisional competing at its seat kills that provisional and takes the

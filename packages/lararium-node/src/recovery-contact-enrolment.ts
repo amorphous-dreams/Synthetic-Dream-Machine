@@ -1,11 +1,11 @@
 /**
  * recovery-contact-enrolment — the face's first recovery contact set, enrolled on this vessel (`lares persona recovery-contact enrol`).
  *
- * A face founds one-of-one; its first recovery contacts land by ONE typed event its own current key signs
+ * A face founds one-of-one; its first recovery contacts land by ONE typed event its own current key and its recovery key sign
  * (lar:///ha.ka.ba/lararium/mesh/persona-kel#/the-enrolment). This module runs that act against this vessel's own
  * records: it reads the face's KEL head off the local board, gathers the recovery contact keys every OTHER face of this vessel
  * already holds (so no key serves two faces: persona-policy#/distinct-recovery), checks each recovery contact's possession
- * proof, signs with the face's root, and lands two things:
+ * proof, signs with the face's root beside the recovery key's signature the caller brings, and lands two things:
  *
  *   · the face's own record of its set (`recovery-contact-set-h<N>.json`, a sealed per-face record): the registrations a
  *     later rotation reveals against the digest, and what the next enrolment of ANOTHER face reads to refuse a
@@ -17,6 +17,9 @@
  *
  * The recovery contact's half: `recoveryContactOffer` mints a fresh key for ONE face, at random, and answers its card code and
  * one offer line (`lar-recovery-contact-offer:<key>:<proof>`). The key rests with the recovery contact, never on this vessel.
+ *
+ * The face's recovery half: `signRecoveryContactEnrolment` signs the event's bytes with the recovery key off the face's card,
+ * in the process that read the card. The signature crosses to the vessel; the card and its seeds never do.
  *
  * The set takes exactly three recovery contacts at a threshold of two, and never the face's own self-recovery key.
  * How an offer reaches the face, the veto and succession stay open (kahu#/seed-and-nexus).
@@ -32,7 +35,10 @@ import {
   type RecoveryContactEnrolmentOffer,
   type RecoveryContactKeysOfFace,
 } from "@lararium/mesh/recovery-keel-core";
-import { foldPersonaContests, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
+import {
+  RECOVERY_KEY_DID_NOT_SIGN, foldPersonaContests, personaEnrolmentSigningBytes, recoverySetCommitment, type PersonaKelEvent,
+} from "@lararium/mesh/persona-kel";
+import type { QuorumSignature } from "@lararium/mesh/kapae-antigen";
 import { recoveryContactRegistrationCard, type RecoveryContactRegistration } from "@lararium/mesh/recovery-registration";
 import { hex } from "@lararium/mesh/crypto";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
@@ -62,7 +68,8 @@ export type RecoveryContactEnrolmentRefusal =
   | "offer-malformed"            // an offer line reads as no offer
   | "record-names-another-set"   // a record stands for another set while the head still stands one-of-one
   | "face-holds-recovery-contacts" | "recovery-contacts-not-three" | "threshold-not-two" | "self-recovery-key-offered" | "recovery-contact-key-repeated" | "possession-unproven"
-  | "recovery-contact-key-serves-another-face" | "enrolment-refused";
+  | "recovery-contact-key-serves-another-face"
+  | typeof RECOVERY_KEY_DID_NOT_SIGN | "enrolment-refused";
 
 export class RecoveryContactEnrolmentRefused extends Error {
   constructor(readonly refusal: RecoveryContactEnrolmentRefusal, message: string) {
@@ -101,6 +108,18 @@ export async function recoveryContactOffer(prefix: string): Promise<{ readonly c
     const proof = hex(await ed.signAsync(recoveryContactPossessionBytes(prefix, recoveryPubKey), seed));
     return { code: coldKeyCode(seed), recoveryPubKey, offer: recoveryContactOfferLine(recoveryPubKey, proof) };
   } finally { seed.fill(0); }
+}
+
+/**
+ * THE FACE'S RECOVERY HALF: sign the enrolment of these offers at `threshold` over `head` with the recovery key off the
+ * face's card. The signer reads the set from the offers itself, so its signature names the three contacts the person brought.
+ */
+export async function signRecoveryContactEnrolment(input: {
+  readonly head: PersonaKelEvent; readonly offers: readonly string[]; readonly threshold: number; readonly recoverySeed: Uint8Array;
+}): Promise<QuorumSignature> {
+  const keys = input.offers.map((line, at) => readRecoveryContactOffer(line, at).registration.recoveryPubKey);
+  const bytes = personaEnrolmentSigningBytes(input.head, recoverySetCommitment(input.head.prefix, keys, input.threshold));
+  return { signer: hex(await ed.getPublicKeyAsync(input.recoverySeed)), sig: hex(await ed.signAsync(bytes, input.recoverySeed)) };
 }
 
 function readRecord(bytes: Uint8Array | null): RecoveryContactSetRecord | null {
@@ -147,8 +166,8 @@ export async function runRecoveryContactEnrolment(input: {
   readonly handleIndex: number;
   readonly offers:      readonly string[];
   readonly threshold:   number;
-  /** The public half of the face's own recovery key, off its card (`face-card`): it counts as none of the three. */
-  readonly recoveryKey: string;
+  /** The recovery key's signature over this enrolment (`signRecoveryContactEnrolment`): its key counts as none of the three. */
+  readonly recovery:    QuorumSignature;
   /** The face's ward route: an enrolment moves the face's recovery authority, a ward act (seat-harness#/the-ward). */
   readonly ward?:       WardCredential;
 }): Promise<RecoveryContactEnrolled> {
@@ -169,7 +188,7 @@ export async function runRecoveryContactEnrolment(input: {
     const result = await enrolRecoveryContacts({
       head, recoveryContacts: offers, threshold,
       heldByOtherFaces: await recoveryContactKeysOfOtherFaces(handleIndex),
-      selfRecoveryKey: input.recoveryKey,
+      recoverySigner: { signer: input.recovery.signer, sign: async () => input.recovery.sig },
       sign: async (bytes) => hex(await ed.signAsync(bytes, seed)),
     });
     if (!result.ok) return refuse(result.refusal, result.reason);
@@ -192,12 +211,12 @@ export async function runRecoveryContactEnrolment(input: {
  * What a face shows a recovery contact and its holder: the prefix a recovery contact's offer names, the set its record holds, and
  * whether the face's key history as this vessel reads it commits that set (`committed`). A record the head does not
  * show stands PENDING: a run stopped between its two writes, or another vessel holding this face's root enrolled
- * first. A pending record still reserves its keys against every other face, the safe side of the compartment law.
+ * first. `head` carries the event an enrolment signs over, null where the history reads nothing or forks. A pending record still reserves its keys against every other face, the safe side of the compartment law.
  */
 export async function recoveryContactStanding(repo: Repo, handleIndex: number): Promise<{
   readonly handleIndex: number; readonly prefix: string; readonly recoveryContactSetHash: string | null;
   readonly threshold: number | null; readonly recoveryContacts: number; readonly committed: boolean;
-  readonly headSet: string | null;
+  readonly headSet: string | null; readonly head: PersonaKelEvent | null;
 }> {
   const prefix = (await loadIdentityAnchors(handleIndex))?.personaKelPrefix;
   if (!prefix) return refuse("face-not-held", `this vessel holds no face at h${handleIndex} with a key history`);
@@ -208,5 +227,6 @@ export async function recoveryContactStanding(repo: Repo, handleIndex: number): 
   return {
     handleIndex, prefix, recoveryContactSetHash: record?.recoveryContactSetHash ?? null, threshold: record?.threshold ?? null,
     recoveryContacts: record?.recoveryContacts.length ?? 0, committed: record !== null && headSet === record.recoveryContactSetHash, headSet,
+    head: head ?? null,
   };
 }

@@ -649,14 +649,15 @@ export const SEALED_ACTS = Object.freeze({
     })))) };
   }),
 
-  // THE FACE'S FIRST RECOVERY CONTACTS. The face's own root signs the typed first enrolment; its record rests sealed and
-  // the event lands on the face's KEL board through the store the composition lends. The answer names the set's
-  // digest and counts alone.
-  "persona.recovery-contact.enrol": act({ handleIndex: index, offers: text, threshold: count, recoveryKey: text, ward: optional(ward) }, async (a, ctx) => {
+  // THE FACE'S FIRST RECOVERY CONTACTS. The face's own root signs the typed first enrolment beside the recovery
+  // key's signature, which the caller's own process makes off the card; its record rests sealed and
+  // the event lands on the face's KEL board through the store the composition lends. The answer names the set's digest and
+  // counts alone.
+  "persona.recovery-contact.enrol": act({ handleIndex: index, offers: text, threshold: count, recoveryKey: text, recoverySig: text, ward: optional(ward) }, async (a, ctx) => {
     const store = ctx.hosting;
     if (!store) throw refuse("no store stands here to land a recovery contact enrolment on");
     return { ...(await enrolOrRefuse(store.withRepo((repo) => runRecoveryContactEnrolment({
-      repo, handleIndex: a.handleIndex, offers: a.offers.split(/\s+/).filter((o) => o.length > 0), threshold: a.threshold, recoveryKey: a.recoveryKey, ...(a.ward ? { ward: a.ward } : {}),
+      repo, handleIndex: a.handleIndex, offers: a.offers.split(/\s+/).filter((o) => o.length > 0), threshold: a.threshold, recovery: { signer: a.recoveryKey, sig: a.recoverySig }, ...(a.ward ? { ward: a.ward } : {}),
     })))) };
   }),
 

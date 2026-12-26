@@ -467,7 +467,7 @@ describe("a command beside a standing vessel", () => {
     await stage();
     const FACE_ACTS: Record<string, Record<string, unknown>> = {
       "crossing.sign": { handleIndex: 1 }, "crossing.witness": { handleIndex: 1, note: "seen" },
-      "carriage.accept": { handleIndex: 1 }, "persona.recovery-contact.enrol": { handleIndex: 1, offers: "a b", threshold: 1, recoveryKey: "k" },
+      "carriage.accept": { handleIndex: 1 }, "persona.recovery-contact.enrol": { handleIndex: 1, offers: "a b", threshold: 1, recoveryKey: "k", recoverySig: "s" },
       "persona.confirm": { handleIndex: 1, view: "v" }, "selves.carry": { handleIndex: 1, name: "petname" },
       "selves.clear": { handleIndex: 1, name: "petname" },
     };

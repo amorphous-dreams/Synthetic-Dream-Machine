@@ -79,7 +79,7 @@ const house = keepHouse("lares-bundle-cut-", async () => {
   const r0 = await generateOrLoadPersonaGroupRoot(0);
   const r1 = await generateOrLoadPersonaGroupRoot(1);
   keys = { face0: r0.verifyingKey, face1: r1.verifyingKey };
-  kel0 = [mintPersonaInception(`0x${keys.face0}`, "ab".repeat(32))];
+  kel0 = [mintPersonaInception(`0x${keys.face0}`, sealKeySetHash([await publicOf(secretOf(82))], 1))];
   const kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];
   await ensureFaceCustodyOfGroup(GROUP0);
   await ensureFaceCustodyOfGroup(GROUP1);
@@ -321,9 +321,9 @@ describe("the recovery contact set rides where the face's key history commits it
     let cut = await cutFaceBundle({ face: 0, bundleKey: key, door: door().door });
     expect(opened(cut.sealedBody, key).body.recoveryContactSet).toBeNull();
     expect(cut.carries.recoveryContacts).toBe(0);
-    // COMMITTED: the face's own key signs the typed first enrolment of that set.
+    // COMMITTED: the face's own key and its recovery key sign the typed first enrolment of that set.
     const seed = await loadPersonaGroupRootSeed(0);
-    const minted = await mintRecoveryContactEnrolment({ head: kel0[0]!, recoveryContactSetHash: set.recoveryContactSetHash, sign: async (b) => hex(await ed.signAsync(b, seed)) });
+    const minted = await mintRecoveryContactEnrolment({ head: kel0[0]!, recoveryContactSetHash: set.recoveryContactSetHash, sign: async (b) => hex(await ed.signAsync(b, seed)), recoverySigner: { signer: await publicOf(secretOf(82)), sign: async (b) => hex(await ed.signAsync(b, secretOf(82))) } });
     if (!minted.ok) throw new Error(`setup: the enrolment refused: ${minted.reason}`);
     const enrolled = [...kel0, minted.event];
     key = mintBundleKey();

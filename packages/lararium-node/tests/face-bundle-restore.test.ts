@@ -71,7 +71,7 @@ import { cutFaceBundle } from "../src/face-bundle-cut.js";
 import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle } from "../src/face-bundle-restore.js";
 import { FACE_PROOF_KEY_FILE, storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
-import { recoveryContactOffer, recoveryContactSetFile, readRecoveryContactSet, runRecoveryContactEnrolment } from "../src/recovery-contact-enrolment.js";
+import { recoveryContactOffer, recoveryContactSetFile, readRecoveryContactSet, recoveryContactStanding, runRecoveryContactEnrolment, signRecoveryContactEnrolment } from "../src/recovery-contact-enrolment.js";
 import { ConfirmRefused, FaceProvisional, chairLogView, confirmProvisional, readProvisionalMark, refuseWhileProvisional } from "../src/face-provisional.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
@@ -204,7 +204,12 @@ async function cutOnDestroyedVessel(label: string, faceLabel = "the gardener", p
   if (recoveryContacts > 0) {
     const early = await cutHere();
     const offers = await Promise.all(Array.from({ length: recoveryContacts }, () => recoveryContactOffer(anchors.personaKelPrefix!)));
-    await withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 0, offers: offers.map((o) => o.offer), threshold: 2, recoveryKey: grownFace(rootKey).recovery.verifyingKey }));
+    const lines = offers.map((o) => o.offer);
+    await withRepo(async (repo) => {
+      const head = (await recoveryContactStanding(repo, 0)).head!;
+      const recovery = await signRecoveryContactEnrolment({ head, offers: lines, threshold: 2, recoverySeed: grownFace(rootKey).recovery.seed });
+      return runRecoveryContactEnrolment({ repo, handleIndex: 0, offers: lines, threshold: 2, recovery });
+    });
     enrolled = {
       early, recoveryContacts: offers.map((o) => ({ code: o.code, recoveryPubKey: o.recoveryPubKey })),
       kel: await withRepo((repo) => readLocalPersonaKelChain(repo, anchors.personaKelPrefix!)),
@@ -763,9 +768,9 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
       const e = await p.then(() => null, (err: unknown) => err);
       return e instanceof FaceProvisional ? `provisional:${e.act}` : e instanceof SealedActRefused ? `sealed:${e.reason}` : `other:${String(e)}`;
     };
-    expect(await provisionalOf(withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 1, offers: [offer], threshold: 1, recoveryKey: "ab".repeat(32) })))).toBe("provisional:recovery contact enrolment");
+    expect(await provisionalOf(withRepo((repo) => runRecoveryContactEnrolment({ repo, handleIndex: 1, offers: [offer], threshold: 1, recovery: { signer: "ab".repeat(32), sig: "cd".repeat(64) } })))).toBe("provisional:recovery contact enrolment");
     const ctx = { kelHead: null, personaSelves: null, walk: null, hosting: { withRepo } } as unknown as Parameters<typeof runSealedAct>[2];
-    expect(await provisionalOf(runSealedAct("persona.recovery-contact.enrol", { handleIndex: 1, offers: offer, threshold: 1, recoveryKey: "ab".repeat(32) }, ctx))).toBe("sealed:face-provisional");
+    expect(await provisionalOf(runSealedAct("persona.recovery-contact.enrol", { handleIndex: 1, offers: offer, threshold: 1, recoveryKey: "ab".repeat(32), recoverySig: "cd".repeat(64) }, ctx))).toBe("sealed:face-provisional");
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, a.prefix))).length).toBe(2);
     expect(await runSealedAct("persona.provisional", { handleIndex: 1 }, ctx)).toMatchObject({ provisional: true, head, from: "bundle" });
 

@@ -7,10 +7,11 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdFound } from "../src/commands/found.js";
+import { cmdPersona, setFaceCardPrompt } from "../src/commands/persona.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { listPersonaRosterLines, seatFaceCard } from "@lararium/node";
+import { listPersonaRosterLines, recoveryContactOffer, seatFaceCard } from "@lararium/node";
 import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
-import { faceFromCard } from "@lararium/mesh/face-card";
+import { faceFromCard, faceInception } from "@lararium/mesh/face-card";
 
 
 const saved: Record<string, string | undefined> = {};
@@ -52,5 +53,18 @@ describe("one card grows every face a founding names", () => {
     const seed = coldKeySeedFromCode(cards[0]!.code);
     const roster = await listPersonaRosterLines();
     expect(roster.map((l) => l.verifyingKey)).toEqual([(await faceFromCard(seed, 0)).root.verifyingKey, (await faceFromCard(seed, 1)).root.verifyingKey]);
+
+    // THE CARD SIGNS THE FIRST RECOVERY CONTACTS. Another person's card refuses by name; the face's own card enrols.
+    const { prefix } = faceInception(await faceFromCard(seed, 1));
+    const offers = (await Promise.all([1, 2, 3].map(() => recoveryContactOffer(prefix)))).map((o) => o.offer);
+    const enrol = (): Promise<number> => cmdPersona({ command: "persona", positional: ["recovery-contact", "enrol", "1", ...offers], options: {}, flags: { json: true } });
+    setFaceCardPrompt(async () => new Uint8Array(32).fill(9));
+    outputs.length = 0; wire.length = 0;
+    expect(await enrol()).not.toBe(0);
+    expect([...outputs, ...wire].join("\n")).toContain("card-another-face");
+    setFaceCardPrompt(async () => new Uint8Array(seed));
+    wire.length = 0;
+    expect(await enrol(), wire.join("")).toBe(0);
+    expect(JSON.parse(wire.join("").trim().split("\n").at(-1)!)).toMatchObject({ data: { handleIndex: 1, prefix, recoveryContacts: 3, seq: 1 } });
   });
 });

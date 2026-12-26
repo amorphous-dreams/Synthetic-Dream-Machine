@@ -1,18 +1,19 @@
 /**
- * recovery-contact-enrolment — a face founded one-of-one takes its recovery contacts by its OWN key, under its own prefix.
+ * recovery-contact-enrolment — a face founded one-of-one takes its recovery contacts by its OWN two keys, under its own prefix.
  *
  * The ruling ("Recovery contact enrolment's shape", lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings): each face
  * founds one-of-one with no recovery contacts; its log's verifier knows a TYPED first-enrolment event from the start; the
- * face's own CURRENT key signs it; it commits the recovery contact set and threshold; the prefix stays as it stands; every
+ * face's own CURRENT key signs it, and so does the recovery key its inception committed; it commits the recovery contact set and threshold; the prefix stays as it stands; every
  * later change to the set takes the recovery contacts' authority.
  *
  * Proven:
  *   · the current op-key enrols a set over a one-of-one head; prefix, op-key and every device edge stand,
+ *   · the root alone refuses, at the writer and at every reader, and so does another key's signature beside it,
  *   · after a self-rotation the CURRENT key enrols and the retired key cannot,
  *   · a second enrolment refuses, at the mint and at the reader; the recovery contacts' quorum then rotates and the self set
  *     refuses,
  *   · a stranger's, a tampered, an untyped or a padded enrolment moves nothing; a veto never names one,
- *   · the board carries the type and its signature through,
+ *   · the board carries the type and both signatures through,
  *   · no prefix incepts unarmed, at the mint or at the reader,
  *   · the verb's refusals: possession unproven, a repeated key, an unmeetable threshold, a key serving another face.
  */
@@ -25,7 +26,7 @@ import {
   mintPersonaInception, mintPersonaRotation, recoverySetCommitment, mintRecoveryContactEnrolment, mintVeto, personaRotationSigningBytes,
   personaEnrolmentSigningBytes, personaEventBytes, personaEventCidOf, personaPrefixOf, sealedEnrolmentBytes,
   verifyPersonaKel, verifyPersonaKelFull,
-  foldPersonaContests, headOpKey, verifyEdgeAgainstPersonaKel, enrolmentDigestOf, RECOVERY_CONTACT_ENROLMENT_KIND,
+  foldPersonaContests, headOpKey, verifyEdgeAgainstPersonaKel, enrolmentDigestOf, RECOVERY_CONTACT_ENROLMENT_KIND, RECOVERY_KEY_DID_NOT_SIGN,
   type PersonaKelEvent,
 } from "../src/persona-kel.js";
 import { writePersonaKelEvent, personaKelEventsFromBoard } from "../src/persona-kel-board.js";
@@ -62,9 +63,12 @@ async function friends(threshold = 2): Promise<{ keys: string[]; hash: string }>
   return { keys, hash: recoverySetCommitment((await oneOfOne()).inception.prefix, keys, threshold) };
 }
 
+/** The recovery key on the face's card, as it signs beside the op-key; another key stands in for a forger. */
+const cardSigner = async (seed: Uint8Array = SEEDS.self) => ({ signer: await pubOf(seed), sign: signerOf(seed) });
+
 async function enrolled(head: PersonaKelEvent, seed: Uint8Array = SEEDS.opA): Promise<PersonaKelEvent> {
   const { hash } = await friends();
-  const r = await mintRecoveryContactEnrolment({ head, recoveryContactSetHash: hash, sign: signerOf(seed) });
+  const r = await mintRecoveryContactEnrolment({ head, recoveryContactSetHash: hash, sign: signerOf(seed), recoverySigner: await cardSigner() });
   if (!r.ok) throw new Error(r.reason);
   return r.event;
 }
@@ -77,7 +81,8 @@ function readdressed(e: PersonaKelEvent): PersonaKelEvent {
 /** Re-address AND re-sign under `seed`, so a probe passes the cid and the signature and meets the shape rule alone. */
 async function resigned(e: PersonaKelEvent, seed: Uint8Array = SEEDS.opA): Promise<PersonaKelEvent> {
   const r = readdressed(e);
-  return { ...r, enrolSig: await signerOf(seed)(personaEventBytes(r)) };
+  const bytes = personaEventBytes(r);
+  return { ...r, enrolSig: await signerOf(seed)(bytes), rotationSigs: [{ signer: await pubOf(SEEDS.self), sig: await signerOf(SEEDS.self)(bytes) }] };
 }
 
 describe("the typed first enrolment", () => {
@@ -87,7 +92,7 @@ describe("the typed first enrolment", () => {
     const edge = await buildDeviceDelegation({
       personaRootSeed: SEEDS.opA, atomSeed: SEEDS.vessel, hearthTrueName: "", boundEpoch: 0,
     });
-    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opA) });
+    const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opA), recoverySigner: await cardSigner() });
     expect(r.ok, r.ok ? "" : r.reason).toBe(true);
     if (!r.ok) return;
     expect(r.event.kind).toBe(RECOVERY_CONTACT_ENROLMENT_KIND);
@@ -101,6 +106,38 @@ describe("the typed first enrolment", () => {
     expect(foldPersonaContests(chain).kel.map((e) => e.eventCid)).toEqual(chain.map((e) => e.eventCid));
     expect(await headOpKey(chain)).toBe(inception.opKeyDid);
     expect((await verifyEdgeAgainstPersonaKel(edge, chain)).ok).toBe(true);
+  });
+
+  test("★ the root alone refuses, the root with the card's recovery key lands, another key's signature refuses ★", async () => {
+    const { inception, selfPub } = await oneOfOne();
+    const { hash } = await friends();
+    const honest = await enrolled(inception);
+    expect(honest).toMatchObject({ recoveryRoster: [selfPub], recoveryThreshold: 1, rotationSigs: [{ signer: selfPub }] });
+    expect((await verifyPersonaKelFull([inception, honest])).ok).toBe(true);
+
+    // THE WRITER refuses by the code of its own: the root signing twice, a stranger, and a stranger naming the card's key.
+    for (const recoverySigner of [
+      await cardSigner(SEEDS.opA), await cardSigner(SEEDS.stranger), { signer: selfPub, sign: signerOf(SEEDS.stranger) },
+    ]) {
+      const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opA), recoverySigner });
+      expect(r.ok ? "LANDED" : r.reason.split(":")[0]).toBe(RECOVERY_KEY_DID_NOT_SIGN);
+    }
+    // EVERY READER refuses the same acts forged past the writer: the root alone, no signature under the revealed key,
+    // another key's reveal, and a signature lifted off another event.
+    const stranger = await pubOf(SEEDS.stranger);
+    const forgeries: PersonaKelEvent[] = [
+      { ...honest, recoveryRoster: [], recoveryThreshold: 0, rotationSigs: [] },
+      { ...honest, rotationSigs: [] },
+      { ...honest, recoveryRoster: [stranger], rotationSigs: [{ signer: stranger, sig: await signerOf(SEEDS.stranger)(personaEventBytes(honest)) }] },
+      { ...honest, rotationSigs: [{ signer: selfPub, sig: await signerOf(SEEDS.self)(personaRotationSigningBytes(inception, await didOf(SEEDS.opB))) }] },
+    ];
+    for (const forged of forgeries) {
+      expect((await verifyPersonaKelFull([inception, forged])).reason).toContain(RECOVERY_KEY_DID_NOT_SIGN);
+      const fold = foldPersonaContests([inception, forged]);
+      expect(fold.kel).toHaveLength(1);
+      expect(fold.setAside[0]!.reason).toContain(RECOVERY_KEY_DID_NOT_SIGN);
+      expect(await headOpKey([inception, forged])).toBeNull();
+    }
   });
 
   test("the signed bytes name the kind, so an untyped copy of the same fields reads another event", async () => {
@@ -123,9 +160,9 @@ describe("the typed first enrolment", () => {
     expect(rotated.ok).toBe(true);
     if (!rotated.ok) return;
     const { hash } = await friends();
-    const byRetired = await mintRecoveryContactEnrolment({ head: rotated.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opA) });
+    const byRetired = await mintRecoveryContactEnrolment({ head: rotated.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opA), recoverySigner: await cardSigner() });
     expect(byRetired.ok).toBe(false);
-    const byCurrent = await mintRecoveryContactEnrolment({ head: rotated.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opB) });
+    const byCurrent = await mintRecoveryContactEnrolment({ head: rotated.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opB), recoverySigner: await cardSigner() });
     expect(byCurrent.ok, byCurrent.ok ? "" : byCurrent.reason).toBe(true);
     if (byCurrent.ok) expect((await verifyPersonaKelFull([inception, rotated.event, byCurrent.event])).ok).toBe(true);
   });
@@ -135,11 +172,11 @@ describe("the typed first enrolment", () => {
     const first = await enrolled(inception);
     const g = await friends();
     const g4 = await pubOf(SEEDS.g4);
-    const again = await mintRecoveryContactEnrolment({ head: first, recoveryContactSetHash: sealKeySetHash([g4], 1), sign: signerOf(SEEDS.opA) });
+    const again = await mintRecoveryContactEnrolment({ head: first, recoveryContactSetHash: sealKeySetHash([g4], 1), sign: signerOf(SEEDS.opA), recoverySigner: await cardSigner() });
     expect(again.ok).toBe(false);
     // The reader refuses the same act forged past the mint.
     const forgedCore = { ...first, seq: first.seq + 1, prevEventCid: first.eventCid, nextRecoverySetHash: sealKeySetHash([g4], 1) };
-    const forged = readdressed({ ...forgedCore, enrolSig: await signerOf(SEEDS.opA)(personaEventBytes(forgedCore)) });
+    const forged = await resigned(forgedCore);
     expect((await verifyPersonaKelFull([inception, first, forged])).ok).toBe(false);
     expect(foldPersonaContests([inception, first, forged]).kel).toHaveLength(2);
 
@@ -163,14 +200,14 @@ describe("the typed first enrolment", () => {
     const { inception } = await oneOfOne();
     const g = await friends();
     const moved = readdressed({ ...inception, seq: 1, prevEventCid: inception.eventCid, nextRecoverySetHash: g.hash, rotationSigs: [] });
-    const r = await mintRecoveryContactEnrolment({ head: moved, recoveryContactSetHash: sealKeySetHash([await pubOf(SEEDS.g4)], 1), sign: signerOf(SEEDS.opA) });
+    const r = await mintRecoveryContactEnrolment({ head: moved, recoveryContactSetHash: sealKeySetHash([await pubOf(SEEDS.g4)], 1), sign: signerOf(SEEDS.opA), recoverySigner: await cardSigner() });
     expect(r.ok).toBe(false);
   });
 
   test("an enrolment that commits the genesis set again, or no digest at all, refuses", async () => {
     const { inception } = await oneOfOne();
     for (const recoveryContactSetHash of [inception.recoverySetHash, "", "zz"]) {
-      const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash, sign: signerOf(SEEDS.opA) });
+      const r = await mintRecoveryContactEnrolment({ head: inception, recoveryContactSetHash, sign: signerOf(SEEDS.opA), recoverySigner: await cardSigner() });
       expect(r.ok, recoveryContactSetHash).toBe(false);
     }
   });
@@ -186,11 +223,11 @@ describe("the typed first enrolment", () => {
     expect(provisional.ok).toBe(true);
     if (!provisional.ok) return;
     const { hash } = await friends();
-    const r = await mintRecoveryContactEnrolment({ head: provisional.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opB) });
+    const r = await mintRecoveryContactEnrolment({ head: provisional.event, recoveryContactSetHash: hash, sign: signerOf(SEEDS.opB), recoverySigner: await cardSigner() });
     expect(r.ok).toBe(false);
     const core = { ...provisional.event, seq: 2, prevEventCid: provisional.event.eventCid, nextRecoverySetHash: hash,
-      provisional: false, kind: RECOVERY_CONTACT_ENROLMENT_KIND, recoveryRoster: [], recoveryThreshold: 0, rotationSigs: [] } as PersonaKelEvent;
-    const forged = readdressed({ ...core, enrolSig: await signerOf(SEEDS.opB)(personaEventBytes(core)) });
+      provisional: false, kind: RECOVERY_CONTACT_ENROLMENT_KIND, enrolCount: 3, enrolThreshold: 2 } as PersonaKelEvent;
+    const forged = await resigned(core, SEEDS.opB);
     expect((await verifyPersonaKelFull([inception, provisional.event, forged])).ok).toBe(false);
   });
 });
@@ -215,7 +252,7 @@ describe("what a board writer reaches", () => {
     const probes: PersonaKelEvent[] = [
       { ...e, nextRecoverySetHash: g4 },                                                        // cid breaks
       await resigned({ ...e, kind: "recovery-contact-revocation" as typeof RECOVERY_CONTACT_ENROLMENT_KIND }),    // a kind the reader knows not
-      { ...e, recoveryRoster: [await pubOf(SEEDS.g1)], recoveryThreshold: 1 },                   // a reveal rides no enrolment
+      { ...e, recoveryRoster: [...e.recoveryRoster, await pubOf(SEEDS.g1)] },                      // a padded reveal
       { ...e, rotationSigs: [{ signer: await pubOf(SEEDS.g1), sig: "00".repeat(64) }] },
       // The face's own key signs an "enrolment" that also seats another op-key: a rotation no recovery contact attested.
       await resigned({ ...e, opKeyDid: await didOf(SEEDS.opB) }),
@@ -242,7 +279,7 @@ describe("what a board writer reaches", () => {
     expect(fold.fork).toBeNull();
   });
 
-  test("★ the board carries the kind and its signature through ★", async () => {
+  test("★ the board carries the kind and both signatures through ★", async () => {
     const { inception } = await oneOfOne();
     const e = await enrolled(inception);
     const doc = { tiddlers: {} } as unknown as LarDoc;
@@ -250,7 +287,7 @@ describe("what a board writer reaches", () => {
     writePersonaKelEvent(doc, e);
     const read = personaKelEventsFromBoard(doc).sort((a, b) => a.seq - b.seq);
     expect(read[1]!.kind).toBe(RECOVERY_CONTACT_ENROLMENT_KIND);
-    expect(read[1]!.enrolSig).toBe(e.enrolSig);
+    expect(read[1]).toMatchObject({ enrolSig: e.enrolSig, recoveryRoster: e.recoveryRoster, recoveryThreshold: 1, rotationSigs: e.rotationSigs });
     expect((await verifyPersonaKelFull(read)).ok).toBe(true);
   });
 });
@@ -297,7 +334,7 @@ describe("the enrolment verb", () => {
   test("★ CONTROL: a fresh key per face enrols, each recovery contact proving possession first ★", async () => {
     const { inception } = await oneOfOne();
     const offers = [await offer(SEEDS.g1, inception.prefix), await offer(SEEDS.g2, inception.prefix), await offer(SEEDS.g3, inception.prefix)];
-    const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(SEEDS.self),
+    const r = await enrolRecoveryContacts({ recoverySigner: await cardSigner(),
       head: inception, recoveryContacts: offers, threshold: 2, sign: signerOf(SEEDS.opA),
       heldByOtherFaces: [{ handleIndex: 1, keys: [await pubOf(SEEDS.g4)] }],
     });
@@ -310,7 +347,7 @@ describe("the enrolment verb", () => {
   test("★ RED: one recovery contact key offered to two faces refuses recovery-contact-key-serves-another-face ★", async () => {
     const { inception } = await oneOfOne();
     const offers = [await offer(SEEDS.g1, inception.prefix), await offer(SEEDS.g2, inception.prefix), await offer(SEEDS.g3, inception.prefix)];
-    const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(SEEDS.self),
+    const r = await enrolRecoveryContacts({ recoverySigner: await cardSigner(),
       head: inception, recoveryContacts: offers, threshold: 2, sign: signerOf(SEEDS.opA),
       heldByOtherFaces: [{ handleIndex: 3, keys: [await pubOf(SEEDS.g2)] }],
     });
@@ -334,7 +371,7 @@ describe("the enrolment verb", () => {
     const wrongFace = await offer(SEEDS.g1, other.prefix);
     const wrongKey = { ...(await offer(SEEDS.g2, inception.prefix)), possessionSig: (await offer(SEEDS.g3, inception.prefix)).possessionSig };
     for (const bad of [wrongFace, wrongKey]) {
-      const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(SEEDS.self),
+      const r = await enrolRecoveryContacts({ recoverySigner: await cardSigner(),
         head: inception, recoveryContacts: [bad, await offer(SEEDS.g4, inception.prefix), await offer(SEEDS.g3, inception.prefix)], threshold: 2, sign: signerOf(SEEDS.opA), heldByOtherFaces: [],
       });
       expect(r.ok).toBe(false);
@@ -346,7 +383,7 @@ describe("the enrolment verb", () => {
     const { inception } = await oneOfOne();
     const a = await offer(SEEDS.g1, inception.prefix);
     const b = await offer(SEEDS.g2, inception.prefix);
-    const repeated = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(SEEDS.self), head: inception, recoveryContacts: [a, a, b], threshold: 2, sign: signerOf(SEEDS.opA), heldByOtherFaces: [] });
+    const repeated = await enrolRecoveryContacts({ recoverySigner: await cardSigner(), head: inception, recoveryContacts: [a, a, b], threshold: 2, sign: signerOf(SEEDS.opA), heldByOtherFaces: [] });
     expect(repeated.ok).toBe(false);
     if (!repeated.ok) expect(repeated.refusal).toBe("recovery-contact-key-repeated");
   });
@@ -354,7 +391,7 @@ describe("the enrolment verb", () => {
   test("the verb refuses face-holds-recovery-contacts over an enrolled face", async () => {
     const { inception } = await oneOfOne();
     const first = await enrolled(inception);
-    const r = await enrolRecoveryContacts({ selfRecoveryKey: await pubOf(SEEDS.self),
+    const r = await enrolRecoveryContacts({ recoverySigner: await cardSigner(),
       head: first, recoveryContacts: [await offer(SEEDS.g4, inception.prefix), await offer(SEEDS.g1, inception.prefix), await offer(SEEDS.g2, inception.prefix)], threshold: 2, sign: signerOf(SEEDS.opA), heldByOtherFaces: [],
     });
     expect(r.ok).toBe(false);
