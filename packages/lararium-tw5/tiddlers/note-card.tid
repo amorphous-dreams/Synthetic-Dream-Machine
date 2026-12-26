@@ -12,14 +12,14 @@ type: text/vnd.tiddlywiki
 
      The msg door asks for a stream and reads no speaker, so a person's answer writes on the stream `daemon` and names the trails'
      shared root in `from`. That door also lets a page with no face write, so the breath door judges first (`note/speaks`). -->
-\import lar:///ha.ka.ba/lararium/templates/note/refusal
+\import lar:///ha.ka.ba/lararium/templates/note/doors
 \whitespace trim
 \function lar.note.landing() [<answer>get[answer]jsonget[wrote],[0]] ~[<answer>get[answer]jsonget[decision]match[put]then<answer>get[answer]jsonget[title]]
 \procedure lar-note-save()
-<$action-call $word="lar:///face.spirit.breathes" $result=<<answer>> title={{{ [<lar-wiki>!is[blank]addprefix[lar://]addsuffix[/ha.ka.ba/shrine/daemon]] ~[[lar:///ha.ka.ba/shrine/daemon]] }}} words={{{ [<draft>get[text]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
+<$action-call $word="lar:///face.spirit.breathes" $result=<<answer>> $door={{{ [function[lar.note.door],[lar:///face.spirit.breathes]] }}} title={{{ [function[lar.note.at],[lar:///ha.ka.ba/shrine/daemon]] }}} words={{{ [<draft>get[text]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
 \end
 \procedure lar-note-send()
-<$action-call $word="lar:///engine.msg.lands" $result=<<answer>> stream="daemon" from="lar:///ha.ka.ba/shrine/daemon" prev={{{ [lares.heads[daemon]] }}} note={{{ [<draft>get[text]] }}} caused-by={{{ [<draft>get[caused-by]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
+<$action-call $word="lar:///engine.msg.lands" $result=<<answer>> $door={{{ [function[lar.note.door],[lar:///engine.msg.lands]] }}} stream="daemon" from="lar:///ha.ka.ba/shrine/daemon" prev={{{ [lares.heads[daemon]] }}} note={{{ [<draft>get[text]] }}} caused-by={{{ [<draft>get[caused-by]] }}} note-of={{{ [<draft>get[note-of]] }}} annotate-text={{{ [<draft>get[annotate-text]] }}} annotate-prefix={{{ [<draft>get[annotate-prefix]] }}} annotate-suffix={{{ [<draft>get[annotate-suffix]] }}}/>
 \end
 \procedure lar-note-refusal(from)
 <%if [function[lar.note.code],<from>match[speaker-unknown]] %>

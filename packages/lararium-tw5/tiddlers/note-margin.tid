@@ -19,6 +19,7 @@ type: text/vnd.tiddlywiki
      A body drawn from a wiki beside the face (`lar-wiki`) takes notes too. That wiki reads the face's shadows and none of its
      plugin tiddlers, so the margin asks for one of the plugin's shadows. There its margin names that wiki, so the popup, the card and
      the door's answer all rest in that wiki's store, and the note lands beside its text. -->
+\import lar:///ha.ka.ba/lararium/templates/note/doors
 \whitespace trim
 \procedure lar-note-turn()
 <$let mark={{{ [<lar-note-at>addsuffix[ ]addsuffix<note>] }}}>
@@ -45,7 +46,7 @@ type: text/vnd.tiddlywiki
 \end
 \procedure lar-note-replace()
 <$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}} words={{{ [<cut>jsonget[text]] }}} before={{{ [<cut>jsonget[prefix]] }}} after={{{ [<cut>jsonget[suffix]] }}}>
-<$action-call $word="lar:///engine.record.puts" $result={{{ [<note>addprefix[$:/temp/lares/note/moves/]] }}} title=<<note>> fields={{{ [[{}]jsonset[note-of],<currentTiddler>jsonset[annotate-text],<words>jsonset[annotate-prefix],<before>jsonset[annotate-suffix],<after>] }}}/>
+<$action-call $word="lar:///engine.record.puts" $result={{{ [<note>addprefix[$:/temp/lares/note/moves/]] }}} $door={{{ [function[lar.note.door],[lar:///engine.record.puts]] }}} title={{{ [function[lar.note.at],<note>] }}} fields={{{ [[{}]jsonset[note-of],<currentTiddler>jsonset[annotate-text],<words>jsonset[annotate-prefix],<before>jsonset[annotate-suffix],<after>] }}}/>
 <$action-deletetiddler $tiddler=<<lar-note-select>>/>
 </$let>
 \end

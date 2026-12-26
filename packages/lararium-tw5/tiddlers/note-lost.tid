@@ -7,7 +7,7 @@ type: text/vnd.tiddlywiki
      whose words changed or whose place left, the notes on its sections among them: a section that left draws nothing, so its notes
      show here. The page itself may stand missing; its frame still draws this block. A card still being written shows here too,
      where the section it names has left. -->
-\import lar:///ha.ka.ba/lararium/templates/note/refusal
+\import lar:///ha.ka.ba/lararium/templates/note/doors
 \whitespace trim
 <$list filter="[<currentTiddler>lar.notes:family[lost]]" variable="note">
 <div class="lar-note lar-note-lost" data-lar-note=<<note>>>

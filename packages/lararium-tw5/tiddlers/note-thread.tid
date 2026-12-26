@@ -15,7 +15,7 @@ type: text/vnd.tiddlywiki
      `lar.note.mine` holds the one question of whose trail a note stands on: the key in the note's address against the key the
      vessel names for the worn face. A note from another face, from a face's earlier founding, or read with no face worn shows
      no press and says who can let it go. A msg names no trail, so an answer reads as one's own in the face's own wiki alone. -->
-\import lar:///ha.ka.ba/lararium/templates/note/refusal
+\import lar:///ha.ka.ba/lararium/templates/note/doors
 \whitespace trim
 \function lar.note.sent() [<lar-wiki>is[blank]then<note>get[stream]match[daemon]then<note>get[from]match[lar:///ha.ka.ba/shrine/daemon]]
 \function lar.note.why(code)
@@ -28,7 +28,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[<draft>!is[tiddler]]" variable="-">
 <$action-createtiddler $basetitle=<<draft>> draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" caused-by={{{ [<note>format:titlelist[]] }}} note-of={{{ [<root>get[note-of]] }}} annotate-text={{{ [<root>get[annotate-text]] }}} annotate-prefix={{{ [<root>get[annotate-prefix]] }}} annotate-suffix={{{ [<root>get[annotate-suffix]] }}} text=""/>
 </$list>
-<$action-call $word="lar:///face.spirit.breathes" $result="$:/temp/lares/note/speaks" title="lar:///ha.ka.ba/shrine/daemon" words="-" hear="home"/>
+<$action-call $word="lar:///face.spirit.breathes" $result="$:/temp/lares/note/speaks" $door={{{ [function[lar.note.door],[lar:///face.spirit.breathes]] }}} title={{{ [function[lar.note.at],[lar:///ha.ka.ba/shrine/daemon]] }}} words="-" hear="home"/>
 </$let>
 \end
 \procedure lar-note-foot(note)
@@ -45,9 +45,9 @@ type: text/vnd.tiddlywiki
 <%if [<note>lar.note.thread[]] %>
 <span class="lar-note-stays">&#32;· An answer names this, so it stays</span>
 <%elseif [<note>lar.note.mine[]] %>
-&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> title=<<note>> way="reveal"/>Let this note go</$button>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.record.removes]] }}} title={{{ [function[lar.note.at],<note>] }}} way="reveal"/>Let this note go</$button>
 <%elseif [function[lar.note.sent]!is[blank]] %>
-&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.msg.lands]] }}} stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
 <%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
 <span class="lar-note-stays">&#32;· Only the face that wrote this note can let it go</span>
 <%endif%>

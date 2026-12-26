@@ -237,6 +237,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     if (button!.getAttribute("actions")) button!.invokeActionString(button!.getAttribute("actions"), button, null);
     await new Promise((resolve) => setImmediate(resolve));
   };
+  const letGo = async (title: string, door: Answer): Promise<void> => press({ note: title, root: title }, "thread", "lar-note-release", door);
   const refuse = (reason: string) => (): never => { throw Object.assign(new Error("the door's own words"), { reason }); };
   const DRAFT = "Draft of 'note 9'";
   const drafted = (more: Record<string, string> = {}): void => e.setTiddler({ title: DRAFT, "draft.of": "note 9", "draft.title": "note 9", "lar-note-card": "yes", "note-of": SECTION, "annotate-text": "holds a stone", "annotate-prefix": "section ", "annotate-suffix": ".", text: "half a thought", ...more });
@@ -267,6 +268,20 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const foot = e.wiki.renderTiddler("text/html", "foot") as string;
     expect(foot).toContain("An answer cannot reach this wiki yet");
     expect(foot).not.toContain("lar-note-answer");
+  });
+
+  test("on the face's own wiki, which seats no carrier, a press knocks on the herm's door and spells its own wiki", async () => {
+    drafted();
+    e.setTiddler({ title: "$:/temp/lares/wikis", here: "daemon" });
+    e.setTiddler({ title: "$:/temp/lares/wikis/herm", status: "open" });
+    const calls: unknown[] = [], lares = (e.$tw as unknown as { lares: Record<string, unknown> }).lares;
+    lares["wikis"] = { get: () => ({ wiki: { callDoor: async (word: string, params: Record<string, string>) => { calls.push([word, params["title"]]); return { wrote: [N1] }; } } }) };
+    const never: Answer = () => { throw new Error("the page's own door stands empty"); };
+    await press({ draft: DRAFT }, "card", "lar-note-save", never);
+    note(SECTION, { text: "holds a stone" });
+    lares["trailKey"] = () => "trail";
+    await letGo(N1, never);
+    expect(calls).toEqual([["lar:///face.spirit.breathes", "lar://daemon/ha.ka.ba/shrine/daemon"], ["lar:///engine.record.removes", N1.replace("lar:///", "lar://daemon/")]]);
   });
 
   test("a refusal reads by its code and keeps the words; a note that already stands says so", async () => {
@@ -306,7 +321,6 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   });
 
   const answer = (title: string, cause: string, more: Record<string, string> = {}): void => e.setTiddler({ title, stream: "daemon", from: "lar:///ha.ka.ba/shrine/daemon", note: `words of ${title.slice(-1)}`, "caused-by": cause, "note-of": SECTION, "annotate-text": "holds a stone", ...more });
-  const letGo = async (title: string, door: Answer): Promise<void> => press({ note: title, root: title }, "thread", "lar-note-release", door);
 
   test("answers stack under the note they answer, by who answered whom and never by a date; one badge stands for all", () => {
     note(SECTION, { text: "holds a stone" });
