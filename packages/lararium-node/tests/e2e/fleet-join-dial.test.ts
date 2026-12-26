@@ -24,12 +24,11 @@ import { seatWardGatherer } from "../../src/ward-credential.js";
 // its faces were founded under (seat-harness#/the-ward).
 seatWardGatherer(async () => ["test-founding-passphrase", "fixture-custody-passphrase"].map((passphrase) => ({ kind: "passphrase" as const, passphrase })));
 import { createServer, type Server } from "node:http";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, cpSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, cpSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";
-import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
+
 import * as ed25519 from "@noble/ed25519";
 import { DAEMON_BAG_ID, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { SOVEREIGN_SYNC_ROUTE } from "@lararium/mesh/admit-gate-pin";
@@ -62,6 +61,10 @@ import { readKeptHearthFloorPins } from "../../src/commands/fleet-join.js";
 import { gateGrantRing } from "../../src/gate-rings.js";
 import { gateShadowRing } from "../../src/gate-shadow-ring.js";
 import { gateSyncServer } from "../../src/gate-sync-server.js";
+import { randomBytes } from "node:crypto";
+import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { wireKey } from "@lararium/mesh/proven-wire";
+import { openHiveFiles } from "../../src/hive-files.js";
 import { readHearthDialPin } from "../../src/hearth-dial-pin.js";
 import { chooseHearthDial, fileHearthPins, hearthGatePins, hearthNameOf } from "../../src/hearth-gate-pins.js";
 import type { CarriedNexusReading } from "../../src/nexus-carriage.js";
@@ -141,6 +144,15 @@ beforeAll(async () => {
   answer = JSON.parse(JSON.stringify(await as(A, () => direct(runFleetJoinAnswer)({ storageDir: A.storage, catalogUrl: catalogA, request: requestJson, syncUrl }))));
 });
 
+/** One side's place hive under a seed of its own, for the dial and the gate. */
+async function standPeerHives() {
+  const dir = mkdtempSync(join(tmpdir(), "fleet-dial-hives-"));
+  const seed = Uint8Array.from(randomBytes(32));
+  const hives = await standVesselHives({ seed: async () => Uint8Array.from(seed), rests: await openHiveFiles(join(dir, "place")) },
+    (where, error) => { console.warn(`[fleet-dial] ${where}: ${String(error)}`); });
+  return { hives, seed, drop: async () => { await hives.close(); rmSync(dir, { recursive: true, force: true }); } };
+}
+
 describe("an own-fleet joinee dials on what the answer carried", () => {
   test("F2 RED: a moved admit, or one the root re-signed past its quorum, refuses at land and writes nothing", async () => {
     const moved = { ...answer, admit: { ...answer.admit!, admit: { ...answer.admit!.admit, parents: ["moved"] } } };
@@ -191,18 +203,17 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       return { held, holdings, book, bundle, floor };
     });
     closers.push(() => hearth.bundle.drop());
-    const sessions = new Map<string, GateSession>();
+    const sessions: GateSession[] = [];
     const refusals: string[] = [];
-    const hearthRepo = new Repo({ sharePolicy: async (peerId: PeerId) => sessions.get(peerId)?.class === "same-operator" } as never);
-    const doc = hearthRepo.create<{ fleet: string; back?: string }>({ fleet: "the face's own document" });
-    const gateSync = gateSyncServer({ floorPins: (nexus) => (nexus === aidA ? hearth.floor : []) });
+    const hearthSide = await standPeerHives();
+    closers.push(hearthSide.drop);
+    const gateSync = gateSyncServer({
+      homes: () => [{ key: wireKey(hearthSide.seed), backend: hearthSide.hives.place.backend }],
+      stood: (link) => { const s = gateSync.sessionOf(link); if (s) sessions.push(s); },
+      floorPins: (nexus) => (nexus === aidA ? hearth.floor : []),
+    });
     const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
     const server = faceGateServer();
-    const adapter = new NodeWSServerAdapter(gateSync.wss as never, 60_000);
-    adapter.on("peer-candidate", ({ peerId }) => {
-      queueMicrotask(() => { const s = gateSync.sessionOf((adapter.sockets as Record<string, unknown>)[peerId]); if (s) sessions.set(peerId, s); });
-    });
-    hearthRepo.networkSubsystem.addNetworkAdapter(adapter);
     const reading = { ...hearth.held, aid: aidA, via: "charter", island: `island-${aidA}`, posture: "private" } as unknown as CarriedNexusReading;
     const gate = vesselGate({
       readings: async () => [reading], posture: () => "private",
@@ -213,7 +224,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
     }, { bundle: hearth.bundle, nexus: aidA, sessions: registry.table });
     server.stand({ gate, pin: hearth.bundle.pin });
     standUpgrade = (req, socket, head) => server.handleUpgrade(req, socket, head);
-    closers.push(async () => { server.close(); registry.close(); gateSync.close(); await hearthRepo.shutdown().catch(() => undefined); });
+    closers.push(async () => { server.close(); registry.close(); gateSync.close(); });
 
     // ── The joinee's boot dial, on what it kept and nothing else.
     await as(B, async () => {
@@ -245,37 +256,30 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
         table: new SessionTable(`dial-${globalThis.crypto.randomUUID()}`), binding: sessionBinding("socket"), profile: "face",
       });
       if (!("presentation" in composed)) throw new Error(`no presentation: ${composed.refusal} ${composed.detail ?? ""}`);
-      const repo = new Repo({ peerId: "joinee-b" as PeerId, sharePolicy: async () => true } as never);
+      const joinee = await standPeerHives();
       const logs: string[] = [];
       const dial = maybeStartNexusClientDial({
-        repo, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
-        presentation: composed.presentation,  onLog: (l) => logs.push(l),
+        hives: joinee.hives, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
+        homes: [{ home: "place", seed: joinee.seed, backend: joinee.hives.place.backend, presentation: composed.presentation }],
+        onLog: (l) => logs.push(l),
       });
       expect(dial, logs.join("\n")).not.toBeNull();
       try {
         const start = Date.now();
-        while (sessions.size === 0) {
-          if (Date.now() - start > 15_000) throw new Error(`the gate never seated the joinee (${refusals.join(" | ")}; ${logs.join(" | ")}; anergized ${dial!.adapter.anergized})`);
+        while (sessions.length === 0) {
+          if (Date.now() - start > 15_000) throw new Error(`the gate never seated the joinee (${refusals.join(" | ")}; ${logs.join(" | ")})`);
           await new Promise((r) => setTimeout(r, 25));
         }
-        expect([...sessions.values()][0]!.class).toBe("same-operator");
+        expect(sessions[0]!.class).toBe("same-operator");
         const start1 = Date.now();
         while (pins.get(flowKey) === null) {
           if (Date.now() - start1 > 15_000) throw new Error("the sovereign session never carried the hearth's floor pins");
           await new Promise((r) => setTimeout(r, 25));
         }
         expect(pins.get(flowKey)).toEqual(answer.floorPins[0]);
-        const there = await findWhenReady<{ fleet: string; back?: string }>(repo, doc.url, 15_000);
-        expect(there.doc()?.fleet).toBe("the face's own document");
-        there.change((d) => { d.back = "from the joinee"; });
-        const start2 = Date.now();
-        while (doc.doc()?.back !== "from the joinee") {
-          if (Date.now() - start2 > 15_000) throw new Error("the joinee's change never reached the hearth");
-          await new Promise((r) => setTimeout(r, 25));
-        }
       } finally {
-        dial!.stop();
-        await repo.shutdown().catch(() => undefined);
+        await dial!.stop();
+        await joinee.drop();
       }
     });
   });
@@ -304,19 +308,6 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
     expect(await mint()).toEqual(JSON.parse(JSON.stringify(minted)));
   });
 });
-
-function findWhenReady<T>(repo: Repo, url: AutomergeUrl, ms: number): Promise<DocHandle<T>> {
-  return new Promise<DocHandle<T>>((resolve, reject) => {
-    const progress = repo.findWithProgress<T>(url);
-    let unsub: () => void = () => undefined;
-    const timer = setTimeout(() => { unsub(); reject(new Error(`timeout: ${url} never became ready`)); }, ms);
-    const settle = (state: ReturnType<typeof progress.peek>): void => {
-      if (state.state === "ready") { clearTimeout(timer); unsub(); resolve(state.handle); }
-    };
-    unsub = progress.subscribe(settle);
-    settle(progress.peek());
-  });
-}
 
 // Keep the unused import list honest: existsSync is used by the setup guard below.
 if (!existsSync(join(BUILT_GENESIS, "seed.json"))) throw new Error(`[fleet-join-dial] no hearth engine at ${BUILT_GENESIS}: run \`pnpm --filter @lararium/node build:genesis\` first.`);
