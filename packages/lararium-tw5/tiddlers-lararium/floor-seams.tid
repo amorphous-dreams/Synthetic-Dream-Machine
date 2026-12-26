@@ -378,7 +378,7 @@ MOVES verb-dispatch t msg-verbs* msg-log* breath-grammar* pointer-stands* module
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
 MOVES swarm-spirit-floor-queue t kilo* modules/kilo* wave-shore* talos-pass* talos-burn* pulama-pass* compact-pass* wire-pass* msg-wire* papalohe-cross* triad-grant-cap* grade-pass*
-MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
+MOVES island-vessel-boot t change-event-cost*
 MOVES memory-stage t course-leave-verb* course-leaving* modules/course-leaving* living-lanes*
 MOVES verb-dispatch t shrine-hearing*
 MOVES recovery-keep-backup c rite-board*
