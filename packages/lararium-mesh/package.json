@@ -1639,6 +1639,10 @@
     "./house-wait": {
       "import": "./dist/house-wait.js",
       "types": "./dist/house-wait.d.ts"
+    },
+    "./layer-address": {
+      "import": "./dist/layer-address.js",
+      "types": "./dist/layer-address.d.ts"
     }
   },
   "main": "./dist/index.js",
