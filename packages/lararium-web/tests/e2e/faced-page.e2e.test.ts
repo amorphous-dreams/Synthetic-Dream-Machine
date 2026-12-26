@@ -82,7 +82,12 @@ async function founded(label: string): Promise<{ context: BrowserContext; page: 
 /** Where a page stands: the wiki it draws, the wikis beside it, and what it says of a fall. */
 const where = (page: Page) => page.evaluate(() => { const { $tw } = window as unknown as Tw; const at = $tw.wiki.getTiddler("$:/temp/lares/wikis");
   return { here: at?.fields.here, list: $tw.wiki.getTiddlerList("$:/temp/lares/wikis"), said: at?.fields.text ?? "", stores: 1 + $tw.lares.wikis.list().length }; });
-const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/faced-${name}.png` }); };
+/** A screenshot of the page at rest: a frame the story still slides in or out would draw across the page it leaves. */
+const shot = async (page: Page, name: string): Promise<void> => {
+  if (!SHOTS) return;
+  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await page.screenshot({ path: `${SHOTS}/faced-${name}.png` });
+};
 /** The words of the story frame titled `title`, and whether it holds an offer. */
 const frame = (page: Page, title: string) => page.evaluate((t) => {
   const at = [...document.querySelectorAll(".tc-tiddler-frame")].find((f) => f.getAttribute("data-tiddler-title") === t);
@@ -276,6 +281,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   await alone();
   console.log("[faced-page] t11 reloaded");
   await again.waitFor({ state: "visible", ...FOREVER });
+  assert.equal(await undo("page").count(), 0, "a page whose one change hides a section offers the way back there alone");
   await again.hover();
   await shot(page, "t11-show-offered");
   await again.click();

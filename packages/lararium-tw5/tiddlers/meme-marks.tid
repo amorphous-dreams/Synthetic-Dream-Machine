@@ -1,0 +1,33 @@
+title: lar:///ha.ka.ba/lararium/templates/meme/marks
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- lar-mark — ONE QUIET MARK FOR A CARRIER BOUNDARY. A meme in the story river reads like its file: whole, in file order, and
+     where the file holds a carrier sigil the page draws a small word. Hovering the word shows the literal sigil the file holds
+     there; the caller hands it over from `lar.sigil`, so the page spells no sigil of its own.
+
+       word    the short word the mark draws (`#/slot`, `SOH`, `/ahu`)
+       sigil   the literal sigil for the hover; blank draws the word alone
+       edits   a title the mark edits on a press; blank draws a mark that presses nothing
+
+     A press opens the title's own frame beneath the page and turns it to its draft. Inside a wiki drawn beside the face
+     (`lar-wiki`) the mark links to the title, since that scope keeps a story of its own. -->
+\procedure lar-mark-press()
+<$action-navigate $to=<<edits>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<edits>>/>
+\end
+
+\procedure lar-mark(word:"" sigil:"" edits:"")
+\whitespace trim
+<span class="lar-mark">
+<%if [<edits>!is[blank]then<lar-wiki>!is[blank]] %>
+<$link to=<<edits>> class="lar-mark-word"><$text text=<<word>>/></$link>
+<%elseif [<edits>!is[blank]] %>
+<$button tag="a" class="lar-mark-word" actions=<<lar-mark-press>>><$text text=<<word>>/></$button>
+<%else%>
+<span class="lar-mark-word"><$text text=<<word>>/></span>
+<%endif%>
+<%if [<sigil>!is[blank]] %>
+<span class="lar-mark-sigil"><$text text=<<sigil>>/></span>
+<%endif%>
+</span>
+\end

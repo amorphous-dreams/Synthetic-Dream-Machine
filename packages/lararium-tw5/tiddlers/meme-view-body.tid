@@ -1,0 +1,25 @@
+title: lar:///ha.ka.ba/lararium/templates/meme/view-body
+type: text/vnd.tiddlywiki
+
+<!-- A MEME'S BODY IN THE STORY RIVER, FRAMED AS ITS FILE FRAMES IT. Above the words one quiet line names what the file holds
+     before them: the declaration, the head, the body's opening mark, and the root's meta fence, folded. Beneath the words a
+     second line names the closing mark and the release. Each word shows its literal sigil on hover (`lar-mark`), and a press
+     edits the page. The sections between draw through the ahu frame, each under its own mark.
+
+     The closing mark shows bare: the file's own carries a block check over the whole framed span. -->
+\whitespace trim
+<div class="lar-meme" data-lar-meme=<<currentTiddler>>>
+<div class="lar-marks lar-meme-open">
+<$transclude $variable="lar-mark" word="!DOCTYPE" sigil={{{ [<currentTiddler>lar.sigil[declaration]] }}} edits=<<currentTiddler>>/>
+<$transclude $variable="lar-mark" word="SOH" sigil={{{ [<currentTiddler>lar.sigil[head]] }}} edits=<<currentTiddler>>/>
+<$transclude $variable="lar-mark" word="STX" sigil={{{ [<currentTiddler>lar.sigil[stx]] }}} edits=<<currentTiddler>>/>
+<$list filter="[<currentTiddler>lar.sigil[meta]]" variable="meta">
+<details class="lar-meme-meta"><summary class="lar-mark-word">meta</summary><pre><$text text=<<meta>>/></pre></details>
+</$list>
+</div>
+<div class="lar-meme-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div>
+<div class="lar-marks lar-meme-close">
+<$transclude $variable="lar-mark" word="ETX" sigil={{{ [<currentTiddler>lar.sigil[etx]] }}}/>
+<$transclude $variable="lar-mark" word="EOT" sigil={{{ [<currentTiddler>lar.sigil[eot]] }}}/>
+</div>
+</div>

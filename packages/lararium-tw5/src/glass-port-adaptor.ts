@@ -5,6 +5,10 @@ import type { PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthNam
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 import { portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
+import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+
+/** The bags the herm reads canon from (`HERM_CANON`, canon-standing): a copy resting in one says canon's own words. */
+const HERM_CANON_BAGS: readonly string[] = [FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)];
 
 export interface GlassWiki {
   /** `change` hands the changed titles. */
@@ -407,7 +411,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
      */
     canonOf(title: string, alone = false): "held" | "edited" | undefined {
       const own = canon.get(title);
-      if (alone || own !== "held") return own;
+      // The island marks a meme's root for the whole meme; a root whose own copy rests in a canon bag still says canon's words.
+      if (alone) return own === "edited" && HERM_CANON_BAGS.includes(landed.get(title) ?? "") ? "held" : own;
+      if (own !== "held") return own;
       for (const [other, word] of canon) if (word === "edited" && other.startsWith(`${title}#/`)) return "edited";
       return own;
     },

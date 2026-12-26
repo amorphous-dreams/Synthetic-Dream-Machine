@@ -9,9 +9,13 @@ type: text/vnd.tiddlywiki
                   batch and fattens it one title at a time; this is that window, named.
      empty      — a record stands with an empty text. The author wrote nothing, which is a fact too.
 
-     An arriving child HAS a record and a dead one does not, so one reading tells them apart. -->
+     An arriving child HAS a record and a dead one does not, so one reading tells them apart.
+
+     THE HEADER DRAWS THE SECTION'S QUIET MARK (`lar-mark`): the title's part from `#/` on, the literal opener the file holds
+     there on hover (`lar.sigil[ahu-open]`), and a press that edits the section. A section whose record stands closes on a
+     second mark for the file's closer. -->
 <$let _ahu-state={{{ [<currentTiddler>is[missing]then[unresolved]] ~[<currentTiddler>!has:field[text]then[arriving]] ~[<currentTiddler>!has[text]then[empty]] ~[[filled]] }}}>
 <$let _ahu-class={{{ [<_ahu-state>addprefix[lar-ahu lar-ahu-]] }}}>
-<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-ahu-slot"><$link to=<<currentTiddler>>><$text text={{{ [<currentTiddler>split[#/]last[]addprefix[#/]] }}}/></$link></header><div class="lar-ahu-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div></section>
+<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word={{{ [<currentTiddler>split[#/]last[]addprefix[#/]] }}} sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} edits=<<currentTiddler>>/></header><div class="lar-ahu-body"><$transclude $tiddler=<<currentTiddler>> $mode="block"/></div><%if [<currentTiddler>lar.sigil[ahu-close]] %><footer class="lar-marks lar-ahu-close"><$transclude $variable="lar-mark" word="/ahu" sigil={{{ [<currentTiddler>lar.sigil[ahu-close]] }}}/></footer><%endif%></section>
 </$let>
 </$let>
