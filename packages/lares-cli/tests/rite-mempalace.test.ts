@@ -4,21 +4,22 @@
  *   RMP1  a bare home reads dry: settings and model would write, the hooks would write, nothing lands, exit 1;
  *   RMP2  a variable or config key aiming elsewhere refuses, and an unreadable config refuses without a byte changed;
  *   RMP3  a library off the pin, or absent, reads unreachable, exit 4;
- *   RMP4  the four redirecting variables stand in one list with the hook core's;
+ *   RMP4  the redirecting variables stand in one list with the hook core's;
  *   RMP5  a write stands each differing entry once, keeping the config's other keys, and a second changes nothing;
  *   RMP6  a refused place or an unreachable library holds every write;
  *   RMP7  the model fetch runs the library's own interpreter under this home;
- *   RMP8  fresh moves the old guest aside and stands it again, never deleting it;
+ *   RMP8  fresh moves the old guest aside and stands it again, holding one aside at most; a fresh that fails restores the guest and every aside;
  *   RMP9  backfill chooses session files by their own last entry time and mines one file a call;
  *   RMP10 kūkulu's one pending line reads and writes nothing.
  */
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { AIM_ENV, PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, riteMempalace, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
+import type { ParsedArgs } from "../src/parse-args.js";
 
 let scratch: string, home: string, repo: string;
 beforeEach(() => {
@@ -158,6 +159,46 @@ describe("the dry read", () => {
     expect(existsSync(join(home, ".mempalace", "old.txt"))).toBe(true);
   });
 
+  const hand = (over: Partial<MempalacePorts> = {}): MempalacePorts =>
+    ports({ fetchModel: fakeModel, quiet: async () => ({ release: () => {} }), now: () => new Date("2030-01-02T03:04:05.000Z"), ...over });
+  const older = ["2029-01-01T00-00-00-000Z", "2029-06-01T00-00-00-000Z"].map((stamp) => `.mempalace.aside-${stamp}`);
+  const seed = (): void => {
+    for (const name of [".mempalace", ...older, ".mempalace.aside-by-hand"]) { mkdirSync(join(home, name)); writeFileSync(join(home, name, "old.txt"), name); }
+  };
+  const trees = (): string[] => readdirSync(home).filter((n) => n.startsWith(".mempalace")).sort();
+
+  test("RMP8: a fresh that stands keeps only the newest aside, and leaves a tree a hand named", async () => {
+    seed();
+    const done = await freshGuest(hand());
+    expect(trees()).toEqual([".mempalace", ".mempalace.aside-2030-01-02T03-04-05-000Z", ".mempalace.aside-by-hand"]);
+    expect(done.entries[0]!.detail).toContain("removed 2 older");
+  });
+
+  test("RMP8: a catalog holding no guest hook still lets the new guest stand", async () => {
+    seed();
+    await freshGuest(hand({ hooks: () => ({ items: [], ledger: new Ledger(join(scratch, "ledger")) }) }));
+    expect(trees()).toEqual([".mempalace", ".mempalace.aside-2030-01-02T03-04-05-000Z", ".mempalace.aside-by-hand"]);
+    expect(existsSync(guestConfigPath(home))).toBe(true);
+  });
+
+  test.each([
+    ["answers a failure", () => ({ ok: false, detail: "no route to host" })],
+    ["throws", (): never => { throw new Error("no route to host"); }],
+  ])("RMP8: a fresh whose model fetch %s leaves the guest and every aside as it found them", async (_name, fetch) => {
+    seed();
+    const before = trees();
+    const done = await freshGuest(hand({ fetchModel: fetch })).catch(() => null);
+    expect(trees()).toEqual(before);
+    expect(readFileSync(join(home, ".mempalace", "old.txt"), "utf8")).toBe(".mempalace");
+    expect(existsSync(guestConfigPath(home))).toBe(false);
+    if (done !== null) expect([done.wrote, judge(done.entries, done.wrote).code, done.entries.find((e) => e.id === "settings")!.state]).toEqual([3, 4, "would-write"]);
+  });
+
+  test("RMP8: a failed fresh over a bare home leaves it bare", async () => {
+    await freshGuest(hand({ fetchModel: () => ({ ok: false, detail: "no route to host" }) }));
+    expect(trees()).toEqual([]);
+  });
+
   const session = (project: string, name: string, stamps: Array<string | null>): string => {
     const dir = join(home, ".claude", "projects", project);
     mkdirSync(dir, { recursive: true });
@@ -181,6 +222,19 @@ describe("the dry read", () => {
     expect(existsSync(calls)).toBe(false);
     expect(backfill(p, 7, true)).toMatchObject({ state: "wrote", detail: expect.stringContaining("3 drawer(s)") });
     expect(readFileSync(calls, "utf8")).toBe(`mine ${realpathSync(recent)} --mode convos\n`);
+  });
+
+  test("RMP9: a catalog holding no guest hook still lets the backfill mine", async () => {
+    session("-p", "recent.jsonl", ["2030-01-09T00:00:00Z"]);
+    const calls = join(scratch, "calls"), exe = join(scratch, "mine-stub-bare");
+    writeFileSync(exe, `#!/bin/sh\n[ "$1" = --version ] && { echo "MemPalace 9.8.7"; exit 0; }\necho "$@" >> ${calls}\necho "  Drawers filed: 1"\n`);
+    chmodSync(exe, 0o755);
+    const p = ports({ exe, now, fetchModel: fakeModel, hooks: () => ({ items: [], ledger: new Ledger(join(scratch, "ledger")) }) });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await riteMempalace({ flags: { yes: true }, options: { backfill: "7" } } as unknown as ParsedArgs, () => p)).toBe(1);
+    } finally { log.mockRestore(); err.mockRestore(); }
+    expect(readFileSync(calls, "utf8")).toContain("--mode convos");
   });
 
   test("RMP9: a last entry far above a long tail still reads", () => {
@@ -212,6 +266,8 @@ describe("the dry read", () => {
 
   test("RMP4: the hook core drops the same variables", () => {
     const core = readFileSync(join(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-mempalace-core.mjs"), "utf8");
-    expect(JSON.parse(/PALACE_ENV = (\[[^\]]*\])/.exec(core)![1]!)).toEqual([...PALACE_ENV]);
+    const list = (name: string): unknown => JSON.parse(/\[[^\]]*\]/.exec(core.slice(core.indexOf(`export const ${name} =`)))![0].replace(/,\s*\]/, "]"));
+    expect(list("PALACE_ENV")).toEqual([...PALACE_ENV]);
+    expect(list("AIM_ENV")).toEqual([...AIM_ENV]);
   });
 });
