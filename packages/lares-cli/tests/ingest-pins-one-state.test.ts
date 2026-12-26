@@ -1,10 +1,8 @@
 /**
- * ingest-base-two-sides — the gesture pins and reads a base that holds two sides.
+ * ingest-pins-one-state — the gesture's bases: a file holds its tiddler's own drawing, so one hash names what both sides last agreed on.
  *
- * Disk and records co-project one carrier. The scan reads the base's DISK side, so a file whose bytes
- * stand where the last agreement left them reads `unchanged` whatever framing they wear. The island's
- * entry names the render its records hold (`canonicalHash`), and the gesture pins that as the base's
- * RECORDS side, so a later hand edit to the file rides both sides to the island's gate.
+ * A wave pins a base only where the file already stands as the records' drawing (`canonicalHash`). Any other file waits for the
+ * house to draw it, and pins then.
  */
 
 import { describe, test, expect, afterEach } from "vitest";
@@ -35,35 +33,16 @@ function stand(text = DISK): { tree: SyncedTree; file: string; dir: string } {
 const FILE = (): string => join(root, "bags", "@x", "ha.ka.ba", "lares", "api", "note.mem");
 const scan = (tree: SyncedTree) => scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri).entries;
 
-describe("the gesture pins a two-sided base", () => {
-  test("an ingest entry's canonicalHash lands as the records side, the scanned bytes as the disk side", () => {
+describe("the gesture pins one agreed state", () => {
+  test("a file that already stands as the drawing pins; one in another layout waits for the house to draw it", () => {
     const { tree } = stand();
     const candidates = candidatesOf(scan(tree));
     expect(candidates.map((c) => c.uri)).toEqual([URI]);
-    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri: URI, decision: "ingest", canonicalHash: RENDER }])).toBe(1);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: FILE(), disk: carrierHash(DISK), records: RENDER });
-  });
-
-  test("a noop entry pins the same way: the records already say what the disk says", () => {
-    const { tree } = stand();
-    recordLandedCarriers(tree, BAG, candidatesOf(scan(tree)), [{ uri: URI, decision: "noop", reason: "canonical-equivalent", canonicalHash: RENDER }]);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: FILE(), disk: carrierHash(DISK), records: RENDER });
-  });
-
-  test("an entry that names no render keeps the records side a standing base holds for the same bytes", () => {
-    const { tree } = stand();
-    tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK), RENDER);
-    // The scan reads `unchanged`; an entry for it (an echo noop) carries no render of its own.
-    const entries = scan(tree);
-    expect(entries[0]!.status).toBe("unchanged");
-    recordLandedCarriers(tree, BAG, entries, [{ uri: URI, decision: "noop", reason: "disk-matches-synced" }]);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: FILE(), disk: carrierHash(DISK), records: RENDER });
-  });
-
-  test("an entry that names no render over bytes no base names pins one hash for both sides", () => {
-    const { tree } = stand();
-    recordLandedCarriers(tree, BAG, candidatesOf(scan(tree)), [{ uri: URI, decision: "ingest" }]);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: FILE(), disk: carrierHash(DISK), records: carrierHash(DISK) });
+    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri: URI, decision: "ingest", canonicalHash: RENDER }])).toBe(0);
+    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri: URI, decision: "ingest" }])).toBe(0);
+    expect(tree.base(syncedTreeKey(BAG, URI))).toBeNull();
+    for (const decision of ["ingest", "noop"]) recordLandedCarriers(tree, BAG, candidates, [{ uri: URI, decision, canonicalHash: carrierHash(DISK) }]);
+    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: FILE(), disk: carrierHash(DISK) });
   });
 
   test("CONTROL: a refuse entry and a conflict entry pin nothing", () => {
@@ -75,47 +54,21 @@ describe("the gesture pins a two-sided base", () => {
   });
 });
 
-describe("the scan reads a two-sided base", () => {
-  test("a file standing in another framing reads unchanged against the base's disk side", () => {
-    const { tree } = stand();
-    tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK), RENDER);
-    const entries = scan(tree);
-    expect(entries[0]!.status).toBe("unchanged");
-    expect(candidatesOf(entries)).toEqual([]);
-  });
-
-  test("a hand edit reads changed, and BOTH sides ride the entry to the island", () => {
+describe("the scan reads the agreed state", () => {
+  test("no base reads new; the agreed bytes read unchanged; a hand's edit reads changed and carries the base", () => {
     const { tree, file } = stand();
-    tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK), RENDER);
-    writeFileSync(file, "! a note a hand edited\n");
-    const entry = scan(tree)[0]!;
-    expect(entry.status).toBe("changed");
-    expect(entry.syncedHash).toBe(carrierHash(DISK));
-    expect(entry.syncedRecordsHash).toBe(RENDER);
-  });
-
-  test("CONTROL: a base whose two sides read equal rides one hash, and the entry carries no records side", () => {
-    const { tree, file } = stand();
+    expect(scan(tree)[0]).toMatchObject({ status: "new", syncedHash: null });
     tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK));
+    expect([scan(tree)[0]!.status, candidatesOf(scan(tree))]).toEqual(["unchanged", []]);
     writeFileSync(file, "! a note a hand edited\n");
-    const entry = scan(tree)[0]!;
-    expect(entry.syncedHash).toBe(carrierHash(DISK));
-    expect("syncedRecordsHash" in entry).toBe(false);
-  });
-
-  test("CONTROL: with no base the entry reads new and carries neither side", () => {
-    const { tree } = stand();
-    const entry = scan(tree)[0]!;
-    expect(entry.status).toBe("new");
-    expect(entry.syncedHash).toBeNull();
-    expect("syncedRecordsHash" in entry).toBe(false);
+    expect(scan(tree)[0]).toMatchObject({ status: "changed", syncedHash: carrierHash(DISK) });
   });
 });
 
 describe("a confirmed rename moves the whole base", () => {
-  test("the records side travels with the records: the moved file holds the bytes the source's base named", () => {
+  test("the agreement travels with the records: the moved file holds the bytes the source's base named", () => {
     const { tree, file, dir } = stand();
-    tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK), RENDER);
+    tree.set(syncedTreeKey(BAG, URI), FILE(), carrierHash(DISK));
     renameSync(file, join(dir, "moved.mem"));
     const moved = "lar:///ha.ka.ba/lares/api/moved";
     const full = scanSource(root, join(root, "bags", "@x"), BAG, tree, bagsFileToUri)!;
@@ -126,7 +79,7 @@ describe("a confirmed rename moves the whole base", () => {
     const count = applyConfirmedRenames(tree, BAG, candidatesOf(full.entries), { renames: [{ fromUri: URI, toUri: moved }] });
     expect(count).toBe(1);
     expect(tree.base(syncedTreeKey(BAG, URI))).toBeNull();
-    expect(tree.base(syncedTreeKey(BAG, moved))).toEqual({ path: join(dir, "moved.mem"), disk: carrierHash(DISK), records: RENDER });
+    expect(tree.base(syncedTreeKey(BAG, moved))).toEqual({ path: join(dir, "moved.mem"), disk: carrierHash(DISK) });
   });
 });
 
@@ -134,7 +87,7 @@ describe("a base stands at one path", () => {
   test("a file at another path than its carrier's base reads as new, and a gone path with no base there skips", () => {
     const { tree } = stand();
     // The agreement stood at a path a siting rule once named; the file the scan meets sits elsewhere.
-    tree.set(syncedTreeKey(BAG, URI), join(root, "bags", "@x", "ruled", "note.mem"), carrierHash(DISK), RENDER);
+    tree.set(syncedTreeKey(BAG, URI), join(root, "bags", "@x", "ruled", "note.mem"), carrierHash(DISK));
     const [entry] = scan(tree);
     expect(entry!.status).toBe("new");
     expect(entry!.syncedHash).toBeNull();

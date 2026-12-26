@@ -103,7 +103,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       : contentHash(readFileSync(candidate, "utf-8")) === outputHash);
     if (bodyInSync && metaInSync) {
       // Another document's file already says what these records render: its own base stays, and nothing writes.
-      if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash, obsHash, metaHash);
+      if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash, metaHash);
       _leavePending(core, bagId, tiddlerUri);
       if (!signal?.aborted && left.length > 0) await settleHomes(core, bagId, tiddlerUri, ...leaving);
       if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
@@ -156,7 +156,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     // THE KĀPAE LOWERED: the carrier writes back, so a shadow standing at its stem leaves with the raise.
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.
-    pin(core, bagId, tiddlerUri, candidate, gateRecords, gateRecords, metaHash);
+    pin(core, bagId, tiddlerUri, candidate, gateRecords, metaHash);
     // The new file stands, so the homes it left leave now, each read once more.
     if (left.length > 0 && !signal?.aborted) await settleHomes(core, bagId, tiddlerUri, ...leaving);
     // A bag counts as projected once a file of it stands: a pending body with no sidecar wrote nothing yet.

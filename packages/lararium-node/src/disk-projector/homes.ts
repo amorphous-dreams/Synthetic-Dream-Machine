@@ -5,13 +5,11 @@
  */
 
 import { unlinkSync, existsSync, readFileSync, statSync } from "fs";
-import { extname } from "path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import { syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
-import { otherDocument, pastRecords } from "./bases.js";
+import { otherDocument, pastRecords, wordsHeld } from "./bases.js";
 import { captureMoved } from "./capture.js";
 
 /**
@@ -19,8 +17,8 @@ import { captureMoved } from "./capture.js";
  * where one sits beside it) and answers whether the projector may remove it:
  *
  *   absent   no content file stands there (a sidecar may, alone and unproven: it stays);
- *   agreed   its bytes equal the disk side of the base standing AT THAT PATH, or say what the records
- *            render: byte for byte, or through the family's congruence. Nothing a hand added rests there;
+ *   agreed   its bytes equal the base standing AT THAT PATH or the records' own drawing, or the house holds their words.
+ *            Nothing a hand added rests there;
  *   held     anything else, with the hash of what stands. The file stays. `behind` marks a file whose base agrees
  *            with it while the records fell behind that base (`pastRecords`): the file holds the newer words.
  *   another  the base standing AT THAT PATH names another document: the file mirrors that document's records,
@@ -31,7 +29,7 @@ import { captureMoved } from "./capture.js";
  */
 export function judgeHome(core: ProjectorCore, bagId: string, uri: string, contentPath: string, recordsHash: string | null): "absent" | "agreed" | "another" | { readonly held: string; readonly behind?: true } {
   if (otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, uri), contentPath))) return "another";
-  let body: string, meta: string | undefined, binary: boolean;
+  let body: string, meta: string | undefined;
   try {
     if (!existsSync(contentPath)) {
       // A SIDECAR ALONE. Where the base (or the records, under a pending pointer) names exactly that state,
@@ -46,7 +44,7 @@ export function judgeHome(core: ProjectorCore, bagId: string, uri: string, conte
     }
     const bytes = readFileSync(contentPath);
     const text = bytes.toString("utf8");
-    binary = !Buffer.from(text, "utf8").equals(bytes);
+    const binary = !Buffer.from(text, "utf8").equals(bytes);
     body = binary ? bytes.toString("base64") : text;
     meta = existsSync(`${contentPath}.meta`) ? readFileSync(`${contentPath}.meta`, "utf-8") : undefined;
   } catch { return { held: "unreadable" }; }
@@ -55,19 +53,8 @@ export function judgeHome(core: ProjectorCore, bagId: string, uri: string, conte
   // A base past the records vouches for no unlink: the document lost the write this file still carries.
   const behind = pastRecords(core, bagId, base);
   if (base !== null && digestsEqual(hash, base.disk) && !behind) return "agreed";
-  if (recordsHash !== null) {
-    if (digestsEqual(hash, recordsHash)) return "agreed";
-    const ext = extname(contentPath);
-    let canonical: string | null = null;
-    if (ext === MEME_EXT) {
-      const text = core.canonicalizeFn ? core.canonicalizeFn(uri, body) : null;
-      canonical = text === null ? null : carrierHash(text, meta);
-    } else if (!binary && core.canonicalizeNativeFn) {
-      const view = core.canonicalizeNativeFn(uri, ext, body, meta);
-      canonical = view === null ? null : carrierHash(view.body, view.metaBody);
-    }
-    if (canonical !== null && digestsEqual(canonical, recordsHash)) return "agreed";
-  }
+  if (wordsHeld(core, bagId, uri, contentPath, hash)) return "agreed";
+  if (recordsHash !== null && digestsEqual(hash, recordsHash)) return "agreed";
   return behind && base !== null && digestsEqual(hash, base.disk) ? { held: hash, behind: true } : { held: hash };
 }
 
@@ -86,7 +73,7 @@ export function unlinkHome(core: ProjectorCore, bagId: string, uri: string, cont
 /**
  * SETTLE THE HOMES A CARRIER LEFT, reading each before anything unlinks. A home where no base of this bag stands never came
  * from the house, so it stays untouched. Agreed homes leave. A home holding bytes no
- * agreement covers goes to the capture door (`captureMoved`): once the house holds its words the base moves to them and
+ * agreement covers goes to the capture door (`captureMoved`): once the house holds its words
  * the carrier marks for one more reading, whose judge then reads the home agreed and unlinks it. Until then nothing
  * unlinks and nothing writes, and this answers false. A sidecar standing with no body beside it stays: its bytes alone
  * match no base, so nothing can prove it holds no hand's edit. `toward` names the path the carrier would take (for the log).

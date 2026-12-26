@@ -117,7 +117,7 @@ function pagePending<Entry extends PendingEntry & { readonly beneath?: readonly 
   const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(entries.map(({ cursor, pending }) => {
     const base = pending.base;
     return [cursor, pending.path, base === null || base === undefined ? null
-      : [base.path, base.disk, base.records, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
+      : [base.path, base.disk, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
       [...(pending.beneath ?? [])].sort(), (pending as Entry & { settlement?: unknown }).settlement ?? null];
   })))).slice(0, 24);
   const after = page.after ?? null;

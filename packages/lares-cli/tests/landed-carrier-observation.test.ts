@@ -32,7 +32,7 @@ describe("a landed carrier records its observation", () => {
   test("a vanished recorded file reads deleted", () => {
     const { file, tree, files, candidates } = seed();
     const uri = candidates[0]!.uri;
-    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
+    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest", canonicalHash: candidates[0]!.diskHash }])).toBe(1);
     unlinkSync(file);
     const { entries: entries } = scanFiles(root, [file], BAG, tree, bagsFileToUri);
     expect(files.length).toBe(1);
@@ -46,7 +46,7 @@ describe("a landed carrier records its observation", () => {
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "refuse" }])).toBe(0);
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri: "lar:///elsewhere", decision: "ingest" }])).toBe(0);
     expect(tree.get(syncedTreeKey(BAG, uri))).toBeNull();
-    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "noop" }])).toBe(1);
+    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "noop", canonicalHash: candidates[0]!.diskHash }])).toBe(1);
     expect(tree.get(syncedTreeKey(BAG, uri))).toBe(candidates[0]!.diskHash);
   });
 
@@ -57,12 +57,12 @@ describe("a landed carrier records its observation", () => {
     const { file, tree, candidates } = seed();
     const uri = candidates[0]!.uri;
     const key = syncedTreeKey(BAG, uri);
-    tree.set(key, file, candidates[0]!.diskHash, candidates[0]!.diskHash, "automerge:working", ["h2"]);
+    tree.set(key, file, candidates[0]!.diskHash, "automerge:working", ["h2"]);
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
     expect(tree.baseAt(key, file)).toMatchObject({ disk: candidates[0]!.diskHash, doc: "automerge:working", heads: ["h2"] });
     // CONTROL: an agreement the entry does not name yet moves the entry, as before.
-    tree.set(key, file, "sha256:an-older-disk", "sha256:an-older-render", "automerge:working", ["h1"]);
-    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
+    tree.set(key, file, "sha256:an-older-disk", "automerge:working", ["h1"]);
+    expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest", canonicalHash: candidates[0]!.diskHash }])).toBe(1);
     expect(tree.baseAt(key, file)?.disk).toBe(candidates[0]!.diskHash);
     expect("heads" in tree.baseAt(key, file)!).toBe(false);
   });

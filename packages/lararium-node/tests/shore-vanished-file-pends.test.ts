@@ -14,6 +14,7 @@
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { ShoreRig, RIG_BAG, coreBlobSkip } from "./shore-rig.js";
+import { carrierHash } from "@lararium/mesh/crypto";
 import { syncedTreeKey } from "../src/synced-tree.js";
 
 describe.skipIf(coreBlobSkip)("a vanished file stands as a pending removal", () => {
@@ -66,7 +67,7 @@ describe.skipIf(coreBlobSkip)("a vanished file stands as a pending removal", () 
     expect(pendingNow()).toEqual([]);
     expect(rig.pendingsResolved).toEqual([{ bagId: RIG_BAG, key }]);
     const base = rig.tree.base(syncedTreeKey(RIG_BAG, uri))!;
-    expect(base.disk).toBe(base.records);
+    expect(base.disk).toBe(carrierHash(rig.read(uri)));
     await rig.rest();
   });
 

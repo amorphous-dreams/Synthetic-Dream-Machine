@@ -69,12 +69,8 @@ export interface ScanEntry {
   readonly text:       string;
   readonly diskHash:   string;
   readonly syncedHash: string | null;
-  /** The base's RECORDS side, where it differs from the disk side (`syncedHash`): the disk stood in a
-   *  framing the records' render would normalize. Absent = one hash names both sides. */
-  readonly syncedRecordsHash?: string;
-  /** THE BASE CAME FROM THE POOL'S HEAD (`pool-head`, face-pools A5): no synced base stood, so HEAD's blob names both sides.
-   *  The island drops such a base where the records hold nothing under the carrier (no record, no base), and an echo of it
-   *  pins HEAD's records side, never the records' present render. Absent for a base the Synced tree holds. */
+  /** THE BASE CAME FROM THE POOL'S HEAD (`pool-head`, face-pools A5): no synced base stood, so HEAD's bytes count as the last agreed state.
+   *  The island drops such a base where the records hold nothing under the carrier (no record, no base). Absent for a base the Synced tree holds. */
   readonly headBase?:   true;
   readonly status:     ScanStatus;
   /** The file's extension (".mem" / ".tid" / ".json" / ".md" …); rides the
@@ -348,12 +344,10 @@ export function scanFiles(
       if (existsSync(metaPath)) meta = readFileSync(metaPath, "utf8");
     } catch { /* no readable sidecar — a self-contained filetype needs none */ }
     let diskHash     = carrierHash(text, meta);
-    // THE BASE HOLDS TWO SIDES. The scan reads the disk side: a file whose bytes stand where the last
-    // agreement left them reads `unchanged`, whatever framing they wear. The records side rides the
-    // wave so the island's gate can tell "the records moved" from "the disk stands in another framing".
+    // A file whose bytes stand where the last agreement left them reads `unchanged`.
     // A BASE STANDS AT ONE PATH: an agreement the carrier reached at another path names no base for this file.
     const base       = tree.baseAt(syncedTreeKey(toBag, uri), file);
-    // Both sides ride tagged (`carrierHash` emits `sha256:…`; the tree stores the same
+    // Hashes ride tagged (`carrierHash` emits `sha256:…`; the tree stores the same
     // tagged form); `digestsEqual` compares them as `(algo, hex)`.
     // A STRAY `.meta` (beside a carrier whose render holds no metaBody) stays out of the disk's state, as the projecting leg
     // and `pinAgreement` read it: the base then names the body alone, so the body-only hash stands in where it agrees.
@@ -366,8 +360,7 @@ export function scanFiles(
     const status: ScanStatus =
       base === null ? "new" : digestsEqual(diskHash, base.disk) ? "unchanged" : "changed";
     const syncedHash = base?.disk ?? null;
-    const syncedRecordsHash = base !== null && !digestsEqual(base.disk, base.records) ? base.records : undefined;
-    entries.push({ file, uri, text, diskHash, syncedHash, ...(syncedRecordsHash !== undefined ? { syncedRecordsHash } : {}), status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+    entries.push({ file, uri, text, diskHash, syncedHash, status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
   }
   // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
   // history). The entry still reads `new` and rides the wave, so the island weighs it against the records and drops the
@@ -376,9 +369,9 @@ export function scanFiles(
     const baseless = (entry: ScanEntry): boolean => entry.status === "new" && !entry.binary;
     heads.prime?.(entries.filter(baseless).map((entry) => entry.file));
     entries.forEach((entry, i) => {
-      const head = baseless(entry) ? headBaseOf(entry.uri, heads(entry.file)) : null;
+      const head = baseless(entry) ? heads(entry.file) : null;
       if (head === null) return;
-      entries[i] = { ...entry, syncedHash: head.disk, ...(!digestsEqual(head.disk, head.records) ? { syncedRecordsHash: head.records } : {}), headBase: true as const };
+      entries[i] = { ...entry, syncedHash: carrierHash(head.body, head.meta), headBase: true as const };
     });
     heads.endPass?.();
   }
@@ -392,16 +385,9 @@ export function scanFiles(
   };
 }
 
-/** The base HEAD's words name: their bytes on the disk side, their render through the pure door on the records side. */
-function headBaseOf(uri: string, head: { readonly body: string; readonly meta?: string } | null): { disk: string; records: string } | null {
-  if (head === null) return null;
-  const disk = carrierHash(head.body, head.meta);
-  return { disk, records: recordsSideOf(uri, head.body, head.meta, false) ?? disk };
-}
-
 /**
- * ONE BASE A WAVE NAMES: the carrier, the file the agreement stands at, the bytes the disk held there, and what the wave
- * knows of the records side. A caller that owns its tree lands it whole (`landBases`). The door to an island sends the
+ * ONE BASE A WAVE NAMES: the carrier, the file the agreement stands at, the bytes the disk held there, and the drawing
+ * the wave knows the records carry. A caller that owns its tree lands it whole (`landBases`). The door to an island sends the
  * carrier, the file and a rename's source alone (`islandBaseDoor`): the island reads every hash, the document and the heads
  * itself, so nothing a caller computed lands in an island's tree.
  */
@@ -411,13 +397,13 @@ export interface BaseAsk {
   readonly file: string;
   /** The whole-carrier hash of the bytes the wave's scan read there. */
   readonly disk: string;
-  /** The hash of the render the records carry, where the wave holds one (the island's entry, an echo of HEAD's base, the
-   *  gesture's own read). Absent: a base the owner's tree already holds for these bytes names it, else the disk hash does. */
+  /** The hash of the drawing the records carry, where the wave holds one. A base pins only where the file already stands as that
+   *  drawing; any other file waits for the house to draw it. */
   readonly records?: string;
   /** The causal heads the wave's records landed at (the entry's own, else its wave's): the base vouches for that history. */
   readonly heads?: readonly string[];
   /** A RENAME THE ISLAND CONFIRMED: the vanished source this carrier re-homed from. The source's base of these bytes gives
-   *  its records side, its document and its heads to the new entry, and leaves where its own file stands no more. */
+   *  its document and its heads to the new entry, and leaves where its own file stands no more. */
   readonly from?: string;
 }
 
@@ -464,6 +450,7 @@ const basesAnswered = (a: BaseAnswer): number => a.recorded + a.kept + a.waiting
  *   · A PIN OF THE SAME AGREEMENT WAITS THERE: the ask waits with it (`metWaiting`). The pin lands the entry, with its heads,
  *     once they rest; the projector's own echo meets this.
  *   · THE TREE ALREADY NAMES THE AGREEMENT, with heads or with none to add: the entry stays put.
+ *   · THE FILE STANDS OTHERWISE THAN THE RECORDS' DRAWING, or nothing names that drawing: no agreement stands to pin (`differs`).
  *   · ELSE THE ENTRY SETS, with the owner's document and the wave's heads. A newer agreement supersedes a waiting pin.
  */
 export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[], doc?: string): BaseAnswer {
@@ -472,22 +459,23 @@ export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[
     const now = diskNow(ask.file);
     if (now !== null && !digestsEqual(now.disk, ask.disk)) { tally.moved += 1; continue; }
     const key = syncedTreeKey(bag, ask.uri);
-    // The base the source held for these bytes travels with a confirmed rename: its records side, its document, its heads.
+    // The base the source held for these bytes travels with a confirmed rename: its document, its heads.
     const fromKey = ask.from !== undefined ? syncedTreeKey(bag, ask.from) : null;
     const carried = fromKey === null ? [] : tree.bases(fromKey).filter((b) => digestsEqual(b.disk, ask.disk));
     const source = carried[0];
     const standing = tree.baseAt(key, ask.file);
-    const records = ask.records ?? source?.records ?? (standing !== null && digestsEqual(standing.disk, ask.disk) ? standing.records : ask.disk);
+    const stood = standing !== null && digestsEqual(standing.disk, ask.disk);
+    if (ask.records !== undefined ? !digestsEqual(ask.records, ask.disk) : source === undefined && !stood) { tally.differs += 1; continue; }
     const heads = ask.heads !== undefined && ask.heads.length > 0 ? ask.heads : source?.heads;
     const entryDoc = source?.doc ?? doc;
     // A BASE LEAVES WITH ITS OWN FILE: the source gives up each base of these bytes whose file stands no more.
     if (fromKey !== null) for (const b of carried) if (!existsSync(b.path)) tree.deleteAt(fromKey, b.path);
-    const agrees = standing !== null && digestsEqual(standing.disk, ask.disk) && digestsEqual(standing.records, records);
+    const agrees = stood;
     if (agrees && tree.pendingAt(key, ask.file)) { tree.metWaiting(key, ask.file); tally.waiting += 1; continue; }
     // A ENTRY THAT ALREADY NAMES THIS AGREEMENT STAYS PUT, unless the wave names heads the entry lacks: an entry rewritten headless
     // would drop the history its writer vouched for.
     if (agrees && (heads === undefined || standing!.heads !== undefined)) { tally.kept += 1; continue; }
-    tree.set(key, ask.file, ask.disk, records, entryDoc, heads, undefined, now?.meta);
+    tree.set(key, ask.file, ask.disk, entryDoc, heads, undefined, now?.meta);
     tally.recorded += 1;
   }
   return tally;
@@ -596,13 +584,9 @@ export function baseAsksOf(
     // THE FILE GETS HASHED AS IT STANDS NOW: where the disk moved since the scan, or reads no more, its next reader owns that
     // observation, and this wave names no base for it.
     if (diskNow(cand.file)?.disk !== cand.diskHash) continue;
-    // AN ECHO OF HEAD'S BASE PINS HEAD'S RECORDS SIDE: the disk stands at HEAD, and the records may have moved past it, so
-    // the records' present render would name an agreement no side reached, and so would the wave's heads. The projector
-    // then reads the records moved.
-    const headEcho = cand.headBase === true && c["decision"] === "noop" && c["reason"] === "disk-matches-synced" && cand.syncedHash !== null;
-    const answered = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? (c["canonicalHash"] as string) : undefined;
-    const records = headEcho ? (cand.syncedRecordsHash ?? cand.syncedHash!) : answered;
-    const heads = headEcho ? undefined : headsNamed(c["heads"]) ?? waveHeads;
+    // A pack holds many tiddlers and the house draws none of it back: its own bytes stand as the agreed state.
+    const records = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? c["canonicalHash"] : typeof c["pack"] === "string" ? cand.diskHash : undefined;
+    const heads = headsNamed(c["heads"]) ?? waveHeads;
     asks.push({ uri: cand.uri, file: cand.file, disk: cand.diskHash, ...(records !== undefined ? { records } : {}), ...(heads !== undefined ? { heads } : {}) });
   }
   return asks;
@@ -1420,7 +1404,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
       const staged = stage(r);
       return {
         uri: r.uri, file: r.file, size: staged.size, diskHash: r.diskHash, syncedHash: r.syncedHash,
-        ...(r.syncedRecordsHash !== undefined ? { syncedRecordsHash: r.syncedRecordsHash } : {}), ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
+        ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
         ...(staged.staged ? { textCid: staged.cid } : { text: r.text }),
         ...(staged.skinny ? { skinny: true } : {}),
         ...(r.meta !== undefined ? { meta: r.meta } : {}),

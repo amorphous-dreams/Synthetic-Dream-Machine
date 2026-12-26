@@ -99,7 +99,7 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
 
     for (const t of [tree, new SyncedTree(join(root, "synced.json"))]) {
       expect(t.baseAt(oldKey, join(bagDir, "old.md"))).toBeNull();                 // the file left: its base left with it
-      expect(t.baseAt(oldKey, holding)).toEqual({ path: holding, disk: landedHash, records: landedHash });
+      expect(t.baseAt(oldKey, holding)).toEqual({ path: holding, disk: landedHash });
       expect(t.baseAt(syncedTreeKey(TO_BAG, uriOf("new")), join(bagDir, "new.md"))).not.toBeNull();
     }
     // CONTROL: where a holding copy went too, its base goes with it. The first carrier's own holding base

@@ -28,8 +28,6 @@ import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors, makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
-import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonical.js";
-import { canonicalizeNativeCarrierText } from "../../lararium-tw5/src/native-canonical.js";
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/generated-tw5-version.js";
 import { candidatesOf, scanSource, settleIngest, type IngestSettlement, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
@@ -148,7 +146,6 @@ export class ShoreRig {
       "source-uri": `file://${o.source}`, "to-bag": o.toBag, "change-id": `rig-${this.wave}`,
       carriers: o.candidates.map((r) => ({
         uri: r.uri, file: r.file, size: Buffer.byteLength(r.text, "utf8"), diskHash: r.diskHash, syncedHash: r.syncedHash,
-        ...(r.syncedRecordsHash !== undefined ? { syncedRecordsHash: r.syncedRecordsHash } : {}),
         ...((r as { headBase?: boolean }).headBase === true ? { headBase: true } : {}),
         ext: r.ext, text: r.text, ...(r.meta !== undefined ? { meta: r.meta } : {}),
       })),
@@ -243,7 +240,6 @@ export class ShoreRig {
   async boot(opts: { freshTree?: boolean; extra?: Partial<LarDiskProjectorOptions> } = {}): Promise<void> {
     if (this.stop) throw new Error("rig: the vessel already stands");
     if (opts.freshTree) this.newTree();
-    const deserializer = makeTw5Deserializer(this.engine);
     this.projector = new LarDiskProjector({
       mirrors: [{ bagId: RIG_BAG, mirrorRoot: this.bagDir }],
       stores: new Map([[RIG_BAG, {
@@ -251,8 +247,6 @@ export class ShoreRig {
         listVisible: async () => [...this.landed].filter((title) => this.$tw.wiki.getTiddler(title)),
       }]]),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(this.engine, uri)); } catch { return Promise.resolve(null); } },
-      canonicalizeFn: canonicalizeCarrierText,
-      canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),
       syncedTree: this.tree,
       capture: (moved) => {
         this.captures.push(moved);

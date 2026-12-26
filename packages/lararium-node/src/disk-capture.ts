@@ -96,8 +96,8 @@ export function pointerBodyAt(path: string, carrier: DiskCarrier): boolean {
   return ridesAsPointer(declaredType(carrier.meta) ?? mediaTypeFromExt(extname(path), carrier.binary)) || carrierCasFlagged(carrier.body, carrier.meta);
 }
 
-/** Fields that ride a record's storage or the wiki's own bookkeeping, never the words two sides compare. */
-const BOOKKEEPING = new Set(["$origin-bag", "revision", "created", "modified", "creator", "modifier"]);
+/** Fields that ride a record's storage or the wiki's own bookkeeping, never the words two sides compare: no file writes `file-path`, so its silence says nothing. */
+const BOOKKEEPING = new Set(["$origin-bag", "file-path", "revision", "created", "modified", "creator", "modifier"]);
 
 function fieldValue(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => { const s = String(x); return /\s/.test(s) ? `[[${s}]]` : s; }).join(" ");
@@ -126,8 +126,8 @@ export function diskCapture(deps: DiskCaptureDeps): (moved: MovedFile) => Promis
 async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<CaptureOutcome> {
   const { bagId, uri, path } = moved;
   const refused = (why: string): CaptureOutcome => ({ kind: "refused", why });
-  // THE VERSION THIS EDIT BEGAN FROM: the records' render at the last agreement, or the file's own bytes where none stands.
-  const from = moved.base?.records ?? `disk:${moved.disk}`;
+  // THE VERSION THIS EDIT BEGAN FROM: the last agreed state, or the file's own bytes where none stands.
+  const from = moved.base?.disk ?? `disk:${moved.disk}`;
   if (!deps.grants(bagId, path)) return refused(`${bagId}'s grant does not reach ${path}`);
   if (await deps.retired?.(bagId)) return refused(`bag-retired: a DROP retired ${bagId}, and it takes no writes`);
   const carrier = readCarrierAt(path);
@@ -154,7 +154,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
   // ONLY THE DISK MOVED: the records stand exactly as the base left them, so the words land in the bag, merged at field grain.
-  const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.records);
+  const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.disk);
   if (recordsUnmoved) {
     const writes = records.filter((r) => movedFields(r, heldOf(r.title)).length > 0);
     if (writes.every((w) => deps.saveBag(w.title) === bagId)) {
@@ -171,7 +171,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
         });
       }
       const drafts = await standDrafts(deps, from, heldOf, [], omitted, "");
-      deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; ${drafts.length} record(s) the file omits stand as removal drafts` : ""}`);
+      if (writes.length > 0 || drafts.length > 0) deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; ${drafts.length} record(s) the file omits stand as removal drafts` : ""}`);
       return drafts.length > 0 ? { kind: "drafted", drafts } : { kind: "landed" };
     }
   }

@@ -1,18 +1,17 @@
 /**
  * THE HASH BEFORE THE WRITE, AND THE CAPTURE IT HANDS OFF: every flush the byte-identity skip did not answer reads what
- * stands on disk against the base at that path (the bytes this projector last wrote there or last saw captured) through
+ * stands on disk against the base at that path (the bytes the house last drew there) through
  * the one gate (`projection-gate.decideProjection`). A file that stands as the base left it takes the write. A file a hand
  * moved goes to the capture door instead: its words enter the records (or stand as parallel drafts where the records
- * moved too), the base moves to those bytes, and the carrier marks for one more reading, which projects whatever the
- * records then say. Nothing holds a carrier between readings: the base carries what the projector knows of a file, and a
- * refusal remembers only the bytes it named, so it speaks once per state of the file.
+ * moved too), and the carrier marks for one more reading, which draws whatever the records then say. The note that these bytes
+ * came in (`wordsHeldAt`) rests in memory alone: a stop before the drawing reads the same file as moved once more, and the
+ * same words land again and change nothing. A refusal remembers only the bytes it named, so it speaks once per state of the file.
  * Heleuma ha: see lararium/mesh/disk-projector-capture.
  */
 
 import { existsSync, readFileSync, rmSync } from "fs";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import type { CarrierFile } from "@lararium/tw5";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { decideProjection } from "../projection-gate.js";
@@ -21,7 +20,7 @@ import type { SyncedBase } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey } from "./entries.js";
 import type { MovedFile, CaptureOutcome } from "./entries.js";
-import { otherDocument, pastRecords, ownBaseAt, ownBases, headBaseAt, pin, observe } from "./bases.js";
+import { otherDocument, pastRecords, ownBaseAt, ownBases, headBaseAt, pin, observe, fileKey, wordsHeld } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
 import { _enterPending, _leavePending } from "./pending.js";
 import { strandedSidecar } from "./temp-name.js";
@@ -45,8 +44,8 @@ export interface LegCarrier {
 
 /**
  * HAND ONE MOVED FILE TO THE CAPTURE DOOR, and answer whether the house now holds its words. Captured (landed in the
- * records, or standing as parallel drafts), the base moves to the file's bytes and the carrier marks for one more reading:
- * that reading finds the file where the base names it and writes the records' render, or unlinks a home the carrier left.
+ * records, or standing as parallel drafts), the carrier marks for one more reading, which writes the records' render over these
+ * very bytes, or unlinks a home the carrier left.
  * Refused, or with no door standing, nothing writes over the file and nothing unlinks it; the refusal rides the ward rail.
  */
 export async function captureMoved(core: ProjectorCore, given: MovedFile): Promise<boolean> {
@@ -60,7 +59,7 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
   const outcome: CaptureOutcome = core.capture === undefined
     ? { kind: "refused" as const, why: "this projector stands no capture door" }
     : await core.capture(moved).catch((err: unknown) => ({ kind: "refused" as const, why: err instanceof Error ? err.message : String(err) }));
-  const key = `${bagId}\n${uri}\n${path}`;
+  const key = fileKey(bagId, uri, path);
   if (outcome.kind === "refused") {
     // ONCE PER STATE OF THE FILE: the same bytes refuse silently at every later reading, and a new edit speaks again.
     if (core.refusedAt.get(key) === moved.disk) return false;
@@ -71,17 +70,17 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
     return false;
   }
   core.refusedAt.delete(key);
-  pin(core, bagId, uri, path, moved.disk, moved.records ?? moved.disk, moved.meta);
+  core.wordsHeldAt.set(key, moved.disk);
   if (core.gate !== null && !core.stopping) core.gate.mark(uri);
   return true;
 }
 
 /**
  * Weigh one carrier through the gate. Answers true where the write goes ahead; false where the gate settled the carrier
- * itself: a pending removal entered, a congruent agreement pinned (or already standing), or a moved file handed to capture.
+ * itself: a pending removal entered, a file already drawn, or a moved file handed to capture.
  */
 export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promise<boolean> {
-  const { bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash } = leg;
+  const { bagId, tiddlerUri, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash } = leg;
   const onDisk  = bodyPending ? null : diskCarrierText(candidate, metaPath, isBinary);
   const sidecar = onDisk?.meta === undefined ? undefined : carrierHash("", onDisk.meta);
   // A SIDECAR STANDING WITH NO BODY BESIDE IT names a disk state of its own (the empty body and the sidecar's bytes)
@@ -89,21 +88,6 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   const loneHash = (() => {
     if (onDisk !== null || metaPath === null) return null;
     try { return existsSync(metaPath) ? carrierHash("", readFileSync(metaPath, "utf-8")) : null; } catch { return null; }
-  })();
-  // WHAT THE DISK SAYS, folded exactly as `obsHash` folds the render: a `.mem` carrier reads through the memetic view
-  // (`canonicalizeFn`), every other text filetype through the native view (`canonicalizeNativeFn`). A binary carrier asks
-  // neither. Absent from either door hands the gate null, which never reads as equivalence.
-  const diskCanonicalHash = (() => {
-    if (onDisk === null || onDisk.sidecarGone) return null;
-    if (file.ext === MEME_EXT) {
-      const canonicalText = core.canonicalizeFn ? core.canonicalizeFn(tiddlerUri, onDisk.body) : null;
-      return canonicalText === null ? null : carrierHash(canonicalText, onDisk.meta);
-    }
-    if (!isBinary && core.canonicalizeNativeFn) {
-      const canonical = core.canonicalizeNativeFn(tiddlerUri, file.ext, onDisk.body, onDisk.meta);
-      return canonical === null ? null : carrierHash(canonical.body, canonical.metaBody);
-    }
-    return null;
   })();
   // A base that names ANOTHER DOCUMENT names no agreement of this one, and its file mirrors that document's records.
   let another = otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate));
@@ -113,7 +97,7 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   let headed = false;
   const baseOf = (): SyncedBase | null => {
     const own = ownBaseAt(core, bagId, tiddlerUri, candidate);
-    const head = own === null && !another && ownBases(core, bagId, tiddlerUri).length === 0 ? headBaseAt(core, tiddlerUri, candidate, file.ext, isBinary) : null;
+    const head = own === null && !another && ownBases(core, bagId, tiddlerUri).length === 0 ? headBaseAt(core, candidate, isBinary) : null;
     headed = head !== null;
     return own ?? head;
   };
@@ -127,9 +111,8 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     const decision = decideProjection({
       diskHash,
       syncedHash:        base?.disk ?? null,
-      syncedRecordsHash: base?.records ?? null,
       recordsHash:       gateRecords,
-      diskCanonicalHash,
+      wordsHeld:         diskHash !== null && wordsHeld(core, bagId, tiddlerUri, candidate, diskHash),
       ...(behind ? { recordsBehindBase: true } : {}),
       ...(core.restoreAsked.has(sitedKey(bagId, tiddlerUri)) ? { answer: "restore" as const } : {}),
     });
@@ -157,12 +140,6 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   }
   _leavePending(core, bagId, tiddlerUri);
   if (decision.kind === "noop") {
-    // THE DISK AND THE RECORDS SAY THE SAME THING IN TWO FRAMINGS: no byte writes, and the base pins at this agreement
-    // (the disk's bytes on one side, the records' render on the other), so a later edit on either side reads as moved.
-    if (decision.reason === "canonical-equivalent" && diskHash !== null && !another
-        && !(base !== null && !headed && base.disk === diskHash && base.records === gateRecords)) {
-      pin(core, bagId, tiddlerUri, candidate, diskHash, gateRecords, sidecar);
-    }
     // A PENDING POINTER'S SIDECAR STANDS AS THE RECORDS RENDER IT, and no base stands here: that agreement holds a sidecar alone.
     if (bodyPending && base === null && !another && diskHash !== null && decision.reason === "disk-matches-records") {
       pin(core, bagId, tiddlerUri, candidate, diskHash);

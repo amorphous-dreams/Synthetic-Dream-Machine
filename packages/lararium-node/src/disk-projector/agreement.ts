@@ -8,7 +8,6 @@ import { existsSync } from "fs";
 import { relative as relativePath } from "path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import type { CarrierFile } from "@lararium/tw5";
 import { confineMirrorWrite } from "../bag-paths.js";
 import { syncedTreeKey } from "../synced-tree.js";
@@ -42,8 +41,8 @@ export async function recordsRenderOf(core: ProjectorCore, bagId: string, uri: s
 /**
  * THE ISLAND PINS ONLY AN AGREEMENT IT READS ITSELF (the shore's `base` act; ONE OWNER OF PENDING STATE, `synced-tree.ts`). A
  * wave names a carrier and the file it landed from, and nothing else: no hash a caller sends ever lands. This projector
- * hashes the file itself, renders its own records, and pins a base at that file only where the two agree, byte for byte or
- * through the congruence the projecting leg reads (`canonicalizeFn`, `canonicalizeNativeFn`), under its own document and
+ * hashes the file itself, renders its own records, and pins a base at that file only where the two agree byte for byte (anything
+ * else waits for the house's own drawing, which pins as it lands), under its own document and
  * its own heads (`pin`), so the record waits on its seal like every pin of this tree.
  *
  *   unprojected  no ordinary mirror of this projector holds the bag: another island answers for it
@@ -79,16 +78,7 @@ export async function pinAgreement(core: ProjectorCore, bagId: string, uri: stri
   if (onDisk === null) return "unread";
   if (render === null) return "differs";
   const disk = carrierHash(onDisk.body, onDisk.meta);
-  const canonical = ((): string | null => {
-    if (render.file.ext === MEME_EXT) {
-      const text = core.canonicalizeFn ? core.canonicalizeFn(uri, onDisk.body) : null;
-      return text === null ? null : carrierHash(text, onDisk.meta);
-    }
-    if (isBinary || !core.canonicalizeNativeFn) return null;
-    const native = core.canonicalizeNativeFn(uri, render.file.ext, onDisk.body, onDisk.meta);
-    return native === null ? null : carrierHash(native.body, native.metaBody);
-  })();
-  if (!digestsEqual(disk, render.hash) && !(canonical !== null && digestsEqual(canonical, render.hash))) return "differs";
+  if (!digestsEqual(disk, render.hash)) return "differs";
   const key = syncedTreeKey(bagId, uri);
   const standing = core.syncedTree.baseAt(key, file);
   if (otherDocument(core, bagId, standing)) return "differs";
@@ -96,10 +86,10 @@ export async function pinAgreement(core: ProjectorCore, bagId: string, uri: stri
   if (from !== undefined && from !== uri) {
     for (const base of ownBases(core, bagId, from)) if (digestsEqual(base.disk, disk) && !existsSync(base.path)) forgetAt(core, bagId, from, base.path);
   }
-  const agrees = standing !== null && digestsEqual(standing.disk, disk) && digestsEqual(standing.records, render.hash);
+  const agrees = standing !== null && digestsEqual(standing.disk, disk);
   if (agrees && core.syncedTree.pendingAt(key, file)) { core.syncedTree.metWaiting(key, file); return "waiting"; }
   // A record that names the agreement stays put, unless this document's history stands to name and the record names none.
   if (agrees && (standing!.heads !== undefined || !core.lineageOf?.(bagId)?.heads?.length)) return "kept";
-  pin(core, bagId, uri, file, disk, render.hash);
+  pin(core, bagId, uri, file, disk);
   return "recorded";
 }

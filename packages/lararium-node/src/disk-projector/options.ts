@@ -169,39 +169,6 @@ export interface LarDiskProjectorOptions {
    * raises a kāpae, and asks a person's approval first. Absent → no layer beneath reads as holding anything.
    */
   readonly layersBeneath?: (bagId: string, uri: string) => Promise<readonly string[] | null>;
-  /**
-   * WHAT THE DISK BYTES SAY — `render(parse(diskText))` for the memetic-wikitext family
-   * (`@lararium/tw5/carrier-canonical`, the ONE door; the pure subpath, no wasm). Feeds
-   * `decideProjection`'s canonical-equivalence clause, which tells the ORDINARY post-ingest
-   * round trip apart from a file a hand moved.
-   *
-   * Null from the function, or the option ABSENT, both mean "no trustworthy canonical view",
-   * and the gate never reads that as equivalence: such a file reads against its base alone.
-   */
-  readonly canonicalizeFn?: (uri: string, diskText: string) => string | null;
-  /**
-   * WHAT THE DISK BYTES SAY, for a NATIVE (non-memetic) carrier — `render(parse(diskBody,
-   * diskMeta))` through TW5's own deserializer/renderer, mirroring `canonicalizeFn` onto
-   * the family `action-handler.ts`'s LOAD leg already trusts (its `nativeRender`
-   * congruence). Feeds the SAME `decideProjection` canonical-equivalence clause
-   * `canonicalizeFn` feeds; the two never run on the same carrier (one keys on
-   * `file.ext === MEME_EXT`, the other on every other extension).
-   *
-   * Returns `null` for anything this shore cannot trustworthily canonicalize — a bundle
-   * (more than one deserialized member, or a foreign-titled member), a malformed disk
-   * file, an unregistered filetype. Null reads as no equivalence here exactly as it does
-   * for the memetic clause (the null-as-default inversion: absence is never equivalence).
-   *
-   * Absent, OR the carrier is binary (base64-encoded) → no native congruence is asked —
-   * a binary round trip carries no reformatting to normalize, only a byte-for-byte
-   * identity the echo gate above already answers.
-   */
-  readonly canonicalizeNativeFn?: (
-    uri: string,
-    ext: string,
-    diskBody: string,
-    diskMeta: string | undefined,
-  ) => { readonly body: string; readonly metaBody?: string } | null;
   /** Optional readiness map — lights `disk-projector` after first flush. */
   readonly readinessMap?: ReadinessMap;
   /** Write a `.json` peek beside each carrier for debugging. Off unless asked. The peek stands as the

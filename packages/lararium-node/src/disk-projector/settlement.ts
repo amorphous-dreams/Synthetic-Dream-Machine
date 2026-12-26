@@ -17,11 +17,11 @@ export async function settlementReason(core: ProjectorCore, record: PendingRemov
   if (!absent(`${record.path}.meta`)) return "disk-sidecar-present";
   const render = await recordsRenderOf(core, record.bagId, record.uri);
   if (!render) return "records-unread";
-  if (!digestsEqual(render.hash, record.base.records)) return "records-moved";
+  if (!digestsEqual(render.hash, record.base.disk)) return "records-moved";
   return "deletion-unobserved";
 }
 
-const evidence = (record: PendingRemoval) => JSON.stringify([record.bagId, record.uri, record.path, record.base && [record.base.path, record.base.disk, record.base.records, record.base.observed, record.base.doc, [...(record.base.heads ?? [])].sort()]]);
+const evidence = (record: PendingRemoval) => JSON.stringify([record.bagId, record.uri, record.path, record.base && [record.base.path, record.base.disk, record.base.observed, record.base.doc, [...(record.base.heads ?? [])].sort()]]);
 // lstat also notices a broken symlink. An unread path never counts as absent.
 function absent(path: string): boolean {
   try { lstatSync(path); return false; } catch (error) { return (error as NodeJS.ErrnoException).code === "ENOENT"; }

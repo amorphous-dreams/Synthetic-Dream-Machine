@@ -40,7 +40,7 @@ export interface MovedFile {
   readonly uri: string;
   readonly path: string;
   readonly disk: string;
-  readonly base: { readonly disk: string; readonly records: string } | null;
+  readonly base: { readonly disk: string } | null;
   readonly records: string | null;
   /** The digest of the sidecar this reading found beside the file. */
   readonly meta?: string;

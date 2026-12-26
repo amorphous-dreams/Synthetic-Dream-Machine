@@ -264,7 +264,7 @@ describe("the shore's flush", () => {
     const tiddlers = new SyncedTree(dir).entries().map((r) => r.base);
     expect(tiddlers.map((r) => r.path).sort()).toEqual([copy, file].sort());
     for (const tiddler of tiddlers) expect(tiddler).toMatchObject({ doc: "doc-lares", heads: ["h1"] });
-    expect(tiddlers.some((r) => r.disk === made.disk || r.records === made.records)).toBe(false);
+    expect(tiddlers.some((r) => r.disk === made.disk)).toBe(false);
     await projector.stop();
   });
 
