@@ -24,7 +24,7 @@ The act lands the tiddler once, only in a wiki where the stream itself rests: a 
 
 ''An ah'' moves nothing else. Its answer draws the five newest sibling breaths under the shrine and the msgs no entry answered. Breaths flow to every stream of a pet (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct), so a stream that rests away from home sends a second ask beside its breath, `hear=home`, and hears its siblings there.
 
-''A person's ah'' stands at `lar:///ha.ka.ba/shrine/daemon/<key-id>/ah/<h8>`: one trail per face on each device, since each device mints that face a key of its own; the address carries no bearing and no pet name. It needs no om, draws no weave, and lands in the wiki its address names. The door reads the key off the face that speaks, and no caller sends one.
+''A person's ah'' stands at `lar:///ha.ka.ba/shrine/daemon/<key-id>/ah/<h8>`: one trail per face, the same on every device that wears it; the address carries no bearing and no pet name. It needs no om, draws no weave, and lands in the wiki its address names. The door makes the key from the face's lineage name, never from a device's own key, and no caller sends one.
 
 ''A margin note'' rides an ah, or a msg where it answers someone. `note-of` names the text and follows its renames; `annotate-text`, `annotate-prefix` and `annotate-suffix` say which words, whole. The same words beside another passage make another ah.
 
@@ -164,6 +164,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O1JHgup-EsopU1nhdEsTVizJHW7GnU6LBdsEd6bf-1g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oysSyBgpIgspSOpRyY1jewRBZxWljmYG4cwF_S0CG7U`>>
 
 <<^ code=`&#x0004;` to=`?`>>
