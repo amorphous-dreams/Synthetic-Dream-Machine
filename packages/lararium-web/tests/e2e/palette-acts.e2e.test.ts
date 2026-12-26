@@ -5,8 +5,9 @@
  *   P1  the palette opens by its own key, and part of an act's name lists it by bearing with its one line; the wiki open beside
  *       the face lists too.
  *   P2  choosing a read that needs no word runs it through the herm's call door and shows its answer.
- *   P3  a half-remembered word ("summon") finds spirit om, marked for the terminal; its card asks its words, and the press shows
- *       what the door answered.
+ *   P3  a half-remembered word ("summon") finds spirit om, marked `terminal` with the raw mark on hover; its card says it runs at
+ *       a terminal, offers no Run, and Copy puts the line with the typed words on the clipboard. A seat's act says the same of
+ *       its seat.
  *   P4  the page's own acts: the Notes tab turns and the palette switches; before the founding, on the herm page, Note this lays a
  *       card on selected words.
  */
@@ -36,6 +37,7 @@ const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) awa
 test("P1–P4 the palette lists every house act, runs one through the call door, and holds the page's own acts", async () => {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
   await armTestCustody(context, "palette-acts");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await context.newPage();
   const faults: string[] = [];
   page.on("pageerror", (e) => faults.push(e.message));
@@ -96,16 +98,24 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   // P3
   await search("summon");
   const summoned = await lines.allInnerTexts();
-  assert.ok(summoned.some((text) => /^face\.spirit\.wakes · .*\[handler\/host\]$/.test(text)), `summon finds spirit om, marked: ${summoned.join(" | ")}`);
+  assert.ok(summoned.some((text) => /^face\.spirit\.wakes · [^\[]* · terminal$/.test(text)), `summon finds spirit om, marked: ${summoned.join(" | ")}`);
+  const mark = lines.filter({ hasText: "face.spirit.wakes" }).first();
+  assert.equal(await mark.getAttribute("title"), "handler/host", "the raw mark stays on hover");
   await shot(page, "4-summon");
   await choose("face.spirit.wakes");
-  assert.match(await card.locator(".lar-act-mark").innerText(), /lares spirit om/, "the card names the terminal's words");
+  assert.equal(await card.locator(".lar-act-where").innerText(), "This act runs at a terminal. This page cannot run it.");
+  assert.equal(await card.locator(".lar-act-run").count(), 0, "no Run where the page cannot run the act");
   await card.locator(".lar-act-arg", { hasText: "pet" }).locator("input").first().fill("tern");
-  await card.locator(".lar-act-run").click();
-  await card.locator(".lar-call-card").waitFor({ state: "visible", timeout: STEP });
-  await card.locator(".lar-call-band-answered, .lar-call-band-void").waitFor({ state: "visible", timeout: STEP });
-  assert.match(await card.locator("pre").innerText(), /face\.spirit\.wakes/, "the door's answer shows");
+  await page.waitForFunction(() => document.querySelector(".lar-act-line")?.textContent === "lares spirit om tern", undefined, { timeout: STEP });
+  await card.locator(".lar-act-copy").click();
+  await page.waitForFunction(() => navigator.clipboard.readText().then((text) => text === "lares spirit om tern"), undefined, { timeout: STEP });
+  assert.equal(await card.locator(".lar-call-card").count(), 0, "nothing was called, so nothing reads answered");
   await shot(page, "5-spirit-om");
+  await search("engine.work.reads");
+  await choose("engine.work.reads");
+  assert.match(await card.locator(".lar-act-where").innerText(), /^This act runs in an AI session's seat/);
+  assert.equal(await card.locator(".lar-act-line").innerText(), 'act(address="lar:///engine.work.reads")');
+  await shot(page, "6-seat");
 
   // P4
   await search("Notes tab");
