@@ -1,3 +1,6 @@
+import { documentIdToBinary } from "@automerge/automerge-repo";
+import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
@@ -24,7 +27,7 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
+import { openRepo, parseAutomergeUrl, type Repo }               from "@lararium/mesh/automerge-repo";
 import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
@@ -89,6 +92,7 @@ import {
   whoBoardDocUrl,
   personaKelBoardDocUrl,
   fleetEdgeBoardDocUrl,
+  kapaeAntigenDocUrl, carriageDocUrl, realmAnnounceDocUrl,
 } from "@lararium/mesh/deterministic-doc";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -209,7 +213,7 @@ import { readFaceMount } from "@lararium/mesh/persona-vault";
 import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
-  generateOrLoadBrowserVesselIdentity,
+  generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed,
   browserPersonaRootHeld, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, wearBrowserPersona,
   listBrowserPersonaRoots, loadBrowserActivePersona,
   keepBrowserFaceMount, makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore, wearFaceOfVessel,
@@ -1096,15 +1100,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // so no read reaches a store the teardown already closed, and the Repo it stood presented nothing.
   let wornFaceSettles!: (face: string | null) => void;
   const wire = wireIdentityOf({ store: sealedRest.store, face: new Promise<string | null>((settle) => { wornFaceSettles = settle; }) });
-  const repo = openRepo({
-    signer: null,
-    storage: wire.storage,
-    // One whole copy per document at rest (`compacting-storage`), as the node vessel keeps: a peer that delivers a document
-    // while its load still runs leaves no spare copy behind.
-    compaction: {},
-    peerId: wire.peerId,
+  const hiveName = async (key: string): Promise<string> =>
+    `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
+  const publicBoards = new Set<string>();
+  const hives = await standVesselHives({
+    seed: () => loadBrowserSigningSeed(idbName),
+    rests: await openHiveIdb(await hiveName("place")),
+    serves: (address) => publicBoards.has(address),
+  }, (where, error) => console.error(`[hive] ${where}`, error));
+  held.stood.push({ what: "hives", down: () => hives.close() });
+  const repo = openRepo({ backend: hives.backend });
 
-  });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo holds a sealed document
   // read-only over its own id until its keyed load opens it. This browser keeps no quarantine door: a load refused on
   // integrity evidence stays read-only, its bytes in place, and the line names it.
@@ -1306,6 +1312,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const nexusStanding = nexusIdentity(nexusStandsAt);
     nexusPubkey = nexusScopeOrThrow(nexusStanding);
     console.log(`[lararium-browser] island ${nexusPubkey.slice(0, 18)}… (${nexusStanding.kind}${nexusStanding.shared ? ", shared" : ""}) — ${nexusStanding.reading}`);
+  }
+
+  for (const board of [crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl,
+    carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl]) {
+    const address = documentIdToBinary(parseAutomergeUrl(board(nexusPubkey)).documentId);
+    if (address) publicBoards.add(hex(address));
   }
 
   // ── THE CLIMB, at the leaf — the boards a moved island would otherwise leave behind ──────────────────
