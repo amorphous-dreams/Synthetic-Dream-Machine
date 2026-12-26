@@ -116,9 +116,9 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
       expect(exitFor(refusalCode("some-future-reason"))).toBe(4);
     });
 
-    test("generated unknown reasons fall to verb-error and carry no cure", () => {
+    test("generated unknown reasons fall to verb-error and carry no cure", async () => {
       const known = new Set(REASONS.map(([r]) => r));
-      fc.assert(fc.property(fc.string({ minLength: 1 }).filter((s) => !known.has(s)), (reason) => {
+      await fc.assert(fc.property(fc.string({ minLength: 1 }).filter((s) => !known.has(s)), (reason) => {
         expect(refusalCode(reason)).toBe("verb-error");
         expect(refusalHint("verb-error", undefined)).toBeUndefined();
       }));
@@ -168,9 +168,9 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
       expect(Object.keys(EXIT_FOR)).toContain(f.code);
     });
 
-    test("a name this build has no code for travels as itself, never as verb-error (generated)", () => {
+    test("a name this build has no code for travels as itself, never as verb-error (generated)", async () => {
       const known = new Set(REASONS.map(([r]) => r));
-      fc.assert(fc.property(fc.stringMatching(/^[a-z][a-z0-9-]{2,20}$/).filter((s) => !known.has(s)), (name) => {
+      await fc.assert(fc.property(fc.stringMatching(/^[a-z][a-z0-9-]{2,20}$/).filter((s) => !known.has(s)), (name) => {
         expect(storeFailure(new RoutedVerbRefused("m", name)).code).toBe(name);
       }));
     });
