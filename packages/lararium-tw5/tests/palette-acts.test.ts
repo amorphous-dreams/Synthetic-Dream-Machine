@@ -19,7 +19,7 @@ const carrier = (bearing: string, role: string, slots: { takes?: string; gate?: 
 const has = (entity: string, name: string, params: string): string => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
 const CARRIERS = [
   ...carrier("face.spirit.wakes", "wake a spirit's record by its pet name", {
-    head: "a body a summons started reads it", takes: has("arg", "pet", "takes/pet-name needs/required ~ the spirit's pet name"),
+    head: "a body a summons started reads it", takes: has("arg", "pet", "takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name"),
     gate: has("gate", "seat", "who/seat-or-hand ~ x"), skin: has("skin", "cli", "handler/host spells/[[lares spirit om]] ~ the terminal"),
     shows: has("example", "wake", "pet/lares-alpha ~ wake the record"),
   }),
@@ -27,6 +27,10 @@ const CARRIERS = [
     takes: has("arg", "since", "takes/cursor ~ read after this cursor"), gate: has("gate", "read", "who/seat-or-hand ~ a read"),
     skin: has("skin", "cli", "spells/[[lares status follow]] ~ the terminal"),
   }),
+  ...carrier("engine.work.reads", "read a branch a writer pushed", {
+    takes: has("arg", "branch", "takes/word needs/required ~ the pushed branch"), gate: has("gate", "read", "who/any-stream-or-hand ~ a read"),
+  }),
+  { title: "lar:///engine.work.reads#/skins/mcp", text: has("skin", "mcp", "handler/seat spells/[[act lar:///engine.work.reads]] ~ the seat") },
   ...carrier("engine.record.puts", "land one record", { gate: has("gate", "write", "who/seat-or-hand ~ a write"), skin: has("skin", "cli", "spells/[[lares put]] ~ x") }),
 ];
 
@@ -49,7 +53,9 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
   afterEach(() => { if (real) tw().lares.call = real; delete tw().lares.wikis; });
 
   test("RED: every carrier lists once, by its bearing and its one line; one the page cannot run says who runs it", () => {
-    expect(act("face.spirit.wakes").name).toBe("face.spirit.wakes · wake a spirit's record by its pet name · [handler/host]");
+    expect(act("face.spirit.wakes")).toMatchObject({ name: "face.spirit.wakes · wake a spirit's record by its pet name · terminal", mark: "handler/host" });
+    expect(act("engine.work.reads")).toMatchObject({ name: "engine.work.reads · read a branch a writer pushed · seat", mark: "handler/seat" });
+    expect(act("engine.status.follows").mark).toBeUndefined();
     expect(act("engine.status.follows").name).toBe("engine.status.follows · follow the journal of what landed");
     expect(acts().filter((a) => a.name.startsWith("engine.record.puts "))).toHaveLength(1);
   });
@@ -106,9 +112,57 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     expect(html).toContain("face.spirit.wakes");
     expect(html).toContain("lar-act-input");
     expect(html).toContain("lares spirit om");
+    expect(html).toContain("This act runs at a terminal. This page cannot run it.");
+    expect(html).toContain("lar-act-copy");
+    expect(html).not.toContain("lar-act-run");
+    expect(html).not.toContain("answered");
     e.wiki.addTiddler({ title: ACT_ARGS, "arg.pet": "tern" });
     tw().rootWidget.invokeActionString(`<$action-call $word="lar:///face.spirit.wakes" $fields="${ACT_ARGS}" $result="${ACT_RESULT}"/>`);
     expect(asked).toEqual([{ word: "lar:///face.spirit.wakes", params: { pet: "tern" } }]);
+  });
+
+  const draw = (text: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `\\import [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n\\whitespace trim\n${text}`);
+  const card = (): string => draw(`<$transclude $tiddler="${ACT_CALL_PAGE}" $mode="block"/>`);
+
+  test("an act the page runs keeps its Run button and the answer's card", () => {
+    tw().lares.call = () => new Promise(() => {});
+    chooseAct(tw() as never, widget as never, act("engine.record.puts"));
+    e.wiki.addTiddler({ title: ACT_RESULT, band: "answered", text: "landed" });
+    expect(card()).toContain("Run");
+    expect(card()).toContain("landed");
+    expect(card()).not.toContain("cannot run");
+  });
+
+  test("the copied line carries the typed words, each where the terminal reads it", () => {
+    chooseAct(tw() as never, widget as never, act("face.spirit.wakes"));
+    expect(card()).toContain("lares spirit om");
+    e.wiki.addTiddler({ title: ACT_ARGS, "arg.pet": "tern two" });
+    expect(card()).toContain("lares spirit om 'tern two'");
+  });
+
+  test("an act a seat runs says so, offers the seat's own call, and calls nothing", () => {
+    const asked: string[] = [];
+    tw().lares.call = (word) => { asked.push(word); return new Promise(() => {}); };
+    chooseAct(tw() as never, widget as never, act("engine.work.reads"));
+    e.wiki.addTiddler({ title: ACT_ARGS, "arg.branch": "bench/a/b" });
+    expect(card()).toContain("This act runs in an AI session's seat, through the house's lares MCP tools. This page cannot run it.");
+    expect(card()).toContain('act(address="lar:///engine.work.reads", args={"branch": "bench/a/b"})');
+    expect(asked).toEqual([]);
+  });
+
+  test("an answer that only binds the call never reads answered; an act the page ran still does", () => {
+    const at = "$:/state/lares/call/t";
+    const show = (): string => draw(`<$transclude $variable="lares-call-card" result="${at}"/>`);
+    const answer = { handler: "host", address: "lar:///face.spirit.wakes", params: { pet: "tern" }, has: "x" };
+    e.wiki.addTiddler({ title: at, band: "answered", text: "bound", answer: JSON.stringify(answer) });
+    expect(show()).toContain("This act runs at a terminal.");
+    expect(show()).toContain("lares spirit om tern");
+    expect(show()).not.toContain("answered");
+    e.wiki.addTiddler({ title: at, band: "answered", text: "events: 3", answer: JSON.stringify({ band: "answered" }) });
+    expect(show()).toContain("answered");
+    expect(show()).toContain("events: 3");
+    e.wiki.addTiddler({ title: at, band: "void", refused: "param-unknown", text: "no such word" });
+    expect(show()).toContain("param-unknown");
   });
 
   test("the widget's commands are read at each opening, the house's after the plugin's own, and no list doubles", () => {
@@ -133,6 +187,22 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     expect(at.settings.alwaysPassSelection).toBe(true);
     (at.actionProvider as (terms: string) => void).call(at, "summon");
     expect(at.shown).toEqual([act("face.spirit.wakes").name]);
+  });
+
+  test("a marked line holds its raw mark on hover and reads as its name alone", () => {
+    // The plugin finds a chosen command by the line's own words, so nothing but the name may stand inside it.
+    class Stub {
+      currentResults: Array<{ innerText: string; title: string }> = [];
+      refreshCommands() {} openPalette() {} actionProvider() {}
+      addResult(result: { name: string; hint?: string }) { this.currentResults.push({ innerText: result.name + (result.hint ?? ""), title: "" }); }
+    }
+    patchPalette(Stub.prototype as never, tw() as never);
+    const at = new Stub(), name = act("face.spirit.wakes").name;
+    const listed = { actions: [] as Array<{ name: string; mark?: string }>, triggers: [], prefixes: [] };
+    (Stub.prototype.refreshCommands as () => void).call(listed);
+    const entry = listed.actions.find((a) => a.name === name)!;
+    (at.addResult as (result: unknown, id: number) => void).call(at, entry, 0);
+    expect(at.currentResults[0]).toEqual({ innerText: name, title: "handler/host" });
   });
 
   test("the page's own acts stand as commands: the Notes tab, the palette switch and Note this", () => {

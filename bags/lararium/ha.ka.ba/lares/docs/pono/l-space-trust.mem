@@ -100,16 +100,16 @@ The same FTLS resource ingested through a live host:
 lar://elyncia.net/synthetic.dream.machine/ftls/Flying_Triremes_and_Laser_Swords_03_OSR_Heritage_Trait
 ```
 
-A data meme address (library document):
+A text on a library shelf, named by its library reference:
 
 ```text
-lar:///ha.ka.ba/lares/library/discordia/malaclypse-the-younger/are-discordians-serious
+library:discordia/malaclypse-the-younger/are-discordians-serious.mem
 ```
 
-Another data meme address (library document):
+Another text on a library shelf:
 
 ```text
-lar:///ha.ka.ba/lares/library/discordia/the-count-of-5s/common-sense-tarot
+library:discordia/the-count-of-fives/common-sense-tarot.mem
 ```
 
 Both records may appear in the same graph, and the two address forms rank neither: each states what its URI names, and the FTLS pair above names one resource twice — once as a place in the graph, once as a speaker's ingest of it. Which record carries invariant pressure reads off the kind each one declares and the bag holding it, never off the count of slashes.
@@ -146,6 +146,6 @@ Speaker role and truth tier must stay separate.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XiPnqA3jz5rgJnjZQxymJxUA_NSNqr28RFfll-ZlGJU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0HtMYXV4mxpo54CEs7qMMPkvf16tz3m8OatVxlvD1nw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
