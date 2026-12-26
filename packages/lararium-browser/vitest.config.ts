@@ -2,6 +2,8 @@ import { defineConfig, type TestProjectConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import wasm from "vite-plugin-wasm";
 import { stillRunning } from "../../tools/vitest-still-running.mjs";
+// Browsers this run starts inherit the one-byte core limit: a crashed engine leaves no dump on the Windows side.
+import "../../tools/core-ward.mjs";
 import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
 import path from "path";
 

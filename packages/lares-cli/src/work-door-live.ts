@@ -22,17 +22,30 @@ function run(cwd: string, args: readonly string[]): Promise<WorkGit> {
   });
 }
 
-/** The forge mirror: the one the checkout's origin names, else the only bare repo the forge realm holds. */
-async function mirrorDir(): Promise<string | null> {
-  const repos = join(realmRoot(larHouseRoot(), "forge"), "repos");
+/**
+ * The mirror under `repos` that answers `branch`: the one `origin` names, else the only one held, else the only one holding
+ * the branch. A door with no checkout origin (an image carries no `.git`) reads a realm that keeps several mirrors.
+ */
+export async function mirrorIn(repos: string, origin: string | null, branch: string): Promise<string | null> {
   if (!existsSync(repos)) return null;
-  const origin = await run(repoRoot, ["remote", "get-url", "origin"]);
-  if (origin.code === 0 && origin.out.trim() !== "") {
-    const named = join(repos, mirrorNameOf(origin.out.trim()));
+  if (origin !== null && origin !== "") {
+    const named = join(repos, mirrorNameOf(origin));
     if (existsSync(named)) return named;
   }
-  const held = readdirSync(repos).filter((n) => n.endsWith(".git"));
-  return held.length === 1 ? join(repos, held[0]!) : null;
+  const held = readdirSync(repos).filter((n) => n.endsWith(".git")).map((n) => join(repos, n));
+  if (held.length === 1) return held[0]!;
+  const holding: string[] = [];
+  for (const dir of held) {
+    for (const ref of [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]) {
+      if ((await run(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).code === 0) { holding.push(dir); break; }
+    }
+  }
+  return holding.length === 1 ? holding[0]! : null;
+}
+
+async function mirrorDir(branch: string): Promise<string | null> {
+  const origin = await run(repoRoot, ["remote", "get-url", "origin"]);
+  return mirrorIn(join(realmRoot(larHouseRoot(), "forge"), "repos"), origin.code === 0 ? origin.out.trim() : null, branch);
 }
 
 /** The ports a live `lares get work=` rides. */

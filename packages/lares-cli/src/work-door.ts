@@ -38,8 +38,8 @@ export interface WorkGit { readonly code: number; readonly out: string; readonly
 
 /** The reads the door needs: a suite names its own; the live ports stand in `work-door-live.ts`. */
 export interface WorkPorts {
-  /** The library mirror's directory, or null where none stands. */
-  readonly mirror: () => Promise<string | null>;
+  /** The library mirror's directory for this branch, or null where none stands. */
+  readonly mirror: (branch: string) => Promise<string | null>;
   /** One git word in a directory (the read allow-list stands before this runs). */
   readonly git: (cwd: string, args: readonly string[]) => Promise<WorkGit>;
 }
@@ -134,9 +134,9 @@ export async function readWork(ask: WorkAsk, ports: WorkPorts): Promise<WorkAnsw
     const c = cap(over.text, ask.maxBytes);
     return { ...over, branch, ...c };
   };
-  const dir = await ports.mirror();
+  const dir = await ports.mirror(branch);
   if (dir === null) {
-    throw new WorkRefusal("work-door-mirror-absent", `no forge mirror stands (the forge keeps <root>/realms/forge/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it) Nothing read.`);
+    throw new WorkRefusal("work-door-mirror-absent", `no forge mirror stands for ${branch} (the forge keeps <root>/realms/forge/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it) Nothing read.`);
   }
   const head = await resolve(ports, dir, [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]);
   if (head === null) throw new WorkRefusal("work-door-branch-absent", `the mirror holds no ${branch}; push it (\`git push origin ${branch}\`), then ask once the mirror refreshes. Nothing read.`);

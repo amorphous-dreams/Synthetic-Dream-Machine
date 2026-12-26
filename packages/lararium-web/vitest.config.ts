@@ -3,6 +3,8 @@ import { playwright } from "@vitest/browser-playwright";
 import { webkit } from "playwright";
 import wasm from "vite-plugin-wasm";
 import { stillRunning } from "../../tools/vitest-still-running.mjs";
+// Browsers this run starts inherit the one-byte core limit: a crashed engine leaves no dump on the Windows side.
+import "../../tools/core-ward.mjs";
 import { refusalIsHostDependency } from "./engine-refusal.js";
 
 // Web-surface tests run in real Chromium, Firefox and WebKit because this shore owns the DOM adapter and the engines

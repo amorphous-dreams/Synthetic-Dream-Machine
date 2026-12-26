@@ -10,7 +10,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { COMMANDS } from "../src/bin/lares.js";
 import { cmdCall, type CallSources } from "../src/commands/call.js";
 import { paramsOf } from "../src/commands/work.js";
-import { liveWorkPorts } from "../src/work-door-live.js";
+import { liveWorkPorts, mirrorIn } from "../src/work-door-live.js";
 import { askOf, readWork, type WorkPorts } from "../src/work-door.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -85,5 +85,21 @@ describe("the real git reads a scratch repository and moves nothing", () => {
     expect((await readWork(askOf({ branch: "bench/ferry/ferry.crosses.east", path: "a.txt" }), live)).text).toBe("one\ntwo\n");
     // nothing moved: the bench's tracked state reads as it stood
     expect(sh(bench, "status", "--porcelain")).toContain(" M a.txt");
+  });
+
+  test("RED: a realm holding several mirrors, read by a door with no checkout origin, answers from the one holding the branch", async () => {
+    // RED before: no origin and two mirrors answered null, so a lanai reader's `work=` refused work-door-mirror-absent.
+    const repos = mkdtempSync(join(tmpdir(), "work-repos-"));
+    const origin = join(repos, "seed");
+    mkdirSync(origin);
+    sh(origin, "init", "-q", "-b", "develop");
+    sh(origin, "commit", "-q", "--allow-empty", "-m", "base");
+    sh(repos, "clone", "-q", "--bare", origin, join(repos, "a-one.git"));
+    sh(origin, "checkout", "-q", "-b", "bench/ferry/ferry.crosses.east");
+    sh(repos, "clone", "-q", "--bare", origin, join(repos, "b-two.git"));
+    expect(await mirrorIn(repos, null, "bench/ferry/ferry.crosses.east")).toBe(join(repos, "b-two.git"));
+    expect(await mirrorIn(repos, null, "develop"), "two hold it: no guess").toBeNull();
+    expect(await mirrorIn(repos, null, "bench/no/such.branch")).toBeNull();
+    expect(await mirrorIn(repos, "git@host:a/one.git", "develop"), "a named origin wins").toBe(join(repos, "a-one.git"));
   });
 });
