@@ -1,7 +1,7 @@
 name: CI
 
-# The pinned Playwright image supplies Node 26 for the browser cells (dim for now: tools/ci-cells.mjs BROWSER_DIM); the other jobs pin Node 24.
-# The browser import boundary must keep product code compatible with Node 24.
+# Every job pins Node 24 (package.json `engines.node`). One step, `Open the built page`, runs inside the pinned Playwright image
+# through tools/pw-container.sh, under that image's own Node 26, over the tree the runner built.
 
 # Golden-principle gates for the Lararium monorepo, mapped to the project's
 # domains + models (web3 local-first · causal-islands · the meme graph).
@@ -138,7 +138,6 @@ jobs:
       packages: ${{ steps.read.outputs.packages }}
       cells: ${{ steps.read.outputs.cells }}
       witnesses: ${{ steps.read.outputs.witnesses }}
-      playwright: ${{ steps.image.outputs.playwright }}
       # A push to a gated branch (THE GATED BRANCH, above) stands the heavy jobs aside; every heavy job reads this one answer.
       aside: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/gate-proof/')) }}
     steps:
@@ -153,9 +152,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ steps.node.outputs.major }}
-      - name: Read the pinned Playwright image (docker-compose.capability-probe.yml)
-        id: image
-        run: echo "playwright=$(tools/pw-container.sh --pin)" >> "$GITHUB_OUTPUT"
       - name: Read whether this push changes canon alone (tools/ci-ignored-paths.json)
         id: read
         run: node tools/ci-ignored-paths.mjs scope >> "$GITHUB_OUTPUT"
@@ -354,7 +350,7 @@ jobs:
   # EACH CELL IS A SLICE OF THE SUITES ON A RUNNER OF ITS OWN, and the slowest cell sets the wall clock. The slices are
   # the table `TEST_CELLS` in tools/ci-cells.mjs: node dealt across two cells by file weight (vitest's own shard measured worse; see TEST_CELLS), the other
   # packages grouped into two cells by weight. FEW CELLS: every cell repeats checkout, install and build, and the lanes share one capped
-  # runner pool, so total job-minutes decides, with each run's critical path held near the slowest e2e shard. Every cell is self-contained (its own checkout, install, build, holder venv and engines) and uploads
+  # runner pool, so total job-minutes decides, with each run's critical path held near the slowest e2e shard. Every cell is self-contained (its own checkout, install, build and holder venv) and uploads
   # one JSON report per package; the reports double as the per-file timings that name the slowest files. The job
   # named `Test` below is the gate: it fails closed on any missing, empty, red or unexpected cell.
   test-cells:
@@ -366,36 +362,16 @@ jobs:
     if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true')) && needs.scope.outputs.aside != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    container: ${{ matrix.container }}
-    env:
-      # The keep's session parity (KS5) needs rsync and zstd, which the Playwright image lacks and uid 1001 cannot install;
-      # the witness cell `rest` (a bare runner) installs them and runs KS5, and the cli-mesh cell names it so.
-      LARES_KS5_RUNS_IN: ${{ matrix.cell == 'cli-mesh' && 'witness-cell-rest' || '' }}
     strategy:
       # A red cell must never cancel its siblings: the gate needs every cell's answer to tell one red
       # from one that never got to answer.
       fail-fast: false
       matrix:
         include:
-          # `engines` names the Playwright engines the cell's suites launch (measured against the suite configs:
-          # node holds none; `@lararium/web` runs all three and tw5's e2e walks launch Chromium; `@lararium/browser`
-          # runs Chromium and Firefox). An empty value runs the cell on the bare runner. A cell that names engines also names
-          # `container`, the pinned official Playwright image (read off docker-compose.capability-probe.yml by the scope job, `needs.scope.outputs.playwright`; a job container cannot read
-          # `env`), so the system libraries and the engines are already there and no apt or download step runs. `--ipc=host`
-          # keeps Chromium off the container's 64 MB /dev/shm. `--user 1001` is the runner's uid and the image's `pwuser`: the
-          # steps run as the workspace's owner (git trusts the tree; Firefox refuses to run as root over a home it does not own).
           - cell: node-a
-            engines: ''
           - cell: node-b
-            engines: ''
-          # THE BROWSER SUITES STAND DIM (operator, 2026-11-20; tools/ci-cells.mjs BROWSER_DIM), save one walk: web-tw5 stands in the
-          # Playwright container and opens the built page in its Chromium. To relight the suites, name `chromium firefox webkit` on
-          # web-tw5, and `engines: chromium firefox` with the same `container` on cli-mesh.
           - cell: web-tw5
-            engines: chromium
-            container: { image: "${{ needs.scope.outputs.playwright }}", options: "--ipc=host --init --user 1001" }
           - cell: cli-mesh
-            engines: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
@@ -429,6 +405,7 @@ jobs:
       # The root `build` stamps the source digest after `pnpm -r build`; an unstamped dist reads as
       # stale to every freshness gate and witness that compares against it.
       - name: Build (suites guard on built artifacts and silently skip without them)
+        id: build
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
         run: pnpm build
       # THE HOLDER IS A DEPENDENCY, NOT AN OPTIONAL EXTRA. `content-palace` drives the python
@@ -443,52 +420,34 @@ jobs:
       # ONE LIST. The suite's own dependencies live in `packages/lararium-sensorium/requirements.txt`,
       # which the root `requirements.txt` (the operator's ~/.venv manifest) includes. The root list's
       # prose-tier NLP stack stays out: it needs downloaded models and the router degrades through it.
-      #
-      # THE HOLDER INTERPRETER. A bare-runner cell stands the venv on setup-python's 3.12. A container cell stands it on
-      # the image's own python3: the job container mounts the runner's hostedtoolcache, and setup-python's build there
-      # links the runner image's OpenSSL, which the Playwright image's libraries do not carry, so its `ssl` cannot import
-      # and pip cannot reach PyPI. The image's python3 carries ssl and no pip (Ubuntu splits ensurepip into python3-venv,
-      # which uid 1001 cannot install), so the venv step bootstraps pip with get-pip.py.
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        if: ${{ !matrix.container && contains(needs.scope.outputs.cells, matrix.cell) }}
+        if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
         id: py
         with:
           python-version: '3.12'
-      - name: Name the holder interpreter (it must carry ssl)
-        if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
-        id: interp
-        run: |
-          python3 -c 'import ssl' || { echo "::error::$(command -v python3) carries no ssl module: the holder venv's pip cannot reach PyPI"; exit 1; }
-          echo "python-version=$(python3 -c 'import platform; print(platform.python_version())')" >> "$GITHUB_OUTPUT"
       - id: mempalace-pin
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
         run: echo "sha=$(git rev-parse HEAD:mempalace)" >> "$GITHUB_OUTPUT"
 
-      # The key carries the exact interpreter PATCH: a restored venv's bin/python3 symlinks to the interpreter that built it
-      # (the hostedtoolcache path of that patch, or the image's /usr/bin/python3), so under another patch it dangles (exit 127).
+      # The key carries the exact interpreter PATCH: a restored venv's bin/python3 symlinks to the hostedtoolcache path of the patch
+      # that built it, so under another patch it dangles (exit 127).
       - name: Cache the holder venv
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
         id: venv-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.venv
-          key: holder-venv-${{ runner.os }}-${{ matrix.container && 'pwimage' || 'host' }}-py${{ steps.interp.outputs.python-version }}-${{ steps.mempalace-pin.outputs.sha }}-${{ hashFiles('mempalace/pyproject.toml', 'packages/lararium-sensorium/requirements.txt') }}
+          key: holder-venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ steps.mempalace-pin.outputs.sha }}-${{ hashFiles('mempalace/pyproject.toml', 'packages/lararium-sensorium/requirements.txt') }}
       - name: Stand the holder venv (~/.venv)
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
         env:
           CACHE_HIT: ${{ steps.venv-cache.outputs.cache-hit }}
         run: |
-          # A restored venv whose interpreter does not answer, or answers without ssl, is no venv: stand it again (belt beside the patch-keyed cache).
-          if [ "$CACHE_HIT" = 'true' ] && ~/.venv/bin/python3 -c 'import ssl' >/dev/null 2>&1; then exit 0; fi
+          # A restored venv whose interpreter does not answer is no venv: stand it again (belt beside the patch-keyed cache).
+          if [ "$CACHE_HIT" = 'true' ] && ~/.venv/bin/python3 -V >/dev/null 2>&1; then exit 0; fi
           rm -rf ~/.venv
-          if python3 -c 'import ensurepip' >/dev/null 2>&1; then
-            python3 -m venv ~/.venv
-            ~/.venv/bin/python3 -m pip install --upgrade pip
-          else
-            python3 -m venv --without-pip ~/.venv
-            ~/.venv/bin/python3 -c "import sys, urllib.request; sys.stdout.buffer.write(urllib.request.urlopen('https://bootstrap.pypa.io/get-pip.py').read())" > "$RUNNER_TEMP/get-pip.py"
-            ~/.venv/bin/python3 "$RUNNER_TEMP/get-pip.py"
-          fi
+          python3 -m venv ~/.venv
+          ~/.venv/bin/python3 -m pip install --upgrade pip
           ~/.venv/bin/python3 -m pip install -e ./mempalace -r packages/lararium-sensorium/requirements.txt
       - name: Witness the holder answers
         if: ${{ contains(needs.scope.outputs.cells, matrix.cell) }}
@@ -501,38 +460,28 @@ jobs:
       # the venv that holds mempalace, never a bare `pytest`.
       # Keep the package verdict visible if the independent Python suite fails.
       # The holder gates package tests that exercise its real subprocess.
-      - name: Find this cell's engines in the image (nothing installs)
-        id: browser
-        if: ${{ !cancelled() && steps.holder.outcome == 'success' && matrix.engines != '' }}
-        timeout-minutes: 5
-        env:
-          ENGINES: ${{ matrix.engines }}
-        run: |
-          node -e '
-            const p = require("playwright");
-            for (const name of process.env.ENGINES.split(" ")) {
-              const e = p[name].executablePath();
-              require("node:fs").accessSync(e);
-              console.log(name + ":", e);
-            }
-            console.log("playwright", require("playwright/package.json").version, "from", process.env.PLAYWRIGHT_BROWSERS_PATH);
-          '
       # ONE SERIALIZATION INSIDE A CELL. The cell runs its packages one after another because packages share a
       # build tree and a rendezvous directory; running them in parallel measures a different repository than the
       # one an operator measures locally. Parallelism lives between cells, each with a tree of its own.
       - name: Run this cell's package suites
-        if: ${{ !cancelled() && steps.holder.outcome == 'success' && (matrix.engines == '' || steps.browser.outcome == 'success') }}
+        if: ${{ !cancelled() && steps.holder.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-test "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell" --select "${{ needs.scope.outputs.packages }}"
-      # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one browser walk (page-stands) rides this cell while the rest stay dim
+      # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one browser walk (page-stands) rides the web-tw5 cell while the rest stay dim
       # (tools/ci-cells.mjs BROWSER_DIM `lit`). It reads whether a person who follows an invite meets a page or a blank screen.
+      # This step alone enters the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
+      # holds no pnpm, so node runs vitest; the walk's house root rides in as a mount the runner's user made first.
       - name: Open the built page
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        timeout-minutes: 15
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'web-tw5' }}
+        timeout-minutes: 20
         working-directory: packages/lararium-web
         env:
           LAR_BROWSER: '1'
           LAR_ROOT: ${{ runner.temp }}/page-house
-        run: pnpm exec vitest run --project shore-writes-e2e tests/e2e/page-stands.e2e.test.ts
+          PW_ENV: LAR_BROWSER LAR_ROOT
+          PW_MOUNTS: ${{ runner.temp }}/page-house
+        run: |
+          mkdir -p "$LAR_ROOT"
+          ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project shore-writes-e2e tests/e2e/page-stands.e2e.test.ts
       - name: Upload this cell's JSON reports (always, even on a red cell)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -647,16 +596,11 @@ jobs:
       # naming itself has become an unmeasured gate wearing a green check. The self-tests are each
       # `tools/*.test.mjs`, planting the reds their tool owes against fakes and scratch trees, so they need no docker,
       # no browser and no standing app; the glob reads the live set, and each joins without a hand edit.
-      # THE KEEP'S SESSION PARITY (KS5) runs here: it reads bin/sync's own mirror half against the keep's port, byte for byte, and
-      # needs rsync and zstd, which this bare runner installs (the cli-mesh cell's container cannot).
-      # Both witness cells need these tools: the self-tests also cut real keeps and restore their session mirrors.
+      # Both witness cells need rsync and zstd: the self-tests cut real keeps and restore their session mirrors.
       - name: Install the keep's session mirror tools
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y rsync zstd
-      - name: Prove the keep's session mirror byte-equal to bin/sync's (KS5)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'rest' }}
-        run: cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
       # THE CLONE STANDS ON ITS TUNNEL FIRST: a fresh checkout carries no merge drivers and no hooks path in .git/config, and
       # repo-tunnel-witness reads that drift as red. The tend sets them as every clone's own tend does; the witness then reads
       # the seat the catalog names, never a runner's bare config.

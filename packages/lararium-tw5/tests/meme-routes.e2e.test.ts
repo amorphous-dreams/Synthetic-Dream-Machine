@@ -520,8 +520,8 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
     if (root) rmSync(root, { recursive: true, force: true });
   });
 
-  test("a framed root added in the browser arrives split; a plain tiddler arrives through the native door", async () => {
-    if (!browser) return;
+  test("a framed root added in the browser arrives split; a plain tiddler arrives through the native door", async ({ skip }) => {
+    if (!browser) return skip("no Chromium launches here");
     const page = await browser.newPage();
     try {
       await page.goto(`${fork!.base}/`);
