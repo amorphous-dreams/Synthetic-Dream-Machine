@@ -1,9 +1,13 @@
 /** A DRY WRITE answers what the real write then lands, field for field, and moves nothing in the wiki or any layer. */
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { lineDiff } from "../src/tiddler-verbs.js";
 import { AFFORDANCE_TAG } from "../src/affordance-lines.js";
 import { CANON, DAEMON, MEME, callRig, historyRig, refusalOf, rig, type Answer, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
+
+// A preview and the write after it wear one date here, so their hashes compare.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 0, 5) }); });
+afterAll(() => { vi.useRealTimers(); });
 
 let r: CallRig;
 const A = `${MEME}#/a`, B = `${MEME}#/b`;
@@ -39,18 +43,18 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
 
   test("shows its diff: each record that would move, its fields and its lines", async () => {
     expect((await dryly("put", { title: "Note 04", text: "rewritten", "tag-add": "reviewed", mu: "precision" }))["diff"])
-      .toEqual([{ title: "Note 04", act: "change", fields: { tags: { before: "memory", after: "memory reviewed" } }, text: ["@@ -1,1 +1,1 @@", "-see [[Note 01]] and note 4", "+rewritten"] }]);
+      .toEqual([{ title: "Note 04", act: "change", fields: { modified: { before: null, after: "20260105000000000" }, tags: { before: "memory", after: "memory reviewed" } }, text: ["@@ -1,1 +1,1 @@", "-see [[Note 01]] and note 4", "+rewritten"] }]);
     expect((await dryly("delete", { title: MEME, family: true, mu: "precision" }))["diff"].map((entry: Answer) => [entry["title"], entry["act"]]).sort()).toEqual([A, B, MEME].map((title) => [title, "remove"]));
     const far = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`), moved = far.map((line, i) => (i === 1 || i === 17 ? "new" : line));
     expect(lineDiff(far.join("\n"), moved.join("\n")).filter((line) => line.startsWith("@@"))).toEqual(["@@ -1,5 +1,5 @@", "@@ -15,6 +15,6 @@"]);
   });
 
   test("of a rename names what moves, what follows, and what will not; a hidden referrer rides as a count", async () => {
-    await r.seat(DAEMON, { title: "Shelf", list: `[[${MEME}]] Other` }, { title: "Prose", text: `the room at ${MEME} stays` });
+    await r.seat(DAEMON, { title: "Shelf", list: `[[${MEME}]] Other` }, { title: "Prose", text: `the room at ${MEME} follows` }, { title: "Coded", text: `the room at \`${MEME}\` stays` });
     const hidden = "$:/temp/lares/hidden";
-    r.wiki.addTiddler({ title: hidden, text: `also names ${MEME}` });
+    r.wiki.addTiddler({ title: hidden, text: `also names \`${MEME}\`` });
     const to = "lar:///t/moved", dry = await dryly("rename", { title: MEME, to, mu: "pentacle" });
-    expect(dry["preview"]).toMatchObject({ moves: { count: 3, titles: { [MEME]: to, [A]: `${to}#/a`, [B]: `${to}#/b` } }, relinks: { count: 1, titles: ["Shelf"] }, stays: { count: 2, titles: ["Prose"], withheld: 1 }, forwarder: MEME });
+    expect(dry["preview"]).toMatchObject({ moves: { count: 3, titles: { [MEME]: to, [A]: `${to}#/a`, [B]: `${to}#/b` } }, relinks: { count: 2, titles: ["Prose", "Shelf"] }, stays: { count: 2, titles: ["Coded"], withheld: 1 }, forwarder: MEME });
     expect(JSON.stringify(dry)).not.toContain(hidden);
   });
 
@@ -76,7 +80,7 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
     expect([refused.reason, ran]).toEqual(["mu-cell-empty", 0]);
     expect(await r.sigil(refused.cure!)).toMatchObject({ trimmed: 1 });
     const puts = "lar:///engine.record.puts#/takes", takes = r.fields(puts)!;
-    r.wiki.addTiddler({ ...takes, "$origin-bag": DAEMON, text: `${takes["text"]}\n<<has entity=\`cell\` name=\`*?\` params=\`mu/relation ~ a page\`>>\n` });
+    r.wiki.addTiddler({ ...takes, text: `${takes["text"]}\n<<has entity=\`cell\` name=\`*?\` params=\`mu/relation ~ a page\`>>\n` });
     await expect(r.call("put", { title: "Lensed", text: "x", create: true, mu: "relation" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
     expect(r.stands("Lensed")).toBe(false);
   });

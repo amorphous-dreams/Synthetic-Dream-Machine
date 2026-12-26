@@ -112,7 +112,7 @@ Role semantics (each distinct):
 * `has`        — composition / possession: a source holds the target as a component (N per meme). A verb — Verse-core `∃` — never the `is-a` copula.
 * `owns`       — structural ownership / containment at the type level (not spatial instance placement)
 
-These are all distinct from the ahu-slot tree (`fragment-parent` tiddler field),
+These are all distinct from the ahu-slot tree (a section's title and its parent's call),
 which expresses document-level parent/child containment and is not a pranala edge.
 
 ''relation'' — semantic association without directional authority.
@@ -176,6 +176,6 @@ spatial    = "light-blue"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pcWNAhnRIcG3YqLxL4zL8tH4-RSru0fSj1Si_PnyfOk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4nTXags4LCSiGWihO80VqNS2cuh9peTgqOxmEqgB8iM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

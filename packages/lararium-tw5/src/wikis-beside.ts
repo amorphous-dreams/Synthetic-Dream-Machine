@@ -171,7 +171,9 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
 
   const seatPort = (entry: Entry): void => {
     const port = options.port(entry.word);
-    const adaptor = makeGlassPortAdaptor({ ...port, wiki: entry.wiki as unknown as GlassWiki, Tiddler: tw.Tiddler as GlassPortOptions["Tiddler"] });
+    const adaptor = makeGlassPortAdaptor({ ...port, wiki: entry.wiki as unknown as GlassWiki, Tiddler: tw.Tiddler as GlassPortOptions["Tiddler"],
+      // The page's one saving line reads the face's store, so this wiki's unanswered writes show there under their full address.
+      saving: { wiki: face as unknown as GlassWiki, named: (title) => addressIn(entry.word, title) } });
     entry.adaptor = adaptor;
     // The store answers for the canon marks its port heard; they rest beside its records.
     seatLayerAnswers(entry.wiki, adaptor);
@@ -195,7 +197,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       options.moved?.(entry, "landed");
     }));
     entry.stops.push(adaptor.onRefused((refused) => {
-      if (refused.kept) return;
+      if (refused.kept) { face.deleteTiddler(`$:/temp/lares/alert/wiki/${entry.word}/${refused.title}`); return; }
       if (refused.shut) { entry.status = "shut"; entry.why = refused.reason; show(entry); return; }
       alert(entry.word, refused.title, `The wiki ''${entry.word}'' turned down the change to <$text text="${refused.title.replace(/"/g, "&quot;")}"/> (${refused.reason}). Your words still stand in this page.`);
     }));

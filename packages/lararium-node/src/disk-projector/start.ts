@@ -32,8 +32,8 @@ const LOOK = { repeats: true } as const;
  * Architecture law (TW5 VM Primacy): only the IslandAdaptor subscribes
  * to Automerge stores. The disk projector subscribes to TW5 wiki change
  * events — the same surface that drives in-browser render. Bag provenance
- * reaches TW5 as the `$origin-bag` the nalu engine stamps from each change's
- * envelope; the projector reads it from the TW5 tiddler directly. `bag` is the
+ * rides each change's envelope and never the tiddler; the projector asks the
+ * layers which bag holds a title. `bag` is the
  * author's field and names nothing here.
  *
  * Returns an async unsubscribe that completes the running reconcile.

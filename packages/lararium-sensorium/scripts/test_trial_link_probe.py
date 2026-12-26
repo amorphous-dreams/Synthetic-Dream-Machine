@@ -1,7 +1,6 @@
 """A Claude delegation requires typed tool linkage and verified child identity."""
 
 import json
-from datetime import datetime
 
 from trial_freeze_linked import freeze_linked
 from trial_inventory import inventory_claude
@@ -27,8 +26,7 @@ def test_typed_delegation_and_free_text_false_positive(tmp_path):
     main.write_text("".join(json.dumps(entry) + "\n" for entry in entries))
     child.write_text(json.dumps({"timestamp": "2026-10-07T10:03:00Z", "type": "assistant",
                                  "sessionId": "session", "agentId": "abc", "message": "done"}) + "\n")
-    inventory = inventory_claude(root, datetime.fromisoformat("2026-10-07T00:00:00Z"),
-                                 datetime.fromisoformat("2026-10-14T00:00:00Z"))
+    inventory = inventory_claude(root)
     manifest = tmp_path / "inventory.json"
     manifest.write_text(json.dumps(inventory))
     trial = tmp_path / "trial"

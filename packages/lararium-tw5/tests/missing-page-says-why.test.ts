@@ -3,7 +3,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
-import { DAEMON, rig } from "./door-rig.js";
+import { rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const PAGE = "lar:///ha.ka.ba/lares/docs/on-its-way", ELSEWHERE = "lar:///ha.ka.ba/lares/docs/nobody-wrote", BAG = "lar:///ha.ka.ba/bags/lares";
@@ -36,12 +36,12 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
     expect(asked).toEqual([PAGE, PAGE]);
 
     // An older copy that stands (a plugin's own, say) draws, and says a newer one still travels.
-    tw.addTiddler({ title: PAGE, text: "the older words", "$origin-bag": DAEMON });
+    tw.addTiddler({ title: PAGE, text: "the older words" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(page()).toMatch(/A newer version of this page has not arrived yet\.[^]*the older words/);
     expect((await r.get({ title: PAGE }))["note"]).toBe(`a newer version of this page has not arrived yet; ${BAG} carries it`);
 
-    tw.addTiddler({ title: PAGE, text: "the words themselves", "$origin-bag": DAEMON });
+    tw.addTiddler({ title: PAGE, text: "the words themselves" });
     tw.deleteTiddler(`${ARRIVING_PREFIX}${BAG}`);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(page()).toContain("the words themselves");

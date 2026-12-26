@@ -551,9 +551,22 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * itself — a malformed field must never read as an empty one either.
  */
 /**
- * The shelf plugins the glass affordances stand on (windows, graph, relink, command palette), by plugin title. Every wiki on every
- * vessel takes all six (the operator, 2026-12-24: "No pages only plugins, all plugins selected for this alpha dev load in all
- * wikis on all vessels").
+ * The plugins the vendored core itself ships that every wiki takes: Jeremy Ruston's three kin plugins (dynaview reveals on
+ * scroll, dynannotate rests notes beside text, text-slicer cuts a text into tiddlers) and the sax parser the slicer stands on.
+ * The bake packs each from `TiddlyWiki5/plugins/tiddlywiki/` (`build-tw5-themes.ts`), never from the library shelf.
+ */
+export const CORE_FLOOR_PLUGINS: readonly string[] = [
+  "$:/plugins/tiddlywiki/dynaview",
+  "$:/plugins/tiddlywiki/dynannotate",
+  "$:/plugins/tiddlywiki/text-slicer",
+  "$:/plugins/tiddlywiki/sax",
+];
+
+/**
+ * The plugins the glass affordances stand on, by plugin title: six from the library shelf (windows, graph, relink, command
+ * palette) and the core's own kin (`CORE_FLOOR_PLUGINS`). Every wiki on every vessel takes them all (the operator, 2026-12-24:
+ * "No pages only plugins, all plugins selected for this alpha dev load in all wikis on all vessels"; 2026-12-25, of the core's
+ * three: "those load in all wikis, and we design on top of them").
  */
 export const SHELF_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/flibbles/graph",
@@ -562,9 +575,10 @@ export const SHELF_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/S_Wilson/Mentat_Mark_3",
   "$:/plugins/S_Wilson/Volantis_Mark_3",
   "$:/plugins/souk21/commandpalette",
+  ...CORE_FLOOR_PLUGINS,
 ];
 
-/** The floor plugins every recipe of a wiki takes, whatever its record names: the shelf six, and for the forge wiki its own plugin ahead of them. */
+/** The floor plugins every recipe of a wiki takes, whatever its record names: the shelf six with the core's kin, and for the forge wiki its own plugin ahead of them. */
 export const unnamedFloorPlugins = (slug: string): readonly string[] =>
   slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI, ...SHELF_FLOOR_PLUGINS] : SHELF_FLOOR_PLUGINS;
 

@@ -24,6 +24,21 @@ describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
     expect(await r.get({ title: "Hub Two" })).not.toHaveProperty("movedTo");
   });
 
+  test("what names a section follows its meme: links, tags and a relinked field, beside what names the meme itself", async () => {
+    const B_SLOT = `${MEME}#/b`, FIELD = "$:/config/flibbles/relink/fields/points-at";
+    await r.family("a", "b");
+    await r.hold(DAEMON, MEME, A_SLOT, B_SLOT);
+    r.wiki.addTiddler({ title: FIELD, text: "title" });
+    await r.seat(DAEMON, { title: "Both", text: `see [[${MEME}]], [[${A_SLOT}]] and [[b|${B_SLOT}]]`, tags: `${MEME} ${A_SLOT}`, "points-at": A_SLOT });
+    await r.seat(DAEMON, { title: "Section alone", text: `see [[${B_SLOT}]]` });
+    const dry = await r.rename({ title: MEME, to: TO, dry: "summary" });
+    expect(dry).toMatchObject({ decision: "renamed", relinked: expect.arrayContaining(["Both", "Section alone"]) });
+    expect(r.text("Both"), "a preview lands nothing").toContain(`[[${A_SLOT}]]`);
+    expect(await r.rename({ title: MEME, to: TO })).toMatchObject({ decision: "renamed" });
+    expect(r.fields("Both")).toMatchObject({ text: `see [[${TO}]], [[${TO}#/a]] and [[b|${TO}#/b]]`, tags: `${TO} ${TO}#/a`, "points-at": `${TO}#/a` });
+    expect(r.text("Section alone")).toBe(`see [[${TO}#/b]]`);
+  });
+
   test("a meme moves whole with its slots, or not at all", async () => {
     await r.family("a");
     await r.hold(DAEMON, MEME, A_SLOT);

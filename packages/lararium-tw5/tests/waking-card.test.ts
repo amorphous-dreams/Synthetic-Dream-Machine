@@ -59,6 +59,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       // A MSG CARRIES WHOLE WORDS: a hand's msg the wire pass landed at the shrine's root, its whole words in the entry it names.
       { title: `${SHRINE}/msg/hear/5a5a5a5a5a5a5a`, "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/tern", "caused-by": "lar:///ha.ka.ba/memory/forge/whole-words", listenable: "msg", subscribable: "hear", note: "tern asks: carry the ewer whole …", text: "" },
       { title: "lar:///ha.ka.ba/memory/forge/whole-words", text: "tern asks: carry the ewer whole\nthe second line of the ask\nthe third line, its close" },
+      { title: `${SHRINE}/msg/hear/local`, stream: "tern", "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/tern", "caused-by": "lar:///ha.ka.ba/memory/forge/whole-words", listenable: "msg", subscribable: "hear", note: "local …", text: "local words\nsecond line" },
       ...BEATS,
       // The familiar's course and circles: a ground its #/intent names, another circle's shrine with a stream, and one with none.
       { title: "lar:///ha.ka.ba/memory/state/held-out-map", text: "! Held-out map\n# owed · the first line" },
@@ -79,6 +80,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("A MSG CARRIES WHOLE WORDS: a msg landed at the shrine's root reads on the next om's card with its whole words", () => {
     const card = render("measure");
     expect(card).toContain(`* lar:///ha.ka.ba/shrine/spirit/tern -> ${SHRINE} (hear, caused by lar:///ha.ka.ba/memory/forge/whole-words)\ntern asks: carry the ewer whole\nthe second line of the ask\nthe third line, its close`);
+    expect(card).toContain("local words\nsecond line");
   });
 
   test("RED: the card names its identity, open acts, comms, landing line, holder, kuleana and close at measure", () => {
@@ -109,7 +111,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain(`git ls-remote origin bench/${PET}/<bearing>`);
     // CATFOOD: a body runs the tests it writes or touches, pushes, hums; the familiar and Talos land; no floor gate
     expect(card).toContain("Run the tests you write or touch until green, then push without force");
-    expect(card).toContain("the familiar and Talos's crest land the head into develop");
+    expect(card).toContain("Talos lands a pushed head on develop unasked");
     expect(card).not.toContain("lares floor run");
     expect(card).not.toContain(`to=${WAVE}`);
     // The hand acts ride the weave's #/two-hands as its first line: each hand's kuleana

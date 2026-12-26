@@ -287,7 +287,7 @@ In Lararium graph terms, this maps as follows:
 | `event(t) := class<final>:` (carries signalable + awaitable) | `control` | `has` | N (no named parent in Verse; structural conformance) |
 
 ''Key rule:'' `control:has` = "this type carries component X" (N edges allowed) — parent class and capabilities alike; the graph holds no is-a parent (web3 composition).
-Ahu-slot children (`fragment-parent` field) = document structure — not a pranala edge.
+Ahu-slot children (a title under the page's, called by the parent's text) = document structure — not a pranala edge.
 
 The engine-vended boundary: `listenable(t)` carries `control:has` edges to
 `awaitable(t)` and `subscribable(t)` in the type graph. User code may declare
@@ -363,6 +363,6 @@ The lattice's web: [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] map
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4U0A7VI_VGhaCkVCasPJaOYWrkx3F9EpCvnWUAn6Ms4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r4OewRfXTY8klOQDDr8Xile8WjOrUpSMq-8BDHHmJUE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

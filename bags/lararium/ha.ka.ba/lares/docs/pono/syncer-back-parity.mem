@@ -23,6 +23,8 @@ uri-path          = "ha.ka.ba/lares/docs/pono/syncer-back-parity"
 
 ! Syncer Back-Parity ~ the stock loop against a plain server carrying the plugin
 
+''A dated record.'' These words measure the house before 2026-12-26, when the `$` fields burned. Where they name `$fragment-parent` or `$slot`, read today: a section's title names its page and slot, and its parent's text calls it (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ahu`>>).
+
 ''Register: Model-Standing.'' Every line below names the wire exchange it read — the request line the page issued and the status it got back. A line without one names itself as inference.
 
 The operator's words that opened this, verbatim: "we don't use the syncer in our `lararium` vessels, but I suppose we should scout the back-parity flow there." <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/outbound-bridge`>> holds the ISLAND side — one direct `change` listener (Road B, `packages/lararium-tw5/src/outbound-bridge.ts`), where `$tw.syncer` never stands at all. This carrier scouts the other side: the stock syncer standing WHOLE, driving a stock `tiddlyweb` syncadaptor, against a plain `tiddlywiki --listen` that carries the packed plugin. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/meme-api-surface`>> holds the doors; this holds the LOOP that knocks on them.
@@ -203,6 +205,6 @@ The leans as first written, kept for the record:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iN9pSt4jDTO1TZ3ESlGB3IcvrTgKKp7G8HcpUKj1uok`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F6yylTkr13A0DrcK-e8TvjSzz7TK2tksB31STnS9dx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

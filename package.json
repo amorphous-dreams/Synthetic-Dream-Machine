@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "pnpm -r build && node tools/stamp-build.mjs .",
     "build:clean": "pnpm -r clean && pnpm -r build && node tools/stamp-build.mjs .",
@@ -36,7 +36,7 @@
     "acorn": "8.19.2",
     "concurrently": "10.1.0",
     "esbuild": "0.28.2",
-    "playwright": "1.64.1",
+    "playwright": "1.66.1",
     "playwright-mcp-wsl": "1.0.0",
     "tsx": "4.23.16",
     "typescript": "7.1.2"

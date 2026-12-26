@@ -33,6 +33,7 @@
 
 import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { watchFolders, type TreeWatch } from "./folder-watch.js";
 import { randomBytes } from "node:crypto";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
@@ -136,12 +137,12 @@ export type CookieListen = (dir: string) => Pick<FSWatcher, "on" | "close">;
 /**
  * THE COOKIE (Watchman's discipline): make an empty dot-folder under `dir`, remove it in the same breath, and await the backend's
  * word for it. The kernel queues that word at the making, so the folder stands for no reader of the tree, however long the host
- * stays busy. A plain listener on `dir` hears it: the recursive `watcher` looks each name up again and drops one already gone, and
+ * stays busy. A plain listener on `dir` hears it: the tree's `watcher` looks each name up again and may find it gone, and
  * both ride the one backend. NO SPAN OF SILENCE READS AS DEAD: a backend that echoes nothing (WSL2 `/mnt`, an unsupported
  * filesystem) leaves the test unanswered, and false answers only what an event names: the watcher's own error or close, a cookie
  * that could not land, or the caller's `stop`.
  */
-export function cookieSelfTest(dir: string, watcher: FSWatcher, stop?: AbortSignal, listen: CookieListen = (d) => fsWatch(d)): Promise<boolean> {
+export function cookieSelfTest(dir: string, watcher: TreeWatch, stop?: AbortSignal, listen: CookieListen = (d) => fsWatch(d)): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     let probe: ReturnType<CookieListen> | null = null;
     const dead = (): void => finish(false);
@@ -386,10 +387,10 @@ export interface FacePoolWatchOptions {
   /** The bags the closing flush settled (`settled-mark.ts`), read as the commit forms. */
   readonly settled?: () => readonly SettledMark[];
   readonly log?: (line: string) => void;
-  /** The watch backend; absent, `fs.watch`. */
+  /** The watch backend; absent, `watchFolders`. */
   readonly watch?: (dir: string, opts: { recursive: boolean }, listener: WatchListener<string>) => FSWatcher;
   /** The backend's proof; absent, `cookieSelfTest`. */
-  readonly cookie?: (dir: string, watcher: FSWatcher, stop?: AbortSignal) => Promise<boolean>;
+  readonly cookie?: (dir: string, watcher: TreeWatch, stop?: AbortSignal) => Promise<boolean>;
   readonly git?: GitRun;
 }
 
@@ -597,7 +598,7 @@ interface SeatOptions {
 function armSeat(o: SeatOptions): FacePoolWatch {
   const log = o.log;
   let state: WatchState = "arming";
-  let watcher: FSWatcher | null = null;
+  let watcher: TreeWatch | null = null;
   let hushing: Promise<void> | null = null;
   let downing: Promise<SeamReading> | null = null;
   /** Whether an event ever echoed the cookie: the proof that this backend names what moves. */
@@ -637,8 +638,8 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       mkdirSync(o.root, { recursive: true });
       const stale = clearStaleCookies(o.root);
       if (stale > 0) log(`cleared ${stale} watch cookie(s) an earlier life left under ${o.root}`);
-      watcher = (o.watch ?? ((d, w, l) => fsWatch(d, w, l)))(o.root, { recursive: true }, onEvent);
-      watcher.on("error", (e) => { if (now() !== "down") { state = "inotify-dead"; log(`inotify-dead: the watch over ${o.root} failed (${e.message}); no poll stands, and the seam reads the whole pool once`); } });
+      watcher = o.watch ? o.watch(o.root, { recursive: true }, onEvent) : watchFolders(o.root, onEvent, (name) => name === ".git" || name.startsWith(".lararium-projection"));
+      watcher.on("error", (e: Error) => { if (now() !== "down") { state = "inotify-dead"; log(`inotify-dead: the watch over ${o.root} failed (${e.message}); no poll stands, and the seam reads the whole pool once`); } });
       stood = true;
       const armedWatcher = watcher;
       void (o.cookie ?? ((d, w, stop) => cookieSelfTest(d, w, stop, o.watch && ((at) => o.watch!(at, { recursive: false }, () => {})))))(o.root, armedWatcher, cookieStop.signal).then((live) => {

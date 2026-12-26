@@ -22,6 +22,8 @@ uri-path   = "ha.ka.ba/lares/docs/pono/syncer-seams-roundtable"
 
 ! Ground — three seams, and the floor that reads them aloud
 
+''A dated record.'' These words measure the house before 2026-12-26, when the `$` fields burned. Where they name `$fragment-parent` or `$slot`, read today: a section's title names its page and slot, and its parent's text calls it (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ahu`>>).
+
 ''Lares (Gatekeeper).'' The operator's charge, verbatim (quote license): "Mu. Send a task spirit to scout these out, tell user-stories about them all to themselves as a Lares roundtable, and let that guide the next phase. They handback a plan, we approve it, then the same spirit enacts our modified plan."
 
 Three seams stand open in the stock syncer's back-parity flow, each measured live in Chromium over a plain `tiddlywiki --listen` carrying the packed plugin, against the fork and against a pristine 5.4.1, and each held as a `test.fails` vector so the day it closes the vector flips loud. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/syncer-back-parity`>> carries the measurement; this carrier carries the ARGUMENT and the plan.
@@ -404,6 +406,6 @@ When (b) rules and lands in `syncer-back-parity`, this carrier checks in once as
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eEVYc1WruejJN7zOHrbNci537VU0F_Z-xrsoCGEhmjw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O7LhpWVka8xOhHQ-H_lhhNl1b3prWbIZSNHBMIuXUeI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

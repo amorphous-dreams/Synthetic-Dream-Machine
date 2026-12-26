@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { SHELF_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
+import { CORE_FLOOR_PLUGINS, SHELF_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
 import { SHELF_PLUGIN_PINS, collectShelfPlugins, shelfMirrorOf, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
@@ -54,7 +54,9 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
 describe("the shelf plugins ride the floor as recipe plugins", () => {
   test("the tracked pins name the six ids the daemon wiki's floor-plugins names, each by repo, commit, path and sha256", () => {
     const pins = readShelfPluginPins(SHELF_PLUGIN_PINS);
-    expect(pins.map((p) => p.id).sort()).toEqual([...SHELF_FLOOR_PLUGINS].sort());
+    // The core's kin pack from the vendored TiddlyWiki5 tree and carry no pin; every other floor plugin rides a pin.
+    expect(pins.map((p) => p.id).sort()).toEqual(SHELF_FLOOR_PLUGINS.filter((id) => !CORE_FLOOR_PLUGINS.includes(id)).sort());
+    expect(CORE_FLOOR_PLUGINS.every((id) => id.startsWith("$:/plugins/tiddlywiki/") && SHELF_FLOOR_PLUGINS.includes(id))).toBe(true);
     for (const pin of pins) {
       expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
@@ -89,7 +91,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     const { pins: moved, realms } = shelf();
     const bare = mkdtempSync(join(tmpdir(), "shelf-cas-empty-"));
     made.push(bare);
-    expect(collectShelfPlugins(moved, () => realms, bare).length).toBe(6);
+    expect(collectShelfPlugins(moved, () => realms, bare).length).toBe(moved.length);
   });
 
   test("a miss refuses by the plugin's id: another hash, no body at the path, a commit the mirror lacks", () => {

@@ -30,7 +30,7 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
       const slices: number[] = [];
       s.adaptor.onSliceLanded((n) => { slices.push(n); });
       await s.seat(layer, family); await s.rest();
-      expect(family.filter((r) => s.says(r.title) !== r.text || s.fields(r.title)["$origin-bag"] !== (layer === "canon" ? canonBag : workingBag))).toEqual([]);
+      expect(family.filter((r) => s.says(r.title) !== r.text || s.restsIn(r.title) !== (layer === "canon" ? canonBag : workingBag))).toEqual([]);
       expect(s.wiki.filterTiddlers("[tag[Landed]]")).toHaveLength(150);
       expect([layer, seen(), views.mock.calls.length, slices.every((n) => n === 150), s.sent()]).toEqual([layer, 1, 0, true, []]);
       await s.stop();
@@ -40,25 +40,54 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
   test("another device's change of many pages at once, each one stamped", async () => {
     const s = await shore({ working: many(14, "old") });
     await s.peer("working", async (store) => { await store.writeFamily(many(14, "new").map((tiddler) => ({ tiddler })), [], remote); });
-    expect(many(14, "new").filter((r) => s.says(r.title) !== r.text || s.fields(r.title)["$origin-bag"] !== workingBag)).toEqual([]);
+    expect(many(14, "new").filter((r) => s.says(r.title) !== r.text || s.restsIn(r.title) !== workingBag)).toEqual([]);
+  });
+
+  test("the layer answers for the words that show: while a move still travels, old words keep their old layer, and both turn in one step", async () => {
+    const s = await shore();
+    await s.seat("personal", [{ title: X, text: "secret" }]); await s.rest();
+    // The secret leaves and public words take the title: the stores say so at once, and the page still shows the secret.
+    await s.seat("canon", [{ title: X, text: "public" }]);
+    const pairs = new Set<string>(), look = (): void => { pairs.add(`${s.says(X)} in ${s.restsIn(X)}`); };
+    s.wiki.addEventListener("change", look);
+    look();
+    await s.personal.remove(X, remote); look();
+    expect((s.composite.standsNow(X) as { bagId: string }).bagId, "the stores moved first").toBe(canonBag);
+    await s.rest(); look();
+    expect([...pairs]).toEqual([`secret in ${personalBag}`, `public in ${canonBag}`]);
+  });
+
+  test("a page that changes layers with its words unmoved tells the wiki, so every reader weighs it again", async () => {
+    const s = await shore();
+    await s.seat("canon", [{ title: X, text: "same" }]); await s.rest();
+    const heard = dispatches(s, [X]);
+    await s.seat("working", [{ title: X, text: "same" }]); await s.rest();
+    expect([s.says(X), s.restsIn(X), heard()]).toEqual(["same", workingBag, 1]);
+  });
+
+  test("words a hand wrote name the layer they go to, while no store holds them", async () => {
+    const s = await shore();
+    s.failures.family = new Error("the store refuses");
+    s.lay({ title: X, text: "just typed" }); await s.rest();
+    expect([s.composite.standsNow(X), s.restsIn(X)]).toEqual([null, workingBag]);
   });
 
   test("from the topmost layer that holds the page, whichever layer spoke", async () => {
     const s = await shore();
-    const steps: Array<[string, () => Promise<void>, string | null, string | undefined]> = [
+    const steps: Array<[string, () => Promise<void>, string | null, string | null]> = [
       ["canon writes", () => s.seat("canon", [{ title: X, text: "c1" }]), "c1", canonBag],
       ["working writes", () => s.seat("working", [{ title: X, text: "w1" }]), "w1", workingBag],
       ["canon moves beneath", () => s.seat("canon", [{ title: X, text: "c2" }]), "w1", workingBag],
       ["personal writes", () => s.seat("personal", [{ title: X, text: "p1" }]), "p1", personalBag],
       ["canon deletes beneath", () => s.canon.tombstone(X, remote), "p1", personalBag],
       ["personal lets go", () => s.personal.remove(X, remote), "w1", workingBag],
-      ["working deletes", () => s.working.tombstone(X, remote), null, undefined],
-      ["working lets go", () => s.working.remove(X, remote), null, undefined],
+      ["working deletes", () => s.working.tombstone(X, remote), null, null],
+      ["working lets go", () => s.working.remove(X, remote), null, null],
       ["canon writes again", () => s.seat("canon", [{ title: X, text: "c3" }]), "c3", canonBag],
     ];
     for (const [step, act, says, bag] of steps) {
       await act(); await s.rest();
-      expect([step, s.says(X), s.fields(X)["$origin-bag"]]).toEqual([step, says, bag]);
+      expect([step, s.says(X), s.restsIn(X)]).toEqual([step, says, bag]);
     }
     expect(s.sent()).toEqual([]);
   });
@@ -69,7 +98,7 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
     let again = false;
     s.working.subscribe((change) => { if (!again && change.title === X && !change.redelivery) { again = true; s.lay({ title: X, text: "typed" }); } });
     s.lay({ title: X, text: "typed" }); await s.rest();
-    await vi.waitFor(() => expect([again, s.fields(X)["$origin-bag"], s.changes(workingBag) - before]).toEqual([true, workingBag, 1]));
+    await vi.waitFor(() => expect([again, s.restsIn(X), s.changes(workingBag) - before]).toEqual([true, workingBag, 1]));
   });
 
   test("a system page and a plain title land; what never persists stays out, though a peer's document carries it", async () => {

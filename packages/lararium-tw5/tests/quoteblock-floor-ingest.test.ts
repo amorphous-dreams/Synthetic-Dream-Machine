@@ -116,7 +116,7 @@ describe("★ the quoteblock floor fences a whole un-decomposable chunk at the i
     const receipt = await placeMeme({ uri: URI, text: carrier(SOUND) }, sink);
     expect(receipt.decision).toBe("ingest");
     expect(receipt.landed).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
-    expect(String(store.get(URI)!["text"])).toBe("<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>");
+    expect(String(store.get(URI)!["text"])).toBe(`<<~ kahea ahu slot=\`${URI}#/a\`>>\n\n<<~ kahea ahu slot=\`${URI}#/b\`>>`);
     expect(receipt.diagnostics.map((d) => d.code)).not.toContain(QUOTEBLOCKED_CODE);
     expect(receipt.warnings).toEqual([]);
     expect(alerts).toEqual([null]);
@@ -163,7 +163,7 @@ describe("★ the stock-syncer path lands the fenced chunk and never refuses; th
     await settle();
     expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(quoteblockFence(unclosed));
     expect(String(wiki.store.get(`${URI}#/b`)!["text"])).toBe("! b");
-    expect(String(wiki.store.get(URI)!["text"])).toBe("<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>");
+    expect(String(wiki.store.get(URI)!["text"])).toBe(`<<~ kahea ahu slot=\`${URI}#/a\`>>\n\n<<~ kahea ahu slot=\`${URI}#/b\`>>`);
     expect(String(wiki.store.get(memeAlertTitle(URI))?.["child"])).toBe(`${URI}#/a`);
   });
 });

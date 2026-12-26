@@ -2,11 +2,11 @@
   "blobs": [
     {
       "id": "$:/plugins/tiddlywiki/highlight",
-      "version": "develop@b757f5ea3",
-      "sha256": "b7b8e2c1fe7f3be4214a1a565d9cc3c0e4da206662788d66c9737957aa2b68f0",
+      "version": "develop@53a671969",
+      "sha256": "3f4d7e71dd145d30a6743d2a0f8db3d8eef1209c9e075c034afa3a3374fcc185",
       "provenance": {
         "source": "https://github.com/TiddlyWiki/TiddlyWiki5",
-        "commit": "b757f5ea3dc8c3547c9590451d4700b1f5308e5c",
+        "commit": "53a671969b24e1d6146860c3c941ef755a8ddfc6",
         "path": "plugins/tiddlywiki/highlight",
         "licence": "BSD-3-Clause",
         "author": "Jeremy Ruston and contributors"

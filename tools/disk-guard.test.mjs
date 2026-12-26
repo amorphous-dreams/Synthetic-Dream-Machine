@@ -27,11 +27,11 @@ function porcelain(built, prunable, root = '/home/u/.lares-scratch/wt') {
   return out.join('\n');
 }
 
-test('C: at 34G refuses, naming C:; 36G passes (the known positive and its control)', () => {
-  const red = checkDisk(reading({ c: 34 }));
+test('C: at 29G refuses, naming C:; 31G passes (the known positive and its control)', () => {
+  const red = checkDisk(reading({ c: 29 }));
   assert.equal(red.ok, false);
-  assert.match(red.reasons.join('\n'), /C: has 34\.0G available, under the 35G floor/);
-  const green = checkDisk(reading({ c: 36 }));
+  assert.match(red.reasons.join('\n'), /C: has 29\.0G available, under the 30G floor/);
+  const green = checkDisk(reading({ c: 31 }));
   assert.equal(green.ok, true);
   assert.deepEqual(green.reasons, []);
 });
@@ -101,7 +101,7 @@ test('absent /mnt/c skips the C: check by name, never silently', () => {
 
 test('limits ride the house config tiddlers; the shipped defaults hold where the house sets none; an unnamed house root refuses', () => {
   assert.throws(() => readLimits({}), /no house root stands named/);
-  assert.deepEqual(readLimits(house({})), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
+  assert.deepEqual(readLimits(house({})), { minC: 30, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
   assert.deepEqual(readLimits(house({ 'min-c-gb': '10', 'min-root-gb': '5', 'max-spirits': '2', 'max-codex': '3' })), { minC: 10, minRoot: 5, maxSpirits: 2, maxCodex: 3 });
   assert.equal(checkDisk(reading({ c: 59, env: house({ 'min-c-gb': '50' }) })).ok, true);
   assert.equal(checkDisk(reading({ built: 3, env: house({ 'max-spirits': '2' }) })).ok, false);
@@ -110,7 +110,7 @@ test('limits ride the house config tiddlers; the shipped defaults hold where the
 });
 
 test('RED no environment name sets a limit', () => {
-  assert.deepEqual(readLimits({ ...house({}), LARES_DISK_MIN_C_GB: '1', LARES_DISK_MIN_ROOT_GB: '1', LARES_DISK_MAX_SPIRITS: '1', LARES_DISK_MAX_CODEX: '1' }), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
+  assert.deepEqual(readLimits({ ...house({}), LARES_DISK_MIN_C_GB: '1', LARES_DISK_MIN_ROOT_GB: '1', LARES_DISK_MAX_SPIRITS: '1', LARES_DISK_MAX_CODEX: '1' }), { minC: 30, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
 });
 
 test('several reds all name themselves', () => {

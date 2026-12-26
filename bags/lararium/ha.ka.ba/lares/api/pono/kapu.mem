@@ -5,6 +5,7 @@
 
 ```toml meta
 cacheable = true
+kapu      = true
 namespace = "&#x2299;"
 role      = "above-namespace authority law; kernel/sacred tier capability; trust boundary root"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/kapu", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kapu"]
@@ -127,6 +128,6 @@ This meme governs the kapu rating and above-namespace trust law.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ADPrBg48vByOmqC4VuyTctkneLEtofT6TC5mtDGK2wY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VgYgEldHXMKxZC5CI9bgHKjo9pQCKtddbQJRG9MU-wY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

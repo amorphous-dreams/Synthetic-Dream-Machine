@@ -15,9 +15,9 @@ import { makeWikiFilterReactor, makeWikiRenderReactor, type TiddlerVerbOptions }
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, functionPragmasOf, houseBlocksOf, houseNamesOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "../src/house-filters.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { restIn } from "./door-rig.js";
 
 const DAEMON = bagUri("daemon");
-const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 /** Two stage tiddlers a filter reads back: the function every test here asks for. */
 const SEAM = ["lar:///ha.ka.ba/memory/seam/one", "lar:///ha.ka.ba/memory/seam/two"];
@@ -48,9 +48,9 @@ async function rig(carrier: boolean | string = true) {
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   const render = async (text: string): Promise<string> => String((await makeWikiRenderReactor(opts)({ recipe: "default", text }, ctx()))["text"]).trim();
   const filter = async (f: string): Promise<string[]> => (await makeWikiFilterReactor(opts)({ recipe: "default", filter: f }, ctx()))["titles"] as string[];
-  /** A record a face writes: it lands in the working layer, its stamp naming that layer. */
-  const write = (title: string, fields: Record<string, string> = {}): void => { engine.wiki.addTiddler({ title, text: "", ...fields, "$origin-bag": WORKING }); };
-  return { engine, opts, floor, filter, render, write };
+  /** A record a face writes. */
+  const write = (title: string, fields: Record<string, string> = {}): void => { engine.wiki.addTiddler({ title, text: "", ...fields }); };
+  return { engine, wiki: engine.wiki, composite, opts, floor, filter, render, write };
 }
 
 /** A rig that holds the two seam tiddlers. */
@@ -130,7 +130,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     const r = await seam();
     const before = await r.filter(ASK);
     const sealed = bagUri("sealed");
-    r.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: OVERRIDE, "$origin-bag": sealed });
+    await restIn(r, sealed, { title: HOUSE_FILTERS_TITLE, text: OVERRIDE });
     const only: Cap = async (access, bag) => access === "read" && bag !== sealed ? { ok: true } : { ok: false, reason: "no-grant" };
     const filter = makeWikiFilterReactor(r.opts);
     expect((await filter({ recipe: "default", filter: ASK }, { ...ctx(), cap: only }))["titles"]).toEqual(before);
@@ -182,28 +182,28 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("M2: a filter reached by indirection runs under the house widget too", async () => {
     const r = await seam();
-    r.engine.wiki.addTiddler({ title: "$:/x", text: ASK, "$origin-bag": WORKING });
+    r.engine.wiki.addTiddler({ title: "$:/x", text: ASK });
     expect(await r.filter("[subfilter{$:/x}]")).toEqual(SEAM);
   });
 
   test("L1: the wiki's own record serves whatever layer stamps it, a canon layer's or a working layer's, over the store's canon copy", async () => {
     const variant = "\\function lares.course(standing)\n[[lar:///seam/course]]\n\\end\n";
     const canonStamped = await seam(false);
-    canonStamped.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": FLOOR_BAG });
+    await restIn(canonStamped, FLOOR_BAG, { title: HOUSE_FILTERS_TITLE, text: variant });
     expect(await canonStamped.filter("[lares.course[open]]")).toEqual(["lar:///seam/course"]);
     const working = await seam(false);
-    working.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": WORKING });
+    await restIn(working, DAEMON, { title: HOUSE_FILTERS_TITLE, text: variant });
     expect(await working.filter("[lares.course[open]]")).toEqual(["lar:///seam/course"]);
     // The cascade's top answers over a canon copy the store still holds beneath it.
     const above = await seam();
-    above.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": WORKING });
+    await restIn(above, DAEMON, { title: HOUSE_FILTERS_TITLE, text: variant });
     expect(await above.filter("[lares.course[open]]")).toEqual(["lar:///seam/course"]);
   });
 
   test("M1: a stamped-canon global carrying the Global tag and a raw span define cannot move a render of a title or the filter", async () => {
     const r = await seam();
     r.write("lar:///ha.ka.ba/wikis/daemon/working/forged", { text: OVERRIDE, tags: "$:/tags/Global", type: "text/vnd.tiddlywiki" });
-    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/wikis/daemon/working/page", text: "{{{ [lares.stage[seam]count[]] }}}", type: "text/vnd.tiddlywiki", "$origin-bag": WORKING });
+    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/wikis/daemon/working/page", text: "{{{ [lares.stage[seam]count[]] }}}", type: "text/vnd.tiddlywiki" });
     const n = String(SEAM.length);
     const rendered = String((await makeWikiRenderReactor(r.opts)({ recipe: "default", title: "lar:///ha.ka.ba/wikis/daemon/working/page" }, ctx()))["text"]);
     expect(rendered).toContain(n);
@@ -296,7 +296,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     const template = "lar:///ha.ka.ba/lares/api/course-board";
     const source = canonCarrier("api/course-board.mem");
     await r.floor.put({ tiddler: { title: template, text: source, type: "text/memetic-wikitext+tiddlywiki" } }, { kind: "boot" } as never);
-    r.engine.wiki.addTiddler({ title: template, text: source, type: "text/memetic-wikitext+tiddlywiki", "$origin-bag": FLOOR_BAG });
+    r.engine.wiki.addTiddler({ title: template, text: source, type: "text/memetic-wikitext+tiddlywiki" });
     r.write(item, { tags: "stage/course", question: "What comes next?", answer: "build" });
     r.write(ready, { tags: "stage/course", proof: "git:abc", question: "What landed?", answer: "decision" });
     r.write(cited, { tags: "stage/course", proof: "git:cited" });
@@ -334,7 +334,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     const visible = base + "discordian-catmas", hidden = base + "practices";
     const sealed = bagUri("sealed");
     r.write(visible);
-    r.engine.wiki.addTiddler({ title: hidden, text: "private", "$origin-bag": sealed });
+    await restIn(r, sealed, { title: hidden, text: "private" });
     const only: Cap = async (access, bag) => access === "read" && bag !== sealed ? { ok: true } : { ok: false, reason: "no-grant" };
     const filter = makeWikiFilterReactor(r.opts);
     expect((await filter({ recipe: "default", filter: "[lares.attractors[]]" }, ctx()))["titles"]).toEqual([visible, hidden]);

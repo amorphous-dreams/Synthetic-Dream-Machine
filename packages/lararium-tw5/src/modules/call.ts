@@ -112,8 +112,8 @@ export interface CallReceipt extends RestingPlace { readonly carrier: string; re
 export interface RestingPlace { readonly bag?: string; readonly plugin?: string }
 export const placeParams = (at: RestingPlace): string[] => [...(at.bag === undefined ? [] : [param("bag", at.bag)]), ...(at.plugin === undefined ? [] : [param("plugin", at.plugin)])];
 
-function restingPlace(wiki: ReaderWiki, title: string, fields: Record<string, string>): RestingPlace {
-  const bag = restsIn(wiki, title, fields);
+function restingPlace(wiki: ReaderWiki, title: string): RestingPlace {
+  const bag = restsIn(wiki, title);
   if (bag) return { bag };
   const plugin = wiki.getShadowSource?.(title);
   return plugin ? { plugin } : {};
@@ -1263,7 +1263,7 @@ export function unhandled(plan: CallPlan): CallRefusal {
 
 /** The record base a writer names: the digest of every field the record carries, its residency stamp left out. */
 export function recordBase(fields: Readonly<Record<string, string>>): string {
-  const { ["$origin-bag"]: _bag, ...own } = fields;
+  const own = { ...fields };
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }
 
@@ -1353,7 +1353,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     carriers,
     receiptOf: (title) => {
       const f = fieldsOf(title) ?? {};
-      return { carrier: title, ...restingPlace(wiki, title, f), base: recordBase(f) };
+      return { carrier: title, ...restingPlace(wiki, title), base: recordBase(f) };
     },
     listed: (address) => {
       const bearing = bareAddressOf(addressOfTitle(address) ?? address);

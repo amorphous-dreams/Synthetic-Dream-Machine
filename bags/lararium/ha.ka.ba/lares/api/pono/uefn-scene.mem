@@ -32,7 +32,7 @@ holding the bag can render any filtered view of the scene graph without a runnin
 
 These three relationships look similar but operate at different levels. Keep them distinct:
 
-''Ahu-slot tree'' (document / tiddler structure) — `fragment-parent` + `slot` fields on tiddlers.
+''Ahu-slot tree'' (document / tiddler structure) — a section's title names its page and its slot (`page#/slot`), and its parent's text calls it.
 One `.md` file decomposes into a root tiddler and N named slot fragment tiddlers. This is the
 meme parent/child/grandchild tree. It expresses //document containment//, not type relationships.
 Not a pranala edge. Never use `control:has` to express ahu-slot ancestry.
@@ -89,8 +89,8 @@ spatial:contains     — scene/room contains device instance
 spatial:portal       — portal between areas
 spatial:adjacent     — neighboring areas
 
-Note: ahu-slot tree (meme parent/child/grandchild structure) lives in tiddler fields
-(fragment-parent, slot), NOT in pranala edges. Never use `control:has` for
+Note: ahu-slot tree (meme parent/child/grandchild structure) lives in each section's title
+and in the call its parent makes, NOT in pranala edges. Never use `control:has` for
 document-level containment.
 ```
 
@@ -209,6 +209,6 @@ pranala edge payloads. They feed future Verse code generation from the graph.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6WGWfhAICXOyD6UnXXPwb4LXgjdIAtHfgTb-4r5Ppe4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1deFLPwDqttDAuJ-F9Ra65-icE9AlzhpjdMEo2xpSBI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

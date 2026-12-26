@@ -26,11 +26,20 @@ export function bootSetModuleTitles(preloads: readonly Record<string, unknown>[]
   return titles;
 }
 
-/** The titles a record may never take in the boot store: each boot-set preload's own title, and the kernel's. */
+/** The kernel's own titles, which no preload list names. */
+const KERNEL_TITLES: readonly string[] = ["$:/core", "$:/boot/boot.js", "$:/boot/bootprefix.js", "$:/library/sjcl.js"];
+
+/** The titles the boot set carries: each preload's own title, and the kernel's. */
 export function bootSetTitles(preloads: readonly Record<string, unknown>[]): Set<string> {
-  const titles = new Set<string>(["$:/core", "$:/boot/boot.js", "$:/boot/bootprefix.js", "$:/library/sjcl.js"]);
+  const titles = new Set<string>(KERNEL_TITLES);
   for (const preload of preloads) if (typeof preload["title"] === "string") titles.add(preload["title"]);
   return titles;
+}
+
+/** The titles the boot set carries as plain data (`$:/palette`): a loose tiddler that packs no plugin, defines no module, and sits off the kernel's ground. */
+export function bootSetPlainTitles(preloads: readonly Record<string, unknown>[]): Set<string> {
+  return new Set(preloads.filter(preload => preload["plugin-type"] === undefined && preload["module-type"] === undefined && typeof preload["title"] === "string")
+    .map(preload => String(preload["title"])).filter(title => !KERNEL_TITLES.includes(title) && !title.startsWith("$:/core/modules/") && !title.startsWith("$:/boot/")));
 }
 
 /** True where a record sits on ground the boot set owns: a boot-set title, a boot-set module's title, or the engine's own prefixes. */

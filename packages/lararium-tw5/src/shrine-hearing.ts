@@ -84,11 +84,10 @@ export function owedOf(records: Iterable<readonly [string, Fields | undefined]>,
     const to = text(fields["msg-to"]);
     if (to !== "") {
       const from = text(fields["msg-from"]);
-      if (!addressedTo(to, reader)) continue;
-      if (reader.stream !== null && placelessTitle(from) === reader.stream) continue;
-      if (opts.findings === true && !(sibling(from, reader) && isFinding(text(fields["note"])))) continue;
-      msgs.push({ title, causes: causedByOf(fields) });
-      continue;
+      if (addressedTo(to, reader) && !(reader.stream !== null && placelessTitle(from) === reader.stream) &&
+          !(opts.findings === true && !(sibling(from, reader) && isFinding(text(fields["note"]))))) {
+        msgs.push({ title, causes: text(fields["stream"]) === "" ? causedByOf(fields) : [] });
+      }
     }
     // AN ANSWER: an entry of the reader's pet, written by the reader's own stream where the reader names one.
     if (text(fields["stream"]) !== reader.pet || text(fields["note"]) === "") continue;

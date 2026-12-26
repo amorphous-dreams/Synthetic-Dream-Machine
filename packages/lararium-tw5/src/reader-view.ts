@@ -14,15 +14,15 @@
 import { HOUSE_FILTERS_TITLE, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, withheldFromReads } from "./stay-home.js";
 import { heedChanges } from "./wiki-changes.js";
+import { bagsOf } from "./bag-of.js";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-
-const ORIGIN_BAG = "$origin-bag";
 
 interface Page { readonly fields: Record<string, unknown>; getFieldString(name: string): string }
 type Walk = (callback: (tiddler: Page, title: string) => void) => void;
 interface ViewedWiki {
   getTiddler(title: string): Page | undefined;
   tiddlerExists(title: string): boolean;
+  getShadowSource?(title: string): string | null;
   each: Walk; eachShadow: Walk; eachTiddlerPlusShadows: Walk; eachShadowPlusTiddlers: Walk;
   allTitles(): string[];
   allShadowTitles(): string[];
@@ -36,91 +36,63 @@ export interface Reach {
   readonly visible: (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined) => boolean;
   /** The bag a page rests in, or null for the engine's own: a shadow, a boot tiddler. */
   readonly bagOf: (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined) => string | null;
+  /** Whose word opens a page: its own layer, or its plugin's for a shadow; null for the engine's own, undefined where nobody can name one. */
+  readonly restsAt: (title: string) => string | null | undefined;
 }
 
 /** A wiki made for one call (a visit's shared reading) names itself so: nothing rests on it, since it leaves with its call. */
 export const FLEETING = "laresFleeting";
 const fleeting = (wiki: object): boolean => (wiki as Record<string, unknown>)[FLEETING] === true;
 
-// ── the bag survey ──────────────────────────────────────────────────────────────────────────
+// ── the open alerts ─────────────────────────────────────────────────
 
-/**
- * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, each open alert, and each page that names no bag (`bare`). A reach weighs these on
- * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
- * last record left stays named, and weighing it once more changes no reading.
- */
-interface Survey { readonly seen: Set<string>; readonly alerts: Set<string>; readonly bare: Set<string> }
-const SURVEYS = new WeakMap<object, { held: Survey | null }>();
+/** Each open alert the wiki holds: a reach weighs them on every read call. One walk finds them, then each page that moves corrects its own part. */
+const ALERTS = new WeakMap<object, { held: Set<string> | null }>();
 
-function surveyOf(wiki: ViewedWiki): Survey {
-  const walked = (): Survey => {
-    const fresh: Survey = { seen: new Set(), alerts: new Set(), bare: new Set() };
-    for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
-    return fresh;
-  };
+function openAlerts(wiki: ViewedWiki): Set<string> {
+  const open = (title: string): boolean => isOpenAlert(title) && wiki.tiddlerExists(title);
+  const walked = (): Set<string> => new Set(wiki.allTitles().filter(open));
   if (fleeting(wiki)) return walked();
-  let seat = SURVEYS.get(wiki);
+  let seat = ALERTS.get(wiki);
   if (seat === undefined) {
-    const at = seat = { held: null as Survey | null };
-    SURVEYS.set(wiki, at);
-    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (at.held !== null) surveyPage(at.held, wiki, title); });
+    const at = seat = { held: null as Set<string> | null };
+    ALERTS.set(wiki, at);
+    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (open(title)) at.held?.add(title); else at.held?.delete(title); });
   }
   return seat.held ??= walked();
 }
 
-function surveyPage({ seen, alerts, bare }: Survey, wiki: ViewedWiki, title: string): void {
-  const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
-  const named = typeof bag === "string" && bag !== "";
-  if (named) seen.add(bag);
-  if (!named && wiki.tiddlerExists(title) && !withheldFromReads(title)) bare.add(title); else bare.delete(title);
-  if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
-}
-
 // ── the reach ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * WEIGH A READER'S REACH: each bag any record names answers once, and each open alert that names a record reads absent where that
- * record stands in a bag this reader may not read, or stands nowhere this reader can weigh (a title the wiki does not hold names no
- * bag the door can check, so it shuts). The alert holds no bag of its own, so a hidden bag alone never reaches it.
- *
- * A PAGE THAT NAMES NO BAG ASKS THE STORES (lar:///ha.ka.ba/memory/rulings/git-says-what-canon-holds): any write may drop the name, so its
- * absence says nothing of who may read the page. The layer holding it answers; a page no layer holds belongs to the engine itself.
- *
- * A LASTING reach (a watch's, which outlives its call's turn) reads a bag it never weighed as hidden: a record that lands in a bag the
- * reach has not answered stays out until the watch weighs again.
- */
-/** What the layers say of a page: `standsNow` at once (undefined where a layer cannot), `resolveLayered` with an await. */
-export type Stores = Pick<CompositeStore, "standsNow" | "resolveLayered">;
+/** What a reach asks of the composition: the layers it mounts, and which one a page rests in. */
+export type Stores = Pick<CompositeStore, "layerIds" | "standsNow">;
 
-export async function weighReach(wiki: object, home: string, mayRead: (bag: string | null) => Promise<boolean>, lasting: boolean, stores: Stores): Promise<Reach> {
-  const base = wiki as ViewedWiki;
-  const { seen, alerts, bare } = surveyOf(base);
-  const rests = new Map<string, string>();
-  for (const title of bare) {
-    const now = stores.standsNow(title), found = now === undefined ? await stores.resolveLayered(title) : now;
-    if (found !== null) rests.set(title, found.bagId);
-  }
-  /** The bag a page rests in: the one its copy names, else the one the stores name; empty for the engine's own. */
-  const bagOf = (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined): string => {
-    const named = String(tiddler?.fields[ORIGIN_BAG] ?? "");
-    return named !== "" ? named : rests.get(title) ?? "";
+/**
+ * WEIGH A READER'S REACH: each layer the wiki mounts answers once, and a page follows the layer it rests in (`wiki.bagOf`). A page no
+ * layer holds belongs to the engine itself and shows. A page whose layer this reach never opened stays out, and so does a page whose
+ * layer cannot answer now: a reach opens what it weighed, and guesses at nothing.
+ *
+ * An open alert that names a record reads absent where that record stays out, or stands nowhere this reader can weigh. The alert rests
+ * in no layer, so a hidden bag alone never reaches it.
+ */
+export async function weighReach(wiki: object, home: string, mayRead: (bag: string | null) => Promise<boolean>, stores: Stores): Promise<Reach> {
+  const base = wiki as ViewedWiki, bagOf = bagsOf(wiki, stores);
+  const open = new Set<string>([home]), shut = new Set<string>();
+  for (const bag of new Set(stores.layerIds)) if (await mayRead(bag)) open.add(bag);
+  // A shadow rests inside its plugin, so it follows the layer that plugin rests in; the engine's own plugins rest in none.
+  const restsAt = (title: string): string | null | undefined => bagOf((base.tiddlerExists(title) ? null : base.getShadowSource?.(title)) ?? title);
+  const opens = (title: string): boolean => {
+    const bag = restsAt(title);
+    return bag === null || (bag !== undefined && open.has(bag));
   };
-  const open = new Set<string>(), hidden = new Set<string>(), shut = new Set<string>();
-  for (const bag of new Set([...seen, ...rests.values()])) ((await mayRead(bag)) ? open : hidden).add(bag);
-  for (const title of alerts) {
-    for (const named of alertNamedTitles(title, base.getTiddler(title)?.fields ?? {})) {
-      const record = base.getTiddler(named);
-      if (!record || hidden.has(bagOf(named, record))) { shut.add(title); break; }
-    }
+  for (const title of openAlerts(base)) {
+    if (alertNamedTitles(title, base.getTiddler(title)?.fields ?? {}).some((named) => !base.getTiddler(named) || !opens(named))) shut.add(title);
   }
-  const weighed = (bag: string): boolean => !lasting || bag === "" || bag === home || open.has(bag);
   return {
-    key: JSON.stringify([[...hidden].sort(), [...shut].sort(), lasting ? [home, ...[...open].sort()] : null, [...rests].sort()]),
-    bagOf: (title, tiddler) => bagOf(title, tiddler) || null,
-    visible: (title, tiddler) => {
-      const bag = bagOf(title, tiddler);
-      return !withheldFromReads(title) && !shut.has(title) && !hidden.has(bag) && weighed(bag);
-    },
+    key: JSON.stringify([[...open].sort(), [...shut].sort()]),
+    bagOf: (title) => bagOf(title) ?? null,
+    restsAt,
+    visible: (title) => !withheldFromReads(title) && !shut.has(title) && opens(title),
   };
 }
 
@@ -152,7 +124,8 @@ function redactedAlert(tiddler: Page): Page {
   return new Make(fields);
 }
 
-function makeView(wiki: ViewedWiki, { key, visible }: Reach, house: { text: string; document: FakeDocument } | null): ViewedWiki {
+function makeView(wiki: ViewedWiki, at: { reach: Reach }, house: { text: string; document: FakeDocument } | null): ViewedWiki {
+  const { key } = at.reach, visible: Reach["visible"] = (title, tiddler) => at.reach.visible(title, tiddler);
   const view = Object.create(wiki) as ViewedWiki & Record<string, unknown>;
   view["laresViewBase"] = wiki;
   // A reader that holds a derivation across calls keys it on this.
@@ -198,14 +171,15 @@ function makeView(wiki: ViewedWiki, { key, visible }: Reach, house: { text: stri
 
 /** The most views one wiki holds, one for each reach; the one asked longest ago leaves first. */
 const REACHES = 16;
-interface Standing { readonly view: ViewedWiki; readonly text: string | null }
+interface Standing { readonly view: ViewedWiki; readonly text: string | null; readonly at: { reach: Reach } }
 const STANDING = new WeakMap<object, Map<string, Standing>>();
 
 /** The view of `wiki` this reach names: the one standing, or a new one that stands from here. */
 export function viewOfReach<W extends object>(wiki: W, reach: Reach, house: { text: string; document: FakeDocument } | null): W {
-  const make = (): ViewedWiki => makeView(wiki as unknown as ViewedWiki, reach, house);
+  // A standing view asks by the newest weighing: an equal key opens equal layers, and the layers themselves may have mounted anew.
+  const make = (at: { reach: Reach }): ViewedWiki => makeView(wiki as unknown as ViewedWiki, at, house);
   const name = reach.key;
-  if (fleeting(wiki)) return make() as unknown as W;
+  if (fleeting(wiki)) return make({ reach }) as unknown as W;
   let held = STANDING.get(wiki);
   if (held === undefined) {
     const views = held = new Map<string, Standing>();
@@ -221,7 +195,8 @@ export function viewOfReach<W extends object>(wiki: W, reach: Reach, house: { te
     });
   }
   const text = house?.text ?? null, found = held.get(name);
-  const standing = found !== undefined && found.text === text ? found : { view: make(), text };
+  let standing = found;
+  if (standing === undefined || standing.text !== text) { const at = { reach }; standing = { view: make(at), text, at }; } else standing.at.reach = reach;
   held.delete(name);
   held.set(name, standing);
   if (held.size > REACHES) held.delete(held.keys().next().value!);

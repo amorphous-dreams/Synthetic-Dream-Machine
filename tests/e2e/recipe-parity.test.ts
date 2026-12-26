@@ -28,8 +28,10 @@ const PATH = "t/parity/recipe";
 const URI  = `lar:///${PATH}`;
 const SERVER_PATH = `/recipes/default/memes/lar/${PATH}`;
 
+// The meme names its own dates: a date the writer names stands at both doors, where the house would date an unnamed one itself.
+const DATE = "20260101000000000";
 const meme = (slots: readonly string[]): string =>
-  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${PATH}"\n\`\`\`\n\n` +
+  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\ncreated = "${DATE}"\nmodified = "${DATE}"\nuri-path = "${PATH}"\n\`\`\`\n\n` +
   slots.map((s) => `<<~ ahu slot=\`#/${s}\`>>\n\n! ${s}\n\n<<~/ahu>>\n`).join("\n") +
   `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 

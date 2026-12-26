@@ -31,6 +31,17 @@ test('RED: a link into the bench store reads as the store file, never foreign; a
   assert.deepEqual(seen, { count: 1, sample: ['node_modules/pkg/other.js'] });
 });
 
+test('links whose names all sit inside the farms pass; one name outside refuses every inside name', t => {
+  const root = mkdtempSync(join(tmpdir(), 'inode-own-')); t.after(() => rmSync(root, { recursive: true, force: true }));
+  const a = join(root, 'node_modules', 'a'), b = join(root, 'packages', 'p', 'node_modules', 'b');
+  mkdirSync(a, { recursive: true }); mkdirSync(b, { recursive: true });
+  writeFileSync(join(a, 'bin'), 'x'); linkSync(join(a, 'bin'), join(b, 'bin'));
+  const farms = [{ rel: 'node_modules', dir: join(root, 'node_modules') }, { rel: 'packages/p/node_modules', dir: join(root, 'packages', 'p', 'node_modules') }];
+  assert.equal(sharedModuleFiles(farms, 5, { store: null }).count, 0);
+  linkSync(join(a, 'bin'), join(root, 'elsewhere'));
+  assert.deepEqual(sharedModuleFiles(farms, 5, { store: null }), { count: 2, sample: ['node_modules/a/bin', 'packages/p/node_modules/b/bin'] });
+});
+
 test('the store defaults to pnpm_config_store_dir, then the bench volume store', () => {
   assert.equal(benchStore({ pnpm_config_store_dir: '/x/store' }), '/x/store');
   assert.equal(benchStore({}), '/forge/benches/.pnpm-store');

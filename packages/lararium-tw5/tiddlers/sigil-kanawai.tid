@@ -13,7 +13,7 @@ type: text/vnd.tiddlywiki
 
 \widget ~kanawai(uri:"" template:"")
 <$set name="_kw-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
-<$let _kw-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/kanawai-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/kanawai/html]] }}}>
+<$let _kw-template={{{ [<template>!is[blank]] ~[<_kw-uri>lar.template[kanawai]] }}}>
 <$tiddler tiddler=<<_kw-uri>>>
 <$transclude $tiddler=<<_kw-template>>/>
 </$tiddler>

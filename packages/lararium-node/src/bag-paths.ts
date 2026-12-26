@@ -13,7 +13,6 @@ import { stripMemeExt } from "@lararium/mesh/mirror-paths";
 import { wikiSlotUri, daemonFaceCanonBag, isPlaceWiki, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { projectionWithheld, type ProjectionClass } from "@lararium/mesh/projection-filter";
 import { namesTw5Docs } from "@lararium/mesh/tw5-docs-name";
-import { ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
 
 export interface BagMirrorConfig {
   /** The bag whose changes this mirror reflects. */
@@ -143,9 +142,8 @@ export const BARE_BEARING = /^[\w-]+\.[\w-]+\.[\w-]+$/;
  *   lar:///ha.ka.ba/lares/api/pono/meme → ha.ka.ba/lares/api/pono/meme
  *   lar:///engine.record.reads           → engine.record.reads   (a bare bearing, `BARE_BEARING`)
  *
- * Carrier-whole at rest (disk-projection#granularity): a fragment record
- * (`…#slot`) never owns a disk file — its carrier root does; a fragment URI (and
- * an unstable root) resolves to null (address siting rule).
+ * This carrier siting leaves fragments to the loose-section pass; a fragment URI and
+ * an unstable root resolve to null here.
  */
 export function carrierBaseRelPath(uri: string): string | null {
   if (!uri.startsWith("lar:///")) return null;
@@ -533,8 +531,6 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
  *
  *   - `topDirs`: a workspace's own tooling at the top (`.git`, `.vscode`), the shore's own render (`.shore`, for
  *     `lares shore`), and the `temp` layer, which mirrors its own bag beside a working folder;
- *   - `dirSuffixes`: an orphan slot's folder (`<root-stem>.orphans/`): the projector writes it beside its root, and the
- *     family's root carries those slots home;
  *   - `tempFile`: the atomic writer's temp (`fs-atomic.ts`: `<path>.<pid>.<uuid>.tmp`, or `<path>.<pid>.tmp` for a sync write),
  *     and every `.lar-tmp` stage (the projector's `<file>.lar-tmp-<pid>.<start>`, `disk-projector/temp-name.ts`; a bundle's and
  *     a relay's own stages): one rule, so no watch wave reads a temp as a record and lands its suffix as a `type`;
@@ -546,7 +542,6 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
  */
 export const HOUSE_IGNORED = {
   topDirs: [".git", ".vscode", ".shore", TEMP_LAYER_DIR] as readonly string[],
-  dirSuffixes: [ORPHAN_FOLDER_SUFFIX] as readonly string[],
   tempFile: /(?:\.\d+(?:\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\.tmp|\.lar-tmp(?:-[^/\\]*)?)$/,
   viewState: {
     /** Whole file names, each with any extension (`$__StoryList.tid`, a `.json` with its `.meta`). */
@@ -571,7 +566,6 @@ export function houseIgnored(rel: string): string | null {
   if (segments.length === 0) return null;
   if (segments.length > 1 && segments[0] === "rendered") return "rendered/ holds derived output";
   if (segments.length > 1 && HOUSE_IGNORED.topDirs.includes(segments[0]!)) return `${segments[0]}/ holds no record of this house's (HOUSE_IGNORED)`;
-  if (segments.slice(0, -1).some((d) => HOUSE_IGNORED.dirSuffixes.some((x) => d.endsWith(x)))) return "an orphan slot's folder: its family's root carries it (HOUSE_IGNORED)";
   if (isAtomicTemp(segments[segments.length - 1]!)) return "an atomic writer's temp (HOUSE_IGNORED)";
   if (isViewStateName(segments[segments.length - 1]!)) return "a personal layer's view state, which stays with the face that set it (HOUSE_IGNORED)";
   return null;
@@ -582,7 +576,7 @@ export const POOL_EXCLUDE_OPEN = "# >>> lares surface: the house's one ignore li
 export const POOL_EXCLUDE_CLOSE = "# <<< lares surface";
 
 /**
- * THE EXCLUDE RULES, from `HOUSE_IGNORED` alone: each top folder but `.git` (git keeps its own), each orphan folder suffix, the
+ * THE EXCLUDE RULES, from `HOUSE_IGNORED` alone: each top folder but `.git` (git keeps its own), the
  * atomic writer's temp (`<path>.<pid>[.<uuid>].tmp`), and each view-state name and prefix. The patterns float (no leading `/`),
  * since the mirrors rest below a shelf (`wikis/daemon/`, `bags/daemon/`, `personal/<slug>/`). The pointer carriers (`.meta`, `.kapae`,
  * `.mem`, `.tid`) never appear here: the pool commits them.
@@ -590,7 +584,6 @@ export const POOL_EXCLUDE_CLOSE = "# <<< lares surface";
 export function houseExcludeLines(): string[] {
   return [
     ...HOUSE_IGNORED.topDirs.filter((d) => d !== ".git").map((d) => `${d}/`),
-    ...HOUSE_IGNORED.dirSuffixes.map((s) => `*${s}/`),
     "*.[0-9]*.tmp",
     "*.lar-tmp*",
     ...HOUSE_IGNORED.viewState.names.flatMap((n) => [n, `${n}.*`]),
@@ -718,9 +711,14 @@ export function siteFileToTitle(mirror: SiteMirror, file: string): FileSiting {
 
   const based = mirror.uriAt?.(abs) ?? null;
   if (based !== null) return sited(based, "base");
+  const stated = inBandTitle(abs, ext);
+  if (stated?.includes("#/")) {
+    const root = carrierBaseRelPath(stated.slice(0, stated.indexOf("#")));
+    if (root !== null && interior.startsWith(`${root}#/`)) return sited(stated, "in-band");
+  }
+  if (interior.split("/").some((part) => part.endsWith("#"))) return { why: "a loose section file must state its own title under its root" };
   const loci = mirrorDirFileToUri(plane, abs);
   if (loci !== null) return sited(loci, "loci");
-  const stated = inBandTitle(abs, ext);
   if (stated !== undefined && stated.startsWith("lar:")) {
     const home = carrierBaseRelPath(stated);
     // A FILE THAT STATES ITS TITLE KEEPS IT where the title sites at this very file (a loose root reads back by its own word, never by a guess from the path).

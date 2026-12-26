@@ -145,8 +145,8 @@ describe.skipIf(wikiSkip)(`an act through the one call${skipNote}`, () => {
     expect(await c.on("mcp", commits, { digest }, everywhere)).toMatchObject({ handler: "host", address: commits });
     expect(await c.on("mcp", recalls, { query: "q" }), "an act the seat itself runs answers its plan").toMatchObject({ handler: "seat", address: recalls, params: { query: "q" } });
     const skin = c.fields(`${commits}#/skins/cli`)!, gate = c.fields(`${commits}#/gate`)!;
-    c.wiki.addTiddler({ ...skin, "$origin-bag": DAEMON, text: `<<has entity=\`skin\` name=\`mcp\` params=\`spells/[[act ${commits}]] ~ the seat\`>>\n${skin["text"].replace("handler/host ", "")}` });
-    c.wiki.addTiddler({ ...gate, "$origin-bag": DAEMON, text: gate["text"].replace("who/hand", "who/seat") });
+    c.wiki.addTiddler({ ...skin, text: `<<has entity=\`skin\` name=\`mcp\` params=\`spells/[[act ${commits}]] ~ the seat\`>>\n${skin["text"].replace("handler/host ", "")}` });
+    c.wiki.addTiddler({ ...gate, text: gate["text"].replace("who/hand", "who/seat") });
     await expect(c.on("mcp", commits, { digest }, everywhere)).rejects.toMatchObject({ reason: "promote-needs-hand" });
     expect(ran).toEqual([]);
     expect(await c.on("mcp", commits, { digest }, { cap: everywhere, surface: true } as never)).toMatchObject({ committed: true });

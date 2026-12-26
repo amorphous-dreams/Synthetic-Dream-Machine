@@ -7,7 +7,7 @@ const seedCanon = async (r: Rig, title: string, text: string): Promise<void> => 
   await turns();
 };
 
-describe.skipIf(wikiSkip)(`draft content comparison ignores envelope fields${skipNote}`, () => {
+describe.skipIf(wikiSkip)(`a draft over another layer's page${skipNote}`, () => {
   test("an untouched cross-bag draft reads unmodified while content and title edits read modified", async () => {
     const boundary = new ManualBoundary();
     const r = await shoreRig({ boundary });
@@ -21,10 +21,8 @@ describe.skipIf(wikiSkip)(`draft content comparison ignores envelope fields${ski
     await boundary.settle();
     await r.adaptor.landingIdle();
 
-    const draftFields = r.wiki.getTiddler(draft)!.fields;
-    const targetFields = r.wiki.getTiddler(title)!.fields;
-    expect(draftFields["$origin-bag"]).toBe(draftBag);
-    expect(targetFields["$origin-bag"]).toBe(canonBag);
+    const { bagOf } = r.engine.$tw.wiki as unknown as { bagOf(title: string): unknown };
+    expect([bagOf(draft), bagOf(title)]).toEqual([draftBag, canonBag]);
     // The navigator confirms only when this predicate reads true, so this direct assertion covers its cancel road.
     expect((r.engine.$tw.wiki as never as { isDraftModified(title: string): boolean }).isDraftModified(draft)).toBe(false);
 

@@ -38,11 +38,18 @@ import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
+import { standUnsentWrites } from "./unsent-writes.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
 
 const boot = bootVessel();
+/**
+ * THE WRITES AN EARLIER PAGE STILL OWED THE HOUSE (`unsent-writes.ts`): this tab names itself and takes what ended tabs left
+ * while the vessel boots; each wiki's port sends its own once it stands.
+ */
+const unsent = standUnsentWrites();
+let unsentOf: Awaited<typeof unsent> | null = null;
 const house = ((window as unknown as { lares?: Record<string, unknown> }).lares ??= {});
 house["boot"] = boot;
 /** What the page knows of its vessel, for the vessel console's two `$:/temp` tiddlers (`vessel-readings.ts`). */
@@ -190,6 +197,7 @@ const ports = makeWikiPorts({
     return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
   },
   actor: () => vessel?.did ?? "",
+  journal: (word) => unsentOf?.(word),
 });
 
 const stand = async (stood: StoodVessel): Promise<void> => {
@@ -200,6 +208,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
   const ended = new Promise<never>((_, reject) => mine.ends.signal.addEventListener("abort", () => reject(new Error("stand-aborted")), { once: true }));
   ended.catch(() => { /* an abort no step awaits any more */ });
   try {
+    unsentOf = await Promise.race([unsent, ended]);
+    const journalOf = unsentOf;
     // THE PAGE STANDS WHERE ITS VESSEL SAYS: on a worn face's daemon wiki, or on the herm. A wiki whose island does not open
     // before any engine boots leaves the page on the herm, which says so in plain words; no page stays blank for it.
     const { made, surface, fell } = await standOnSurface(stood.activeWikiId, HERM_WIKI_SLUG, async (at) => {
@@ -211,7 +221,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       if (!names) throw new Error(`the vessel names no boot set for ${at}`);
       say(`waiting on ${at}'s handoff`);
       return standPage({
-        names, wikiUri: at, actor: stood.did, signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
+        names, wikiUri: at, actor: stood.did, journal: journalOf(at), signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
         transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
       });
     }, () => !mine.booting && !mine.ends.signal.aborted);

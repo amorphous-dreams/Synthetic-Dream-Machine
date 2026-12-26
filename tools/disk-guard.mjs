@@ -9,7 +9,7 @@
  * Codex worktrees (empty hash dirs excluded) count against their own cap. Every reader injects, so a test never touches
  * the real disk. Limits ride the house's config tiddlers (tools/house-config.mjs: the shipped shadow, or an override in
  * the house's `config/`, the house root read by the host law, tools/host-house.mjs):
- *   $:/config/lares/disk/min-c-gb (35) · min-root-gb (40) · max-spirits (10) · max-codex (12)
+ *   $:/config/lares/disk/min-c-gb (30) · min-root-gb (40) · max-spirits (10) · max-codex (12)
  */
 import { readdirSync, statSync, statfsSync } from 'node:fs';
 import { homedir } from 'node:os';

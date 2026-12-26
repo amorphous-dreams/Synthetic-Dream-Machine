@@ -13,6 +13,8 @@ import { FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../src/f
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { restIn } from "./door-rig.js";
+import { bagOfLayers, seatLayerAnswers } from "../src/bag-of.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
@@ -27,7 +29,7 @@ async function rig() {
   composite.subscribe((change) => {
     landings.push((async () => {
       const top = await composite.resolveLayered(change.title);
-      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>), "$origin-bag": top.bagId });
+      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>) });
       else if (engine.wiki.tiddlerExists(change.title)) engine.wiki.deleteTiddler(change.title);
     })());
   });
@@ -36,10 +38,8 @@ async function rig() {
   composite.writeFamily = async (...change) => { await writeFamily(...change); await landed(); };
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   /** A record the working layer holds, as a hearth rests it. */
-  const rest = (title: string, fields: Record<string, string>) => {
-    engine.wiki.addTiddler({ title, ...fields, "$origin-bag": DAEMON });
-    (composite.storeForBag(DAEMON) as unknown as { _records: Map<string, unknown> })._records.set(title, { tiddler: { ...fields, title }, meta: {} });
-  };
+  seatLayerAnswers(engine.wiki, { bagOf: bagOfLayers(composite), canonOf: () => undefined });
+  const rest = (title: string, fields: Record<string, string>): Promise<void> => restIn({ wiki: engine.wiki, composite }, DAEMON, { title, ...fields });
   return { engine, opts, rest };
 }
 
@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`forwarders burn when unread${skipNote}`, () => {
     const wiki = r.engine.wiki;
     wiki.addTiddler({ title: KILO_POINTER, passes: FORWARDERS_PASS });
     const standing = standKilo(wiki as unknown as KiloTw5Wiki);
-    for (const t of ["lar:///a.b.c/one", "lar:///a.b.c/two"]) r.rest(t, { text: `words of ${t}` });
+    for (const t of ["lar:///a.b.c/one", "lar:///a.b.c/two"]) await r.rest(t, { text: `words of ${t}` });
     const rename = makeTiddlerRenameReactor(r.opts), get = makeTiddlerGetReactor(r.opts);
     for (const t of ["one", "two"]) expect(await rename({ ...A, title: `lar:///a.b.c/${t}`, to: `lar:///a.b.c/${t}-now` }, ctx)).toMatchObject({ decision: "renamed" });
     standing({ [KILO_POINTER]: {} });

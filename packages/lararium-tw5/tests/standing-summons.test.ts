@@ -49,7 +49,7 @@ describe("a stored summons", () => {
     expect(store.get(ANSWER)).toMatchObject({ "msg-from": SUMMONS, "msg-to": SUMMONS });
 
     // The save stamps its bag on the summons; the same summons still reads as answered.
-    store.set(SUMMONS, summons({ "$origin-bag": "wikis/home" }));
+    store.set(SUMMONS, summons({ }));
     const second = load(store);
     second.standing(); second.tell();
     expect(second.fired).toEqual([]);

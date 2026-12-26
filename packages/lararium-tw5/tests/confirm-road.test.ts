@@ -9,15 +9,14 @@
  *
  *   - a question writes nothing but itself, and itself never reaches a store;
  *   - "yes" applies against the wiki as it then stands; "no" leaves every tiddler as it stood;
- *   - a subject that changed in content refuses on the alert rail, while a landing that re-stamps the
- *     envelope field alone still applies (`$:/config/ConfirmIgnoredFields` names `ENVELOPE_FIELDS`);
+ *   - a subject that changed in content refuses on the alert rail, while a landing that brings the same
+ *     words back still applies;
  *   - a projected frame carries the dialog and the `inert` marks, Escape crosses as a `lar:key` with its real
  *     key chord, and a render-id of an answered question answers `stale-target`.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { clearCustodyQuestion, LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
-import { ENVELOPE_FIELDS } from "../src/envelope-fields.js";
 import { neverPersists } from "../src/island-adaptor.js";
 import { dispatchLarControlEvent } from "../src/tw5-projection.js";
 import { htmlOf, mountSurface, type Surface } from "./projection-surface.js";
@@ -134,13 +133,12 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await r.stop();
   });
 
-  test("weld: the engine carries the question door, and the plugin's ignored-fields list names every envelope field", async () => {
+  test("weld: the engine carries the question door", async () => {
     const r = await shoreRig();
     const $tw = tw(r);
     expect(typeof $tw.utils.confirm).toBe("function");
     expect(typeof $tw.utils.answerConfirmation).toBe("function");
     expect($tw.wiki.isShadowTiddler("$:/core/ui/ConfirmTemplate")).toBe(true);
-    expect($tw.utils.parseStringArray($tw.wiki.getTiddlerText("$:/config/ConfirmIgnoredFields") ?? "")).toEqual([...ENVELOPE_FIELDS]);
     // CONTROL: a name the engine never carried reads absent.
     expect(($tw.utils as Record<string, unknown>)["confirmThroughAWindow"]).toBeUndefined();
     await r.stop();
@@ -225,11 +223,9 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     nav.dispatchEvent({ type: "tm-cancel-tiddler", tiddlerTitle: d });
     const q2 = standingQuestion(r);
     expect(q2.title).not.toBe(q1.title);
-    const stampAtAsk = r.wiki.getTiddler(d)!.fields["$origin-bag"];
     await afterDispatch();
     await boundary.settle();
     expect(storeText(r, draftBag, d), "the draft landed while the question stood").toBe("typed by a person");
-    expect(r.wiki.getTiddler(d)!.fields["$origin-bag"], "the landing re-stamped the envelope field").not.toBe(stampAtAsk);
     expect(r.wiki.getTiddler(d)!.fields["text"]).toBe("typed by a person");
 
     answer(nav, q2.title, "yes");

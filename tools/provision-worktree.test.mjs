@@ -218,7 +218,7 @@ test('the disk guard runs before git worktree add, and a refusal stops the add',
   } finally { f.close(); }
 });
 
-test('a pnpm offline frozen install fills node_modules, and the source node_modules never copies', () => {
+test('a frozen pnpm install, store first, fills node_modules, and the source node_modules never copies', () => {
   const f = fixture();
   try {
     f.put('node_modules/source-only-marker', 'marker');
@@ -230,7 +230,7 @@ test('a pnpm offline frozen install fills node_modules, and the source node_modu
     };
     provision({ guard: noGuard, source: f.source, destination: f.destination, run, log: line => f.logs.push(line) });
     const install = f.calls.filter(([cmd]) => cmd === 'pnpm');
-    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--offline', '--frozen-lockfile', '--package-import-method=copy'], f.destination]]);
+    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--prefer-offline', '--frozen-lockfile', '--package-import-method=copy'], f.destination]]);
     assert.equal(existsSync(join(f.destination, 'node_modules/source-only-marker')), false);
     assert.equal(f.logs.some(line => /INSTALLED node_modules by pnpm install .*--package-import-method=copy/.test(line)), true);
   } finally { f.close(); }
@@ -263,7 +263,7 @@ test('an install that leaves a node_modules file sharing an inode refuses by nam
   }
 });
 
-test('when pnpm cannot install offline, node_modules copies from the source (no shared inode) and links still relink', () => {
+test('when pnpm cannot install, node_modules copies from the source (no shared inode) and links still relink', () => {
   const f = fixture();
   try {
     f.put('node_modules/real-file.js', 'shared');
@@ -278,7 +278,7 @@ test('when pnpm cannot install offline, node_modules copies from the source (no 
     assert.equal(readFileSync(original, 'utf8'), 'shared', 'CONTROL: the main checkout file still reads its original bytes');
     assert.equal(f.logs.some(line => /COPIED node_modules from/.test(line)), true);
     assert.equal(readlinkSync(join(f.destination, 'node_modules/mesh-link')), relative(join(f.destination, 'node_modules'), join(f.destination, 'packages/lararium-mesh')));
-    assert.equal(f.logs.some(line => /pnpm offline install refused.*ERR_PNPM_NO_OFFLINE_TARBALL/.test(line)), true);
+    assert.equal(f.logs.some(line => /pnpm install refused.*ERR_PNPM_NO_OFFLINE_TARBALL/.test(line)), true);
   } finally { f.close(); }
 });
 
@@ -325,7 +325,7 @@ function existingFixture() {
   return { base, worktree, calls, run, close: () => rmSync(base, { recursive: true, force: true }) };
 }
 
-test('an existing branch worktree takes the submodules with the file transport allowed, then its own offline frozen install', () => {
+test('an existing branch worktree takes the submodules with the file transport allowed, then its own frozen install', () => {
   const f = existingFixture();
   try {
     provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {}, store: null });
@@ -333,7 +333,7 @@ test('an existing branch worktree takes the submodules with the file transport a
     assert.equal(git.length, 2);
     for (const args of git) assert.deepEqual(args.slice(0, 2), ['-c', 'protocol.file.allow=always']);
     const install = f.calls.filter(([cmd, args]) => cmd === 'pnpm' && args[0] === 'install');
-    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], f.worktree]]);
+    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--prefer-offline', '--package-import-method=copy'], f.worktree]]);
   } finally { f.close(); }
 });
 
@@ -378,7 +378,7 @@ test('RED: a volume store the seed never filled (pnpm minted it bare, or an olde
   } finally { f.close(); }
 });
 
-test('RED: no seed in the image leaves the store to pnpm (it fills the volume store from the lockfile cache or refuses offline)', () => {
+test('RED: no seed in the image leaves the store to pnpm (it fills the volume store from the lockfile, store first)', () => {
   const f = existingFixture();
   try {
     const store = join(f.base, 'benches/.pnpm-store');

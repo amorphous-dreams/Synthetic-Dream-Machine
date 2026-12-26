@@ -55,7 +55,7 @@ export interface PinInventory {
 }
 
 /** Fields whose value never carries a pin. */
-const SKIPPED_FIELDS = new Set(["title", "prev", "$origin-bag", "bag", "revision", "created", "modified"]);
+const SKIPPED_FIELDS = new Set(["title", "prev", "bag", "revision", "created", "modified"]);
 
 /** Every `lar:` pointer a text names, code spans and sigil values included; trailing prose punctuation leaves. */
 export function referencesOf(text: string): string[] {

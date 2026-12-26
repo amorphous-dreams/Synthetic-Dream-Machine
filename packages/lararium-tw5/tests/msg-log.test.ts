@@ -223,7 +223,7 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
 
   test("RED: a pin holds while its title stands and hashes as named; a moved field or a missing title reads it moved", () => {
     const record = { title: "T", text: "body", tags: "a" };
-    const wiki = { getTiddler: (title: string) => (title === "T" ? { fields: { ...record, "$origin-bag": "lar:///bag/x" } } : undefined) };
+    const wiki = { getTiddler: (title: string) => (title === "T" ? { fields: { ...record } } : undefined) };
     const hash = recordHashOf(record);
     expect(pointerStands(wiki, { title: "T", hash })).toBe(true);
     expect(pointerStands(wiki, { title: "T", hash: `card:${hash}` })).toBe(true);

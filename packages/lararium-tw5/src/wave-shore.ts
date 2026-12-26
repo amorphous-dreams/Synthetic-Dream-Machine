@@ -12,7 +12,7 @@ import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
 import { forgeTrunk, trunkFactTitle, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
-import { HOUSE_FACT, TRUNK_FACTS, trunkOf } from "./vulcan-pass.js";
+import { HOUSE_FACT, TRUNK_FACTS, trunkOf } from "./raise/raise-proposal.ts";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands } from "./talos-burn.js";

@@ -4,7 +4,7 @@
  * here as ONE ONE-SHOT WIRE, no standing wire record: kilo's `wire` pass (`wire-pass.ts`) hears the entry land, reads this binding
  * off the entry's own fields beside the reaction router's standing wires, and lands the one msg shape
  * (lar:///ha.ka.ba/memory/rulings/one-msg-shape) at the addressee's shrine by the one road every wire firing lands by. The msg door
- * writes the entry alone, never the addressee's record.
+ * writes a local msg directly at that same address; only a crossing writes an entry for the wire to carry.
  *
  * The binding: `msg-from` the sender (the entry's `from`, the stream a summoned body serves, else the writer's shrine) · `msg-to`
  * the addressee's shrine · `listenable` `msg` · `subscribable` `hear` · `once` the entry (its title carries the one key's hash, over
@@ -55,7 +55,7 @@ export function msgLandingOf(target: string): { readonly local: string; readonly
  * Spirit by its pet. Null for every other record (a beat with no `to`, a branch address, a root). Pure.
  */
 export function msgWireOf(uri: string, fields: Readonly<Record<string, unknown>> | undefined): WireBinding | null {
-  if (!fields || !uri.startsWith(STREAM_STAGE)) return null;
+  if (!fields || !uri.startsWith(STREAM_STAGE) || str(fields["msg-to"]) !== "") return null;
   const stream = readStream(str(fields["stream"])), to = msgTargetOf(str(fields["to"]));
   if (stream === null || to === null || uri === `${STREAM_STAGE}${stream.pet}`) return null;
   const carry: Record<string, string> = {};

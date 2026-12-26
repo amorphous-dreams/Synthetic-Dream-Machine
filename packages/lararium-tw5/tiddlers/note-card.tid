@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/templates/note/card
+type: text/vnd.tiddlywiki
+
+<!-- A NOTE BEING WRITTEN: one box, Save, Let go. The margin's rail seats it beside the words, and the lost block draws it in the
+     page's flow. The note stands as a draft (`draft.of`), so a reload finds it and no badge takes it early. Save runs the core's
+     own `tm-save-tiddler` and leaves the story river where it stands. -->
+\whitespace trim
+\procedure lar-note-save()
+<$action-deletefield $tiddler=<<draft>> $field="lar-note-card"/>
+<$action-sendmessage $message="tm-save-tiddler" $param=<<draft>> suppressNavigation="yes"/>
+\end
+<div class="lar-note-card" data-lar-note=<<draft>>>
+<$edit-text tiddler=<<draft>> field="text" tag="textarea" class="lar-note-box" placeholder="Write a note" focus="yes"/>
+<div class="lar-note-foot">
+<$button class="lar-note-save" actions=<<lar-note-save>>>Save</$button>
+<$button class="lar-note-drop"><$action-deletetiddler $tiddler=<<draft>>/>Let go</$button>
+</div>
+</div>

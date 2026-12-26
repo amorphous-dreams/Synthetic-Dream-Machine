@@ -22,8 +22,8 @@ import { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 import type { GlassPortOptions } from "./glass-port-adaptor.js";
 import type { GlassBootInputs } from "./glass-handoff.js";
 import type { PortWireRecord } from "@lararium/mesh/record-port";
-import { bootSetModuleTitles, bootSetTitles } from "./boot-census.js";
-import { censusPreloads, censusRecords } from "./port-census.js";
+import { bootSetModuleTitles, bootSetPlainTitles, bootSetTitles } from "./boot-census.js";
+import { censusAlerts, censusPreloads, censusRecords } from "./port-census.js";
 import { naluFieldsOf } from "./nalu-form.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { CallPlan } from "./modules/call.js";
@@ -62,7 +62,7 @@ export async function standStockPage(options: StockPageOptions) {
   };
   try {
     const census = censusPreloads(options.inputs.preloadedTiddlers);
-    const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted));
+    const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted), bootSetPlainTitles(census.accepted));
     // THE NALU FORM, as the island's wave zero hands its seed to its own boot: census -> form -> preloads.
     const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: record.fields } }));
     // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the page takes the core's own `render`.
@@ -70,9 +70,10 @@ export async function standStockPage(options: StockPageOptions) {
     // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the
     // page leaves it out of its boot store.
     const bootSet = census.accepted.filter(record => record["title"] !== STOCK_RENDER);
+    // The wiki's records ride after the boot set: TiddlyWiki adds preloads in order, so a person's plain setting wins over the stock one.
     await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...(options.pageWiki ?? []), ...wikiPreloads], MIRROR_TOKEN);
     const tw = engine.$tw;
-    for (const refusal of [...census.refused, ...wikiCensus.refused]) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/refused/${refusal.kind}/${refusal.title}`, text: `Plugin refused: ${refusal.title}`, tags: ["$:/tags/Alert"] }));
+    for (const alert of censusAlerts([...census.refused, ...wikiCensus.refused])) tw.wiki.addTiddler(new tw.Tiddler(alert));
     const runtime = tw as unknown as { syncer?: unknown; syncadaptor?: unknown };
     if (runtime.syncer !== undefined || runtime.syncadaptor !== undefined) throw new Error("syncer-stood");
     // THE ENGINE'S CREST DOOR: the house plugin's applier stands in this engine, so every port landing crosses it.

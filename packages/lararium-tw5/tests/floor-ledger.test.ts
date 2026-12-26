@@ -40,10 +40,10 @@ describe("the ledger's moves", () => {
 
   test("a crowded ask waits naming the reason; a nested ask answers inside its ancestor's hold", () => {
     const w = mapWiki();
-    w.put(ask("1-1", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
-    w.put(ask("2-2", { "c-free": String(42 * G) }));
+    w.put(ask("1-1", { "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
+    w.put(ask("2-2", { "c-free": String(37 * G) }));
     expect(passAsk(w, `${ASK_PREFIX}2-2`)).toBe("waiting");
-    expect(w.get(`${ASK_PREFIX}2-2`)?.["reason"]).toMatch(/past the 35\.00G floor/);
+    expect(w.get(`${ASK_PREFIX}2-2`)?.["reason"]).toMatch(/past the 30\.00G floor/);
     w.put(ask("3-3", { ancestry: "9-9 1-1" }));
     expect(passAsk(w, `${ASK_PREFIX}3-3`)).toBe("inside");
     expect(w.get(`${ASK_PREFIX}3-3`)?.["inside-of"]).toBe("1-1");
@@ -74,9 +74,9 @@ describe("the ledger's moves", () => {
 
   test("a finished run folds into last/<holder> and leaves no hold or ask; a hold leaving wakes the waiters oldest first", () => {
     const w = mapWiki();
-    w.put(ask("1-1", { holder: "lares-alpha", "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
-    w.put(ask("3-3", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}3-3`);
-    w.put(ask("2-2", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}2-2`);
+    w.put(ask("1-1", { holder: "lares-alpha", "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
+    w.put(ask("3-3", { "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}3-3`);
+    w.put(ask("2-2", { "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}2-2`);
     w.put({ ...w.get(`${ASK_PREFIX}1-1`)!, done: "1", code: "0", verdict: "GREEN", "wrote-bytes": "10", "c-drop-bytes": "20" });
     floorPass(w, [`${ASK_PREFIX}1-1`]);
     expect(w.get(`${HOLD_PREFIX}1-1`)).toBeUndefined();
@@ -90,8 +90,8 @@ describe("the ledger's moves", () => {
 
   test("a waiter re-asking with fresh facts judges again and admits once the bytes free", () => {
     const w = mapWiki();
-    w.put(ask("1-1", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
-    w.put(ask("2-2", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}2-2`);
+    w.put(ask("1-1", { "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
+    w.put(ask("2-2", { "c-free": String(37 * G) })); passAsk(w, `${ASK_PREFIX}2-2`);
     w.put({ ...w.get(`${ASK_PREFIX}2-2`)!, "c-free": String(60 * G), asked: "2" });
     expect(passAsk(w, `${ASK_PREFIX}2-2`)).toBe("admitted");
   });
@@ -126,10 +126,10 @@ describe("kilo's floor pass", () => {
     const tw = fakeTw5();
     tw.store.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "floor" });
     stand(tw);
-    tw.addTiddler({ ...ask("1-1", { "c-free": String(42 * G) }) });
+    tw.addTiddler({ ...ask("1-1", { "c-free": String(37 * G) }) });
     tw.fire([`${ASK_PREFIX}1-1`, "$:/StoryList"]);
     expect(tw.store.get(`${HOLD_PREFIX}1-1`)).toBeDefined();
-    tw.addTiddler({ ...ask("2-2", { "c-free": String(42 * G) }) });
+    tw.addTiddler({ ...ask("2-2", { "c-free": String(37 * G) }) });
     tw.fire([`${ASK_PREFIX}2-2`]);
     expect(tw.store.get(`${ASK_PREFIX}2-2`)?.["status"]).toBe("waiting");
     tw.fire([READMIT_STATE]);
@@ -142,7 +142,7 @@ describe("kilo's floor pass", () => {
       const tw = fakeTw5();
       tw.store.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes });
       stand(tw, judge);
-      tw.addTiddler({ ...ask("1-1", { "c-free": String(42 * G) }) });
+      tw.addTiddler({ ...ask("1-1", { "c-free": String(37 * G) }) });
       tw.fire([`${ASK_PREFIX}1-1`]);
       expect(tw.store.get(`${ASK_PREFIX}1-1`)?.["status"]).toBeUndefined();
       expect(tw.store.get(`${HOLD_PREFIX}1-1`)).toBeUndefined();

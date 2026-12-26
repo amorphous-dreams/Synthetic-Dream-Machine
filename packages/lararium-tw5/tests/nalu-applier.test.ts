@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)(`nalu applier surface${skipNote}`, () => {
     apply({ title: "nalu/live", bag: "bag/live", record: { tiddler: { text: "landed" } } });
     expect(samples).toEqual([true]);
     expect((lares.isApplyingNalu as () => boolean)()).toBe(false);
-    expect(wiki.getTiddler("nalu/live")?.fields["$origin-bag"]).toBe("bag/live");
+    expect(wiki.getTiddler("nalu/live")?.fields["text"]).toBe("landed");
     apply({ title: "nalu/live", bag: "bag/live", record: null });
     expect(wiki.getTiddler("nalu/live")).toBeUndefined();
     apply({ title: "nalu/tombstone", bag: "bag/live", record: { tiddler: { text: "stands first" } } });
@@ -75,7 +75,6 @@ describe.skipIf(wikiSkip)(`nalu applier surface${skipNote}`, () => {
     const landed = wiki.getTiddler(change.title);
     expect(landed?.fields[DRAFT_BASE_BAG], "the draft base stays on the store record").toBeUndefined();
     expect(landed?.fields[DRAFT_BASE_HEADS]).toBeUndefined();
-    expect(landed?.fields["$origin-bag"]).toBe("bag/draft");
     expect(landed?.fields["bag"], "an author's own bag field rides through").toBe("author-own");
     expect(new Tiddler(naluFieldsOf(change)).isEqual(landed), "one form above and below").toBe(true);
   });

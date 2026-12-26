@@ -45,7 +45,7 @@ interface Frame {
 
 /** The address a slot stands at: memeUri + its OWN rooted path, verbatim — never composed against
  *  an enclosing slot (READ relation; see ahu-scan.ts's composeChildPath/childUri split). */
-const slotUriOf = (memeUri: string, slot: string): string => memeUri + slot;
+const slotUriOf = (memeUri: string, slot: string): string => slot.startsWith("lar:") ? slot : memeUri + slot;
 
 // ---------------------------------------------------------------------------
 // Names that produce SigilNode (not DynamicNode).
@@ -352,7 +352,8 @@ export function buildMemeAst(
     // RECOVER (missing): the generic catch-all recognized an unmatched sharktooth — a known sigil in a
     // novel param shape (`<<~ aperture(0->20)>>`) or an unknown word. Grade it the PARTIAL rung
     // (recognized sigil, params best-effort) instead of dropping to water.
-    if (evt.generic) markRecovered(leaf, "missing", 13, "partial-form:" + sigilName, sigilName);
+    if (evt.unclosed) markRecovered(leaf, "missing", 13, "unclosed-sigil", sigilName);
+    else if (evt.generic) markRecovered(leaf, "missing", 13, "partial-form:" + sigilName, sigilName);
     top().push(leaf);
     cursor = end;
   }

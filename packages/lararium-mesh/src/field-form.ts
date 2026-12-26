@@ -38,6 +38,27 @@ export function withoutStamps<R extends Readonly<Record<string, unknown>>>(recor
   return Object.fromEntries(Object.entries(record).filter(([field]) => !STAMP_FIELDS.has(field))) as unknown as R;
 }
 
+/**
+ * A HAND'S WORDS TAKE THE DATE THEY LANDED, as TW5's navigator stamps a save: `modified` where the words moved, `created` too where
+ * nothing stood. Words that held still keep the stamps they wore, and a stamp the writer names wins. The date witnesses; nothing
+ * reads it to decide. Only a door that takes a hand's words calls this: words arriving by sync or from a file keep their own dates.
+ */
+export function datedWords<R extends Readonly<Record<string, unknown>>>(stood: Readonly<Record<string, unknown>> | null | undefined, next: R, moment: string): R {
+  const held = stood ?? {};
+  const says = (fields: Readonly<Record<string, unknown>>, name: string): string | undefined =>
+    fields[name] === undefined ? undefined : JSON.stringify(compareValue(name, fields[name], fields));
+  const moved = (name: string): boolean => says(held, name) !== says(next, name);
+  if (stood && !Object.keys({ ...held, ...next }).some((name) => !STAMP_FIELDS.has(name) && moved(name))) {
+    return { ...Object.fromEntries(Object.entries(held).filter(([name, value]) => STAMP_FIELDS.has(name) && value !== undefined)), ...next };
+  }
+  const ownDate = next["modified"] !== undefined && moved("modified");
+  return {
+    ...(stood ? (held["created"] !== undefined ? { created: held["created"] } : {}) : { created: moment }),
+    ...next,
+    ...(ownDate ? {} : { modified: moment }),
+  };
+}
+
 /** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
 export interface FieldModule { readonly parse?: (value: unknown) => unknown }
 

@@ -4,7 +4,7 @@
   "description": "Highlight.js syntax highlighting",
   "list": "readme usage license",
   "stability": "STABILITY_2_STABLE",
-  "version": "develop@b757f5ea3",
+  "version": "develop@53a671969",
   "plugin-type": "plugin",
   "dependents": "",
   "type": "application/json",

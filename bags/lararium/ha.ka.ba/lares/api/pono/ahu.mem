@@ -112,7 +112,7 @@ slot = 1
 
 A meme rests as a ''family'' of tiddlers under one address: a root and the slot records it holds. ONE law answers which records make a family, and every door reads through it (`familyOf`, `packages/lararium-mesh/src/family.ts`, the same module on node and in the browser):
 
-* ''Component edges make the family.'' A record belongs to a root when its `$fragment-parent` chain climbs to that root, or when a member's text calls it by a `kahea ahu` reference. A component leaves with its root, as one change of the bag's document.
+* ''Component edges make the family.'' A record belongs to a root when a member's text calls it by a `kahea ahu` reference: the nearest title above it whose text calls it holds it, else the first fellow section that does. No field repeats what the title and the call say. A component leaves with its root, as one change of the bag's document.
 * ''Optional references cross families.'' A `loulou` or a `pranala` edge names another meme. It never joins a family, never blocks an act and never cascades: where its target leaves, the edge dangles, and the act's consequence names it under `leaves`.
 * ''A prefix holds no authority.'' A `<root>/path` title stands as its own meme; a `<root>#…` title that carries no edge and that no member calls stands plain. the put on a root and the delete naming `family=true` spare both, and a delete's answer names each path child it left.
 * ''An orphan stays live.'' A slot record whose parent chain reaches no standing record stays in the store and the wiki, never collected, since a concurrent re-root may still rescue it. The node projects it as a plain record file (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/the-orphan-folder`>>), and node and browser each raise `$:/temp/lares/alert/meme-orphan/<root>` from their own view. A root that returns takes its slots back, and the flag clears.
@@ -192,6 +192,6 @@ This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;95yKiOONJoVdSRS3crpkSXHKF9xe1e-cY2mfK_k1SQM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZARb25YNz9X47LaOfRsggwpFhczrpaEam1B8xbJ8rVo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

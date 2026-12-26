@@ -1,6 +1,6 @@
-// A lane's module farms share no inode with another tree. A regular file under node_modules carrying a second link (a
-// hardlink import from the pnpm store, the main checkout or another lane) lets a write in one tree reach every tree that
-// links it, past any wall that fences only paths. Provision refuses one; the test door and the lead and build launch refuse
+// A lane's module farms share no inode with another tree. A regular file under node_modules carrying a link whose name lies
+// outside these farms (a hardlink import from the pnpm store, the main checkout or another lane) lets a write in one tree
+// reach every tree that links it, past any wall that fences only paths. Provision refuses one; the test door and the lead and build launch refuse
 // one too, so the wall never rests on how a tree was installed. One walk, lstat only, no link followed.
 import { existsSync, lstatSync, readdirSync, openSync, closeSync, constants as FS } from 'node:fs';
 import { join } from 'node:path';
@@ -35,11 +35,12 @@ function storeInodes(store) {
 
 /**
  * Walk each farm once (`farms`: `{ rel, dir }`, where `dir` is any readable path to it, a `/proc/self/fd/N` handle included)
- * and return `{ count, sample }`: the regular files with nlink > 1, named relative to the tree. A file whose inode the bench
+ * and return `{ count, sample }`: the regular files with a link outside the farms, named relative to the tree. An inode whose
+ * names all turn up in this walk (a postinstall linking its binary to a second path) stays the tree's own. A file whose inode the bench
  * store holds reads as the store's own (the install hardlinks from it by design) and never counts; `store: null` names none.
  */
 export function sharedModuleFiles(farms, sampleSize = 5, { beforeDescend = () => {}, store = benchStore() } = {}) {
-  let count = 0; const sample = [];
+  const linked = new Map(); // `dev:ino` of a multiply-linked file -> its link count and the names the farms hold
   let held = null; // the store's inodes, read once, and only when a linked file asks
   const inStore = (st) => store && (held ??= storeInodes(store)).has(`${st.dev}:${st.ino}`);
   const directoryFlags = FS.O_RDONLY | FS.O_DIRECTORY | FS.O_NOFOLLOW;
@@ -47,11 +48,18 @@ export function sharedModuleFiles(farms, sampleSize = 5, { beforeDescend = () =>
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) { beforeDescend(path); const fd = openSync(path, directoryFlags); try { walk(`/proc/self/fd/${fd}`, `${rel}/${entry.name}`); } finally { closeSync(fd); } }
-      else if (entry.isFile() && (() => { const st = lstatSync(path); return st.nlink > 1 && !inStore(st); })()) { count++; if (sample.length < sampleSize) sample.push(`${rel}/${entry.name}`); }
+      else if (entry.isFile()) {
+        const st = lstatSync(path);
+        if (st.nlink < 2 || inStore(st)) continue;
+        const key = `${st.dev}:${st.ino}`;
+        if (!linked.has(key)) linked.set(key, { nlink: st.nlink, names: [] });
+        linked.get(key).names.push(`${rel}/${entry.name}`);
+      }
     }
   };
   for (const { rel, dir } of farms) walk(dir, rel);
-  return { count, sample };
+  const foreign = [...linked.values()].filter((file) => file.names.length < file.nlink).flatMap((file) => file.names);
+  return { count: foreign.length, sample: foreign.slice(0, sampleSize) };
 }
 
 /** The refusal a tree's shared module inodes earn, by name; null when every module file holds its own inode. */

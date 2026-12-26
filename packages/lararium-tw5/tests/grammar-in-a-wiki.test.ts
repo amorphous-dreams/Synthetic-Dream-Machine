@@ -149,7 +149,7 @@ describe.skipIf(wikiSkip)(
    * · CONTENT PAST ETX. The text ends at ETX; the slot below it carries the block check alone. A carrier
    *   that wrote prose there loses it — the render never reproduces it and nothing says so. Two `#edges`
    *   blocks disappeared that way before anyone diffed a round trip.
-   * · A RESIDENCY STAMP IN CANON. `origin-bag` is a READ-PATH annotation the engine writes onto records.
+   * · A RESIDENCY STAMP IN CANON. `origin-bag` names a place the layers answer.
    *   Written into a carrier it fuses identity with residency, and a meme re-projected to another bag
    *   then carries its old home.
    */

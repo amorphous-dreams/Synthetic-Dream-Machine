@@ -246,17 +246,19 @@ def _render_tool_result(b: dict) -> str:
     return "" if c is None else str(c)
 
 
-def _claude_blocks(rtype: str, message) -> Iterator[tuple]:
-    """Yield (speaker, function, text, bi) blocks from one Claude message, in document order — `bi` names the
+def _claude_blocks(rtype: str, message, keep_all: bool = False) -> Iterator[tuple]:
+    """Yield (speaker, function, text, bi, block type) blocks from one Claude message, in document order — `bi` names the
     block ordinal within the record (stable across a re-carry), so blocks sharing the record's uuid still
     get distinct block-keys. A user record's content is a bare string (operator steering, unless a harness
     opener) or a list mixing text (operator steering) and tool_result (harness result); an assistant
     record's content lists text (agent surface), thinking (agent inner speech), and tool_use (agent
-    action) blocks. Thinking precedes the utterance it thought toward, in its native block order."""
+    action) blocks. Thinking precedes the utterance it thought toward, in its native block order.
+    With `keep_all`, a block that yields no words (a type this parser renders none for, or a text or
+    thinking field that holds no string) still comes back, its text empty."""
     content = message.get("content") if isinstance(message, dict) else message
     if isinstance(content, str):
         speaker, function = _classify("user", content) if rtype == "user" else ("agent", "surface")
-        yield speaker, function, content, 0
+        yield speaker, function, content, 0, "text"
         return
     if not isinstance(content, list):
         return
@@ -264,15 +266,24 @@ def _claude_blocks(rtype: str, message) -> Iterator[tuple]:
         if not isinstance(b, dict):
             continue
         t = b.get("type")
+        kind = str(t)
         if t == "text" and isinstance(b.get("text"), str):
             speaker, function = _classify("user", b["text"]) if rtype == "user" else ("agent", "surface")
-            yield speaker, function, b["text"], bi
+            yield speaker, function, b["text"], bi, kind
         elif t == "thinking" and isinstance(b.get("thinking"), str):
-            yield "agent", "thinking", b["thinking"], bi
+            yield "agent", "thinking", b["thinking"], bi, kind
         elif t == "tool_use":
-            yield "agent", "action", _render_tool_use(b), bi
+            yield "agent", "action", _render_tool_use(b), bi, kind
         elif t == "tool_result":
-            yield "harness", "result", _render_tool_result(b), bi
+            yield "harness", "result", _render_tool_result(b), bi, kind
+        elif keep_all:
+            # A user block here takes its function from its sender's seat, so it names none.
+            if t in ("thinking", "redacted_thinking"):
+                yield "agent", "thinking", "", bi, kind
+            elif rtype == "assistant":
+                yield "agent", "surface", "", bi, kind
+            else:
+                yield None, None, "", bi, kind
 
 
 def _classify(role: str, text: str) -> tuple:
@@ -290,9 +301,34 @@ def _classify(role: str, text: str) -> tuple:
     return "harness", "scaffold"
 
 
+def _queued_command_blocks(entry: dict) -> Iterator[tuple]:
+    """Yield (speaker, function, text, bi, block type) for a `queued_command` attachment's prompt:
+    a bare string or a list of blocks, a non-text block carrying no words. Speaker and function
+    stay None here; the sender hook names them."""
+    payload = entry.get("attachment")
+    prompt = payload.get("prompt") if isinstance(payload, dict) else None
+    if isinstance(prompt, str):
+        yield None, None, prompt, 0, "text"
+    elif isinstance(prompt, list):
+        for bi, b in enumerate(prompt):
+            if isinstance(b, dict):
+                text = b.get("text") if b.get("type") == "text" else ""
+                yield None, None, text if isinstance(text, str) else "", bi, str(b.get("type"))
+
+
 def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
-                        source_positions: "list[tuple[int, int, int]] | None" = None) -> list:
-    """Parse Claude JSONL lines into typed blocks from either a file or custody bytes."""
+                        source_positions: "list[tuple[int, int, int]] | None" = None,
+                        sender_hook: "Callable[[dict, int, str | None, str | None], dict] | None" = None,
+                        ) -> list:
+    """Parse Claude JSONL lines into typed blocks from either a file or custody bytes.
+
+    `sender_hook`, when a caller hands one in, receives (entry, block ordinal, speaker, function)
+    for each block and returns fields to lay over that block, so the caller names the speaker from
+    what the entry states instead of the opener list. The hook also admits `queued_command`
+    attachments, which carry words through the harness queue and which the hookless path skips,
+    and keeps every block that yields no words, naming its `block_type` (the ledger records the
+    act). The hookless path feeds recall, which has nothing to recall in an empty block, and skips it.
+    """
     blocks: list = []
     for entry_index, line in enumerate(lines):
         line = line.strip()
@@ -311,7 +347,9 @@ def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
                 stats["non_object_entries"] = stats.get("non_object_entries", 0) + 1
             continue
         rtype = str(entry.get("type", ""))
-        if rtype not in ("user", "assistant"):
+        payload = entry.get("attachment") if sender_hook is not None and rtype == "attachment" else None
+        queued = isinstance(payload, dict) and payload.get("type") == "queued_command"
+        if rtype not in ("user", "assistant") and not queued:
             continue
         if stats is not None:
             stats["eligible_entries"] = stats.get("eligible_entries", 0) + 1
@@ -319,11 +357,16 @@ def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
         uuid = str(entry.get("uuid") or "")
         parent = str(entry.get("parentUuid") or "")
         ts = str(entry.get("timestamp") or "")
-        for speaker, function, text, bi in _claude_blocks(rtype, entry.get("message")):
-            if not text.strip():
+        native = (_queued_command_blocks(entry) if queued
+                  else _claude_blocks(rtype, entry.get("message"), keep_all=sender_hook is not None))
+        for speaker, function, text, bi, block_type in native:
+            if not text.strip() and sender_hook is None:
                 continue
             block = {"uuid": uuid, "bi": bi, "parent": parent, "speaker": speaker,
                      "function": function, "text": text, "ts": ts}
+            if sender_hook is not None:
+                block["block_type"] = block_type
+                block.update(sender_hook(entry, bi, speaker, function))
             if source_positions is not None:
                 source_entry, byte_start, byte_length = source_positions[entry_index]
                 block.update({"source_entry": source_entry, "byte_start": byte_start,

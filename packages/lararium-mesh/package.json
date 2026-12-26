@@ -52,6 +52,10 @@
       "import": "./dist/spirit-summons.js",
       "types": "./dist/spirit-summons.d.ts"
     },
+    "./wake-line": {
+      "import": "./dist/wake-line.js",
+      "types": "./dist/wake-line.d.ts"
+    },
     "./address-fold": {
       "import": "./dist/address-fold.js",
       "types": "./dist/address-fold.d.ts"
@@ -1667,7 +1671,7 @@
     "@automerge/automerge": "3.6.0",
     "@automerge/automerge-repo": "3.0.0",
     "@noble/ciphers": "2.5.0",
-    "@noble/curves": "2.5.1",
+    "@noble/curves": "2.5.2",
     "@noble/ed25519": "3.3.0",
     "@noble/hashes": "2.5.1",
     "fflate": "0.8.4"

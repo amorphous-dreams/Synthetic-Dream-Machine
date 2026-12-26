@@ -28,7 +28,11 @@ describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
   });
 
   test("the wait hears a reply to its own question alone, never the delivery record that names the question too", () => {
-    expect(arm(`lar:///${SPIRITS}/hearth-hand`)).toContain(`F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch filter="$F" until="$F" < /dev/null`);
+    expect(arm(`lar:///${SPIRITS}/hearth-hand`)).toContain(`F="[all[tiddlers]has[stream]has[note]contains:caused-by[$Q]]"; lares watch filter="$F" until="$F" < /dev/null`);
+    const question = "lar:///question", reply = `lar:///${SPIRITS}/${PET}/msg/hear/reply`;
+    e.wiki.addTiddler({ title: "lar:///old-copy", "caused-by": question, note: "copy" });
+    e.wiki.addTiddler({ title: reply, stream: "hearth-hand", note: "answer", "caused-by": question });
+    expect(e.wiki.filterTiddlers(`[all[tiddlers]has[stream]has[note]contains:caused-by[${question}]]`)).toEqual([reply]);
   });
 
   test("a stream placement alone signed, or none did, asks the pet its orders name", () => {

@@ -63,7 +63,7 @@ describe("lares surface init", () => {
     plant(join(root, "personal", "lares", "$__state_folded_Room 4.tid"), "title: $:/state/folded/Room 4\n\n");
     plant(join(root, "canon", "$__config_lares_ProjectionFilter.tid"), "title: $:/config/lares/ProjectionFilter\n\n");
     const listed = git(root, "ls-files", "--others", "--exclude-standard").out.split("\n").filter(Boolean).sort();
-    expect(listed).toEqual(["canon/$__config_lares_ProjectionFilter.tid", "canon/note.mem", "wiki/Room 4.tid", "wiki/Room 4.tid.meta", "wiki/gone.kapae"]);
+    expect(listed).toEqual(["canon/$__config_lares_ProjectionFilter.tid", "canon/note.mem", "wiki/Room 4.tid", "wiki/Room 4.tid.meta", "wiki/family.orphans/slot.mem", "wiki/gone.kapae"]);
   });
 
   test("★ a second init changes nothing and says already ★", async () => {

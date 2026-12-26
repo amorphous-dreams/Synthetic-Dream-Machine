@@ -43,3 +43,85 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 	font-size: 0.85em;
 }
+
+/* lar-mark — a carrier boundary drawn as one quiet word (templates/meme/marks); the literal sigil the file holds there shows on
+   hover, in a tip that floats over the words beneath and moves nothing. */
+.lar-marks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.75em;
+	align-items: baseline;
+	font-family: var(--lar-mono, monospace);
+	font-size: 0.9em;
+	line-height: 1.4;
+	color: <<colour muted-foreground>>;
+	color: <<colour lar-rubric>>;
+}
+
+.lar-mark {
+	position: relative;
+	opacity: 0.7;
+}
+
+.lar-mark:hover {
+	opacity: 1;
+}
+
+.lar-mark .lar-mark-word,
+.lar-mark a.lar-mark-word {
+	color: inherit;
+	font-style: normal;
+	font-weight: normal;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+span.lar-mark-word {
+	cursor: help;
+}
+
+.lar-mark-sigil {
+	display: none;
+	position: absolute;
+	left: 0;
+	top: 100%;
+	z-index: 100;
+	white-space: pre-wrap;
+	width: max-content;
+	max-width: min(70em, 80vw);
+	padding: 0.2em 0.5em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 0.2em;
+	background: <<colour tiddler-background>>;
+	color: <<colour foreground>>;
+}
+
+.lar-mark:hover .lar-mark-sigil {
+	display: block;
+}
+
+/* lar-mark-pencil, lar-mark-go — a section's way to its draft, and a preview's link to the section: small and dim beside the mark, clear under the hand. */
+.lar-marks .lar-mark-pencil,
+.lar-marks .lar-mark-go {
+	opacity: 0.4;
+}
+
+.lar-marks:hover .lar-mark-pencil,
+.lar-marks:hover .lar-mark-go,
+.lar-marks .lar-mark-go:focus,
+.lar-marks .lar-mark-pencil:focus {
+	opacity: 1;
+}
+
+.lar-marks .lar-mark-pencil svg,
+.lar-marks .lar-mark-go svg {
+	width: 0.9em;
+	height: 0.9em;
+	fill: currentcolor;
+}
+
+/* lar-mark-info — the core's info panel, unfolded in the text's own column beneath a mark. */
+.lar-mark-info {
+	margin: 0.3em 0 0.8em;
+	padding: 0.6em 1em;
+}

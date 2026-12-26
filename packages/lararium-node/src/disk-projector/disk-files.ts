@@ -3,7 +3,6 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { basename, dirname } from "path";
 import { KAPAE_EXT } from "../kapae-shadow.js";
-import { ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
 
 /** Escape a filename stem for a literal match inside a RegExp. */
 function escapeRegExp(s: string): string {
@@ -25,10 +24,8 @@ export function carrierDiskFiles(absBase: string): string[] {
   const re   = new RegExp(`^${escapeRegExp(stem)}\\.[^.]+(?:\\.meta)?$`);
   // A kāpae shadow (`<stem>.kapae`) stands where a carrier left; it never counts as the carrier's home.
   const shadow = `${stem}${KAPAE_EXT}`;
-  // The orphan folder (`<stem>.orphans/`) holds the slots a dead root left; it never counts as the carrier's home either.
-  const orphans = `${stem}${ORPHAN_FOLDER_SUFFIX}`;
   try {
-    return readdirSync(dir).filter((n) => re.test(n) && n !== shadow && n !== orphans).map((n) => `${dir}/${n}`);
+    return readdirSync(dir).filter((n) => re.test(n) && n !== shadow).map((n) => `${dir}/${n}`);
   } catch { return []; }
 }
 

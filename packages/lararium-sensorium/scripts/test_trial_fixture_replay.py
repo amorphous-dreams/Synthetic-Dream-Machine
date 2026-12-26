@@ -25,14 +25,12 @@ def fixture(tmp_path):
             record["agentId"] = agent
         raw = (json.dumps(record) + "\n").encode()
         path.write_bytes(raw)
-        entries.append({"role": role, "path": relative, "scope": "whole source",
+        entries.append({"role": role, "path": relative,
                         "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                         "records": 1, "entries_by_type": {"user": 1}})
     manifest = root / "manifest.json"
     manifest.write_text(json.dumps({
         "schema": "lararium.sensorium.fixture.claude-week.v1",
-        "window": {"start_inclusive": "2026-10-07T00:00:00-07:00",
-                   "end_exclusive": "2026-10-14T00:00:00-07:00"},
         "sources": entries,
     }))
     return manifest
@@ -63,3 +61,15 @@ def test_fixture_tamper_refuses_before_creating_state(tmp_path):
     with pytest.raises(ValueError, match="hash, length or record count"):
         replay_fixture(manifest, trial, source_host="fixture-test")
     assert not trial.exists()
+
+
+def test_fixture_passes_the_arm_spawn_meta(tmp_path):
+    manifest = fixture(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["sources"][1]["agent_meta"] = {"toolUseId": "invented-call"}
+    manifest.write_text(json.dumps(data))
+    trial = tmp_path / "trial"
+    replay_fixture(manifest, trial, source_host="fixture-test")
+    with sqlite3.connect(trial / "state/trial-intake-v2.sqlite3") as conn:
+        found = [json.loads(row[0]) for row in conn.execute("SELECT manifest_json FROM source_manifest")]
+    assert found[1]["agent_meta"] == {"toolUseId": "invented-call"}

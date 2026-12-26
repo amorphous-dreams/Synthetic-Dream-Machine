@@ -30,7 +30,7 @@ describe("the capture compares structure text canonically", () => {
   });
   it("a tiddler's own bag field compares as its words, and the engine's stamp never does", () => {
     const offer = { title: "o", text: "t", bag: "lar:///ha.ka.ba/bags/a" };
-    expect(movedFields(offer, { ...offer, "$origin-bag": "lar:///ha.ka.ba/wikis/daemon/working" })).toEqual([]);
+    expect(movedFields(offer, { ...offer })).toEqual([]);
     expect(movedFields(offer, { ...offer, bag: "lar:///ha.ka.ba/bags/b" })).toEqual(["bag"]);
   });
 });
