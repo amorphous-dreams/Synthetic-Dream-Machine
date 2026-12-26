@@ -78,6 +78,11 @@ describe("persona-vault core", () => {
     expect(keys[0]).not.toBe(keys[1]);
   });
 
+  test("a handle index past the SLIP-0010 hardened ceiling refuses", async () => {
+    const v = makeInMemoryVault();
+    for (const i of [-1, 0x80000000]) await expect(loadPersonaRootVerifyingKey(v, i)).rejects.toThrow(/out of range/);
+  });
+
   test("listRoots reads the store's own keys; a fresh vault (joinee) reads []", async () => {
     const v = makeInMemoryVault();
     expect(await listPersonaRoots(v)).toEqual([]);   // joinee: anchors possible, roots empty
