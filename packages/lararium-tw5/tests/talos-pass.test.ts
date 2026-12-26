@@ -8,7 +8,8 @@ import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKe
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
-import { askOf as openAskOf, HOUSE_FACT, TRUNK_FACTS, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
+import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
+import { HOUSE_FACT, TRUNK_FACTS } from "../src/raise/raise-proposal.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, talosGates, type RunWiki } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";

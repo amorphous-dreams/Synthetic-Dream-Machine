@@ -9,12 +9,9 @@ import { describe, expect, test } from "vitest";
 import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle, trunkFactTitle } from "@lararium/mesh/config-defaults";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import {
-  askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
-  openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
-  BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
-  raiseAnsweredOff, raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACTS,
-} from "../src/vulcan-pass.js";
+import { askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki, openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf, BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields } from "../src/vulcan-pass.js";
+import { raiseAnsweredOff, raiseAskOf, raisePass, raiseProposalOf, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACTS } from "../src/raise/raise-proposal.js";
+import { sameRevision } from "../src/raise/raise-revision.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
   title: benchFactTitle(bench), bench, repo: "/m", head: "abc", branch: "refs/heads/bench/p/p.crosses.east",

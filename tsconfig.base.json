@@ -4,6 +4,7 @@
     "noEmitOnError": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
     "paths": {
       "@lararium/mesh": [
         "./packages/lararium-mesh/src/index.ts"

@@ -26,10 +26,12 @@ import { getPriority, setPriority, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
-import { RAISE, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { RAISE } from '../packages/lararium-tw5/src/raise/raise-proposal.ts';
+import { sameRevision } from '../packages/lararium-tw5/src/raise/raise-revision.ts';
 import { laresCall } from './porch-launch.mjs';
 import { landedBetween } from './talos-ci.mjs';
-import { containerOf, raiseRunDir, run } from './vulcan-raise.mjs';
+import { raiseRunDir } from './kept-run.mjs';
+import { containerOf, run } from './vulcan-hands.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const WALK = fileURLToPath(new URL('./page-walk.mjs', import.meta.url));

@@ -123,7 +123,13 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
-const FORGE_SET = new Set([`${TW5}modules/forge-passes`]);
+/** The forge's modules: its kilo passes, and the raise, one law to a tiddler (`src/raise/`). */
+export const FORGE_MODULES: readonly string[] = Object.freeze([
+  "modules/forge-passes",
+  "modules/raise-revision", "modules/raise-proposal", "modules/raise-gate", "modules/raise-halves", "modules/raise-answer", "modules/raise-step",
+].map((rest) => `${TW5}${rest}`));
+
+const FORGE_SET = new Set(FORGE_MODULES);
 const GRAMMAR_SET = new Set(GRAMMAR_MODULES);
 const LARARIUM_SET = new Set(LARARIUM_MODULES);
 
