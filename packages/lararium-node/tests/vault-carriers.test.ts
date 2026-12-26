@@ -143,7 +143,7 @@ const RULED: Record<string, CustodyClass> = {
   "charter": "floor-plain", "carried-charter": "floor-plain",
   "carriage-consent": "floor-plain", "carriage-admit": "floor-plain", "nexus-key-line": "floor-plain",
   // Each hive's archive and pieces rest under the hive's own seal; the census walks them as one record.
-  "hive-files": "floor-plain",
+  "hive-files": "hive",
   "gate-root": "hot", "veil-archive": "face-hot", "veil-archive-prev": "face-hot", "veil-archive-aside": "face-hot", "veil-lift": "face-hot", "face-anchor": "face-hot", "face-atom": "face-hot", "face-atom-ask": "face-hot", "promoted": "face-hot", "kapae-local": "face-hot", "face-owner": "face-hot", "face-ward-key": "face-hot",
   "fk-slots": "floor", "face-index": "floor-plain",
   // A session switch's acts name two faces together, so they rest sealed on this vessel and in no document.
@@ -359,7 +359,7 @@ describe("the S key rotation reads its carriers from the table", () => {
 });
 
 describe("a record that rests outside the vessel key names its law", () => {
-  test("RED: every floor and floor-plain record states why it rests bare; CONTROL: no serving, hot, cold or outbox record states one", () => {
+  test("RED: every floor and floor-plain record states why it rests bare; CONTROL: no serving, hot, cold or hive record states one", () => {
     for (const r of carrierTable()) {
       if (r.custody === "floor" || r.custody === "floor-plain") expect(typeof r.bare === "string" && r.bare.length > 20, r.record).toBe(true);
       else expect(r.bare, r.record).toBeNull();
@@ -367,7 +367,7 @@ describe("a record that rests outside the vessel key names its law", () => {
     const { homes, root } = freshHomes();
     try {
       sow(homes, SOWN);
-      for (const e of carrierCensus(homes)) expect(e.bare === null, e.file).toBe(e.custody === "serving" || e.custody === "hot" || e.custody === "cold" || e.custody === "outbox" || e.custody === "face-hot" || e.custody === "face-cold" || e.custody === "ward-cold");
+      for (const e of carrierCensus(homes)) expect(e.bare === null, e.file).toBe(e.custody === "serving" || e.custody === "hot" || e.custody === "cold" || e.custody === "hive" || e.custody === "face-hot" || e.custody === "face-cold" || e.custody === "ward-cold");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });

@@ -391,7 +391,7 @@ import { faceDeviceBook }                        from "./face-device-book.js";
 import { heldRootHoldings }                      from "./face-root-holdings.js";
 import { gateGrantRing }                         from "./gate-rings.js";
 import { readFaceJoinRecord, readFaceAddressSecret } from "./fleet-join-custody.js";
-import { openVesselSecretHome } from "./secret-home-store.js";
+import { openVesselSecretHome, readSecretHomeAddress } from "./secret-home-store.js";
 import { gateMemoryRecords }                        from "./gate-memory-records.js";
 import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
@@ -3948,6 +3948,11 @@ async function prepareNodeBootOn(
       open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
         repo,
         hivePort: hiveDoorPort(),
+        // Custody names the secret home: a shut custody refuses `vessel-locked`, and one that names none `place-faceless`.
+        vesselDoor: async () => {
+          if (await readSecretHomeAddress() === null) throw new SecretHomeUnavailable("this vessel's custody names no secret home");
+          return true;
+        },
         onSlot: (bagId, documentId, mark) => onSlotNamed(bagId, documentId, mark.floor, mark.lifted, mark.sibling),
         answers: daemonAnswers,
         // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).

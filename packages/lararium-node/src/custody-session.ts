@@ -51,7 +51,7 @@ import { readSCarrier, type SCarrierReading } from "@lararium/mesh/s-envelope";
 import { nativeKdf } from "@lararium/mesh/node";
 import { mintCustodyRoot, sealCustodyRoot, type CustodyRoot } from "./custody-root.js";
 import {
-  carrierCensus, carrierTable, outsideTheTable, rotateNodeKey, skSlotsPath, sSealedCarriers, occupantCarriers, sSlotsPath,
+  carrierCensus, outsideTheTable, rotateNodeKey, skSlotsPath, sSealedCarriers, occupantCarriers, sSlotsPath,
   type CarrierEntry, type CustodyHomes, type OutsideFile,
 } from "./vault-carriers.js";
 
@@ -351,8 +351,6 @@ export async function custodyStatus(args: { readonly io: CustodyIo; readonly hom
     ? { reading: "readable", slots: reading.tree.slots.map((s) => ({ id: s.id, t: s.t, pins: s.pins.map((p) => p.kind) })) }
     : reading;
   const entries: CustodyStatusEntry[] = [];
-  // Hive files carry their own formats, so the custody envelope reader cannot judge their bytes.
-  const opaque = new Set(carrierTable().filter((r) => r.writer === "hive-files").map((r) => r.record));
   for (const e of carrierCensus(args.homes)) {
     const bytes = await args.io.read(e.path);
     const faceRecord = e.custody === "face-hot" || e.custody === "face-cold";
@@ -360,13 +358,13 @@ export async function custodyStatus(args: { readonly io: CustodyIo; readonly hom
     const wardRecord = e.custody === "ward-cold";
     const reading = wardRecord ? readWardCarrier(bytes) : faceRecord ? readFckCarrier(bytes) : readSCarrier(bytes);
     const underKey = e.custody === "serving" || e.custody === "hot" || e.custody === "cold" || faceRecord || wardRecord;
-    // An outbox parcel rests under the outbox key's own seal, never the vessel key's: its record's check reads that seal.
+    // A hive's file carries the hive's own format, which this reader cannot judge.
     const failsHolds = e.holds !== null && bytes !== null && !e.holds(e.file, bytes);
     const fault = underKey
       ? reading !== "sealed"
-      : e.custody === "outbox"
+      : e.custody === "hive"
         ? bytes === null || failsHolds
-        : (!opaque.has(e.record) && reading !== "bare" && reading !== "absent") || failsHolds;
+        : (reading !== "bare" && reading !== "absent") || failsHolds;
     entries.push({ record: e.record, name: e.name, home: e.home, file: e.file, custody: e.custody, keyClass: e.keyClass, reading, bare: e.bare, fault });
   }
   return { tree, entries, outside: outsideTheTable(args.homes) };

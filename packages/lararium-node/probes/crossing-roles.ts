@@ -23,9 +23,8 @@ import { tmpdir } from "node:os";
  */
 import { createServer, type Server } from "node:http";
 import { randomBytes } from "node:crypto";
-import { documentIdToBinary, parseAutomergeUrl } from "@automerge/automerge-repo";
+import { parseAutomergeUrl } from "@automerge/automerge-repo";
 import { standVesselHives, type VesselHives } from "@lararium/keyhive/vessel-hives";
-import { hex } from "@lararium/mesh/crypto";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { openRepo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge-repo";
 import { GateDial } from "@lararium/mesh/gate-dial";
@@ -49,16 +48,15 @@ export type GreetDoc = { tiddlers: Record<string, { text: string }> };
 /** The one public board the crossing serves. Both halves seat it on open ground, so no lock stands between them. */
 const BOARD_LABEL = "board:crossing-greeting";
 
-/** One crossing vessel: a place hive under a seed of its own, serving the board at `docUrl` and nothing else open. */
+/** One crossing vessel: a place hive under a seed of its own, beginning the board at `docUrl`. */
 async function crossingVessel(docUrl: AutomergeUrl): Promise<{ hives: VesselHives; seed: Uint8Array; drop(): Promise<void> }> {
   const dir = mkdtempSync(join(tmpdir(), "crossing-hives-"));
   const seed = Uint8Array.from(randomBytes(32));
-  const address = hex(documentIdToBinary(parseAutomergeUrl(docUrl).documentId)!).padEnd(64, "0");
   const hives = await standVesselHives(
-    { seed: async () => Uint8Array.from(seed), rests: await openHiveFiles(join(dir, "place")), serves: (store) => store === address },
+    { seed: async () => Uint8Array.from(seed), rests: await openHiveFiles(join(dir, "place")) },
     (where, error) => { console.warn(`[crossing] ${where}: ${String(error)}`); },
   );
-  hives.begins(address, null);
+  hives.begins(parseAutomergeUrl(docUrl).documentId, null);
   return { hives, seed, drop: async () => { await hives.close(); rmSync(dir, { recursive: true, force: true }); } };
 }
 

@@ -7,17 +7,15 @@
  *                   the serving tree that wraps the serving key (SK). The floor signs and unlocks before any S key
  *                   opens, so nothing here may need one.
  *   `floor-plain` — plain bytes the floor reads (the gate, the arrival page, the raise door), bytes public by
- *                   construction, or bytes sealed under a key the S key never wraps (the sealed store's rests).
+ *                   construction, or bytes sealed under a key the S key never wraps.
  *                   Sealing them would lock the floor out of its own door, or wrap what a blind carrier holds.
  *   `serving`     — sealed under SK, which the S key's entry in the serving tree wraps (ember#/the-serving-key). It
  *                   holds the serving entries and nothing beside them; no S key rotation re-seals one. No serving entry
  *                   stands yet: the entries move under SK with the ember's serving tier.
  *   `hot`         — sealed under the S key, opened once at unlock and held for the process life.
  *   `cold`        — sealed under the S key, opened for one act and then dropped.
- *   `outbox`      — sealed under the outbox key, which the S key wraps in its own hot entry (`outbox-key`); an unlock hands
- *                   that key to the daemon island, which seals and opens the parcels for the life of the unlock. The
- *                   bytes frame as the outbox seal and never as the S key's, so no S key rotation re-seals one: it re-seals
- *                   the outbox key's entry alone (custody#/the-table, the outbox).
+ *   `hive`        — one hive's own files: its archive, sealed under a key grown from the hive's own seed, and its sealed pieces. The
+ *                   S key never wraps them, so no S key rotation re-seals one, and the hive alone reads their format.
  *   `face-hot`    — a D entry sealed under ONE face's custody key (FCK) and resting in that face's own directory
  *                   (`faces/<custodyId>/`). Opened once when its face unlocks, held while the face stays unlocked.
  *   `face-cold`   — as `face-hot`, opened for one act and then dropped.
@@ -97,7 +95,7 @@ import { HAND_STORE_RECORDS_FILE } from "./hand-store-wiki.js";
 import { SECRET_HOME_FILE } from "./secret-home-store.js";
 
 /** The custody classes, closed. */
-export const CUSTODY_CLASSES = ["floor", "floor-plain", "serving", "hot", "cold", "outbox", "face-hot", "face-cold", "ward-cold"] as const;
+export const CUSTODY_CLASSES = ["floor", "floor-plain", "serving", "hot", "cold", "hive", "face-hot", "face-cold", "ward-cold"] as const;
 export type CustodyClass = (typeof CUSTODY_CLASSES)[number];
 
 /** The homes an entry may name. */
@@ -249,7 +247,7 @@ const file = (name: string): RegExp => new RegExp(`^${escape(name)}$`);
  * outside the vessel key states its law, and an entry under it states none.
  */
 type CarrierLineSpec = Omit<CarrierSpec, "name" | "face" | "bundle" | "bare" | "custody" | "holds" | "faceRecord"> & Partial<Pick<CarrierSpec, "name" | "face" | "bundle" | "holds" | "faceRecord">>
-  & ({ readonly custody: "floor" | "floor-plain"; readonly bare: string } | { readonly custody: "serving" | "hot" | "cold" | "outbox" | "face-hot" | "face-cold" | "ward-cold" });
+  & ({ readonly custody: "floor" | "floor-plain"; readonly bare: string } | { readonly custody: "serving" | "hot" | "cold" | "hive" | "face-hot" | "face-cold" | "ward-cold" });
 
 /** An entry of the identity home's top level: the same line with its home and subtree left to the helper. */
 type IdentityLineSpec = CarrierLineSpec extends infer R ? (R extends unknown ? Omit<R, "home" | "under"> : never) : never;
@@ -342,8 +340,7 @@ function buildTable(): readonly CarrierSpec[] {
           bare: "the floor's gate reads the admit pin before any key opens; it holds a reach and a gate's public key" }),
     // Each hive keeps its own archive and pieces under the vessel directory.
     carrierLine({ record: "hive-files", target: tgt(["D"]), home: "storage", under: "hives", match: /^hives\/.+$/,
-          custody: "floor-plain", keyClass: null, writer: "hive-files",
-          bare: "the hive manages its own files and their protection" }),
+          custody: "hive", keyClass: null, writer: "hive-files" }),
 
     // ── hot: sealed under the S key, opened at unlock ─────────────────────────────────────────────
     id({ record: "gate-root", target: tgt(["D"], LEAD), match: exact(custodyRootPath()), custody: "hot", keyClass: "device-minted",
