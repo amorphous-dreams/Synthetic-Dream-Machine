@@ -13,7 +13,7 @@ module-type: startup
  *
  * CHOOSING AN ACT opens its card (`glass/act-call`): the words it takes, one example, and the answer of the call. A read that
  * needs no word runs at once through the call door; everything else waits for the person's press. An act whose skin hands it to
- * a terminal or a seat (`handler/host`, `handler/seat`) lists with the short word `terminal` or `seat`, the raw mark on the row's hover;
+ * a terminal or a seat (`handler/host`, `handler/seat`) lists with the short word `terminal` or `seat`, the raw mark on the line's hover;
  * its card says where the act runs and offers the line to copy, since the page's door would only answer the bound plan.
  */
 import { AFFORDANCE_TAG, proseOf, type HasLine } from "../affordance-lines.js";
@@ -166,9 +166,9 @@ export function patchPalette(proto: PaletteProto, tw: House): void {
   if (addResult) {
     proto.addResult = function (result, id) {
       addResult.call(this, result, id);
-      // The plugin finds a chosen command by the row's own words, so the mark rides the row's title and adds no child.
-      const row = this.currentResults[this.currentResults.length - 1];
-      if (result.mark && row) row.title = result.mark;
+      // The plugin finds a chosen command by the line's own words, so the mark rides the line's title and adds no child.
+      const line = this.currentResults[this.currentResults.length - 1];
+      if (result.mark && line) line.title = result.mark;
     };
   }
   proto.refreshCommands = function () {

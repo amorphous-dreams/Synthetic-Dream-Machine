@@ -189,8 +189,8 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     expect(at.shown).toEqual([act("face.spirit.wakes").name]);
   });
 
-  test("a marked row holds its raw mark on hover and reads as its name alone", () => {
-    // The plugin finds a chosen command by the row's own words, so nothing but the name may stand inside the row.
+  test("a marked line holds its raw mark on hover and reads as its name alone", () => {
+    // The plugin finds a chosen command by the line's own words, so nothing but the name may stand inside it.
     class Stub {
       currentResults: Array<{ innerText: string; title: string }> = [];
       refreshCommands() {} openPalette() {} actionProvider() {}
