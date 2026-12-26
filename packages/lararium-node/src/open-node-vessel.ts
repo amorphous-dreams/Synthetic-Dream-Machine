@@ -81,15 +81,15 @@ import type { LarariumVesselOptions, VesselResult, LarOpenPhase } from "@larariu
 import type { FacePlaneUrls, VesselBootstrap, VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
-import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
+import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { editBases } from "@lararium/mesh/canon-under-edit";
 
 import {
   LARARIUM_DOC_URI,
-  CATALOG_DOC_URI,
   CROSSROADS_DOC_URI,
   DAEMON_BAG_ID,
   BAG_IDS,
@@ -1447,31 +1447,19 @@ async function prepareNodeBootOn(
   if (!resolvedCatalogUrl) {
     try { resolvedCatalogUrl = readFileSync(catalogUrlFile, "utf8").trim() || null; } catch { /* first boot */ }
   }
-  // ⚠ THE POINTER MUST NEVER OUTLIVE ITS DOCUMENT. `repo.create` mints in MEMORY and the doc reaches
-  // storage only when the repo flushes, while this pointer file lands synchronously. A process killed
-  // between the two leaves a `catalog-url` naming a document no store holds — and the next boot reads
-  // that pointer, asks for a doc nobody has, and fails TERMINAL on a vessel whose store is intact.
-  //
-  // So the flush comes FIRST. A pointer written after its referent is durable can be stale; one written
-  // before can be a lie, and a lie here reads as a corrupt vessel.
-  const blankCatalog = async (): Promise<DocHandle<LarDoc>> => {
-    const h = await repo.create<LarDoc>(emptyLarDoc());
-    nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "lararium-seed");
-    await repo.flush();
-    try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, h.url, "utf8"); } catch { /* quota */ }
-    return h;
-  };
   vesselPrivate.add(resolvedCatalogUrl);     // the catalog classes by its pointer before its document resolves
-  const catalogFloor: DocHandle<LarDoc> = resolvedCatalogUrl
-    ? await resolveBootDoc<LarDoc>(repo, resolvedCatalogUrl as AutomergeUrl, { tideline: "hearth-private", label: PLANE_LABELS.catalog })
-    : await blankCatalog();  // first boot (no url yet): legitimate founder-mint, not a ghost fallback
+  // No `refoundLost`: a node's dead pointer fails the boot by name over an intact store.
+  const catalogFloor: DocHandle<LarDoc> = await bootCatalog({
+    repo,
+    authority: "lararium-seed",
+    url: resolvedCatalogUrl,
+    find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
+    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, url, "utf8"); } catch { /* quota */ } },
+  });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
   // write lands on the half its entry class names. The `catalog-url` file names the floor alone.
   const catalogHandle: DocHandle<LarDoc> = makeCatalogView(catalogFloor);
-  if (resolvedCatalogUrl && resolvedCatalogUrl !== catalogUrl) {
-    try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, catalogHandle.url, "utf8"); } catch { /* quota */ }
-  }
   vesselPrivate.add(catalogHandle.url);      // the catalog keeps its class from the moment it stands
   emit("catalog-ready");
 

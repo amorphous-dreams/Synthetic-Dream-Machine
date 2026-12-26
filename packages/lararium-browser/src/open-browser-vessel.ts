@@ -27,7 +27,6 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { type Repo } from "@lararium/mesh/automerge-repo";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
@@ -39,10 +38,10 @@ import { bindBrowserPlace, openBrowserSecretHome, standBrowserSecretHome } from 
 import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js";   // leaf-fleet (Leaf-Finisher)
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import type { DocHandle, AutomergeUrl } from "@automerge/automerge-repo";
-import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
-import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
@@ -214,6 +213,7 @@ import {
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { islandPluginReader } from "@lararium/mesh/island-plugins";
+import { bootCatalog } from "@lararium/mesh/catalog-boot";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
@@ -641,34 +641,6 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   openWiki: (slug: string) => Promise<string | null>;
   /** Which of this vessel's wikis an address names, and the title there; or why none answers. It opens nothing. */
   readAddress: (address: string) => AddressRead;
-}
-
-/**
- * Load a ALREADY-FOUNDED catalog doc by its persisted url — and never re-found it SILENTLY. A stored
- * catalogUrl means this vessel already founded + persisted a catalog; a find() rejection here means the
- * LOCAL copy is gone (IndexedDB quota eviction under storage pressure, or corruption). Re-founding a
- * BLANK catalog in that case is data-amnesia — every registered wiki/recipe vanishes from local view
- * with no trace. So we surface the loss LOUD (never a bare `catch`→blank) before recovering with a fresh
- * blank catalog, so the vessel still boots but the operator SEES the amnesia. (First boot — no stored
- * url — never reaches here; that founding is legitimate.)
- */
-export async function loadFoundedCatalogOrWarn<T>(
-  repo: Repo,
-  url: string,
-  refound: () => Promise<DocHandle<T>>,
-  onLoud: (msg: string) => void = (m) => console.error(m),
-): Promise<DocHandle<T>> {
-  try {
-    return await repo.find<T>(url as AutomergeUrl);
-  } catch (err) {
-    onLoud(
-      `[lararium-browser] DATA-AMNESIA: the persisted catalog doc (${url}) FAILED to load — its local ` +
-      `copy is gone (IndexedDB quota eviction or corruption). Founding a BLANK catalog so the vessel ` +
-      `boots; previously-registered wikis/recipes are ABSENT locally until a peer re-sync restores ` +
-      `them. This is NOT a silent discard — repair or re-admit before relying on local catalog state: ${String(err)}`,
-    );
-    return refound();
-  }
 }
 
 /**
@@ -1393,20 +1365,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
-  const blankCatalog = async (): Promise<DocHandle<LarDoc>> => {
-    const h = await repo.create<LarDoc>(emptyLarDoc());
-    await nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "browser-boot");
-    return h;
-  };
-  let catalogHandle: DocHandle<LarDoc>;
-  if (bootKeys.catalogUrl) {
-    // A catalog stands founded + persisted — a load failure is DATA-AMNESIA, surfaced LOUD
-    // (never a silent blank re-founding). See loadFoundedCatalogOrWarn.
-    catalogHandle = await loadFoundedCatalogOrWarn<LarDoc>(repo, bootKeys.catalogUrl, blankCatalog);
-  } else {
-    catalogHandle = await blankCatalog();
-    bootKeyWrites.catalogUrl = catalogHandle.url;
-  }
+  const catalogHandle: DocHandle<LarDoc> = await bootCatalog({
+    repo,
+    authority: "browser-boot",
+    url: bootKeys.catalogUrl,
+    find: (url) => repo.find<LarDoc>(url),
+    keep: (url) => { bootKeyWrites.catalogUrl = url; },
+    refoundLost: (message) => console.error(message),
+  });
   emit("catalog-ready");
 
   // The uniform pin-selector's ONE live pointer (BA·HA braid): which VM surface owns the singleton #projection
