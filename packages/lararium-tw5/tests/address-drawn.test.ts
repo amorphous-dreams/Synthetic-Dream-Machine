@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { placeOfAddress, standWikisBeside } from "../src/wikis-beside.js";
-import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 
 type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
 const turn = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
@@ -60,7 +60,7 @@ async function page() {
   await turn();
   /** The face's own story river, under a face navigator, as the page template paints it. */
   const container = tw.fakeDocument.createElement("div");
-  const root = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList">\n\n<$list filter="[list[$:/StoryList]]" history="$:/HistoryList" template="$:/core/ui/StoryTiddlerTemplate" storyview="classic"/>\n\n</$navigator>`), { document: tw.fakeDocument });
+  const root = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$navigator story="$:/StoryList" history="$:/HistoryList">\n\n<$list filter="[list[$:/StoryList]]" history="$:/HistoryList" template="$:/core/ui/StoryTiddlerTemplate" storyview="classic"/>\n\n</$navigator>`), { document: tw.fakeDocument });
   root.render(container, null);
   tw.wiki.addEventListener("change", (changes: unknown) => root.refresh(changes));
   const html = (): string => String(container.innerHTML);
@@ -279,4 +279,24 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(three.face.asks()).toEqual([]);
   });
 
+  test("a missing section's press in a draft drawn under its address opens that section's draft in the herm, once", async () => {
+    const PAGE = "lar:///ha.ka.ba/herm/notes", AT = "lar://herm/ha.ka.ba/herm/notes", SECTION = `${PAGE}#/costs`, CARRIER = "text/memetic-wikitext+tiddlywiki";
+    const { tw, herm, face, html, show, find, root, story, own } = await page();
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/state/showeditpreview", text: "yes" }));
+    herm.wiki.addTiddler(new tw.Tiddler({ title: "$:/state/showeditpreview", text: "yes" }));
+    herm.wiki.addTiddler(new tw.Tiddler({ title: `Draft of '${PAGE}'`, type: CARRIER, "draft.of": PAGE, "draft.title": PAGE, text: `<<~ kahea ahu slot=\`${SECTION}\`>>` }));
+    await show(AT);
+    expect(html()).toContain("Create #/costs");
+    const before = face.writes().length;
+    for (let presses = 0; presses < 2; presses++) {
+      const button = find(root, (widget) => widget.parseTreeNode?.type === "button" && /lar-ahu-create/.test(widget.getAttribute?.("class") ?? ""));
+      button.getBoundingClientRect = () => undefined;  // the fake document measures nothing
+      button.invokeActionString(button.getAttribute("actions"), button, null);
+      await turn();
+      expect(herm.wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${SECTION}]]`)).toEqual([`Draft of '${SECTION}'`]);
+    }
+    expect(herm.wiki.getTiddler(`Draft of '${SECTION}'`)!.fields).toMatchObject({ "draft.title": SECTION, type: CARRIER });
+    expect(story()).toEqual([AT, `${AT}#/costs`]);
+    expect([own(), face.writes().slice(before)]).toEqual([["Home"], []]);
+  });
 });
