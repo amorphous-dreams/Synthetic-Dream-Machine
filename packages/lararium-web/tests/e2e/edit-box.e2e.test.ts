@@ -6,9 +6,9 @@
  *       the caret under the hand through the draft's screen refresh, and the draft holds every call whole.
  *   B2  the preview beside the box links a standing section and offers to create the missing one; a press opens its draft, and
  *       both saves rest with whole addresses.
+ *   B3  a section's draft previews a nested call against the page, and a new title typed by hand moves the draft's calls.
  *   B4  on a face's page the same holds inside a page of the herm drawn under its address: the press opens the section's draft in
  *       the herm's store, and the face's wiki takes nothing.
- *   B3  a section's draft previews a nested call against the page, and a new title typed by hand moves the draft's calls.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
@@ -120,9 +120,9 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   const saved = await textOf(page, CANON);
   assert.ok(saved.includes(`Words ${call(NEW)} and more`) && !saved.includes("kahea ahu slot=`#/"), "the saved page holds whole addresses alone");
   assert.equal(saved.replaceAll(`slot=\`${CANON}#/`, "slot=`#/"), opened.value.slice(0, first) + typed + opened.value.slice(first), "nothing else in the text moved");
-  await page.waitForTimeout(3000); await shot(page, "dbg"); console.log("DBG", await page.evaluate((t) => { const { $tw } = window as unknown as Tw; return JSON.stringify([$tw.wiki.getTiddlerList("$:/StoryList"), [...document.querySelectorAll(".tc-tiddler-frame")].map((f) => [f.getAttribute("data-tiddler-title"), [...f.querySelectorAll("[data-uri]")].map((x) => x.getAttribute("data-uri"))]), t]); }, NEW));
   await view.locator(`.lar-ahu[data-uri="${NEW}"]`).waitFor({ state: "visible", timeout: WAIT });
   assert.match(await view.locator(`.lar-ahu[data-uri="${NEW}"]`).innerText(), /What the walk costs\./, "the saved page draws the new section in place");
+  assert.ok((await view.locator(`.lar-ahu[data-uri="${CANON}#/head"]`).innerText()).includes("Local-First Software"), "the page's other sections still draw their words");
   await shot(page, "b2-saved");
 
   // B3: a section's own draft, holding a nested call.

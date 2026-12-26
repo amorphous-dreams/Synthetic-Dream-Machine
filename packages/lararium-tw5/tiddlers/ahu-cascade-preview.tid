@@ -2,4 +2,4 @@ title: lar:///ha.ka.ba/config/ahu-template/preview
 tags: lar:///ha.ka.ba/tags/ahu-template
 list-before: lar:///ha.ka.ba/config/ahu-template/html
 
-[<tv-tiddler-preview>match[yes]then[lar:///ha.ka.ba/lararium/templates/ahu/preview]]
+[<tv-tiddler-preview>match[yes]then[lar:///ha.ka.ba/lararium/templates/ahu/preview]else[lar:///ha.ka.ba/lararium/templates/ahu/html]]

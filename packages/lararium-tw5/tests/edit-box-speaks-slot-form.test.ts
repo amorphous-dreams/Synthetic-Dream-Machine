@@ -150,8 +150,15 @@ describe.skipIf(wikiSkip)(`the edit box speaks slot form${skipNote}`, () => {
       expect(asked).toEqual([{ title: `${PAGE}#/costs`, type: CARRIER }]);
     });
 
-    test("CONTROL: outside a preview the section keeps the page's own frame", () => {
+    test("CONTROL: outside a preview the section keeps the page's own frame, its words and its mark", () => {
+      e.setTiddler({ title: `${PAGE}#/one`, type: CARRIER, text: "The first section." });
+      for (const spelled of [`${PAGE}#/one`, "#/one"]) {
+        const page = html(paint(`<$tiddler tiddler="${PAGE}">\n\n${call(spelled)}\n\n</$tiddler>`));
+        expect(page).toContain("The first section.");
+        expect(page).toMatch(/data-slot-state="filled"/);
+      }
       const drawn = html(paint(`<$tiddler tiddler="${PAGE}">\n\n${call(`${PAGE}#/costs`)}\n\n</$tiddler>`));
+      expect(drawn).toMatch(/data-slot-state="unresolved"/);
       expect(drawn).not.toContain("Create #/costs");
     });
   });
