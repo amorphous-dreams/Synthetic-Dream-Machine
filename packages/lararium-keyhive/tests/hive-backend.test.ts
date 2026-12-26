@@ -4,7 +4,7 @@ import { openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, 
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
-import { sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { hex, sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { decodeChange, getAllChanges } from "@automerge/automerge";
@@ -19,9 +19,11 @@ class Vessel {
   readonly faults: string[] = [];
   readonly boards = new Set<string>();
   readonly folds = new Map<string, Fold[]>();
+  readonly locks: [string, string][] = [];
   readsSince = 0;
   #archive: Uint8Array | null = null;
-  constructor(private readonly seed: number, private readonly circle?: () => string) {}
+  constructor(private readonly seed: number, private readonly circle?: () => string, private readonly trusts?: () => readonly string[]) {}
+  get circleNow(): string | undefined { return this.circle?.(); }
   async stand(): Promise<this> {
     const rest: HiveRest = { read: async () => this.#archive, swap: async (next) => { this.#archive = Uint8Array.from(next); } };
     const at = (store: string): Map<string, Uint8Array> => this.pieces.get(store) ?? this.pieces.set(store, new Map()).get(store)!;
@@ -30,7 +32,7 @@ class Vessel {
     this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ serves: (store) => this.boards.has(store), hive: this.hive, rest: pieces, folds, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ serves: (store) => this.boards.has(store), hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), ...(this.trusts ? { trusts: this.trusts } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = openRepo({ backend: this.backend });
     return this;
   }
@@ -189,6 +191,7 @@ test("small pieces that came after their fold join its note at the next opening"
   const link: PieceLink = { peer: laptop.hive.id, send: () => {} };
   await phone.hive.hear(await laptop.hive.eventsFor(phone.hive.id)); await phone.backend.link(link);
   const theirs = phone.repo.query<Note>(mine.url);
+  await phone.backend.flush();
   for (const piece of [...laptop.pieces.get(store)!.values()].sort((a, b) => b.length - a.length)) await phone.backend.trade.hear(link, given(store, piece));
   await expect.poll(() => theirs.state().status).toBe("ready");
   const held = phone.pieces.get(store)!.size, stood: number[] = [];
@@ -257,4 +260,65 @@ test("two workers that write the same two documents leave an author name of thei
   for (const doc of made) { await reads(doc, { w0: "mine", w1: "mine" }); authors.push(...new Set(getAllChanges(doc.doc()!).map((c) => decodeChange(c).actor))); }
   expect(authors).toHaveLength(6);
   expect(new Set(authors).size).toBe(6);
+});
+
+/** A layer's address as each device of a face computes it: all 32 bytes, from words the face alone holds. */
+const layer = (name: string): { url: AutomergeUrl; store: string; blank: Uint8Array } => {
+  const id = sha256BytesSync(utf8Bytes(`secret of the face/${name}`));
+  return { url: stringifyAutomergeUrl({ documentId: id as BinaryDocumentId }), store: hex(id), blank: automergeSave(pinnedDoc<Note>({ words: {} })) };
+};
+const begins = async (at: Vessel, one: ReturnType<typeof layer>): Promise<DocHandle<Note>> => { const doc = await at.repo.import<Note>(one.blank, { docId: parseAutomergeUrl(one.url).documentId }); await at.repo.flush(); return doc; };
+
+test("two devices begin one layer apart, and a relay that opens nothing joins them in one document under two locks", async () => {
+  const { laptop, phone, relay } = await household(), wiki = layer("recipes/working");
+  let mine = await begins(laptop, wiki), theirs = await begins(phone, wiki);
+  await write(laptop, mine, "a", "from the laptop"); await write(phone, theirs, "b", "from the phone");
+  const [A] = laptop.pieces.keys(), [B] = phone.pieces.keys();
+  expect(new Set([A, B, wiki.store]).size, "each made a lock of its own, and neither names the document").toBe(3);
+  await laptop.hive.seat(A!, relay.hive.id, "relay"); await phone.hive.seat(B!, relay.hive.id, "relay");
+  await relay.backend.carry(wiki.store);
+  const one = wire(laptop, relay), two = wire(relay, phone);
+  await one.open(); await two.open(); await one.settle(); await two.settle(); await one.settle();
+  const both = { a: "from the laptop", b: "from the phone" };
+  await reads(mine, both); await reads(theirs, both);
+  expect(mine.heads()).toEqual(theirs.heads());
+  for (const [lock, pieces] of relay.pieces) for (const piece of pieces.values()) expect(await relay.hive.open(lock, piece)).toBeNull();
+
+  // Met, both seal under the lock that sorts first; a restart reads both.
+  const first = [A!, B!].sort()[0]!, at = { mine: laptop.pieces.get(first)!.size };
+  await write(phone, theirs, "c", "on"); await write(laptop, mine, "d", "on"); await one.settle(); await two.settle();
+  const all = { ...both, c: "on", d: "on" };
+  await reads(mine, all); await reads(theirs, all);
+  await expect.poll(() => laptop.pieces.get(first)!.size - at.mine, { interval: 10 }).toBeGreaterThanOrEqual(2);
+  one.cut(); two.cut();
+  await laptop.stand(); await phone.stand();
+  mine = await laptop.repo.find<Note>(wiki.url); theirs = await phone.repo.find<Note>(wiki.url);
+  await reads(mine, all); await reads(theirs, all);
+  expect([...laptop.pieces.keys()].sort()).toEqual([A!, B!].sort());
+  expect([...laptop.faults, ...phone.faults, ...relay.faults]).toEqual([]);
+});
+
+test("a guest's own lock over our layer opens and enters nothing, and a guest reads each lock the share hands over", async () => {
+  const { laptop, phone } = await household(), wiki = layer("recipes/shared"), handed: string[] = [], guest = new Vessel(97, undefined, () => handed);
+  await guest.stand();
+  await laptop.hive.meet(await guest.hive.card()); await guest.hive.meet(await laptop.hive.card());
+  const mine = await begins(laptop, wiki), theirs = await begins(phone, wiki);
+  await write(laptop, mine, "a", "ours"); await write(phone, theirs, "b", "ours too");
+  const home = wire(laptop, phone); await home.open(); await home.settle(); await reads(mine, { a: "ours", b: "ours too" });
+  const locks = [...laptop.pieces.keys()];
+  for (const lock of locks) { await laptop.hive.seat(lock, guest.hive.id, "edit"); handed.push(lock); }
+  const shared = wire(laptop, guest); await shared.open(); await shared.settle();
+  await reads(await guest.repo.find<Note>(wiki.url), { a: "ours", b: "ours too" });
+  shared.cut();
+
+  // The guest begins the same address under a lock of its own and seats our circle on it.
+  handed.length = 0; guest.locks.length = 0; guest.pieces.clear();
+  const circle = laptop.circleNow!; await guest.hive.hear(await laptop.hive.eventsFor(guest.hive.id)); await guest.stand();
+  const own = await begins(guest, wiki); await write(guest, own, "c", "poison");
+  const lock = guest.locks.map(([, one]) => one).find((one) => !locks.includes(one))!;
+  await guest.hive.seat(lock, circle, "edit");
+  const again = wire(laptop, guest); await again.open(); await again.settle();
+  await expect.poll(() => laptop.pieces.get(lock)?.size ?? 0, { interval: 10 }).toBeGreaterThan(0);
+  await write(laptop, mine, "d", "onward");
+  expect(words(mine)).toEqual({ a: "ours", b: "ours too", d: "onward" });
 });

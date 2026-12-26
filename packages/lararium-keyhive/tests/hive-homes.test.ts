@@ -17,7 +17,7 @@ async function home(seed: number): Promise<{ hive: Hive; backend: HiveBackend; p
   hives.push(hive);
   const pieces = new Map<string, Map<string, Uint8Array>>(), at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
   const rest: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } };
-  return { hive, pieces, backend: new HiveBackend({ hive, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, fault: (_where, error) => { throw error; } }) };
+  return { hive, pieces, backend: new HiveBackend({ hive, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [], add: async () => {} }, fault: (_where, error) => { throw error; } }) };
 }
 const channel = (): [MessagePort, MessagePort] => { const { port1, port2 } = new MessageChannel(); ports.push(port1 as never, port2 as never); return [port1 as never, port2 as never]; };
 const stands = async (hive: Hive): Promise<string> => hive.storeBorn();

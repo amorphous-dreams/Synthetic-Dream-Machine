@@ -5,7 +5,12 @@
  * Each record gets the writer's signature and the store's seal (`hive`), rests under the hash of its sealed bytes, and travels by
  * name (`piece-trade`). A member, a relay and a phone all run this one module over their own three ports.
  *
- * A DOCUMENT'S ADDRESS IS ITS KEY DOCUMENT'S ID, so no table joins the two.
+ * ONE DOCUMENT, MANY LOCKS. A layer's address and its first change come from its name, so every device of a face holds the one
+ * document, met or unmet. Its lock, a key document, comes at random, so two devices that began it apart make two locks. Pieces rest
+ * and travel by lock; this module lays every lock's words over the one document. `locks` notes which locks somebody claims for an
+ * address. A claim opens nothing by itself: each word carries the address under its writer's signature, and a lock counts where this face's own circle wrote
+ * under it, where the address equals the lock's id, or where a share handed it over (`trusts`). New words seal under the trusted lock
+ * that sorts first, so devices that met agree without asking.
  *
  * KEY NEWS LEADS THE PIECE IT OPENS. A seal may move the key, so after each seal every linked peer hears what it may hold of the
  * keys before the piece goes out, and a fresh link opens on that news. A piece that still opens as nothing waits in `closed`, and
@@ -25,18 +30,18 @@
  * ended one means "not yet": a piece that comes later still enters the document.
  *
  * OPEN GROUND NAMES ITSELF. A key document's id fills 32 bytes; an address computed from a name fills 16, and the library writes
- * the other half as zeros. So the address alone says that no key guards a store, and no table can disagree with it. A public
+ * the other half as zeros. So the address alone says that no key guards a store, and no claim can disagree with it. A public
  * board stands there: its pieces rest unsealed, every word counts, and the board's own reader judges each entry by its signature.
- * The vessel names the boards it serves (`serves`); any other open address refuses here, so a private document that still
- * computes its address fails out loud before it rests in the clear.
+ * The vessel names the boards it serves (`serves`); any other open address refuses here. A private document computes all 32
+ * bytes, from words only its face holds; one that fills 16 fails out loud before it rests in the clear.
  *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
 import { BackendError, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
-import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
-import type { Hive, Opened, Sealed } from "./hive.js";
+import type { Hive, HivePower, Opened, Sealed } from "./hive.js";
 import { RecordSession as Session } from "@lararium/mesh/record-session";
 
 /** One fold: the pieces it holds by name, and the changes it holds by hash, as this vessel read them out of it. */
@@ -44,12 +49,18 @@ export interface Fold { readonly name: string; readonly over: readonly string[];
 /** This vessel's own notes on folds, one store at a time. */
 export interface FoldNotes { read(store: string): Promise<readonly Fold[]>; write(store: string, fold: Fold): Promise<void>; drop(store: string): Promise<void> }
 
+/** Which locks somebody claimed for a document. Few and small. */
+export interface LockNotes { all(): Promise<readonly (readonly [store: string, lock: string])[]>; add(store: string, lock: string): Promise<void> }
+
 export interface HiveBackendPorts {
   readonly hive: Hive;
   readonly rest: PieceRest;
   readonly folds: FoldNotes;
-  /** The circle a new document belongs to; without one it belongs to this hive alone. */
+  readonly locks: LockNotes;
+  /** The circle a new lock belongs to, and whose devices vouch for a lock by writing under it; without one this hive alone does. */
   readonly circle?: string;
+  /** The locks a share handed over for a document another face began. */
+  trusts?(store: string): readonly string[];
   /** Does this vessel serve the public board at this open address? Without this port it serves none. */
   serves?(store: string): boolean;
   /** A piece or a peer's message failed. Everything else goes on. */
@@ -68,11 +79,16 @@ function unpacked(plain: Uint8Array): DocumentRecord {
 }
 /** A word on open ground: its record in the clear, named by its own bytes. */
 function plainWord(record: DocumentRecord): Sealed { const bytes = hiveFramed(packed(record)); return { ref: sha256HexBytesSync(bytes), bytes }; }
+/** A keyed word's plain bytes: the address it was written for, then its record. */
+function addressed(store: string, record: DocumentRecord): Uint8Array { const plain = packed(record), out = new Uint8Array(32 + plain.length); out.set(hexToBytes(store)); out.set(plain, 32); return out; }
 /** One name per exact record, so the same record stored twice rests once. */
 const markOf = (record: DocumentRecord): string => sha256HexBytesSync(packed(record));
 const headOf = (record: DocumentRecord): string => record.kind === "commit" ? record.id : record.head;
 const priorsOf = (record: DocumentRecord): readonly string[] => record.kind === "commit" ? record.parents : record.boundary;
 
+/** News carries key events and claims, each behind one byte that names its kind. */
+const EVENT = 0, CLAIM = 1;
+const kinded = (kind: number, bytes: Uint8Array): Uint8Array => { const out = new Uint8Array(1 + bytes.length); out[0] = kind; out.set(bytes, 1); return out; };
 const newsOf = (events: readonly Uint8Array[]): Uint8Array => {
   const out = new Uint8Array(events.reduce((sum, event) => sum + 4 + event.length, 0)), view = new DataView(out.buffer);
   let at = 0;
@@ -85,16 +101,23 @@ const eventsOf = (news: Uint8Array): Uint8Array[] => {
   return out;
 };
 
+const writes = (power: HivePower | null): boolean => power === "edit" || power === "admin";
+
 /** No key guards this address: its second half stands empty. */
 export const isOpenGround = (store: string): boolean => isZeroSuffixed(store as DocumentAddress);
 
-interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: DocumentRecord | null }
+interface Word { readonly ref: string; readonly lock: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: DocumentRecord | null }
 
 /** A word whose record just came to count. */
 interface Counted { readonly word: Word; readonly record: DocumentRecord }
 
 /** What one open store holds in memory: which word stands for which record, never the bytes of a record already handed over. */
 class Shelf {
+  /** The locks this shelf reads, and those whose writers count. */
+  readonly locks = new Set<string>();
+  readonly trusted = new Set<string>();
+  /** The lock each piece rests under. */
+  readonly under = new Map<string, string>();
   readonly words = new Map<string, Word>();
   readonly counted = new Set<string>();
   readonly closed = new Set<string>();
@@ -144,24 +167,32 @@ export class HiveBackend implements DocumentBackend {
   readonly #greeted = new Set<string>();
   /** Which peers have spoken of a store since the last news. */
   readonly #spoke = new Map<string, Set<string>>();
-  #toldAt = -1;
+  /** Each document's claimed locks, and each lock's documents. */
+  readonly #locks = new Map<string, Set<string>>();
+  readonly #guards = new Map<string, Set<string>>();
+  readonly #carried = new Set<string>();
+  readonly #noted: Promise<void>;
+  #claims = 0;
+  #toldAt = "";
   #closed = false;
 
   constructor(private readonly ports: HiveBackendPorts) {
     const { hive, rest } = ports;
+    this.#noted = ports.locks.all().then((all) => { for (const [store, lock] of all) this.#join(store, lock); });
+    this.#noted.catch((error: unknown) => { ports.fault("locks", error); });
     this.trade = new PieceTrade({
       self: hive.id, rest,
-      may: (peer, store) => this.#shares(peer, store),
-      heard: (store, pieces) => {
+      may: (peer, lock) => this.#shares(peer, lock),
+      heard: (lock, pieces) => {
         // One wave enters as one change: each change copies the document's whole list of entries.
-        if (this.#shelves.has(store)) void this.#turn(store, async () => {
+        for (const store of this.#guarded(lock)) void this.#turn(store, async () => {
           const shelf = await this.#shelf(store), counted: Counted[] = [];
-          for (const { name, piece } of pieces) counted.push(...await this.#open(shelf, store, name, piece));
+          for (const { name, piece } of pieces) counted.push(...await this.#open(shelf, store, lock, name, piece));
           await this.#emit(store, shelf, counted);
         }).catch((error: unknown) => { ports.fault(store, error); });
       },
-      none: (peer, store) => { this.#hasSpoken(peer, store); },
-      greet: async (peer) => { this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
+      none: (peer, lock) => { this.#hasSpoken(peer, lock); },
+      greet: async (peer) => { await this.#noted; this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
       fault: ports.fault,
     });
@@ -171,27 +202,26 @@ export class HiveBackend implements DocumentBackend {
   link(link: PieceLink): Promise<void> { return this.trade.open(link); }
   /** The link fell. */
   async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
-  /** Hold a store's pieces and answer for them, opening none. */
-  carry(store: string): Promise<void> { return this.trade.hold(store); }
+  /** Hold a document's pieces under each of its locks, those known later too, and answer for them, opening none. */
+  async carry(store: string): Promise<void> { this.#carried.add(store); for (const lock of await this.#locksOf(store)) await this.trade.hold(lock); }
   /** Whether this backend's own hive may read a store, or serves the public board at its address. */
   async holds(store: string): Promise<boolean> {
     if (isOpenGround(store)) return this.ports.serves?.(store) === true;
-    const power = await this.ports.hive.power(store, this.ports.hive.id);
-    return power !== null && power !== "relay";
+    for (const lock of await this.#locksOf(store)) { const power = await this.ports.hive.power(lock, this.ports.hive.id); if (power !== null && power !== "relay") return true; }
+    return false;
   }
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
   async news(): Promise<void> {
-    if (this.#toldAt === this.ports.hive.moves) return;
-    this.#toldAt = this.ports.hive.moves;
+    const at = `${this.ports.hive.moves}/${this.#claims}`;
+    if (this.#toldAt === at) return;
+    this.#toldAt = at;
     for (const peer of this.trade.peers) { const news = await this.#newsFor(peer); if (news) this.trade.tell(peer, news); }
   }
 
   async create(records: RecordBatch, options: { documentId?: DocumentAddress } = {}): Promise<DocumentAddress> {
     this.#standing("create");
-    if (options.documentId !== undefined && !isOpenGround(options.documentId)) throw new BackendError("create", "unsupported", "a keyed document takes its key document's id as its address");
     if (records.length === 0) throw new BackendError("create", "invalid-record", "Initial history is empty");
-    const own = records.map(copyRecord), id = options.documentId ?? sedimentreeId(await this.ports.hive.storeBorn(this.ports.circle));
-    await this.news();
+    const own = records.map(copyRecord), id = options.documentId ?? sedimentreeId(await this.#lockBorn());
     await this.store(id, own);
     return id;
   }
@@ -205,8 +235,8 @@ export class HiveBackend implements DocumentBackend {
       if (first === null) for (const ref of shelf.counted) {
         const word = shelf.words.get(ref);
         if (!word || shelf.covered.has(word.name)) continue;
-        const piece = await this.ports.rest.read(id, word.name), opened = piece && await this.#read(id, piece);
-        if (opened) records.push(unpacked(opened.plain));
+        const piece = await this.ports.rest.read(word.lock, word.name), opened = piece && await this.#read(id, word.lock, piece);
+        if (opened && opened !== "other") records.push(opened.record);
       }
       if (records.length > 0) session.push({ type: "records", phase: "initial", sequence: shelf.sequence, records });
       session.push({ type: "local-load-complete" });
@@ -224,15 +254,17 @@ export class HiveBackend implements DocumentBackend {
       const shelf = await this.#shelf(id);
       for (const record of own) {
         if (shelf.marks.has(markOf(record))) continue;
-        const after: Sealed[] = [];
-        for (const prior of priorsOf(record)) for (const ref of shelf.byHead.get(prior) ?? []) {
-          const bytes = shelf.counted.has(ref) ? await this.ports.rest.read(id, shelf.words.get(ref)!.name) : null;
-          if (bytes) { after.push({ ref, bytes }); break; }
+        const lock = await this.#sealsUnder(id, shelf), after: Sealed[] = [], beside: string[] = [];
+        for (const prior of priorsOf(record)) {
+          const refs = (shelf.byHead.get(prior) ?? []).filter((ref) => shelf.counted.has(ref)), ref = refs.find((one) => shelf.words.get(one)!.lock === lock);
+          const bytes = ref === undefined ? null : await this.ports.rest.read(lock, shelf.words.get(ref)!.name);
+          if (bytes) after.push({ ref: ref!, bytes }); else if (refs.length > 0) beside.push(refs[0]!);
         }
-        const sealed = isOpenGround(id) ? plainWord(record) : await this.ports.hive.seal(id, packed(record), after);
+        const sealed = isOpenGround(id) ? plainWord(record) : await this.ports.hive.seal(lock, addressed(id, record), after, beside);
         await this.news();
-        const name = await this.trade.add(id, sealed.bytes);
-        await this.#emit(id, shelf, shelf.take({ ref: sealed.ref, name, after: after.map((prior) => prior.ref), by: this.ports.hive.id, record }, true));
+        const name = await this.trade.add(lock, sealed.bytes);
+        shelf.under.set(name, lock);
+        await this.#emit(id, shelf, shelf.take({ ref: sealed.ref, lock, name, after: [...after.map((prior) => prior.ref), ...beside], by: this.ports.hive.id, record }, true));
       }
     });
   }
@@ -248,7 +280,8 @@ export class HiveBackend implements DocumentBackend {
     return this.#turn(id, async () => {
       const shelf = await this.#shelves.get(id);
       this.#shelves.delete(id);
-      await this.trade.drop(id); await this.ports.folds.drop(id);
+      for (const lock of await this.#locksOf(id)) if (this.#guarded(lock, true).every((store) => store === id)) await this.trade.drop(lock);
+      await this.ports.folds.drop(id);
       if (shelf) for (const session of [...shelf.sessions]) session.end({ type: "deleted", sequence: shelf.sequence + 1 });
     });
   }
@@ -265,12 +298,65 @@ export class HiveBackend implements DocumentBackend {
   #served(operation: "open" | "store", store: string): void {
     if (isOpenGround(store) && this.ports.serves?.(store) !== true) throw new BackendError(operation, "unsupported", `no key guards ${store}, and this vessel serves no public board there`);
   }
-  async #shares(peer: string, store: string): Promise<boolean> {
-    return isOpenGround(store) ? this.ports.serves?.(store) === true : await this.ports.hive.power(store, peer) !== null;
+  async #shares(peer: string, lock: string): Promise<boolean> {
+    return isOpenGround(lock) ? this.ports.serves?.(lock) === true : await this.ports.hive.power(lock, peer) !== null;
   }
-  async #read(store: string, piece: Uint8Array): Promise<Opened | null> {
-    return isOpenGround(store) ? { ref: sha256HexBytesSync(piece), after: [], by: "", plain: hiveUnframed(piece, "a public word"), seated: true } : this.ports.hive.open(store, piece);
+  /** A piece as this document's word; null where no key opens it, `other` where its writer wrote it for another document. */
+  async #read(store: string, lock: string, piece: Uint8Array): Promise<(Omit<Opened, "plain"> & { record: DocumentRecord }) | "other" | null> {
+    if (isOpenGround(store)) return { ref: sha256HexBytesSync(piece), after: [], by: "", seated: true, record: unpacked(hiveUnframed(piece, "a public word")) };
+    const opened = await this.ports.hive.open(lock, piece);
+    if (opened === null) return null;
+    const { plain, ...word } = opened;
+    return hex(plain.subarray(0, 32)) === store ? { ...word, record: unpacked(plain.subarray(32)) } : "other";
   }
+
+  /** Every lock claimed for a document. An address that itself names a key document counts among its own. */
+  async #locksOf(store: string): Promise<readonly string[]> {
+    await this.#noted;
+    if (isOpenGround(store)) return [store];
+    const locks = new Set(this.#locks.get(store));
+    if (!locks.has(store) && await this.ports.hive.power(store, this.ports.hive.id).catch(() => null) !== null) locks.add(store);
+    return [...locks];
+  }
+  /** The documents a lock may guard: those with an open shelf, or `all`. */
+  #guarded(lock: string, all = false): string[] { return [...new Set([lock, ...this.#guards.get(lock) ?? []])].filter((store) => all || this.#shelves.has(store)); }
+  #join(store: string, lock: string): boolean {
+    const locks = this.#locks.get(store) ?? this.#locks.set(store, new Set()).get(store)!;
+    if (locks.has(lock)) return false;
+    locks.add(lock); (this.#guards.get(lock) ?? this.#guards.set(lock, new Set()).get(lock)!).add(store);
+    return true;
+  }
+  /** Note a claim; an open shelf reads the new lock, and a carried document holds it. */
+  async #claim(store: string, lock: string): Promise<void> {
+    await this.#noted;
+    if (!this.#join(store, lock)) return;
+    await this.ports.locks.add(store, lock);
+    this.#claims += 1;
+    if (this.#carried.has(store)) await this.trade.hold(lock);
+  }
+  async #lockBorn(store?: string): Promise<string> {
+    const lock = await this.ports.hive.storeBorn(this.ports.circle);
+    await this.#claim(store ?? lock, lock); await this.news();
+    return lock;
+  }
+  /** The lock a new word seals under: the first trusted one this hive may write under, or a new one where nobody it knows began. */
+  async #sealsUnder(store: string, shelf: Shelf): Promise<string> {
+    if (isOpenGround(store)) return store;
+    const trusted = [...shelf.trusted].sort();
+    for (const lock of trusted) if (writes(await this.ports.hive.power(lock, this.ports.hive.id))) return lock;
+    if (trusted.length > 0) return trusted[0]!;
+    const lock = await this.#lockBorn(store);
+    shelf.trusted.add(lock); await this.#readLock(shelf, store, lock);
+    return lock;
+  }
+  /** Does this writer vouch for a lock: this hive, or a device its circle seats today? */
+  async #vouches(by: string): Promise<boolean> {
+    const { hive, circle } = this.ports;
+    if (by === hive.id || circle === undefined) return by === hive.id;
+    if (this.#family?.at !== hive.moves) this.#family = { at: hive.moves, seats: await hive.seats(circle) };
+    return writes(this.#family.seats.get(by) ?? null);
+  }
+  #family: { readonly at: number; readonly seats: ReadonlyMap<string, HivePower> } | null = null;
   /** One store's acts run in turn. A failed act rejects its own caller and the next flush, and the acts behind it still run. */
   #turn<T>(store: string, run: () => Promise<T>): Promise<T> {
     const prior = this.#turns.get(store) ?? Promise.resolve(), turn = prior.then(run, run);
@@ -312,12 +398,14 @@ export class HiveBackend implements DocumentBackend {
     let standing = this.#shelves.get(store);
     if (!standing) {
       standing = (async () => {
-        const shelf = new Shelf();
-        await this.trade.hold(store);
-        const names = await this.trade.names(store), folds = (await this.ports.folds.read(store)).filter((fold) => names.has(fold.name));
-        const read = async (name: string): Promise<void> => { const piece = await this.ports.rest.read(store, name); if (piece) first.push(...await this.#open(shelf, store, name, piece)); };
+        const shelf = new Shelf(), locks = await this.#locksOf(store);
+        for (const lock of [store, ...this.ports.trusts?.(store) ?? []]) shelf.trusted.add(lock);
+        if (!locks.includes(store)) shelf.trusted.delete(store);
+        for (const lock of locks) { shelf.locks.add(lock); await this.trade.hold(lock); for (const name of await this.trade.names(lock)) shelf.under.set(name, lock); }
+        const folds = (await this.ports.folds.read(store)).filter((fold) => shelf.under.has(fold.name));
+        const read = async (name: string): Promise<void> => { const lock = shelf.under.get(name), piece = lock === undefined ? null : await this.ports.rest.read(lock, name); if (piece) first.push(...await this.#open(shelf, store, lock!, name, piece)); };
         for (const fold of folds) for (const name of fold.over) shelf.covered.add(name);
-        for (const name of [...names]) if (!shelf.covered.has(name)) await read(name);
+        for (const name of [...shelf.under.keys()]) if (!shelf.covered.has(name)) await read(name);
         // A fold that does not count covers nothing, so what it held opens after all; a fold among those gets the same look.
         const counting = new Set([...shelf.counted].map((ref) => shelf.words.get(ref)?.name)), left = new Set(folds);
         for (let looked = true; looked;) {
@@ -339,34 +427,73 @@ export class HiveBackend implements DocumentBackend {
     return standing;
   }
   /** Open one piece onto its shelf; answers what counts because of it. A piece that refuses gets named and set by. */
-  async #open(shelf: Shelf, store: string, name: string, piece: Uint8Array): Promise<Counted[]> {
+  async #open(shelf: Shelf, store: string, lock: string, name: string, piece: Uint8Array): Promise<Counted[]> {
+    shelf.under.set(name, lock);
     try {
-      const opened = await this.#read(store, piece);
-      if (opened === null) { shelf.closed.add(name); return []; }
+      const word = await this.#read(store, lock, piece);
+      if (word === null) { shelf.closed.add(name); return []; }
       shelf.closed.delete(name);
-      return shelf.take({ ref: opened.ref, name, after: opened.after, by: opened.by, record: unpacked(opened.plain) }, opened.seated);
+      if (word === "other") return [];
+      const { seated, ...opened } = word, knew = isOpenGround(store) || shelf.trusted.has(lock);
+      if (!knew && seated && await this.#vouches(word.by)) shelf.trusted.add(lock);
+      const counted = shelf.take({ ...opened, lock, name }, seated && (knew || shelf.trusted.has(lock)));
+      return !knew && shelf.trusted.has(lock) ? [...counted, ...await this.#recount(shelf)] : counted;
     } catch (error) { shelf.closed.delete(name); this.ports.fault(`${store}/${name}`, error); return []; }
+  }
+  /** Read a lock's pieces onto a standing shelf. */
+  async #readLock(shelf: Shelf, store: string, lock: string): Promise<Counted[]> {
+    if (shelf.locks.has(lock)) return [];
+    shelf.locks.add(lock); await this.trade.hold(lock);
+    const counted: Counted[] = [];
+    for (const name of await this.trade.names(lock)) { const piece = await this.ports.rest.read(lock, name); if (piece) counted.push(...await this.#open(shelf, store, lock, name, piece)); }
+    return counted;
+  }
+  /** Count every waiting word whose lock counts and whose writer holds a seat there now. */
+  async #recount(shelf: Shelf): Promise<Counted[]> {
+    const counts: Counted[] = [], seated = new Map<string, boolean>();
+    for (const word of [...shelf.words.values()]) {
+      if (word.record === null || shelf.counted.has(word.ref) || !shelf.trusted.has(word.lock)) continue;
+      const seat = `${word.lock}/${word.by}`;
+      if (!seated.has(seat)) seated.set(seat, writes(await this.ports.hive.power(word.lock, word.by)));
+      if (seated.get(seat)) counts.push(...shelf.count(word.ref));
+    }
+    return counts;
   }
 
   async #newsFor(peer: string): Promise<Uint8Array | null> {
     const told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
-    const fresh = (await this.ports.hive.eventsFor(peer)).filter((event) => { const mark = sha256HexBytesSync(event); return !told.has(mark) && told.add(mark); });
+    const fresh = (await this.ports.hive.eventsFor(peer)).map((event) => kinded(EVENT, event)).filter((news) => { const mark = sha256HexBytesSync(news); return !told.has(mark) && told.add(mark); });
+    // A claim goes to whoever holds a seat on its lock, a relay too: the address says nothing to somebody without the words behind it.
+    for (const [store, locks] of this.#locks) for (const lock of locks) {
+      if (told.has(`${store}/${lock}`) || !(await this.#shares(peer, lock))) continue;
+      told.add(`${store}/${lock}`); fresh.push(kinded(CLAIM, hexToBytes(store + lock)));
+    }
     return fresh.length > 0 ? newsOf(fresh) : null;
   }
-  async #hearNews(peer: string, events: readonly Uint8Array[]): Promise<void> {
+  async #hearNews(peer: string, news: readonly Uint8Array[]): Promise<void> {
     const told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
-    for (const event of events) told.add(sha256HexBytesSync(event));
+    const events: Uint8Array[] = [], claims: [string, string][] = [];
+    for (const one of news) {
+      const bytes = one.subarray(1);
+      if (one[0] === EVENT) { told.add(sha256HexBytesSync(one)); events.push(bytes); }
+      else if (one[0] === CLAIM && bytes.length === 64) claims.push([hex(bytes.subarray(0, 32)), hex(bytes.subarray(32))]);
+      else throw new Error("hive-news-malformed");
+    }
     await this.ports.hive.hear(events);
+    for (const [store, lock] of claims) {
+      told.add(`${store}/${lock}`);
+      if (!isOpenGround(store) && await this.ports.hive.power(lock, this.ports.hive.id) !== null) await this.#claim(store, lock);
+    }
     await this.news();
     for (const store of this.#shelves.keys()) void this.#turn(store, () => this.#tryAgain(store)).catch((error: unknown) => { this.ports.fault(store, error); });
     this.#greeted.add(peer); this.#spoke.clear();
     await this.trade.again();
     await this.#endSearches();
   }
-  #hasSpoken(peer: string, store: string): void {
-    // In the store's own turn, so every piece the peer handed over first has already entered.
-    void this.#turn(store, async () => {
-      (this.#spoke.get(store) ?? this.#spoke.set(store, new Set()).get(store)!).add(peer);
+  #hasSpoken(peer: string, lock: string): void {
+    // In each document's own turn, so every piece the peer handed over first has already entered.
+    for (const store of this.#guarded(lock)) void this.#turn(store, async () => {
+      (this.#spoke.get(lock) ?? this.#spoke.set(lock, new Set()).get(lock)!).add(peer);
       const shelf = await this.#shelves.get(store);
       if (shelf) await this.#endSearch(store, shelf);
     }).catch((error: unknown) => { this.ports.fault(store, error); });
@@ -376,22 +503,19 @@ export class HiveBackend implements DocumentBackend {
     if (!shelf.searching) return;
     for (const peer of this.trade.peers) {
       if (!this.#greeted.has(peer)) return;
-      if (!this.#spoke.get(store)?.has(peer) && await this.#shares(peer, store)) return;
+      for (const lock of await this.#locksOf(store)) if (!this.#spoke.get(lock)?.has(peer) && await this.#shares(peer, lock)) return;
     }
     if (!shelf.searching) return;
     shelf.searching = false;
     for (const session of shelf.sessions) session.push({ type: "lookup-progress", state: "idle" });
   }
-  /** News came: closed pieces may open now, and a waiting writer may hold a seat. */
+  /** News came: a new lock may stand, closed pieces may open, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {
     const shelf = await this.#shelf(store), counts: Counted[] = [];
-    for (const name of [...shelf.closed]) { const piece = await this.ports.rest.read(store, name); if (piece) counts.push(...await this.#open(shelf, store, name, piece)); }
-    const seated = new Map<string, boolean>();
-    for (const word of [...shelf.words.values()]) {
-      if (word.record === null || shelf.counted.has(word.ref)) continue;
-      if (!seated.has(word.by)) { const power = await this.ports.hive.power(store, word.by); seated.set(word.by, power === "edit" || power === "admin"); }
-      if (seated.get(word.by)) counts.push(...shelf.count(word.ref));
-    }
+    for (const lock of this.ports.trusts?.(store) ?? []) shelf.trusted.add(lock);
+    for (const lock of await this.#locksOf(store)) { if (lock === store) shelf.trusted.add(lock); counts.push(...await this.#readLock(shelf, store, lock)); }
+    for (const name of [...shelf.closed]) { const lock = shelf.under.get(name)!, piece = await this.ports.rest.read(lock, name); if (piece) counts.push(...await this.#open(shelf, store, lock, name, piece)); }
+    counts.push(...await this.#recount(shelf));
     await this.#emit(store, shelf, counts);
   }
 }
