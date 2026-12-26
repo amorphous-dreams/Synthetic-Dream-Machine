@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
   let real: Face | undefined;
   beforeAll(async () => { e = await bootTestWiki({ tiddlers: CARRIERS }); real = tw().lares.call; });
   beforeEach(() => { went.length = 0; });
-  afterEach(() => { tw().lares.call = real; delete tw().lares.wikis; });
+  afterEach(() => { if (real) tw().lares.call = real; delete tw().lares.wikis; });
 
   test("RED: every carrier lists once, by its bearing and its one line; one the page cannot run says who runs it", () => {
     expect(act("face.spirit.wakes").name).toBe("face.spirit.wakes · wake a spirit's record by its pet name · [handler/host]");

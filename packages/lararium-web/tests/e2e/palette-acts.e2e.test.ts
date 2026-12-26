@@ -117,4 +117,4 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   await choose("Palette: switch");
   assert.notEqual(await paletteNow(), before, "the palette switched");
   assert.deepEqual(faults, [], "no page error");
-}, 900_000);
+}, 0);

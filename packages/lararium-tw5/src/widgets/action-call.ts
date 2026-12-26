@@ -25,7 +25,7 @@ module-type: widget
  * `void` with its code in `refused` and, where the door named one, its runnable cure in `cure` (a view offers it as the next
  * press). `$request` pins the request id (a duplicate press rides the same record). `$fields` names a tiddler whose `arg.<name>`
  * fields ride as params `<name>` (words a person typed into a form); `$door` names a wiki beside the face, whose door runs the call
- * while the record lands here (refused `wiki-not-open` where the page holds it no longer).
+ * while the record lands here (refused `wiki-not-open` where the page does not hold it open).
  *
  * ── UNDER A CARRIER'S ACT ───────────────────────────────────────────────────────────────────────
  * The call first rises as a message (`tm-lares-call`: the word in `param`, the params in `paramObject`). A carrier's act door
