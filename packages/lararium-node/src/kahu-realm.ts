@@ -24,7 +24,8 @@
  */
 import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
-import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { privateDocUrl } from "@lararium/mesh";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { kahuCabalStanding, kahuCabalActsFromBoard } from "@lararium/mesh/kahu-cabal-admission";
 import { kahuRealmGroup, houseCanonBagsSeated, houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
@@ -114,7 +115,7 @@ export async function kahuBagDocUrl(nexus: string, bagUri: string): Promise<Auto
 
 /** The founding's derivation under one steward seed: the document a leaf mints (or minted) for a Kahu bag. */
 function kahuBagDocUrlFrom(seed: Uint8Array, nexus: string, bagUri: string): AutomergeUrl {
-  return deterministicDocUrl(`kahu-doc:${createHmac("sha256", seed).update(`kahu-doc|${nexus}|${bagUri}`).digest("hex")}`);
+  return privateDocUrl(`kahu-doc:${createHmac("sha256", seed).update(`kahu-doc|${nexus}|${bagUri}`).digest("hex")}`);
 }
 
 const urlOf = (docs: ReadonlyMap<string, { readonly docUrl: string }>, bag: string): AutomergeUrl | undefined =>

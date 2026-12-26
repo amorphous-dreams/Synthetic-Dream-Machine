@@ -16,13 +16,11 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
-import { hmac } from "@noble/hashes/hmac.js";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@automerge/automerge-repo";
+import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "./base-doc.js";
-import { utf8Bytes } from "./crypto.js";
 import { FACE_CATALOG_ADDRESS_DOMAIN } from "./domains.js";
 import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { privateDocUrl } from "./layer-address.js";
 import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
 import { storedRecord } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
@@ -127,8 +125,7 @@ export class FaceCatalogRefusal extends Error {
 /** The face's catalog document: an address its secret alone derives, so no vessel without that secret finds or mints it. */
 export function faceCatalogDocUrl(secret: Uint8Array): AutomergeUrl {
   if (!(secret instanceof Uint8Array) || secret.length !== 32) throw new FaceCatalogRefusal("secret-malformed", "a face's address secret carries 32 bytes");
-  const binId = hmac(sha256, secret, utf8Bytes(FACE_CATALOG_ADDRESS_DOMAIN)).slice(0, 16) as BinaryDocumentId;
-  return stringifyAutomergeUrl({ documentId: binId });
+  return privateDocUrl(FACE_CATALOG_ADDRESS_DOMAIN, secret);
 }
 
 /**
