@@ -16,7 +16,7 @@ uri-path  = "library.body.acquires"
 
 ! library.body.acquires ~ a body a human did not author comes onto the shelf
 
-`lares library acquire <file> to=<custody>/<content>` digests the file and lands it on the library realm's shelf at `shelves/<custody>/<content>/<name>` under its own filename, writing its entry (size · `ni:///sha-256` anchor · source · licence) in the shelf's catalogue ([[lar:///library.index.writes]]). A shelf names whose hands hold the work, then what it holds: `oracles/e-jing`, `glyphs/game-icons`. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the entry. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
+`lares library acquire <file> to=<custody>/<content>` digests the file and lands it on the library realm's shelf at `shelves/<custody>/<content>/<name>` under its own filename, writing its entry (size · digest · source · licence) in the shelf's catalogue ([[lar:///library.index.writes]]). A shelf names whose hands hold the work, then what it holds: `oracles/e-jing`, `glyphs/game-icons`. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the entry. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
 
 A folder lands as one wave and one commit: each file takes its path inside the folder for its name, `a/b.svg` landing as `a-b.svg`, and dot-files and links stay out. `manifest=<json>` hands a list of entries (`name`, any of `origin`, `licence`, `ni`, `size`, and any other word, such as `artist`, that the body's entry then carries); the bodies it names enter, each under its own words, and the answer names every file it lists none of. One entry that fails its check stops the wave before a byte moves.
 
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NYheajNu5tMKPg6AAlftdGzVLJmZGjU8HEXv5UQ2Oe0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rKH-5SB5ZbMJAxAnh1kTqUdmLMrBi7jqipbAgjjpjak`>>
 
 <<^ code=`&#x0004;` to=`?`>>
