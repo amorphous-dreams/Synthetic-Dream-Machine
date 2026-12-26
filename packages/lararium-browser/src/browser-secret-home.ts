@@ -19,6 +19,8 @@ import {
   SecretHomeUnavailable,
   type SecretHome,
 } from "@lararium/mesh/secret-home";
+import { privateDocUrl } from "@lararium/mesh/layer-address";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 
 /** The keystore record the browser's secret home's address rests in. */
@@ -32,16 +34,23 @@ export async function openBrowserSecretHome(idbName: string, repo: Repo): Promis
   return openSecretHome(repo, address);
 }
 
+/** A fresh address: a held key, and the 32-byte document id that key computes, so a key document guards the home. */
+function freshAddress(): ReturnType<typeof mintSecretHomeAddress> {
+  const { documentId, key } = mintSecretHomeAddress();
+  return { documentId: documentIdOfUrl(privateDocUrl(`secret-home/${documentId}`, key))!, key };
+}
+
 /** Stand the browser's secret home: open the one its keystore names, or enroll a fresh one and keep its address after
  *  the document rests sealed. */
-export async function standBrowserSecretHome(idbName: string, repo: Repo): Promise<SecretHome> {
+export async function standBrowserSecretHome(idbName: string, repo: Repo, begins: (documentId: string) => void): Promise<SecretHome> {
   const held = await readKeystoreRecord(idbName, SECRET_HOME_RECORD);
   if (held !== undefined) {
     const address = held instanceof Uint8Array ? decodeSecretHomeAddress(held) : null;
     if (address === null) throw new SecretHomeUnavailable("the keystore's secret-home record reads malformed");
     return openSecretHome(repo, address);
   }
-  const address = mintSecretHomeAddress();
+  const address = freshAddress();
+  begins(address.documentId);
   const home = await enrollSecretHome(repo, address);
   await repo.flush([home.handle.documentId]);
   await withCustodyRecords(idbName, async (records) => {
