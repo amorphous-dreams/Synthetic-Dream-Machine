@@ -52,7 +52,7 @@ export const TRUST_VERBS = ["list", "prepare", "commit", "drop", "orphan"] as co
 /** Every verb the realm door answers. */
 export const REALM_VERBS = ["rename", "move", "list"] as const;
 /** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, the host shim walks itself). */
-export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "begin", "offer", "land", "receipts"] as const;
+export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "mempalace", "begin", "offer", "land", "receipts"] as const;
 export const SENSE_VERBS = ["search", "relate", "structure", "status", "trial-run", "setup", "recall", "refresh", "capture", "pour", "teardown", "worldline", "telemetry", "meta", "analyze", "plane-record", "quiesce", "resume", "holders", "roster", "reconcile", "build", "harden", "retire", "un-retire", "purge"] as const;
 /** Every verb the sensorium door answers. */
 export const SENSORIUM_VERBS = ["help", "run", "open", "query", "ls", "keep", "dissolve", "name", "propose-name", "names", "accept-name"] as const;
