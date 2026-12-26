@@ -5,7 +5,7 @@ points `@automerge/automerge` at the tarball here, so every package that names t
 
 ## What it carries
 
-The published `@automerge/automerge` package at the upstream tag `js/automerge-3.5.0`, rebuilt with two patches:
+The published `@automerge/automerge` package at the upstream tag `js/automerge-3.6.0`, rebuilt with two patches:
 `0001-hexane-release-the-pre-split-capacity-when-splitting.patch` and
 `0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch`.
 
@@ -32,7 +32,7 @@ at 3,039 MiB of wasm memory and peaks at 154 MiB on this build. A sweep over the
 same heads, `save()` bytes, change bytes and view on both builds.
 
 The rebuilt package differs from the published one only in the wasm bytes (and the base64 copies of them) and in the
-`JS_GIT_HEAD` string the build stamps (`088bb541a194ca2b0110686cdec13c85d9b42d7e`, the second patch commit on top of the tag).
+`JS_GIT_HEAD` string the build stamps (`8b27b76bb1dfa93418c07227a65735844596704a`, the second patch commit on top of the tag).
 Every JavaScript and type file reads the same. The published tarball also carries a stray `dist/mjs/index.d.ts` that a
 clean build does not emit; the package's `types` entry names `dist/index.d.ts`, which both carry.
 
@@ -43,7 +43,7 @@ change and save bytes, so swapping back to the published package changes no stor
 
 ## Files
 
-- `automerge-3.5.0-split-capacity.tgz` — the `npm pack` output of the rebuilt package (about 15 MB).
+- `automerge-3.6.0-split-capacity.tgz` — the `npm pack` output of the rebuilt package (about 15 MB).
 - `SHA256SUMS` — its sha256.
 - `WASM_SHA256` — the sha256 of `package/dist/cjs/automerge_wasm_bg.wasm` inside the tarball.
 - `0001-hexane-release-the-pre-split-capacity-when-splitting.patch` — the patch, in `git format-patch` form.
@@ -52,12 +52,12 @@ change and save bytes, so swapping back to the published package changes no stor
 ## Rebuild
 
 Toolchain the tarball was built with: rustup `nightly-2026-11-23` (default toolchain directory name), carrying `rustc 1.102.0-nightly (137d1d494 2026-11-22)` with the `rust-src`
-component and the `wasm32-unknown-unknown` target; `wasm-bindgen-cli 0.2.127` (it must match the `wasm-bindgen` crate in
+component and the `wasm32-unknown-unknown` target; `wasm-bindgen-cli 0.2.130` (it must match the `wasm-bindgen` crate in
 `Cargo.lock`); node `v24.15.0` with npm. No `wasm-opt` step runs.
 
 ```sh
 git clone https://github.com/automerge/automerge.git && cd automerge
-git checkout -b split-capacity js/automerge-3.5.0
+git checkout -b split-capacity js/automerge-3.6.0
 GIT_COMMITTER_DATE="Mon, 23 Nov 2026 04:37:04 -0800" git -c user.name=local -c user.email=local@localhost \
   am --committer-date-is-author-date <repo>/third-party/automerge/0001-hexane-release-the-pre-split-capacity-when-splitting.patch
 GIT_COMMITTER_DATE="Thu, 17 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
@@ -68,7 +68,7 @@ RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$RUSTUP_HO
   WASM_TOOLCHAIN=nightly-2026-11-23 npm run build && npm pack
 ```
 
-The fixed committer dates reproduce the patch commits `9590cde8` and `088bb541`, so the stamped `JS_GIT_HEAD` matches. A different
+The fixed committer dates reproduce the patch commits `abfd91bf` and `8b27b76b`, so the stamped `JS_GIT_HEAD` matches. A different
 nightly can emit different wasm bytes; the witness's byte and retention readings say whether such a build still holds.
 
 ### Clean-runner rebuild
