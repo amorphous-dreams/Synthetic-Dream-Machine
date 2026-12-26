@@ -386,7 +386,8 @@ describe("⑪ one face's sessions", () => {
   test("the browser selects plugins through the one function", () => {
     const browser = stripped(["lararium-browser", "src", "open-browser-vessel.ts"]);
     expect(browser).not.toMatch(/selectPluginBlobs\(/);
-    expect(browser).toMatch(/resolveRecipePluginCids\(/);
+    expect(browser).toMatch(/islandPluginReader\(/);
+    expect(stripped(["lararium-mesh", "src", "island-plugins.ts"])).toMatch(/resolveRecipePluginCids\(/);
   });
 
   test("an admitted leaf wears the one-way gate over its hearth's canon", () => {
