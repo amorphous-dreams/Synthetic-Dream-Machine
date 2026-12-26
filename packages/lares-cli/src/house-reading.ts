@@ -13,8 +13,8 @@ const ASLEEP: ReadonlySet<string> = new Set([
   ...VESSEL_RISING, "mount-pours", "vessel-stops", "vessel-closing", "face-closing", "request-abandoned", "anchor-moved", "anchor-unread",
   "session-closed", "engine-terminated", "watch-withdrawn",
 ]);
-/** A house still seating its wikis answers this, and so does a house that holds no such wiki. */
-const UNTOLD: ReadonlySet<string> = new Set(["wiki-unreached"]);
+/** Nobody judged the line: a house still seating its wikis answers `wiki-unreached`, and so does one that holds no such wiki; a locked house ran nothing. */
+const UNTOLD: ReadonlySet<string> = new Set(["wiki-unreached", "vessel-locked"]);
 /** The classes that say no vessel answered this process. */
 const SILENT: ReadonlySet<string> = new Set(["DaemonUnreachable", "UdsUnreachable", "VesselKeyAbsent", "HouseRootUnnamed"]);
 

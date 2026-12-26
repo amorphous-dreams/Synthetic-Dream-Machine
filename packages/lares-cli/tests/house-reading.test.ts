@@ -27,6 +27,11 @@ describe("one reader: asleep, refused and unknown stay apart", () => {
     expect(callPourAnswer({ ok: false, error: "wiki-unreached: put" }).state).toBe("waiting");
     expect(callPourAnswer({ ok: false, error: "cap-denied: no" }).state).toBe("refused");
   });
+
+  it("a locked house judged nothing: the letter waits for the unlock", () => {
+    expect(callPourAnswer({ ok: false, error: "vessel-locked: run `lares wear`" }).state).toBe("waiting");
+    expect(replayAnswer(5, `${JSON.stringify({ ok: false, error: { code: "verb-error", message: "vessel-locked: run `lares wear`" } })}\n`, "").state).toBe("waiting");
+  });
 });
 
 describe("a replayed line reads its exit and envelope, never its prose", () => {
