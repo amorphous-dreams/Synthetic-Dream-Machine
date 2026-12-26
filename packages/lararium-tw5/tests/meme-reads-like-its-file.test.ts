@@ -14,6 +14,7 @@ import { recomposeMeme } from "../src/meme-project.js";
 import { bootTestWiki, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
 const ROOT = "lar:///test/reads-like-its-file";
+const EDIT = "lar:///ha.ka.ba/lararium/templates/meme/edit-mark";
 const BODY = [
   "```toml meta", `title = "${ROOT}"`, 'type = "text/memetic-wikitext+tiddlywiki"', 'role = "a page for the marks"', "```", "",
   "! A page", "",
@@ -37,7 +38,8 @@ function rereadFile(text: string): string | null {
 describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, () => {
   let e: TW5Engine, file: string;
   const draw = (title: string, template: string): string => {
-    e.setTiddler({ title: "lar:///test/draws", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}<$tiddler tiddler="${title}"><$transclude $tiddler="${template}" $mode="block"/></$tiddler>` });
+    // The page template imports the core's macros beside the globals; the info panel draws its tabs through one.
+    e.setTiddler({ title: "lar:///test/draws", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}\\import [all[shadows+tiddlers]tag[$:/tags/Macro]!is[draft]]\n<$tiddler tiddler="${title}"><$transclude $tiddler="${template}" $mode="block"/></$tiddler>` });
     return e.wiki.renderTiddler("text/html", "lar:///test/draws");
   };
   const body = (title: string): string => {
@@ -76,10 +78,66 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
     expect(order.every((offset, i) => offset > 0 && (i === 0 || offset > order[i - 1]!))).toBe(true);
   });
 
-  test("the root's meta fence rests folded, in the file's own words", () => {
-    const fold = body(ROOT).match(/<details class="lar-meme-meta"><summary[^>]*>meta<\/summary><pre>([\s\S]*?)<\/pre><\/details>/)![1]!;
-    expect(file).toContain(plain(fold));
-    expect(plain(fold).startsWith("```toml meta\n")).toBe(true);
+  test("the meta fence belongs to the file: the page and the edit template draw none of it", () => {
+    expect(file).toContain("```toml meta\n");
+    e.setTiddler({ title: "Draft for the fence", "draft.of": ROOT, "draft.title": ROOT, text: "x" });
+    for (const html of [body(ROOT), draw("Draft for the fence", EDIT)]) {
+      expect(html).toContain(">SOH</a>");
+      expect(html).not.toContain("toml meta");
+      expect(html).not.toMatch(/lar-meme-meta|>meta</);
+    }
+    expect(() => e.wiki.filterTiddlers(`[[${ROOT}]lar.sigil[meta]]`)).toThrow(/unknown mark/);
+  });
+
+  test("a mark's state unfolds that tiddler's info panel beneath the mark, with the core's tabs; CONTROL: every other panel stays folded", () => {
+    const FIRST = `${ROOT}#/first`, state = (title: string): string => `$:/state/lares/info/${title}`;
+    const panels = (html: string): string[] => [...html.matchAll(/data-lar-info="([^"]*)"/g)].map((m) => m[1]!);
+    expect(panels(body(ROOT))).toEqual([]);
+    const tabs = e.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/TiddlerInfo]!has[draft.of]]");
+    expect(tabs).toContain("$:/core/ui/TiddlerInfo/Fields");
+    for (const title of [FIRST, ROOT]) {
+      e.setTiddler({ title: state(title), text: "open" });
+      const html = body(ROOT);
+      expect(panels(html)).toEqual([title]);
+      // The panel stands after the line of marks that opens it and before the words those marks open.
+      const at = html.indexOf("data-lar-info="), opened = title === FIRST ? ">#/first</a>" : ">STX</a>", words = title === FIRST ? "The first section." : "A page";
+      expect(html.indexOf(opened)).toBeLessThan(at);
+      expect(html.indexOf(words, at)).toBeGreaterThan(at);
+      const buttons = html.slice(at).match(/<div class="tc-tab-buttons[^"]*"[^>]*>([\s\S]*?)<\/div>/)![1]!;
+      expect(buttons.match(/<button/g)).toHaveLength(tabs.length);
+      // The core's close button writes a blank, and a blank reads folded.
+      e.setTiddler({ title: state(title), text: "" });
+      expect(panels(body(ROOT))).toEqual([]);
+    }
+    e.setTiddler({ title: state(FIRST), text: "open" });
+    expect(panels(draw("Draft of the section", EDIT)), "a draft of another section").toEqual([]);
+    e.setTiddler({ title: "Draft of the first", "draft.of": FIRST, "draft.title": FIRST, text: "x" });
+    expect(panels(draw("Draft of the first", EDIT))).toEqual([FIRST]);
+    expect(panels(draw(FIRST, "lar:///ha.ka.ba/lararium/templates/ahu/preview"))).toEqual([FIRST]);
+    e.setTiddler({ title: state(FIRST), text: "" });
+  });
+
+  test("a press writes the fold state and a second press lets it go", () => {
+    const FIRST = `${ROOT}#/first`, state = `$:/state/lares/info/${FIRST}`;
+    e.setTiddler({ title: state, text: "" });
+    const press = (): void => {
+      const root = (e.wiki as any).makeWidget((e.wiki as any).parseText("text/vnd.tiddlywiki", GLOBAL_IMPORT), { variables: { unfolds: FIRST } });
+      root.render((e as any).$tw.fakeDocument.createElement("div"), null);
+      let at = root;
+      while (at.children.length > 0) at = at.children[at.children.length - 1];
+      at.invokeActionString("<<lar-mark-press>>", at, null, {});
+    };
+    press(); expect(e.wiki.getTiddlerText(state)).toBe("open");
+    press(); expect(e.wiki.getTiddlerText(state)).toBeUndefined();
+  });
+
+  test("each section keeps one pencil to its own draft; the page's own marks carry none", () => {
+    for (const html of [body(ROOT), draw(`${ROOT}#/first`, "lar:///ha.ka.ba/lararium/templates/ahu/preview")]) {
+      const sections = html.match(/<header class="lar-marks lar-ahu-slot">/g)!.length;
+      expect(html.match(/<button[^>]*lar-mark-pencil/g)).toHaveLength(sections);
+    }
+    const line = body(ROOT).match(/<div class="lar-marks lar-meme-open">[\s\S]*?<\/div>/)![0];
+    expect(line).not.toContain("lar-mark-pencil");
   });
 
   test("an edges section in a meme body draws once", () => {
@@ -98,7 +156,6 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
   });
 
   test("the edit template draws the same mark above its box; CONTROL: a plain note draws none", () => {
-    const EDIT = "lar:///ha.ka.ba/lararium/templates/meme/edit-mark";
     e.setTiddler({ title: "Draft of the section", "draft.of": `${ROOT}#/second`, "draft.title": `${ROOT}#/second`, text: "x" });
     e.setTiddler({ title: "Draft of the root", "draft.of": ROOT, "draft.title": ROOT, text: "x" });
     e.setTiddler({ title: "A plain note", text: "x" });
