@@ -115,6 +115,18 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "verify"])).code).toBe(0);
   });
 
+  test("move renames one body in place and while changing shelves", async () => {
+    mkdirSync(join(root, "in"));
+    writeFileSync(join(root, "in", "old.txt"), "body", "utf8");
+    expect((await run(["library", "acquire", join(root, "in", "old.txt"), "to=x/c"])).code).toBe(0);
+    const rename = await run(["library", "move", "x/c", "body=old.txt", "as=new.txt", "json=true"]);
+    expect(rename.code, rename.err).toBe(0);
+    expect(JSON.parse(rename.out).data.bodies).toEqual(["new.txt"]);
+    const moved = await run(["library", "move", "x/c", "body=new.txt", "as=last.txt", "to=y/d"]);
+    expect(moved.code, moved.err).toBe(0);
+    expect((await run(["library", "verify"])).code).toBe(0);
+  });
+
   test("a refusal keeps its own code on the json face: a one-folder shelf, a manifest over one file, a manifest that reads as no list", async () => {
     mkdirSync(join(root, "in"));
     writeFileSync(join(root, "in", "a.txt"), "a", "utf8");

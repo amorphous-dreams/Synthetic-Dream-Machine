@@ -517,6 +517,26 @@ describe("a shelf moves under its custody", () => {
     expect(realmGit("status", "--porcelain")).toBe("");
   });
 
+  test("a body takes a new name on its shelf and across shelves", () => {
+    acquireIntoLibrary(body("old.txt", "one"), { kind: "x/c" });
+    acquireIntoLibrary(body("held.txt", "two"), { kind: "x/c" });
+    const before = commits();
+    const old = listShelf("x/c").find((e) => e.name === "old.txt")!;
+    const result = moveShelf("x/c", "x/c", ["old.txt"], "new.txt");
+    expect(commits()).toBe(before + 2);
+    expect(result.bodies).toEqual(["new.txt"]);
+    expect(listShelf("x/c").find((e) => e.name === "new.txt")).toMatchObject({ cid: old.cid, rests: { path: "shelves/x/c/new.txt", commit: result.commits[0] } });
+    expect(verifyShelf("x/c").every((v) => v.ok)).toBe(true);
+    const head = realmGit("rev-parse", "HEAD");
+    expect(code(() => moveShelf("x/c", "x/c", ["new.txt"], "held.txt"))).toBe("library-name-held");
+    expect(code(() => moveShelf("x/c", "x/c", ["new.txt"], "../bad"))).toBe("library-name-malformed");
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
+    moveShelf("x/c", "y/d", ["new.txt"], "final.txt");
+    expect(listShelf("y/d").map((e) => e.name)).toEqual(["final.txt"]);
+    expect(verifyShelf("y/d").every((v) => v.ok)).toBe(true);
+    expect(verifyShelf("x/c").every((v) => v.ok)).toBe(true);
+  });
+
   test("RED: a move refuses by code and moves nothing: no such shelf or body, a name the target holds, an unsafe or one-folder target, loose bytes", () => {
     oneFolderShelf("doa", { "a.txt": "a" });
     acquireIntoLibrary(body("a.txt", "another a"), { kind: "oracles/z" });

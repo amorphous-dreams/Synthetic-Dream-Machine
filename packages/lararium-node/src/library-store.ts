@@ -495,11 +495,13 @@ export interface ShelfMove {
  * and the target must hold none of the names. The renames then commit once, each line pins that commit once the bytes there answer
  * its cid, and the two indexes commit once. A refused body commit puts every file back.
  */
-export function moveShelf(from: string, to: string, only?: readonly string[]): ShelfMove {
+export function moveShelf(from: string, to: string, only?: readonly string[], as?: string): ShelfMove {
   assertStanding(from); assertKind(to);
   const realm = assertHistory();
   const lines = listShelf(from);
-  if (lines.length === 0 || from === to) throw new LibraryRefusal("library-shelf-absent", from === to ? `${libraryRef(from)} already stands there` : `no index names a body on ${libraryRef(from)}`);
+  if (as !== undefined && !isShelfName(as)) throw new LibraryRefusal("library-name-malformed", `"${as}" reads as no shelf name (one path segment, no leading dot)`);
+  if (as !== undefined && only?.length !== 1) throw new LibraryRefusal("library-name-malformed", "a rename names exactly one body");
+  if (lines.length === 0 || (from === to && as === undefined)) throw new LibraryRefusal("library-shelf-absent", from === to ? `${libraryRef(from)} already stands there` : `no index names a body on ${libraryRef(from)}`);
   const wanted = new Set(only ?? lines.map((e) => e.name));
   for (const name of wanted) if (!lines.some((e) => e.name === name)) throw new LibraryRefusal("library-body-absent", `the ${from} index names no body ${name}`);
   const going = lines.filter((e) => wanted.has(e.name)), staying = lines.filter((e) => !wanted.has(e.name));
@@ -516,37 +518,50 @@ export function moveShelf(from: string, to: string, only?: readonly string[]): S
   const taken = new Set([...standing.map((e) => e.name), ...files(toDir)]);
   const blobAt = gitBlobWalker();
   for (const e of going) {
-    if (taken.has(e.name)) throw new LibraryRefusal("library-name-held", `${libraryRef(to, e.name)} already stands`);
+    const name = as ?? e.name;
+    if (taken.has(name)) throw new LibraryRefusal("library-name-held", `${libraryRef(to, name)} already stands`);
     servePinned(e, libraryRef(from, e.name), larRealmsHome(), blobAt);
     if (!existsSync(join(fromDir, e.name))) throw new LibraryRefusal("library-projection-absent", `${libraryRef(from, e.name)} holds no file on its shelf; \`lares library index\` projects it from git`);
   }
-  const paths = going.flatMap((e) => [shelfPath(from, e.name), shelfPath(to, e.name)]);
+  const paths = going.flatMap((e) => [shelfPath(from, e.name), shelfPath(to, as ?? e.name)]);
   let commit: string;
   mkdirSync(toDir, { recursive: true });
-  for (const e of going) renameSync(join(fromDir, e.name), join(toDir, e.name));
+  const renamed: typeof going = [];
   try {
-    commit = commitPaths(paths, `lar:///library.moves.a-shelf/${to} — ${going.length} ${going.length === 1 ? "body leaves" : "bodies leave"} ${from}, every byte as it stood`);
+    for (const e of going) {
+      const result = poolGit(realm, ["mv", "--", shelfPath(from, e.name), shelfPath(to, as ?? e.name)]);
+      if (result.code !== 0) throw new LibraryRefusal("library-commit-refused", `git mv refused: ${(result.err || result.out).trim()}`);
+      renamed.push(e);
+    }
+    const done = gitOver(["commit", "-q", "-m", `lar:///library.moves.a-shelf/${to} — ${going.length} ${going.length === 1 ? "body leaves" : "bodies leave"} ${from}, every byte as it stood`], paths);
+    if (done.code !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused the commit: ${(done.err || done.out).trim()}`);
+    commit = poolGit(realm, ["rev-parse", "HEAD"]).out.trim();
   } catch (err) {
     mkdirSync(fromDir, { recursive: true });
-    for (const e of going) renameSync(join(toDir, e.name), join(fromDir, e.name));
+    for (const e of renamed) renameSync(join(toDir, as ?? e.name), join(fromDir, e.name));
     gitOver(["reset", "-q"], paths);
     sweepEmpty(toDir);
     throw err;
   }
   const moved = going.map((e): LibraryEntryMeta => {
-    const path = shelfPath(to, e.name);
+    const name = as ?? e.name;
+    const path = shelfPath(to, name);
     const have = sha256HexBytesSync(blobAt(realm, commit, path));
     if (have !== e.cid) throw new LibraryRefusal("library-body-differs", `${libraryRef(to, e.name)}: commit ${commit} holds ${have}, and its line names ${e.cid}; the ${from} index still pins the older commit`);
-    return { ...e, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
+    return { ...e, name, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
   });
-  writeIndex(to, [...standing, ...moved]);
-  if (staying.length > 0) writeIndex(from, staying); else for (const file of indexFiles(from)) rmSync(file, { force: true });
-  sweepEmpty(fromDir);
-  for (const file of indexFiles(from)) sweepEmpty(dirname(file));
+  if (from === to) {
+    writeIndex(to, [...staying, ...moved]);
+  } else {
+    writeIndex(to, [...standing, ...moved]);
+    if (staying.length > 0) writeIndex(from, staying); else for (const file of indexFiles(from)) rmSync(file, { force: true });
+    sweepEmpty(fromDir);
+    for (const file of indexFiles(from)) sweepEmpty(dirname(file));
+  }
   // A file no commit ever held leaves nothing for git to remove.
   const known = [...indexFiles(to), ...indexFiles(from)].filter((file) => existsSync(file) || poolGit(realm, ["ls-files", "--", relative(realm, file)]).out.trim() !== "");
   const indexed = commitPaths(known.map((file) => relative(realm, file)), `lar:///library.moves.a-shelf/${to}/index — each moved line pins the commit that holds its new path`);
-  return { from, to, bodies: going.map((e) => e.name), commits: [commit, indexed] };
+  return { from, to, bodies: going.map((e) => as ?? e.name), commits: [commit, indexed] };
 }
 
 /** Remove a folder a move emptied, and its custody folder where that stands empty too; never the homes above. */
