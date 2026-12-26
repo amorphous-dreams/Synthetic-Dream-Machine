@@ -62,7 +62,7 @@ const bare = (hex: string): string => hex.trim().toLowerCase().replace(/^0x/, ""
 /** A document as the ledger writes through it. */
 export interface LedgerDoc {
   doc(): LarDoc | undefined;
-  change(fn: (d: LarDoc) => void): void;
+  change(fn: (d: LarDoc) => void): unknown;
 }
 
 /** A founded working layer key: the realm it keys, the derived realm id, the fixed address, and this vessel's key Document. */

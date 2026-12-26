@@ -69,7 +69,7 @@ export function browserFaceFold(input: {
 
 export function browserWardCosignPort(input: {
   readonly group: string; readonly atom: IntentSigner;
-  readonly plane: { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void };
+  readonly plane: { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): unknown };
   readonly flush?: () => Promise<unknown>;
   /** The worn face's signed admission fold, read at each call (`browserFaceFold`); null where it does not prove. */
   readonly fold: () => PersonaProjection | null;

@@ -454,7 +454,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
   const board = await materializeSharedLarDoc(input.repo, fleetEdgeBoardDocUrl(rootKey), "board:edge-kapae");
   const draft = { tiddlers: {} } as unknown as LarDoc;
   await landFleetGenesis(draft, rootKey, lineage, signer);
-  board.change((d) => { Object.assign(d.tiddlers, draft.tiddlers); });
+  await board.change((d) => { Object.assign(d.tiddlers, draft.tiddlers); });
 }
 
 /**
@@ -1085,7 +1085,7 @@ export async function runApplyAdmitPayload(
   // sync of the founder's board (no-global-now: a local seed, never a global lookup).
   {
     const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(input.nexusPubkey), "board:persona-kel");
-    kelBoard.change((draft) => {
+    await kelBoard.change((draft) => {
       for (const event of payload.personaKelChain) writePersonaKelEvent(draft, event);
     });
   }
@@ -1094,7 +1094,7 @@ export async function runApplyAdmitPayload(
   {
     const root = verifyingKeyFromDid(payload.signerDid as never);
     const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
-    board.change((draft) => {
+    await board.change((draft) => {
       for (const [cid, raises] of payload.edgeFrontier.snapshots) {
         if (frontierSnapshotCid(raises) === cid) writeFrontierSnapshot(draft, raises);
       }

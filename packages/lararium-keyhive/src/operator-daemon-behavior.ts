@@ -1861,7 +1861,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
           board: async (nexus) => {
             const handle = await materializeSharedLarDoc(ctx.repo, canonOfferDocUrl(nexus), "board:canon-offer");
-            return { doc: () => handle.doc(), change: (fn) => { handle.change(fn); } };
+            return { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
           },
           signer: () => { try { faceAtom(); const seed = daemonAuth.atom!.seed; return (nexus) => nexusOfferSigner(meshHexToBytes(seed), nexus); } catch { return null; } },
         }, VERB_SURFACE);

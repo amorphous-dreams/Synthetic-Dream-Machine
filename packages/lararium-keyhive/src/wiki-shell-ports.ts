@@ -103,7 +103,7 @@ export async function faceOwnSlot(entries: BindingEntries | null, prefix: string
 }
 
 /** A layer document as the shell ports read and clear it. */
-export interface ShellLayerDoc { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void }
+export interface ShellLayerDoc { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }
 
 /**
  * THE FACE'S DURABLE HOME for the record of a retired shell's leaving: its daemon wiki working layer, read and written as one
