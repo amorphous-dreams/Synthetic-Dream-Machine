@@ -304,10 +304,12 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("letting go rides the doors: one's own note, one's own answer, and nothing an answer names", async () => {
     note(SECTION, { text: "holds a stone" });
     unfold(N1);
-    expect(rail(), "with no id handed over, no note reads as one's own").toContain("This page cannot tell yet whether you wrote this note");
-    e.setTiddler({ title: "$:/temp/lares/note/trail", text: "someone-else" });
-    expect([rail().includes("Another voice wrote this note"), rail().includes(">Let this note go<")]).toEqual([true, false]);
-    e.setTiddler({ title: "$:/temp/lares/note/trail", text: "trail" });
+    const wears = (key: string | null): void => { (e.$tw as unknown as { lares: Record<string, unknown> }).lares["trailKey"] = () => key; };
+    for (const other of [null, "someone-else", "tra"]) {
+      wears(other);
+      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the vessel names ${other}`).toEqual([true, false]);
+    }
+    wears("trail");
     expect(rail()).toContain(">Let this note go<");
     const calls: unknown[] = [], door: Answer = (word, params) => { calls.push([word, params]); return { decision: "removed" }; };
     await letGo(N1, door);

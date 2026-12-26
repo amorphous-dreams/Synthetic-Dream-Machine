@@ -8,13 +8,10 @@ type: text/vnd.tiddlywiki
      face wrote leaves by the msg door's own withdrawal. Where an answer names the note, no press shows, since the answer would
      stand under nothing.
 
-     `lar.note.mine` holds the one question of whose trail a note stands on. It compares the id in the note's address with the id
-     the vessel hands this page for the worn face (`$:/temp/lares/note/trail`, `trailKeyOf` over its key lineage), and derives none: while no id arrives, no note
-     reads as one's own, and the foot says so. A msg names no trail, so an answer reads as one's own in the face's own wiki
-     alone. -->
+     `lar.note.mine` holds the one question of whose trail a note stands on: the key in the note's address against the key the
+     vessel names for the worn face. A note from another face, from a face's earlier founding, or read with no face worn shows
+     no press and says who can let it go. A msg names no trail, so an answer reads as one's own in the face's own wiki alone. -->
 \whitespace trim
-\function lar.note.trail() [[$:/temp/lares/note/trail]get[text]!is[blank]addprefix[lar:///ha.ka.ba/shrine/daemon/]addsuffix[/ah/]]
-\function lar.note.mine() [function[lar.note.trail]] :filter[<note>prefix<currentTiddler>]
 \function lar.note.sent() [<lar-wiki>is[blank]then<note>get[stream]match[daemon]then<note>get[from]match[lar:///ha.ka.ba/shrine/daemon]]
 \function lar.note.stayed() [<leave>get[band]match[void]] ~[<leave>get[answer]jsonget[decision]!match[removed]!match[retracted]]
 \function lar.note.door-words() [<leave>get[refused]] =[<leave>get[text]] +[join[: ]addprefix[It stays. ]]
@@ -43,14 +40,12 @@ type: text/vnd.tiddlywiki
 <$link to=<<note>>>Open</$link>
 <%if [<note>lar.note.thread[]] %>
 <span class="lar-note-stays">&#32;· An answer names this, so it stays</span>
-<%elseif [function[lar.note.mine]!is[blank]] %>
+<%elseif [<note>lar.note.mine[]] %>
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> title=<<note>>/>Let this note go</$button>
 <%elseif [function[lar.note.sent]!is[blank]] %>
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
-<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] :filter[function[lar.note.trail]count[]match[0]] %>
-<span class="lar-note-stays">&#32;· This page cannot tell yet whether you wrote this note, so it offers no way to let it go</span>
 <%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
-<span class="lar-note-stays">&#32;· Another voice wrote this note</span>
+<span class="lar-note-stays">&#32;· Only the face that wrote this note can let it go</span>
 <%endif%>
 </div>
 <$list filter="[function[lar.note.stayed]limit[1]]" variable="-"><div class="lar-note-said" data-code={{{ [<leave>get[refused]] }}}><$text text={{{ [function[lar.note.why]] }}}/></div></$list>

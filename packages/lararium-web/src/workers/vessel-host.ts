@@ -303,7 +303,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   // WHAT THE PAGE DRAWS: a vessel that wears a face opens its page at home, on that face's daemon wiki; a faceless one opens it on
   // the wiki the vessel mounted. The worn face decides, never the surface a later summon moves, so a second tab opens at home too.
   const vesselStatus = (result: BrowserVesselResult): VesselStatus => ({
-    vessel: { verifyingKey: result.identity.verifyingKey, did: didFromVerifyingKey(result.identity.verifyingKey), activeWikiId: result.face !== null ? DAEMON_SURFACE_ID : result.activeWikiId, ...(result.wikiAwaitsFace ? { wikiAwaits: result.wikiAwaitsFace.message } : {}), wikiDocUrl: result.wikiDocUrl, floorDocUrl: result.floorDocUrl },
+    vessel: { verifyingKey: result.identity.verifyingKey, did: didFromVerifyingKey(result.identity.verifyingKey), activeWikiId: result.face !== null ? DAEMON_SURFACE_ID : result.activeWikiId, ...(result.wikiAwaitsFace ? { wikiAwaits: result.wikiAwaitsFace.message } : {}), trailKey: result.trailKey(), wikiDocUrl: result.wikiDocUrl, floorDocUrl: result.floorDocUrl },
     connection: result.connectionState.getSnapshot(),
   });
 

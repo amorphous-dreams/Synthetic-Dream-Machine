@@ -9,7 +9,7 @@ module-type: filteroperator
  * fields alone, wherever it rests: `note-of` names the page or section it annotates, and the words it points at and a few words
  * each side ride the fields the core's `$dynannotate` widget reads: `annotate-text`, `annotate-prefix`, `annotate-suffix`.
  *
- *   [[Note 1]lar.note.place[]]            -> placed | lost | arriving
+ *   [<note>lar.note.place[]]            -> placed | lost | arriving
  *   [[lar:///a/page]lar.notes[]]          the notes on that title, the longest words first, so a shorter note draws over a longer one
  *   [[lar:///a/page]lar.notes[lost]]      of those, the ones that answer that place
  *   [[lar:///a/page]lar.notes:family[]]   the notes on that title and on every section beneath it
@@ -21,11 +21,13 @@ module-type: filteroperator
  * `lar-note-card`. A note that answers another (`caused-by`) reads in that note's thread, and stands on its own where the note it
  * answers left.
  *
- *   [[Note 1]lar.note.thread[]]           each record that answers the note, or an answer to it, as "<depth> <title>": an answer
+ *   [<note>lar.note.mine[]]              the note, where it stands on the worn face's own trail: the key in its address against
+ *                                        the one the vessel names (`$tw.lares.trailKey`). No key named, no note reads as mine
+ *   [<note>lar.note.thread[]]           each record that answers the note, or an answer to it, as "<depth> <title>": an answer
  *                                         follows what it answers, two on one stream in the order `prev` gives, and no clock counts
- *   [[Note 1]lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
+ *   [<note>lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes
- *   [[Note 1]lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
+ *   [<note>lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
  *   [<digest>lar.note.cells[]]            the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *
  * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
@@ -55,7 +57,7 @@ type Wiki = TW5Wiki & {
   makeTranscludeWidget(title: string, options: Record<string, unknown>): { render(parent: Drawn, next: null): void };
 };
 interface Options { readonly wiki: Wiki }
-declare const $tw: { fakeDocument: { createElement(tag: string): Drawn } };
+declare const $tw: { fakeDocument: { createElement(tag: string): Drawn }; lares?: { trailKey?(): string | null } };
 
 const field = (wiki: Wiki, title: string, name: string): string => String(wiki.getTiddler(title)?.fields[name] ?? "");
 
@@ -307,4 +309,11 @@ function cells(source: Source): string[] {
   return out;
 }
 
-export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut", thread as "lar.note.thread" };
+/** Whose trail a note stands on, asked in this one place. The key stays out of every tiddler. */
+function mine(source: Source): string[] {
+  const key = $tw.lares?.trailKey?.() ?? null, held: string[] = [];
+  if (key !== null) source((_tiddler, title) => { if (title.startsWith(`lar:///ha.ka.ba/shrine/daemon/${key}/ah/`)) held.push(title); });
+  return held;
+}
+
+export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut", thread as "lar.note.thread", mine as "lar.note.mine" };
