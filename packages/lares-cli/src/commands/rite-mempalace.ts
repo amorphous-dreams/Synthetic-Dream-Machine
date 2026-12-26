@@ -2,7 +2,9 @@
  * `lares rite mempalace` — the guest MemPalace stands at `~/.mempalace` and takes each Claude session live through upstream's own
  * hook command (lar:///ha.ka.ba/lararium/api/mempalace-integration).
  *
- * DRY by default, in `rite tend`'s shape. It reads six things, one entry each (the hooks one entry per event): the library at the
+ * DRY by default, in `rite tend`'s shape; `yes=true` writes each entry that differs, and nothing where the library, the place or the
+ * settings refuse. The rite never runs `mempalace init`, which writes into the checkout it names: it writes the config itself.
+ * It reads six things, one entry each (the hooks one entry per event): the library at the
  * pin · the place · the settings · the embedding model files · the Claude hook entries · a report of what the guest holds.
  *
  * Exit: 0 aligned · 3 this run wrote · 1 a dry read finds entries it would write, or an entry refuses
@@ -11,12 +13,13 @@
  * Meme: lar:///rite.mempalace.stands
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { resolveMempalaceExe } from "@lararium/node";
+import { atomicWriteFileSync, resolveMempalaceExe } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
-import { EXIT, Ledger, read, type Item, type Entry } from "../reality-tunnel/engine.js";
+import { EXIT, Ledger, read, tend, type Item, type Entry } from "../reality-tunnel/engine.js";
+import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
 import { homeLedgerDir } from "../reality-tunnel/places.js";
 import { emit } from "../render.js";
@@ -42,6 +45,8 @@ export interface MempalacePorts {
   readonly exe: string;
   /** The guest's Claude hook entries and the ledger a tend records them in. */
   readonly hooks: () => { items: Item[]; ledger: Ledger };
+  /** Fetch the MiniLM files under this home; absent asks the library's own interpreter. */
+  readonly fetchModel?: () => { ok: boolean; detail: string };
 }
 
 /** The variables that aim upstream away from `~/.mempalace`; the hook core drops the same four. */
@@ -175,6 +180,64 @@ export function readGuest(p: MempalacePorts): GuestEntry[] {
   return [readLibrary(p), readPlace(p), readSettings(p), readModel(p), ...readHooks(p), readReport(p)];
 }
 
+/** The interpreter a console script's first line names, or null where the line names no python. */
+function interpreterOf(exe: string): string[] | null {
+  let first: string;
+  try { first = readFileSync(exe, "utf8").split("\n", 1)[0] ?? ""; } catch { return null; }
+  if (!first.startsWith("#!")) return null;
+  const words = first.slice(2).trim().split(/\s+/);
+  return words.some((w) => /(^|\/)python[\w.]*$/.test(w)) ? words : null;
+}
+
+/** The library's own embedder, run once, so the files its first use fetches stand before a hook ever needs them. */
+export function fetchModel(p: MempalacePorts): { ok: boolean; detail: string } {
+  const words = interpreterOf(p.exe);
+  if (words === null) return { ok: false, detail: `${p.exe} names no python interpreter, so the rite cannot fetch the model` };
+  const env: NodeJS.ProcessEnv = { ...p.env, HOME: p.home, PYTHONSAFEPATH: "1" };
+  for (const name of [...PALACE_ENV, "MEMPALACE_EMBEDDING_MODEL"]) delete env[name];
+  const cwd = mkdtempSync(join(tmpdir(), "lar-model-"));
+  try {
+    // clockless: H — one download of about 167 MB, at the network's own pace.
+    const r = spawnSync(words[0]!, [...words.slice(1), "-c", 'from mempalace.embedding import get_embedding_function as ef; ef(model="minilm")(["warm"])'], { env, cwd, encoding: "utf8" });
+    return r.status === 0 ? { ok: true, detail: "" } : { ok: false, detail: String(r.stderr || r.error?.message || `exit ${r.status}`).trim().split("\n").at(-1)!.slice(0, 200) };
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+}
+
+/** Set the held keys over the config's own, through a temp beside it; a config already holding them keeps its bytes. */
+function writeSettings(home: string): void {
+  const cfg = readConfig(home);
+  if ("broken" in cfg) return;
+  mkdirSync(guestDir(home), { recursive: true, mode: 0o700 });
+  atomicWriteFileSync(guestConfigPath(home), JSON.stringify(wantedConfig(cfg.config), null, 2) + "\n");
+}
+
+/**
+ * Write every entry that reads `would-write`, then read the guest again. A refusal or an unreachable piece among the library,
+ * the place and the settings holds every write, since each of those decides where the rest would land.
+ */
+export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
+  const before = readGuest(p);
+  const gate = before.filter((e) => ["library", "place", "settings"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
+  if (gate.length > 0) return { entries: before, wrote: 0 };
+  const would = new Set(before.filter((e) => e.state === "would-write").map((e) => e.id));
+  const failed = new Map<string, string>();
+  if (would.has("settings")) writeSettings(p.home);
+  if (would.has("model")) { const r = (p.fetchModel ?? (() => fetchModel(p)))(); if (!r.ok) failed.set("model", r.detail); }
+  const { items, ledger } = p.hooks();
+  if (items.length > 0 && before.some((e) => e.id.startsWith(GUEST_HOOK_PREFIX) && e.state === "would-write")) {
+    const res = await tend(items, ledger, { lock: hostLocker, radiusLock });
+    for (const f of res.failed) failed.set(f.id, f.detail);
+  }
+  let wrote = 0;
+  const entries = readGuest(p).map((e): GuestEntry => {
+    const why = failed.get(e.id);
+    if (why !== undefined) return { id: e.id, state: "unreachable", detail: why, cure: `${why}; mend it, then run: ${CURE_RITE}` };
+    if (would.has(e.id) && e.state === "aligned") { wrote++; return { ...e, state: "wrote" }; }
+    return e;
+  });
+  return { entries, wrote };
+}
+
 export interface GuestReport { readonly entries: GuestEntry[]; readonly wrote: number; readonly code: number; readonly refusal?: { code: string; message: string } }
 
 export function judge(entries: GuestEntry[], wrote: number): GuestReport {
@@ -196,17 +259,21 @@ export function guestLines(entries: readonly GuestEntry[]): string[] {
   return out;
 }
 
-/** `lares rite mempalace [json=true]` */
+/** `lares rite mempalace [yes=true] [json=true]` */
 export async function riteMempalace(args: ParsedArgs, portsOf: () => MempalacePorts = livePorts): Promise<number> {
-  const report = judge(readGuest(portsOf()), 0);
+  const yes = args.flags["yes"] === true;
+  const ports = portsOf();
+  const done = yes ? await writeGuest(ports) : { entries: readGuest(ports), wrote: 0 };
+  const report = judge(done.entries, done.wrote);
   emit(args, {
     ok: report.code === EXIT.aligned || report.code === EXIT.foreign,
-    data: { rite: "mempalace", mode: "dry", wrote: report.wrote, entries: report.entries, exit: report.code },
+    data: { rite: "mempalace", mode: yes ? "write" : "dry", wrote: report.wrote, entries: report.entries, exit: report.code },
     ...(report.refusal === undefined ? {} : { error: report.refusal }),
     human: () => {
       for (const l of guestLines(report.entries)) console.log(l);
       const would = report.entries.filter((r) => r.state === "would-write").length;
-      if (would > 0) console.log(`rite mempalace: dry; ${would} entry(s) would write; run: ${CURE_RITE}`);
+      if (report.wrote > 0) console.log(`rite mempalace: wrote ${report.wrote} entry(s)`);
+      else if (!yes && would > 0) console.log(`rite mempalace: dry; ${would} entry(s) would write; run: ${CURE_RITE}`);
       else if (report.refusal === undefined) console.log("rite mempalace: every entry holds; nothing written");
       if (report.refusal !== undefined) console.error(`lares rite mempalace: ${report.refusal.code}: ${report.refusal.message}`);
     },
