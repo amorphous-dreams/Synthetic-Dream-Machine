@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { signFoundingLog, signPersonaAct } from "@lararium/mesh/persona-act-board";
 import { actCid } from "@lararium/mesh/signed-act";
@@ -17,8 +18,8 @@ const group = "ab".repeat(16);
 const seed = new Uint8Array(32).fill(11);
 
 async function fixture() {
-  const repo = new Repo({ network: [] });
-  const handle = repo.create(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const handle = await repo.create(emptyLarDoc());
   const rootKey = await ed25519VerifyingKeyFromSeed(seed);
   const signer = { key: rootKey, sign: ed25519SignerFromSeed(seed) };
   const did = didFromVerifyingKey(rootKey);

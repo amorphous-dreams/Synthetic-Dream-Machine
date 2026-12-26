@@ -12,7 +12,8 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { foundTheFace, foundThePlace, runDeviceAdmitEdge } from "@lararium/keyhive";
 import { BAG_IDS, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
@@ -77,13 +78,13 @@ async function withScratchRoot<T>(root: string, act: () => Promise<T>): Promise<
 }
 
 async function founderForSecondFace() {
-  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const founderRepo = openRepo({ backend: new MemoryBackend() });
   const vesselSeed = new Uint8Array(32).fill(91);
   const signerSeed = new Uint8Array(32).fill(92);
   const atomSeed = new Uint8Array(32).fill(93);
   const founderKey = faceAtomKeyFromSeed(vesselSeed, "founder-vessel").key;
   const hearthTrueName = "hearth-for-second-face";
-  const place = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo,
     daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 

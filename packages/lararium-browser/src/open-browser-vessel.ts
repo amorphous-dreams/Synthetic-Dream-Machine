@@ -1,6 +1,7 @@
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { openHiveIdb } from "./hive-idb.js";
+import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
@@ -31,7 +32,8 @@ import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
-import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
+import { facelessWikiWaits, FLOOR_WIKI, makeCatalogView, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
+import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
 import { SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { bindBrowserPlace, openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
@@ -39,14 +41,13 @@ import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js"
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import type { DocHandle, AutomergeUrl } from "@automerge/automerge-repo";
 import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
+import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
@@ -803,14 +804,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The secret home stays on this vessel, and the floor registry names the floor wikis a wiki island still reaches.
   const secretHomes = new Set<string>();
   const deviceDocs = deviceDaemonDocs();
-  const hiveName = async (key: string): Promise<string> =>
-    `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
   const circleOf = (group: string): string => group;
   /** The documents a face's planes rest in; the boot record names them once it reads (`openDaemon`). */
   let planesOf: (group: string) => readonly (string | null | undefined)[] = () => [];
   const { repo, hives, light: lightHome, found: lightFounded } = await standRepoHomes({
     place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
-    rests: async (key) => openHiveIdb(await hiveName(key)), planes: (group) => planesOf(group),
+    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group),
     fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
@@ -1368,14 +1367,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }
 
   // ── Catalog ────────────────────────────────────────────────────────────────
-  const catalogHandle: DocHandle<LarDoc> = await bootCatalog({
+  // The floor names public entries; the worn face's own catalog lies over it once its home lights (`worn-catalog`).
+  let wornCatalog: WornCatalog | null = null;
+  const catalogHandle: DocHandle<LarDoc> = makeCatalogView(await bootCatalog({
     repo,
     authority: "browser-boot",
     url: bootKeys.catalogUrl,
     find: (url) => repo.find<LarDoc>(url),
     keep: (url) => { bootKeyWrites.catalogUrl = url; },
     refoundLost: (message) => console.error(message),
-  });
+  }));
   emit("catalog-ready");
 
   // The uniform pin-selector's ONE live pointer (BA·HA braid): which VM surface owns the singleton #projection
@@ -1684,9 +1685,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's five planes ride the bootstrap, and every verb
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
-      const registerInCatalog = (bagId: string, url: string | null | undefined): void => {
-        if (url) nameInCatalog(assembly.catalogHandle, bagId, url, { kind: "registry" }, "vessel-boot");
-      };
+      const registerInCatalog = planeRegistrar(assembly.catalogHandle, () => null);
       // The planes register AFTER the face proof below, and only the ones a proof vouched for.
       // The worker boots on the WORN persona's binding. The face atom seeds its Keyhive Individual;
       // the place KEL seed never derives the persona-root. `signerDid` +
@@ -1736,6 +1735,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const wornAddressSecretBytes = await readBrowserFaceAddressSecret(idbName, wornGroup);
         const wornAddressSecret = wornAddressSecretBytes ? hex(wornAddressSecretBytes) : null;
         wornAddressSecretBytes?.fill(0);
+        // THE FACE'S CATALOG STANDS AHEAD OF ITS PROOF: a face other than the founding one finds its intents plane there.
+        wornCatalog = wornAddressSecret ? expectWornCatalog(catalogHandle, wornAddressSecret) : null;
+        if (wornCatalog) held.stood.push({ what: "the face's catalog", down: await wornCatalog.stand({
+          repo, begins: (documentId) => { hives.begins(documentId, wornAtom.key); }, log: (line) => { console.log(line); } }) });
         const placeKel = await loadBrowserPlaceKel(idbName).catch(() => null);
         const faceAnchor = await requireBrowserFaceAnchor(idbName, wornGroup);
         const personaKelPrefix = wornMount?.personaKelPrefix ?? social.personaKelPrefix;
@@ -1807,11 +1810,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // The LEASE rises with it, from a VERIFIED observation alone (a signed advance by the KEL's current roster), so a later
           // missing or replayed older slot never lowers the epoch this device already accepted.
           const head = proof.projection.head;
-          const leasePrefix = leaseEpochPrefix(wornGroup);
-          const leaseDoc = secretHome?.handle.doc();
-          const leaseSlots = Object.entries(leaseDoc?.tiddlers ?? {}).filter(([title]) => title.startsWith(leasePrefix)).map(([, rec]) => tiddlerText(rec));
-          const observedLease = readFace(personaKelChain)?.observedLease(wornGroup, leaseSlots) ?? 0;
-          const pinned = raiseFaceFrontier(faceAnchor, { leaseEpoch: observedLease, ...(head ? { actSeq: head.seq, actCid: head.cid } : {}) });
+          const leased = raiseAnchorFromSlots(faceAnchor, leaseSlotTexts(secretHome?.handle.doc(), wornGroup), personaKelChain);
+          const pinned = head ? raiseFaceFrontier(leased, { actSeq: head.seq, actCid: head.cid }) : leased;
           if (pinned !== faceAnchor) await keepBrowserFaceAnchor(idbName, pinned);
           // THE FACE LABEL, once the verified head pins, as the node vessel writes it whenever a face stands (`face-labels`): the shared seam decides the
           // record (`@lararium/mesh` `face-label.ts`), and this browser rests it in its OPFS under `face-labels/<F>.json`, so a
@@ -1846,31 +1846,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (hearthDaemonId && hearthDaemonUrl) provenHearthWorkingUrl = hearthDaemonUrl;
           provenWornPlaneUrl = wornPlaneUrl;
           provenPlanes.set(wornGroup, wornPlaneUrl);
-          for (const plane of social.personaPlanes) {
-            if (plane.personaGroupId === wornGroup) continue;
-            const other = await loadBrowserFaceAnchor(idbName, plane.personaGroupId);
-            if (!other) continue;
-            const chain = personaKelChainForPrefix(kelBoard.doc(), other.personaKelPrefix);
-            if (!chain || chain.length === 0) continue;
-            const otherDoc = heldDocOf(repo, plane.url);
-            const otherIntentsBag = personaSiblingBagIds(personaBagIdFor(plane.personaGroupId))!.intents;
-            const otherIntentsUrl = tiddlerText(ownEntry(assembly.catalogHandle.doc()?.tiddlers, otherIntentsBag));
-            if (!otherIntentsUrl) continue;
-            if (proveFaceFromLog({
-              records: faceRecordsOf([otherDoc, secretHome?.handle.doc()], plane.personaGroupId),
-              chain, group: plane.personaGroupId, anchor: other, planes: { persona: plane.url, intents: otherIntentsUrl },
-            }).ok) provenPlanes.set(plane.personaGroupId, plane.url);
-          }
-          for (const plane of social.personaPlanes) {
-            if (provenPlanes.get(plane.personaGroupId) === plane.url) registerInCatalog(personaBagIdFor(plane.personaGroupId), plane.url);
-          }
+          // A browser's record names the worn face's plane alone; every other face proves at its own lift (`browserJoinedFacePorts`).
+          registerPersonaPlanes(social.personaPlanes, provenPlanes, () => registerInCatalog);
           if (!foundingFace) registerInCatalog(wornIntentsBag, wornIntentsUrl);
-          const wornFace = foundingFace && social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
-          if (wornFace) {
+          if (foundingFace && social.personaBagId) {
             // The bootstrap rests unsealed in this origin's IndexedDB, so a url read from it proves nothing alone: each sibling
             // registers only as the face's signed log names it, the one rule the node composer holds too.
             const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: social.intentsUrl ?? null }) : null;
-            if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
+            registerProvenPlanes(registerInCatalog, wornGroup, named);
           }
           // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION (node parity): a joined browser of the face stands the derived doc and
           // its catalog record names it for the daemon wiki's recipe; the layer trusts the fold, never the record.
@@ -2158,6 +2141,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wikiUrl:   social.daemonUrl,
           // ACCESS grant, not a LOAD slot — the worker reaches the catalog registry via the accessor.
           catalogUrl: catalogHandle.url,
+          ...(wornCatalog ? { faceCatalogUrl: wornCatalog.url } : {}),
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
           // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
           ...(provenKahuaUrl ? { kahuaUrl: provenKahuaUrl } : {}),
@@ -2193,15 +2177,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           mountedGroup: social.personaGroupId ?? null,
           ordinalOf,
           prove: async (ordinal, live) => {
+            let litHere: string | null = null;
             // THE MOUNTED ORDINAL READS OFF THE SAME INDEX the sibling's ordinal reads off: the worn group's place in this
             // browser's join order, never the mount entry's hearth-side handle (a joined h1 can sit at index 0 here, or h0 at 1).
             const mountedAt = social.personaGroupId ? await ordinalOf(social.personaGroupId) : null;
             const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: mountedAt ?? -1,
-              ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`) });
+              ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`),
+              light: async (key, seed, group) => { if (!hives.face(key)) litHere = key; await lightHome(key, seed, group); }, carried: () => [secretHome?.handle.doc()] });
             // A SILENT NULL NAMES ITS CAUSE: the mounted ordinal and a shut custody prove nothing without a log line of their own.
             if (ordinal === ports.mounted) throw new Error(`face h${ordinal} stands mounted, so the lit set proves no sibling there`);
             if (!await ports.unlocked(ordinal)) throw new Error(`face h${ordinal}'s custody rests unopened in this browser's keeper`);
             const [proved] = await joinedFaceAuth({ ...ports, ordinals: () => [ordinal], current: () => live() });
+            // A home this proof lit goes dark again where the face proves nothing.
+            if (!proved && litHere) await homeDials.darken(litHere);
             // THE SIBLING'S FLEET STANDS FOLLOWED BEFORE IT LIGHTS: the island's Binding Gate asks the dyad door for its edge on its
             // own fleet root at `lightFace`, so its first read lands here, never after.
             const siblingRoot = proved?.deviceEdge.personaRootDid;

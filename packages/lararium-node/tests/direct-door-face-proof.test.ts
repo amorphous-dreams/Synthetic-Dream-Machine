@@ -19,7 +19,7 @@ import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-sc
 import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore } from "./direct-store.js";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { loadIntentFace } from "../src/commands/intent.js";
@@ -44,11 +44,11 @@ beforeAll(async () => {
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     intentsUrl = packed.tiddlers[bags.intents]!.text!;
-    [floorUrl, forgedUrl] = await ownedStore(storage, async (repo) => {
+    [floorUrl, forgedUrl] = await holdStore(storage, async (repo) => {
       // THE FLOOR AS THE SPLIT LEAVES IT: no face entry.
-      const floor = repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
-      const stray = repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
-      const forged = repo.create<LarDoc>({ tiddlers: {
+      const floor = await repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
+      const stray = await repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
+      const forged = await repo.create<LarDoc>({ tiddlers: {
         [bags.intents]: { tiddler: { title: bags.intents, text: stray.url } },
       } } as unknown as LarDoc);
       await repo.flush([floor.documentId, stray.documentId, forged.documentId]);
@@ -62,7 +62,7 @@ describe("a direct store door reads the face's proof, never a plane entry", () =
   test("D1 — RED: over a floor naming no face entry, the intent door loads the face's signed intents plane", async () => {
     await withLarRoot(ROOT, async () => {
       await openTestCustody();
-      await ownedStore(storage, async (repo) => {
+      await holdStore(storage, async (repo) => {
         const loaded = await loadIntentFace(repo, floorUrl, { group });
         expect(loaded.group).toBe(group);
         expect(loaded.plane.url, "the plane the face's signed act names").toBe(intentsUrl);
@@ -79,7 +79,7 @@ describe("a direct store door reads the face's proof, never a plane entry", () =
   test("CONTROL — a catalog entry naming another intents plane than the face's signed act refuses intent-plane-unproved", async () => {
     await withLarRoot(ROOT, async () => {
       await openTestCustody();
-      await ownedStore(storage, async (repo) => {
+      await holdStore(storage, async (repo) => {
         await expect(loadIntentFace(repo, forgedUrl, { group })).rejects.toThrow(/intent-plane-unproved/);
       });
     });

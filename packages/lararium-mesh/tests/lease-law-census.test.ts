@@ -13,6 +13,7 @@ const ALLOWED: Record<string, string> = {
   "lararium-keyhive/src/operator-daemon-behavior.ts": "passes the address to the signed face gate",
   "lararium-node/src/commands/persona-lease.ts": "writes a signed face slot",
   "lararium-node/tests/lease-fence-weld.test.ts": "checks the feed and lease address spaces stay apart",
+  "lararium-mesh/src/lease-observation.ts": "gathers a face's slot texts for the caller, which reads them through readFace, a signed lineage reader",
   "lararium-node/src/commands/device-admit.ts": "passes face slot texts to readFace.leaseEpoch, which verifies signed advances against the face lineage",
   "lararium-node/src/open-node-vessel.ts": "passes face slots to raiseAnchorFromSlots and readFace.leaseEpoch, both verified lineage readers",
   "lararium-browser/src/open-browser-vessel.ts": "passes face slots to readFace.observedLease and readFace.leaseEpoch, both signed lineage readers",

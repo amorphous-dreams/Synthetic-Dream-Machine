@@ -632,6 +632,10 @@
       "import": "./dist/effect-record.js",
       "types": "./dist/effect-record.d.ts"
     },
+    "./lease-observation": {
+      "import": "./dist/lease-observation.js",
+      "types": "./dist/lease-observation.d.ts"
+    },
     "./epoch-lease": {
       "import": "./dist/epoch-lease.js",
       "types": "./dist/epoch-lease.d.ts"
@@ -1199,6 +1203,22 @@
     "./promote": {
       "import": "./dist/promote.js",
       "types": "./dist/promote.d.ts"
+    },
+    "./worn-catalog": {
+      "import": "./dist/worn-catalog.js",
+      "types": "./dist/worn-catalog.d.ts"
+    },
+    "./slip39": {
+      "import": "./dist/slip39.js",
+      "types": "./dist/slip39.d.ts"
+    },
+    "./sibling-proof": {
+      "import": "./dist/sibling-proof.js",
+      "types": "./dist/sibling-proof.d.ts"
+    },
+    "./plane-registration": {
+      "import": "./dist/plane-registration.js",
+      "types": "./dist/plane-registration.d.ts"
     },
     "./promote-board": {
       "import": "./dist/promote-board.js",

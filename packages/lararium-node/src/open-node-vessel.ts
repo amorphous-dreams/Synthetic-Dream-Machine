@@ -59,7 +59,8 @@ function takeSummonedWard(raw: unknown): WardCredential | undefined {
   return takeWardTicket(w.ref, { verb: w.verb, args: w.args as Record<string, unknown> });
 }
 import { wardRootSigner } from "./ward-signer.js";
-import { provenPlaneUrls, registerFacePlanesForRelay } from "./face-plane-registration.js";
+import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
+import { planeRegistrar, registerFacePlanesForRelay, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
@@ -83,7 +84,6 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
 import { tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { editBases } from "@lararium/mesh/canon-under-edit";
@@ -119,17 +119,14 @@ import {
   faceViewBook,
   makeCatalogView,
   catalogViewOf,
-  openFaceCatalog,
   faceCatalogDocUrl,
   facelessWikiWaits,
   FLOOR_WIKI,
   type FloorWikiRefusal,
-  liftFaceCatalogEntries,
-  catalogEntryHalf,
-  standLitFaceCatalog,
   faceCatalogUrlOf,
 } from "@lararium/mesh/catalog-view";
-import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
+import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
+import { personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { coupleMesh } from "@lararium/mesh/mesh-couple";
 import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
@@ -187,7 +184,6 @@ import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { hermLandings } from "./herm-landings.js";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { CATALOG_ENTRY_TIER_FIELD } from "@lararium/mesh/catalog-view";
 import {
   SHARE_CONFIG_FILE,
   parseShareFile,
@@ -245,7 +241,6 @@ import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@la
 import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
@@ -296,8 +291,9 @@ import { maybeStartNexusClientDial, type NexusClientDial } from "./nexus-client-
 import { nodeDialSocket } from "./node-dial-socket.js";
 import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "./face-anchor-store.js";
-import { raiseAnchorFromSlots } from "./lease-observation.js";
-import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from "./persona-act-store.js";
+import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
+import { siblingFaceProof } from "@lararium/mesh/sibling-proof";
+import { readFacePersonaRecords } from "./persona-act-store.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
@@ -1457,7 +1453,7 @@ async function prepareNodeBootOn(
     keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, url, "utf8"); } catch { /* quota */ } },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
-  // entries over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
+  // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each
   // write lands on the half its entry class names. The `catalog-url` file names the floor alone.
   const catalogHandle: DocHandle<LarDoc> = makeCatalogView(catalogFloor);
   vesselPrivate.add(catalogHandle.url);      // the catalog keeps its class from the moment it stands
@@ -3016,38 +3012,12 @@ async function prepareNodeBootOn(
     // memory, never on the floor), stands the island and its holder, then opens the face's catalog, binds it (the held
     // entries land in it), lifts the floor's face entries into it and re-asks the island's registration with the bags it names.
     // A herm and a locked floor stand none.
-    let faceCatalogExpected: string | null = null;
+    let wornCatalog: WornCatalog | null = null;
     const expectFaceCatalog = (secretHex: string): void => {
-      const view = catalogViewOf(assembly.catalogHandle);
-      if (!view || view.faceHandle()) return;
-      const secret = Buffer.from(secretHex, "hex");
-      try { faceCatalogExpected = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
-      faceCatalogDocId = documentIdOfUrl(faceCatalogExpected);
-      vesselPrivate.add(faceCatalogExpected);
-      view.expectFace();
-    };
-    const standFaceCatalog = async (secretHex: string): Promise<void> => {
-      const view = catalogViewOf(assembly.catalogHandle);
-      if (!view || view.faceHandle() || !faceCatalogExpected) return;
-      const secret = Buffer.from(secretHex, "hex");
-      let face: DocHandle<LarDoc>;
-      if (hatAtom) hives.begins(faceCatalogDocId!, hatAtom.key);   // the face's own document, so it begins in the face's own home
-      // THE OPEN NAMES ITS WAIT: the sealed catalog hydrates only once the daemon island's holder stands and holds the face's key.
-      try {
-        face = await bootWait("face-catalog", "the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands",
-          openFaceCatalog(repo, faceCatalogExpected, secret), (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`);
-      } finally { secret.fill(0); }
-      view.bindFace(face);
-      // THE FLOOR LETS GO ONLY OF WHAT RESTS: the face's change flushes into its own hive first.
-      const restsSealed = async (): Promise<boolean> => { await repo.flush([face.documentId]); return true; };
-      const moved = await liftFaceCatalogEntries(view.floorHandle, face, { restsSealed });
-      if (moved.length) console.log(`[catalog] ${moved.length} face entry(s) left the floor for the face's own catalog`);
-      else if (Object.keys(view.floorHandle.doc()?.tiddlers ?? {}).some((title) => catalogEntryHalf(title, ownEntry(view.floorHandle.doc()?.tiddlers, title) as never) === "face")) {
-        console.log("[catalog] the face's own catalog holds its entries in memory until its seal rests; the floor keeps them for the next lift");
-      }
-      const unstand = standLitFaceCatalog(assembly.catalogHandle.url, face.url);
-      standForHat({ what: "the face's catalog", down: () => { unstand(); view.bindFace(null); } });
-      console.log(`[catalog] the face's own catalog stands: ${face.url}`);
+      wornCatalog = expectWornCatalog(assembly.catalogHandle, secretHex);
+      if (!wornCatalog) return;
+      faceCatalogDocId = wornCatalog.documentId;
+      vesselPrivate.add(wornCatalog.url);
     };
     const placeAid = await loadPlaceAid().catch(() => null);
     if (hatAtom && deviceEdge && hatAtom.key !== deviceEdge.deviceVerifyingKey) throw new Error("this face's atom differs from its device edge");
@@ -3449,14 +3419,7 @@ async function prepareNodeBootOn(
     const wornView = catalogViewOf(assembly.catalogHandle);
     const faceViews = faceViewBook(wornView?.floorHandle ?? assembly.catalogHandle, personaGroupId && wornFaceProved ? { group: personaGroupId, view: assembly.catalogHandle } : null);
     const bagTierOfEntry = makeBagTierReader();
-    const registerInCatalogOf = (group: string | null | undefined) => (bagId: string, url: string | null | undefined, privateSynced = false): void => {
-      const into = group ? faceViews.viewOf(group) : assembly.catalogHandle;
-      if (!url) return;
-      // THE DECLARED TIER RIDES THE ENTRY: a bag whose own declaration reads `public` stamps `cap-tier = public`, which routes
-      // its entry onto the floor catalog (a public book a herm lists); any other tier stamps nothing and the entry stays the face's.
-      const tier = !privateSynced && bagTierOfEntry(bagId) === "public" ? "public" : null;
-      nameInCatalog(into, bagId, url, { kind: privateSynced ? "private-synced" : "registry", [CATALOG_ENTRY_TIER_FIELD]: tier }, "vessel-boot");
-    };
+    const registerInCatalogOf = (group: string | null | undefined) => planeRegistrar(group ? faceViews.viewOf(group) : assembly.catalogHandle, bagTierOfEntry);
     const registerInCatalog = registerInCatalogOf(personaGroupId);
     // EACH FACE'S SELVES RECORD lands its entry in that face's own catalog, the first time this Repo stands it.
     selvesCatalogEntry = (record) => registerInCatalogOf(record.personaGroupId)(record.bagId, record.url, true);
@@ -3496,7 +3459,9 @@ async function prepareNodeBootOn(
         // contract (`SiblingFaceGate`) names that window and why a read inside it proves nothing a read before the lock would not.
         if (!await lightHomeOf(plane.personaGroupId)) return null;
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
-        const sibling = await proveSiblingFromRest({ read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null, personaUrl: plane.url, group: plane.personaGroupId,
+        return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
+          urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
+          read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
           face: {
             open: async () => {
               const holder = standingCustody();
@@ -3508,19 +3473,7 @@ async function prepareNodeBootOn(
             },
             stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.custodyId) === opened.opening; },
           },
-          carried: [secretHome?.handle.doc()],
-          prove: (records) => {
-            const proof = proveFaceFromLog({ records, chain, group: plane.personaGroupId, anchor: other, planes: { persona: plane.url, intents: otherFace.intentsUrl! } });
-            if (!proof.ok) return null;
-            return {
-              planes: provenPlaneUrls(proof.projection, { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl }),
-              relation: faceRelationOf(proof.projection),
-            };
-          } });
-        // THE READING TRAVELS WITH THE RESULT: a proof carries the plane's reading, and a refusal names it (`SIBLING_PLANE_USE`);
-        // a refusal for a shut face, a lock mid-read or a slow store clears at the next ask, which reads the plane afresh.
-        if (SIBLING_PLANE_USE[sibling.plane] === "refuse") console.warn(`[lit-set] the sibling proof of ${plane.personaGroupId.slice(0, 8)}… refuses on its plane's reading (${sibling.plane}); the carried acts do not stand in`);
-        return sibling.proved ? { ...sibling.proved, reading: sibling.plane } : null;
+          carried: [secretHome?.handle.doc()], warn: (line) => { console.warn(`[lit-set] ${line}`); } });
       } catch (e) { if (!(e instanceof CustodyLocked)) throw e; return null; }
     }
     const proveRelayFace = async (group: string) => {
@@ -3542,19 +3495,15 @@ async function prepareNodeBootOn(
         await registerFacePlanesForRelay({ group: plane.personaGroupId, relayEnabled: async (g) => (await enabledIntentRelayFaces()).includes(g), prove: proveRelayFace, register: registerInCatalogOf(plane.personaGroupId) });
       }
     }
-    for (const plane of bootstrap.personaPlanes) {
-      // Each proven face's plane entry lands in that face's own catalog, never the daemon mount's.
-      const registerInCatalog = registerInCatalogOf(plane.personaGroupId);
-      if (provenPlanes.get(plane.personaGroupId) === plane.url) registerInCatalog(personaBagIdFor(plane.personaGroupId), plane.url, true);
-    }
+    // Each proven face's plane entry lands in that face's own catalog, never the daemon mount's.
+    registerPersonaPlanes(bootstrap.personaPlanes, provenPlanes, registerInCatalogOf);
     // The mounted face's siblings ride the bootstrap under their own derived names; register them beside a PROVEN mounted face.
-    const wornFace = wornFaceProved && bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
-    if (wornFace) {
+    if (wornFaceProved && bootstrap.personaBagId) {
       // The bootstrap file rests in cleartext, so a url read from it proves nothing alone: each sibling registers only as the
       // face's signed log names it (a sessions url no act names, as on a joined device, stays out of the catalog).
       const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: bootstrap.circlesUrl ?? null, identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
       if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
-      if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
+      registerProvenPlanes(registerInCatalog, personaGroupId!, named);
     }
     // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived stage, the doc stands here
     // and the catalog entry names it for the daemon wiki's recipe (a mount hint; the layer trusts the fold alone).
@@ -3575,11 +3524,8 @@ async function prepareNodeBootOn(
     // The sealed frontier rises only on a VERIFIED observation (`lease-observation`): a signed advance from a key the KEL
     // lineage seats. An unsigned slot in the vessel's state raises nothing, so a forged high slot cannot ratchet custody.
     if (faceAnchor && personaGroupId && personaKelChain) {
-      const prefix = leaseEpochPrefix(personaGroupId);
-      const leaseDoc = (await readStateDoc()).doc();
-      const slots = Object.entries(leaseDoc?.tiddlers ?? {}).filter(([t]) => t.startsWith(prefix)).map(([, r]) => tiddlerText(r));
       const standing = anchorNow() ?? faceAnchor;
-      const raised = raiseAnchorFromSlots(standing, slots, personaKelChain);
+      const raised = raiseAnchorFromSlots(standing, leaseSlotTexts((await readStateDoc()).doc(), personaGroupId), personaKelChain);
       if (raised !== standing) { await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }
     }
     const faceLit = hatAtom !== null && atomSeed !== null;
@@ -3971,7 +3917,7 @@ async function prepareNodeBootOn(
           // so the kernel never layers it; the worker reaches it via the accessor.
           catalogUrl: catalogHandle.url,
           // The lit face's own catalog, laid over the floor's (U1); none at the floor.
-          ...((faceCatalogUrlOf(catalogHandle) ?? faceCatalogExpected) ? { faceCatalogUrl: (faceCatalogUrlOf(catalogHandle) ?? faceCatalogExpected)! } : {}),
+          ...((faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url) ? { faceCatalogUrl: (faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url)! } : {}),
           // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
           ...(standingStage() !== null ? { kahuaUrl: standingStage()! } : {}),
           // The daemon mount's daemon canon (`bags/daemon-<F>`), the document its catalog names; none at the floor.
@@ -4058,8 +4004,15 @@ async function prepareNodeBootOn(
     // THE FACE'S CATALOG OPENS AFTER ITS HOLDER STANDS (T2): the island stood with its holder, so the sealed catalog
     // hydrates; the island then registers every bag it names beyond the set its open carried (the face's user bags, a
     // wiki's entries), since nothing at the floor read them.
-    if (faceCatalogExpected && faceAddressSecret && hatAtom) {
-      await standFaceCatalog(faceAddressSecret);
+    const faceCatalog = wornCatalog as WornCatalog | null;   // set inside a closure above, which the checker cannot follow
+    if (faceCatalog && hatAtom) {
+      const home = hatAtom.key;
+      // THE OPEN NAMES ITS WAIT.
+      const down = await faceCatalog.stand({
+        repo, begins: (documentId) => { hives.begins(documentId, home); }, log: (line) => { console.log(line); },
+        waits: (open) => bootWait("face-catalog", "the face's own catalog, which opens through the face's home", open, (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`),
+      });
+      standForHat({ what: "the face's catalog", down });
       const sent = new Set(sentRegisterBags);
       const late = deriveRegisterBags({
         fleets: personaGroupId && wornFaceProved ? [{ personaGroupId, catalogNamed: catalogNamedBags(assembly.catalogHandle.doc()) }] : [],

@@ -17,8 +17,7 @@
  *   teardown                         -> teardown:ack
  */
 
-import { Repo } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 
 let wikiUri = "";
 
@@ -58,21 +57,16 @@ self.addEventListener("message", (e) => {
       return;
     }
 
-    const repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(docsPort)],
-      sharePolicy: async () => true,
-    });
+    const repo = makeIslandRepo({ docsPort });
 
     // Resolve the wiki doc from the typed grants, then replay its
     // verb tiddlers once synced and on every subsequent change.
     const wikiDocUrl = msg.grants?.wikiUrl ?? null;
     if (wikiDocUrl) {
       void repo.find(wikiDocUrl).then((handle) => {
-        void handle.whenReady().then(() => {
-          emitVerbEvents(handle.doc());
-          handle.on("change", ({ doc }) => emitVerbEvents(doc));
-        });
-      });
+        emitVerbEvents(handle.doc());
+        handle.on("change", ({ doc }) => emitVerbEvents(doc));
+      }).catch((error) => { self.postMessage({ type: "fault", wikiUri, error: String(error) }); });
     }
 
     self.postMessage({ type: "ea", wikiUri });

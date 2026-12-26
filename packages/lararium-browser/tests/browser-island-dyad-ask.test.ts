@@ -2,8 +2,7 @@
  * browser-island-dyad-ask — the browser daemon island keeps no edge ledger and asks its vessel for each device's standing,
  * as the node island does (custody follows the keys: the vessel keeps the documents; the island keeps keys and what they seal).
  *
- *   A1 the island's behavior takes the vessel's reader (`dyadReading`) and no ledger of its own; its rest grant opens the
- *      holder's shelves alone, and no `<prefix>:island-edge-ledger:<atom>` database stands after the island stands.
+ *   A1 the island's behavior takes the vessel's reader (`dyadReading`) and no ledger of its own, and no `<prefix>:island-edge-ledger:<atom>` database stands after the island stands.
  *   A2 a dyad read answers through the vessel's record: the vessel folds the fleet board into the edge ledger its own Repo
  *      keeps, and its floor's `dyad` member (`browserDyadDoor`) answers the island's `dyad:ask`. A raised edge reads aside,
  *      an edge never raised reads clear under the signed frontier. CONTROL: a fleet the vessel reads no board for reads aside.
@@ -104,10 +103,9 @@ describe("the browser daemon island asks its vessel for each dyad", () => {
     captured.factory!({ daemonAuth: { atom: { key: own } }, rest: { type: "idb", prefix } });
     const options = captured.options!;
 
-    // A1: the vessel's reader, no ledger of the island's own; the holder's shelves stand beneath the grant.
+    // A1: the vessel's reader, no ledger of the island's own.
     expect(options["dyadReading"]).toBeTypeOf("function");
     for (const gone of ["readDyadFromBoard", "dyadLedger", "restDyadLedger"]) expect(options, gone).not.toHaveProperty(gone);
-    expect(options["sealedStore"], "CONTROL: the rest grant still stands the holder's shelves").toBeDefined();
 
     // A2: each read crosses the port and the vessel answers off its fold.
     const read = options["dyadReading"] as (fleetRoot: string, deviceKey: string) => Promise<string>;
@@ -117,8 +115,8 @@ describe("the browser daemon island asks its vessel for each dyad", () => {
 
     const after = await databaseNames();
     expect(after.filter((name) => name.includes("island-edge-ledger")), "the island opened no edge-ledger database").toEqual([]);
-    expect(after.filter((name) => !before.includes(name) && name.startsWith(`${prefix}:`) && !name.startsWith(`${prefix}:sealed-store:`)),
-      "the rest grant opens the holder's shelves alone").toEqual([]);
+    expect(after.filter((name) => !before.includes(name) && name.startsWith(`${prefix}:`)),
+      "the island opens no database under its rest grant").toEqual([]);
   });
 
   test("CONTROL: with no vessel answer standing (no `dyad` member), the island's read stands aside, never clear", async () => {

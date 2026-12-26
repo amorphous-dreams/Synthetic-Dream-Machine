@@ -12,8 +12,9 @@
 
 import type { DocHandle } from "@automerge/automerge-repo";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { leaseEpochPrefix, leaseEpochSlotUri, rolledLeaseEpoch } from "@lararium/mesh/epoch-lease";
+import { type LarDoc } from "@lararium/mesh/base-doc";
+import { leaseSlotTexts } from "@lararium/mesh/lease-observation";
+import { leaseEpochSlotUri, rolledLeaseEpoch } from "@lararium/mesh/epoch-lease";
 import { signedLeaseEpoch, signLeaseAdvance } from "@lararium/mesh/lease-advance";
 import { quorumLeaseEpochOnBoard, signQuorumLease, landLease, quorumLeaseSlotUri } from "@lararium/mesh/quorum-lease";
 import { actCid } from "@lararium/mesh/signed-act";
@@ -67,9 +68,7 @@ export async function rollSignedLeaseEpochOnBoard(
 ): Promise<LeaseRekeyResult> {
   if (typeof before !== "function") throw new Error("lease-rekey: lease-roll-guard-missing: a face lease rolls only under the stranding guard; the roll wrote nothing");
   if (!authorize(signer.key.toLowerCase())) throw new Error("lease-rekey: signer has no PersonaGroup KEL seat");
-  const prefix = leaseEpochPrefix(resource);
-  const slots = Object.entries(handle.doc()?.tiddlers ?? {})
-    .filter(([title]) => title.startsWith(prefix)).map(([, record]) => tiddlerText(record));
+  const slots = leaseSlotTexts(handle.doc(), resource);
   const effective = floor(signedLeaseEpoch(resource, slots, authorize));
   await before(effective);
   const rolled = rolledLeaseEpoch(effective);

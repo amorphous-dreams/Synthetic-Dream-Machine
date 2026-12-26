@@ -1,10 +1,13 @@
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { BrowserVesselIslandPool } from "../src/browser-vessel-island-pool.js";
 import type { IslandMsg_Event, LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
 
 type PoolMsg = IslandMsg_Event | LarIslandToVesselMsg;
 
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
 const FIXTURE_URL = new URL("./fixtures/browser-repo-in-island-echo.mjs", import.meta.url);
 
 function eventCollector(filter?: string): {
@@ -56,12 +59,13 @@ describe("BrowserVesselIslandPool Repo-in-island gate", () => {
   test("cold-boot path mounts without docUrl", async () => {
     const islandId = "lar:///ha.ka.ba/bags/test/browser-cold";
 
-    repo = new Repo({ sharePolicy: async () => true });
-    repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     pool = new BrowserVesselIslandPool({
       workerScriptUrl: FIXTURE_URL,
       mainRepo: repo,
+      docBooks: OPEN_BOOKS,
       resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
     });
 
@@ -78,12 +82,13 @@ describe("BrowserVesselIslandPool Repo-in-island gate", () => {
     const changes = eventCollector("repo:change");
     const islandId = "lar:///ha.ka.ba/bags/test/browser-docurl";
 
-    repo = new Repo({ sharePolicy: async () => true });
-    const docHandle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    const docHandle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     pool = new BrowserVesselIslandPool({
       workerScriptUrl: FIXTURE_URL,
       mainRepo: repo,
+      docBooks: OPEN_BOOKS,
       resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
       onWorkerEvent: (id, msg) => {
         all.callback(id, msg);
@@ -101,7 +106,7 @@ describe("BrowserVesselIslandPool Repo-in-island gate", () => {
     const synced = await waitForEvent(all, (e) => e.listenable === "repo:synced");
     expect(synced.payload.usingDocUrl).toBe(true);
 
-    docHandle.change((d) => {
+    await docHandle.change((d) => {
       d.tiddlers["lar:///ha.ka.ba/bags/test/browser-docurl/page"] = {
         title: "lar:///ha.ka.ba/bags/test/browser-docurl/page",
         text:  "docurl",

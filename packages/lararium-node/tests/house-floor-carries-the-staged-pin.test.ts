@@ -97,7 +97,7 @@ function standHouse() {
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),
       attempt: { boot: id, floorKey: () => null }, houseCode: (m) => house.carry(m),
     });
-    const settle = (mounted: string | null) => await settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
+    const settle = async (mounted: string | null) => await settleStagedFloor(ports, mounted === null ? null : { source: "floor", manifest: house.floorOf(mounted) }, id);
     return { house, mount, settle };
   };
   const pluginsOf = (cid: string | null): string | null => {
@@ -112,7 +112,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
   test("the staging boot mounts the seed's plugins over the base engine and par confirms; a later boot carries the confirmed code and settles nothing", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const h = standHouse();
-    const n = h.boot("boot-n");
+    const n = await h.boot("boot-n");
     expect(h.pluginsOf(n.house.cid()), "before the follow the house floor carries the genesis code").toBe(OFFER1.cid);
     // The boot's order: the follow runs before the first mount.
     expect(await followSeedFloor(h.ports, { seedCid: RECEIPT, seedFloor: h.seedFloor })).toMatchObject({ adopt: { ok: true, moved: true, held: ["engine"] } });
@@ -134,7 +134,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     expect(h.pluginsOf(hinted.manifestCid)).toBe(OFFER2.cid);
     expect(n.house.floorOf(hinted.manifestCid)).toBe(staged.manifest);
     // A LATER BOOT: the confirmed local floor claims nothing, its code still rides, and the settle finds nothing staged.
-    const later = h.boot("boot-later");
+    const later = await h.boot("boot-later");
     const again = await later.mount();
     expect(h.pluginsOf(again)).toBe(OFFER2.cid);
     expect(await later.settle(again)).toEqual({ act: "none" });
@@ -146,10 +146,10 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     const h = standHouse();
     await followSeedFloor(h.ports, { seedCid: RECEIPT, seedFloor: h.seedFloor });
     const staged = floorPinOf(h.home.doc(), NEXUS, h.genesis).pin;
-    const n1 = h.boot("boot-n1");
+    const n1 = await h.boot("boot-n1");
     expect(h.pluginsOf(await n1.mount())).toBe(OFFER2.cid);
     // boot-n1 dies here: no settle.
-    const n2 = h.boot("boot-n2");
+    const n2 = await h.boot("boot-n2");
     const back = await n2.mount();
     expect(back, "the prior floor's code: the genesis-code cut").toBe(h.genesis);
     expect(n2.house.floorOf(back!), "the settle reads the genesis floor the prior names").toBe(h.genesis);
@@ -160,13 +160,13 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     expect(staged.manifest).not.toBe(h.genesis);
     // The next boot after the revert stands on the genesis code and never re-follows the reverted seed.
     expect(await followSeedFloor(h.ports, { seedCid: RECEIPT, seedFloor: h.seedFloor })).toEqual({ already: true });
-    const n3 = h.boot("boot-n3");
+    const n3 = await h.boot("boot-n3");
     expect(await n3.mount()).toBe(h.genesis);
   });
 
   test("CONTROL: a house with no local floor keeps its genesis-code cut, records no attempt, and carries nothing", async () => {
     const h = standHouse();
-    const b = h.boot("boot-1");
+    const b = await h.boot("boot-1");
     expect(await b.mount()).toBe(h.genesis);
     expect(readFloorAttempt(h.home.doc(), NEXUS)).toBeNull();
     expect(b.house.carrying()).toBeNull();

@@ -9,11 +9,19 @@
  *   P4  AN UNADMITTED IMAGE LIGHTS NO SIBLING (faces-plan B4, K5): the keeper holds both faces unlocked, yet a vessel door whose
  *       bundle the keeper never admitted gets no session, so the sibling's atom reads nothing and no entry carries it. CONTROL:
  *       the admitted bundle's door, over the same keeper, proves the sibling.
+ *   P5  A SECOND LIT FACE NAMES ITS RELATION AND ITS PLANES off its own signed log, read once its home lights; CONTROLS: an intents
+ *       url the log never named proves neither, and a face that shuts while its plane reads proves neither.
  *
  * The vessel's custody runs for real over IndexedDB; the persona-KEL boards rest in an in-memory repo.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { edgeBodyDigest, faceRootCommitment } from "@lararium/mesh/face-anchor";
+import { signFoundingLog, writePersonaAct } from "@lararium/mesh/persona-act-board";
+import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import * as ed from "@noble/ed25519";
 import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
@@ -29,7 +37,7 @@ import { browserJoinedFacePorts, faceIslandOf, type BrowserFaceOverlayPins } fro
 import { readyWorker } from "./fixtures/ready-worker.js";
 import { dialBrowserKeeper } from "../src/browser-keeper-client.js";
 import { lockBrowserCustody, unlockBrowserCustody } from "../src/browser-custody.js";
-import { overwriteEveryFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
+import { lockFaceCustody, overwriteEveryFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
 
 const OWN = "a1".repeat(32);
 const VESSEL_KEY = "b2".repeat(32);
@@ -43,7 +51,7 @@ async function seatFace(idbName: string, repo: Repo, group: string, island: stri
   const did = `0x${Array.from(await ed.getPublicKeyAsync(new Uint8Array(32).fill(40 + n)), (x) => x.toString(16).padStart(2, "0")).join("")}`;
   const inception = mintPersonaInception(did, `recovery-${n.toString(16).padStart(2, "0").repeat(30)}`);
   await keepBrowserFaceAnchor(idbName, mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix, personaRootDid: did, edge: { n }, leaseEpoch: 0 }));
-  (await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel")).change((d) => writePersonaKelEvent(d, inception));
+  await (await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel")).change((d) => writePersonaKelEvent(d, inception));
   return { personaGroupId: group, meshCabalDocIdHex: `cabal-${n}`, signerDid: did, personaKelPrefix: inception.prefix,
     deviceEdge: { deviceVerifyingKey: atom.key } as DeviceDelegationTiddler, ...extra };
 }
@@ -57,7 +65,7 @@ async function ordinalOf(idbName: string, group: string): Promise<number> {
 async function vessel(...groups: string[]): Promise<{ idbName: string; repo: Repo }> {
   const idbName = `joined-face-ports-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName, ...groups);
-  return { idbName, repo: new Repo({ network: [] }) };
+  return { idbName, repo: openRepo({ backend: new MemoryBackend() }) };
 }
 
 describe("the browser's joined-face ports", () => {
@@ -68,7 +76,7 @@ describe("the browser's joined-face ports", () => {
     expect(a).toBeGreaterThanOrEqual(0);
     expect(b).toBeGreaterThanOrEqual(0);
     const logs: string[] = [];
-    const entries = await joinedFaceAuth(await browserJoinedFacePorts({ idbName, repo, overlays, mounted: a, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, log: (l) => logs.push(l) }));
+    const entries = await joinedFaceAuth(await browserJoinedFacePorts({ idbName, repo, overlays, mounted: a, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, light: async () => {}, log: (l) => logs.push(l) }));
     expect(entries.map((e) => e.personaGroupId), logs.join(" | ")).toEqual(["group-b"]);
     const [one] = entries;
     expect(one!.handleIndex).toBe(b);
@@ -88,7 +96,7 @@ describe("the browser's joined-face ports", () => {
       "group-a": await seatFace(idbName, repo, "group-a", OWN, 1),
       "group-j": await seatFace(idbName, repo, "group-j", CHARTER, 3, { hearthGatePubKey: HEARTH, hearthIsland: { kind: "charter", scope: CHARTER } }),
     };
-    const seat = { idbName, repo, mounted: await ordinalOf(idbName, "group-a"), ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true };
+    const seat = { idbName, repo, mounted: await ordinalOf(idbName, "group-a"), ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, light: async () => {} };
     const joined = await joinedFaceAuth(await browserJoinedFacePorts({ ...seat, overlays, log: () => {} }));
     expect(joined.map((e) => e.personaGroupId)).toEqual(["group-j"]);
     expect(joined[0]!.personaKel.chain).toHaveLength(1);
@@ -107,7 +115,7 @@ describe("the browser's joined-face ports", () => {
       "group-gone": { personaGroupId: "group-gone", personaKelPrefix: "gone", signerDid: "did-gone" },
     };
     const logs: string[] = [];
-    const entries = await joinedFaceAuth(await browserJoinedFacePorts({ idbName, repo, overlays, mounted: await ordinalOf(idbName, "group-a"), ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, log: (l) => logs.push(l) }));
+    const entries = await joinedFaceAuth(await browserJoinedFacePorts({ idbName, repo, overlays, mounted: await ordinalOf(idbName, "group-a"), ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, light: async () => {}, log: (l) => logs.push(l) }));
     expect(entries.map((e) => e.personaGroupId)).toEqual(["group-b"]);
     expect(logs).toContain("joined face group-gone skipped: its custody tree left this browser");
   });
@@ -129,7 +137,7 @@ describe("the browser's joined-face ports", () => {
     };
     const sibling = async (): Promise<string[] | string> => {
       const logs: string[] = [];
-      const ports = await browserJoinedFacePorts({ idbName, repo, overlays, mounted, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, log: (l) => logs.push(l) });
+      const ports = await browserJoinedFacePorts({ idbName, repo, overlays, mounted, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, light: async () => {}, log: (l) => logs.push(l) });
       return joinedFaceAuth(ports).then((es) => es.map((e) => e.personaGroupId), (e: unknown) => `refused: ${(e as { reading?: string }).reading ?? String(e)}`);
     };
     try {
@@ -154,5 +162,28 @@ describe("the browser's joined-face ports", () => {
       expect(await sibling()).toEqual(["group-b"]);
       again.dispose();
     } finally { keeper.terminate(); }
+  });
+
+  test("P5: a second lit face names its relation and its planes; a forged url and a lock mid-read name neither", async () => {
+    const { idbName, repo } = await vessel("group-a", "group-b");
+    const n = 2, seat = await seatFace(idbName, repo, "group-b", OWN, n), first = await seatFace(idbName, repo, "group-a", OWN, 1);
+    const root = { key: seat.signerDid!.slice(2), sign: async (b: Uint8Array) => Array.from(await ed.signAsync(b, new Uint8Array(32).fill(40 + n)), (x) => x.toString(16).padStart(2, "0")).join("") };
+    const atomKey = seat.deviceEdge!.deviceVerifyingKey;
+    const edge = { personaRootDid: seat.signerDid!, deviceVerifyingKey: atomKey, hearthTrueName: "hearth", boundEpoch: 0 };
+    const plane = await repo.create(emptyLarDoc()), intents = "automerge:intents", relation = crypto.randomUUID();
+    const log = await signFoundingLog({ group: "group-b", personaKelPrefix: seat.personaKelPrefix!, rootCommitment: faceRootCommitment(seat.signerDid!), epoch: 0,
+      planes: { persona: plane.url, intents, face: relation }, deviceKey: atomKey, edgeDigest: edgeBodyDigest(edge), vesselTag: await testVesselTag(1, "group-b", atomKey) }, root);
+    let lit = false;
+    const light = async (key: string): Promise<void> => { expect(key).toBe(atomKey); if (!lit) await plane.change((d) => { for (const act of log) writePersonaAct(d, act); }); lit = true; };
+    const mounted = await ordinalOf(idbName, "group-a");
+    const entry = async (pins: Partial<BrowserFaceOverlayPins>, lights = light) => (await joinedFaceAuth(await browserJoinedFacePorts({ idbName, repo, mounted, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY,
+      overlays: { "group-a": first, "group-b": { ...seat, personaUrl: plane.url, intentsUrl: intents, ...pins } }, current: () => true, light: lights, log: () => {} })))[0];
+    const proved = await entry({});
+    expect(proved!.facePlanes).toEqual({ persona: plane.url, intents });
+    expect(proved!.faceRelation).toBe(relation);
+    const forged = await entry({ intentsUrl: "automerge:forged" });
+    expect([forged!.facePlanes, forged!.faceRelation]).toEqual([undefined, undefined]);
+    const shut = await entry({}, async () => { queueMicrotask(() => { lockFaceCustody(idbName, "group-b"); }); });
+    expect([shut?.facePlanes, shut?.faceRelation]).toEqual([undefined, undefined]);
   });
 });

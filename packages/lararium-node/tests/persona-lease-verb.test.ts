@@ -29,7 +29,7 @@ import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "../src/face-anchor-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore } from "./direct-store.js";
 import { openVesselSecretHome, standVesselSecretHome } from "../src/secret-home-store.js";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { seedFaceAtom } from "./atom-fixture.js";
@@ -50,8 +50,8 @@ async function setup(withFleet: boolean, plane: "bare" | "none" = "bare") {
   await landTestRoot(0);
   await seedFaceAtom(0);
   if (withFleet) await seedFleet(0);
-  await ownedStore(larDataDir(), async (repo) => {
-    const handle = seedDaemonDoc(repo);
+  await holdStore(larDataDir(), async (repo) => {
+    const handle = await seedDaemonDoc(repo);
     daemonUrl = handle.url;
     // As the founding does: the secret home, where the vessel's fixed-title state (the lease slots among it) rests.
     await standVesselSecretHome(repo);
@@ -60,7 +60,7 @@ async function setup(withFleet: boolean, plane: "bare" | "none" = "bare") {
     const packed: Record<string, { title: string; text: string; kind?: string }> = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
     if (plane === "bare") {                                   // a readable persona plane that seats no edge
       const group = (await loadIdentityAnchors(0))!.personaGroupId;
-      const bare = repo.create(emptyLarDoc());
+      const bare = await repo.create(emptyLarDoc());
       await repo.flush();
       packed[personaBagIdFor(group)] = { title: personaBagIdFor(group), text: bare.url };
     }
@@ -78,8 +78,8 @@ async function standFaceLog(): Promise<void> {
   const seed = await loadPersonaGroupRootSeed(0);
   const signer = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
   const joinee = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(21));
-  await ownedStore(larDataDir(), async (repo) => {
-    const plane = repo.create(emptyLarDoc());
+  await holdStore(larDataDir(), async (repo) => {
+    const plane = await repo.create(emptyLarDoc());
     const founding = await signFoundingLog({ group, personaKelPrefix: anchors.personaKelPrefix!, rootCommitment: faceRootCommitment(own.personaRootDid),
       epoch: 0, planes: { persona: plane.url }, deviceKey: own.deviceVerifyingKey, edgeDigest: edgeBodyDigest(own),
       vesselTag: await testVesselTag(1, group, own.deviceVerifyingKey) }, signer);
@@ -88,7 +88,7 @@ async function standFaceLog(): Promise<void> {
       fields: { deviceKey: joinee, ...(await testVesselTag(2, group, joinee)) } }, signer);
     const edge = await signPersonaAct({ seq: admission.body.seq, cid: actCid(admission.body) }, { group, act: "device-edge", epoch: 0,
       fields: { deviceKey: joinee, edgeDigest: "joinee-edge-at-epoch-0" } }, signer);
-    plane.change((d) => { for (const act of [...founding, admission, edge]) writePersonaAct(d, act); });
+    await plane.change((d) => { for (const act of [...founding, admission, edge]) writePersonaAct(d, act); });
     await repo.flush();
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemonUrl, kind: "registry" },
       [personaBagIdFor(group)]: { title: personaBagIdFor(group), text: plane.url } };
@@ -97,7 +97,7 @@ async function standFaceLog(): Promise<void> {
 }
 
 const roll = () => storeDoorDirect("persona-lease", { handleIndex: 0 }, { sealHome: larSealHome() });
-const slotsOf = async (group: string): Promise<string[]> => ownedStore(larDataDir(), async (repo) => {
+const slotsOf = async (group: string): Promise<string[]> => holdStore(larDataDir(), async (repo) => {
   // The lease slots rest in the vessel's fixed-title state (`vessel-state`, its secret home).
   const doc = (await openVesselSecretHome(repo)).handle.doc();
   return Object.entries(doc?.tiddlers ?? {}).filter(([t]) => t.includes("/lease-epoch/")).map(([, r]) => tiddlerText(r) ?? "").filter((x) => x.length > 0 || group === "");
@@ -136,10 +136,10 @@ describe("lares persona lease", () => {
     await edgeAlreadyStale();
     const anchors = (await loadIdentityAnchors(0))!;
     const group = anchors.personaGroupId;
-    await ownedStore(larDataDir(), async (repo) => {
+    await holdStore(larDataDir(), async (repo) => {
       const daemon = (await openVesselSecretHome(repo)).handle;
       const stranger = await signLeaseAdvance({ resource: group, epoch: 40 }, { key: "ab".repeat(32), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(8)) });
-      daemon.change((d) => {
+      await daemon.change((d) => {
         for (const [writer, text] of [["unsigned", "50"], ["stranger", stranger]] as const) {
           const title = leaseEpochSlotUri(group, writer);
           (d.tiddlers as Record<string, unknown>)[title] = { tiddler: { title, text } };

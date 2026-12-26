@@ -26,7 +26,7 @@
  */
 
 export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads, automergeView } from "./automerge.js";
-export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
+export * from "./automerge-repo.js";
 export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl } from "./automerge.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
@@ -94,6 +94,8 @@ export * from "./kahua-stage.js";
 export * from "./kahua-staged.js";
 export * from "./promote.js";
 export * from "./promote-kapae.js";
+export * from "./plane-registration.js";
+export * from "./sibling-proof.js";
 export * from "./promote-board.js";
 export * from "./hand-store-lei-rite.js";
 export * from "./hand-store-refused.js";
@@ -149,6 +151,7 @@ export * from "./oracle-cast.js";
 export * from "./oracle-record.js";
 export * from "./door-band.js";
 export * from "./epoch-lease.js";
+export * from "./lease-observation.js";
 export { VESSEL_LOCKED, PLACE_FACELESS, VesselUnavailable, vesselLockedRefusal, placeFacelessRefusal, vesselStandingOf, type VesselDoor, answerStore, isAnswerTitle, AnswerTitleForeign, ANSWER_STORE_RING, answerRingOf, makeAnswerRing, ANSWER_RING_COUNT, ANSWER_RING_BYTES, type AnswerRing, type VesselRefusal } from "./answer-home.js";
 export { vesselOnlyDocIds, floorOnlyDocIds, makeVesselOnlyDocs } from "./vessel-only-book.js";
 export * from "./lar-did.js";
@@ -685,8 +688,7 @@ export type { TreeKey, TreeKeyOpening } from "./tree-key.js";
 export { S_SEAL_MAGIC, S_SEAL_NONCE_LENGTH, S_SEAL_TAG_LENGTH, S_SEAL_MIN_LENGTH, readSCarrier, splitSFrame, joinSFrame } from "./s-envelope.js";
 export type { SCarrierReading } from "./s-envelope.js";
 // SLIP-39: the paper pin's encoder, over the house's own GF(256) field ops — see `slip39`.
-export { Slip39Error, decodeShare, encodeShare, generateMnemonics, combineMnemonics, readBackMismatch } from "./slip39.js";
-export type { Slip39Share, ReadBackMismatch } from "./slip39.js";
+export * from "./slip39.js";
 // The place KEL commits cold successors while online signers carry floor duties.
 export * from "./vessel-kel.js";
 export * from "./place-kel-board.js";
@@ -752,3 +754,10 @@ export { wikiVerbs, type WikiVerbPorts } from "./wiki-verbs.js";
 export { HOLD_LIST_TITLE, holdListFilter, readHoldList, holdListWith, holdListWithout } from "./hold-list.js";
 export { faceRecordDoor, FACE_RECORD_UNREAD, FACE_RECORD_UNWRITTEN, type FaceRecordAsk, type FaceRecord, type FaceRecordDoor } from "./face-record-door.js";
 export { routingString, routingObject, ROUTING_ARG_MALFORMED } from "./routing-arg.js";
+export * from "./layer-address.js";
+export * from "./line-text.js";
+export * from "./document-backend.js";
+export * from "./backend-port.js";
+export * from "./record-session.js";
+export * from "./home-dials.js";
+export * from "./worn-catalog.js";

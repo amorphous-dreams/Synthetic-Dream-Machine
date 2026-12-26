@@ -17,7 +17,7 @@ import {
   coldKeySeedFromCode,
   splitCardSheets,
 } from "@lararium/mesh/cold-key-card";
-import { decodeShare } from "@lararium/mesh";
+import { decodeShare } from "@lararium/mesh/slip39";
 import type { ParsedArgs } from "./parse-args.js";
 import { readBackStandsIn } from "./sealed-records.js";
 import { canPromptSecret, promptSecret } from "./prompt-secret.js";

@@ -69,23 +69,23 @@ function putBlob(bytes: Uint8Array): string {
 }
 
 async function vessel() {
-  const doc = (title: string): DocHandle<LarDoc> => {
-    const handle = repo.create<LarDoc>(emptyLarDoc());
-    handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
+  const doc = async (title: string): Promise<DocHandle<LarDoc>> => {
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
+    await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
     return handle;
   };
-  const floor = doc("floor"), catalog = doc("catalog"), crossroads = repo.create<LarDoc>(emptyLarDoc());
-  const canon = doc("canon"), shared = doc("shared"), lares = doc("lararium");
+  const floor = await doc("floor"), catalog = await doc("catalog"), crossroads = await repo.create<LarDoc>(emptyLarDoc());
+  const canon = await doc("canon"), shared = await doc("shared"), lares = await doc("lararium");
   const faces = {
-    player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
-    referee: { plane: doc("referee-plane"), working: doc("referee-working"), draft: doc("referee-draft"), personal: doc("referee-personal") },
+    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  draft: await doc("player-draft"),  personal: await doc("player-personal") },
+    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"), draft: await doc("referee-draft"), personal: await doc("referee-personal") },
   };
-  const point = (handle: DocHandle<LarDoc>, title: string, url: string): void => {
-    handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
+  const point = async (handle: DocHandle<LarDoc>, title: string, url: string): Promise<void> => {
+    await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
   };
-  point(catalog, wikiBagUri(SLUG), canon.url);
-  point(catalog, SHARED_BAG, shared.url);
-  point(floor, LARARIUM_BAG, lares.url);
+  await point(catalog, wikiBagUri(SLUG), canon.url);
+  await point(catalog, SHARED_BAG, shared.url);
+  await point(floor, LARARIUM_BAG, lares.url);
 
   // The fixed floor: the grammar's bytes rest in the content store, and the floor document names them.
   const grammarCid = putBlob(new TextEncoder().encode(JSON.stringify({ title: GRAMMAR_ID })));
@@ -108,11 +108,11 @@ async function vessel() {
   const offeringCid = pluginOfferingCid(offering);
   const announce = pluginOfferingAnnounceOf(offering);
   const announceKey = `lar:///ha.ka.ba/dreamnet/plugin-offering-announces/${encodeURIComponent(announce.offeringCid)}`;
-  crossroads.change((d) => { d.tiddlers[announceKey] = storedLarRecord(announceKey, { text: JSON.stringify(announce) }, "plugin-offering"); });
+  await crossroads.change((d) => { d.tiddlers[announceKey] = storedLarRecord(announceKey, { text: JSON.stringify(announce) }, "plugin-offering"); });
 
-  const writeRecipe = (recipe: WikiRecipe): void => {
+  const writeRecipe = async (recipe: WikiRecipe): Promise<void> => {
     const title = recipeUri("catalog", recipe.wikiSlug);
-    catalog.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
+    await catalog.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
   };
   const resolve = async (who: "player" | "referee"): Promise<SurfaceRecipe> => {
     const held = faces[who];
@@ -139,7 +139,7 @@ async function vessel() {
   // The islands' storage root stands beside the content store, as `casDirForStorage` lays it.
   poolCaps = {};
   pool = new VesselIslandPool({
-    caps: poolCaps, workerScriptUrl: PROBE_URL, mainRepo: repo, storageRoot: storageDir, cidDir: casDirForStorage(storageDir),
+    caps: poolCaps, workerScriptUrl: PROBE_URL, mainRepo: repo, docBooks: { bagOf: () => null, vesselOnly: () => false }, storageRoot: storageDir, cidDir: casDirForStorage(storageDir),
     resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
   });
   // A placement names the session it acts for; the pool passes it only to that session's own island.
@@ -153,7 +153,7 @@ async function vessel() {
 describe("a session surface through the node vessel's own parts", () => {
   test("a recipe that names an offering resolves through the vessel path into the island's manifest", async () => {
     const v = await vessel();
-    v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG], pluginOfferings: [v.offeringCid] });
+    await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG], pluginOfferings: [v.offeringCid] });
     const recipe = await v.resolve("player");
     expect(recipe.pluginCids).toEqual([v.grammarCid, v.offeredCid]);
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -167,20 +167,20 @@ describe("a session surface through the node vessel's own parts", () => {
     expect(seen["view"]).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
 
     // CONTROL: a recipe that names no offering mounts the floor alone, under another key.
-    v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const plain = await v.resolve("player");
     const plainKey = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: plain });
     expect(plainKey).not.toBe(key);
     expect((await v.probe(plainKey, "manifest"))["pluginCids"]).toEqual([v.grammarCid]);
     // And an offering whose bytes left the content store refuses the mount by name.
-    v.writeRecipe({ wikiSlug: SLUG, pluginOfferings: [v.offeringCid] });
+    await v.writeRecipe({ wikiSlug: SLUG, pluginOfferings: [v.offeringCid] });
     rmSync(join(casDirForStorage(storageDir), v.offeredCid));
     await expect(v.resolve("player")).rejects.toThrow(/plugins-refused.*missing-bytes/);
   });
 
   test("the contract's first test, from inside a real island", async () => {
     const v = await vessel();
-    v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await v.resolve("player") });
     // CONTROL FIRST: the island's own working layer and a bag its recipe composes both arrive.
     expect(await v.probe(key, "find", { url: v.faces.player.working.url })).toEqual({ found: true, titles: ["player-working"] });
@@ -216,7 +216,7 @@ describe("a session surface through the node vessel's own parts", () => {
 
   test("a session island takes none of the vessel's own capabilities", async () => {
     const v = await vessel();
-    v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const reached: string[] = [];
     // Every capability stands on the record the pool's islands hold, each recording what reaches it.
     poolCaps.cas = async (cid) => { reached.push(`cas:${cid}`); return new Uint8Array([7, 7, 7]); };
@@ -247,7 +247,7 @@ describe("a session surface through the node vessel's own parts", () => {
 
   test("the two asked gates answer a real island from its own view, and two sessions stand two islands", async () => {
     const v = await vessel();
-    v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
+    await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await v.resolve("player");
     const one = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
     const two = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });

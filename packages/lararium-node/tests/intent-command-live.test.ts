@@ -17,7 +17,7 @@ import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore } from "./direct-store.js";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
@@ -45,8 +45,8 @@ beforeAll(async () => {
     const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
-    const catalogUrl = await ownedStore(storage, async (repo) => {
-      const catalog = repo.create<LarDoc>({ tiddlers: {
+    const catalogUrl = await holdStore(storage, async (repo) => {
+      const catalog = await repo.create<LarDoc>({ tiddlers: {
         [bags.persona]: { tiddler: { title: bags.persona, text: packed.tiddlers[bags.persona]!.text } },
         [bags.intents]: { tiddler: { title: bags.intents, text: packed.tiddlers[bags.intents]!.text } },
       } } as unknown as LarDoc);
@@ -67,7 +67,7 @@ describe("lares intent over a founded face", () => {
     expect((replay as { id: string }).id).toBe((first as { id: string }).id);
     const shown = (await entry("intent-show", {})) as { entries: Array<{ id: string; verb: string }> };
     expect(shown.entries.filter((r) => r.verb === "face-join")).toHaveLength(1);
-    const records = await ownedStore(storage, async (repo) => {
+    const records = await holdStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const catalog = (await repo.find<LarDoc>(catalogUrl as never)).doc()!;
       const url = (catalog.tiddlers[personaSiblingBagIds(personaBagIdFor(group))!.intents] as { tiddler: { text: string } }).tiddler.text;

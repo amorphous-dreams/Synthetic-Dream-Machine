@@ -18,7 +18,8 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { Repo }                    from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc, mutableLarRecord } from "@lararium/mesh/base-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
@@ -31,6 +32,7 @@ import {
 } from "@lararium/mesh/conformance-verb-breathing";
 import { BrowserVesselIslandPool }   from "../src/browser-vessel-island-pool.js";
 
+const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
 const FIXTURE_WORKER_URL = new URL("./fixtures/browser-verb-island.mjs", import.meta.url);
 
 const WIKI_ID    = "lar:///ha.ka.ba/bags/test/browser-verb-breathing";
@@ -64,9 +66,9 @@ function waitFor<T>(check: () => T | null | undefined, timeoutMs: number, label:
 describe("browser verb breathing — verb tiddler surfaces as IslandMsg_Event via the pool", () => {
   test("a verb:MOVE tiddler synced into a browser island reaches the vessel boundary", async () => {
     // ── Vessel repo + wiki doc carrying the move-button verb tiddler ──────────
-    const vesselRepo = new Repo({ sharePolicy: async () => true });
-    const wikiHandle = vesselRepo.create<LarDoc>(emptyLarDoc());
-    wikiHandle.change((d) => {
+    const vesselRepo = openRepo({ backend: new MemoryBackend() });
+    const wikiHandle = await vesselRepo.create<LarDoc>(emptyLarDoc());
+    await wikiHandle.change((d) => {
               // Seed via the SHARED dispatch-field battery (verb + listenable + `lares-dispatch`
         // marker + `arg-*` fields) — identical to the node platform (#48).
         d.tiddlers[BUTTON_URI] = mutableLarRecord(BUTTON_URI, dispatchTiddlerFields(CONTRACT), "browser-verb-test") as LarTiddlerRecord;
@@ -77,6 +79,7 @@ describe("browser verb breathing — verb tiddler surfaces as IslandMsg_Event vi
     const pool = new BrowserVesselIslandPool({
       workerScriptUrl: FIXTURE_WORKER_URL,
       mainRepo:        vesselRepo,
+      docBooks: OPEN_BOOKS,
       resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
       onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },
     });

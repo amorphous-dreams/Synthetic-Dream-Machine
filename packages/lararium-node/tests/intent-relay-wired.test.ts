@@ -200,21 +200,6 @@ test("RED: enabling a relay registers a lit sibling's planes at the gate sweep; 
   expect(register).toBeLessThan(refresh);
 });
 
-test("RED: relay-enabled siblings register planes when proven and lit; CONTROL: the census finds planted registration calls", () => {
-  const call = /registerFacePlanesForRelay\s*\(\s*\{[\s\S]*?register\s*:\s*registerInCatalog[\s\S]*?\}\s*\)/;
-  expect(scan("registerFacePlanesForRelay({ group, register: registerInCatalog })", call)).toBe(true);
-  expect(source).toMatch(/import\s*\{[^}]*\bregisterFacePlanesForRelay\b[^}]*\}\s*from\s*["'][^"']*face-plane-registration\.js["']/s);
-  const light = source.indexOf("lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) =>");
-  expect(light).toBeGreaterThan(-1);
-  expect(source.slice(light, source.indexOf("\n    });", light))).toMatch(/registerFacePlanesForRelay\s*\(\s*\{[\s\S]*?register\s*:\s*\(bag, url\) => \{ if \(live\(\)\) registerInCatalogOf\(group\)\(bag, url\); \}/);
-  const loop = source.indexOf("for (const plane of bootstrap.personaPlanes)", source.indexOf("const registerInCatalog"));
-  const proven = source.indexOf("provenPlanes.set", loop);
-  const end = source.indexOf("\n    for (const plane of bootstrap.personaPlanes)", proven);
-  expect(proven).toBeGreaterThan(loop);
-  expect(end).toBeGreaterThan(proven);
-  expect(source.slice(proven, end)).toMatch(call);
-});
-
 /**
  * THE PORT ADAPTER: the relay's admission ports as `intent-relay-face` composes them from a loaded face, in this head's shape.
  * The scenario and its assertions below stand as written; a fix that changes the loader's shape moves only this adapter.

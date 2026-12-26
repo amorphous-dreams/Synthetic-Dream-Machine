@@ -25,7 +25,7 @@
 import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { privateDocUrl } from "@lararium/mesh";
+import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { kahuCabalStanding, kahuCabalActsFromBoard } from "@lararium/mesh/kahu-cabal-admission";
 import { kahuRealmGroup, houseCanonBagsSeated, houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";

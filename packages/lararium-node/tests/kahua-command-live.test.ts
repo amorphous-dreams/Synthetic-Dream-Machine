@@ -18,7 +18,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { runFoundTheFace } from "../src/index.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore } from "./direct-store.js";
 import { STORE_DOOR_VERBS, storeDoorDirect, storeDoorReactors } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
@@ -58,8 +58,8 @@ beforeAll(async () => {
     const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
-    const catalogUrl = await ownedStore(storage, async (repo) => {
-      const catalog = repo.create<LarDoc>({ tiddlers: {
+    const catalogUrl = await holdStore(storage, async (repo) => {
+      const catalog = await repo.create<LarDoc>({ tiddlers: {
         [bags.persona]: { tiddler: { title: bags.persona, text: packed.tiddlers[bags.persona]!.text } },
         [bags.intents]: { tiddler: { title: bags.intents, text: packed.tiddlers[bags.intents]!.text } },
       } } as unknown as LarDoc);
@@ -75,10 +75,10 @@ beforeAll(async () => {
 const standing = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>, held: boolean, staged: ReadonlyArray<{ title: string; text: string }> = STAGED) =>
   withLarRoot(ROOT, async () => {
     await openTestCustody();
-    return ownedStore(storage, async (repo) => {
+    return holdStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       // THE FACE'S LOCAL CANON bags/daemon-<F> as the standing vessel opens it: the tiddlers a lift names stand staged there.
-      const canon = repo.create<LarDoc>(emptyLarDoc());
+      const canon = await repo.create<LarDoc>(emptyLarDoc());
       canon.change((d) => { for (const r of staged) d.tiddlers[r.title] = storedLarRecord(r.title, { text: r.text }, "put"); });
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, faceCanon: async () => canon,
         askIsland: async (asked) => (asked === "kahua-cap" ? { verb: asked, held, ...(held ? {} : { reason: "not a member" }) } : {}) });
@@ -89,7 +89,7 @@ const standing = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<stri
 const readUnderMount = (face: number, mount: number) =>
   withLarRoot(ROOT, async () => {
     await openTestCustody();
-    return ownedStore(storage, async (repo) => {
+    return holdStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount });
       // The CLI's `--face N` rides a session wearing face N: the face tiddler reads as that face.
@@ -100,7 +100,7 @@ const readUnderMount = (face: number, mount: number) =>
 const readProvedLit = (face: number, mount: number, lit: Readonly<Record<number, string>>) =>
   withLarRoot(ROOT, async () => {
     await openTestCustody();
-    return ownedStore(storage, async (repo) => {
+    return holdStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount,
         composedRelation: (ordinal: number) => lit[ordinal] ?? null });
@@ -114,7 +114,7 @@ const X = kahuaMemeDigest({ text: "x", fields: {} });
 describe("lares kahua over a founded face", () => {
   test("RED: the founding pinned the stage and no tiddler pins it again: the store door carries no `kahua-mint`, and the catalog holds no bags/kahua tiddler; CONTROL: a list reads the founded face's stage", async () => {
     expect((STORE_DOOR_VERBS as readonly string[]).includes("kahua-mint")).toBe(false);
-    const registered = await ownedStore(storage, async (repo) => {
+    const registered = await holdStore(storage, async (repo) => {
       const catalog = (await repo.find<LarDoc>(readFileSync(join(storage, "catalog-url"), "utf8").trim() as never)).doc()!;
       return tiddlerText(catalog.tiddlers[KAHUA_BAG]);
     });

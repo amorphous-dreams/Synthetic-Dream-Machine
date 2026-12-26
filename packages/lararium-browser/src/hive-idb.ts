@@ -8,6 +8,7 @@
  * keys the other just earned. Opening takes the browser's own lock on the database's name and keeps it for the holder's life. A
  * second one waits its turn, however long; the browser hands the turn on when the first closes, ends or crashes.
  */
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { HiveRest } from "@lararium/keyhive/hive";
 import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
@@ -21,6 +22,10 @@ const turn = (name: string): Promise<() => void> => new Promise((mine, no) => {
 
 type Shelf = "archive" | "pieces" | "folds" | "locks";
 const ARCHIVE = "archive";
+/** The database one home of one vessel rests in; the name tells a reader of the origin's database list neither vessel nor face. */
+export const browserHiveName = (idbName: string, key: string): string =>
+  `lares-hive-${sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([idbName, key]))).slice(0, 32)}`;
+
 /** Every key of one store: `[store, name]`, for any name. */
 const of = (store: string): IDBKeyRange => IDBKeyRange.bound([store], [store, []]);
 

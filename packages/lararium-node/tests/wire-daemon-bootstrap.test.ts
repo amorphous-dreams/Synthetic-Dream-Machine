@@ -29,14 +29,14 @@ import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 const held = vi.hoisted(() => ({ claims: [] as Array<{ release: () => Promise<void> }>, order: [] as string[] }));
 
-vi.mock("@lararium/keyhive/vessel-hives", async (orig) => {
-  const real = await orig<typeof import("@lararium/keyhive/vessel-hives")>();
+vi.mock("@lararium/keyhive/repo-homes", async (orig) => {
+  const real = await orig<typeof import("@lararium/keyhive/repo-homes")>();
   return {
     ...real,
-    standVesselHives: async (...args: Parameters<typeof real.standVesselHives>) => {
-      const hives = await real.standVesselHives(...args);
-      const close = hives.close.bind(hives);
-      return Object.assign(hives, { close: async () => { held.order.push("hives.close"); await close(); } });
+    standRepoHomes: async (...args: Parameters<typeof real.standRepoHomes>) => {
+      const homes = await real.standRepoHomes(...args), close = homes.hives.close.bind(homes.hives);
+      Object.assign(homes.hives, { close: async () => { held.order.push("hives.close"); await close(); } });
+      return homes;
     },
   };
 });

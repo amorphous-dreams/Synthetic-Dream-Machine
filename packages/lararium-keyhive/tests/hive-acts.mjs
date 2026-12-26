@@ -2,13 +2,15 @@
  * What one vessel under test can do, over whatever shelf and wire its home gives it: files and sockets for a process, IndexedDB and
  * message ports for a browser's worker. A wire keeps frames whole and in order: `{ send(bytes), hear(frame), closed(then), close() }`.
  */
-import { randomBytes } from "node:crypto";
 import { ImmutableString } from "@automerge/automerge";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ProvenWire, wireKey } from "@lararium/mesh/proven-wire";
 import { Hive } from "../dist/src/hive.js";
 import { HiveBackend } from "../dist/src/hive-backend.js";
+
+/** `size` random hex letters; the platform hands out at most 64 KiB of random bytes a call. */
+const randomHex = (size) => { let said = ""; while (said.length < size) said += hex(crypto.getRandomValues(new Uint8Array(Math.min((size - said.length) / 2, 65536)))); return said; };
 
 /** `rest`: the archive, the pieces, the folds, and the one word a vessel keeps beside them, its circle. */
 export async function standVessel(seed, rest, weigh = async () => null) {
@@ -49,7 +51,7 @@ export async function standVessel(seed, rest, weigh = async () => null) {
     /** Save one text over and over, each time in new random words, the way a tiddler's text rests. */
     rewrite: async (url, times, size) => {
       const at = await doc(url);
-      for (let n = 0; n < times; n += 1) await at.change((d) => { d.text = new ImmutableString(`${n} ${randomBytes(size / 2).toString("hex")}`); });
+      for (let n = 0; n < times; n += 1) await at.change((d) => { d.text = new ImmutableString(`${n} ${randomHex(size)}`); });
       await repo.flush();
       return at.heads().join();
     },

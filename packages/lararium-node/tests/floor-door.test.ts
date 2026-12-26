@@ -17,6 +17,7 @@
  *   · THE STATUS NAMES EACH DRIFT BY ITS OWN WORD (`drifts`): on a founded hearth the shadow tally reads as its own tiddler, a
  *     corrupt tally file by name; an unread tiddler says so, never a silent zero.
  */
+import { seatCustody } from "../src/custody-seat.js";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -167,12 +168,13 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(String(refused["refused"])).toMatch(/checkout canon source/);
       expect(existsSync(out)).toBe(false);
 
-      // RED: `floorKeyFromCustody` (commands/floor.ts) answers from open custody, so this direct act reads no lock.
       // THE ACCEPT RESTS in the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
-      // with no floor key standing on its rest refuses every accept write by name, and the status read stays open.
+      // accepts where the custody stands open, and with no custody seated refuses every accept write by name.
       await ownedStore(larDataDir(), async (repo) => {
         const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });
         expect((ports.home as { url?: string }).url).toBe(bootDaemonUrl(readBootTiddlers(larBootstrapPath())!));
+        expect(ports.floorKey(), "open custody answers the floor's key").toBeNull();
+        seatCustody(null);
         expect(ports.floorKey()).toBe("vessel-locked");
         await expect(landOnFloor(ports, () => { throw new Error("never reached"); })).rejects.toThrow(/floor-unavailable: vessel-locked/);
         const lent = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()), floorKey: () => null });

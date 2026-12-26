@@ -1,6 +1,8 @@
 /** The raise door reads a Nexus lease through its charter's verified seal lineage. */
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { leaseEpochSlotUri } from "@lararium/mesh/epoch-lease";
@@ -15,13 +17,13 @@ afterEach(async () => { await Promise.all(repos.splice(0).map((r) => r.shutdown(
 
 describe("the raise fence reads the signed lease epoch", () => {
   test("a verified lineage sees rolls; a null lineage never reads an epoch", async () => {
-    const repo = new Repo({ network: [] }); repos.push(repo);
-    const board = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
+    const board = await repo.create<LarDoc>(emptyLarDoc());
     const charter = await seatedCharter({ seats: 3, threshold: 2, seed: 112 });
     const lineage = charterHandLineage(charter.chain)!.lineage;
     const signers = (await charter.signers([0, 1])).map((s) => ({ key: s.signer, sign: s.sign }));
     const old = leaseEpochSlotUri(NEXUS, "c".repeat(64));
-    board.change((d) => { d.tiddlers[old] = storedLarRecord(old, { text: "9" }, "old-roll"); });
+    await board.change((d) => { d.tiddlers[old] = storedLarRecord(old, { text: "9" }, "old-roll"); });
     expect(leaseEpochOnBoard(board, NEXUS, lineage)).toBe(0);
     expect(leaseEpochOnBoard(board, NEXUS, null)).toBeNull();
     await rollQuorumLeaseOnBoard(board, NEXUS, { lineage, signers });
