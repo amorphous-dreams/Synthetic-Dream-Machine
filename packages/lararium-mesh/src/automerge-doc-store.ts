@@ -791,7 +791,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const record of moved) {
         const atBaseRecord = ownEntry(current, record.tiddler.title) as { tiddler?: Record<string, unknown> } | undefined;
         if (!atBaseRecord?.tiddler || record.meta?.deleted === true) continue;
-        const fields = Object.keys(atBaseRecord.tiddler).filter((key) => key !== "$origin-bag" && !hasOwnEntry(record.tiddler, key));
+        const fields = Object.keys(atBaseRecord.tiddler).filter((key) => !hasOwnEntry(record.tiddler, key));
         if (fields.length > 0) removing.set(record.tiddler.title, { record, fields });
       }
     }
@@ -965,7 +965,7 @@ function opLandsUnderTitles(op: { readonly obj: string; readonly key?: unknown }
 /** A record's words, as two sides compare them: every field in the VM's form, the stamps aside. */
 function _wordsOf(record: LarTiddlerRecord): string {
   const fields = plainValue(record.tiddler) as Record<string, unknown>;
-  return canonicalJson(Object.fromEntries(Object.entries(fields).filter(([key]) => key !== "$origin-bag" && !STAMP_FIELDS.has(key)).map(([key, value]) => [key, compareValue(key, value, fields)])));
+  return canonicalJson(Object.fromEntries(Object.entries(fields).filter(([key]) => !STAMP_FIELDS.has(key)).map(([key, value]) => [key, compareValue(key, value, fields)])));
 }
 
 /** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */

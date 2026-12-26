@@ -17,7 +17,7 @@ import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
-import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
+import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, restCarrier, restIn, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
@@ -103,7 +103,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
   const stamp = (at: Pick<Rig, "wiki" | "fields">): void => {
     const takes = at.fields(`${PUTS}#/takes`)!, text = takes["text"].replace("name=`tag-add` params=`takes/list ~", "name=`tag-add` params=`takes/list default/stamped ~");
     expect(text).not.toBe(takes["text"]);
-    at.wiki.addTiddler({ ...takes, text, "$origin-bag": DAEMON });
+    at.wiki.addTiddler({ ...takes, text });
   };
 
   test("a button reads and writes the wiki it stands in", async () => {
@@ -127,11 +127,11 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     shelf = await rig({ as: "shelf" });
     const herm = await rig({ as: "herm" }), wick = "lar:///lantern.wick.trims";
     r = await callRig({ wikis: { shelf, herm }, plain: true });
-    r.seatCanon(herm, CANON, ...CALL_CANON);
+    await r.seatCanon(herm, ...CALL_CANON);
     shelf.wiki.addTiddler({ title: "Page", text: "only here", tags: "shelf" });
     const read = (): Promise<Answer> => r.call("get", { title: "lar://shelf/#Page" });
     expect(await read()).toMatchObject({ recipe: "shelf", tiddler: { fields: { text: "only here" } }, carrier: { bag: CANON } });
-    r.seatCanon(shelf, DAEMON, READS);
+    await r.seatCanon(shelf, READS);
     expect((await read())["carrier"], "the shelf's own card of a house word").toMatchObject({ bag: CANON });
     expect(await r.call("get", { title: "lar://shelf/", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Page"], carrier: { bag: CANON } });
     // The caller's own daemon wiki finds nothing for the herm: its cards leave, and the call still reads.
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
   test("one this face may not read routes nothing for it", async () => {
     r = await callRig();
     const wick = "lar:///lantern.wick.trims";
-    for (const tiddler of [{ title: wick, text: "! lantern.wick.trims ~ trims", tags: `[[${AFFORDANCE_TAG}]]` }, { title: `${wick}#/takes`, text: "<<has entity=`arg` name=`wick` params=`takes/words ~ the wick`>>" }, { title: `${wick}#/skins/console`, text: "<<has entity=`skin` name=`console` params=`spells/trim handler/host ~ trim`>>" }]) r.wiki.addTiddler({ ...tiddler, "$origin-bag": SEALED });
+    for (const tiddler of [{ title: wick, text: "! lantern.wick.trims ~ trims", tags: `[[${AFFORDANCE_TAG}]]` }, { title: `${wick}#/takes`, text: "<<has entity=`arg` name=`wick` params=`takes/words ~ the wick`>>" }, { title: `${wick}#/skins/console`, text: "<<has entity=`skin` name=`console` params=`spells/trim handler/host ~ trim`>>" }]) await restIn(r, SEALED, tiddler);
     const blind: Cap = async (_access, bag) => (bag === SEALED ? { ok: false, reason: "no-grant" } : { ok: true });
     expect(await r.call("trim", { wick: "long" }, everywhere)).toMatchObject({ handler: "host", address: wick });
     await expect(r.call("trim", { wick: "long" }, blind)).rejects.toMatchObject({ reason: "call-unrouted" });
@@ -153,7 +153,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     r = await callRig({ cards: ["lar:///ha.ka.ba/shrine/sprite/iris"] });
     const plain = await refusalOf(r.call("get", { titel: "Note 04" }));
     expect(plain.message).toBe(`<<~ has name=\`get\` params=\`band/void refused/param-unknown ~ ${plain.detail}\`>>\n${plain.cure}`);
-    r.wiki.addTiddler({ ...r.fields(`${IRIS_SHRINE}#/refusal/template`)!, "$origin-bag": DAEMON, text: "```text/vnd.tiddlywiki template\nrefused/<$text text=<<reason>>/> then <$text text=<<cure>>/>\n```" });
+    r.wiki.addTiddler({ ...r.fields(`${IRIS_SHRINE}#/refusal/template`)!, text: "```text/vnd.tiddlywiki template\nrefused/<$text text=<<reason>>/> then <$text text=<<cure>>/>\n```" });
     expect((await refusalOf(r.call("get", { titel: "Note 04" }))).message).toBe(`refused/param-unknown then ${plain.cure}`);
   });
 
@@ -268,7 +268,7 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   test("every other card that reads a wiki does the same; one that works at home alone says where it would land", async () => {
     const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins", "engine.layer.reads", "engine.filter.watches", "engine.msg.lands", "library.oracle.speaks", "forge.law.ash-list"].map((card) => `lar:///${card}`), herm = await rig({ as: "herm" });
     r = await callRig({ wikis: { shelf, herm } });
-    r.seatCanon(herm, CANON, ...cards);
+    await r.seatCanon(herm, ...cards);
     const book = islandBookOfRecords(["shelf", "default"].map((slug) => ({ title: islandLabelTitle("worn", slug) })));
     const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
     /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
@@ -296,10 +296,10 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   });
 });
 
-// A STANDING HOUSE STAMPS CANON WITH THE FLOOR'S BAG, a rig's live layer with canon's own: both read as canon.
-describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's own bag", CANON]])(`the herm answers for canon under %s${skipNote}`, (_name, STAMP) => {
+// A STANDING HOUSE RESTS CANON IN THE FLOOR'S BAG, a rig's live layer in canon's own: both read as canon.
+describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's own bag", CANON]])(`the herm answers for canon under %s${skipNote}`, (_name, FLOOR) => {
   const LAW = "lar:///ha.ka.ba/lares/api/law", HERMS = "herm:lar:///ha.ka.ba/lares/api/law";
-  const lay = async (at: Rig, title: string, text: string, bag: string): Promise<void> => { await at.seat(bag, { title, text }); at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag === CANON ? STAMP : bag })); };
+  const lay = async (at: Rig, title: string, text: string, bag: string): Promise<void> => restIn(at, bag === CANON ? FLOOR : bag, { title, text });
   let herm: Rig;
   beforeEach(async () => {
     shelf = await rig({ as: "shelf" }); herm = await rig({ as: "herm" });
@@ -336,7 +336,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
 
   test("a canon meme answers a face whole, by the slot or by its card, at every aperture; edited in the herm it says so", async () => {
     const page = "lar:///ha.ka.ba/lares/api/whole";
-    herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    await restCarrier(herm, FLOOR, page, memeText(["one", "two"], undefined, page));
     await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
     for (const aperture of ["pulse", "beat", "measure", "arc"]) {
       const answer = await r.call("get", { title: page, meme: true, aperture });
@@ -345,9 +345,9 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     }
     expect((await r.call("get", { title: page, meme: true, aperture: "arc" }))["meme"].text).toContain("body of two");
     expect(await r.call("get", { title: page, meme: true, slot: "#/two" })).toMatchObject({ recipe: "herm", meme: { slotText: expect.stringContaining("body of two") } });
-    const { "$origin-bag": _bag, ...two } = herm.fields(`${page}#/two`)!;
+    const { ...two } = herm.fields(`${page}#/two`)!;
     await herm.seat(DAEMON, two);
-    const { "$origin-bag": _root, ...bare } = herm.fields(page)!;
+    const { ...bare } = herm.fields(page)!;
     herm.wiki.addTiddler(bare); herm.wiki.addTiddler(two);
     expect(await r.call("get", { title: page, meme: true }), "canon's own words over canon, and a copy that lost its stamp, still read as canon's").toMatchObject({ canon: "held" });
     await herm.seat(DAEMON, { ...two, text: "the edit" });
@@ -358,10 +358,10 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     const page = "lar:///ha.ka.ba/lares/api/let-go", at = `herm:${page}`;
     herm = await rig({ as: "herm shored", shore: true });
     r = await callRig({ wikis: { shelf, herm } });
-    herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    await restCarrier(herm, FLOOR, page, memeText(["one", "two"], undefined, page));
     await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
     for (const slot of ["one", "two"]) {
-      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`)!;
+      const { ...fields } = herm.fields(`${page}#/${slot}`)!;
       await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
     }
     const words = async (): Promise<string> => { await herm.landed(); return (await r.call("get", { title: at, meme: true, aperture: "arc" }))["meme"].text; };
@@ -376,7 +376,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
     // The whole page lets go the same way: every edit of it leaves, a slot canon lacks among them, and canon's own page stands.
     for (const slot of ["one", "two", "three"]) {
-      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`) ?? { ...herm.fields(`${page}#/two`), title: `${page}#/three` };
+      const { ...fields } = herm.fields(`${page}#/${slot}`) ?? { ...herm.fields(`${page}#/two`), title: `${page}#/three` };
       await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
     }
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
@@ -519,11 +519,11 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     herm = await rig({ as: "herm linked", relink: true });
     r = await callRig({ relink: true, wikis: { shelf, herm } });
     const OLD = "lar:///ha.ka.ba/notes/old", TO = "lar:///ha.ka.ba/notes/new", refused = { decision: "refused", refusal: "rename-referrers-unreachable", unreachable: 1 };
-    const link = { title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]`, "$origin-bag": CANON };
-    herm.wiki.addTiddler(link);
+    const link = { title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]` };
+    await restIn(herm, CANON, link);
     await r.seat(DAEMON, { title: OLD, text: "x" });
     for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: OLD, to: TO, ...mu })).toMatchObject({ ...refused, why: expect.stringContaining(`In the herm: ${HERMS}.`) });
-    r.wiki.addTiddler(link);
+    await restIn(r, CANON, link);
     const stacked = await r.call("rename", { title: OLD, to: TO });
     expect(stacked).toMatchObject(refused);
     expect(stacked["why"]).not.toContain("In the herm");
@@ -553,7 +553,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     r = await callRig({ relink: true, wikis: { shelf, herm } });
     r.table.register("carrier-act", makeCarrierActReactor(r.opts));
     const OLD = "lar:///ha.ka.ba/notes/old", FREE = "lar:///ha.ka.ba/notes/free", ELSE = "lar:///ha.ka.ba/lares/api/else";
-    herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]`, "$origin-bag": CANON });
+    await restIn(herm, CANON, { title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]` });
     for (const [at, recipe] of [[r, {}], [shelf, { recipe: "shelf" }]] as const) {
       await at.seat(DAEMON, { title: OLD, text: "x" }, { title: FREE, text: "free" });
       const send = (from: string, to: string): string => `<$action-sendmessage $message="tm-rename-tiddler" from="${from}" to="${to}"/>`;
@@ -632,7 +632,7 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     expect(left).toEqual([]);
     await rename(THERE);
     expect(left.splice(0)).toMatchObject([{ args: { title: T, to: `${T}-next` } }]);
-    herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${T}]]`, "$origin-bag": CANON });
+    await restIn(herm, CANON, { title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${T}]]` });
     for (const title of [THERE, `quiet:${T}`]) await expect(rename(title), title).rejects.toMatchObject({ reason: "rename-referrers-unreachable", message: expect.stringContaining(`herm:${LAW}`) });
     expect(left).toEqual([]);
   });

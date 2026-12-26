@@ -1,11 +1,12 @@
 /** A READ answers what stands: a record, a card or a page of it, a meme whole or by its slot, a filter paged to its end, a render. */
 import { beforeEach, describe, expect, test } from "vitest";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { pageFilterAnswer, WIKI_FILTER_ENTRIES } from "../src/tiddler-verbs.js";
-import { CANON, DAEMON, MEME, doorOver, memeText, only, reader, rig, writer, type Answer, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, doorOver, memeText, only, reader, restIn, rig, writer, type Answer, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -56,7 +57,7 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
       await r.get({ title: "Card" });
       expect(walks).toBe(quiet);
     } finally { wiki.each = each; wiki.allTitles = allTitles; }
-    r.wiki.addTiddler({ title: "Shut", tags: "new-here", text: "x", "$origin-bag": "lar:///ha.ka.ba/bags/nobody-reads" });
+    await restIn(r, "lar:///ha.ka.ba/bags/nobody-reads", { title: "Shut", tags: "new-here", text: "x" });
     r.wiki.addTiddler({ title: "Open", tags: "new-here", text: "x" });
     expect((await r.filter({ filter: "[tag[new-here]sort[title]]" }, only))["titles"]).toEqual(["Open"]);
   });
@@ -239,9 +240,9 @@ describe.skipIf(wikiSkip)(`a render and a status${skipNote}`, () => {
 
   test("a status names each layer and whether this face writes it", async () => {
     for (const [by, write] of [[writer, true], [reader, false]] as const) {
-      expect((await r.status({}, by))["layers"]).toEqual([{ bag: CANON, mounted: "read-only", read: true, write: false }, { bag: DAEMON, mounted: "writable", read: true, write, working: true, ...(write ? {} : { why: "read-only-seat" }) }]);
+      expect((await r.status({}, by))["layers"]).toEqual([{ bag: bagUri("floor"), mounted: "read-only", read: true, write: false }, { bag: CANON, mounted: "read-only", read: true, write: false }, { bag: DAEMON, mounted: "writable", read: true, write, working: true, ...(write ? {} : { why: "read-only-seat" }) }]);
     }
     const named = doorOver({ ...r.opts, wiki: { slug: "lararium", gate: DAEMON } });
-    expect((await named.status({ recipe: "lararium" }))["layers"][1]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
+    expect((await named.status({ recipe: "lararium" }))["layers"][2]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
   });
 });

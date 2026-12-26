@@ -2,8 +2,7 @@
  * canon-standing — WHAT THE HERM'S ANSWER HOLDS OF CANON, once for every reader: a read door, a page's record port.
  *
  * Git says (lar:///ha.ka.ba/memory/rulings/git-says-what-canon-holds): canon's own record answers whether canon holds a page, and the two
- * CIDs whether the page still says canon's words. `$origin-bag`, stamped on the wiki's copy, decides nothing here, since any write may drop
- * it. The word rides beside a record and never as a field of it: a field would travel back in a save and land as part of the page.
+ * CIDs whether the page still says canon's words. The word rides beside a record and never as a field of it: a field would travel back in a save and land as part of the page.
  */
 import { rootAddressOf } from "@lararium/mesh/family";
 import { floorEnvelopeCid } from "@lararium/mesh/floor-envelope";

@@ -26,8 +26,8 @@ export async function reconcileNow(core: ProjectorCore, rootUri: string): Promis
 
 /**
  * Level-triggered reconcile of ONE carrier root against the settled VM state
- * (the projector's authoritative view, per VM-Primacy). Live (a `$origin-bag`
- * naming a mirror) → flush that owner (render + write + cross-mirror cleanup).
+ * (the projector's authoritative view, per VM-Primacy). Live (its layer
+ * names a mirror) → flush that owner (render + write + cross-mirror cleanup).
  * Gone from the resolved view → unlink from every mirror whose bag does not
  * hold it (a true delete; a bag still holding the carrier keeps its file). A
  * MOVE shows its new owner here because this read observes settled VM state.

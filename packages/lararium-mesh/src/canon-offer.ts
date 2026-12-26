@@ -162,7 +162,7 @@ const dateString = (d: Date): string =>
 export function offeredFieldsOf(record: LarTiddlerRecord): Record<string, OfferedValue> {
   const out: Record<string, OfferedValue> = {};
   for (const [k, v] of Object.entries(record.tiddler as Record<string, unknown>)) {
-    if (v === undefined || v === null || k === "bag" || k === "$origin-bag") continue;
+    if (v === undefined || v === null || k === "bag") continue;
     if (Array.isArray(v)) out[k] = v.map((x) => String(x));
     else if (Object.prototype.toString.call(v) === "[object Date]") out[k] = dateString(v as Date);
     else out[k] = String(v);

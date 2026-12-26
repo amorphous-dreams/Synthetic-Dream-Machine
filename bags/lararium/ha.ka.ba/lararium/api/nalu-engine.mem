@@ -42,8 +42,8 @@ it at teardown; this module never holds one.
 
 `naluFieldsOf(change)` (`packages/lararium-tw5/src/nalu-form.ts`, a leaf the packed module bundles by
 its relative path) names the one shape a change takes as a wiki tiddler: the record's fields, `title`
-restored from the envelope, the draft-base fields left on the store record, and `$origin-bag` stamped
-from the envelope's bag. Below, every wave lands through it (`applyNalu`, `toWikiFields`). Above, wave
+restored from the envelope, and the draft-base fields left on the store record. The envelope's bag
+stays off the tiddler: the landing book holds it, and `wiki.bagOf(title)` answers it. Below, every wave lands through it (`applyNalu`, `toWikiFields`). Above, wave
 zero hands the seed to `$tw.preloadTiddlers` through it before TiddlyWiki starts, and the DreamDOM Engine
 boots its store through it. The shore's landing compares the same form with what stands
 (`sameWithStamp`), so a preloaded title and the record a later landing of the same change would write
@@ -99,8 +99,8 @@ value each wave left under each title, and a notification that repeats that valu
 
 ''N-5 Tiddler fields = the nalu form.''
 For a non-tombstone change, the engine builds the wiki fields through `naluFieldsOf`: the record's
-fields with the draft base left home, `title` restored from `change.title`, and `$origin-bag` stamped
-from `change.bag` when the envelope names one. `bag` stays the author's own field and rides through
+fields with the draft base left home and `title` restored from `change.title`. `change.bag` writes no
+field. `bag` stays the author's own field and rides through
 untouched. For a tombstone (`record === null` or `record.meta?.deleted === true`), the engine
 calls `wiki.deleteTiddler(change.title)`.
 
@@ -176,6 +176,6 @@ gates (`mesh/meme-provider.ts`, `mesh/nalu/coalesce.ts`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SGYs858N09C8nuuNz4ePGUSlu0XPtwmwgHpADn2aoyE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bz00si88K2dN-kb9Oup0beFhaPfGuISYd7256oCUpHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

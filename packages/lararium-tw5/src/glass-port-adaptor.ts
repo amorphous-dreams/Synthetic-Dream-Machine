@@ -32,6 +32,19 @@ export interface GlassTransport {
   send(message: Record<string, unknown>): unknown;
   onMessage(listener: (message: PortHolderMsg | GlassRoadMsg) => void): () => void;
 }
+/**
+ * WHERE A WRITE RESTS UNTIL THE HOUSE ANSWERS IT, outside the page's memory (`unsent-writes.ts` seats one in the page's own
+ * storage). The page's workers end with the page, so a write on its way dies with a reload, a closed tab or a tab the phone
+ * ends. The adaptor keeps each title's word here in the turn the store takes it, drops it when the island answers it kept, and
+ * the next adaptor on this wiki sends whatever still rests. Every title rides as the store names it.
+ */
+export interface GlassJournal {
+  /** Every write an earlier page left unanswered. */
+  read(): readonly PortWriteRecord[];
+  /** Keep a title's word as it stands now, over any earlier word of it. */
+  keep(record: PortWriteRecord): void;
+  drop(title: string): void;
+}
 export interface GlassPortOptions {
   wiki: GlassWiki;
   Tiddler: new (fields: Record<string, unknown>) => unknown;
@@ -67,7 +80,31 @@ export interface GlassPortOptions {
    * shore's slice. Absent (an engine whose applier carries no door), each message lands bare in one synchronous run.
    */
   crest?: <T>(run: (land: (change: LarTiddlerChange) => void) => T) => T;
+  /** Where each unanswered write rests for a later page (`GlassJournal`). Absent, a write rests in this page's memory alone. */
+  journal?: GlassJournal;
 }
+/** Who hears each store's changes in the turn they happen, by store: one wrap of `enqueueTiddlerEvent` serves every adaptor on it. */
+const storeTaps = new WeakMap<object, Set<(title: string, isShadow: boolean) => void>>();
+/**
+ * Hear every change of `wiki` IN THE TURN IT HAPPENS. TiddlyWiki tells its `change` listeners one tick later, and a page may end
+ * inside that tick; its store calls `enqueueTiddlerEvent` synchronously from every add and delete, so the tap rides that call.
+ * False where the store offers no such call (a test's plain store): the caller then keeps at the `change` event.
+ */
+const tapStore = (wiki: GlassWiki, hear: (title: string, isShadow: boolean) => void): (() => void) | false => {
+  if (typeof wiki.enqueueTiddlerEvent !== "function") return false;
+  let heard = storeTaps.get(wiki);
+  if (!heard) {
+    const all = heard = new Set();
+    storeTaps.set(wiki, all);
+    const tell = wiki.enqueueTiddlerEvent;
+    wiki.enqueueTiddlerEvent = function (this: GlassWiki, title: string, isDeleted?: boolean, isShadow?: boolean): void {
+      tell.call(this, title, isDeleted, isShadow);
+      for (const each of [...all]) each(title, isShadow === true);
+    };
+  }
+  heard.add(hear);
+  return () => { heard.delete(hear); };
+};
 /** The most one written tiddler weighs on the wire. The house's one size wall reads each field (`SKINNY_CARRIER_THRESHOLD`, a whole
  *  book of text), so this leaves room for the wire's own escapes and the other fields, and refuses nothing the wall admits in prose. */
 const GLASS_RECORD_BYTES = 4 * SKINNY_CARRIER_THRESHOLD;
@@ -232,10 +269,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (closed) return;
     // A CHANGE OF SHADOWS ALONE CROSSES NO PORT. TiddlyWiki marks each change `shadow` or `normal`; a plugin that lands, changes or
     // leaves after boot raises one `shadow` change per title it packs, and none of those titles holds a record of this wiki.
-    go(Object.keys(changes).filter((title) => {
+    const moved = Object.keys(changes).filter((title) => {
       const kind = changes[title] as { shadow?: boolean; normal?: boolean } | null | undefined;
       return !(kind && typeof kind === "object" && kind.shadow && !kind.normal) && !mute(title) && wiki.getChangeCount(title) > (seen.get(title) ?? 0);
-    }));
+    });
+    if (!untap) moved.forEach(rest);
+    go(moved);
   };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
@@ -270,6 +309,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     for (const word of turned) say({ ...word, behind });
   };
 
+  /** Keep a title's word as it stands now where a later page finds it. */
+  const rest = (title: string): void => { opts.journal?.keep({ ...recordOf(title), title }); };
+  // A HAND'S CHANGE RESTS IN THE TURN IT HAPPENS. A record the island hands over lands inside a crest (`hand`), and the island
+  // already holds it; a shadow's change and a title this port never carries rest nowhere.
+  const untap = opts.journal ? tapStore(wiki, (title, isShadow) => { if (!closed && !isShadow && hand === null && !mute(title)) rest(title); }) : false;
   wiki.addEventListener("change", onChange);
 
   /**
@@ -297,6 +341,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const owed = [...new Set([...sent.keys(), ...waiting])];
     sent.clear(); waiting.clear();
     go(owed);
+    // After this crest closes: a write an earlier page left enters the store as a hand's edit, never as the island's record.
+    if (!replayed) { replayed = true; queueMicrotask(again); }
     for (const title of unasked.splice(0)) ask(title);
   };
   /** One title's answer; `behind` names the deletes the island held back in the same write. */
@@ -310,6 +356,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (waiting.has(title) || typed(title)) return;   // a later word of this title goes out next
     // A REFUSED SAVE STAYS AS TYPED, and the next edit of the title sends it anew. A refused leave stands back.
     if (refused !== undefined && real(title)) { unkept.add(title); if (!record.deleted) landed.set(title, record.bag); say({ title, reason: refused, behind }); return; }
+    // The island answered for the title's latest word, and the words of a refused save returned above: nothing of it waits for a later page.
+    opts.journal?.drop(title);
     if (refused === undefined && unkept.delete(title)) say({ title, reason: "", kept: true });
     // Another hand's words merged into this save: the page shows what came to rest, as it shows a peer's.
     show(record, refused === undefined && real(title));
@@ -391,9 +439,27 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     return new Promise(resolve => {
       hiding.set(storeTitle, [...(hiding.get(storeTitle) ?? []), resolve]);
       if (real(storeTitle)) wiki.deleteTiddler(storeTitle);
+      rest(storeTitle);
       go([storeTitle]);
     });
   };
+  /**
+   * WHAT AN EARLIER PAGE LEFT UNANSWERED GOES AGAIN, once, as a hand's edit of this store: the same write that page would have
+   * sent a moment later. A word the island already holds needs no second send, and a leave of a title already gone has landed.
+   */
+  let replayed = false;
+  function again(): void {
+    if (closed) return;
+    for (const record of opts.journal?.read() ?? []) {
+      const { title } = record;
+      const own = mute(title) ? null : ownFields(wiki, title);
+      if (mute(title) || (record.tombstone ? own === null : own !== null && sameFields(own, record.fields))) opts.journal!.drop(title);
+      else if (!record.tombstone) wiki.addTiddler(new Tiddler({ ...record.fields, title }));
+      else if (record.mode === "kapae") void raiseKapae(title);
+      else wiki.deleteTiddler(title);
+    }
+  }
+  if (opts.opened) { replayed = true; again(); }
   return {
     call,
     raiseKapae,
@@ -435,7 +501,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); unsubscribe();
+    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); unsubscribe(); if (untap) untap();
       for (const settle of [...calling.values(), ...[...hiding.values()].flat()]) settle({ status: "refused", reason: "port-closed" });
       calling.clear(); hiding.clear();
       transport.send({ type: "port:close", portId }); },

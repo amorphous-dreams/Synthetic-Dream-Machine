@@ -128,7 +128,7 @@ The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/larar
 
 ''The `draft.of` FIELD is the switch'' (operator ruling 2026-09-11, quote license: "Approve moving to `draft.of` as the switch (pono w/ TW5 server/client setups)"). TW5 decides draft-ness by that field (`TiddlyWiki5/core/modules/tiddler.js:20-22`) and mints the title through a LOCALIZED language string — `Draft/Title`, or `Draft/Attribution` when `$:/status/UserName` stands, yielding `Draft of 'X' by <user>` (`TiddlyWiki5/core/modules/wiki.js:1725-1735`) — so the title decides nothing: the cascade's draft rule reads `[is[draft]…]` and `lar.kind[]` reads `Tiddler.isDraft`, on a stock server and an island alike (`tests/lar-kind.test.ts`; the live-server witness in `tests/meme-routes.e2e.test.ts`). The ruling's spelling `draft-of` (hyphen) names no TW5 field; TW5 spells it `draft.of`. ''The delete path:'' a delete runs after the tiddler has gone, so the field cannot be read then. `_flushHand` takes the bag of this shore's last acknowledged write of the title first, then the landed ledger's bag; for a title neither knows, it falls back to the cascade's title read. `_tombstoneBag` places the tombstone by layer order: a still-recorded title from working or above takes that layer, while a title from beneath working takes the cascade's eligible layer or working. A draft's own deletion in a save, rename or cancel starts from the draft book's bag (`_actBody`); `_tombstoneBag` chooses the layer, and `_handBaseFor` supplies that title's hand or landed base. Witness: `tests/lar-kind.test.ts` "deleting a draft tombstones in the DRAFT slot, not working".
 
-''What the nalu stamps.'' `toWikiFields` stamps `$origin-bag` from the envelope, and `_landOne` stamps it on shore landing (`packages/lararium-tw5/src/modules/nalu-engine.ts`; `packages/lararium-tw5/src/island-adaptor.ts`). The projector routes a flush by that stamp (`packages/lararium-node/src/disk-projector.ts` `flush`), and `_buildFamily` strips it before the put (`packages/lararium-tw5/src/island-adaptor.ts`). No field on a saved tiddler names its destination bag: `draft.of` selects the draft route, and a draft's store-only base fields record its target's base and route nothing.
+''Who names the bag.'' A landing writes the words, and the shore's book holds the bag they came from (`packages/lararium-tw5/src/landed-ledger.ts`). `wiki.bagOf(title)` answers from that book first and from the layers where the book holds nothing (`packages/lararium-tw5/src/island-adaptor.ts`), and `lar.bag[]` asks it in a filter. The projector asks the stores for a file's owner. No field on a saved tiddler names its destination bag: `draft.of` selects the draft route, and a draft's store-only base fields record its target's base and route nothing.
 
 !!! Verb seats
 
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kQIVkBojXt2JzWor6HkCkbuDO0gFbHn7BT5XMfiDjmU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zeDHFlR9JuUk_fPhZLr9H_7gQEPKjLxcnozojAbv2Pw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

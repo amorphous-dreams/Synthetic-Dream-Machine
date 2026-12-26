@@ -23,7 +23,7 @@ from trial_inventory import event_time
 
 DB_NAME = "trial-intake-v2.sqlite3"
 MAX_EVIDENCE_BYTES = 32 * 1024 * 1024  # first bounded chat slice; widen only after measuring
-PARSER_VERSION = "claude-blocks-trial-v2"
+PARSER_VERSION = "claude-blocks-trial-v3"  # v3: each block carries its sender reading
 
 
 class IntentConflict(ValueError):
@@ -179,6 +179,15 @@ def _canonical(value: dict) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def _agent_meta(value) -> dict | None:
+    """The spawn ids a freeze copied from an arm's neighbour meta file: short ids only, else None."""
+    if not isinstance(value, dict):
+        return None
+    kept = {key: value[key] for key in ("toolUseId", "parentAgentId")
+            if isinstance(value.get(key), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value[key])}
+    return kept or None
+
+
 def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str, str, str | None, str, str]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", source_host):
         raise ValueError("source_host must be one explicit stable host namespace")
@@ -270,6 +279,11 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
     manifest_sha = hashlib.sha256(_canonical(identity_manifest).encode()).hexdigest()
     source_manifest = {**identity_manifest, "frozen_evidence": str(evidence),
                        "freeze_receipt": str(receipt_path)}
+    agent_meta = _agent_meta(freeze.get("agent_meta"))
+    if agent_meta is not None:
+        # The arm's spawn ids ride beside the evidence as provenance; they never enter the
+        # intent identity, so a retry reads the same whether or not the neighbour file stood.
+        source_manifest["agent_meta"] = agent_meta
     if fixture:
         source_manifest["fixture_root"] = str(native_root)
     else:

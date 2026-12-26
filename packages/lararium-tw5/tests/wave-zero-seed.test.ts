@@ -136,7 +136,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     // The draft preloaded through the nalu form: the draft base stays on the store record.
     const wiki = zero.engine.$tw.wiki as unknown as WikiReader;
     expect(wiki.getTiddler(DRAFT)?.fields[DRAFT_BASE_BAG]).toBeUndefined();
-    expect(wiki.getTiddler(DRAFT)?.fields["$origin-bag"]).toBe(WORKING);
+    expect((zero.engine.$tw.wiki as unknown as { bagOf(title: string): unknown }).bagOf(DRAFT)).toBe(WORKING);
 
     // (c) the module defined at boot and evaluates; the startup action ran at TW5's boot pass, once.
     expect((zero.engine.$tw as unknown as { modules: { execute(t: string): Record<string, unknown> } }).modules.execute(MODULE)["seeded"]).toBe(11);

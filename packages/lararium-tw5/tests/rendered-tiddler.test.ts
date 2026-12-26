@@ -25,6 +25,7 @@ import { makeTiddlerGetReactor, makeWikiFilterReactor, makeWikiRenderOutReactor 
 import { armRenderedTiddlers, renderedTitleOf, RENDERED_FROM_FIELD } from "../src/rendered-tiddler.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { bagOfLayers, seatLayerAnswers } from "../src/bag-of.js";
 
 const DAEMON = bagUri("daemon");
 const ORACLE = bagUri("floor");
@@ -34,7 +35,7 @@ const ROAD_TEXT = `<$list filter="[tag[road/rank]sort[order]]"><h2><$text text=<
 /** Let TiddlyWiki's queued change events dispatch, and the writes they cause settle. */
 const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 5)); };
 
-async function rig(extra: Array<Record<string, string>> = []) {
+async function rig(extra: Array<Record<string, string>> = [], floor: Array<Record<string, string>> = []) {
   const engine = await bootTestWiki({ tiddlers: [
     { title: WORKING_POINTER, text: DAEMON },
     { title: "Rank A", tags: "road/rank", order: "1", type: "text/vnd.tiddlywiki", text: "first rank" },
@@ -42,16 +43,18 @@ async function rig(extra: Array<Record<string, string>> = []) {
     { title: "Note", type: "text/vnd.tiddlywiki", text: "noted" },
     { title: "Other", text: "unreached" },
     { title: "Road", type: "text/vnd.tiddlywiki", projection: "rendered", "render-type": "text/html", text: ROAD_TEXT },
-    ...extra,
+    ...extra, ...floor,
   ] });
   const composite = new CompositeStore();
   composite.addLayer({ bagId: ORACLE, store: new MemoryTiddlerStore(ORACLE), writable: false });
+  for (const tiddler of floor) await composite.storeForBag(ORACLE)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "lares-verb", requestId: "seed" });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
+  seatLayerAnswers(engine.wiki, { bagOf: bagOfLayers(composite), canonOf: () => undefined });
   // THE SHORE, IN SMALL: a store change lands in the wiki, as the island adaptor lands it.
   composite.subscribe((change) => {
     void (async () => {
       const top = await composite.resolveLayered(change.title);
-      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>), "$origin-bag": top.bagId });
+      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>) });
       else if (engine.wiki.tiddlerExists(change.title)) engine.wiki.deleteTiddler(change.title);
     })();
   });
@@ -64,7 +67,8 @@ async function rig(extra: Array<Record<string, string>> = []) {
   });
   await settle();
   const writesOf = (title: string) => writes.filter((w) => w["title"] === title);
-  return { engine, composite, writes, writesOf, removes, stop };
+  const copyUp = (fields: Record<string, string>): Promise<void> => composite.storeForBag(DAEMON)!.put({ tiddler: fields as never, meta: {} }, { kind: "lares-verb", requestId: "copy" }) as Promise<void>;
+  return { copyUp, engine, composite, writes, writesOf, removes, stop };
 }
 
 const ctx = (composite: Composite): VerbContext => ({
@@ -169,15 +173,12 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
 
   test("RED: a marked source the oracle floor carries renders nowhere, and a render standing from it leaves at arm; CONTROL: copied up into the writable layer, it renders", async () => {
     const floorRoad = { title: "Floor Road", type: "text/vnd.tiddlywiki", projection: "rendered", "render-type": "text/html", "render-title": "floor-road.html", text: "{{Note}}" };
-    const r = await rig([
-      { ...floorRoad, "$origin-bag": ORACLE },
-      { title: "floor-road.html", type: "text/html", text: "stale", [RENDERED_FROM_FIELD]: "Floor Road", "$origin-bag": DAEMON },
-    ]);
+    const r = await rig([{ title: "floor-road.html", type: "text/html", text: "stale", [RENDERED_FROM_FIELD]: "Floor Road" }], [floorRoad]);
     expect(r.writesOf("floor-road.html"), "a floor-borne source writes no render").toEqual([]);
     expect(r.removes, "the render standing from a floor-borne source leaves").toContain("floor-road.html");
     expect(r.engine.wiki.getTiddler("floor-road.html")).toBeUndefined();
     expect(r.engine.wiki.getTiddler("Road.rendered"), "a source no layer stamped renders as the engine holds it").toBeDefined();
-    r.engine.setTiddler({ ...floorRoad, "$origin-bag": DAEMON });
+    await r.copyUp(floorRoad);
     await settle();
     expect(r.writesOf("floor-road.html").length).toBe(1);
     expect(String(r.engine.wiki.getTiddler("floor-road.html")!.fields["text"])).toContain("noted");
