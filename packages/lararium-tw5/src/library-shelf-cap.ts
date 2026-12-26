@@ -2,9 +2,9 @@
  * library-shelf-cap — THE LIBRARY WIKI SHOWS ITS SHELF BODIES THROUGH THE INDEX, never through a copy
  * (lar:///iris.the-shelf.shows-its-bodies).
  *
- * The library wiki keeps one index record per kind (`lar:///ha.ka.ba/lares/library/<kind>`), and each of its lines pins one body:
- * `library@<commit>:shelves/<kind>/<name>` beside its `ni:///sha-256;…` anchor. This cap reads those lines in the wiki VM, asks the
- * house for each pinned body by its cid (`resolveByCid`: the vessel serves it out of the library realm's git at the commit the line
+ * The library wiki keeps one index record per shelf (`lar:///ha.ka.ba/lares/library/<custody>/<content>`), and each of its lines pins one body:
+ * `library@<commit>:shelves/<custody>/<content>/<name>` beside its `ni:///sha-256;…` anchor. This cap reads those lines in the wiki VM, asks the
+ * house for each pinned `.mem` body by its cid (`resolveByCid`: the vessel serves it out of the library realm's git at the commit the line
  * pins, `libraryBlobReader`), checks the bytes against the line's anchor and byte count, and splits each body that declares a carrier
  * frame into its records (`deserializeCarrier`: the root under the title its own meta declares, and each `#/slot`). It lays them into
  * TiddlyWiki's SHADOW layer as one volatile plugin (`LIBRARY_SHELF_PLUGIN`, the island book's road): the wiki renders a reading and a
@@ -14,9 +14,11 @@
  * THE ANCHOR DECIDES, NEVER A FALLBACK. A line that names no commit, a pin whose path leaves its line's shelf, bytes the house serves
  * none of, bytes whose digest or size misses the line, a body declaring a title outside the library or claiming an index title, and two
  * bodies claiming one title each lay a REFUSED record (`shelf-refused` names why) at the line's own address
- * (`lar:///ha.ka.ba/lares/library/<kind>/<name>`) and at every title the unverified bytes claim inside the library, so the reader meets
- * the refusal where the words would stand, and no projection file, cache or bag twin answers in their place. A body that verifies and
- * declares no carrier frame (a `.txt`, an `.html`, a frameless `.mem`) lays nothing: it serves by cid alone (`library:<kind>/<cid>`).
+ * (`lar:///ha.ka.ba/lares/library/<custody>/<content>/<name>`) and at every title the unverified bytes claim inside the library, so the reader meets
+ * the refusal where the words would stand, and no projection file, cache or bag twin answers in their place. A frameless
+ * `.mem` that verifies lays nothing. Only a `.mem` can declare a carrier frame, so the cap asks the house for no other body: a shelf of
+ * thousands of images costs one index read, its lines still refuse where their pin fails, and each body serves by cid alone
+ * (`library:<custody>/<content>/<cid>`), re-hashed at that read.
  *
  * NO CLOCK DECIDES. The cap lays once at ea and again on each change event that touches an index title; a laying a newer one overtakes
  * drops its result, and an unchanged laying writes nothing.
@@ -24,7 +26,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { LIBRARY_INDEX_PREFIX, isShelfKind, libraryIndexTitle, parseShelfTable, renderRests, shelfPath, type ShelfIndexLine } from "@lararium/mesh/library-tier";
+import { LIBRARY_INDEX_PREFIX, isStandingKind, libraryIndexTitle, parseShelfTable, renderRests, shelfPath, type ShelfIndexLine } from "@lararium/mesh/library-tier";
 import { ORACLE_LIBRARY_RECIPE } from "@lararium/mesh/oracle-cast";
 import { deserializeCarrier } from "./deserializer.js";
 import type { IslandCap } from "./island-caps.js";
@@ -37,6 +39,9 @@ export const SHELF_REFUSED_FIELD = "shelf-refused";
 /** The fields every laid record carries: the pin it read through and the anchor its bytes answered. */
 export const SHELF_RESTS_FIELD = "shelf-rests";
 export const SHELF_ANCHOR_FIELD = "shelf-anchor";
+
+/** The extension every carrier body wears on a shelf. */
+const CARRIER_EXT = ".mem";
 
 /** One index record as the wiki holds it: the kind its title names, and its text. */
 export interface ShelfIndexRead {
@@ -51,11 +56,11 @@ export function shelfLineTitle(kind: string, name: string): string {
   return `${libraryIndexTitle(kind)}/${name}`;
 }
 
-/** The kind an index title names, or null where the title names no index (one shelf-kind segment under the library prefix). */
+/** The kind an index title names, or null where the title names no index (`<custody>/<content>` under the library prefix, or a one-folder shelf). */
 export function shelfKindOf(title: string): string | null {
   if (!title.startsWith(LIBRARY_INDEX_PREFIX)) return null;
   const kind = title.slice(LIBRARY_INDEX_PREFIX.length);
-  return kind !== "" && !kind.includes("/") && isShelfKind(kind) ? kind : null;
+  return isStandingKind(kind) ? kind : null;
 }
 
 /** A record's fields in the plain form a plugin carries: a list stays a list, every other value reads as text. */
@@ -103,6 +108,7 @@ export async function shelfShadows(indexes: readonly ShelfIndexRead[], resolveBy
     for (const line of parseShelfTable(text)) {
       if (!line.rests) { refuse(kind, line, "its index line names no commit, and a body reads only through a pinned line", null); continue; }
       if (line.rests.path !== shelfPath(kind, line.name)) { refuse(kind, line, `its pin names \`${line.rests.path}\`, outside the line's own shelf path \`${shelfPath(kind, line.name)}\``, null); continue; }
+      if (!line.name.endsWith(CARRIER_EXT)) continue;   // no other body declares a carrier frame, so none lays a record
       const bytes = await resolveByCid(line.cid).catch(() => null);
       if (!bytes) { refuse(kind, line, "the house serves no bytes under its anchor", null); continue; }
       const digest = sha256HexBytesSync(bytes);

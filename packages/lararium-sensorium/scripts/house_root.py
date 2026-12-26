@@ -13,7 +13,7 @@ both tables and asserting them equal. Move one and move the other in the same br
     <root>/hearth/staging                    normalized copies a harvest stages
     <root>/sensoriums/<name>                 memory · mesh · memetic-wikitext (outside the hearth)
     <root>/faces/<pet> · <root>/realms/<pet> owner sub-roots the plaintext mirrors project into
-    <root>/realms/library                    the library realm: the acquired shelves (shelves/<kind>/<name>)
+    <root>/realms/library                    the library realm: the acquired shelves (shelves/<custody>/<content>/<name>)
     <root>/cli · <root>/lock                 host CLI releases, host and forge locks
     <root>/workspaces/<name>                 operator-configured directories a private shared wiki's mirror rests in
     <root>/config · <root>/cache · <root>/run

@@ -71,8 +71,8 @@ function shelfIndex(kind: string): Rec {
   const body = new Uint8Array(readFileSync(join(realmShelf(kind), "hexagram-15.mem")));
   const cid = sha256HexBytesSync(body);
   BODIES.set(cid, body);
-  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/${kind}/hexagram-15.mem` } }]);
-  return { title: libraryIndexTitle(kind), text: `! Library — ${kind}\n\n${table}\n` };
+  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: `oracles/${kind}`, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/oracles/${kind}/hexagram-15.mem` } }]);
+  return { title: libraryIndexTitle(`oracles/${kind}`), text: `! Library — ${kind}\n\n${table}\n` };
 }
 
 /** Every record a carrier stands, read through the vessel's own deserializer. */

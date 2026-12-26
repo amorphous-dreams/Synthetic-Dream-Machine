@@ -25,21 +25,21 @@ const sh = (cwd: string, ...args: string[]): string => execFileSync("git", args,
 
 /**
  * A scratch realms home whose forge mirror of `house/library` carries one commit: six packed plugin tiddlers under the daemon's
- * six ids, each packing one shadow, at `shelves/plugins/plugin-<i>.json`.
+ * six ids, each packing one shadow, at `shelves/tiddlywiki5/plugins/plugin-<i>.json`.
  */
 function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, Uint8Array> } {
   const realms = mkdtempSync(join(tmpdir(), "shelf-realms-"));
   const work = mkdtempSync(join(tmpdir(), "shelf-work-"));
   made.push(realms, work);
-  mkdirSync(join(work, "shelves", "plugins"), { recursive: true });
+  mkdirSync(join(work, "shelves", "tiddlywiki5", "plugins"), { recursive: true });
   const bodies = new Map<string, Uint8Array>();
   const drafts = SHELF_FLOOR_PLUGINS.map((id, i) => {
     const packed = { title: id, version: `0.0.${i}`, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [`${id}/readme`]: { title: `${id}/readme`, text: `shelf body ${i}` } } }) };
     const bytes = new TextEncoder().encode(JSON.stringify(packed));
     const sha256 = sha256HexBytesSync(bytes);
     bodies.set(sha256, bytes);
-    writeFileSync(join(work, "shelves", "plugins", `plugin-${i}.json`), bytes);
-    return { id, path: `shelves/plugins/plugin-${i}.json`, version: packed.version, sha256 };
+    writeFileSync(join(work, "shelves", "tiddlywiki5", "plugins", `plugin-${i}.json`), bytes);
+    return { id, path: `shelves/tiddlywiki5/plugins/plugin-${i}.json`, version: packed.version, sha256 };
   });
   sh(work, "init", "-q", "-b", "main");
   sh(work, "add", "-A");
@@ -61,7 +61,8 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
       expect(pin.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
-      expect(pin.path).toMatch(/^shelves\/plugins\/[a-z0-9.-]+\.json$/);
+      // Each pin reads the path as its own commit holds it: a commit before the shelf moved under its custody keeps the older one.
+      expect(pin.path).toMatch(/^shelves\/(?:tiddlywiki5\/)?plugins\/[a-z0-9.-]+\.json$/);
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
     expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
@@ -98,7 +99,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     const { pins, realms } = shelf();
     const relink = pins[1]!;
     expect(() => collectShelfPlugins([{ ...relink, sha256: "0".repeat(64) }], () => realms)).toThrow(/shelf-plugin-differs: \$:\/plugins\/flibbles\/relink/);
-    expect(() => collectShelfPlugins([{ ...relink, path: "shelves/plugins/none.json" }], () => realms)).toThrow(/shelf-plugin-absent: \$:\/plugins\/flibbles\/relink/);
+    expect(() => collectShelfPlugins([{ ...relink, path: "shelves/tiddlywiki5/plugins/none.json" }], () => realms)).toThrow(/shelf-plugin-absent: \$:\/plugins\/flibbles\/relink/);
     // The mirror lacks the commit and the fetch reaches no remote (ssh refuses outright): the read refuses, it bakes nothing.
     const cut = process.env["GIT_SSH_COMMAND"];
     process.env["GIT_SSH_COMMAND"] = "false";

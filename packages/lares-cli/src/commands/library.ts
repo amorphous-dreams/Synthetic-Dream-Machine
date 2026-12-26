@@ -1,36 +1,41 @@
 /**
- * `lares library {list | show | acquire | verify | index | path}` — the ACQUIRED shelves of the library realm.
+ * `lares library {list | show | acquire | move | verify | index | path}` — the ACQUIRED shelves of the library realm.
  *
  * Bodies a human did not author — books, corpora, a captured page — rest on the library realm's shelves instead
  * of in a tracked SDM tree. `bags/` carries what an operator AUTHORS and round-trips; an acquired book has no
  * author here and no parse∘render fixed point, so it rests where the realm pool's git keeps it and the house's
  * keep road backs it up (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm).
  *
- *     <root>/realms/library/shelves/<kind>/<name>                              a body, under its own name
- *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<kind>.mem     the kind's index carrier
+ *     <root>/realms/library/shelves/<custody>/<content>/<name>                            a body, under its own name
+ *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem   the shelf's index carrier
  *
  * Readable (a real filename, `cat`-able), auditable (the index line carries the RFC-6920 anchor, origin and
  * licence), and fetched by the file's pet-name or by its cid.
  *
  *   list                          the shelves, and what each holds
- *   show <kind>                   one shelf's bodies, with anchors
- *   acquire <file> to=<kind>      take a body in (MOVES by default — moving is the point; keep=true copies)
- *   verify [<kind>]               re-digest the BYTES against each index line
- *   index [<kind>] [out=<p>]      tend every shelf the realm holds (no kind): pin each line a commit carries, name the rest;
- *                                 with a kind, re-render that one carrier (in the realm, or to a path)
- *   path <kind>[/<name>|/<cid>]   resolve `library:<…>` for a caller that needs a path
+ * A shelf (`<shelf>` below) reads `<custody>/<content>`: `oracles/e-jing`, `game-icons/icons`.
  *
- * A reference NAMES, it never paths: `library:kumulipo/kumulipo-beckwith.mem` travels, a directory does not.
+ *   show <shelf>                  one shelf's bodies, with anchors
+ *   acquire <file> to=<shelf>     take a body in (MOVES by default — moving is the point; keep=true copies)
+ *   acquire <folder> to=<shelf>   take a folder in as one wave: `a/b.svg` lands as `a-b.svg`; `manifest=<json>` names the bodies
+ *                                 that enter, each with its own origin and licence
+ *   move <shelf> to=<shelf>       carry a shelf (or `body=<name>` alone) to another custody, every byte and cid as it stood
+ *   verify [<shelf>]              re-digest the BYTES against each index line
+ *   index [<shelf>] [out=<p>]     tend every shelf the realm holds (no kind): pin each line a commit carries, name the rest;
+ *                                 with a kind, re-render that one carrier (in the realm, or to a path)
+ *   path <shelf>[/<name>|/<cid>]  resolve `library:<…>` for a caller that needs a path
+ *
+ * A reference NAMES, it never paths: `library:oracles/doa/hexagram-01.mem` travels, a directory does not.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 
 import {
-  larLibraryRoot, libraryShelfDir, acquireIntoLibrary, resolveLibraryRef,
+  LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary,
 } from "@lararium/node";
 import { LIBRARY_REF_PREFIX, libraryRef } from "@lararium/mesh/library-tier";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -52,6 +57,7 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
       case "list":    return libraryList(args);
       case "show":    return libraryShow(args);
       case "acquire": return libraryAcquire(args);
+      case "move":    return libraryMove(args);
       case "verify":  return libraryVerify(args);
       case "index":   return libraryIndex(args);
       case "path":    return libraryPath(args);
@@ -59,7 +65,7 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     }
   } catch (err) {
     const msg  = err instanceof Error ? err.message : String(err);
-    const code = err instanceof LibraryUsageError ? "usage" : "error";
+    const code = err instanceof LibraryUsageError ? "usage" : err instanceof LibraryRefusal ? err.code : "error";
     emit(args, { ok: false, error: { code, message: msg }, human: () => console.error(`lares library ${verb ?? ""}: ${msg}`) });
     return exitFor(code);
   }
@@ -113,17 +119,21 @@ function libraryShow(args: ParsedArgs): number {
 function libraryAcquire(args: ParsedArgs): number {
   const file = args.positional[1];
   const to   = (args.options["to"] ?? "").trim().toLowerCase();
-  if (!file) throw new LibraryUsageError("acquire wants a file");
-  if (!to)   throw new LibraryUsageError("acquire wants a shelf: to=<kind>");
+  if (!file) throw new LibraryUsageError("acquire wants a file or a folder");
+  if (!to)   throw new LibraryUsageError("acquire wants a shelf: to=<custody>/<content>");
   if (!existsSync(file)) throw new LibraryUsageError(`no such file: ${file}`);
 
   const licence = args.options["licence"] ?? args.options["license"];
-  const out = acquireIntoLibrary(file, {
+  const opts = {
     kind: to,
     ...(args.options["origin"] ? { origin: args.options["origin"] } : {}),
     ...(licence ? { licence } : {}),
     ...(args.flags["keep"] === true ? { keep: true } : {}),
-  });
+  };
+  const manifest = args.options["manifest"];
+  if (statSync(file).isDirectory()) return acquireFolder(args, file, manifest, opts);
+  if (manifest) throw new LibraryUsageError("manifest= names the bodies of a folder, and this source names one file");
+  const out = acquireIntoLibrary(file, opts);
   emit(args, {
     ok: true, data: { ...out, ref: libraryRef(to, out.meta.name) },
     human: () => {
@@ -133,6 +143,38 @@ function libraryAcquire(args: ParsedArgs): number {
       console.log(`  path:   ${out.path}`);
       console.log(out.moved ? `  the source left its old home — which is the point.` : `  keep=true: the source stands where it was.`);
     },
+  });
+  return 0;
+}
+
+/** `lares library acquire <folder>`: every body in one wave, one commit; what the manifest names none of stays out, and is named. */
+function acquireFolder(args: ParsedArgs, folder: string, manifest: string | undefined, opts: Parameters<typeof acquireAllIntoLibrary>[1]): number {
+  const { bodies, unnamed } = folderBodies(folder, manifest ? readFolderManifest(manifest) : undefined);
+  if (bodies.length === 0) throw new LibraryUsageError(`${folder} holds no body to acquire`);
+  const out = acquireAllIntoLibrary(bodies, opts);
+  const held = out.filter((o) => o.held).length, bytes = out.reduce((n, o) => n + o.meta.size, 0);
+  const commits = [...new Set(out.map((o) => o.meta.rests!.commit))];
+  emit(args, {
+    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: opts.keep !== true },
+    human: () => {
+      console.log(`ACQUIRED ${out.length - held} bodies → ${libraryRef(opts.kind)}${held > 0 ? ` (${held} already stood)` : ""}`);
+      console.log(`  ${(bytes / 1024 / 1024).toFixed(1)} MiB · ${commits.length === 1 ? `commit ${commits[0]}` : `${commits.length} commits`}`);
+      if (unnamed.length > 0) console.log(`  the manifest names ${unnamed.length} of the folder's files nowhere, and they stayed: ${unnamed.slice(0, 8).join(", ")}${unnamed.length > 8 ? ", … (json=true lists each)" : ""}`);
+      console.log(opts.keep === true ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+    },
+  });
+  return 0;
+}
+
+function libraryMove(args: ParsedArgs): number {
+  const from = kindArg(args, "move");
+  const to = (args.options["to"] ?? "").trim().toLowerCase();
+  if (!to) throw new LibraryUsageError("move wants a shelf to move to: to=<custody>/<content>");
+  const body = args.options["body"];
+  const out = moveShelf(from, to, body ? [body] : undefined);
+  emit(args, {
+    ok: true, data: { ...out, ref: libraryRef(to) },
+    human: () => console.log(`MOVED ${out.bodies.length} ${out.bodies.length === 1 ? "body" : "bodies"} ${libraryRef(from)} → ${libraryRef(to)}; commits ${out.commits.map((c) => c.slice(0, 12)).join(", ")}`),
   });
   return 0;
 }
@@ -168,7 +210,7 @@ function libraryIndex(args: ParsedArgs): number {
 
 /**
  * `lares library index` with no kind: THE TEND WALK, the same one each vessel stand runs. It scans every shelf the realm holds
- * (each `shelves/<kind>/` dir and each index carrier, read off the disk; no kind rides in code), pins each line a commit
+ * (each shelf folder and each index carrier, read off the disk; no kind rides in code), pins each line a commit
  * carries, commits each body its line names and no commit held, and names whatever no act may decide alone.
  */
 function libraryTend(args: ParsedArgs): number {
@@ -195,7 +237,7 @@ function libraryTend(args: ParsedArgs): number {
 
 function libraryPath(args: ParsedArgs): number {
   const raw = (args.positional[1] ?? "").trim();
-  if (!raw) throw new LibraryUsageError("`library path` wants <kind>, <kind>/<name> or <kind>/<cid>");
+  if (!raw) throw new LibraryUsageError("`library path` wants <custody>/<content>, or a body behind it by /<name> or /<cid>");
   const ref = raw.startsWith(LIBRARY_REF_PREFIX) ? raw : `${LIBRARY_REF_PREFIX}${raw}`;
   const path = resolveLibraryRef(ref);
   if (path === null) throw new LibraryUsageError(`${ref} names no shelf or body a shelf may hold`);

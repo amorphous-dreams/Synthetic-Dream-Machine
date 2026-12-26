@@ -160,6 +160,11 @@ def test_shelves_home_mirrors_the_ts_resolver(tmp_path, monkeypatch):
     monkeypatch.setenv("LAR_LIBRARY", str(tmp_path / "elsewhere"))
     assert bm._shelves_home() == os.path.join("/iso", "realms", "library", "shelves")
     assert bm.resolve_source_root("library:kumulipo") == os.path.join("/iso", "realms", "library", "shelves", "kumulipo")
+    # A shelf stands two folders deep, or one while it awaits its custody; any other shape names none.
+    assert bm.resolve_source_root("library:oracles/e-jing") == os.path.join("/iso", "realms", "library", "shelves", "oracles", "e-jing")
+    for bad in ("library:a/b/c", "library:../b", "library:a/", "library:a/" + "0" * 64):
+        with pytest.raises(SystemExit):
+            bm.resolve_source_root(bad)
 
     from house_root import HouseRootUnnamed
     monkeypatch.delenv("LAR_ROOT", raising=False)

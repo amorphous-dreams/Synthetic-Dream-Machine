@@ -9,24 +9,27 @@
  * documented as safe to destroy.
  *
  * ── THE LAYOUT, AND WHAT EACH LEVEL BUYS ─────────────────────────────────────────────────────────
- *     <realm>/shelves/<kind>/<name>                                   a BODY, an ordinary tracked file
- *     <realm>/bags/library/ha.ka.ba/lares/library/<kind>.mem          the kind's INDEX carrier
+ *     <realm>/shelves/<custody>/<content>/<name>                            a BODY, an ordinary tracked file
+ *     <realm>/bags/library/ha.ka.ba/lares/library/<custody>/<content>.mem   the shelf's INDEX carrier
  *
- *   · KIND on top so a reference names a WALKABLE root — a pour points at `library:mark-twain` and `os.walk`
- *     finds the books, with no tooling consulted.
+ *   · THE KIND READS `<custody>/<content>`, two folders deep: who holds or gathers the bodies, then what they hold
+ *     (`oracles/e-jing`, `game-icons/icons`), as the forge's mirrors name `<owner>-<repo>`. Every body lands there. A shelf
+ *     standing one folder deep, awaiting the custody its operator names, still READS (`isStandingKind`); nothing lands on it.
+ *   · KIND on top so a reference names a WALKABLE root — a pour points at `library:oracles/e-jing` and `os.walk`
+ *     finds the readings, with no tooling consulted.
  *   · THE FILE'S OWN NAME beneath it, never a hash-named directory: the realm pool's git content-addresses and
  *     dedupes each body already, and a human browsing the shelf reads what it holds. `cat` and `grep` work.
  *   · THE CID IN THE INDEX. The house cid (sha256 over the raw bytes, RFC-6920) and git's blob oid (a header
  *     hashed with the bytes) stay two identities, never fused: only the index line joins cid → (realm, commit, path),
- *     its Rests cell spelled `<realm>@<commit>:shelves/<kind>/<name>`. Git heads SERVE the bytes; the flat shelf file
+ *     its Rests cell spelled `<realm>@<commit>:shelves/<custody>/<content>/<name>`. Git heads SERVE the bytes; the flat shelf file
  *     projects them (lar:///ha.ka.ba/memory/rulings/library-shelves-project).
  *   · THE INDEX AS A CARRIER in the realm's bag folder, so the bag-leaf pour brings it into the canon bag
  *     `lar:///ha.ka.ba/bags/library` beside the oracle readings: one table per kind — name · bytes ·
  *     `ni:///sha-256` anchor · rests · origin · licence — which a stranger audits with `sha256sum` and `git cat-file` alone.
  *
  * ── A REFERENCE NAMES, IT NEVER PATHS ────────────────────────────────────────────────────────────
- * `library:<kind>` names the shelf, `library:<kind>/<name>` one body by its file pet-name, and
- * `library:<kind>/<cid>` the same body by its content address (64 hex). A reference travels; a directory does
+ * `library:<custody>/<content>` names the shelf, `library:<custody>/<content>/<name>` one body by its file pet-name, and
+ * `library:<custody>/<content>/<cid>` the same body by its content address (64 hex). A reference travels; a directory does
  * not — the artifact names WHAT, each vessel resolves WHERE. Every segment reads as ONE path segment, so a
  * manifest can never walk a reference out of its shelf.
  *
@@ -37,11 +40,11 @@ import { base64UrlDecode, hex } from "./crypto.js";
 
 export const LIBRARY_REF_PREFIX = "library:" as const;
 
-/** The title prefix every kind's index carrier rides under: `lar:///ha.ka.ba/lares/library/<kind>`. */
+/** The title prefix every kind's index carrier rides under: `lar:///ha.ka.ba/lares/library/<custody>/<content>`. */
 export const LIBRARY_INDEX_PREFIX = "lar:///ha.ka.ba/lares/library/" as const;
 
-/** A kind reads as one lowercase path segment — no separators, no traversal, no surprises. */
-const KIND_RE = /^[a-z0-9][a-z0-9._-]*$/;
+/** One lowercase path segment — no separators, no traversal, no surprises: a custody, a content, or a realm's pet name. */
+const SEGMENT_RE = /^[a-z0-9][a-z0-9._-]*$/;
 
 /** A content address: lowercase hex sha256. */
 const CID_RE = /^[0-9a-f]{64}$/;
@@ -51,9 +54,20 @@ export function isLibraryRef(value: unknown): value is string {
   return typeof value === "string" && value.startsWith(LIBRARY_REF_PREFIX);
 }
 
-/** Does a kind read as one safe lowercase segment? */
+/** Does a word read as one safe lowercase path segment? */
+export function isShelfSegment(segment: string): boolean {
+  return SEGMENT_RE.test(segment);
+}
+
+/** Does a kind read as `<custody>/<content>`, the one shape a body lands on? A content spelled as a cid names a body, never a shelf. */
 export function isShelfKind(kind: string): boolean {
-  return KIND_RE.test(kind);
+  const segments = kind.split("/");
+  return segments.length === 2 && segments.every(isShelfSegment) && !CID_RE.test(segments[1]!);
+}
+
+/** Does a kind name a shelf a read may open: `<custody>/<content>`, or one folder that awaits its custody? */
+export function isStandingKind(kind: string): boolean {
+  return isShelfKind(kind) || isShelfSegment(kind);
 }
 
 /**
@@ -75,20 +89,29 @@ export type LibraryRef =
   | { readonly kind: string; readonly cid: string };
 
 /**
- * Read a `library:<kind>[/<name>|/<cid>]` reference, or null when the value names something else — or names a
- * segment that could escape its shelf. A 64-hex second segment reads as a cid; anything else as a file
- * pet-name. The kind reads lowercased; the name keeps its own case, as the file does.
+ * Read a `library:<custody>/<content>[/<name>|/<cid>]` reference, or null when the value names something else — or names a
+ * segment that could escape its shelf. A 64-hex segment past the shelf reads as a cid; anything else as a file
+ * pet-name. With a body behind it the kind reads lowercased; the name keeps its own case, as the file does.
+ *
+ * A one-folder shelf reads too: `library:<one>`, `library:<one>/<cid>`, and `library:<one>/<name>` where the name could be no
+ * content segment (a capital, a space). `library:<one>/<lowercase-name>` spells a two-folder shelf, and the store asks the disk
+ * which one stands.
  */
 export function parseLibraryRef(value: unknown): LibraryRef | null {
   if (!isLibraryRef(value)) return null;
   const rest  = value.slice(LIBRARY_REF_PREFIX.length).trim();
-  const slash = rest.indexOf("/");
-  const kind  = (slash < 0 ? rest : rest.slice(0, slash)).toLowerCase();
-  if (!KIND_RE.test(kind)) return null;
-  if (slash < 0) return { kind };
-  const second = rest.slice(slash + 1);
-  if (CID_RE.test(second.toLowerCase())) return { kind, cid: second.toLowerCase() };
-  return isShelfName(second) ? { kind, name: second } : null;
+  const [first = "", second, ...more] = rest.split("/");
+  const custody = first.toLowerCase();
+  if (!isShelfSegment(custody)) return null;
+  if (second === undefined) return { kind: custody };
+  const content = second.toLowerCase();
+  if (more.length === 0 && CID_RE.test(content)) return { kind: custody, cid: content };
+  const kind = `${custody}/${content}`;
+  if (more.length === 0) return second === content && isShelfKind(kind) ? { kind } : isShelfName(second) ? { kind: custody, name: second } : null;
+  const body = more.join("/");
+  if (!isShelfKind(kind)) return null;
+  if (CID_RE.test(body.toLowerCase())) return { kind, cid: body.toLowerCase() };
+  return isShelfName(body) ? { kind, name: body } : null;
 }
 
 /** Format a reference: the shelf, or one body on it by name. */
@@ -115,7 +138,7 @@ export interface ShelfRests {
 /** A commit's object name: 40 hex (SHA-1 history) or 64 hex (SHA-256 history). */
 const COMMIT_RE = /^[0-9a-f]{40}$|^[0-9a-f]{64}$/;
 
-/** The realm-relative path every body rests at: `shelves/<kind>/<name>`. */
+/** The realm-relative path every body rests at: `shelves/<custody>/<content>/<name>`. */
 export function shelfPath(kind: string, name: string): string {
   return `shelves/${kind}/${name}`;
 }
@@ -140,7 +163,7 @@ export interface LibraryEntryMeta {
   readonly cid:       string;
   /** The body's own filename, as a human reads it: its pet-name on the shelf. */
   readonly name:      string;
-  /** The shelf it rests on. */
+  /** The shelf it rests on, `<custody>/<content>`. */
   readonly kind:      string;
   /** Byte length — cheap to check, and the first thing a mismatch shows. */
   readonly size:      number;
