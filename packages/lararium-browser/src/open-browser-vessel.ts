@@ -2236,15 +2236,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           mountedGroup: social.personaGroupId ?? null,
           ordinalOf,
           prove: async (ordinal, live) => {
+            let litHere: string | null = null;
             // THE MOUNTED ORDINAL READS OFF THE SAME INDEX the sibling's ordinal reads off: the worn group's place in this
             // browser's join order, never the mount entry's hearth-side handle (a joined h1 can sit at index 0 here, or h0 at 1).
             const mountedAt = social.personaGroupId ? await ordinalOf(social.personaGroupId) : null;
             const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: mountedAt ?? -1,
-              ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`) });
+              ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`),
+              light: async (key, seed, group) => { if (!hives.face(key)) litHere = key; await lightHome(key, seed, group); }, carried: () => [secretHome?.handle.doc()] });
             // A SILENT NULL NAMES ITS CAUSE: the mounted ordinal and a shut custody prove nothing without a log line of their own.
             if (ordinal === ports.mounted) throw new Error(`face h${ordinal} stands mounted, so the lit set proves no sibling there`);
             if (!await ports.unlocked(ordinal)) throw new Error(`face h${ordinal}'s custody rests unopened in this browser's keeper`);
             const [proved] = await joinedFaceAuth({ ...ports, ordinals: () => [ordinal], current: () => live() });
+            // A home this proof lit goes dark again where the face proves nothing.
+            if (!proved && litHere) await homeDials.darken(litHere);
             // THE SIBLING'S FLEET STANDS FOLLOWED BEFORE IT LIGHTS: the island's Binding Gate asks the dyad door for its edge on its
             // own fleet root at `lightFace`, so its first read lands here, never after.
             const siblingRoot = proved?.deviceEdge.personaRootDid;

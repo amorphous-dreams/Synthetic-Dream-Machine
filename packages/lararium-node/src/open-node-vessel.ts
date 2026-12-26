@@ -296,7 +296,8 @@ import { nodeDialSocket } from "./node-dial-socket.js";
 import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "./face-anchor-store.js";
 import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
-import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from "./persona-act-store.js";
+import { siblingFaceProof } from "@lararium/mesh/sibling-proof";
+import { readFacePersonaRecords } from "./persona-act-store.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
@@ -3499,7 +3500,9 @@ async function prepareNodeBootOn(
         // contract (`SiblingFaceGate`) names that window and why a read inside it proves nothing a read before the lock would not.
         if (!await lightHomeOf(plane.personaGroupId)) return null;
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
-        const sibling = await proveSiblingFromRest({ read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null, personaUrl: plane.url, group: plane.personaGroupId,
+        return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
+          urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
+          read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
           face: {
             open: async () => {
               const holder = standingCustody();
@@ -3511,19 +3514,7 @@ async function prepareNodeBootOn(
             },
             stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.custodyId) === opened.opening; },
           },
-          carried: [secretHome?.handle.doc()],
-          prove: (records) => {
-            const proof = proveFaceFromLog({ records, chain, group: plane.personaGroupId, anchor: other, planes: { persona: plane.url, intents: otherFace.intentsUrl! } });
-            if (!proof.ok) return null;
-            return {
-              planes: provenPlaneUrls(proof.projection, { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl }),
-              relation: faceRelationOf(proof.projection),
-            };
-          } });
-        // THE READING TRAVELS WITH THE RESULT: a proof carries the plane's reading, and a refusal names it (`SIBLING_PLANE_USE`);
-        // a refusal for a shut face, a lock mid-read or a slow store clears at the next ask, which reads the plane afresh.
-        if (SIBLING_PLANE_USE[sibling.plane] === "refuse") console.warn(`[lit-set] the sibling proof of ${plane.personaGroupId.slice(0, 8)}… refuses on its plane's reading (${sibling.plane}); the carried acts do not stand in`);
-        return sibling.proved ? { ...sibling.proved, reading: sibling.plane } : null;
+          carried: [secretHome?.handle.doc()], warn: (line) => { console.warn(`[lit-set] ${line}`); } });
       } catch (e) { if (!(e instanceof CustodyLocked)) throw e; return null; }
     }
     const proveRelayFace = async (group: string) => {

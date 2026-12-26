@@ -31,7 +31,7 @@ import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registr
 import { writePersonaKelEvent, personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { type SignedAct } from "@lararium/mesh/signed-act";
-import { proveSiblingFromRest, SIBLING_PLANE_USE, type SiblingFaceGate, type SiblingPlaneReading } from "../src/persona-act-store.js";
+import { proveSiblingFromRest, SIBLING_PLANE_USE, type SiblingFaceGate, type SiblingPlaneReading } from "@lararium/mesh/sibling-proof";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const group = "cd".repeat(16);

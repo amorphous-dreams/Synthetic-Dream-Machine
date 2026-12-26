@@ -7,14 +7,17 @@
  * its landing seeded; a face founded here seats on the vessel's own island), its atom and address secret off its own custody
  * records. An overlay whose custody tree left this browser holds no index entry, and the log names it skipped.
  */
-import type { Repo } from "@automerge/automerge-repo";
+import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
+import { siblingFaceProof, type SiblingProof } from "@lararium/mesh/sibling-proof";
 import type { JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { faceCustodyHeld, faceGroupDigest, readFaceIndexEntries } from "./browser-face-custody.js";
+import { faceCustodyHeld, faceGroupDigest, onFaceSeat, readFaceIndexEntries } from "./browser-face-custody.js";
 import { readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { loadBrowserFaceAnchor } from "./browser-face-anchor.js";
 
@@ -27,6 +30,8 @@ export interface BrowserFaceOverlayPins {
   readonly deviceEdge?: DeviceDelegationTiddler;
   readonly hearthGatePubKey?: string | null;
   readonly hearthIsland?: { readonly kind: string; readonly scope: string } | null;
+  readonly personaUrl?: string | null; readonly intentsUrl?: string | null; readonly identitiesUrl?: string | null;
+  readonly circlesUrl?: string | null; readonly sessionsUrl?: string | null;
 }
 
 export interface BrowserJoinedFaceSeat {
@@ -42,6 +47,29 @@ export interface BrowserJoinedFaceSeat {
   /** Whether the composition still stands for this face's read (the caller's opening). */
   readonly current: (ordinal: number) => boolean;
   readonly log: (line: string) => void;
+  /** Light the face's own home, where its planes rest; a plane asked for before that reads as absent. */
+  readonly light: (atomKey: string, atomSeed: Uint8Array, group: string) => Promise<unknown>;
+  /** The documents that carry a joined face's acts until its plane syncs (the secret home). */
+  readonly carried?: () => readonly (LarDoc | null | undefined)[];
+}
+
+/** The planes a sibling's record names, proven once per ask: its seat must hold from before the read until the proof lands. */
+async function proveBrowserSibling(seat: BrowserJoinedFaceSeat, group: string, overlay: BrowserFaceOverlayPins, chainOf: (prefix: string) => Promise<readonly PersonaKelEvent[] | null>): Promise<SiblingProof | null> {
+  const { personaUrl, intentsUrl, personaKelPrefix } = overlay;
+  if (!personaUrl || !intentsUrl || !personaKelPrefix) return null;
+  const [anchor, chain] = [await loadBrowserFaceAnchor(seat.idbName, group), await chainOf(personaKelPrefix)];
+  if (!anchor || !chain?.length) return null;
+  const atomSeed = await requireBrowserFaceAtomSeed(seat.idbName, group);
+  try { await seat.light(faceAtomKeyFromSeed(atomSeed, group).key, atomSeed, group); } finally { atomSeed.fill(0); }
+  let shut = false;
+  const unhear = onFaceSeat(seat.idbName, () => { if (!faceCustodyHeld(seat.idbName, group)) shut = true; });
+  try {
+    return await siblingFaceProof({ group, personaUrl, anchor, chain,
+      urls: { circles: overlay.circlesUrl ?? null, identities: overlay.identitiesUrl ?? null, sessions: overlay.sessionsUrl ?? null, intents: intentsUrl },
+      read: async (url) => (await seat.repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
+      face: { open: async () => faceCustodyHeld(seat.idbName, group) ? group : null, stillOpen: () => !shut && faceCustodyHeld(seat.idbName, group) },
+      carried: seat.carried?.() ?? [], warn: seat.log });
+  } finally { unhear(); }
 }
 
 /** The island one face's persona-KEL chain rests on: the island its landing seeded, or the vessel's own for a face founded here. */
@@ -69,6 +97,19 @@ export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promi
   for (const overlay of faceAt.values()) {
     if (overlay.personaKelPrefix) islandOfPrefix.set(overlay.personaKelPrefix, faceIslandOf(overlay, seat.ownIsland, seat.vesselVerifyingKey));
   }
+  const chainOf = async (prefix: string) => {
+    const island = islandOfPrefix.get(prefix);
+    if (island === undefined) return null;
+    const board = await materializeSharedLarDoc(seat.repo, personaKelBoardDocUrl(island), "board:persona-kel");
+    return personaKelChainForPrefix(board.doc(), prefix);
+  };
+  const proofs = new Map<string, Promise<SiblingProof | null>>();
+  const proofOf = (group: string): Promise<SiblingProof | null> => {
+    const overlay = seat.overlays[group];
+    const proof = proofs.get(group) ?? (overlay ? proveBrowserSibling(seat, group, overlay, chainOf) : Promise.resolve(null));
+    proofs.set(group, proof);
+    return proof;
+  };
   return {
     ordinals: () => entries.flatMap((entry, ordinal) => (entry ? [ordinal] : [])),
     mounted: seat.mounted,
@@ -82,11 +123,11 @@ export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promi
         ...(face.deviceEdge ? { deviceEdge: face.deviceEdge } : {}) };
     },
     anchor: (group) => loadBrowserFaceAnchor(seat.idbName, group),
-    chain: async (prefix) => {
-      const island = islandOfPrefix.get(prefix);
-      if (island === undefined) return null;
-      const board = await materializeSharedLarDoc(seat.repo, personaKelBoardDocUrl(island), "board:persona-kel");
-      return personaKelChainForPrefix(board.doc(), prefix);
+    chain: chainOf,
+    relation: async (group) => (await proofOf(group))?.relation ?? null,
+    planes: async (group) => {
+      const intents = (await proofOf(group))?.planes?.intents, persona = seat.overlays[group]?.personaUrl;
+      return intents && persona ? { persona, intents } : null;
     },
     // A face whose atom record stands absent refuses by name (`requireBrowserFaceAtomSeed`), and the log carries that name.
     atomSeed: (group) => requireBrowserFaceAtomSeed(seat.idbName, group),
