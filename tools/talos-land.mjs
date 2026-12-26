@@ -19,11 +19,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { causeLines } from "./provision-worktree.mjs";
-import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-launch.mjs";
+import { HOME_RECIPE, twinBurns, twinOnly } from "./summon-launch.mjs";
+import { streamAddressOf } from "../packages/lararium-mesh/src/wake-line.ts";
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
-import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { CREST_FILTER, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { sameRevision } from "../packages/lararium-tw5/src/raise/raise-revision.ts";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */

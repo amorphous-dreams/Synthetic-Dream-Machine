@@ -25,7 +25,7 @@
  * Ruling: lar:///ha.ka.ba/memory/rulings/2026-11-25-one-spirit-record
  */
 
-import { placelessTitle } from "./realm-prefix.js";
+import { placelessTitle } from "./realm-prefix.ts";
 
 /** Where every spirit's one record stands. */
 export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";

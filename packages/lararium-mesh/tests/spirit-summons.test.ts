@@ -39,7 +39,7 @@ describe("what a stream hands", () => {
 
 describe("one wake line: the core writes it and the host launch tool takes it", () => {
   const TOOL = fileURLToPath(new URL("../../../tools/summon-launch.mjs", import.meta.url));
-  const tool = async (): Promise<{ WAKE_LINE: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { pet: string; bearing: string; shrine: string; turn: string } }> =>
+  const tool = async (): Promise<{ launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { pet: string; bearing: string; shrine: string; turn: string } }> =>
     await import(/* @vite-ignore */ pathToFileURL(TOOL).href);
   const OWN = "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
   const FORGE_OWN = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
@@ -76,9 +76,8 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(S.wakeLineOfStream("lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent")).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent");
     expect(S.wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef")).toBeNull();
   });
-  test("the host tool carries the same wake pattern, and its launchPlan takes the line the core writes", async () => {
+  test("the host tool's launchPlan takes the line the core writes", async () => {
     const t = await tool();
-    expect(t.WAKE_LINE.source).toBe(S.WAKE_LINE.source);
     const line = S.wakeLineOfStream(OWN, "herm")!;
     const plan = t.launchPlan({ cap: "claude-cli", prompt: line, model: "claude-fable-5-2" });
     expect(plan).toMatchObject({ pet: "cold-reader", bearing: "reader.cold.reads", shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
