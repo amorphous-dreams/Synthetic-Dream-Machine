@@ -116,6 +116,8 @@ export const SEAT_NEXT_KEY_DOMAIN = mint("seat-next-key");
 export const COLD_KEY_CARD_DOMAIN = mint("cold-key-card");
 /** The branch under a card's seed where every face's own keys grow. */
 export const FACE_CARD_INFO = mint("face-card");
+/** The one-way step from a face's private name to one wiki's address key, and from that key to one layer's address. */
+export const LAYER_ADDRESS_INFO = mint("layer-address");
 /** The key a hive's one archive rests under, derived from the hive's own seed. */
 export const HIVE_REST_INFO = mint("hive-rest");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
