@@ -61,7 +61,7 @@ import {
   type IslandToVesselMsg,
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
-import { heavyLoadLine, makeIslandRepo, replicaHeads, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -69,7 +69,7 @@ import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-b
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
-import { type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge";
+import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
@@ -295,7 +295,7 @@ export function runSovereignKernel(
     _mountBreath?.slot(`joining ${slot}`);
     const out = await waitForSlotDocument<DocHandle<LarDoc>>({
       askId: `slot-${++_slotSequence}`, slot, docUrl,
-      query: () => repo.findWithProgress<LarDoc>(docUrl as AutomergeUrl),
+      query: () => repo.query<LarDoc>(docUrl as AutomergeUrl),
       post: _post,
       subscribe: listener => { _slotAnswers.add(listener); return () => { _slotAnswers.delete(listener); }; },
       signal: _slotLife.signal,
@@ -643,7 +643,7 @@ export function runSovereignKernel(
               _adaptor = adaptor;
               // A save act's result waits until what it wrote rests at the vessel; a session island settles through its view at teardown.
               const repo = _repo!;
-              _receipt = view ? null : makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as DocumentId[]) });
+              _receipt = view ? null : makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as Parameters<typeof repo.flush>[0]) });
               if (_slotLife.signal.aborted) _receipt?.close();
               adaptor.caps = { receipt: _receipt };
               adaptor.receiptRequired = view === null;

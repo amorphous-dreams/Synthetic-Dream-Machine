@@ -577,16 +577,16 @@ export class MeshPalace {
     return this.handle.doc() ?? emptyMeshPalaceDoc();
   }
 
-  private write(rec: LarTiddlerRecord): void {
-    this.handle.change((d) => { d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
+  private write(rec: LarTiddlerRecord): Promise<void> {
+    return this.handle.change((d) => { d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
   }
 
   /** Register/refresh a dial-record (a bearing → key + endpoint resolution). */
-  putDial(e: DialEntry): void { this.write(dialEntryToRecord(e, this.authority)); }
+  putDial(e: DialEntry): Promise<void> { return this.write(dialEntryToRecord(e, this.authority)); }
   /** Register/refresh a vessel's cap-stack (held ⊕ expressed). */
-  putVessel(v: VesselCapStack): void { this.write(vesselCapStackToRecord(v, this.authority)); }
+  putVessel(v: VesselCapStack): Promise<void> { return this.write(vesselCapStackToRecord(v, this.authority)); }
   /** Register/refresh a routing slot (r, θ). */
-  putRoute(s: RoutingSlot): void { this.write(routingSlotToRecord(s, this.authority)); }
+  putRoute(s: RoutingSlot): Promise<void> { return this.write(routingSlotToRecord(s, this.authority)); }
 
   /** Resolve one bearing to its dial-record, or null when unknown. */
   getDial(bearing: string): DialEntry | null {

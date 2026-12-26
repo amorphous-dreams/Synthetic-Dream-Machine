@@ -42,7 +42,7 @@ export function makeRestampBagTierReactor(opts: RestampBagTierOptions): VerbReac
     const url = tiddlerText(standing);
     if (!standing || !url) return { bagUrl, status: "no-entry" };
     const tier = opts.bagTier(bagUrl) === "public" ? "public" : null;
-    const moved = nameInCatalog(handle, bagUrl, url, { [CATALOG_ENTRY_TIER_FIELD]: tier }, "lares-cli:bag-declare");
+    const moved = await nameInCatalog(handle, bagUrl, url, { [CATALOG_ENTRY_TIER_FIELD]: tier }, "lares-cli:bag-declare");
     return { bagUrl, status: moved ? "restamped" : "unchanged", tier };
   };
 }

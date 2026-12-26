@@ -134,7 +134,7 @@ describe("kilo wakes the offering pass", () => {
     hear({ [`$:/state/lares/offering/kairos/library`]: { modified: true } });
     expect(named.get(`${OFFERING_FOLD}library`)?.["breath"]).toBe("ask");
     expect(fired).toHaveLength(1);
-    const unnamed = tw5([{ title: KILO_POINTER, passes: "pulama compact" }, rec]);
+    const unnamed = tw5([{ title: KILO_POINTER, passes: "pulama aftermath" }, rec]);
     standKilo(unnamed)({ [rec["title"]!]: { modified: true } });
     expect(unnamed.has(`${OFFERING_FOLD}library`)).toBe(false);
   });

@@ -18,7 +18,6 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { makeBagCensusReactor, censusTop, CENSUS_TOP, CENSUS_UNRESOLVED, type BagCensusAnswer } from "../src/bag-census-handler.js";
-import type { CompactSlotPort } from "../src/compaction-handlers.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
@@ -47,13 +46,7 @@ function seed(repo: RepoType) {
   return handle;
 }
 
-function slotPort(url: string | null): CompactSlotPort {
-  return {
-    slotOf: (bagUrl) => bagUrl !== SLOT ? null : {
-      wikiSlug: "daemon", named: async () => url, mintId: () => "never", announce: () => undefined, rename: async () => undefined,
-    },
-  };
-}
+const slotPort = (url: string | null) => async (bagUrl: string): Promise<string | null> => bagUrl === SLOT ? url : null;
 const catalogOf = (map: Record<string, string>) => ({ urlOf: async (bag: string) => map[bag] ?? null }) as unknown as CatalogAccessor;
 
 describe("bag-census ranks the records one bag's history holds", () => {
@@ -61,7 +54,7 @@ describe("bag-census ranks the records one bag's history holds", () => {
     const repo = new Repo({ network: [] });
     const handle = seed(repo);
     const heads = A.getHeads(handle.doc());
-    const census = makeBagCensusReactor({ repo, catalog: catalogOf({}), slots: slotPort(handle.url) });
+    const census = makeBagCensusReactor({ repo, catalog: catalogOf({}), slotUrl: slotPort(handle.url) });
     const answer = await census({ bagUrl: SLOT }, ctx) as unknown as BagCensusAnswer;
     expect(answer.docUrl).toBe(handle.url);
     const [first] = answer.ranked;
@@ -89,7 +82,7 @@ describe("bag-census ranks the records one bag's history holds", () => {
 
   test("B3 — an unnamed slot and an uncatalogued bag refuse bag-census-unresolved", async () => {
     const repo = new Repo({ network: [] });
-    for (const [opts, bagUrl] of [[{ slots: slotPort(null) }, SLOT], [{}, SLOT], [{}, BAG]] as const) {
+    for (const [opts, bagUrl] of [[{ slotUrl: slotPort(null) }, SLOT], [{}, SLOT], [{}, BAG]] as const) {
       const census = makeBagCensusReactor({ repo, catalog: catalogOf({}), ...opts });
       const err = await census({ bagUrl }, ctx).catch((e: unknown) => e);
       expect(isVerbRefusal(err) && (err as { reason: string }).reason, `${bagUrl}`).toBe(CENSUS_UNRESOLVED);

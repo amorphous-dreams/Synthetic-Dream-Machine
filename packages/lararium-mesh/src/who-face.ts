@@ -30,8 +30,8 @@ import { ownEntry } from "./stored-value.js";
  * Announce a card onto a resolved WHO board. Each semantic act receives its own key, so concurrent
  * publications remain available to a recogniser's local causal fold.
  */
-export function announceToWhoFace(whoFaceHandle: DocHandle<LarDoc>, card: HandleCard): void {
-  whoFaceHandle.change((d) => writeHandleAnnounce(d, card));
+export function announceToWhoFace(whoFaceHandle: DocHandle<LarDoc>, card: HandleCard): Promise<void> {
+  return whoFaceHandle.change((d) => writeHandleAnnounce(d, card));
 }
 
 /**
@@ -50,7 +50,7 @@ export async function registerCrossroadsPointer(
   const url = crossroadsDocUrl(nexusPubkey);
   await materializeSharedLarDoc(repo, url, "board:crossroads");
   if (tiddlerText(ownEntry(registry.doc()?.tiddlers, CROSSROADS_DOC_URI)) !== url) {
-    registry.change((doc) => {
+    await registry.change((doc) => {
       doc.tiddlers[CROSSROADS_DOC_URI] = storedLarRecord(CROSSROADS_DOC_URI, { text: url }, "vessel-boot");
     });
   }

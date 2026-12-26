@@ -58,7 +58,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 export interface ShareLitFace extends ShareFace {
   readonly group: string | null;
   /** The face's own catalog half, or null while it stands shut. */
-  readonly catalog: () => Promise<{ doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void } | null>;
+  readonly catalog: () => Promise<{ doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown } | null>;
 }
 
 export interface ShareApplyDeps {
@@ -201,7 +201,7 @@ export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
 
 export async function liftCarriedShares(input: {
   readonly group: string; readonly handleIndex?: number;
-  readonly half: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void };
+  readonly half: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown };
   readonly carry: NonNullable<ShareApplyDeps["carry"]>;
   readonly log?: (line: string) => void;
   /** Each entry the grantee edited since its hand-over: its edit stands over the carried entry, named here. */

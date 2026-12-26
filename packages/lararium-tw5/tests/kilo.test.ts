@@ -286,7 +286,7 @@ test("RED a pass the pointer names and nobody runs says so, once, and the word l
     registry.push(...forgePasses);
     hear({ later: {} });
     expect(records.has(KILO_UNRUN)).toBe(false);
-    records.set(KILO_POINTER, { fields: { title: KILO_POINTER, passes: "placement proposals aftermath floor grade pulama offering compact" } });
+    records.set(KILO_POINTER, { fields: { title: KILO_POINTER, passes: "placement proposals aftermath floor grade pulama offering" } });
     hear({ later: {} });
     expect(records.has(KILO_UNRUN), "kilo's own passes need no registration").toBe(false);
   } finally { log.mockRestore(); }

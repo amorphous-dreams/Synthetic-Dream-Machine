@@ -227,7 +227,7 @@ async function stewardEntries(doc: LarDoc | undefined | null, nexus: string, lin
  * derivation: one leaf mints one document per bag, so the steward's seals name one document.
  */
 async function standKahuRegistrations(
-  realm: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void }, sealHome: string, nexus: string, line: KahuStewardLine,
+  realm: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }, sealHome: string, nexus: string, line: KahuStewardLine,
 ): Promise<{ readonly standing: ReadonlyMap<string, RealmBagRegistration>; readonly restored: readonly string[]; readonly equivocal: readonly string[] }> {
   const entries = await stewardEntries(realm.doc(), nexus, line);
   const standing = new Map<string, RealmBagRegistration>();
@@ -302,7 +302,7 @@ export async function landKahuRealm(opts: {
  */
 async function landUnstood(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly nexus: string;
-  readonly realm: { change(fn: (d: LarDoc) => void): void };
+  readonly realm: { change(fn: (d: LarDoc) => void): unknown };
   readonly standing: ReadonlyMap<string, RealmBagRegistration>; readonly line: KahuStewardLine;
   readonly steward?: (nexusAid: string) => Promise<StewardSigner>; readonly skip?: readonly string[];
 }): Promise<string[]> {

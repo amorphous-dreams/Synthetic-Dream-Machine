@@ -51,7 +51,7 @@ export function promoteWiring(opts: {
       const handle = await opts.repo.find<LarDoc>(opts.boardUrl as AutomergeUrl);
       return landPromoteDrops({ group: opts.group, atom: opts.atom, epoch: opts.epoch, board: {
         records: async () => promoteBoardRecords(handle.doc(), opts.group),
-        land: async (act) => { handle.change((doc) => writePromoteAct(doc, act)); await opts.repo.flush(); },
+        land: async (act) => { await handle.change((doc) => writePromoteAct(doc, act)); await opts.repo.flush(); },
       } }, tombstones);
     },
   });

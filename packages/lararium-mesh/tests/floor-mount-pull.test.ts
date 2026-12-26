@@ -17,14 +17,14 @@ import { floorCodeMoved, floorMountOf, followFloorMount, publishFloorMounts } fr
 const A = "a".repeat(64), B = "b".repeat(64), C = "c".repeat(64);
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-function floorDoc() {
+async function floorDoc() {
   const repo = new Repo({ network: [] });
   return repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
 }
 
 describe("the floor each recipe mounts rides the floor document", () => {
   test("P1 the vessel writes one tiddler per moved slug; a standing tiddler writes nothing", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     expect(await publishFloorMounts(handle, ["daemon", "w1"], (slug) => (slug === "daemon" ? A : B))).toEqual([
       { slug: "daemon", from: null, to: A }, { slug: "w1", from: null, to: B },
     ]);
@@ -36,7 +36,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
   });
 
   test("P2 RED: an island swaps on the change event to its own tiddler's floor; another slug's tiddler moves nothing", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     const swaps: string[] = [];
     const stop = followFloorMount({ handle, slug: "w1", standing: A, swap: async (next) => { swaps.push(next); return { ok: true }; }, refused: () => {} });
     await publishFloorMounts(handle, ["w2"], () => B);
@@ -55,7 +55,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
   });
 
   test("P3 a refused swap keeps the standing floor and names itself once per floor; the next moved tiddler swaps", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     const swaps: string[] = [];
     const refusals: string[] = [];
     followFloorMount({
@@ -77,7 +77,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
   });
 
   test("P3b a floor whose bytes still travel names no refusal, and the next event tries it again until it stands whole", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     const swaps: string[] = [];
     const refusals: string[] = [];
     let here = false;

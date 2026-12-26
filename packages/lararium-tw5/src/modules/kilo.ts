@@ -56,10 +56,6 @@ module-type: startup
  *       msg, a wave record or the pointer moving runs `offeringPass`; the herm wiki's pointer names it. At kairos (a bag's freeze,
  *       the realm's keep, a wave's crest) it asks the vessel's fold hand for ONE commit over every body offered since, firing the
  *       ask as a verse event through the `fold` grant (the wiki's `dispatchEvent`).
- *   compact (`../compact-pass.ts`, lar:///ha.ka.ba/shrine/sprite/agathodaemon #/kulana): a load-bill fact
- *       (`$:/state/lares/agathodaemon/load/…`, the vessel's boot meter landing it), a compaction proposal or the pointer moving runs
- *       `compactPass`; the herm wiki's pointer names it. Each bag past the compaction line stands ONE proposal aimed at the
- *       compaction hand (a sealed bag's stands refused by name), and the pass writes its own kulana from the bill it read.
  *
  * NO PASS FALLS SILENT (silent.pass.finds-its-voice): a pass the pointer names and nobody here runs (a plugin this wiki's engine
  * booted without) stands in `$:/state/lares/kilo/unrun` and in the log; a pass that throws is named in
@@ -77,7 +73,6 @@ import { withMsgWires } from "../msg-wire.js";
 import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
-import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
 import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
 import { VERSE_EVENT } from "../papalohe-cross.js";
 import { standReader } from "../standing-readers.js";
@@ -102,7 +97,7 @@ export const KILO_UNRUN = `${KILO_STATE}/unrun`;
 /** One record per pass whose last run threw (`<root><pass>`, its `why` the error); its next clean run removes it. */
 export const KILO_FAULT = `${KILO_STATE}/fault/`;
 /** The passes kilo itself runs; every other word the pointer names waits on a registration (`$tw.lares.kiloPasses`). */
-const OWN_PASSES: ReadonlySet<string> = new Set([...DEFAULT_PASSES, PULAMA_PASS, COMPACT_PASS, OFFERING_PASS, AFTERMATH_PASS, FLOOR_PASS, GRADE_PASS, FORWARDERS_PASS]);
+const OWN_PASSES: ReadonlySet<string> = new Set([...DEFAULT_PASSES, PULAMA_PASS, OFFERING_PASS, AFTERMATH_PASS, FLOOR_PASS, GRADE_PASS, FORWARDERS_PASS]);
 /** The root of every record kilo speaks of itself. */
 const SPOKEN = `${KILO_STATE}/`;
 const STORY = "$:/StoryList";
@@ -205,7 +200,6 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     sayUnrun(passes, registered);
     const external = [...registered.values()].filter((pass) => passes.has(pass.name) && pass.hears(titles, view));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
-    const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
     const offering = passes.has(OFFERING_PASS) && (pointer || titles.some(offeringHears));
     // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
@@ -219,7 +213,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
-    if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging && !listing
+    if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !offering && !walking && lanes.length === 0 && !judging && !listing
       && sources.length === 0 && slots.length === 0) return;
     busy = true;
     try {
@@ -228,7 +222,6 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       if (proposing) run("proposals", () => { proposePass(view); });
       for (const pass of external) run(pass.name, () => { pass.run(view, titles); });
       if (lending) run(PULAMA_PASS, () => { pulamaPass(view); });
-      if (compacting) run(COMPACT_PASS, () => { compactPass(view); });
       if (offering) run(OFFERING_PASS, () => { offeringPass(view, grants.fold); });
       if (walking || lanes.length > 0) run(AFTERMATH_PASS, () => { triggerPass(view, walking ? undefined : lanes); });
       if (listing) run(FORWARDERS_PASS, () => { forwardersPass({ get: (t) => view.get(t), put: (f) => { view.put(f); }, quiet: () => wiki.filterTiddlers(QUIET_FILTER) }); });

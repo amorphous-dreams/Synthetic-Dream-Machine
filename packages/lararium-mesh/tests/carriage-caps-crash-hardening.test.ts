@@ -21,8 +21,8 @@ import { emptyMeshPalaceDoc, type MeshPalaceDoc } from "../src/mesh-palace.js";
 
 /** A meshpalace-providing cap wired to a handle whose `.change()` throws — simulating a dead WASM
  *  module post-OOM ("Module terminated") on the very next carriage tick. */
-const deadModuleMeshpalace = (): CapModule => {
-  const real = new Repo({ sharePolicy: async () => true }).create<MeshPalaceDoc>(emptyMeshPalaceDoc());
+const deadModuleMeshpalace = async (): Promise<CapModule> => {
+  const real = await new Repo({ sharePolicy: async () => true }).create<MeshPalaceDoc>(emptyMeshPalaceDoc());
   const handle = {
     doc: () => real.doc(),
     change: () => { throw new Error("Module terminated"); },
@@ -41,7 +41,7 @@ describe("carriage tick — a dead-module throw is CONTAINED, not an unhandled r
     // Starting rCurrent=1 (far from the degree-0 target ~8) guarantees the very first tick's damped
     // move exceeds R_DEADBAND (0.5), so `handle.change()` fires on tick one regardless of peers.
     const vessel = await composeVessel([
-      deadModuleMeshpalace(),
+      await deadModuleMeshpalace(),
       carriageCap({
         peers: [], selfBearing: "lar:///ha.ka.ba/bags/floor/node/test", selfCoord: { r: 1, theta: 0 },
         onLog: (line) => logs.push(line),
@@ -62,7 +62,7 @@ describe("carriage tick — a dead-module throw is CONTAINED, not an unhandled r
 
   test("CONTROL — a healthy handle still merges + reschedules unchanged", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
+    const handle = await repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
     const healthy: CapModule = { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle }) as MeshPalaceComponent };
     const logs: string[] = [];
     const vessel = await composeVessel([

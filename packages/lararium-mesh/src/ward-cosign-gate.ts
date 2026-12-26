@@ -67,7 +67,7 @@ export interface WardCosignPort {
 export function intentPlaneCosignPort(input: {
   readonly group: string; readonly requester: IntentSigner; readonly verbs: IntentVerbRegistry;
   /** The face's intents plane; null where it did not load (a one-device face still acts on its unlock alone). */
-  readonly plane: { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void } | null;
+  readonly plane: { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): unknown } | null;
   readonly flush?: () => Promise<unknown>;
   /** The face's roster as its signed admission fold reads now. */
   readonly face: () => IntentReadInput["face"];

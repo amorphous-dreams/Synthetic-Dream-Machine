@@ -1,13 +1,14 @@
 /** A slot keeps its query until content arrives, its owner answers absent/refused, or its port closes. */
 import type { SlotAsk, SlotAnswer } from "@lararium/mesh/island-protocol";
+/** A document search as the Repo answers it: only `ready` carries content, and only the owner's correlated answer supplies absence. */
+export interface SlotQueryState<H> { readonly status: string; readonly handle?: H; readonly error?: Error }
 export interface SlotWaitDeps<H> {
   readonly askId: string;
   readonly slot: string;
   readonly docUrl: string;
   readonly query: () => {
-    subscribe(listener: (state: { state: string; handle?: H }) => void): () => void;
-    peek(): { state: string; handle?: H };
-    whenReady(): Promise<H>;
+    subscribe(listener: (state: SlotQueryState<H>) => void): () => void;
+    state(): SlotQueryState<H>;
   };
   readonly post: (ask: SlotAsk) => void;
   readonly subscribe: (listener: (answer: SlotAnswer) => void) => () => void;
@@ -32,10 +33,12 @@ export function waitForSlotDocument<H>(deps: SlotWaitDeps<H>): Promise<SlotWaitO
       offQuery();
       try {
         const q = deps.query();
-        const see = (s: { state: string; handle?: H }) => { if (s.state === "ready" && s.handle) done({ outcome: "ready", handle: s.handle }); };
+        const see = (s: SlotQueryState<H>) => {
+          if (s.status === "ready" && s.handle) done({ outcome: "ready", handle: s.handle });
+          else if (s.status === "failed") done({ outcome: "refused", why: String(s.error ?? "slot-failed") });
+        };
         offQuery = q.subscribe(see);
-        see(q.peek());
-        void q.whenReady().then(h => done({ outcome: "ready", handle: h }), () => { /* only the owner's correlated answer supplies absence */ });
+        see(q.state());
         if (ended) offQuery();
       } catch (error) { done({ outcome: "refused", why: String(error) }); }
     };

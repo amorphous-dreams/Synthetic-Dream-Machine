@@ -140,7 +140,7 @@ async function carryAccretiveBoard(opts: {
   }
 
   if (incoming.size > 0) {
-    destination.change((draft) => {
+    await destination.change((draft) => {
       for (const [key, text] of incoming) {
         draft.tiddlers[key] = storedLarRecord(key, { text }, `board-climb:${nexusPubkey.slice(0, 18)}`);
       }
@@ -226,7 +226,7 @@ export async function reAnnounceRealmBooksAtIsland(opts: {
     owed.set(key, text);
   }
   if (owed.size > 0) {
-    board.change((draft) => {
+    await board.change((draft) => {
       for (const [key, text] of owed) {
         draft.tiddlers[key] = storedLarRecord(key, { text }, "board-climb:re-announce");
       }

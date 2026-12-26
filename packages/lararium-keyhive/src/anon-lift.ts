@@ -70,7 +70,7 @@ import { bindingFlight } from "./resolve-binding.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** One document as the lift reads and writes it. */
-export interface LiftDoc { readonly documentId: string; whenReady?(): Promise<unknown>; doc(): LarDoc | undefined; change(fn: (doc: LarDoc) => void): void }
+export interface LiftDoc { readonly documentId: string; whenReady?(): Promise<unknown>; doc(): LarDoc | undefined; change(fn: (doc: LarDoc) => void): unknown }
 /** The repo surface the lift needs: mint, read, flush and delete a document. */
 export interface LiftRepo {
   create<T = LarDoc>(initialValue: T): LiftDoc & { readonly url: string };

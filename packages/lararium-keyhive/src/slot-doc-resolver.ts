@@ -251,7 +251,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     await handle.whenReady?.();
     await args.repo.flush([handle.documentId]);
     const catalogHandle = await catalog.handle();
-    nameInCatalog(catalogHandle, key, handle.url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor");
+    await nameInCatalog(catalogHandle, key, handle.url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor");
     pointMint(handle.url);   // the catalog names it: the mint census reads no cap mint here
     return handle.url;
   };

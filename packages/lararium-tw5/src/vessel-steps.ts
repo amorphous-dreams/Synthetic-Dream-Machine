@@ -55,7 +55,7 @@ export type ResolveBagHandle = (
  * tiddlers, but `defaultWritable:false` so unbagged TW5 saves keep routing to
  * the wiki — only an explicit `record.bag === bagId` write lands here.
  */
-export function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo?: object): void {
+export function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
   composite.addLayer({
     bagId,
     store:           new AutomergeDocStore(handle, bagId),
@@ -65,7 +65,7 @@ export function addSubstrateLayer(composite: CompositeStore, bagId: string, hand
 }
 
 /** Read-only layer (catalog registry, corpus bags): synced for reads, never written. */
-export function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo?: object): void {
+export function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
   composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId), writable: false });
 }
 

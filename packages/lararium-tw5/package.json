@@ -84,10 +84,6 @@
       "import": "./dist/floor-core.js",
       "types": "./dist/floor-core.d.ts"
     },
-    "./compact-pass": {
-      "import": "./dist/compact-pass.js",
-      "types": "./dist/compact-pass.d.ts"
-    },
     "./flowstate-dials": {
       "import": "./dist/flowstate-dials.js",
       "types": "./dist/flowstate-dials.d.ts"

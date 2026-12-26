@@ -75,7 +75,7 @@ export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the 
         const stored = handle.doc()?.tiddlers;
         const changed = announce.filter((rec) => !sameStoredRecord(ownEntry(stored, rec.tiddler.title), rec));
         if (changed.length > 0) {
-          handle.change((d) => { for (const rec of changed) d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
+          await handle.change((d) => { for (const rec of changed) d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
         }
       }
       assembly.composite.addLayer({
@@ -299,7 +299,7 @@ export function carriageCap(deps: {
             // closes the case where damping settles back to a value already on the doc.
             const existing = ownEntry(mp.handle.doc()?.tiddlers, rec.tiddler.title);
             if (!sameStoredRecord(existing, rec)) {
-              mp.handle.change((d) => { d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
+              await mp.handle.change((d) => { d.tiddlers[rec.tiddler.title] = storedRecord(rec); });
               deps.onLog?.(`carriage: standing → r=${rCurrent.toFixed(2)} (degree ${peers.length}, past the band)`);
             }
           }
@@ -331,7 +331,7 @@ export function carriageCap(deps: {
             return arriving !== undefined && !sameStoredRecord(existing, arriving);
           });
           if (changedTitles.length > 0) {
-            mp.handle.change((d) => {
+            await mp.handle.change((d) => {
               // A cross-doc copy unwraps and wraps again: Automerge refuses a value linked in another doc.
               for (const t of changedTitles) d.tiddlers[t] = storedRecord(plainRecord(incoming[t]!));
             });

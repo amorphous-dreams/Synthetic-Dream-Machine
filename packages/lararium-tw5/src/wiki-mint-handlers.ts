@@ -11,7 +11,7 @@ import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
-import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { effectiveRecipeOf } from "./recipe-planes.js";
@@ -82,11 +82,10 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       : half && !Object.hasOwn(half.doc()?.tiddlers ?? {}, canonBag) ? "floor" : "own";
 
     const wikiHandle = existingWikiUrl
-      ? await opts.repo.find(existingWikiUrl as AutomergeUrl)
-      : opts.repo.create(emptyLarDoc());
+      ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
+      : await opts.repo.create<LarDoc>(emptyLarDoc());
     // AT THE VEIL FLOOR the canon document files as the vessel's own before its first byte rests (sealed under the vessel's key).
     if (!existingWikiUrl && opts.veilFloor) await opts.veilFloor.nameCanon(slug, wikiHandle.documentId, wikiHandle.url);
-    if (!existingWikiUrl) await wikiHandle.whenReady();
 
     if (!existingWikiUrl || !existingRecipeRec) {
       // The oracle AND the user recipe land in catalog (registry) — one write.

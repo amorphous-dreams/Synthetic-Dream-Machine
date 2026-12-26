@@ -80,7 +80,6 @@ export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
     const draft = await opts.resolveDraftDoc(slug);
 
     const handle = await opts.repo.find<LarDoc>(draft.url as AutomergeUrl);
-    await handle.whenReady();
     const docState = handle.doc();
 
     if (!docState) throw new Error("draft document unavailable");

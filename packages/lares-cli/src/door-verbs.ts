@@ -8,7 +8,7 @@ export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
 export const MEMPALACE_OWN_VERBS = ["install", "setup", "harvest", "repave", "status", "quiesce", "resume", "help"] as const;
 /** Every verb the spirit door answers. */
 export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
-export const BAG_VERBS = ["help", "compact", "census", "cas", "show", "declare", "home", "repo", "share"] as const;
+export const BAG_VERBS = ["help", "census", "cas", "show", "declare", "home", "repo", "share"] as const;
 /** Every verb the cabal door answers. */
 export const CABAL_VERBS = ["face", "vouch", "join", "feed", "clock"] as const;
 /** Every verb the circle door answers. */

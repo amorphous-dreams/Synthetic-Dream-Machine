@@ -7,7 +7,7 @@ import { plainRecord } from "../src/stored-value.js";
 
 const BAG = "lar:///ha.ka.ba/bags/garden";
 const stand = async () => await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
-const read = (h: ReturnType<typeof stand>) => plainRecord(h.doc()!.tiddlers[BAG]!).tiddler;
+const read = (h: Awaited<ReturnType<typeof stand>>) => plainRecord(h.doc()!.tiddlers[BAG]!).tiddler;
 
 describe("nameInCatalog", () => {
   test("an entry first named carries its document and its fields", async () => {

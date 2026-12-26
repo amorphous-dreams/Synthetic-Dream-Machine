@@ -25,12 +25,12 @@ describe("a package release holds every named member", () => {
     expect(rig.events.at(-1)).toBe(`swap:${next.manifestCid}`);
 
     const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(home.doc());
+    const handle = await repo.create<LarDoc>(home.doc());
     const bytes = save(handle.doc()!);
     await repo.shutdown();
     const restarted = new Repo({ network: [] });
     try {
-      const restored = restarted.import<LarDoc>(bytes);
+      const restored = await restarted.import<LarDoc>(bytes);
       const cid = await vesselMountFloorCid({ daemon: async () => restored, islandDoc: () => null, pick: { nexus: charter.aid } });
       expect(cid).toBe(next.manifestCid);
       const whole = await resolveFloorWhole(cid!, async (c) => rig.local.get(c) ?? null, { required: [PLUGIN] });

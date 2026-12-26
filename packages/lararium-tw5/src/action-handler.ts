@@ -993,8 +993,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
       // dry-run access, so it surfaces in wouldLand — nothing commits.
       return { bag: action.bag, plane: action.plane, docUrl: "(dry-run: would mint)", wouldRegister: true, count: 0 };
     }
-    const handle = reach.repo.create(emptyLarDoc());
-    await handle.whenReady();
+    const handle = await reach.repo.create(emptyLarDoc());
     const docUrl = String(handle.url);
     // Born-with-its-cap: register the new bag's Keyhive Document + delegate admin
     // in the SAME act as the mint, BEFORE the registry entry designates it. A cap that
@@ -1006,7 +1005,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     // different object.
     await opts.registerBag?.(action.bag);
     const regHandle = await registry.handle();
-    nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
+    await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });
 }

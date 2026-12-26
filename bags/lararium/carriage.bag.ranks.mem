@@ -97,13 +97,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · bag.compacts
+!! edges ~ affordance
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///carriage.bag.compacts`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;loGXeNwnbGcn4glhntOdJaMbvfk_oIpWoV9lLSIeefM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tUuBXretJYQXBYYDTfuTYXYsGU1UEAcnmVkVoMzz5dM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

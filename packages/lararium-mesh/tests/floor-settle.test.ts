@@ -21,7 +21,7 @@ const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 const TITLE = "lar:///ha.ka.ba/lares/api/offered-note";
 const PLUGINS = "e".repeat(64);
 
-function floorDoc() {
+async function floorDoc() {
   const repo = new Repo({ network: [] });
   return repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
 }
@@ -51,7 +51,7 @@ describe("the settle door holds on the floor tiddler until a floor carries the r
   });
 
   test("S1 RED: a floor lacking the record or carrying other bytes holds; the carrying floor answers its CID", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     await publishFloorMounts(handle, ["daemon"], () => bare);
     let answer: unknown = null;
     const held = holdFloorSettle({ handle, slug: "daemon", title: TITLE, cid: want, resolveByCid: read }).then((a) => { answer = a; });
@@ -69,13 +69,13 @@ describe("the settle door holds on the floor tiddler until a floor carries the r
   });
 
   test("S2 a tiddler already naming a carrying floor answers at once", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     await publishFloorMounts(handle, ["daemon"], () => carrying);
     expect(await holdFloorSettle({ handle, slug: "daemon", title: TITLE, cid: want, resolveByCid: read })).toEqual({ settled: true, floor: carrying });
   });
 
   test("S3 the caller's leaving ends the hold by name and unhooks the listener", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     const left = new AbortController();
     const held = holdFloorSettle({ handle, slug: "daemon", title: TITLE, cid: want, resolveByCid: read, signal: left.signal });
     await settle();
@@ -86,7 +86,7 @@ describe("the settle door holds on the floor tiddler until a floor carries the r
   });
 
   test("S4 a tiddler naming an unreached floor holds; the next carrying floor still answers", async () => {
-    const handle = floorDoc();
+    const handle = await floorDoc();
     const held = holdFloorSettle({ handle, slug: "daemon", title: TITLE, cid: want, resolveByCid: read });
     await publishFloorMounts(handle, ["daemon"], () => "9".repeat(64));
     await settle();

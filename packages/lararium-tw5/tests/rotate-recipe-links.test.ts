@@ -10,7 +10,7 @@ import { storedRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { Repo } from "./wiki-shore-rig.js";
-import { makeRotateRecipeReactor } from "../src/compaction-handlers.js";
+import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 

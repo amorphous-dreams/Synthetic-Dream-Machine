@@ -189,7 +189,7 @@ export async function publishPersonaGlamour(opts: {
 }): Promise<HandleCard> {
   const { card, record } = await mintPersonaGlamour(opts);
   await opts.store.save(record);
-  announceToWhoFace(opts.board, card);
+  await announceToWhoFace(opts.board, card);
   return card;
 }
 

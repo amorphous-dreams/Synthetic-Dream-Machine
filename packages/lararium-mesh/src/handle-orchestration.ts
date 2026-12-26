@@ -93,7 +93,7 @@ export async function extendOwnHandle(opts: {
   if (!minted.ok) return { ok: false, reason: minted.reason };
   const newChain = [...chain, minted.event];
   const card = await opts.buildCard(minted.event, newChain);
-  opts.board.change((d) => writeHandleAnnounce(d, card));
+  await opts.board.change((d) => writeHandleAnnounce(d, card));
   return { ok: true, card };
 }
 

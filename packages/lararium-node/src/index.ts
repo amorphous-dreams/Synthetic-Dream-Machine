@@ -430,13 +430,13 @@ export {
   makeListWikisReactor, makeInitWikiReactor,
   makeAddBagReactor, makeRemoveBagReactor,
   makePruneStaleReactor, makeDraftReactor,
-  makeCompactBagReactor, makeRotateRecipeReactor,
+  makeRotateRecipeReactor,
   makeResidencyStatsReactor,
 } from "@lararium/tw5";
 export type {
   WikiMintHandlerOptions,
   WikiComposeOptions, DraftHandlerOptions,
-  EpochHandlerOptions, RotateRecipeOptions, ResidencyHandlerOptions,
+  RotateRecipeOptions, ResidencyHandlerOptions,
 } from "@lararium/tw5";
 
 export { VesselIslandPool } from "./vessel-island-pool.js";

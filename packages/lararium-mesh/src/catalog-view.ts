@@ -149,7 +149,7 @@ export interface CatalogViewParts {
   faceHandle(): DocHandle<LarDoc> | null;
   /** Lay a lit face's catalog over the floor (null: the floor alone). The view's listeners follow. A face entry the view
    *  held while it expected the face lands in that catalog first. */
-  bindFace(face: DocHandle<LarDoc> | null): void;
+  bindFace(face: DocHandle<LarDoc> | null): Promise<void>;
   /**
    * THE FACE EXPECTED: a lit face proved, its sealed catalog not yet open (it hydrates only once the daemon island's
    * holder stands). From here until `bindFace`, a face entry a write names rests in this view's memory alone, never in the
@@ -219,18 +219,21 @@ export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc
     merge = { floor: fd, face: dd, held: heldSeq, out };
     return out;
   };
-  const change = (fn: (doc: LarDoc) => void, opts?: unknown): void => {
+  // Each road writes at the call and answers the halves' own promises, so a store refusal reaches the caller.
+  const change = (fn: (doc: LarDoc) => void, opts?: unknown): Promise<void> => {
     const into = faceHandle;
     if (!into && held) {
       const parked = held;
       const before = JSON.stringify(Object.keys(parked.tiddlers));
       let touched = false;
-      floor.change((fd) => { fn(routedDraft(fd, parked, () => { touched = true; })); }, opts as never);
+      const stored = floor.change((fd) => { fn(routedDraft(fd, parked, () => { touched = true; })); }, opts as never);
       if (touched || JSON.stringify(Object.keys(parked.tiddlers)) !== before) { heldSeq++; relay({}); }
-      return;
+      return stored;
     }
-    if (!into) { floor.change(fn, opts as never); return; }
-    floor.change((fd) => { into.change((dd) => { fn(routedDraft(fd, dd)); }); }, opts as never);
+    if (!into) return floor.change(fn, opts as never);
+    let face: Promise<void> | undefined;
+    const under = floor.change((fd) => { face = into.change((dd) => { fn(routedDraft(fd, dd)); }); }, opts as never);
+    return Promise.all([under, face]).then(() => undefined);
   };
   const parts: CatalogViewParts = {
     floorHandle: floor,
@@ -238,16 +241,17 @@ export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc
     bindFace: (next) => {
       // A face that leaves takes the entries it held in memory with it: they never land in the next face's catalog.
       if (next === null && held !== null) { held = null; merge = null; heldSeq++; }
-      if (next === faceHandle) return;
+      if (next === faceHandle) return Promise.resolve();
       if (faceHandle && listeners.size) faceHandle.off("change", relay as never);
       faceHandle = next;
       merge = null;
+      let stored: Promise<void> | undefined;
       if (faceHandle && held) {
         const parked = held;
         held = null;
         const titles = Object.keys(parked.tiddlers);
         if (titles.length) {
-          faceHandle.change((dd) => {
+          stored = faceHandle.change((dd) => {
             for (const title of titles) {
               const plain = plainRecordOrNull(ownEntry(parked.tiddlers, title));
               if (plain !== null) dd.tiddlers[title] = storedRecord(plain);
@@ -256,6 +260,7 @@ export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc
         }
       }
       if (faceHandle && listeners.size) faceHandle.on("change", relay as never);
+      return Promise.resolve(stored);
     },
     expectFace: () => {
       if (faceHandle || held) return;
@@ -345,12 +350,12 @@ export interface LiftSealGate { readonly restsSealed: () => Promise<boolean> }
  * stand-down then would drop the entries from both documents. So a refused seal leaves the floor whole, and the next lift
  * (a later boot's, idempotent over the entries the face already holds) releases them.
  */
-export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>): string[];
+export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>): Promise<string[]>;
 export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate: LiftSealGate): Promise<string[]>;
-export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate?: LiftSealGate): string[] | Promise<string[]> {
+export async function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate?: LiftSealGate): Promise<string[]> {
   const titles = Object.keys(floor.doc()?.tiddlers ?? {}).filter((title) => catalogEntryHalf(title, ownEntry(floor.doc()?.tiddlers, title) as StoredLarRecord) === "face");
-  if (titles.length === 0) return gate ? Promise.resolve([]) : [];
-  face.change((dd) => {
+  if (titles.length === 0) return [];
+  const taken = face.change((dd) => {
     const fd = floor.doc();
     for (const title of titles) {
       if (Object.hasOwn(dd.tiddlers, title)) continue;
@@ -361,7 +366,9 @@ export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle
       dd.tiddlers[title] = storedRecord(plain);
     }
   });
-  const release = (): string[] => { floor.change((fd) => { for (const title of titles) delete fd.tiddlers[title]; }); return titles; };
+  // The floor's release leans on the face's write having stored: a refused store then leaves the floor whole.
+  await taken;
+  const release = async (): Promise<string[]> => { await floor.change((fd) => { for (const title of titles) delete fd.tiddlers[title]; }); return titles; };
   if (!gate) return release();
   return gate.restsSealed().then((sealed) => (sealed ? release() : []), () => []);
 }

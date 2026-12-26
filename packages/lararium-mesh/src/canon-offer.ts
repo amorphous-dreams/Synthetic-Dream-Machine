@@ -317,7 +317,7 @@ export function verifyCanonOffer(args: { readonly record: unknown; readonly keye
 // ── THE BOARD ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** The offer table as a door holds it: a document and its change. */
-export interface CanonOfferBoard { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void }
+export interface CanonOfferBoard { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): unknown }
 
 /** Land an offer entry. Call INSIDE `change()`. Answers false where the entry already stands (a replay lands nothing); THROWS
  *  `offer-too-large` for an entry past `CANON_OFFER_RECORD_MAX`, which no reader would fold. */
@@ -445,7 +445,7 @@ export async function offerCanonRecords(ports: CanonOfferPorts & {
   const body = openCanonOffer({ nexus: ports.nexus, bag, offerer: ports.signer.key, records });
   const offer = await signCanonOffer(body, ports.signer);
   let landed = false;
-  ports.board.change((draft) => { landed = writeCanonOffer(draft, offer); });
+  await ports.board.change((draft) => { landed = writeCanonOffer(draft, offer); });
   return { offer, landed };
 }
 
