@@ -25,6 +25,7 @@ import {
   LibraryRefusal, libraryBagHome, libraryShelvesHome, libraryShelfDir, libraryIndexPath, resolveLibraryRef, readLibraryBody,
   acquireIntoLibrary, libraryCataloguePath, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
 } from "../src/library-store.js";
+import { renderIndexPage, renderShelfCatalogue, shelfMediaType } from "@lararium/mesh/library-tier";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
 import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, type FolderManifestEntry } from "../src/library-store.js";
@@ -71,10 +72,19 @@ function forge(kind: string, title: string, change: (entry: Entry) => Entry): vo
   plugin.tiddlers[title] = change(plugin.tiddlers[title]!);
   writeFileSync(libraryCataloguePath(kind), JSON.stringify(plugin), "utf8");
 }
-/** An index the way an older shelf rests it: one page, one table, no catalogue. */
-function tableIndex(kind: string, lines: readonly string[]): void {
-  mkdirSync(join(libraryIndexPath(kind), ".."), { recursive: true });
-  writeFileSync(libraryIndexPath(kind), ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|", ...lines].join("\n") + "\n", "utf8");
+/** Seat catalogue entries for a scratch shelf. */
+function catalogueIndex(kind: string, bodies: readonly { name: string; text: string; commit?: string; origin?: string; licence?: string }[]): void {
+  const path = libraryCataloguePath(kind);
+  mkdirSync(join(path, ".."), { recursive: true });
+  const catalogue = renderShelfCatalogue(kind, bodies.map(({ name, text, commit, origin, licence }) => ({
+    name, kind, cid: sha(text), size: Buffer.byteLength(text), integrity: anchor(text), mediaType: shelfMediaType(name),
+    ...(commit ? { rests: { realm: "library", commit, path: `shelves/${kind}/${name}` } } : {}),
+    ...(origin ? { origin } : {}), ...(licence ? { licence } : {}),
+  })));
+  writeFileSync(path, catalogue);
+  const page = libraryIndexPath(kind);
+  mkdirSync(join(page, ".."), { recursive: true });
+  writeFileSync(page, renderIndexPage(kind, anchor(catalogue)));
 }
 
 describe("the library rests as a realm", () => {
@@ -339,8 +349,7 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     writeFileSync(join(dir, "b.txt"), "beta", "utf8");
     writeFileSync(join(dir, "stray.txt"), "no line names me", "utf8");
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", "the old era's shelf");
-    const line = (name: string, text: string) => `| ${name} | ${Buffer.byteLength(text)} | \`ni:///sha-256;${Buffer.from(sha(text), "hex").toString("base64url")}\` | //(unpinned)// | //(unrecorded)// | //(unrecorded)// |`;
-    tableIndex(kind, [line("a.txt", "alpha"), line("b.txt", "beta"), line("gone.txt", "a body nobody holds")]);
+    catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }]);
   }
 
   test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and commits once", () => {
@@ -373,8 +382,7 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
   test("RED: a body dropped on disk with its line commits under the tend and pins, so no body rests unpinned; a second tend commits nothing", () => {
     unpinnedShelf();
     writeFileSync(join(libraryShelfDir(kind), "c.txt"), "gamma", "utf8");
-    const line = `| c.txt | 5 | \`ni:///sha-256;${Buffer.from(sha("gamma"), "hex").toString("base64url")}\` | //(unpinned)// | //(unrecorded)// | //(unrecorded)// |`;
-    writeFileSync(libraryIndexPath(kind), readFileSync(libraryIndexPath(kind), "utf8") + line + "\n", "utf8");
+    catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }, { name: "c.txt", text: "gamma" }]);
     const before = Number(realmGit("rev-list", "--count", "HEAD"));
     const shelf = tendLibrary().kinds.find((k) => k.kind === kind)!;
     expect(shelf.unpinned).toEqual([]);
@@ -474,7 +482,7 @@ describe("a shelf moves under its custody", () => {
     for (const [name, text] of Object.entries(texts)) writeFileSync(join(dir, name), text, "utf8");
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", `bodies ${one}`);
     const at = realmGit("rev-parse", "HEAD");
-    tableIndex(one, Object.entries(texts).map(([n, t]) => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${one}/${n}\` | from ${n} | terms ${n} |`));
+    catalogueIndex(one, Object.entries(texts).map(([name, text]) => ({ name, text, commit: at, origin: `from ${name}`, licence: `terms ${name}` })));
     realmGit("add", "-A"); realmGit("commit", "-q", "-m", `index ${one}`);
   }
 
@@ -552,59 +560,7 @@ describe("a shelf moves under its custody", () => {
   });
 });
 
-describe("a standing table turns into a catalogue, nothing it told lost", () => {
-  const GLYPHS = "glyphs/game-icons";
-  const pinned = (n: string, t: string, at: string): string => `| ${n} | ${Buffer.byteLength(t)} | \`${anchor(t)}\` | \`library@${at}:shelves/${GLYPHS}/${n}\` | from ${n} | CC-BY-3.0 |`;
-  function icons(...more: string[]): void {
-    const dir = libraryShelfDir(GLYPHS);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "lorc-anvil.svg"), "<svg>a</svg>", "utf8");
-    writeFileSync(join(dir, "lorc-quill.svg"), "<svg>q</svg>", "utf8");
-    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "icons");
-    const at = realmGit("rev-parse", "HEAD");
-    tableIndex(GLYPHS, [pinned("lorc-anvil.svg", "<svg>a</svg>", at), pinned("lorc-quill.svg", "<svg>q</svg>", at), ...more]);
-    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "index");
-  }
-
-  test("★ RED: the lines read the same before and after, no body moves, the manifest's words join, a stand leaves a table alone, a second run writes nothing ★", () => {
-    icons();
-    const before = listShelf(GLYPHS), verdicts = verifyShelf(GLYPHS);
-    expect(tendLibrary().committed, "a stand converts no shelf").toBeNull();
-    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
-    writeLibraryIndex(GLYPHS);
-    expect(listShelf(GLYPHS)).toEqual(before);
-    expect(verifyShelf(GLYPHS)).toEqual(verdicts);
-    expect(realmGit("status", "--porcelain", "--", "shelves")).toBe("");
-    writeLibraryIndex(GLYPHS, { manifest: [{ name: "lorc-quill.svg", ni: anchor("<svg>q</svg>"), size: 12, origin: "elsewhere", fields: { artist: "lorc" } }] });
-    expect(entriesOf(GLYPHS)["lar:///game-icons.lorc.quill"], "the line's own origin outranks the manifest's").toMatchObject({ artist: "lorc", source: "from lorc-quill.svg", textCid: sha("<svg>q</svg>") });
-    const bytes = readFileSync(libraryCataloguePath(GLYPHS), "utf8"), page = readFileSync(libraryIndexPath(GLYPHS), "utf8");
-    writeLibraryIndex(GLYPHS);
-    expect(readFileSync(libraryCataloguePath(GLYPHS), "utf8")).toBe(bytes);
-    expect(readFileSync(libraryIndexPath(GLYPHS), "utf8")).toBe(page);
-    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "catalogue");
-    expect(tendLibrary().committed, "a tend over a written catalogue moves nothing").toBeNull();
-    // The house serves the catalogue by the cid its page names, beside the bodies.
-    expect(Buffer.from(readLibraryBlob(sha(bytes))!).toString("utf8")).toBe(bytes);
-    expect(Buffer.from(readLibraryBlob(sha("<svg>q</svg>"))!).toString("utf8")).toBe("<svg>q</svg>");
-    // A move carries the entry's own words, and every file of the old index leaves.
-    moveShelf(GLYPHS, "glyphs/borrowed");
-    expect(entriesOf("glyphs/borrowed")["lar:///borrowed.lorc.quill"]).toMatchObject({ artist: "lorc", rests: "shelves/glyphs/borrowed/lorc-quill.svg" });
-    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
-    expect(realmGit("status", "--porcelain")).toBe("");
-  });
-
-  test("RED: a table line that would not read stops the rewrite by code, and a manifest that disagrees or names a stranger does too", () => {
-    icons("| torn.svg | many | no anchor | — | — | — |");
-    const was = readFileSync(libraryIndexPath(GLYPHS), "utf8");
-    expect(code(() => writeLibraryIndex(GLYPHS))).toBe("library-index-unread");
-    expect(verifyShelf(GLYPHS).filter((v) => !v.ok)).toHaveLength(1);
-    expect(tendLibrary().kinds[0]!.broken).toHaveLength(1);
-    expect(code(() => writeLibraryIndex(GLYPHS, { manifest: [{ name: "lorc-quill.svg", ni: anchor("other") }] }))).toBe("library-manifest-differs");
-    expect(code(() => writeLibraryIndex(GLYPHS, { manifest: [{ name: "nope.svg" }] }))).toBe("library-body-absent");
-    expect(readFileSync(libraryIndexPath(GLYPHS), "utf8")).toBe(was);
-    expect(existsSync(libraryCataloguePath(GLYPHS))).toBe(false);
-  });
-
+describe("catalogue integrity", () => {
   test("RED: a page whose catalogue left, or that names another, says so; one such shelf stops no other's tend", () => {
     acquireIntoLibrary(body("a.txt", "a"), { kind: "x/a" });
     const gone = acquireIntoLibrary(body("b.txt", "b"), { kind: "x/b" });
