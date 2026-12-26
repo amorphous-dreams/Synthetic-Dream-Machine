@@ -40,7 +40,7 @@
  */
 
 import { mediaTypeFromExt, ridesAsPointer } from "./content-handle.js";
-import { base64UrlDecode, hex, sha256HexBytesSync, sha256HexSync } from "./crypto.js";
+import { base64UrlDecode, hex, niUriSha256FromHex, sha256HexBytesSync, sha256HexSync } from "./crypto.js";
 
 export const LIBRARY_REF_PREFIX = "library:" as const;
 
@@ -254,7 +254,8 @@ export function entryTitles(kind: string, entries: readonly Pick<LibraryEntryMet
  * RENDER A SHELF'S CATALOGUE: the JSON a plugin tiddler holds as its text, one line per body, ascending by title, every key in one
  * order, so the same bodies always write the same bytes. `realm` and `commit` name once the pin most bodies share; an entry whose
  * pin differs spells its own whole (`<realm>@<commit>:<path>`), and an unpinned one names its file and no `rests`. A body that rides
- * as a pointer (an image) wears the house's own skinny handle, so a wiki draws its bytes by cid on first use.
+ * as a pointer (an image) wears the house's own skinny handle, so a wiki draws its bytes by cid on first use. AN ENTRY SPELLS ITS DIGEST
+ * ONCE: a pointer in `textCid`, any other body in `anchor`.
  */
 export function renderShelfCatalogue(kind: string, entries: readonly LibraryEntryMeta[]): string {
   const pins = new Map<string, number>();
@@ -266,10 +267,9 @@ export function renderShelfCatalogue(kind: string, entries: readonly LibraryEntr
     const { tags = "", ...told } = e.fields ?? {};
     const pointer = ridesAsPointer(e.mediaType);
     return [titles.get(e.name)!, {
-      ...(pointer ? { type: e.mediaType, _is_skinny: "yes", textCid: e.cid } : {}),
+      ...(pointer ? { type: e.mediaType, _is_skinny: "yes", textCid: e.cid } : { anchor: e.integrity }),
       ...(e.rests?.path.split("/").at(-1) === e.name ? {} : { name: e.name }),
       size: String(e.size),
-      anchor: e.integrity,
       ...(e.rests ? { rests: pin === shared ? e.rests.path : renderRests(e.rests) } : {}),
       ...(e.origin ? { source: e.origin } : {}),
       ...(e.licence ? { licence: e.licence } : {}),
@@ -340,11 +340,11 @@ export function parseShelfCatalogue(text: string): ShelfIndexReading | null {
     const rests = spelled === "" ? null : parseRests(spelled) ?? parseRests(`${String(read.realm)}@${String(read.commit)}:${spelled}`);
     const [, ...words] = (f["tags"] ?? "").split(" ");
     const told = Object.fromEntries(Object.entries({ ...f, tags: words.join(" ") }).filter(([k, v]) => v !== "" && isCatalogueField(k)));
-    const line = lineOf(f["name"] ?? rests?.path.split("/").at(-1) ?? "", f["size"] ?? "", f["anchor"] ?? "", {
+    const line = lineOf(f["name"] ?? rests?.path.split("/").at(-1) ?? "", f["size"] ?? "", f["anchor"] ?? (/^[0-9a-f]{64}$/.test(f["textCid"] ?? "") ? niUriSha256FromHex(f["textCid"]!) : ""), {
       ...(rests ? { rests } : {}), ...(f["source"] ? { origin: f["source"] } : {}), ...(f["licence"] ? { licence: f["licence"] } : {}),
       ...(Object.keys(told).length > 0 ? { fields: told } : {}),
     });
-    // A pointer names its bytes twice, for the wiki and for a stranger: two names that disagree describe no one body.
+    // An entry spells its digest once. One a hand gave both spellings reads where they agree; two that disagree describe no one body.
     if (line === null || (f["textCid"] !== undefined && f["textCid"] !== line.cid)) { unread.push(title); continue; }
     lines.push(line);
     tiddlers.push({ ...f, title });
@@ -375,7 +375,7 @@ export function renderIndexPage(kind: string, anchor: string): string {
     `\`shelves/${kind}/<name>\`, never in a tracked SDM tree — ''and this page travels with them'': a reader`,
     "learns what the shelf holds, and how to verify it, without holding it.",
     "",
-    `''To check a body with no tooling of ours'', open \`${cataloguePath(kind)}\` in the library realm in any text editor. It holds one line per body, and each line carries the body's RFC-6920 anchor (\`ni:///sha-256;…\`), its byte count and its path. Where git serves the bytes, the file's own \`commit\` names the commit that holds them.`,
+    `''To check a body with no tooling of ours'', open \`${cataloguePath(kind)}\` in the library realm in any text editor. It holds one line per body, and each line carries the body's byte count, its path and its SHA-256 digest. An image spells the digest as \`textCid\`: run \`sha256sum <file>\` and compare the two. Any other body spells it as \`anchor\`, the same digest in RFC-6920 form (\`ni:///sha-256;…\`, base64url). Where git serves the bytes, the file's own \`commit\` names the commit that holds them.`,
     "",
     `${CATALOGUE_WORDS}\`${anchor}\``,
     "",
@@ -385,9 +385,9 @@ export function renderIndexPage(kind: string, anchor: string): string {
     "",
     `Find: <$edit-text tiddler="${find}" tag="input" default=""/> (the first 200 show)`,
     "",
-    "<table><tr><th>Body</th><th>Bytes</th><th>Anchor</th><th>Rests</th><th>Source</th><th>Licence</th></tr>",
+    "<table><tr><th>Body</th><th>Bytes</th><th>Digest</th><th>Rests</th><th>Source</th><th>Licence</th></tr>",
     `<$list filter="[${tagged}search:title,rests,source,licence,tags{${find}}sort[title]limit[200]]">`,
-    "<tr><td><$link/></td><td><$text text={{!!size}}/></td><td><code><$text text={{!!anchor}}/></code></td><td><$text text={{!!rests}}/></td><td><$text text={{!!source}}/></td><td><$text text={{!!licence}}/></td></tr>",
+    "<tr><td><$link/></td><td><$text text={{!!size}}/></td><td><code><$text text={{!!textCid}}/><$text text={{!!anchor}}/></code></td><td><$text text={{!!rests}}/></td><td><$text text={{!!source}}/></td><td><$text text={{!!licence}}/></td></tr>",
     "</$list>",
     "</table>",
     "",
