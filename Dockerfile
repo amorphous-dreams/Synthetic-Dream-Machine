@@ -52,7 +52,7 @@ COPY packages/lararium-node/package.json    packages/lararium-node/
 COPY packages/lararium-web/package.json     packages/lararium-web/
 # The automerge engine installs from the vendored tarball the workspace override names (third-party/automerge/README.md);
 # the lock pins its integrity, so the install fetches no engine from the registry and needs no Rust toolchain.
-COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz third-party/automerge/
+COPY third-party/automerge/automerge-3.6.0-split-capacity.tgz third-party/automerge/
 
 # The pnpm content-addressed store rides a BuildKit cache mount; pnpm verifies each package's integrity from the lock either way.
 # --prefer-offline serves the mounted store first and the registry only for what the mount lacks.

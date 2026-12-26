@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@automerge/automerge': file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+  '@automerge/automerge': file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
 
 importers:
 
@@ -64,8 +64,8 @@ importers:
   packages/lararium-browser:
     dependencies:
       '@automerge/automerge':
-        specifier: file:../../third-party/automerge/automerge-3.5.0-split-capacity.tgz
-        version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+        specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
+        version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@11.0.0)
@@ -117,8 +117,8 @@ importers:
         version: link:../lararium-tw5
     devDependencies:
       '@automerge/automerge':
-        specifier: file:../../third-party/automerge/automerge-3.5.0-split-capacity.tgz
-        version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+        specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
+        version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
@@ -149,8 +149,8 @@ importers:
   packages/lararium-mesh:
     dependencies:
       '@automerge/automerge':
-        specifier: file:../../third-party/automerge/automerge-3.5.0-split-capacity.tgz
-        version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+        specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
+        version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@11.0.0)
@@ -186,8 +186,8 @@ importers:
   packages/lararium-node:
     dependencies:
       '@automerge/automerge':
-        specifier: file:../../third-party/automerge/automerge-3.5.0-split-capacity.tgz
-        version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+        specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
+        version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@11.0.0)
@@ -309,8 +309,8 @@ importers:
   packages/lararium-web:
     dependencies:
       '@automerge/automerge':
-        specifier: file:../../third-party/automerge/automerge-3.5.0-split-capacity.tgz
-        version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+        specifier: file:../../third-party/automerge/automerge-3.6.0-split-capacity.tgz
+        version: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@11.0.0)
@@ -455,9 +455,9 @@ packages:
     resolution: {integrity: sha512-ljXRcPdxipr3g7YQOPcs1qM5kTyRw2NBB/RkU8aU7F8TbsrGQKkq8AKqugjg1Nc3iVWOGS1Wf5WZjuB0NQOusg==}
     engines: {node: '>=22.13'}
 
-  '@automerge/automerge@file:third-party/automerge/automerge-3.5.0-split-capacity.tgz':
-    resolution: {integrity: sha512-ODHrSyGESWoESjNx/XP7XI8tA5mFiQxUvSZnk2UI4rarB0DxBwG9eEUIp97jfmJenmPnqRDxF0anPom13GLw1Q==, tarball: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz}
-    version: 3.5.0
+  '@automerge/automerge@file:third-party/automerge/automerge-3.6.0-split-capacity.tgz':
+    resolution: {integrity: sha512-IDe+pIflZZggLYgt2BC3RFdH60JJPHTxR9krcUtdLrZ3GMataFIxUuc1157y4tFRjIIiFyOjcdkngjl3ZvdyVw==, tarball: file:third-party/automerge/automerge-3.6.0-split-capacity.tgz}
+    version: 3.6.0
 
   '@babel/code-frame@8.0.6':
     resolution: {integrity: sha512-uMHhvmDmwFiLuiozaoRYTZHqMFuu3fem/X9JY78lohAuLoh8LSGGC8JqUzo2cVuBsBxkjMZNk56CE7ock8Xxkw==}
@@ -2778,7 +2778,7 @@ snapshots:
 
   '@automerge/automerge-repo@2.6.0-alpha.5(supports-color@11.0.0)':
     dependencies:
-      '@automerge/automerge': file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
+      '@automerge/automerge': file:third-party/automerge/automerge-3.6.0-split-capacity.tgz
       bs58check: 4.0.0
       cbor-x: 1.6.4
       debug: 4.4.3(supports-color@11.0.0)
@@ -2789,7 +2789,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge@file:third-party/automerge/automerge-3.5.0-split-capacity.tgz': {}
+  '@automerge/automerge@file:third-party/automerge/automerge-3.6.0-split-capacity.tgz': {}
 
   '@babel/code-frame@8.0.6':
     dependencies:
