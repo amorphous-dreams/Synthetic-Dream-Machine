@@ -2,16 +2,18 @@
  * ITS SEEDING PEER AWAY, A VESSEL OPENS ON ITS FOUNDING RECORD (lar:///ha.ka.ba/kina/a-page-cannot-start-without-the-house-that-served-it;
  * law: lar:///ha.ka.ba/lares/api/pono/local-first). The page hands the vessel no seed where its seeding peer served none and a vessel
  * stood in this browser before (`lararium-web/src/page/seeding-peer.ts`). This file walks the vessel's side of that boot, the
- * steps `openBrowserVessel`'s `loadGenesis` takes, without a browser: a store that outlives its Repo stands in for IndexedDB.
+ * steps `openBrowserVessel`'s `loadGenesis` takes, without a browser: the vessel's own place hive over rests that outlive it,
+ * which stand in for IndexedDB.
  *
- * REDS, on a second Repo over the store a first boot left, with no seed in hand:
+ * REDS, on a second hive and Repo over the rests a first boot left, with no seed in hand:
  *   · the founding record reloads under its one address, and names the engine core;
  *   · the files the boot must hold read off that record alone: the two the first boot's seed named;
  *   · the boot follows no served floor: every mount reads the floor the record names.
  * CONTROL: a browser no vessel ever stood in refuses a seedless boot by name, before any worker starts.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
+import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { standVesselHives, type HiveRests, type VesselHives } from "@lararium/keyhive/vessel-hives";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { floorGenesisDocUrl, type GenesisSeed } from "@lararium/mesh/genesis-doc";
@@ -30,34 +32,42 @@ const SEED = {
   tiddlers: {},
 } as unknown as GenesisSeed;
 
-/** One browser's store: it outlives each Repo opened over it, as IndexedDB outlives a page. */
-function browserStore(): StorageAdapterInterface {
-  const bytes = new Map<string, Uint8Array>();
-  const name = (key: StorageKey): string => key.join("\u0000");
-  const starts = (key: string, prefix: StorageKey): boolean => key.split("\u0000").slice(0, prefix.length).join("\u0000") === name(prefix);
+/** One browser's rests: they outlive each hive opened over them, as IndexedDB outlives a page. */
+function browserRests(): HiveRests {
+  let archive: Uint8Array | null = null;
+  const pieces = new Map<string, Map<string, Uint8Array>>(), at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
+  const folds = new Map<string, unknown[]>(), locks: (readonly [string, string])[] = [];
   return {
-    async load(key) { const got = bytes.get(name(key)); return got ? Uint8Array.from(got) : undefined; },
-    async save(key, data) { bytes.set(name(key), Uint8Array.from(data)); },
-    async remove(key) { bytes.delete(name(key)); },
-    async loadRange(prefix): Promise<Chunk[]> { return [...bytes].filter(([k]) => starts(k, prefix)).map(([k, data]) => ({ key: k.split("\u0000"), data: Uint8Array.from(data) })); },
-    async removeRange(prefix) { for (const k of [...bytes.keys()]) if (starts(k, prefix)) bytes.delete(k); },
+    archive: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } },
+    pieces: {
+      names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null,
+      write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); },
+    },
+    folds: { read: async (s) => (folds.get(s) ?? []) as never, write: async (s, fold) => { folds.set(s, [...folds.get(s) ?? [], fold]); }, drop: async (s) => { folds.delete(s); } },
+    locks: { all: async () => [...locks], add: async (store, lock) => { locks.push([store, lock]); } },
+    close: () => {},
   };
 }
 
 describe("its seeding peer away, a vessel opens on its founding record", () => {
-  const repos: Repo[] = [];
-  afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown(); });
-  const openOver = (storage: StorageAdapterInterface): Repo => { const repo = new Repo({ storage, sharePolicy: async () => false }); repos.push(repo); return repo; };
+  const stood: Array<{ readonly repo: Repo; readonly hives: VesselHives }> = [];
+  const down = async (): Promise<void> => { for (const { repo, hives } of stood.splice(0)) { await repo.shutdown(); await hives.close(); } };
+  afterEach(down);
+  const openOver = async (rests: HiveRests): Promise<Repo> => {
+    const hives = await standVesselHives({ seed: async () => new Uint8Array(32).fill(7), rests }, (_where, error) => { throw error; });
+    const repo = openRepo({ backend: hives.backend });
+    stood.push({ repo, hives });
+    return repo;
+  };
 
   test("RED: a second boot with no seed reloads the founding record, reads its files off that record, and follows no served floor", async () => {
-    const store = browserStore();
-    const first = openOver(store);
+    const rests = browserRests();
+    const first = await openOver(rests);
     const founded = await materializeGenesisIsland(first, SEED, "browser-genesis");
     await first.flush();
-    await first.shutdown();
-    repos.length = 0;
+    await down();
 
-    const second = openOver(store);
+    const second = await openOver(rests);
     const reloaded = await materializeGenesisIsland(second, undefined, "browser-genesis");
     expect(reloaded.url).toBe(founded.url);
     expect(reloaded.url).toBe(floorGenesisDocUrl());
@@ -71,6 +81,6 @@ describe("its seeding peer away, a vessel opens on its founding record", () => {
   });
 
   test("CONTROL: a browser no vessel stood in refuses a seedless boot by name", async () => {
-    await expect(materializeGenesisIsland(openOver(browserStore()), undefined, "browser-genesis")).rejects.toThrow(/floor seed required for first materialization/);
+    await expect(materializeGenesisIsland(await openOver(browserRests()), undefined, "browser-genesis")).rejects.toThrow(/floor seed required for first materialization/);
   });
 });
