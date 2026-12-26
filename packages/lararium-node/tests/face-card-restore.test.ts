@@ -221,6 +221,7 @@ describe("one card re-lands a face's lineage and root, and open no memory", () =
     // The face's own recovery key (off the same card) rotates a fresh operating key in beneath the fixed prefix.
     await foundVessel("b");
     const body = await buildCardBody({ code: a.code, face: named(a, 0), as: 1 });
+    expect(body.addressSecret).toBe(grownFace(face.rootKey).name.replace(/^0x/, ""));
     const { recovery } = grownFace(face.rootKey);
     const fresh = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 41) & 0xff);
     const rotated = await attestAndRotate({
