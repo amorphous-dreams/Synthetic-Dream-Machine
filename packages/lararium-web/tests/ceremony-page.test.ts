@@ -137,7 +137,7 @@ test("CP3 RED a standing ask turns the boot status line to the person, a second 
   const card = askOf("card", 1), bind = askOf("bind-first", 2);
   paintCeremonyAsk(doc, card, doors(standing()));
   expect(status.textContent, "the line says the boot waits on the person").toMatch(/^waiting on you/);
-  expect(status.textContent).toContain("cold card");
+  expect(status.textContent).toContain("your card");
   expect([...status.classList], "no verdict class rides a waiting line").toEqual(["v", "ask"]);
   const first = status.textContent;
   settleCeremonyAsk(doc, card.askId);
