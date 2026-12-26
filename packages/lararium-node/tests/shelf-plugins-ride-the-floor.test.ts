@@ -61,8 +61,8 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
       expect(pin.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
-      // Each pin reads the path as its own commit holds it: a commit before the shelf moved under its custody keeps the older one.
-      expect(pin.path).toMatch(/^shelves\/(?:tiddlywiki5\/)?plugins\/[a-z0-9.-]+\.json$/);
+      // Each pin names a body on the library realm's tiddlywiki5 plugin shelf.
+      expect(pin.path).toMatch(/^shelves\/tiddlywiki5\/plugins\/[a-z0-9.-]+\.json$/);
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
     expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
