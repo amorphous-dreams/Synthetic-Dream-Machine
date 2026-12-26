@@ -27,7 +27,7 @@ function render(map: Record<string, TiddlerFields>): string {
 }
 
 const base = (tags: string | string[]): TiddlerFields => ({
-  title: ROOT, type: CARRIER_TYPE, namespace: "ns", "$carrier-soh": "0001", tags, text: "<<~ kahea ahu slot=`#/kid`>>",
+  title: ROOT, type: CARRIER_TYPE, namespace: "ns", tags, text: "<<~ kahea ahu slot=`#/kid`>>",
 });
 const kid = (tags?: string | string[]): TiddlerFields => ({ title: KID, text: "body", ...(tags === undefined ? {} : { tags }) });
 

@@ -22,6 +22,8 @@ uri-path   = "ha.ka.ba/lares/docs/pono/child-grade-decision"
 
 ! Ground — what stands open, and what this carrier refuses to do
 
+''A dated record.'' These words measure the house before 2026-12-26, when the `$` fields burned. Where they name `$fragment-parent` or `$slot`, read today: a section's title names its page and slot, and its parent's text calls it (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ahu`>>).
+
 ''Lares (Gatekeeper).'' Seam (b) of the syncer back-parity floor stands as the last open one. Its question, in the roundtable's own words (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/syncer-seams-roundtable`>> `#/questions` §7): //should a slot child's save be graded at all?// — a child's save grading against its OWN authored text, or a child reading UNGRADED by law.
 
 The operator, handed that fork, answered: "needs more technical context, tiddler ontology, consequences, etc."
@@ -392,6 +394,6 @@ In all three, the CONTENT grade and the FRAME shape diverge, and the frame shape
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;29zkUCNNkwZSnq_fvJqWKL93zgelTaK_0HXwQi_9oeg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;waWulnsWjuVq2QvzruVK6ZAZtO70fdAM9DBIJoIc35U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

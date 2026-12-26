@@ -27,7 +27,7 @@ type: text/vnd.tiddlywiki
 <$let _ahu-slot=<<slot>>>
 <$let _ahu-leaf={{{ [<_ahu-slot>removeprefix[#/]] ~[<_ahu-slot>] }}}>
 <$let _ahu-uri={{{ [<to>!match[]!regexp[^lar:///unknown]] ~[<_ahu-slot>regexp[^lar:]] ~[<currentTiddler>regexp[#/]addsuffix[/]addsuffix<_ahu-leaf>] ~[<currentTiddler>addsuffix[#/]addsuffix<_ahu-leaf>] }}}
-      _ahu-template={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/ahu-template]!is[draft]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/ahu/html]] }}}>
+      _ahu-template={{{ [<_ahu-uri>lar.template[ahu]] }}}>
 <$tiddler tiddler=<<_ahu-uri>>>
 <$transclude $tiddler=<<_ahu-template>>/>
 </$tiddler>
@@ -44,7 +44,7 @@ type: text/vnd.tiddlywiki
 <$let _a-slot=<<slot>>>
 <$let _a-leaf={{{ [<_a-slot>removeprefix[#/]] ~[<_a-slot>] }}}>
 <$let _a-uri={{{ [<to>!match[]!regexp[^lar:///unknown]] ~[<_a-slot>regexp[^lar:]] ~[<currentTiddler>regexp[#/]addsuffix[/]addsuffix<_a-leaf>] ~[<currentTiddler>addsuffix[#/]addsuffix<_a-leaf>] }}}
-      _a-template={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/aka-template]!is[draft]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/aka/html]] }}}>
+      _a-template={{{ [<_a-uri>lar.template[aka]] }}}>
 <$tiddler tiddler=<<_a-uri>>>
 <$transclude $tiddler=<<_a-template>>/>
 </$tiddler>

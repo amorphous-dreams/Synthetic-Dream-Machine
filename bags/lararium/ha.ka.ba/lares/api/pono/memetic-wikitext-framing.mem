@@ -546,7 +546,7 @@ Each kernel-tier control character carries ''three simultaneous roles'', bound a
 | ''kernel'' | `0x01`–`0x0F` | kernel | standard | operator+ |
 | ''kapu / elevated'' | DC1 (`0x11`) | kapu | elevated | admin-only |
 
-SOH substitutes DC1 (`0x11`, SOH₂) in kapu-tier carriers; the parser accepts both. EOT carries no kapu alias — a kapu-tier carrier still closes on plain EOT (`0x04`), at rest and in flight. SOH₂ names the ONLY kapu alias this grammar stands; DC4 (`0x14`) carries no office — stream/batch framing belongs to a future transport envelope, not a second at-rest EOT spelling. `&#x0016;` SYN stays the one reserved stream mark (#/the-marks-held-in-reserve).
+SOH substitutes DC1 (`0x11`, SOH₂) in kapu-tier carriers; the parser accepts both. The page says it in its own meta, `kapu = true`, and the head follows from that field. EOT carries no kapu alias — a kapu-tier carrier still closes on plain EOT (`0x04`), at rest and in flight. SOH₂ names the ONLY kapu alias this grammar stands; DC4 (`0x14`) carries no office — stream/batch framing belongs to a future transport envelope, not a second at-rest EOT spelling. `&#x0016;` SYN stays the one reserved stream mark (#/the-marks-held-in-reserve).
 
 <<~/ahu>>
 
@@ -593,7 +593,7 @@ the tiddler.'' A promise, never a prohibition — and it replaces every list of 
 |on the tiddler |meta fields · body content · effect-record fields |the author sees it, so the author may edit it, from either surface |
 |another tiddler |relations · indexes · recipes |a relation between things belongs to no one thing |
 |the envelope |kāpae · authority · change-id · schema-version · the bag cap-reference |facts about the record's replication, not its content |
-|nowhere |`slot` · `fragment-parent` · `file-path` · the block check |derived on demand; a second copy can disagree once both admit edits |
+|nowhere |a section's slot · its parent · `file-path` · the block check |derived on demand; a second copy can disagree once both admit edits |
 
 ''Placement declares itself in the title'' — the one field that stands before a record opens, so
 every consumer honours it without agreeing on anything else. TW5 states the same integrity with `$:/`,
@@ -1076,7 +1076,7 @@ A TiddlyWiki `.tid` file parses its header line by line and splits the body at t
 (`boot.js`, `application/x-tiddler`). **Only `text` may carry a newline.** A value that can only survive
 inside one file format cannot travel — so no field anywhere, at any name, may hold a multi-line part.
 
-<<~ scale name=`carriage` ranks=```scalar ~ `$slot` · `$fragment-parent` · `$carrier-soh` · `$postamble-foreign` — a field, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
+<<~ scale name=`carriage` ranks=```scalar ~ a plain field the page carries, such as `kapu`, and a native filter surface -> multi-line ~ `$prologue` · `$preamble` · `$header-text` · `$postamble` — a record, and a `text` that can hold it```>>
 
 The split runs **scalar-or-multi-line**, never reserved-or-free. A date, a slot name, a bag address:
 each stays a field, and making it a record would cost the filter surface and buy nothing.
@@ -1091,7 +1091,7 @@ A multi-line part becomes a record on the same rails that carry ahu fragments:
   fragment, extending the slot path the way a nested fragment already does. The `$` marks the host's
   slot and keeps the address whole — a `$:/`-prefixed system title would break the carriage away from
   the thing it belongs to.
-* **`$fragment-parent` points home**, so the projector climbs to the root and never writes a carriage
+* **The title points home** (`<owner>/$prologue` hangs on `<owner>`), so the projector climbs to the root and never writes a carriage
   record as its own file. One carrier, one file, as before.
 * **No marker anywhere.** A fragment splices where its `kahea` child-slot summons stands; carriage splices
   by POSITION, the only signal these bytes ever carried. The frame knows the prologue precedes
@@ -1325,6 +1325,6 @@ The byte law lives at the BOUNDARY: every stratum inward (records, VM) sees norm
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iFpATXP_8l9DPlfXGErcb87LSeHSgCn56N23lD77Pqg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;28dcwAGn-rFiGnY9lwfvyfjUfT2ggpQO-5FKhh8t-qo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

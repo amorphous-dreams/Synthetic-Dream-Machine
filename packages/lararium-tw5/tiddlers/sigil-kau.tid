@@ -24,7 +24,7 @@ type: text/vnd.tiddlywiki
 \widget ~kau(slot:"" name:"" props:"")
 <$let _kau-frag=<<slot>> _kau-name=<<name>> _kau-props=<<props>>
       _kau-def={{{ [all[tiddlers+shadows]tag[lar:///ha.ka.ba/tags/kumu]field:kumu-name<name>first[]else[]] }}}
-      _kau-template={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/kau-template]!is[draft]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/kau/html]] }}}>
+      _kau-template={{{ [<currentTiddler>lar.template[kau]] }}}>
 <$set name="kau-name" value=<<_kau-name>>><$set name="kau-def" value=<<_kau-def>>><$set name="kau-props" value=<<_kau-props>>><$set name="kau-frag" value=<<_kau-frag>>>
 <$list filter="[<_kau-frag>!match[]]" variable=ignore>
 <$set name="_kau-instance" filter="[<_kau-frag>!match[]]" value={{{ [<currentTiddler>addsuffix<_kau-frag>] }}} emptyValue=<<currentTiddler>>>
@@ -45,7 +45,7 @@ type: text/vnd.tiddlywiki
 \procedure ~aka~kau(slot:"" to:"")
 <$let _ak-slot=<<slot>>>
 <$let _ak-uri={{{ [<to>!match[]!regexp[^lar:///unknown]] ~[<_ak-slot>regexp[^lar:]] ~[<currentTiddler>addsuffix<_ak-slot>] }}}
-      _ak-template={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/aka-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/aka/html]] }}}>
+      _ak-template={{{ [<_ak-uri>lar.template[aka]] }}}>
 <$tiddler tiddler=<<_ak-uri>>>
 <$transclude $tiddler=<<_ak-template>>/>
 </$tiddler>

@@ -9,7 +9,7 @@ type: text/vnd.tiddlywiki
 
 \widget ~loulou(uri:"" template:"")
 <$set name="_loulou-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
-<$let _loulou-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/loulou-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/loulou/html]] }}}>
+<$let _loulou-template={{{ [<template>!is[blank]] ~[<_loulou-uri>lar.template[loulou]] }}}>
 <$set name="loulou-uri" value=<<_loulou-uri>>>
 <$transclude $tiddler=<<_loulou-template>>/>
 </$set>
