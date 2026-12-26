@@ -43,6 +43,25 @@ export interface LegCarrier {
 }
 
 /**
+ * A DRAWING READS A WHOLE LANDING OR NONE. A family lands in the wiki tiddler by tiddler, so a drawing made meanwhile holds its
+ * root's new date beside a section's old words, and the file whose words are still landing reads as moved on both sides. Where the
+ * wiki still lands the bag's document, this waits until it falls quiet and answers true: the judgement goes, and the carrier reads
+ * afresh. A wiki the quiet brings no further (a wave stays owed, no shore stands) answers false, and the file goes to capture.
+ */
+async function landedMeanwhile(core: ProjectorCore, bagId: string, uri: string): Promise<boolean> {
+  if (core.pipelineQuiet === undefined || core.viewHeads === undefined) return false;
+  const landing = (): boolean => core.viewHeads!(bagId) === null;
+  const behind = (): boolean => {
+    const heads = core.lineageOf?.(bagId)?.heads ?? null;
+    return heads !== null && core.viewHolds?.(bagId, uri, heads) === false;
+  };
+  const [landed, held] = [!landing(), !behind()];
+  if (landed && held) return false;
+  await core.pipelineQuiet(bagId);
+  return (!landed && !landing()) || (!held && !behind());
+}
+
+/**
  * HAND ONE MOVED FILE TO THE CAPTURE DOOR, and answer whether the house now holds its words. Captured (landed in the
  * records, or standing as parallel drafts), the carrier marks for one more reading, which writes the records' render over these
  * very bytes, or unlinks a home the carrier left.
@@ -56,6 +75,10 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
   // it, no base moves, and nothing writes over it until the floor or the shore settles the title.
   if (core.mirrors.some((m) => m.bagId === bagId && m.canonSource === true)) return false;
   const moved = given;
+  if (await landedMeanwhile(core, bagId, uri)) {
+    if (core.gate !== null && !core.stopping) core.gate.mark(uri);
+    return false;
+  }
   const outcome: CaptureOutcome = core.capture === undefined
     ? { kind: "refused" as const, why: "this projector stands no capture door" }
     : await core.capture(moved).catch((err: unknown) => ({ kind: "refused" as const, why: err instanceof Error ? err.message : String(err) }));
