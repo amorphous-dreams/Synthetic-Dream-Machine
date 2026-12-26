@@ -13,12 +13,14 @@ module-type: startup
  *
  * CHOOSING AN ACT opens its card (`glass/act-call`): the words it takes, one example, and the answer of the call. A read that
  * needs no word runs at once through the call door; everything else waits for the person's press. An act whose skin hands it to
- * a terminal or a seat lists marked `handler/host` or `handler/seat`: the page's door answers its bound plan and runs nothing.
+ * a terminal or a seat (`handler/host`, `handler/seat`) lists with the short word `terminal` or `seat`, the raw mark on the line's hover;
+ * its card says where the act runs and offers the line to copy, since the page's door would only answer the bound plan.
  */
-import { AFFORDANCE_TAG, proseOf, skinLine, skinOmits, type HasLine } from "../affordance-lines.js";
-import { argSpokenOn, linesOf, seatHintLines, skinLines, spellsOf, takesLines } from "../affordance-read.js";
+import { AFFORDANCE_TAG, proseOf, type HasLine } from "../affordance-lines.js";
+import { linesOf, seatHintLines, spellsOf } from "../affordance-read.js";
 import { besideDoor, fireCall, type CallFace } from "../call-fire.js";
-import { callReaderOf, handlerOf } from "./call.js";
+import { argsRunning, runsOf, type ActRuns } from "../filters/act-line.js";
+import { callReaderOf } from "./call.js";
 
 export const name        = "lararium-palette-acts";
 export const after       = ["startup"];
@@ -47,6 +49,8 @@ interface Chooser { navigateTo(title: string): void }
 export interface PaletteAct {
   readonly name: string;
   readonly words: string;
+  /** The raw skin word of an act the page cannot run (`handler/host`, `handler/seat`); `name` ends in its plain word. */
+  readonly mark?: string;
   /** The carrier's address; absent on a wiki's own line. */
   readonly address?: string;
   /** The wiki beside the face that holds the carrier; blank for this wiki's own. */
@@ -55,6 +59,8 @@ export interface PaletteAct {
 
 /** A name as the palette reads it back off the line it drew: one run of single spaces. */
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+const PLACE: Readonly<Record<ActRuns, string>> = { host: "terminal", seat: "seat" };
 
 /** The wiki that holds one act: this engine's own, or the one beside the face that `door` names. */
 const holderOf = (tw: House, door: string): ReaderWiki | undefined =>
@@ -66,10 +72,11 @@ function actsOf(wiki: ReaderWiki, door: string, seen: Set<string>): PaletteAct[]
     if (address.includes("#/") || seen.has(address)) continue;
     seen.add(address);
     const role = String((wiki.getTiddler(address) as { fields?: Record<string, unknown> } | undefined)?.fields?.["role"] ?? "");
-    const handler = handlerOf(reader, address, "tw5");
+    const runs = runsOf(reader, address);
     acts.push({ address, door,
-      name: oneLine([address.replace(/^lar:\/\/\//, ""), role, handler === null ? "" : `[handler/${handler}]`].filter(Boolean).join(" · ")),
-      words: oneLine([spellsOf(reader.textOf, address, "cli") ?? "", proseOf(reader.textOf(`${address}#/head`) ?? "").join(" ")].join(" ")) });
+      name: oneLine([address.replace(/^lar:\/\/\//, ""), role, runs === null ? "" : PLACE[runs]].filter(Boolean).join(" · ")),
+      words: oneLine([spellsOf(reader.textOf, address, "cli") ?? "", proseOf(reader.textOf(`${address}#/head`) ?? "").join(" ")].join(" ")),
+      ...(runs === null ? {} : { mark: `handler/${runs}` }) });
   }
   return acts;
 }
@@ -98,23 +105,23 @@ export function chooseAct(tw: House, widget: Chooser, act: PaletteAct): void {
   const wiki = holderOf(tw, act.door);
   if (act.address === undefined || wiki === undefined) { widget.navigateTo(SWITCHER); return; }
   const reader = callReaderOf(wiki), address = act.address, textOf = reader.textOf;
-  const omitted = skinOmits(skinLine(skinLines(textOf, address), "tw5"));
-  const args: HasLine[] = takesLines(textOf, address).filter((line) => argSpokenOn(line, "tw5", omitted));
+  const runs = runsOf(reader, address);
+  const args: HasLine[] = argsRunning(textOf, address, runs);
   const example = linesOf(textOf, address, "#/shows", "tw5").find((line) => line["entity"] === "example");
-  const handler = handlerOf(reader, address, "tw5");
   const gates = seatHintLines(textOf, address).filter((line) => line.entity === "gate").map((line) => line.name);
   tw.wiki.deleteTiddler(ACT_ARGS);
   tw.wiki.deleteTiddler(ACT_RESULT);
   tw.wiki.addTiddler({ title: ACT_STATE, address, door: act.door,
     role: String((wiki.getTiddler(address) as { fields?: Record<string, unknown> } | undefined)?.fields?.["role"] ?? ""),
-    mark: handler === null ? "" : `handler/${handler}`,
+    mark: runs === null ? "" : `handler/${runs}`,
+    runs: runs ?? "",
     spells: spellsOf(textOf, address, "cli") ?? "",
     example: String(example?.["sigil"] ?? ""), "example-role": String(example?.["role"] ?? ""),
     args: tw.utils.stringifyList(args.map((line) => line.name)),
     ...Object.fromEntries(args.flatMap((line) => [[`role.${line.name}`, line.role], [`needs.${line.name}`, line.params["needs"] ?? ""]])) });
   widget.navigateTo(ACT_CALL_PAGE);
   const reads = gates.length > 0 && gates.every((gate) => gate === "read");
-  if (handler !== null || !reads || args.some((line) => line.params["needs"] !== undefined)) return;
+  if (runs !== null || !reads || args.some((line) => line.params["needs"] !== undefined)) return;
   fireCall(tw.wiki as unknown as { addTiddler(fields: never): void },
     act.door === "" ? tw.lares?.call : besideDoor(tw.lares, act.door),
     { title: ACT_RESULT, word: address, params: {}, request: ACT_RESULT });
@@ -125,13 +132,15 @@ interface PaletteProto {
   refreshCommands(this: Palette): void;
   openPalette(this: Palette, event: { param?: unknown }): void;
   actionProvider(this: Palette, terms: string): void;
+  addResult?(this: Palette, result: { mark?: string }, id: number): void;
   larHouseActs?: boolean;
 }
 interface Palette extends PaletteProto, Chooser {
-  actions: Array<{ name: string; words?: string; action?: () => void }>;
+  actions: Array<{ name: string; words?: string; mark?: string; action?: () => void }>;
   triggers: unknown[];
   prefixes: unknown[];
   settings: { alwaysPassSelection?: unknown };
+  currentResults: Array<{ title: string }>;
   currentSelection: number;
   hint: { innerText: string };
   showResults(results: unknown[]): void;
@@ -153,12 +162,23 @@ function keepNoted(tw: House): void {
 export function patchPalette(proto: PaletteProto, tw: House): void {
   if (proto.larHouseActs) return;
   proto.larHouseActs = true;
-  const { refreshCommands, openPalette, actionProvider } = proto;
+  const { refreshCommands, openPalette, actionProvider, addResult } = proto;
+  if (addResult) {
+    proto.addResult = function (result, id) {
+      addResult.call(this, result, id);
+      // The plugin finds a chosen command by the line's own words, so the mark rides the line's title and adds no child.
+      const line = this.currentResults[this.currentResults.length - 1];
+      if (result.mark && line) line.title = result.mark;
+    };
+  }
   proto.refreshCommands = function () {
     // The plugin appends to these two at every read of its commands.
     this.triggers = []; this.prefixes = [];
     refreshCommands.call(this);
-    for (const act of paletteActs(tw)) this.actions.push({ name: act.name, words: act.words, action: () => chooseAct(tw, this, act) });
+    for (const act of paletteActs(tw)) {
+      this.actions.push({ name: act.name, words: oneLine(`${act.words} ${act.mark ?? ""}`), action: () => chooseAct(tw, this, act),
+        ...(act.mark === undefined ? {} : { mark: act.mark }) });
+    }
   };
   proto.openPalette = function (event) {
     keepNoted(tw);
