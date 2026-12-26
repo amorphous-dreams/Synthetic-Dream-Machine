@@ -69,4 +69,13 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
     expect(r.text(filed)).toBe(`It named ${FROM}.`);
     expect(r.fields(filed)!["tags"]).toBe(TO);
   });
+
+  test("a rename the page makes, past the door, keeps said words too: the engine's own hook holds the law", async () => {
+    const said = "lar:///ha.ka.ba/lares/oracle/casts/asked-1";
+    await r.seat(DAEMON, { title: FROM, text: "moves" }, { title: "Prose", text: `Read ${FROM}.` }, { title: said, text: `I read ${FROM} and [[${FROM}]].` });
+    const stood = r.wiki.getTiddler(said);
+    (r.wiki as unknown as { renameTiddler(from: string, to: string): void }).renameTiddler(FROM, TO);
+    expect(r.text("Prose")).toBe(`Read ${TO}.`);
+    expect(r.wiki.getTiddler(said), "the record stands untouched, its date with it").toBe(stood);
+  });
 });
