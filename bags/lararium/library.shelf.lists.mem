@@ -16,7 +16,7 @@ uri-path  = "library.shelf.lists"
 
 ! library.shelf.lists ~ the shelves the library realm holds
 
-`lares library list` reads the library realm (`<root>/realms/library`) and names each shelf by its `library:<kind>` reference, its body count and its bytes. Bodies a human did not author rest on `shelves/<kind>/<name>`, off every tracked SDM tree; each kind's index carrier rests in the realm's bag folder. A realm holding no shelf says so and names its home.
+`lares library list` reads the library realm (`<root>/realms/library`) and names each shelf by its `library:<custody>/<content>` reference, its body count and its bytes. Bodies a human did not author rest on `shelves/<custody>/<content>/<name>`, off every tracked SDM tree; each shelf's index carrier rests in the realm's bag folder. A realm holding no shelf says so and names its home.
 
 <<~/ahu>>
 
@@ -83,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gOy3r9QBH8Ryn_a5VqGJn25VwtGRq2Zp3z2WGMMFEiI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yj_YpqYupNzYGe3ci_x3ObD0tzZWsGHwKtW7V5z0jF0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

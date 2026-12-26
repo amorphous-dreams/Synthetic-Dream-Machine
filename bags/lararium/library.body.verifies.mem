@@ -16,7 +16,7 @@ uri-path  = "library.body.verifies"
 
 ! library.body.verifies ~ each body's bytes against the anchor its index line carries
 
-`lares library verify [<kind>]` re-digests every body (one shelf, or the whole library realm) and compares it with the anchor and byte count its index line carries; a file on a shelf no line describes fails too. Any body that fails answers exit 1 with each failure named.
+`lares library verify [<custody>/<content>]` re-digests every body (one shelf, or the whole library realm) and compares it with the anchor and byte count its index line carries; a file on a shelf no line describes fails too. Any body that fails answers exit 1 with each failure named.
 
 <<~/ahu>>
 
@@ -26,7 +26,7 @@ uri-path  = "library.body.verifies"
 
 ```memetic-wikitext
 <<has entity=`example` name=`whole-realm` params=`~ verify every shelf`>>
-<<has entity=`example` name=`one-shelf` params=`kind/mark-twain ~ verify one shelf`>>
+<<has entity=`example` name=`one-shelf` params=`kind/oracles/doa ~ verify one shelf`>>
 ```
 
 <<~/ahu>>
@@ -36,7 +36,7 @@ uri-path  = "library.body.verifies"
 !! takes ~ kind
 
 ```memetic-wikitext
-<<has entity=`arg` name=`kind` params=`takes/name seat/1 as/<kind> ~ one shelf; absent, the whole realm`>>
+<<has entity=`arg` name=`kind` params=`takes/name seat/1 as/<shelf> ~ one shelf, <custody>/<content>; absent, the whole realm`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8flcOLeNqRwCu3RNIjvuiH22LK6bbQco-mEx5vMi1Hc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CoduJKpnMZX2QdxDOva9vYQQeBA_dwiszKApQ3aLbLE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

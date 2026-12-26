@@ -30,7 +30,7 @@ The wrapper supplies the vis-network graph engine. Its plugin license carries th
 
 !! A packed offering
 
-The packed plugin tiddler rests at `library:plugins/flibbles-vis-network-10.6.3.json`. The library index carries its byte count, integrity anchor, origin and license. Git heads hold the bytes.
+The packed plugin tiddler rests at `library:tiddlywiki5/plugins/flibbles-vis-network-10.6.3.json`. The library index carries its byte count, integrity anchor, origin and license. Git heads hold the bytes.
 
 <<~/ahu>>
 
@@ -40,6 +40,6 @@ The packed plugin tiddler rests at `library:plugins/flibbles-vis-network-10.6.3.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-rVrJ2GSGFjwOy_1_4ZwR8ei4HFby5m_PhdsjJElFuI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NbympXLi9JI-vSrlQLmVj8JBVQ6ozpVTS94Sr5kqu-A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

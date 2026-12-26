@@ -30,7 +30,7 @@ Mentat provides window, tab, collection and route controls for Volantis.
 
 !! A packed offering
 
-The packed plugin tiddler rests at `library:plugins/s-wilson-mentat-mark-3-0.1.4.json`. The library index carries its byte count, integrity anchor, origin and license. Git heads hold the bytes.
+The packed plugin tiddler rests at `library:tiddlywiki5/plugins/s-wilson-mentat-mark-3-0.1.4.json`. The library index carries its byte count, integrity anchor, origin and license. Git heads hold the bytes.
 
 <<~/ahu>>
 
@@ -40,6 +40,6 @@ The packed plugin tiddler rests at `library:plugins/s-wilson-mentat-mark-3-0.1.4
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QHlreKKxhYueH7vauSGWeJbKTSRL5qAvcJOaamPFnWo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SgB2XxKrTM_j_b8V2AIDBm0cv8nDJUJqqZZMFQTJcBE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
