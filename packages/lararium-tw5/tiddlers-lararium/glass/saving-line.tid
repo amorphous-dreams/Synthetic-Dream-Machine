@@ -1,0 +1,35 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line
+tags: $:/tags/PageTemplate
+list-after: $:/core/ui/PageTemplate/alerts
+type: text/vnd.tiddlywiki
+caption: what this page still owes the house
+role: One small line at the page's foot: how many writes travel to the house, how many an earlier page left, and each one the house refused, with the way to send it again or let it go. A saved page draws nothing
+
+<!-- The port adaptor stands one tiddler per unanswered write, `$:/temp/lares/saving/<title>` (`SAVING_PREFIX`,
+     glass-port-adaptor.ts): `saving-title`, `act`, `state` (saving, replaying, refused) and a refused one's `code`. Each button sets
+     `ask` on that tiddler, and the adaptor answers the press. A refusal that names a whole batch draws one row per title. -->
+\whitespace trim
+\procedure saving-in(state) [all[tiddlers]prefix[$:/temp/lares/saving/]] :filter[get[state]match<state>]
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/saving/]limit[1]]" variable="-">
+<div class="lar-saving" role="status" aria-label="what this page still owes the house">
+<$let state="refused">
+<$list filter="[subfilter<saving-in>sort[saving-title]]" variable="entry">
+<div class="lar-saving-refused" data-lar-saving={{{ [<entry>get[saving-title]] }}} data-lar-code={{{ [<entry>get[code]] }}}>
+<$text text={{{ [<entry>get[act]match[delete]then[not deleted]] ~[<entry>get[act]match[hide]then[not hidden]] ~[[not saved]] }}}/>:&#32;<$link to={{{ [<entry>get[saving-title]] }}}><$text text={{{ [<entry>get[saving-title]] }}}/></$link>&#32;(<$text text={{{ [<entry>get[code]] }}}/>)&#32;
+<$button class="lar-saving-let-go" tooltip="Drop this change, and show the house's own copy again"><$action-setfield $tiddler=<<entry>> ask="let-go"/>Let this edit go</$button>&#32;
+<$button class="lar-saving-again" tooltip="Send this change to the house once more"><$action-setfield $tiddler=<<entry>> ask="again"/>Try again</$button>
+</div>
+</$list>
+</$let>
+<$let state="replaying">
+<$list filter="[subfilter<saving-in>limit[1]]" variable="-">
+<div class="lar-saving-replaying">sending&#32;<$text text={{{ [subfilter<saving-in>count[]] }}}/>&#32;that an earlier page left</div>
+</$list>
+</$let>
+<$let state="saving">
+<$list filter="[subfilter<saving-in>limit[1]]" variable="-">
+<div class="lar-saving-now">saving&#32;<$text text={{{ [subfilter<saving-in>count[]] }}}/></div>
+</$list>
+</$let>
+</div>
+</$list>

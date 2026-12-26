@@ -15,6 +15,8 @@
  *   R4 — the tab ends with no `pagehide` (the renderer dies): another tab of this browser takes the write it left and
  *        sends it.
  *   R5 — CONTROL: a write the house answered leaves nothing in the page's storage, so no later page sends it again.
+ *   R6 — the page says it: a reload mid-save shows "sending 1 that an earlier page left"; a save the house refuses reads
+ *        "not saved" with its title and code, on this page and the next one; "Let this edit go" clears it.
  *
  * Every wait reads the page's own word (the story painted, the port adaptor at rest); a timeout only bounds a wait.
  */
@@ -129,4 +131,37 @@ test("R5 CONTROL: a write the house answered leaves nothing in the page's storag
   assert.equal(held, 1, "the write rests in the page's storage in the turn it lands in the store");
   await landed(page, "R5");
   assert.deepEqual(await unsent(page), [], "the answered write left the page's storage");
+}));
+
+test("R6: the saving line speaks: the replay's words after a reload mid-save, a refused save by title and code across a reload, and none once the edit goes", () => inContext("reload-says", async (context) => {
+  // Every line the page painted where a person could read it, by document: the replay's own line leaves at the house's answer.
+  await context.addInitScript(() => {
+    const said = ((window as unknown as { __larSaid: string[] }).__larSaid = []);
+    new MutationObserver(() => { for (const line of document.querySelectorAll<HTMLElement>(".lar-saving > div")) { const text = line.innerText.trim(); if (text !== "" && !said.includes(text)) said.push(text); } })
+      .observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const page = await stoodPage(context, "first");
+  assert.equal(await page.locator(".lar-saving").count(), 0, "R6 CONTROL: a page that owes nothing draws no line");
+  await changeThenReload(page, { title: "Reload Says", text: "typed, then the page left at once" }, "R6 replay");
+  const said = await page.evaluate(() => (window as unknown as { __larSaid: string[] }).__larSaid);
+  assert.ok(said.includes("sending 1 that an earlier page left"), `R6: the page that loads says what an earlier one left; it said ${JSON.stringify(said)}`);
+
+  // Past the house's one size wall, so the save gets refused by code.
+  await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Refused", text: "w".repeat(1_300_000) }); });
+  const row = page.locator('.lar-saving-refused[data-lar-saving="Reload Refused"]');
+  await row.waitFor({ timeout: 30_000 });
+  assert.match(await row.innerText(), /^not saved: Reload Refused \(record-too-large\)/, "R6: the refused save shows its title and code");
+  if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused.png` });
+  // The next page shows the same line and the words as typed, and sends nothing of it.
+  await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; });
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  await page.reload();
+  await stands(page, "R6 refused, reloaded");
+  await row.waitFor({ timeout: 30_000 });
+  assert.equal((await textOf(page, "Reload Refused"))?.length, 1_300_000, "R6: the next page shows the refused words as typed");
+  if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused-reloaded.png` });
+  await row.getByRole("button", { name: "Let this edit go" }).click();
+  await row.waitFor({ state: "detached", timeout: 30_000 });
+  assert.equal(await textOf(page, "Reload Refused"), null, "R6: the house held no copy, so the tiddler leaves with its edit");
+  assert.deepEqual(await unsent(page), [], "R6: nothing of it waits for a later page");
 }));

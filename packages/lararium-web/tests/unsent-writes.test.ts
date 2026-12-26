@@ -40,6 +40,9 @@ test("a kept write reads back on the same tab's next page, by wiki, and leaves a
     { title: "Gone", fields: {}, tombstone: true, mode: "reveal", from: "lar:///ha.ka.ba/wikis/herm/working" },
   ]);
   expect(next("daemon").read()).toEqual([]);
+  // A refused write keeps its code and the titles refused beside it across the reload.
+  next("herm").keep({ title: "Gone", fields: {}, tombstone: true, mode: "reveal", refused: "receipt-refused", beside: ["Note: one"] });
+  expect((await standUnsentWrites(tab.env))("herm").read()[1]).toEqual({ title: "Gone", fields: {}, tombstone: true, mode: "reveal", refused: "receipt-refused", beside: ["Note: one"] });
   next("herm").drop("Note: one"); next("herm").drop("Gone");
   expect(b.local.size).toBe(0);
 });

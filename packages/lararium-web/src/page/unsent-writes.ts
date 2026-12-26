@@ -5,6 +5,8 @@
  * the wiki, two worker hops and the island's own rest before `port:written` answers it; a reload, a closed tab or a tab the
  * phone ends inside that road took the write with it. So the port adaptor keeps each title's word here in the turn the store
  * takes it (`GlassJournal`, `glass-port-adaptor.ts`), drops it at the island's answer, and the next page sends what still rests.
+ * A write the house refused rests with its code (`refused`) and the titles refused beside it (`beside`): the next page shows it and
+ * sends it at a person's word alone.
  *
  * THE STORE: `localStorage`, since a write to it completes in the turn that asks, with no event to wait on. One key holds one
  * title's latest word: `lares:unsent:<tab>:<wiki>:<title>`.
@@ -52,9 +54,10 @@ const partsOf = (key: string): { tab: string; wiki: string; title: string } | nu
 };
 const recordOf = (text: string | null, title: string): Kept | null => {
   try {
-    const read = JSON.parse(text ?? "null") as { fields?: unknown; tombstone?: unknown; mode?: unknown; from?: unknown } | null;
+    const read = JSON.parse(text ?? "null") as { fields?: unknown; tombstone?: unknown; mode?: unknown; from?: unknown; refused?: unknown; beside?: unknown } | null;
     if (!read || typeof read.fields !== "object" || read.fields === null || Object.values(read.fields).some((value) => typeof value !== "string")) return null;
-    return { ...(read as Kept), title };
+    const { refused, beside, ...record } = read;
+    return { ...(record as Kept), title, ...(typeof refused === "string" ? { refused } : {}), ...(Array.isArray(beside) ? { beside: beside.filter((other) => typeof other === "string") } : {}) };
   } catch { return null; }
 };
 
