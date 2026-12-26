@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: $:/config/ViewTemplateBodyFilters/testcase
+type: text/vnd.tiddlywiki
+
+[lar.sigil[head]then[lar:///ha.ka.ba/lararium/templates/meme/view-body]] [lar.sigil[ahu-open]then[lar:///ha.ka.ba/lararium/templates/ahu/html]]
