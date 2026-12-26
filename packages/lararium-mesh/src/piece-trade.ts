@@ -114,6 +114,8 @@ export class PieceTrade {
   readonly #links = new Map<string, PieceLink>();
   readonly #turns = new Map<string, Promise<void>>();
   readonly #fallen = new WeakSet<PieceLink>();
+  /** The stores whose sum a link heard and has not yet answered. */
+  readonly #unanswered = new WeakMap<PieceLink, Set<string>>();
   constructor(private readonly ports: PieceTradePorts) {}
 
   /** Take a store up: it now answers peers, and every linked peer who may share it hears its sum. */
@@ -165,6 +167,7 @@ export class PieceTrade {
   async #answer(link: PieceLink, message: Uint8Array): Promise<void> {
     const { talk, bytes } = read(message), { store } = talk;
     if (talk.t === "news") { await this.ports.told?.(link.peer, bytes); return; }
+    if (talk.t === "none" || talk.t === "names") this.#unanswered.get(link)?.delete(store);
     if (talk.t === "none") { this.ports.none?.(link.peer, store); return; }
     const held = this.#shelves.get(store), none = (): void => { if (talk.t === "sum") link.send(spoken({ t: "none", store })); };
     if (held === undefined) { none(); return; }
@@ -184,7 +187,11 @@ export class PieceTrade {
     if (talk.t === "sum") {
       const alike = talk.count === shelf.names.size && talk.sum === shelf.sum;
       if (alike || shelf.names.size === 0) none();
-      if (!alike && this.ports.self < link.peer) link.send(spoken({ t: "names", store, names: [...shelf.names] }));
+      if (alike) return;
+      // One of the two names its pieces, so each crosses once. The other says its sum where the peer holds none of it to answer:
+      // a peer that takes a store up late never kept the sum it heard before.
+      if (this.ports.self < link.peer) link.send(spoken({ t: "names", store, names: [...shelf.names] }));
+      else if (this.#unanswered.get(link)?.has(store) !== true) await this.#sayUnder(link, store);
       return;
     }
     if (talk.t !== "names" && talk.t !== "want") return;
@@ -229,7 +236,8 @@ export class PieceTrade {
   }
   async #sayUnder(link: PieceLink, store: string): Promise<void> {
     if (!(await this.ports.may(link.peer, store, "give"))) return;
-    const shelf = await this.#shelf(store);
+    const shelf = await this.#shelf(store), waiting = this.#unanswered.get(link) ?? new Set<string>();
+    this.#unanswered.set(link, waiting.add(store));
     this.#send(link, spoken({ t: "sum", store, count: shelf.names.size, sum: shelf.sum }));
   }
   #send(link: PieceLink, message: Uint8Array): void {

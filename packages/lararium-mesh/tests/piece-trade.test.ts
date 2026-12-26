@@ -59,6 +59,25 @@ describe("piece-trade", () => {
     expect([a.sent, b.sent]).toEqual([2, 2]);
   });
 
+  it("a store taken up, or opened to a peer, after the link stands still arrives, whichever side comes late", async () => {
+    for (const [early, late] of [["a", "b"], ["b", "a"]] as const) {
+      const a = vessel(early), b = vessel(late);
+      await a.trade.add(STORE, utf8Bytes("here first"));
+      const link = await join(a, b); await link.settle();
+      await b.trade.hold(STORE); await link.settle();
+      expect(same(a, b), `${late} comes late`).toBe(true);
+
+      let leave = false;
+      const c = vessel(early, () => leave), d = vessel(late);
+      await c.trade.add(STORE, utf8Bytes("kept back")); await d.trade.hold(STORE);
+      const shut = await join(c, d); await shut.settle();
+      expect(d.held.size).toBe(0);
+      leave = true;
+      await d.trade.again(); await shut.settle();
+      expect(same(c, d), `${early} grants leave late`).toBe(true);
+    }
+  });
+
   it("two vessels that never meet share through a relay, in both directions", async () => {
     const [a, relay, b] = [vessel("a"), vessel("m"), vessel("z")];
     await relay.trade.hold(STORE); await b.trade.hold(STORE);

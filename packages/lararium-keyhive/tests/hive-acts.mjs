@@ -54,5 +54,5 @@ export async function standVessel(seed, rest, weigh = async () => null) {
     faults: async () => faults,
     weight: weigh,
   };
-  return { id: hive.id, acts, wired };
+  return { id: hive.id, backend, acts, wired };
 }
