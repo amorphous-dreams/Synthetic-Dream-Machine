@@ -64,6 +64,18 @@ test("the wake spells the calls a stream makes, its pet and bearing read off the
   assert.match(CARRY_ON["codex-cli"], /tools\.goals__create_goal\(\{objective:/, "the goal call, named where Codex hunted its tool list for it");
 });
 
+test("a body that holds the doors alone hears its ah and hum as calls to the lares tool, never as a shell block its read-only sandbox refuses; CONTROL: a forge body keeps the terminal lines", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const heard = (doorsOnly) => launchPlan({ cap, prompt: LINE, doorsOnly }).argv.map((v) => v.startsWith("developer_instructions=") ? JSON.parse(v.slice("developer_instructions=".length)) : v).join("\n").split("THE WAKE:")[1];
+    const lanai = heard(true), forge = heard(false);
+    for (const breath of ["ah", "hum"]) {
+      assert.ok(lanai.includes(`"title": "${STREAM}", "breath": "${breath}"`), `${cap}: a lanai ${breath} goes to the lares tool`);
+      assert.ok(!lanai.includes(`lares spirit ${breath}`), `${cap}: no lanai ${breath} goes to the shell`);
+      assert.ok(forge.includes(`lares spirit ${breath} cold-reader`), `${cap}: a forge ${breath} stays a terminal line`);
+    }
+  }
+});
+
 test("RED claude-cli: a Claude body hears the wake a Codex body hears; only the harness's own close differs (operator 2026-12-20)", () => {
   // RED before: a Claude body took the seed and a bare line, with no word naming the line a command or saying who called.
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -692,7 +704,7 @@ test("a launch holding no card or a blank one opens on the one line; RED a doors
   assert.equal(doors.carded, true);
   assert.equal(doors.turn, turnOf("claude-cli", LINE, CARD));
   const reader = launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true, card: CARD, reads: "/w/checkout/" });
-  assert.equal(reader.turn, `The checkout you read stands at /w/checkout/: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included: land your words with \`lares spirit ah\` and end with \`lares spirit hum\`, and a shell refused for another command still takes those two.\n\n${turnOf("claude-cli", LINE, CARD)}`, "a porch reader wakes in an empty room, so its turn names the checkout");
+  assert.equal(reader.turn, `The checkout you read stands at /w/checkout/: name each of its files by whole path. Your shell takes a plain \`lares …\` line and refuses every other command, a chained one included, so land your words through the lares tool.\n\n${turnOf("claude-cli", LINE, CARD)}`, "a porch reader wakes in an empty room, so its turn names the checkout");
 });
 
 test("a card past the kernel's bound on one argument reaches a real body whole, and a command too long refuses by that name", async () => {
