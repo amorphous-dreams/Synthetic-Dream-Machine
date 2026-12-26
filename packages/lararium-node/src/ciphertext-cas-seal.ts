@@ -29,10 +29,8 @@
  * Meme: lar:///ha.ka.ba/lararium/node/ciphertext-cas-seal · lar:///ha.ka.ba/lararium/mesh/sealed-store
  */
 
-import {
-  interpretAsDocumentId, stringifyAutomergeUrl,
-  type BinaryDocumentId, type DocumentId,
-} from "@lararium/mesh/automerge-repo";
+import { openGroundUrl } from "@lararium/mesh/deterministic-doc";
+import { interpretAsDocumentId, type DocumentId } from "@lararium/mesh/automerge-repo";
 import {
   SEALED_CHUNK_MARK,
   SEALED_HEADER_LEN,
@@ -73,9 +71,7 @@ export interface InstalledSealedBody {
  */
 export function docIdForCiphertextCid(cid: string): DocumentId {
   const { hex } = parseDigest(cid);
-  const digest = hexToBytes(hex);
-  const idBytes = digest.slice(0, 16) as Uint8Array as BinaryDocumentId;
-  return interpretAsDocumentId(stringifyAutomergeUrl({ documentId: idBytes }));
+  return interpretAsDocumentId(openGroundUrl(hexToBytes(hex), "sealed-body"));
 }
 
 /** What registering one sealed body answers: the address, the docId and the scope. None holds a key. */

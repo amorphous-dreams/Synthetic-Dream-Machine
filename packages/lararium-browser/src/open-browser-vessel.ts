@@ -1,4 +1,5 @@
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
+import { servesOpenBoard } from "@lararium/mesh/deterministic-doc";
 import { seatHiveArchive } from "@lararium/keyhive/hive";
 import { serveHive } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
@@ -892,11 +893,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const rests = await openHiveIdb(await hiveName(faceAtomKeyFromSeed(atomSeed, group).key));
     try { await seatHiveArchive(atomSeed, rests.archive, archive); } finally { rests.close(); }
   };
-  const publicBoards = new Set<string>();
   const hives = await standVesselHives({
     seed: () => loadBrowserSigningSeed(idbName),
     rests: await openHiveIdb(await hiveName("place")),
-    serves: (address) => publicBoards.has(address),
+    serves: servesOpenBoard,
   }, (where, error) => console.error(`[hive] ${where}`, error));
   held.stood.push({ what: "hives", down: () => hives.close() });
   const repo = openRepo({ backend: hives.backend });
@@ -1050,12 +1050,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const nexusStanding = nexusIdentity(nexusStandsAt);
     nexusPubkey = nexusScopeOrThrow(nexusStanding);
     console.log(`[lararium-browser] island ${nexusPubkey.slice(0, 18)}… (${nexusStanding.kind}${nexusStanding.shared ? ", shared" : ""}) — ${nexusStanding.reading}`);
-  }
-
-  for (const board of [crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl,
-    carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl]) {
-    const address = documentIdToBinary(parseAutomergeUrl(board(nexusPubkey)).documentId);
-    if (address) publicBoards.add(hex(address).padEnd(64, "0"));
   }
 
   // ── THE CLIMB, at the leaf — the boards a moved island would otherwise leave behind ──────────────────

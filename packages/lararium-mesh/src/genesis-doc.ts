@@ -11,6 +11,7 @@
  * Schema: lar:///ha.ka.ba/lararium/mesh/genesis-doc
  */
 
+import { privateDocUrl } from "./layer-address.js";
 import {
   init  as automergeInit,
   change as automergeChange,
@@ -19,10 +20,9 @@ import {
 } from "@automerge/automerge";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { PLUGIN_ATTESTATION_DOMAIN } from "./domains.js";
-import { stringifyAutomergeUrl } from "@automerge/automerge-repo";
 import { canonicalJsonBytes } from "./crypto.js";
-import type { AutomergeUrl, BinaryDocumentId } from "@automerge/automerge-repo";
-import { cidV1Sha256, sha256HexBytesSync, sha256BytesSync, utf8Bytes } from "./crypto.js";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { cidV1Sha256, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 import {
   GENESIS_CAS_MANIFEST_FORMAT,
   type GenesisCasManifest,
@@ -462,22 +462,12 @@ export function validateGenesisBundleCoherence(
 export const FLOOR_GENESIS_DOC_SEED = `${FLOOR_DOC_URI}#genesis-doc-id` as const;
 
 /**
- * floorGenesisDocUrl — the oracle doc's DETERMINISTIC automerge: url.
+ * floorGenesisDocUrl — the founding record's address, computed alike on every vessel and private on each.
  *
- * Derived from the well-known seed: the first 16 bytes of its sha256 form the
- * BinaryDocumentId. Every vessel (this peer across reboots; future mesh peers)
- * computes the SAME url, so a freshly-materialized oracle doc re-loads under one
- * stable id (persist-across-restart) and peers materialize one shared board.
- *
- * Cross-VERSION caveat (the epoch-ratchet residual): two peers that materialize
- * fresh from DIFFERENT engine versions seed different histories under this one id.
- * In practice a peer SYNCS an existing board rather than re-materialize; the rare
- * structural shift rides the epoch boundary, far-future.
+ * Each vessel boots from its own copy, so the place's own hive guards it: a peer computes the address and still reads and writes
+ * nothing there. The document re-loads under this one address at every start.
  */
-export function floorGenesisDocUrl(): AutomergeUrl {
-  const binId = sha256BytesSync(utf8Bytes(FLOOR_GENESIS_DOC_SEED)).slice(0, 16) as BinaryDocumentId;
-  return stringifyAutomergeUrl({ documentId: binId });
-}
+export function floorGenesisDocUrl(): AutomergeUrl { return privateDocUrl(FLOOR_GENESIS_DOC_SEED); }
 
 /**
  * engineCid — content-CID of the engine region. A pure function of the

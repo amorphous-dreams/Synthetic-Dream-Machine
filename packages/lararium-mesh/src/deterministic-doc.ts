@@ -17,7 +17,7 @@ import type { Repo, DocHandle, DocumentId } from "@automerge/automerge-repo";
 import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
 import { save as automergeSave } from "@automerge/automerge";
 import { pinnedDoc } from "./pinned-doc.js";
-import { sha256BytesSync, utf8Bytes } from "./crypto.js";
+import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { resolveBootDoc } from "./boot-resolver.js";
 import { derivedDocAddresses, derivedDocUrl, labelDerived, privateDocUrl } from "./layer-address.js";
 import { CROSSROADS_DOC_URI, bagUri, nexusHandlesUri, nexusRegistryUri } from "./lar-uris.js";
@@ -27,9 +27,22 @@ import { emptyLarDoc, type LarDoc } from "./base-doc.js";
  * An OPEN GROUND address computed from a seed string: the first 16 bytes of its sha256 as the doc-id, the rest zeros. No key
  * guards what rests there, so only a public board takes it; a private document takes `privateDocUrl` (`layer-address`).
  */
-export function deterministicDocUrl(seed: string): AutomergeUrl {
-  return derivedDocUrl(sha256BytesSync(utf8Bytes(seed)).slice(0, 16), seed);
+export function deterministicDocUrl(seed: string): AutomergeUrl { return openGroundUrl(sha256BytesSync(utf8Bytes(seed)), seed); }
+
+/** An open ground address from a digest's first 16 bytes: a board's seed, or a sealed body's own content address. */
+export function openGroundUrl(digest: Uint8Array, seed: string): AutomergeUrl {
+  const id = digest.slice(0, 16);
+  openBoards.add(hex(id).padEnd(64, "0"));
+  return derivedDocUrl(id, seed);
 }
+
+/** Each open board this vessel computed, by its 32-byte address in hex. */
+const openBoards = new Set<string>();
+/**
+ * THE BOARDS A VESSEL SERVES: those it computed itself. Every open address grows from a Nexus's name, and a vessel computes one only
+ * for a Nexus it knows, so an address nobody here computed holds no store on this vessel, whoever asks.
+ */
+export const servesOpenBoard = (address: string): boolean => openBoards.has(address);
 
 export { derivedDocAddresses };
 

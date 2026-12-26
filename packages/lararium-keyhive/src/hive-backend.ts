@@ -296,7 +296,7 @@ export class HiveBackend implements DocumentBackend {
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "Backend is closed"); }
   /** An open address stands only where this vessel serves the board there. */
   #served(operation: "open" | "store", store: string): void {
-    if (isOpenGround(store) && this.ports.serves?.(store) !== true) throw new BackendError(operation, "unsupported", `no key guards ${store}, and this vessel serves no public board there`);
+    if (isOpenGround(store) && this.ports.serves?.(store) !== true) throw new BackendError(operation, "unsupported", `no key guards ${store}, and this vessel computed no public board there`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
     return isOpenGround(lock) ? this.ports.serves?.(lock) === true : await this.ports.hive.power(lock, peer) !== null;
