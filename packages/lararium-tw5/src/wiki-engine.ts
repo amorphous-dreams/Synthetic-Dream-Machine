@@ -39,7 +39,6 @@ import {
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { floorHold, type FloorBag } from "@lararium/mesh/floor-bag";
@@ -70,8 +69,6 @@ export interface WikiEngineDeps {
   readonly catalog?: () => Promise<LarTiddlerStore | null>;
   /** A fresh engine over wave zero, booted with the plugin set the recipe it takes loads, whatever wiki the island itself serves. */
   readonly boot: (recipe: WikiRecipe) => FaceBoot;
-  /** The island Repo's actor door. */
-  readonly wear?: FaceActorDoor;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
   /** The island's Repo flush: the engine's puts rest through it (`face-engine`). */
@@ -170,7 +167,6 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     ...(floorBags.length > 0 ? { floorBags: hold } : {}),
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
-    ...(deps.wear ? { wear: deps.wear } : {}),
     ...(deps.hearth ? { hearth: deps.hearth } : {}),
     ...(deps.flush ? { flush: deps.flush } : {}),
     seat: write,

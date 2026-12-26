@@ -14,8 +14,7 @@
 
 import { inCallScope } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
-import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
-import { seatRepoWear } from "@lararium/mesh/repo-wear";
+import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
@@ -36,7 +35,6 @@ import { hasTriad } from "./triad-grant-cap.js";
 import { hasIslandBook } from "./island-book-cap.js";
 import { hasLibraryShelf } from "./library-shelf-cap.js";
 import { hasWaveShore } from "./wave-shore.js";
-import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
 import { makeGrantAsker, needsGrant, serveGranted, type GrantAsker } from "./wiki-granted-verbs.js";
 
 /** The reboot-pending alert tiddler title. Tagged `$:/tags/Alert` so TW5's NATIVE
@@ -114,7 +112,6 @@ export interface WikiBehaviorOptions {
 /** The isomorphic primary-wiki island behavior. */
 export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior {
   let _registry: VerbTable | null = null;
-  let _wear: IslandWearDoor | null = null;
   let _grants: GrantAsker | null = null;
   /** The granted verbs running now, each by its request id: a caller that leaves withdraws its own. */
   const _running = new Map<string, AbortController>();
@@ -157,10 +154,6 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       const unfollow = ctx.floorFollow?.((floor, why) => {
         void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});
       });
-      // A granted write names its asker's face, and this island's Repo writes it under the actor the vessel derives (`island-wear`).
-      _wear = makeIslandWearDoor((msg) => ctx.post(msg));
-      // The seat lasts as long as the island: the teardown's own flush may still carry such a write.
-      if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
       const grants = _grants = makeGrantAsker((msg) => ctx.post(msg));
       _registry = registry;
       return () => {
@@ -172,7 +165,6 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
 
     onSignal(type: string, raw: unknown, ctx: IslandContext): boolean {
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
-      if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
       if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
       if (type === "daemon:withdraw-verb") { const { requestId, moves } = raw as DaemonMsg_WithdrawVerb; _running.get(requestId)?.abort(moves ? WIKI_MOVES : undefined); return true; }
       if (type === "wiki:stand-again") {

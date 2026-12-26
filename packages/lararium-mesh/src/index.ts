@@ -202,7 +202,7 @@ export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";
 export * from "./social-tiddlers.js";
 export * from "./automerge-doc-store.js";
-export { onRepoReach, answerWearActor, answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, seatRepoWear, turnRepoReach, wearOf } from "./repo-wear.js";
+export { onRepoReach, answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, turnRepoReach } from "./repo-wear.js";
 export * from "./parallel-drafts.js";
 export * from "./lar-vessel.js";
 export * from "./lararium-vessel.js";
@@ -333,8 +333,6 @@ export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.j
 export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";
 export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
-export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";
-export type { WireIdentity, WireAlias, WireLegAt, WireLegSeat, WireLegRefusal, WornFace } from "./wire-identity.js";
 export type { CapabilityRecord, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
 export { answerDyad, answerSessionSign, answerRestAsk, answerPluginsAsk, answerIslandAsks, islandDyadAsker, islandPluginsAsker, RECORD_ASKS } from "./capability-record.js";
 export { SessionSignBook, standingSessionSeat, type BookedSession, type BookedSessionSigner, type FaceFold } from "./session-sign-book.js";

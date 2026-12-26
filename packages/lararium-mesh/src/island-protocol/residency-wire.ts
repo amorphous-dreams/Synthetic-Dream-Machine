@@ -1,5 +1,5 @@
 /**
- * island-protocol/residency-wire — the pool's eviction, the residency op and the wear-actor ask, each with its answer.
+ * island-protocol/residency-wire — the pool's eviction and the residency op, each with its answer.
  *
  * One cut of `island-protocol.ts`; the barrel re-exports it, so every importer keeps its address.
  *
@@ -41,26 +41,6 @@ export interface DaemonMsg_ResidencyOp {
   requestId: string;
   op: "register-cold";
   bagId: string;
-}
-
-/**
- * Island → vessel: the actor a face derives for one document, for the island's own Repo (`WireIdentity.actor` under the
- * island's `replica`, minted at its boot). The derivation's secrets stay with the vessel; the actor alone crosses.
- */
-export interface DaemonMsg_WearActorRequest {
-  type: "daemon:wear-actor-request";
-  requestId: string;
-  face: string | null;
-  documentId: string;
-  replica: string;
-}
-
-/** Vessel → island: the derived actor, or the refusal that stands in its place (`worn-face-unwritable`). */
-export interface DaemonMsg_WearActorResult {
-  type: "daemon:wear-actor-result";
-  requestId: string;
-  actor?: string;
-  refusal?: string;
 }
 
 /** Vessel → island: ack for a residency-op. */

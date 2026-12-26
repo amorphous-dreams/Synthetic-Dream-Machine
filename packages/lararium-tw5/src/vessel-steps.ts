@@ -15,7 +15,6 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/vessel-steps
  */
 
-import { wearOf } from "@lararium/mesh/repo-wear";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
   computeRecipeFingerprint,
@@ -59,7 +58,7 @@ export type ResolveBagHandle = (
 export function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo?: object): void {
   composite.addLayer({
     bagId,
-    store:           new AutomergeDocStore(handle, bagId, wearOf(repo)),
+    store:           new AutomergeDocStore(handle, bagId),
     writable:        true,
     defaultWritable: false,
   });
@@ -67,7 +66,7 @@ export function addSubstrateLayer(composite: CompositeStore, bagId: string, hand
 
 /** Read-only layer (catalog registry, corpus bags): synced for reads, never written. */
 export function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo?: object): void {
-  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: false });
+  composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId), writable: false });
 }
 
 /**

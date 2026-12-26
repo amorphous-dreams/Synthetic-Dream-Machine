@@ -21,7 +21,6 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/catalog-accessor
  */
 
-import { wearOf } from "@lararium/mesh/repo-wear";
 import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { findOrThrow } from "@lararium/mesh/find-or-throw";
@@ -139,7 +138,7 @@ function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: stri
 
   const storeOf = async (bagUri: string): Promise<LarTiddlerStore | null> => {
     const h = await find(bagUri);
-    return h ? new AutomergeDocStore(h, bagUri, wearOf(repo)) : null;
+    return h ? new AutomergeDocStore(h, bagUri) : null;
   };
 
   const homeOf = async (bagUri: string): Promise<DocHandle<LarDoc> | null> => {
@@ -149,7 +148,7 @@ function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: stri
   };
   const homeStoreOf = async (bagUri: string): Promise<LarTiddlerStore | null> => {
     const h = await homeOf(bagUri);
-    return h ? new AutomergeDocStore(h, bagUri, wearOf(repo)) : null;
+    return h ? new AutomergeDocStore(h, bagUri) : null;
   };
 
   return { handle, floor: floorHandle ?? handle, urlOf, recordOf, find, storeOf, homeOf, homeStoreOf };

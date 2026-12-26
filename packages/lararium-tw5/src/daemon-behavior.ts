@@ -17,9 +17,8 @@
  */
 
 import { makeDelegationBook } from "./delegation-book.js";
-import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
-import { seatRepoReach, seatRepoWear, turnRepoReach } from "@lararium/mesh/repo-wear";
-import { type DaemonMsg_WearActorResult, type WikiGrant } from "@lararium/mesh/island-protocol";
+import { seatRepoReach, turnRepoReach } from "@lararium/mesh/repo-wear";
+import { type WikiGrant } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn, VerbContext, WikiCrossing } from "./verb-dispatcher.js";
 import type { WikiGrantAsk } from "./wiki-grant.js";
@@ -198,8 +197,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   // The asks to main wait here until main answers; `post` binds with the island's context at its first ea.
   let _post: IslandContext["post"] = () => {};
   const delegations = makeDelegationBook((msg) => _post(msg));
-  // THE ISLAND'S ACTOR DOOR: its Repo writes a worn face's change under an actor the vessel derives (`island-wear`).
-  let _wear: IslandWearDoor | null = null;
   // THE REACH THIS DAEMON WIKI GIVES, by a mark no other life mints: a rotation composes this island afresh and turns every face's mark, and
   // a face that leaves turns its own alone. Each grant carries its face's mark (`wiki-grant`), and the vessel says whether it stands.
   const reachMark = crypto.randomUUID();
@@ -250,9 +247,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     async onEa(ctx: IslandContext) {
       const { tw5, composite, post } = ctx;
       _post = post;
-      // Every store over the island Repo's documents (`wearOf(repo)`) writes a worn face's change through this door.
-      _wear = makeIslandWearDoor((msg) => _post(msg));
-      if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
       if (ctx.repo) seatRepoReach(ctx.repo, reachMark);
       _post({ type: "daemon:reach-stands", mark: reachMark });
       // Resolve the verifier: the async factory (bootDaemonKeyhive over the daemon
@@ -336,11 +330,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         const requestId = (raw as { requestId?: unknown }).requestId;
         if (typeof requestId !== "string" || requestId === "") return true;
         if (!dropEarly(early, requestId)) _dispatcher?.withdraw(requestId);
-        return true;
-      }
-
-      if (type === "daemon:wear-actor-result") {
-        _wear?.answer(raw as DaemonMsg_WearActorResult);
         return true;
       }
 

@@ -1,47 +1,8 @@
 /**
- * repo-wear — THE ACTOR DOOR A REPO WEARS: each Repo a composition stands (the vessel's own, an island's) seats the door
- * its stores write a worn face's change through, and every store built over that Repo's documents reads it there.
- *
- * A store lands a write whose origin names a face (`ChangeOrigin.face`) under the actor that face derives for the
- * document (`AutomergeDocStore`'s `wear`), or refuses `worn-face-unwritable`. The stores of one Repo are built at many
- * sites (a recipe's layers, a verb's reach, a catalog's plane), and every one of them takes `wearOf(repo)`: a door that
- * reads the Repo's seat at write time, so a store built before its Repo's seat stood still writes through it, and a
- * Repo with no seat refuses by name rather than land a face's write under the engine's actor.
- *
- * The seat is keyed by the Repo itself (one per composition or island), never by a call: the face still rides each
- * write's own origin, so no ambient face crosses an async hop.
+ * repo-wear — THE REACH A DAEMON WIKI GIVES, seated on the Repo it stands over: a grant names the mark it was read under, and a
+ * mark that turned serves no more.
  */
-import { isVerbRefusal, VerbRefusal } from "./verb-refusal.js";
-import type { FaceActorDoor } from "./automerge-doc-store.js";
-import type { DaemonMsg_ReachStands, DaemonMsg_WearActorRequest, DaemonMsg_WearActorResult, WikiGrantStanding, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "./island-protocol.js";
-
-const seats = new WeakMap<object, FaceActorDoor>();
-
-/** Seat `door` on `repo`: every store `wearOf(repo)` built writes a worn face's change through it. Answers the unseat. */
-export function seatRepoWear(repo: object, door: FaceActorDoor): () => void {
-  seats.set(repo, door);
-  return () => { if (seats.get(repo) === door) seats.delete(repo); };
-}
-
-/**
- * The store options that seat a Repo's actor door: `new AutomergeDocStore(handle, bag, wearOf(repo))`. The door reads the
- * Repo's seat when a face's write arrives; with none seated, it refuses `worn-face-unwritable`. A site with no Repo at
- * hand passes none and holds no door (its store refuses a face's write the same way).
- */
-export function wearOf(repo: object | null | undefined): { readonly wear?: FaceActorDoor } {
-  if (repo === null || repo === undefined) return {};
-  return {
-    wear: {
-      actor: (face, documentId, replica) => {
-        const door = seats.get(repo);
-        if (!door) {
-          return Promise.reject(new VerbRefusal("worn-face-unwritable", "worn-face-unwritable: a write names a face, and the Repo its store stands over seats no actor door; it refuses rather than land under the engine's actor"));
-        }
-        return door.actor(face, documentId, replica);
-      },
-    },
-  };
-}
+import type { DaemonMsg_ReachStands, WikiGrantStanding, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "./island-protocol.js";
 
 const reaches = new WeakMap<object, { readonly mark: string; readonly left: Map<string, number> }>();
 
@@ -98,25 +59,15 @@ function reachStanding(repo: object | null, under: string): WikiGrantStanding {
   return under.slice(0, face) === reach.mark && under.slice(at + 1) === String(reach.left.get(under.slice(face + 1, at)) ?? 0) ? "stands" : "stale";
 }
 
-/** Answer one island's ask for the actor a face derives, off the vessel Repo's seated door. No Repo refuses by name. */
-export async function answerWearActor(repo: object | null, ask: DaemonMsg_WearActorRequest): Promise<DaemonMsg_WearActorResult> {
-  const base = { type: "daemon:wear-actor-result" as const, requestId: ask.requestId };
-  const door = wearOf(repo).wear;
-  if (!door) return { ...base, refusal: "worn-face-unwritable" };
-  try { return { ...base, actor: await door.actor(ask.face, ask.documentId, ask.replica) }; }
-  catch (err) { return { ...base, refusal: isVerbRefusal(err) ? err.reason : "worn-face-unwritable" }; }
-}
-
 /**
- * THE VESSEL ANSWERS A WIKI ISLAND'S TWO ASKS, one answerer for every vessel: the actor a granted write lands under, and whether the
- * reach a grant was read under still stands. Each vessel's pool hangs it on the island's channel as the island spawns. An island
- * handed no Repo (a session's own) draws a refusal to each, so no ask waits on silence. Answers the detach.
+ * THE VESSEL ANSWERS A WIKI ISLAND'S ASK, one answerer for every vessel: whether the reach a grant was read under still stands. Each vessel's pool hangs it on the island's channel as the island spawns. An island
+ * handed no Repo (a session's own) draws a refusal, so no ask waits on silence. Answers the detach.
  *
  * A REACH THE VESSEL VOUCHED FOR GETS ONE MORE WORD, unasked, the moment it turns: the last ask's answer crosses again with what the
  * reach reads now. So a verb still running on the island hears its face turn, and a watch nobody moves ends.
  */
 export function answerWikiIslandAsks(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, repo: object | null): () => void {
-  const post = (msg: DaemonMsg_WearActorResult | WikiMsg_GrantAnswer): void => { try { port.post(msg); } catch { /* the island went away */ } };
+  const post = (msg: WikiMsg_GrantAnswer): void => { try { port.post(msg); } catch { /* the island went away */ } };
   /** Each mark vouched for and still standing, by the ask that last read it. */
   const vouched = new Map<string, string>();
   const unhear = repo === null ? () => {} : onRepoReach(repo, () => {
@@ -128,14 +79,13 @@ export function answerWikiIslandAsks(port: { post(msg: unknown): void; listen(cb
     }
   });
   const unlisten = port.listen((raw) => {
-    const ask = raw as Partial<DaemonMsg_WearActorRequest> | Partial<WikiMsg_GrantAsk> | null;
+    const ask = raw as Partial<WikiMsg_GrantAsk> | null;
     if (typeof ask?.requestId !== "string") return;
     if (ask.type === "wiki:grant-ask") {
       const under = String(ask.under), standing = reachStanding(repo, under);
       if (standing === "stands") vouched.set(under, ask.requestId);
       post({ type: "wiki:grant-answer", requestId: ask.requestId, under, standing });
     }
-    else if (ask.type === "daemon:wear-actor-request") void answerWearActor(repo, ask as DaemonMsg_WearActorRequest).then(post);
   });
   return () => { unhear(); unlisten(); };
 }

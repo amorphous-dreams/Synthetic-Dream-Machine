@@ -36,7 +36,6 @@
 import { forkMarks } from "@lararium/mesh/canon-under-edit";
 import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerRecord, LarTiddlerStore, ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { FloorBag } from "@lararium/mesh/floor-bag";
@@ -482,7 +481,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
             causes.set(bag, [...(causes.get(bag) ?? []), `realm: ${err instanceof Error ? err.message : String(err)}`]);
             return null;
           });
-          store = handle ? new AutomergeDocStore(handle, bag, wearOf(reach.repo)) : null;
+          store = handle ? new AutomergeDocStore(handle, bag) : null;
         } else if (answer) {
           store = answer.entry;
         }
@@ -498,7 +497,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
           };
           const url = await reach.slotDocUrl(m[1]!, m[2] as WikiSlotKind, { mint: false }).catch(reason);
           const handle = url ? await findOrThrow(reach.repo, url, bag).catch(reason) : null;
-          store = handle ? new AutomergeDocStore(handle, bag, wearOf(reach.repo)) : null;
+          store = handle ? new AutomergeDocStore(handle, bag) : null;
         }
       }
       cache.set(bag, store);
@@ -1041,7 +1040,7 @@ async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions
     throw new VerbRefusal("house-canon-unlanded", `house-canon-unlanded: ${action.bag} rests in the Kahu realm, and the realm registers no document for it yet; the steward's next boot lands it (standKahuCanon), and no catalog entry ever mints canon`);
   }
   const handle = await findOrThrow(opts.reach.repo, url, action.bag).catch(() => null);
-  const count = handle ? (await new AutomergeDocStore(handle, action.bag, wearOf(opts.reach.repo)).listVisible()).filter((t) => !isEffectRecordUri(t)).length : 0;
+  const count = handle ? (await new AutomergeDocStore(handle, action.bag).listVisible()).filter((t) => !isEffectRecordUri(t)).length : 0;
   return { ...base, docUrl: url, count };
 }
 

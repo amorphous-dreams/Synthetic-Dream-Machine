@@ -28,7 +28,6 @@ import { FLOOR_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
-import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { readStanding } from "./standing-readers.js";
 import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "./island-seed.js";
@@ -51,8 +50,6 @@ export interface FaceEngineSource {
   readonly recipe: WikiRecipe;
   /** The face's own documents by slot (and any shared library the recipe names); a slot absent here stays unmounted. */
   readonly ready: readonly RecipeReadyBinding[];
-  /** The island Repo's actor door: a write this engine lands under a session's face takes that face's actor. */
-  readonly wear?: FaceActorDoor;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write. */
@@ -87,7 +84,6 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const composite = new CompositeStore();
   const laid = layIslandComposition({
     composite, recipe: source.recipe, ready: source.ready,
-    ...(source.wear ? { wear: source.wear } : {}),
     ...(source.hearth ? { hearth: source.hearth } : {}),
     ...(source.writeSlot ? { writeSlot: source.writeSlot } : {}),
     ...(source.readOnly ? { readOnly: true as const } : {}),

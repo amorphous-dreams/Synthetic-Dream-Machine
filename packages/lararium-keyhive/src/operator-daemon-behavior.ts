@@ -14,7 +14,7 @@
  */
 
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
-import { repoReach, wearOf } from "@lararium/mesh/repo-wear";
+import { repoReach } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
   makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
@@ -502,7 +502,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     try {
       if (!read.ok) throw new Error(read.detail);
       const handle = await bootWait(`${part}-plane`, "the joined face's own plane, which holds its bag ledger", findOrThrow(ctx.repo, read.planes.persona, "the joined face's persona plane"));
-      return planeBagDocLedger(new AutomergeDocStore(handle as never, personaBagIdFor(face.personaGroupId), wearOf(ctx.repo)));
+      return planeBagDocLedger(new AutomergeDocStore(handle as never, personaBagIdFor(face.personaGroupId)));
     } catch (cause) {
       console.warn(`[daemon] ${litWho(face)}: its bag document plane reads unavailable (${cause instanceof Error ? cause.message : String(cause)}); its own bags take fresh Documents this stand`);
       return null;
@@ -1016,7 +1016,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let namedWikiEngines: WikiEngines | null = null;
   const namedWikiEnginesOf = (ctx: IslandContext, reaches: Pick<MemeVerbOptions, "recipeOf" | "slotStore" | "writeSlot" | "reach">): WikiEngines =>
     (namedWikiEngines ??= wikiEngines((slug, need) => {
-      const wear = wearOf(ctx.repo).wear;
       return composeWikiEngineSource({
         recipeOf: reaches.recipeOf ?? (async () => null),
         slotStore: reaches.slotStore ?? (async () => null),
@@ -1029,7 +1028,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         catalog: async () => (ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl).homeStoreOf?.(CATALOG_DOC_URI)) ?? null : null),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
-        ...(wear ? { wear } : {}),
         ...(ctx.hearth ? { hearth: ctx.hearth } : {}),
         // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
         // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
@@ -1114,7 +1112,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const catalogUrl = lit.catalogUrl;
     const composing = (async (): Promise<FaceEngine | null> => {
       const reaches = memeVerbOptions({ composite: ctx.composite, tw5: ctx.tw5, repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: catalogUrl, floorUrl: ctx.floorUrl, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }, async () => null, realmCanonUrlOf(ctx));
-      const wear = wearOf(ctx.repo).wear;
       const source = await composeWikiEngineSource({
         recipeOf: reaches.recipeOf ?? (async () => null),
         // Only the shared working layer lays, from the realm this face's seat names; the personal and draft layers answer none.
@@ -1124,14 +1121,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
             open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(handleIndex)} holds of ${slug}, visited)`),
           });
-          return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
+          return new AutomergeDocStore(handle as never, bag);
         },
         ...(reaches.reach ? { reach: (k: string, bag: string) => reaches.reach!(k, bag) } : {}),
         ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
-        ...(wear ? { wear } : {}),
       }, slug, { mint: false });
       if (source === null) return null;
       // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a lit face's personal or draft layer names.
@@ -1161,7 +1157,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       siblings: litSiblingFaces,
       state: () => ctx.vesselState ?? null,
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
-      storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag, wearOf(ctx.repo)),
+      storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag),
       // THE VISIT'S OWN LAYER: the engine the visit composes for that face and wiki carries the working layer its seat opens; no seat refuses there.
       namedWorking: namedWorkingOver({
         seat: (face, slug) => visitedSeatOf(ctx)(face, slug),
@@ -1169,7 +1165,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         open: async (face, slug, bag, realmId) => new AutomergeDocStore(await openVisitedWorkingLayer({
           handleIndex: face, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
           open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(face)} holds of ${slug}, left in)`),
-        }) as never, bag, wearOf(ctx.repo)),
+        }) as never, bag),
       }),
     });
   };
@@ -1218,7 +1214,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     let opened: Promise<CompositeStore> | null = null;
     return () => opened ??= findOrThrow(ctx.repo, url, "the place's daemon document").then((handle) => {
       const place = new CompositeStore();
-      place.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(handle as never, DAEMON_BAG_ID, wearOf(ctx.repo)), writable: true });
+      place.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(handle as never, DAEMON_BAG_ID), writable: true });
       return place;
     }).catch((error: unknown) => { opened = null; throw error; });
   };
@@ -2391,7 +2387,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               founderEdge: ownEdge, signGrant: faceAtom().sign, atomSeed: meshHexToBytes(daemonAuth.atom!.seed),
               founderProof: { personaKel: founderKel, dyad: (key) => key.toLowerCase() === ownEdge.deviceVerifyingKey.toLowerCase() ? founderDyad : "unknown" },
               operationStore,
-              grantPlane: { store: new AutomergeDocStore(planeHandle, personaBagIdFor(faceGroup()), wearOf(ctx.repo)), heads: () => planeHandle.heads() },
+              grantPlane: { store: new AutomergeDocStore(planeHandle, personaBagIdFor(faceGroup())), heads: () => planeHandle.heads() },
               fence: { intentId: at.intentId, pinnedAtom: at.pinnedAtom, ownAtom: faceAtom().key },
             });
           };

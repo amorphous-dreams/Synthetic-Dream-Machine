@@ -19,7 +19,6 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { TW5Engine, crossFaceViewSource, preloadsFromCasBlob, type CrossFaceViewSource, type FaceBoot } from "@lararium/tw5";
 import type { LitFace, LitFaceDocs } from "./lit-face-target.js";
@@ -39,8 +38,6 @@ interface VisitDeps {
   /** The boot set the island's engine stood up from, and the CAS that answers it. */
   readonly bootSet: { readonly engineCid: string; readonly pluginCids: readonly string[] } | undefined;
   readonly resolveByCid: ((cid: string) => Promise<Uint8Array | null>) | undefined;
-  /** The island Repo's actor door. */
-  readonly wear?: FaceActorDoor;
   /** This hearth's short name under the sibling's own atom (`hearthName`). */
   readonly hearth?: string;
 }

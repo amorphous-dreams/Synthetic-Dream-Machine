@@ -268,15 +268,6 @@ export const CANON_OFFER_DOMAIN = mint("canon-offer");
 /** The HKDF info under which a face's atom seed derives its OFFER KEY for one Nexus (the Nexus rides beside it in the info):
  *  one key for each (face, Nexus), so an offer names no PersonaGroup and no key the face shows anywhere else. */
 export const CANON_OFFER_KEY_DOMAIN = mint("canon-offer-key");
-/** The digest that names a worn face's WIRE SCOPE inside a vessel's own store (`wire-identity`): the store keeps one store id
- *  for each scope, and the scope's name there carries no PersonaGroup. */
-export const WIRE_SCOPE_DOMAIN = mint("wire-scope");
-/** The digest under which a face scope's own secret and a Nexus derive what one (face, Nexus) presents at the wire
- *  (`wire-identity`): the pair's store id and its local scope. Its own name, so no alias reads as a scope's name. */
-export const WIRE_ALIAS_DOMAIN = mint("wire-alias");
-/** The keyed digest under which a face scope's own secret derives the CHANGE ACTOR a face writes one document under in one
- *  composition (`wire-identity`, `actor`). Its own name, so no actor reads as an alias or a scope's name. */
-export const WIRE_ACTOR_DOMAIN = mint("wire-actor");
 /** The COMMITMENT a sealed face anchor keeps to its persona root: the root's DID hashes under this name, so
  *  the anchor names the root without carrying it. */
 export const FACE_ANCHOR_ROOT_DOMAIN = mint("face-anchor-root");

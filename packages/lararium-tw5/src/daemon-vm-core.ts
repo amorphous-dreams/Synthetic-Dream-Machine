@@ -23,7 +23,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
 
 import { inCallScope, noteCallStep } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { answerWearActor, hearRepoReach, wearOf } from "@lararium/mesh/repo-wear";
+import { hearRepoReach } from "@lararium/mesh/repo-wear";
 import { makePortDoor, type PortPlacement, type PortPolicy } from "@lararium/mesh/port-lease";
 import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import { canonicalJson } from "@lararium/mesh/crypto";
@@ -71,7 +71,6 @@ import {
   type DaemonMsg_EvictRequest,
   type DaemonMsg_ResidencyOp,
   type DaemonMsg_ReachStands,
-  type DaemonMsg_WearActorRequest,
   type DaemonMsg_WikiAlert,
   type IslandMsg_Ea,
   type IslandMsg_TeardownAck,
@@ -435,7 +434,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── Vessel composite (cap-event writes) ─────────────────────────────────────
   const composite  = new CompositeStore();
-  const daemonStore = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID, wearOf(repo));
+  const daemonStore = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true, defaultWritable: false });
   daemonStore.markSyncComplete();
   // Hold the persona plane directly for proof readers; no verb reads or writes it through the composite.
@@ -708,13 +707,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         .catch((err: unknown) => worker.post(mkDaemonEvictResult({
           requestId: msg.requestId, ok: false, error: err instanceof Error ? err.message : String(err),
         })));
-      return;
-    }
-
-    if (raw.type === "daemon:wear-actor-request") {
-      // THE ISLAND'S ACTOR, derived here: the main Repo's seated door (`seatRepoWear`, the vessel's wire identity) derives it
-      // under the island's own replica, and the actor alone crosses back. A main Repo with no seat refuses by name.
-      void answerWearActor(repo, raw as DaemonMsg_WearActorRequest).then((answer) => worker.post(answer));
       return;
     }
 

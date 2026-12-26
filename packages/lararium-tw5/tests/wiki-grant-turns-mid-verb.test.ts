@@ -28,7 +28,7 @@ import type { DocHandle } from "@lararium/mesh/automerge";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import type { Repo as RepoType } from "@lararium/mesh/automerge";
 import { mkWikiPlaceVerb } from "@lararium/mesh/island-protocol";
-import { answerWikiIslandAsks, repoReach, seatRepoReach, seatRepoWear, wearOf } from "@lararium/mesh/repo-wear";
+import { answerWikiIslandAsks, repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
@@ -41,7 +41,6 @@ import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: object) => RepoType;
 const SLUG = "turning", WORKING = wikiSlotUri(SLUG, "working");
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const turns = async (n = 32): Promise<void> => { for (let i = 0; i < n; i++) await tick(); };
@@ -56,15 +55,13 @@ afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c();
 
 async function rig() {
   const repo = {}, composite = new CompositeStore();
-  const on: { lastStep?: () => Promise<void>; vouched?: () => void; actor?: () => void; faceless?: boolean } = {};
-  // The working layer rests in a real document, and a face's change lands there under the actor the vessel derives.
-  seatRepoWear(repo, { actor: async () => { on.actor?.(); return "ab".repeat(16); } });
-  const island = new Repo({});
-  const working = island.create<LarDoc>(emptyLarDoc());
+  const on: { lastStep?: () => Promise<void>; vouched?: () => void; } = {};
+  const island = openRepo({ backend: new MemoryBackend() });
+  const working = await island.create<LarDoc>(emptyLarDoc());
   const { tw5: engine, adaptor } = await standIslandOverSeed({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: wikiBagUri(SLUG), handle: fakeHandle() }] });
   const stop = bridgeWikiToAdaptor(engine, adaptor);
   await seedDrained(engine);
-  const store = new AutomergeDocStore(working, WORKING, { wear: { actor: (...ask) => wearOf(island).wear!.actor(...ask) } });
+  const store = new AutomergeDocStore(working, WORKING);
   // The put reads the layer for a kāpae after its write cap and before its write: the last wait on its road.
   const get = store.get.bind(store);
   store.get = async (title) => { if (title.startsWith("Put")) await on.lastStep?.(); return get(title); };
@@ -92,7 +89,7 @@ async function rig() {
   cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); await island.shutdown(); });
 
   const grant = () => wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async () => ({ ok: false }) },
-    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), ...(on.faceless ? {} : { worn: { ordinal: 1, presenter: "asker", group: "group-a" } }) } });
+    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } }) } });
   let seq = 0;
   const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
     const held = await grant();
@@ -245,23 +242,7 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     r.adaptor.titlesRested = rested;
   });
 
-  // An island keeps the actor a vessel named for one face and one document, so each act here stands as its face's first write there.
   const BELOW = { bag: WORKING, because: "custody" };
-
-  test("T12 RED: a face that turns while a bag's store waits on its actor lands no put", async () => {
-    const put = await rig();
-    put.on.actor = put.hearTurn;
-    expect(await refusalOf(put.place("tiddler-put", { title: "New", text: "x", ...BELOW }))).toBe("wiki-grant-stale");
-    expect(put.held()).not.toContain("New");
-  });
-
-  test("T16 RED: a face that turns in that same wait lands no delete", async () => {
-    const gone = await rig();
-    await gone.store.put({ tiddler: { title: "Stands", text: "one" } }, { kind: "canon-hydrate", receipt: "test" });
-    gone.on.actor = gone.hearTurn;
-    expect(await refusalOf(gone.place("tiddler-delete", { title: "Stands", ...BELOW }))).toBe("wiki-grant-stale");
-    expect((await gone.store.get("Stands"))!.meta?.deleted).not.toBe(true);
-  });
 
   test("T17 RED: a face that turns as a whole act reaches the layer lands none of it, and the wiki stands as it stood", async () => {
     for (const [verb, args] of [["tiddler-rename", { title: "Meme", to: "Moved" }], ["tiddler-delete", { title: "Meme", mode: "kapae" }]] as const) {
@@ -282,18 +263,6 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
       const left = await r.store.get("Meme");
       expect(left?.meta?.deleted === true || left?.tiddler["forward-to"] === "Moved", verb).toBe(true);
     }
-  });
-
-  test("T13: a face asked with no session names no actor, and its write meets the same look", async () => {
-    const r = await rig();
-    r.on.faceless = true;
-    r.on.lastStep = async () => { r.hearTurn(); };
-    expect(await refusalOf(r.place("tiddler-put", { title: "PutFaceless", text: "x", ...BELOW }))).toBe("wiki-grant-stale");
-    delete r.on.lastStep;
-    expect(r.held()).not.toContain("PutFaceless");
-    // CONTROL: under a reach that stands it lands.
-    await r.place("tiddler-put", { title: "PutFaceless", text: "x", ...BELOW });
-    expect(r.held()).toContain("PutFaceless");
   });
 
   test("T15 RED: a carrier put into a bag lands whole or not at all", async () => {

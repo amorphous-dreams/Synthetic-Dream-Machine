@@ -18,7 +18,6 @@
  * stays one shape across platforms.
  */
 
-import type { FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
@@ -77,8 +76,6 @@ export interface LayIslandCompositionInput {
   kahuaFace?: () => KahuaStageFace | null;
   /** Wakes the kahua layer's re-fold when the face's lineage moves (`liveKahuaFace`). */
   kahuaFaceWatch?: (fn: () => void) => () => void;
-  /** The island Repo's actor door (`wearOf(repo)`'s door): each slot's store writes a worn face's change through it. */
-  wear?: FaceActorDoor;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   hearth?: string;
   /**
@@ -181,7 +178,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     const base: LarTiddlerStore = "store" in bound ? bound.store
       : slot === KAHUA_BAG
         ? kahuaLayerStore(bound.handle, input.kahuaFace ?? (() => null), input.kahuaFaceWatch)
-        : new AutomergeDocStore(bound.handle, slot, input.wear ? { wear: input.wear } : {});
+        : new AutomergeDocStore(bound.handle, slot);
     // A CANON BAG'S LIVE DOCUMENT WRITES AS AN OVERLAY OVER THE FLOOR (`floorOverlayStore`): each entry names its floor base, and
     // a write equal to its floor record clears the entry, so the floor answers beneath.
     const store = slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })

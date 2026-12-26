@@ -40,7 +40,6 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  * Meme: lar:///ha.ka.ba/lararium/tw5/sovereign-kernel
  */
 
-import { wearOf } from "@lararium/mesh/repo-wear";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import {
@@ -585,8 +584,6 @@ export function runSovereignKernel(
       ...(msg.hearth ? { hearth: msg.hearth } : {}),
       kahuaFace,
       kahuaFaceWatch,
-      // Each slot's store writes a worn face's change through the island Repo's seated actor door.
-      ...(wearOf(_repo).wear ? { wear: wearOf(_repo).wear! } : {}),
     });
     const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */

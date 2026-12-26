@@ -46,7 +46,6 @@
  */
 
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { wearOf } from "@lararium/mesh/repo-wear";
 import { withheldFromDoor, doorWithheldReason } from "./stay-home.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
@@ -172,7 +171,7 @@ export function memeVerbOptions(
       const url = await slotDocUrl(slug, kind, opts);
       if (!url) return null;
       const handle = await findOrThrow(ctx.repo, url, `${bag} (${kind} slot of ${slug})`);
-      return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
+      return new AutomergeDocStore(handle, bag);
     },
     // The vessel's own composition shadows a system wiki's default: the one reader, own first.
     recipeOf: async (slug) => (await effectiveRecipeOf(slug, { catalog, floor }))?.record ?? null,
@@ -204,7 +203,7 @@ export function memeVerbOptions(
         entry: async () => {
           for (const accessor of planes) {
             const handle = await accessor.find(key).catch(() => null);
-            if (handle) return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
+            if (handle) return new AutomergeDocStore(handle, bag);
           }
           return null;
         },
@@ -212,7 +211,7 @@ export function memeVerbOptions(
       if (answer === null) return null;
       if ("entry" in answer) return answer.entry;
       const handle = await findOrThrow(ctx.repo, answer.realm, bag).catch(() => null);
-      return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
+      return handle ? new AutomergeDocStore(handle, bag) : null;
     },
     libraryWritable: async (bag) => {
       if (isHouseCanonBag(bag)) return null;
@@ -220,7 +219,7 @@ export function memeVerbOptions(
       if ((await realmStanding(bag))?.bags.has(bag)) return null;
       for (const accessor of planes) {
         const handle = await accessor.find(bag).catch(() => null);
-        if (handle) return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
+        if (handle) return new AutomergeDocStore(handle, bag);
       }
       return null;
     },
@@ -233,7 +232,7 @@ export function memeVerbOptions(
       if (!mayWriteRealmBag(standing.bags, bag, nym)) return null;
       const rec = standing.bags.get(bag)!;
       const handle = await findOrThrow(ctx.repo, rec.docUrl, `${bag} (realm bag)`).catch(() => null);
-      return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
+      return handle ? new AutomergeDocStore(handle, bag) : null;
     },
   };
 
@@ -263,7 +262,7 @@ export function memeVerbOptions(
     const standing = (await realmStanding(key))?.bags.get(key);
     if (!standing) return null;
     const handle = await findOrThrow(ctx.repo, standing.docUrl, `${bag} (realm bag)`).catch(() => null);
-    return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
+    return handle ? new AutomergeDocStore(handle, bag) : null;
   }
 }
 

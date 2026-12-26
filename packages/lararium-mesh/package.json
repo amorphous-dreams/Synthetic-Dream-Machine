@@ -1628,10 +1628,6 @@
       "import": "./dist/wait-handle-door.js",
       "types": "./dist/wait-handle-door.d.ts"
     },
-    "./wire-identity-door": {
-      "import": "./dist/wire-identity-door.js",
-      "types": "./dist/wire-identity-door.d.ts"
-    },
     "./ws-dial-socket-door": {
       "import": "./dist/ws-dial-socket-door.js",
       "types": "./dist/ws-dial-socket-door.d.ts"

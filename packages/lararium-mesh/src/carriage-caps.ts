@@ -17,7 +17,6 @@
 import type { Repo, DocHandle } from "@automerge/automerge-repo";
 import type { CapModule } from "./cap-compose.js";
 import { AutomergeDocStore } from "./automerge-doc-store.js";
-import { wearOf } from "./repo-wear.js";
 import {
   MESH_PALACE_BAG, type MeshPalaceDoc,
   dialEntryToRecord, dialEntries, type DialEntry,
@@ -80,7 +79,7 @@ export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the 
         }
       }
       assembly.composite.addLayer({
-        bagId: MESH_PALACE_BAG, store: new AutomergeDocStore(handle, MESH_PALACE_BAG, wearOf(deps.repo)),
+        bagId: MESH_PALACE_BAG, store: new AutomergeDocStore(handle, MESH_PALACE_BAG),
         // Written by NAME, never the default: the vessel alone names its working layer.
         writable: true, defaultWritable: false,
       });

@@ -16,7 +16,7 @@ import { describe, expect, test } from "vitest";
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import type { WikiGrantFace, WikiMsg_GrantAnswer } from "@lararium/mesh/island-protocol";
-import { answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
+import { answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { recipeFloorStack, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeDaemonBehavior } from "../src/daemon-behavior.js";
@@ -122,12 +122,6 @@ describe("the vessel's one answerer", () => {
     const now = repoReach(repo, "asker")!;
     expect(await standing(wiki, now)).toBe("stands");
     expect(await standing(session, now)).toBe("unavailable");
-
-    const ask = { type: "daemon:wear-actor-request", requestId: "w", face: "group-a", documentId: "d", replica: "r" };
-    expect(await wiki.ask(ask)).toEqual({ type: "daemon:wear-actor-result", requestId: "w", refusal: "worn-face-unwritable" });
-    seatRepoWear(repo, { actor: async (face, doc, replica) => `${face}/${doc}/${replica}` });
-    expect(await wiki.ask(ask)).toEqual({ type: "daemon:wear-actor-result", requestId: "w", actor: "group-a/d/r" });
-    expect(await session.ask(ask)).toMatchObject({ refusal: "worn-face-unwritable" });
   });
 });
 
