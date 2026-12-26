@@ -12,7 +12,7 @@
 import { describe, test, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { stampCarrier } from "@lararium/memetic-frame";
-import { memeticWikitextDeserializer, TORN_FIELD, BARE_DATA_TYPE } from "../src/deserializer.js";
+import { memeticWikitextDeserializer, tearIn, BARE_DATA_TYPE } from "../src/deserializer.js";
 import { decideIngest } from "../src/ingest-gate.js";
 
 const URI = "lar:///t/spine-doors";
@@ -41,7 +41,7 @@ describe("★ spine order at the doors — held verbatim, refused at the gate �
       const records = memeticWikitextDeserializer(text, { title: URI });
       expect(records).toHaveLength(1);
       expect(records[0]).toMatchObject({ title: URI, type: BARE_DATA_TYPE, text });
-      expect(String(records[0]![TORN_FIELD])).toMatch(/spine|EOT|heading/);
+      expect(tearIn(String(records[0]!.text))).toMatch(/spine|EOT|heading/);
     });
 
     test(`${name}: the gate refuses on the frame's own grade`, () => {
@@ -54,7 +54,7 @@ describe("★ spine order at the doors — held verbatim, refused at the gate �
   test("CONTROL — the carrier in spine order decomposes and ingests", () => {
     const records = memeticWikitextDeserializer(SOUND, { title: URI });
     expect(records.map((r) => r.title)).toContain(`${URI}#/a`);
-    expect(records.some((r) => r[TORN_FIELD] !== undefined)).toBe(false);
+    expect(records.some((r) => r["type"] === BARE_DATA_TYPE)).toBe(false);
     expect(decide(SOUND).kind).toBe("ingest");
   });
 });
