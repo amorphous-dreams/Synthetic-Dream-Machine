@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/glyph/shapes
+type: application/x-tiddler-dictionary
+
+circle: M256 16a240 240 0 1 1 0 480a240 240 0 1 1 0-480z
+square: M24 24h464v464H24z
+round: M104 24h304a80 80 0 0 1 80 80v304a80 80 0 0 1-80 80H104a80 80 0 0 1-80-80V104a80 80 0 0 1 80-80z
+hex: M256 14L466 135v242L256 498L46 377V135z
+diamond: M256 10L502 256L256 502L10 256z
+shield: M256 14L462 78v166c0 124-84 206-206 254C134 450 50 368 50 244V78z

@@ -1,0 +1,12 @@
+title: lar:///house.stance.satirist
+glyph-name: Satirist
+character: 🗡️
+meaning: How true the aim lands: targeting intent.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/stance
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: stance satirist
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path d="M12 23l-2.500-3V10h5v10zM6 7.500h12V10H6zM10.700 1.500h2.600V7.500h-2.600z"/></svg>

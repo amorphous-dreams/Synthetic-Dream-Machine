@@ -1,0 +1,10 @@
+title: lar:///house.mark.quill
+glyph-name: Quill
+meaning: A note somebody wrote here.
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: mark note writing
+type: text/vnd.tiddlywiki
+
+\parameters (size:"22pt")
+<svg class="lar-glyph-quill" width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><path d="M20 3C12 4 7 9 6 16l-2 5 1.5.6L7.300 17.200C14 17 18 13 18.500 9.500l-3 .5 3.700-2.500C19.800 6 20 4.500 20 3zM8 15.500C9.500 11.500 12 9 15.500 7 12.500 10 10.500 12.500 9 15.500z"/></svg>

@@ -1,5 +1,11 @@
-title: lar:///ha.ka.ba/lararium/glyphs/persona/gatekeeper
-caption: Gatekeeper
+title: lar:///house.persona.gatekeeper
+glyph-name: Gatekeeper
+meaning: Asks the gate question, and closes the loop.
+law: lar:///ha.ka.ba/lares/api/noosphere-boot#/personas
+artist: the house
+licence: FTLS Fan Content & Remix License
+tags: persona gatekeeper
 type: text/vnd.tiddlywiki
 
-<svg class="lar-glyph-persona" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><text x="12" y="16.5" text-anchor="middle">G</text></svg>
+\parameters (size:"22pt")
+<svg class="lar-glyph-persona" width=<<size>> height=<<size>> viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10.500" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle">G</text></svg>
