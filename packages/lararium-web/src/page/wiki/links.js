@@ -46,7 +46,8 @@ function atOf(wiki) {
 // Whether `address` names a wiki by its word, and one other than this page's own.
 function namesAnother(address) {
 	var here = ($tw.lares && $tw.lares.here) || "";
-	return here !== "" && /^lar:\/\/[^\/@:]+\//.test(address) && address.indexOf(atOf(here)) !== 0;
+	// A page that knows no wiki word of its own treats every wiki-worded address as another wiki.
+	return /^lar:\/\/[^\/@:]+\//.test(address) && (here === "" || address.indexOf(atOf(here)) !== 0);
 }
 
 // Fold a location hash. Answers the hash to hand the core, or null where the hash spells no house address.
