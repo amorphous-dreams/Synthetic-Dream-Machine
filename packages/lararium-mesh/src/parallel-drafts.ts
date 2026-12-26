@@ -32,7 +32,8 @@
  *   - `lar-conflict-live`   — the conflicted fields whose live value is THIS actor's, space-separated
  *     (`*` when its whole record reads live; empty when none does). Last-writer-wins resolves each
  *     key on its own, so the live record can be a mosaic of several actors' values.
- *   - `lar-conflict-hearth` — on a hand's own draft alone (the disk's, the page's), the hearth it moved at (`hearth-roster` `hearthName`).
+ *   - `lar-conflict-hearth` — on a hand's own draft alone (the disk's, the page's), the hearth it moved at (`hearth-roster` `hearthName`);
+ *   - `lar-conflict-why`    — on a draft of words the house could not read as the page's own, the reason in plain words.
  * A REMOVAL surfaces beside these (`AutomergeDocStore`): a hand that removed a field a concurrent writer
  * set leaves no conflict op, so the store raises the hand's record without the field as one draft whose
  * `lar-conflict-removed` names the removed fields; none of them reads live.

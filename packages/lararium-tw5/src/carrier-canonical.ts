@@ -27,7 +27,7 @@
  */
 
 import { memeticVerdict } from "./meta-parity.js";
-import { memeticIngestOps, underItsAddress } from "./ingest-gate.js";
+import { drawsNothing, memeticIngestOps, underItsAddress } from "./ingest-gate.js";
 import { withoutStamps } from "@lararium/mesh/field-form";
 
 /**
@@ -103,7 +103,7 @@ export function carrierLanding(uri: string, text: string, founds = false): { rea
     return { why: `${uri}: the ingest grade refuses the words (${faults.join("; ") || "a fault of error grade"})` };
   }
   const canonical = memeticIngestOps.render(uri, records);
-  if (canonical === "") return { why: `${uri}: the words render no canonical text` };
+  if (canonical === "") return { why: `${uri}: ${drawsNothing(uri, records)}` };
   const rendered = memeticIngestOps.declaredStructure(canonical);
   const dropped = [...declared].filter((slot) => !rendered.has(slot));
   if (dropped.length > 0) return { why: `${uri}: the render drops the slot(s) the words declare (${dropped.join(", ")})` };

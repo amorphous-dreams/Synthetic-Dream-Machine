@@ -405,6 +405,9 @@ export interface BaseAsk {
   /** A RENAME THE ISLAND CONFIRMED: the vanished source this carrier re-homed from. The source's base of these bytes gives
    *  its document and its heads to the new entry, and leaves where its own file stands no more. */
   readonly from?: string;
+  /** THE WAVE TURNED THIS FILE DOWN, and no record moved to wake the projector: it weighs the file as it stands, and its words wait as a
+   *  draft that says why. Only an unattended wave asks so; a person's own gesture answers them where they ran it. */
+  readonly refused?: true;
 }
 
 /** What the owner answers a wave's bases, by count: every ask lands in exactly one. */
@@ -456,6 +459,7 @@ const basesAnswered = (a: BaseAnswer): number => a.recorded + a.kept + a.waiting
 export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[], doc?: string): BaseAnswer {
   const tally = { recorded: 0, kept: 0, waiting: 0, moved: 0, unread: 0, outsideMirror: 0, differs: 0, owed: 0 };
   for (const ask of asks) {
+    if (ask.refused === true) { tally.differs += 1; continue; }
     const now = diskNow(ask.file);
     if (now !== null && !digestsEqual(now.disk, ask.disk)) { tally.moved += 1; continue; }
     const key = syncedTreeKey(bag, ask.uri);
@@ -521,7 +525,7 @@ export function islandBaseDoor(roads: (bag: string) => readonly BaseRoad[], tree
       let total = NO_BASES;
       for (let at = 0; at < asks.length; at += BASE_PAGE) {
         const page = asks.slice(at, at + BASE_PAGE);
-        const bases = page.map((a) => ({ uri: a.uri, file: a.file, ...(a.from !== undefined ? { from: a.from } : {}) }));
+        const bases = page.map((a) => ({ uri: a.uri, file: a.file, ...(a.from !== undefined ? { from: a.from } : {}), ...(a.refused === true ? { refused: true } : {}) }));
         const owed = (why: string): BaseAnswer => ({ ...NO_BASES, owed: page.length, why });
         let answer: BaseAnswer | null = null;
         // A road that faulted names why, and the next road still gets asked: the island that projects the bag may stand behind it.
@@ -543,17 +547,17 @@ export function islandBaseDoor(roads: (bag: string) => readonly BaseRoad[], tree
   };
 }
 
-/** The carriers a shore `base` act names, read whole or not at all: each `{ uri, file, from? }`. Any other field a caller
+/** The carriers a shore `base` act names, read whole or not at all: each `{ uri, file, from?, refused? }`. Any other field a caller
  *  sends (a hash, heads, a document) gets read by no one: the island computes each itself. */
-export function basePathsNamed(value: unknown): Array<{ readonly uri: string; readonly file: string; readonly from?: string }> | null {
+export function basePathsNamed(value: unknown): Array<Pick<BaseAsk, "uri" | "file" | "from" | "refused">> | null {
   if (!Array.isArray(value)) return null;
   const filled = (v: unknown): v is string => typeof v === "string" && v !== "";
-  const paths: Array<{ readonly uri: string; readonly file: string; readonly from?: string }> = [];
+  const paths: Array<Pick<BaseAsk, "uri" | "file" | "from" | "refused">> = [];
   for (const raw of value as unknown[]) {
     if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
-    const { uri, file, from } = raw as Record<string, unknown>;
+    const { uri, file, from, refused } = raw as Record<string, unknown>;
     if (!filled(uri) || !filled(file) || (from !== undefined && !filled(from))) return null;
-    paths.push({ uri, file, ...(from !== undefined ? { from } : {}) });
+    paths.push({ uri, file, ...(from !== undefined ? { from } : {}), ...(refused === true ? { refused } : {}) });
   }
   return paths;
 }
@@ -1162,6 +1166,11 @@ async function settleWave(
   // A RENAME THE ISLAND CONFIRMED MOVES ITS BASE through the same door: the source's base leaves with its file, and the moved
   // carrier's stands at the new location with the history the source's base vouched for (`renameBaseAsksOf`).
   await land(renameBaseAsksOf(opts.candidates, deletions, waveHeads));
+  // A FILE THE WATCH TURNED DOWN GETS WEIGHED ALL THE SAME: no record moved, so nothing else would wake the projector over it.
+  if (opts.unattended === true) await land([...named.values()].flatMap((entry): BaseAsk[] => {
+    const turned = entry["decision"] === "refuse" ? byUri.get(String(entry["uri"])) : undefined;
+    return turned !== undefined && diskNow(turned.file)?.disk === turned.diskHash ? [{ uri: turned.uri, file: turned.file, disk: turned.diskHash, refused: true }] : [];
+  }));
   const recorded = basesAnswered(bases);
 
   const asking = (decision: string): AskingCarrier[] => [...named.values()]

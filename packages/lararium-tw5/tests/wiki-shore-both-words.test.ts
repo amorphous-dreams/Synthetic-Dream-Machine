@@ -122,6 +122,9 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect(badge()).toContain("waits, from ⋔mara at home, ⋔mara at studio. Open it");
     for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { "lar-conflict-hearth": undefined, modifier: undefined });
     expect(badge()).toMatch(/from ⋔.+ at home, ⋔.+ at studio\. Open it/);
+    // A draft the house could not read as this page says why, right there.
+    studio.type(studio.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!, { "lar-conflict-why": "the title inside names Another" });
+    expect(badge()).toContain("(the house could not take it in: the title inside names Another)");
   });
 
   test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {

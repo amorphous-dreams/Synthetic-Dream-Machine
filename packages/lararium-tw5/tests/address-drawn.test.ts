@@ -128,11 +128,13 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       expect(html()).toContain("tc-tiddler-edit-frame");
       // Before a word gets typed, the draft says whose tiddler this edits.
       expect(html()).toContain("You edit herm's own tiddler: every face here sees it.");
-      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten" }));
+      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten", "lar-conflict-actor": "disk", "lar-conflict-why": "a reason" }));
       await turn();
       inside(ROOM4).dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
       await turn();
       expect(herm.wiki.getTiddlerText("Room 4")).toBe("the hall, rewritten");
+      // What the house wrote on the draft about the two versions leaves with the draft.
+      expect(Object.keys(herm.wiki.getTiddler("Room 4")!.fields).filter((name) => name.startsWith("lar-conflict-"))).toEqual([]);
       expect(herm.wiki.tiddlerExists(draft)).toBe(false);
       expect(roads.get("herm")!.writes().find((record) => record.title === "Room 4" && !record.tombstone)!.fields).toMatchObject({ text: "the hall, rewritten", tags: "place" });
       expect(html()).toContain("the hall, rewritten");
