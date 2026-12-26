@@ -1,3 +1,4 @@
+// vm-grammar-boundary: exempt (this suite reads the scanner's own quoted run, the module under test)
 import { expect, test } from "vitest";
 import { parseMemeText } from "../src/meme-ast/parse.js";
 import { ATTR_RUN } from "../src/meme-ast/scanner.js";
