@@ -185,7 +185,6 @@ export { probeDocLoad, makeChildProcessDocLoadProbe, quarantineDoc, quarantineHo
 export type { QuarantineHold, QuarantineRelease, QuarantineReleaseAct } from "./doc-load-probe.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
 export { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, listFaceOrdinals, veilArchivePath, veilArchiveFile, type IdentityAnchors } from "./identity-anchors.js";
-export { islandVeilRest, landCeremonyVeil, openCeremonyVeil, readFaceVeilCard } from "./veil-island-rest.js";
 
 export type { DaemonVmOptions } from "./open-daemon-vm.js";
 export type { NodeVesselOptions, NodeVesselResult, NodeHermResult, NodeFloor, SovereignReaders, NodeOpenPhase } from "./open-node-vessel.js";
@@ -194,7 +193,7 @@ export { BREATH_DIR, BREATH_WORK_USEC, breathDirFromEnv, breathFault, breathMove
 export type { BreathVerdict, IslandBreathRecord } from "./island-breath.js";
 export type { NodeReadiness, ReadinessState, ReadinessFace } from "./readiness-face.js";
 export { createEngineWatch, engineFatalCauseOf, engineTerminatedRefusal, engineFallBody, tapRepoLogs, tapInboundDocs, islandAskRefusal, ISOLATE_ENGINE, ENGINE_TERMINATED, ENGINE_HAND_ACT } from "./engine-watch.js";
-export { answerEngineFall, armFallKeeper, fallAwareProbeDoors, heldBackReason, heldInFlight, holdBackStorage, keepFallDown, HELD_BACK, HELD_IN_FLIGHT, HELD_HAND_ACT, readEngineFalls, restEngineFall, clearEngineFalls, fallenHolder, engineFallsPath, ENGINE_FALL_EXIT, ENGINE_RESTART_CAP, ENGINE_DOWN_HAND_ACT } from "./engine-fall.js";
+export { answerEngineFall, armFallKeeper, fallAwareProbeDoors, heldBackReason, heldInFlight, guardPieceRest, guardHiveRest, keepFallDown, HELD_BACK, HELD_IN_FLIGHT, HELD_HAND_ACT, readEngineFalls, restEngineFall, clearEngineFalls, fallenHolder, engineFallsPath, ENGINE_FALL_EXIT, ENGINE_RESTART_CAP, ENGINE_DOWN_HAND_ACT } from "./engine-fall.js";
 export type { RestingFall, FallAnswer, FallPorts, FallKeeper, FallKeeperPorts, ProbeDoors } from "./engine-fall.js";
 export type { EngineWatch, EngineFall, EngineFatalCause, EnginePath, EngineSettled } from "./engine-watch.js";
 export { createEngineMeter, findEngineMemories, processWasmOf, readProcessWasm, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES, ENGINE_METER_MARKS, ENGINE_METER_TICK_MS } from "./engine-meter.js";
@@ -245,7 +244,7 @@ export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditP
 export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
 export type { TempHousekeepingClock, TempHousekeepingPolicy, TempAuditLine, TempRecordState, TidFields } from "./temp-layer.js";
 
-export { runInit, runFoundTheFace, faceStands, compartmentStands } from "./commands/init.js";
+export { runInit, foundingPlace, runFoundTheFace, faceStands, compartmentStands } from "./commands/init.js";
 export { recoveryContactOffer, signRecoveryContactEnrolment } from "./recovery-contact-enrolment.js";
 // THE STABLE FOUNDING ACT: place, persona zero, the one-seat seed charter and the face that binds its AID — see `found-hearth`.
 export { runFoundHearth, foundSeedCharter, HearthFoundingRefused } from "./commands/found-hearth.js";
@@ -287,7 +286,7 @@ export { runWalkState, runWalkTake, runWalkInvite, WalkRefusal } from "./command
 export type { WalkReading } from "./commands/walk.js";
 // ONE STORE, ONE HOLDER — the door table every store command routes through, and the one direct opener.
 export { storeDoorReactors, storeDoorDirect, storeVerbFace, KAHUA_OPERATOR_VERBS, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS, type StoreDoorVerb, type StoreDoorDeps } from "./store-door-verbs.js";
-export { ownedStore, claimStore, StoreHeld, StoreHeldElsewhere, type StoreClaim, readVesselLife, vesselLifePath, isVesselLife } from "./owned-store.js";
+export { ownedStore, vesselPlace, type OwnedPlace, type OwnedHome, claimStore, StoreHeld, StoreHeldElsewhere, type StoreClaim, readVesselLife, vesselLifePath, isVesselLife } from "./owned-store.js";
 export { claimName, anchoredName, NameTooLong, NameHeld, NameReaping, type ClaimedName, type ClaimNameOptions } from "./socket-claim.js";
 export { readHearthDialPin } from "./hearth-dial-pin.js";
 export {
@@ -479,7 +478,6 @@ export { CARRIED_ROUTE } from "./herm-relay-port.js";
 // (list held sealed bodies to re-announce) teeth at the Herm's own tier — the `nexus-rekey` / `nexus-reshare` daemon verbs' cores.
 export { rollQuorumLeaseOnBoard, rollSignedLeaseEpochOnBoard } from "./lease-rekey.js";
 export type { LeaseRekeyResult } from "./lease-rekey.js";
-export { cadSealDir, islandRestTiers, listSealedCids } from "./sealed-store-island.js";
 // The BULB cap — the genesis seed + the CAS it names, named by the seed's CID and served by cid over the public
 // floor; and the two library doors (`pullBulb` by a bulb CID, `pullArrival` off a lararium's own Pronaos) that pull
 // it + kindle a NEW SOVEREIGN hearth (the device mints its OWN key — serve fire, never key). All-public OPEN path

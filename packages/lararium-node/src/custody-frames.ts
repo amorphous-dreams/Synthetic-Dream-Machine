@@ -60,7 +60,6 @@ import type { Socket } from "node:net";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { type DocCensusReading } from "@lararium/mesh/doc-census";
-import { type HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import { FACE_ROUTE_PURPOSES, parkFaceRoute, type RoutePurpose } from "./face-route.js";
 import { clearDaemonMount, daemonMountOrdinal, mountedFaceOrdinal, setMountedFace, sovereignStands } from "./node-vessel-identity.js";
 import { listFaceOrdinals, listFaceCustodyIds } from "./identity-anchors.js";
@@ -127,7 +126,7 @@ export type CustodyAnswer =
   | { readonly op: "act"; readonly act: string; readonly result: Record<string, unknown> }
   /** Each document with saves held in memory (`SealedDocumentStore.held`), by id and never by body; `standing` names
    *  the composition that answered ("recomposing" while none sits, when `held` reads null). */
-  | { readonly op: "census"; readonly floor?: string; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
+  | { readonly op: "census"; readonly floor?: string; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
   /** Each document by id, its store, counts and class, and the names that reach it; never a body. */
   | { readonly op: "doc-census"; readonly census: DocCensusReading; readonly standing: string }
   /** What each island the composition holds wrote to its mirrors, and what it left and why. */
@@ -259,9 +258,6 @@ export interface CustodyFrameDeps {
   readonly wikiAwaits?: () => string | null;
   /** Whether this vessel's root carries the harness's scratch marker. */
   readonly testScratch: boolean;
-  /** The saves the standing composition holds in memory, by document; null while no composition sits. Absent: every
-   *  `census` frame answers `held: null`. */
-  readonly heldSaves?: () => readonly HeldSaves[] | null;
   /** The standing composition's document census (`readDocCensus`); null while no composition sits. Absent: every
    *  `doc-census` frame refuses `census-unavailable`. */
   readonly docCensus?: () => Promise<DocCensusReading> | null;
@@ -336,14 +332,14 @@ const FACE_ROUTE_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "slots", "purp
 const BACKUP_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "face", "key", "ward"]);
 const BUNDLE_KEY_HEX = /^[0-9a-f]{64}$/;
 /** What a founding takes from the person's card, as a frame carries it (64 lower hex each); the card itself never crosses. */
-export interface FaceCardFrame { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string }
+export interface FaceCardFrame { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly name: string }
 /** Read a frame's card keys, or null where a part is absent, misspelled or beside another. */
 function faceCardOf(raw: unknown): FaceFoundingKeys | null {
   if (raw === null || typeof raw !== "object") return null;
-  const { rootSeed, rootKey, recoveryKey, ...beside } = raw as Record<string, unknown>;
+  const { rootSeed, rootKey, recoveryKey, name, ...beside } = raw as Record<string, unknown>;
   const reads = (v: unknown): v is string => typeof v === "string" && BUNDLE_KEY_HEX.test(v);
-  if (Object.keys(beside).length > 0 || !reads(rootSeed) || !reads(rootKey) || !reads(recoveryKey)) return null;
-  return { root: { seed: Uint8Array.from(Buffer.from(rootSeed, "hex")), verifyingKey: rootKey }, recovery: { verifyingKey: recoveryKey } };
+  if (Object.keys(beside).length > 0 || !reads(rootSeed) || !reads(rootKey) || !reads(recoveryKey) || !reads(name)) return null;
+  return { root: { seed: Uint8Array.from(Buffer.from(rootSeed, "hex")), verifyingKey: rootKey }, recovery: { verifyingKey: recoveryKey }, name: `0x${name}` };
 }
 /** The keys an `act` frame may carry. Any other key refuses the frame, so nothing rides beside an act's own arguments. */
 const ACT_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "act", "args"]);
@@ -888,7 +884,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const card = frame["card"] === undefined ? undefined : faceCardOf(frame["card"]);
       if (stray !== undefined || slots === null || card === null || typeof frame["argsDigest"] !== "string" || !BUNDLE_KEY_HEX.test(frame["argsDigest"]) || !(FACE_ROUTE_PURPOSES as readonly unknown[]).includes(frame["purpose"])) {
         deps.onLog("face-route: refused (bad-custody-frame)");
-        answer(sock, { op, status: "error", errorMessage: "a face-route frame carries `op`, `purpose`, `argsDigest` and `slots` (one or more slots of passphrase pins), at most a `card` (`rootSeed`, `rootKey`, `recoveryKey`), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
+        answer(sock, { op, status: "error", errorMessage: "a face-route frame carries `op`, `purpose`, `argsDigest` and `slots` (one or more slots of passphrase pins), at most a `card` (`rootSeed`, `rootKey`, `recoveryKey`, `name`), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
         return true;
       }
       const purpose = frame["purpose"] as RoutePurpose;
@@ -1024,8 +1020,6 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // THE CENSUS IS READ-ONLY: it holds on the custody and composition chains before naming the settled documents.
       const read = async () => {
         await deps.settled?.();
-        let held: readonly HeldSaves[] | null = null;
-        try { held = deps.heldSaves?.() ?? null; } catch { held = null; }
         // `locked` names a shut key, so a stop's census can say "unlock, then down" instead of "could not answer".
         // `facesLocked` names each standing face whose key stays shut under a held node key: its memory reads nowhere, so a
         // stop's census names it unanswered ("h2 stands locked; unlock it") rather than counting it clean.
@@ -1048,7 +1042,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
         if (holder.isUnlocked()) everOpened = true;
         const floor = deps.floorStanding?.();
-        answer(sock, { op: "census", ...(floor ? { floor } : {}), held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+        answer(sock, { op: "census", ...(floor ? { floor } : {}), standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
       };
       void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;

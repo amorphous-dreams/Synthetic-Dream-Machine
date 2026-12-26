@@ -76,14 +76,6 @@
 
 import { closeSync, openSync, readdirSync, readSync, statSync, type Dirent } from "node:fs";
 import { basename, join } from "node:path";
-import {
-  REST_KINDS,
-  readCarriedRecord,
-  readIndexEntry,
-  readLockboxRecord,
-  readsAsOutboxSeal,
-  restNameHolds,
-} from "@lararium/mesh/sealed-store-rest";
 import { ROTATING_SUFFIX, SEALING_SUFFIX, rotateTreeKey, type CustodyIo, type SealedCarrier } from "@lararium/mesh/sealed-writer";
 import { S_SEAL_MIN_LENGTH, readSCarrier } from "@lararium/mesh/s-envelope";
 import { type KeyClass } from "@lararium/mesh/key-class";
@@ -97,7 +89,6 @@ import { VEIL_LIFT_GROUP_FILE } from "./node-veil-lift.js";
 import { FACES_DIR, FACE_INDEX_FILE, WARD_TREE_FILE } from "./face-index.js";
 import { FACE_ANCHOR_GROUP_FILE } from "./face-anchor-store.js";
 import { PROMOTED_FILE, KAPAE_FILE } from "./promoted-store.js";
-import { OUTBOX_KEY_FILE } from "./outbox-key.js";
 import { larDataDir, larIdentityDir, larSealHome } from "./vessel-paths.js";
 import { RELAY_GATE_SEED_FILE } from "./relay-gate-seed.js";
 import { SWITCH_ACTS_FILE } from "./switch-act-log.js";
@@ -267,24 +258,6 @@ function carrierLine(spec: CarrierLineSpec): CarrierSpec {
   return Object.freeze({ name: () => spec.record, face: () => "vessel" as const, bundle: "stays" as const, bare: null, holds: null, ...spec });
 }
 
-/** The rest kinds a carrier may hold: every kind but the vessel's own notes and its outbox (`sealed-store-rest`). */
-const REST_CARRIED = REST_KINDS.filter((kind) => kind !== "own" && kind !== "outbox");
-/** A rest name as its own rule spells it (`isRestName`): lower-case letters, digits, dots and dashes, no leading dot. */
-const REST_NAME = "[0-9a-z][0-9a-z.-]{0,254}";
-/**
- * A rest file holds its entry's law: the digest at the end of its name commits to its bytes, and the bytes read whole
- * as the kind its shelf names (a lockbox, a record of that kind, an index entry, an outbox seal). Bytes of any other
- * shape under a rest's spelling, a clear key or a clear parcel named by its own digest among them, fail it.
- */
-const restFileHolds = (file: string, bytes: Uint8Array): boolean => {
-  const [, kind, name] = file.split("/");
-  if (kind === undefined || name === undefined || !restNameHolds(name, bytes)) return false;
-  if (kind === "lockbox") return readLockboxRecord(bytes) !== null;
-  if (kind === "index") return readIndexEntry(bytes) !== null;
-  if (kind === "outbox") return readsAsOutboxSeal(bytes);
-  return readCarriedRecord(bytes)?.kind === kind;
-};
-
 /** The restore's commit entry: what one restore still owes this vessel (`face-bundle-restore`). */
 /** A restore's commit entry rests in its TARGET face, named by the handle index it lands at. */
 export const RESTORE_PENDING_FILE = /^\.restore-pending-h(0|[1-9]\d*)\.json$/;
@@ -367,20 +340,10 @@ function buildTable(): readonly CarrierSpec[] {
     carrierLine({ record: "carriage-admit", target: tgt(["F"]), home: "seal", under: "nexus", match: /^nexus\/carriage-admit\/[^/]+\.json$/,
           custody: "floor-plain", keyClass: null, writer: "admit-bundle",
           bare: "the floor's gate reads the admit pin before any key opens; it holds a reach and a gate's public key" }),
-    // The sealed store's rest (`sealed-store-fs`): lockboxes, signed records and index entries, one file per name. Each
-    // name ends in a digest of its own bytes and each value reads as its shelf's kind, so a file that fails either
-    // reads as a fault.
-    carrierLine({ record: "sealed-rest", target: tgt(["F"]), home: "storage", under: "sealed", match: new RegExp(`^sealed/(?:${REST_CARRIED.join("|")})/${REST_NAME}$`),
-          custody: "floor-plain", keyClass: null, writer: "sealed-store-fs", holds: restFileHolds,
-          bare: "a lockbox, a record and an index entry hold ciphertext, opaque ids and addresses, and no secret, name or key in the clear; a blind carrier may hold every one" }),
-    // The vessel's own notes for its sealed store: an opaque id under an opaque name, where the latest write replaces.
-    carrierLine({ record: "sealed-own", target: tgt(["F"], LEAD), home: "storage", under: "sealed", match: new RegExp(`^sealed/own/${REST_NAME}$`),
-          custody: "floor-plain", keyClass: null, writer: "sealed-store-fs",
-          bare: "a note holds opaque ids of the sealed store, a one-byte mark or nothing, under an opaque name, and no secret, name or key" }),
-    // The Keyhive chunks a provider tracks per bag (`sealed-store-fs`): one ciphertext per content reference.
-    carrierLine({ record: "sealed-chunk", target: tgt(["F"]), home: "storage", under: "sealed", match: /^sealed\/keyhive-chunks\/[0-9a-f]{1,128}\/[0-9a-f]{1,128}$/,
-          custody: "floor-plain", keyClass: null, writer: "sealed-store-fs",
-          bare: "a chunk rests as Keyhive ciphertext under an opaque name, and a blind carrier may hold every one" }),
+    // Each hive keeps its own archive and pieces under the vessel directory.
+    carrierLine({ record: "hive-files", target: tgt(["D"]), home: "storage", under: "hives", match: /^hives\/.+$/,
+          custody: "floor-plain", keyClass: null, writer: "hive-files",
+          bare: "the hive manages its own files and their protection" }),
 
     // ── hot: sealed under the S key, opened at unlock ─────────────────────────────────────────────
     id({ record: "gate-root", target: tgt(["D"], LEAD), match: exact(custodyRootPath()), custody: "hot", keyClass: "device-minted",
@@ -509,17 +472,6 @@ function buildTable(): readonly CarrierSpec[] {
     // cadence keys' public halves, and the image it judged. The inception door licenses a joint signature by it.
     faceRecordOf({ record: "cofound", target: tgt(["D"]), inner: /^cofound-h(0|[1-9]\d*)-([0-9a-f]{64})\.json$/, select: (m) => ({ ordinal: Number(m[1]) }), custody: "face-hot", keyClass: null,
          writer: "cofound-record", name: (m) => `cofound-h${m[1]}-${m[2]}`, face: faceOf }),
-
-    // The vessel's outbox key (`outbox-key`): minted once, at the first unlocked composition, and handed to the daemon
-    // island at each unlock. It seals the outbox's parcels and nothing beside them; it stays on its vessel.
-    faceRecordOf({ record: "outbox-key", target: tgt(["D"]), inner: OUTBOX_KEY_FILE, select: (m) => ({ ordinal: Number(m[1]) }), custody: "face-hot", keyClass: "device-minted",
-         writer: "outbox-key", name: (m) => `outbox-key-h${m[1]}`, face: faceOf }),
-
-    // ── outbox: sealed under the outbox key the S key wraps ───────────────────────────────────────
-    // The parcels a vessel wrapped for a reader, until the member lane takes them: each sealed whole, its reader
-    // inside the seal, under a random name (`sealed-store-rest`). They stay on their vessel.
-    carrierLine({ record: "sealed-outbox", target: tgt(["D"]), home: "storage", under: "sealed", match: new RegExp(`^sealed/outbox/${REST_NAME}$`),
-          custody: "outbox", keyClass: null, writer: "sealed-store-fs", holds: restFileHolds }),
 
     // ── ward-cold: the face root seed, under the face's ward key alone (seat-harness#/the-ward) ──
     faceRecordOf({ record: "persona-root", target: tgt(["D"]), inner: faceIndexed("persona-group-root"), select: (m) => ({ ordinal: Number(m[1]) }), custody: "ward-cold", keyClass: "seed",

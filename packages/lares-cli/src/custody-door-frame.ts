@@ -34,7 +34,7 @@ export type CustodyFrame =
   /** The human route the next new face this vessel founds will bind (passphrase pins; one use). */
   | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: "persona-new" | "bundle.restore" | "fleet-join-request"; readonly argsDigest: string;
       /** Under `persona-new`, what the founding takes from the person's card: this face's root and its recovery key's public half. */
-      readonly card?: { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string } }
+      readonly card?: { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly name: string } }
   /** One ward act's route: the vessel parks it under a one-use ticket the verb names (seat-harness#/the-ward). */
   | { readonly op: "ward"; readonly credentials: readonly Credential[]; readonly verb: string; readonly argsDigest: string };
 

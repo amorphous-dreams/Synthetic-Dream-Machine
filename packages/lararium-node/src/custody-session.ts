@@ -351,9 +351,8 @@ export async function custodyStatus(args: { readonly io: CustodyIo; readonly hom
     ? { reading: "readable", slots: reading.tree.slots.map((s) => ({ id: s.id, t: s.t, pins: s.pins.map((p) => p.kind) })) }
     : reading;
   const entries: CustodyStatusEntry[] = [];
-  // THE SEALED STORE'S SHELVES HOLD OPAQUE BYTES: a note, a chunk, a rest or a parcel may open with any byte, so a
-  // seal reading proves nothing there, and such a record reads its law off its own check (`holds`) alone.
-  const opaque = new Set(carrierTable().filter((r) => r.writer === "sealed-store-fs").map((r) => r.record));
+  // Hive files carry their own formats, so the custody envelope reader cannot judge their bytes.
+  const opaque = new Set(carrierTable().filter((r) => r.writer === "hive-files").map((r) => r.record));
   for (const e of carrierCensus(args.homes)) {
     const bytes = await args.io.read(e.path);
     const faceRecord = e.custody === "face-hot" || e.custody === "face-cold";

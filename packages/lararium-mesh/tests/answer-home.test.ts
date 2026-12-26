@@ -10,10 +10,8 @@ import {
   answerStore, isIslandToVesselMsg, mkDaemonFloorAnswer, concludeVerb, AnswerTitleForeign, vesselStandingOf,
   ANSWER_HOME_ID, ANSWER_STORE_RING, OUTCOME_URI_PREFIX, EFFECT_URI_PREFIX, PLACE_FACELESS, VESSEL_LOCKED,
   ANSWER_RING_BYTES, ANSWER_RING_COUNT, answerRingOf, makeAnswerRing, ridesAnswerRing, releasedBodyOf, verdictEntryOf, READ_VERBS,
-  bindSecretHomeRest, vesselHeldHomes, SecretHomeUnavailable,
+  SecretHomeUnavailable,
 } from "../src/index.js";
-import { openRepo } from "@lararium/mesh/automerge-repo";
-import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const outcome = (id: string) => concludeVerb({ requestId: id, verb: "where", status: "done", cause: "t", batchMode: "best-effort", results: {} });
 const origin = (id: string) => ({ kind: "lares-verb", requestId: id }) as const;
@@ -70,17 +68,12 @@ describe("the answer store every realm holds", () => {
 });
 
 describe("the vessel's standing reads off the secret home's custody", () => {
-  test("RED: a suite's storage-less Repo stands open; a held key stands open; a shut key stands locked; no secret home stands faceless", async () => {
-    expect(await vesselStandingOf(openRepo({ backend: new MemoryBackend() }))).toBeNull();
-    const shut = openRepo({ backend: new MemoryBackend() });
-    bindSecretHomeRest(shut, vesselHeldHomes().rest(async () => true, undefined, async () => false));
-    expect((await vesselStandingOf(shut))?.refusal).toBe(VESSEL_LOCKED);
-    const faceless = openRepo({ backend: new MemoryBackend() });
-    bindSecretHomeRest(faceless, vesselHeldHomes().rest(async () => true, undefined, async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home"); }));
-    expect((await vesselStandingOf(faceless))?.refusal).toBe(PLACE_FACELESS);
-    const open = openRepo({ backend: new MemoryBackend() });
-    bindSecretHomeRest(open, vesselHeldHomes().rest(async () => true, undefined, async () => true));
-    expect(await vesselStandingOf(open)).toBeNull();
+  test("RED: no door stands open; a held key stands open; a shut key stands locked; no secret home stands faceless", async () => {
+    expect(await vesselStandingOf(null)).toBeNull();
+    expect((await vesselStandingOf(async () => false))?.refusal).toBe(VESSEL_LOCKED);
+    expect((await vesselStandingOf(async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home"); }))?.refusal).toBe(PLACE_FACELESS);
+    expect((await vesselStandingOf(async () => { throw new Error("a shut record"); }))?.refusal).toBe(VESSEL_LOCKED);
+    expect(await vesselStandingOf(async () => true)).toBeNull();
   });
 });
 

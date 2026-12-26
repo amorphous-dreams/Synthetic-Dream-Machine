@@ -26,23 +26,24 @@
  *     both bind and no clock decides that a reaper died.
  *   · A release unlinks the rendezvous name only while that name still carries this holder's own inode.
  *
- * CRASH-ATOMIC WRITES. The holder's Repo persists through `DurableNodeFSStorageAdapter`, the adapter the
- * vessel itself writes through: a save that dies mid-chunk leaves the whole old chunk or the whole new one, and
- * a temp a dead writer strands beside them never reads back as a chunk.
- *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
  */
 
 import { createConnection, type Socket } from "node:net";
-import { openRepo, shareWithEveryPeer, type Repo } from "@lararium/mesh/automerge-repo";
+import { documentIdToBinary } from "@automerge/automerge-repo";
+import { openRepo, parseAutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import { hex } from "@lararium/mesh/crypto";
+import {
+  carriageDocUrl, crossroadsDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, publicationDocUrl, realmAnnounceDocUrl, whoBoardDocUrl,
+} from "@lararium/mesh/deterministic-doc";
+import { nodeNexusIsland } from "./nexus-standing.js";
+import { standVesselHives, type HomeLit, type VesselHives } from "@lararium/keyhive/vessel-hives";
+import { hiveDir, openHiveFiles } from "./hive-files.js";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
-import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
-import { bindSecretHomeRest, vesselHeldHomes } from "@lararium/mesh/secret-home";
-import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
 
-import { nodeFateStorage } from "./vessel-fate-storage.js";
 import { claimName, anchoredName, NameHeld, answers, letGo, type ClaimedName, type ReapWord } from "./socket-claim.js";
 import { mintVesselLife } from "./vessel-life.js";
+import { loadVesselSigningSeed, loadVesselVerifyingKey } from "./node-vessel-identity.js";
 
 export { readVesselLife, vesselLifePath, isVesselLife } from "./vessel-life.js";
 
@@ -364,61 +365,49 @@ async function bindClaim(storageDir: string, holder: StoreHolder, refuse: () => 
   };
 }
 
-/**
- * Hold the store at `storageDir` for the length of `act`: claim its name, open the one Repo on the
- * crash-atomic adapter, run the act against it, then shut the Repo (every save flushed) and free the name.
- * A standing vessel or a second direct holder refuses with {@link StoreHeld} before anything opens.
- */
-export async function ownedStore<T>(storageDir: string, act: (repo: Repo) => Promise<T>): Promise<T> {
+/** A home the opener lights: its key names its hive directory, its seed opens it. */
+export type OwnedHome = Omit<HomeLit, "rests"> & { readonly key: string };
+
+/** The place an offline act opens: the hive, the faces whose seeds the caller hands, and where hive faults go. */
+export type OwnedPlace = OwnedHome & { readonly faces?: readonly OwnedHome[]; readonly fault: (where: string, error: unknown) => void };
+
+/** The open boards every Nexus keeps, each at an address computed from the Nexus's name. */
+const NEXUS_BOARDS = [crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl];
+
+/** Does `address` name a public board of the Nexus this vessel stands on? Read at each ask: a founding may seat a charter mid-act. */
+function servesNexusBoard(ownVesselKey: string, address: string): boolean {
+  const nexus = nodeNexusIsland({ ownVesselKey });
+  return NEXUS_BOARDS.some((board) => hex(documentIdToBinary(parseAutomergeUrl(board(nexus)).documentId)!).padEnd(64, "0") === address);
+}
+
+/** This vessel's own place, under its own signing seed. */
+export async function vesselPlace(): Promise<OwnedPlace> {
+  const key = await loadVesselVerifyingKey();
+  return { key, seed: loadVesselSigningSeed, serves: (address) => servesNexusBoard(key, address), fault: (where, error) => console.error(`[hive] ${where}`, error) };
+}
+
+const PLACE_HIVES = new WeakMap<Repo, VesselHives>();
+
+/** Name the place's own hive as a document's home before its first word, on a Repo this opener stood. */
+export function beginsAtPlace(repo: Repo, documentId: string): void { PLACE_HIVES.get(repo)?.begins(documentId, null); }
+
+/** Hold the store for one offline act: claim its name, stand the hives and one Repo, then close the Repo and the hives. */
+export async function ownedStore<T>(
+  storageDir: string,
+  place: OwnedPlace,
+  act: (repo: Repo) => Promise<T>,
+): Promise<T> {
   const claim = await claimStore(storageDir);
   try {
-    // THE DIRECT HOLDER NEVER WRITES CLEAR OVER A SEALED REST (sealed-store#/owed, T2). It stands no daemon island, no
-    // session and no face, so it seals no wiki bag: a document whose rest holds a sealed value refuses its reads and its
-    // writes by name (`bag-unmapped`), and every other document rests as the engine hands it.
-    // THE ONE MAP IT HOLDS: the vessel's secret home (placement over patterns). An act that stands or opens the home enrolls
-    // it on this rest before its first byte (`bindSecretHomeRest`), and it rests sealed under the held key the vessel's
-    // custody keeps; nothing else maps.
-    const held = vesselHeldHomes();
-    const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-    const storage = new SealedDocumentStore({
-      // THE HOMES BY FATE (fate-storage): the held homes rest in custody, every document a local act opens in replica.
-      inner: nodeFateStorage(storageDir, (documentId) => (held.has(documentId) ? "custody" : "replica")),
-      bagOf: (documentId) => held.bagOf(documentId),
-      sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse,
-      refuseClearOverSealed: true,
-    });
-    // THE DIRECT HOLDER STANDS AT THE FLOOR'S WIRE SCOPE (`wireIdentityOf`): it wears no face and dials no peer, and it
-    // never reads or mints a face's store id.
-    // NO WRITE OUTLIVES THE CLAIM. A Repo opening a store with no id mints one and saves it unawaited, so that
-    // save could land after the act returns and the name stands free. The holder reads the scope's id first (the reading
-    // mints it where none rests); the Repo then reads it and writes nothing of its own accord.
-    const wire = wireIdentityOf({ store: storage, face: null });
-    await wire.storeId();
-    const repo = openRepo({ storage: wire.storage, peerId: wire.peerId, share: shareWithEveryPeer, signer: null });
-    // The vessel's key stands on demand: an act that reaches the control document opens the secret home's custody record first.
-    // A REFUSED OPEN NAMES ITS REASON (a locked custody, a place that names no home): the act refuses by it, and no
-    // stand-in stands in its place. The map moving (a home opened) wakes every load waiting on it and reseals what waits.
-    bindSecretHomeRest(repo, held.rest((documentId) => storage.holdsSealed(documentId), () => {
-      storage.mapMoved();
-      void storage.reseal().catch(() => { /* each keeps waiting, never clear */ });
-    }, async () => {
-      await (await import("./secret-home-store.js")).openVesselSecretHome(repo);
-      return true;
-    }));
-    let done = false;
+    const { key, fault, faces = [], ...home } = place;
+    const rests = async (of: string) => openHiveFiles(hiveDir(storageDir, of));
+    const hives = await standVesselHives({ ...home, rests: await rests(key) }, fault);
     try {
-      const out = await act(repo);
-      done = true;
-      return out;
-    } finally {
-      // An act that failed keeps its own fault; a shutdown that fails after a clean act surfaces as the fault.
-      await repo.shutdown().catch((err: unknown) => { if (done) throw err; });
-      // THE STORE RESTS BEFORE THE CLAIM RELEASES. The adapter closes: every write it issued lands, and a save the
-      // Repo's own debounce starts after its shutdown returned lands no byte in a store this holder gave up.
-      await storage.close();
-      held.wipe();
-    }
-  } finally {
-    await claim.release();
-  }
+      for (const { key: face, ...lit } of faces) await hives.light(face, { ...lit, rests: await rests(face) });
+      const repo = openRepo({ backend: hives.backend });
+      PLACE_HIVES.set(repo, hives);
+      try { return await act(repo); }
+      finally { await repo.shutdown(); }
+    } finally { await hives.close(); }
+  } finally { await claim.release(); }
 }

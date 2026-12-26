@@ -161,7 +161,6 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     }
   }
 
-  await floorHandle.whenReady();
   await reissue(true);
   let publishing = Promise.resolve();
   const onChange = (): void => {

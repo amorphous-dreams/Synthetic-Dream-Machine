@@ -1,14 +1,19 @@
 import { open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { chmodSync, closeSync, openSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { randomUUID } from "node:crypto";
-import type { HiveRest } from "@lararium/keyhive/hive";
+import { createHash, randomUUID } from "node:crypto";
+import { Hive, type HiveRest } from "@lararium/keyhive/hive";
+import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { ownerOnlyDir, stageAtomicWrite } from "./fs-atomic.js";
 import { flockOn } from "./kernel-lock.js";
 
 export interface HiveFiles { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): Promise<void> }
+
+export function hiveDir(vesselDir: string, key: string): string {
+  return join(vesselDir, "hives", createHash("sha256").update(`lares-hive\n${key}`).digest("hex").slice(0, 32));
+}
 
 const name = (value: string): string => { if (!/^[0-9a-f]+$/.test(value)) throw new Error(`hive-files-bad-name: ${value}`); return value; };
 const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ENOENT";
@@ -69,4 +74,14 @@ export async function openHiveFiles(dir: string): Promise<HiveFiles> {
     },
     close: () => closing ??= (async () => { await turn; await piecesTurn; await leave(); })(),
   };
+}
+
+/** The public card of a face's hive. A first opening mints the hive and rests its archive before it answers. */
+export async function faceHiveCard(vesselDir: string, group: string, atomSeed: Uint8Array): Promise<Uint8Array> {
+  const rests = await openHiveFiles(hiveDir(vesselDir, faceAtomKeyFromSeed(atomSeed, group).key));
+  try {
+    const hive = await Hive.open({ seed: async () => atomSeed.slice(), rest: rests.archive });
+    try { return await hive.card(); }
+    finally { await hive.close(); }
+  } finally { await rests.close(); }
 }

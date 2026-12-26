@@ -22,7 +22,7 @@ import type { IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { FloorBag } from "@lararium/mesh/floor-bag";
 import type { Repo } from "@lararium/mesh/automerge";
-import type { SecretHomeStore, SecretRestAnswer } from "@lararium/mesh/secret-home";
+import type { SecretHomeStore } from "@lararium/mesh/secret-home";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine }                        from "./tw5-vm.js";
 import type { RecipeReadyBinding }              from "./island-recipe.js";
@@ -174,8 +174,6 @@ export interface IslandContext {
   /** THE VESSEL'S SECRET HOME, on the daemon island alone (`islandSecretHome`): never composed into a recipe, a composite
    *  or a mirror. Absent on every wiki island and on a daemon whose vessel named no home. */
   secretStore?: SecretHomeStore;
-  /** The vessel's rest answering whether it holds the secret home sealed; asked before each secret act. */
-  secretRest?: SecretRestAnswer;
   /**
    * THE VESSEL'S FIXED-TITLE STATE (`vessel-state`: the secret home as a store): the lease slots, the device daemon pointers and
    * the share entries, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a

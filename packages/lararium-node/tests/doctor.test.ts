@@ -62,6 +62,19 @@ describe("sweepDocs", () => {
     expect(text).toMatch(/all clean/);
   });
 
+  test("names a hive directory without an archive", async () => {
+    const root = mkdtempSync(join(tmpdir(), "lares-doctor-hive-"));
+    const missing = join(root, "hives", "missing");
+    const present = join(root, "hives", "present");
+    mkdirSync(missing, { recursive: true });
+    mkdirSync(present, { recursive: true });
+    writeFileSync(join(present, "archive"), "archive");
+    const report = await sweepDocs([], mockProbe({}));
+    const text = formatDoctorReport(report, root);
+    expect(text).toContain(`hive holds no archive: ${missing}`);
+    expect(text).not.toContain(present);
+  });
+
   // A probe that spent its own patience (unresolved) names NO safety verdict: it must
   // count apart from condemned, and it must NEVER flip `degraded`.
   test("unresolved counts apart from condemned and never degrades the chart", async () => {

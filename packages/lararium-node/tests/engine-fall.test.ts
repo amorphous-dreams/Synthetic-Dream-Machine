@@ -224,3 +224,27 @@ describe("an engine that falls flushes, stops and rises once", () => {
     expect(readEngineFalls(storageDir)).toEqual([{ life: null, pid: null, cause: "unknown", path: "unknown", since: "unknown", inFlight: null }]);
   });
 });
+
+
+test("rest guards refuse every disk mutation after a fall", async () => {
+  let down = false;
+  const writes: string[] = [];
+  const pieces = engineFall.guardPieceRest({
+    names: async () => ["piece"], read: async () => new Uint8Array([1]),
+    write: async () => { writes.push("write"); }, drop: async () => { writes.push("drop"); },
+  }, () => down);
+  const hive = engineFall.guardHiveRest({
+    read: async () => new Uint8Array([2]), swap: async () => { writes.push("swap"); },
+  }, () => down);
+  await pieces.write("store", "piece", new Uint8Array());
+  await pieces.drop("store");
+  await hive.swap(new Uint8Array());
+  down = true;
+  await expect(pieces.write("store", "piece", new Uint8Array())).rejects.toThrow("engine-terminated");
+  await expect(pieces.drop("store")).rejects.toThrow("engine-terminated");
+  await expect(hive.swap(new Uint8Array())).rejects.toThrow("engine-terminated");
+  expect(await pieces.names("store")).toEqual(["piece"]);
+  expect(await pieces.read("store", "piece")).toEqual(new Uint8Array([1]));
+  expect(await hive.read()).toEqual(new Uint8Array([2]));
+  expect(writes).toEqual(["write", "drop", "swap"]);
+});

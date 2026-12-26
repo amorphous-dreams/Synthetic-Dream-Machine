@@ -40,8 +40,8 @@ export interface FaceFromCard {
   readonly name:     string;
 }
 
-/** What a face's founding takes: the root it holds, and the public half of the recovery key its log commits. */
-export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string } }
+/** What a face's founding takes: the root it holds, the public half of the recovery key its log commits, and the private name. */
+export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string }; readonly name: FaceFromCard["name"] }
 
 /**
  * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.

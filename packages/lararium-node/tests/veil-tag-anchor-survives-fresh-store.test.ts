@@ -17,7 +17,7 @@ const pubOf = async (s: Uint8Array): Promise<string> => hex(await ed25519.getPub
 
 async function lightAFace(repo: Repo, verifyingKey: string, atomSeed: Uint8Array) {
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
+  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     atomSeed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Repave Shrine",
     binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

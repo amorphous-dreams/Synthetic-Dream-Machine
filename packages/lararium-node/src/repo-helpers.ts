@@ -14,4 +14,4 @@ export { resolveBootDoc, isStillJoining } from "@lararium/mesh/boot-resolver";
 export type { Tideline, StillJoining } from "@lararium/mesh/boot-resolver";
 export type { MeshScale } from "@lararium/mesh/lar-uris";
 
-export { waitHandle, seatSealedRest } from "@lararium/mesh/wait-handle-door";
+export { waitHandle } from "@lararium/mesh/wait-handle-door";

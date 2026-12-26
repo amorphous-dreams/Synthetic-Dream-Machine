@@ -84,7 +84,7 @@ export async function buildCardBody(args: CardAsk): Promise<FaceBundleBody> {
       rosterLine: { handleIndex: args.as, verifyingKey },
       anchors: { signerDid: `0x${verifyingKey}`, personaKelPrefix: inception.prefix },
       kel: [inception],
-      names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, addressSecret: null,
+      names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, addressSecret: bare(face.name),
       memory: { section: emptyMemorySection(), holds: [] },
     };
   } finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }

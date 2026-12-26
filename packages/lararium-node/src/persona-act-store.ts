@@ -1,11 +1,10 @@
 /** Carry persona acts in LarDocs; proof decides which records count. */
-import type { DocHandle, Repo, AutomergeUrl, DocStorage } from "@lararium/mesh/automerge-repo";
+import type { DocHandle, Repo } from "@lararium/mesh/automerge-repo";
+import { waitHandle } from "@lararium/mesh/wait-handle";
 import {
   heldDocOf,
-  readRestingDoc,
   personaActRecordsOfGroup,
   landPersonaActs,
-  type RestingAbsence,
 } from "@lararium/mesh/persona-act-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type SignedAct } from "@lararium/mesh/signed-act";
@@ -21,7 +20,7 @@ export async function readFacePersonaRecords(repo: Repo, input: {
   /** A boot reads the plane only if this replica already holds it; a founder's door waits for its own doc. */
   readonly heldOnly?: boolean;
 }): Promise<unknown[]> {
-  const plane = input.heldOnly ? heldDocOf(repo, input.personaUrl) : (await repo.find<LarDoc>(input.personaUrl as AutomergeUrl)).doc();
+  const plane = input.heldOnly ? heldDocOf(repo, input.personaUrl) : (await waitHandle<LarDoc>(repo, input.personaUrl)).doc();
   return [plane, ...(input.extraDocs ?? [])].flatMap((doc) => personaActRecordsOfGroup(doc, input.group));
 }
 
@@ -46,35 +45,29 @@ export interface SiblingFaceGate {
   stillOpen(): boolean;
 }
 
-/** What became of the sibling's plane: read, the face shut at the read, a lock mid-read, or the resting read's own absence. */
-export type SiblingPlaneReading = "read" | "face-shut" | "lock-mid-read" | RestingAbsence;
+/** What became of the sibling's plane: read, found nothing at rest, the read refused, the face shut, or a lock mid-read. */
+export type SiblingPlaneReading = "read" | "nothing-rests" | "refused" | "face-shut" | "lock-mid-read";
 
 /**
  * WHAT EACH READING LETS THE PROOF DO. `plane`: the plane's records join the carried acts. `carried`: ONLY a read that
  * succeeded and found nothing at rest (`nothing-rests`) lets the carried acts answer alone, as for a fleet-joined face's admit
- * bundle before its plane syncs. `refuse`: every other reading refuses the proof outright, so the carried acts never stand in
- * for a plane whose history this read did not see whole: a plane known to rest that did not read whole (a gap or corruption,
- * a chunk unread or empty, past the caps, a url that names no document), where restoring the missing part could expose a
- * signed fork that makes the same proof refuse; a store that did not answer in time or refused (a flaky or disrupted store,
- * no byte changed, would otherwise turn a plane that refuses into a carried-only proof); a face shut at the read; and a lock,
- * or a lock and re-open, while the read waited, whether it found a plane or an empty rest (the carried founding would otherwise prove pins the full log
- * refuses). THE LIVENESS COST: a slow or refusing store, or a face shut at the moment, refuses the sibling until the next ask
- * (the next light, the next custody open, the next boot), and that ask reads the plane afresh under the opening it finds.
+ * bundle before its plane syncs. `refuse`: a read that failed (the carried acts never stand in for a plane whose history this
+ * read did not see), a face shut at the read, and a lock, or a lock and re-open, while the read waited. The next ask reads the
+ * plane afresh under the opening it finds.
  */
 export const SIBLING_PLANE_USE: Readonly<Record<SiblingPlaneReading, "plane" | "carried" | "refuse">> = {
   "read": "plane",
   "nothing-rests": "carried",
   "face-shut": "refuse", "lock-mid-read": "refuse", "refused": "refuse",
-  "torn": "refuse", "chunk-unread": "refuse", "chunk-empty": "refuse", "over-cap": "refuse", "url-malformed": "refuse",
 };
 
 /**
  * A LIT SIBLING PROVES FROM ITS OWN REST: the composition mounts the worn face's plane alone, so a sibling's founding act
- * rests unread on disk. The plane reads from this vessel's own store (`readRestingDoc`: the adapter's bytes into a scratch
- * document, never a Repo handle and never a peer), so a plane whose log fails its proof never reaches the live Repo.
+ * rests unread. The caller's `read` reads the plane out of that face's own hive (null: nothing rests there; a throw: the hive
+ * refused), so a plane whose log fails its proof never reaches the live Repo.
  *
- * Custody decides at both ends, by OPENING: the face must stand open before the read (a shut face reads no plane and its store
- * goes unasked), the read keys its one outstanding adapter call to that opening (`scope`), and the same opening must still
+ * Custody decides at both ends, by OPENING: the face must stand open before the read (a shut face reads no plane and its hive
+ * goes unasked), and the same opening must still
  * stand before either proof path runs and again when ANY proof is accepted, carried-only included. `prove` runs synchronously on
  * the records and this checks `stillOpen` in the same turn, so nothing read under an opening that closed (a lock, or a lock and
  * re-open), a decoded plane or an empty rest, ever proves; the answer reads null, fail closed.
@@ -85,7 +78,7 @@ export const SIBLING_PLANE_USE: Readonly<Record<SiblingPlaneReading, "plane" | "
  * fold. `plane` names what became of the plane, so a caller tells each case apart.
  */
 export async function proveSiblingFromRest<T>(input: {
-  readonly storage: Pick<DocStorage, "loadRange">;
+  readonly read: (personaUrl: string) => Promise<LarDoc | null>;
   readonly personaUrl: string;
   readonly group: string;
   readonly face: SiblingFaceGate;
@@ -96,9 +89,10 @@ export async function proveSiblingFromRest<T>(input: {
   let plane: LarDoc | undefined;
   let reading: SiblingPlaneReading = "face-shut";
   if (opening !== null) {
-    const read = await readRestingDoc(input.storage, input.personaUrl, { scope: opening });
-    reading = "doc" in read ? "read" : read.absent;
-    if ("doc" in read) plane = read.doc;
+    try {
+      plane = await input.read(input.personaUrl) ?? undefined;
+      reading = plane === undefined ? "nothing-rests" : "read";
+    } catch { reading = "refused"; }
     // THE OPENING BEFORE EITHER PATH: a lock, or a lock and re-open, while the read waited voids whatever it found, a decoded
     // plane and an empty rest alike; neither the plane nor the carried acts prove under an opening that closed.
     if (!input.face.stillOpen()) { plane = undefined; reading = "lock-mid-read"; }

@@ -95,22 +95,6 @@ export function carrierFileOf(exportFn: (uri: string) => CarrierFile | null | Pr
   };
 }
 
-/**
- * THE FAR SIDE CLOSES: a watch that resolves once the island's Repo holds no sync peer, at once where it holds
- * none now, else when its last peer disconnects. The event is the link's own; no clock decides.
- */
-export function farSideClosedOf(repo: Pick<IslandContext["repo"], "peers" | "networkSubsystem">): { readonly promise: Promise<void>; readonly cancel: () => void } {
-  const net = repo.networkSubsystem;
-  let cancel = (): void => {};
-  const promise = new Promise<void>((resolve) => {
-    if (repo.peers.length === 0) { resolve(); return; }
-    const onGone = (): void => { if (repo.peers.length === 0) { cancel(); resolve(); } };
-    cancel = () => { net.off("peer-disconnected", onGone); };
-    net.on("peer-disconnected", onGone);
-  });
-  return { promise, cancel: () => cancel() };
-}
-
 /** The render's code never moves under a running house, so one read serves the thread. */
 let renderCode: string | null | undefined;
 /** What draws a mirror's files: the render and siting code, TiddlyWiki's version, and the wiki's siting and projection settings. */
@@ -255,11 +239,9 @@ export function mountDiskProjection(
   // whose records have not reached the view yet.
   layerIndexOf: (bagId) => ctx.composite.layerIndexOf(bagId),
   // THE SETTLE WORD FOLLOWS HEADS: the wiki has landed a bag's document up to the heads a gesture named
-  // (`wikiLandedCovers`), and the far side has closed when the island's Repo holds no sync peer: no record
-  // comes through a link that closed (`farSideClosedOf`), unless the island's own replica holds the heads (`docHolds`).
+  // (`wikiLandedCovers`).
   viewHolds: (bagId, _uri, heads) => wikiLandedCovers(ctx.tw5, bagId, heads),
   viewHeads: (bagId) => wikiLandedHeads(ctx.tw5, bagId),
-  farSideClosed: () => farSideClosedOf(ctx.repo),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
   // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every
   // document its Repo holds ready, hears each change a document takes, and reads its own pipeline settle.

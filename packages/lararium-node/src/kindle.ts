@@ -197,8 +197,8 @@ export async function kindleFromBulb(args: {
   const ceremony = buildCeremonyTiddlers(identity.verifyingKey, args.displayName);
 
   // 5. seed FRESH social docs (a SOVEREIGN plane — not the Herm's fleet) and write the ceremony tiddlers in.
-  const identitiesHandle: DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
-  const circlesHandle:    DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
+  const identitiesHandle: DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
+  const circlesHandle:    DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
   await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremony);
 
   return {

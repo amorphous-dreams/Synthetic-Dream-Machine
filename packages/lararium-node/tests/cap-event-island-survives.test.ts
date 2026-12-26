@@ -19,7 +19,7 @@ import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { hex } from "@lararium/mesh/crypto";
 import * as ed from "@noble/ed25519";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { MEMORY_SEALED, withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -31,7 +31,7 @@ async function foundedFace() {
   const repo = new Repo({ sharePolicy: async () => true });
   const treeKey = hex(await ed.getPublicKeyAsync(SEED));
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
-  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: treeKey,
+  const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: treeKey,
     vesselDisplayName: "Island Witness",
     binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(1), recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName: "", nexusPubkey: treeKey,
@@ -50,7 +50,7 @@ describe("a ceremony-written cap event keeps its causal island", () => {
     expect(written.length, "an event minted WITH an island keeps it on the way in").toBeGreaterThan(0);
 
     // …and the read half: what the doc holds comes back on the record, not just in the tiddler.
-    const replayed = await (await replayCapEvents(place.secretHandle, face.personaGroupId, MEMORY_SEALED)).list();
+    const replayed = await (await replayCapEvents(place.secretHandle, face.personaGroupId)).list();
     expect(replayed.filter((r) => r.island !== undefined).length,
       "an island in the doc reaches the record").toBe(written.length);
 
@@ -63,7 +63,7 @@ describe("a ceremony-written cap event keeps its causal island", () => {
 
   test("CONTROL — every replayed record still round-trips its bytes and variant", async () => {
     const { repo, place, face } = await foundedFace();
-    const replayed = await (await replayCapEvents(place.secretHandle, face.personaGroupId, MEMORY_SEALED)).list();
+    const replayed = await (await replayCapEvents(place.secretHandle, face.personaGroupId)).list();
     expect(replayed.length).toBeGreaterThan(0);
     for (const r of replayed) {
       expect(r.bytes.length, "bytes survive — the island change moves no payload").toBeGreaterThan(0);

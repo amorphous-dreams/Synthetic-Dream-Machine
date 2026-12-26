@@ -24,7 +24,6 @@
  * again change nothing, and other standing bytes refuse with their bytes untouched. At the floor every door refuses
  * `CustodyLocked`.
  */
-import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { bytesEqual } from "@lararium/mesh/crypto";
@@ -70,21 +69,6 @@ export async function readFaceAddressSecret(personaGroup: string): Promise<Uint8
   if (bytes === null) return null;
   if (bytes.length !== 32) { bytes.fill(0); throw new CustodyRecordUnavailable("identity", file, "malformed"); }
   return bytes;
-}
-
-/** The face's address secret, minted at random where none stands, under one custody holder. The root holder's act
- *  alone mints one: a joined vessel lands the bytes its answer carried (`landFaceAddressSecret`). */
-export async function mintFaceAddressSecret(personaGroup: string): Promise<Uint8Array> {
-  const file = faceAddressSecretFile(personaGroup);
-  mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
-  return updateCustodyRecord("identity", file, (bytes) => {
-    if (bytes !== null) {
-      if (bytes.length !== 32) throw new CustodyRecordUnavailable("identity", file, "malformed");
-      return { plaintext: null, value: Uint8Array.from(bytes) };
-    }
-    const fresh = new Uint8Array(randomBytes(32));
-    return { plaintext: Uint8Array.from(fresh), value: fresh };
-  });
 }
 
 /** Land the address secret a fleet-join answer carried. The same bytes again change nothing; others refuse. */

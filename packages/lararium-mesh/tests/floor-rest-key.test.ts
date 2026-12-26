@@ -1,27 +1,18 @@
 /**
- * floor-rest-key — the floor's rest key, its split from the secret home's key, and the floor registry's gate
+ * floor-rest-key — the floor's rest key and the floor registry's gate
  * (the-veil-ladder#/the-base-model, in-house rulings 6 and 7; operator ruling 2026-11-09 whole on both hosts).
  *
- * The floor stands before any face, so its documents answer a key no secret home keeps: one helper derives it through each
- * host's own door, the held homes keep it apart from the secret home's random key, and the floor's registry (tiddlers of the
- * place's daemon document) passes only where it stands.
+ * The floor stands before any face, so its documents answer a key of their own: one helper derives it through each host's
+ * own door, and the floor's registry (tiddlers of the place's daemon document) passes only where it stands.
  */
 import { describe, expect, test } from "vitest";
-import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, bindSecretHomeRest, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, standFloorKeyOn, vesselHeldHomes, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
+import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const seed = (fill: number) => new Uint8Array(32).fill(fill);
 const GARDEN = wikiSlotUri("garden", "working");
 const REF = "00".repeat(16);
-
-function heldRepo() {
-  const homes = vesselHeldHomes();
-  const repo = openRepo({ backend: new MemoryBackend() });
-  let moves = 0;
-  bindSecretHomeRest(repo, homes.rest(async () => false, () => { moves++; }));
-  return { homes, repo, moves: () => moves };
-}
 
 describe("the floor's rest key: one helper, each host's own door", () => {
   test("FK1: the floor's domain stands in the registry, and one door derives one key every time", () => {
@@ -49,21 +40,7 @@ describe("the floor's rest key: one helper, each host's own door", () => {
     const open = (bagId: string, held: Uint8Array) => openHeld({ bagId, held, role: "change", ref: REF, sealed: sealed.chunk.sealed });
     expect("plaintext" in open(GARDEN, floor)).toBe(true);
     expect("plaintext" in open(wikiSlotUri("orchard", "working"), floor), "another floor bag binds another content key").toBe(false);
-    expect("plaintext" in open(GARDEN, mintHeldRestKey()), "the secret home's random key never opens a floor value").toBe(false);
-  });
-});
-
-describe("the held homes keep two keys apart", () => {
-  test("FK6: one floor key per rest: the same key again changes nothing, another refuses", async () => {
-    const { repo, moves } = heldRepo();
-    const floor = floorRestKey(seedFloorDoor(seed(7)));
-    expect(standFloorKeyOn(repo, floor)).toBe(true);
-    const before = moves();
-    expect(standFloorKeyOn(repo, floorRestKey(seedFloorDoor(seed(7))))).toBe(false);
-    expect(moves()).toBe(before);
-    expect(() => standFloorKeyOn(repo, floorRestKey(seedFloorDoor(seed(9))))).toThrow(/another floor key/);
-    expect(standFloorKeyOn(openRepo({ backend: new MemoryBackend() }), floor), "a Repo whose holder bound no rest stands none").toBe(false);
-    await repo.shutdown();
+    expect("plaintext" in open(GARDEN, mintHeldRestKey()), "a random held key never opens a floor value").toBe(false);
   });
 });
 

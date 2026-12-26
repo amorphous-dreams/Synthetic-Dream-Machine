@@ -34,8 +34,7 @@
  * reads as the probe's `unresolved` class, so the mount takes its `pending` branch, read-only, no bytes moved and no writable
  * stand-in, and the vessel names it and the hand act that releases it (`HELD_HAND_ACT`). Under an OOM the document in flight
  * usually stands innocent, so no sound document's bytes ever move. The probe reaches the social mounts alone, so the boot
- * also holds every such document back from the engine on EVERY load path (`holdBackStorage`): the Repo's own storage
- * answers none of its chunks, and its plane stands read-only over its own id (`heldBackReason`, read by `waitHandle`).
+ * also marks each held document read-only (`heldBackReason`).
  *
  * STAY DOWN MEANS STAY DOWN (`keepFallDown`): from the fall on, a later throw from the dead module ends nothing; only the
  * fall's own answer exits, once.
@@ -47,7 +46,8 @@ import { join } from "node:path";
 import { isCondemned, type DocLoadProbe, type ProbeResult } from "@lararium/mesh/doc-load-probe-contract";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { engineFatalCauseOf, type EngineFall, type EngineWatch } from "./engine-watch.js";
-import type { DocStorage, DocStorageKey } from "@lararium/mesh/automerge-repo";
+import type { PieceRest } from "@lararium/mesh/piece-trade";
+import type { HiveRest } from "@lararium/keyhive/hive";
 import { shoreFlushLines, type ShoreFlushReading } from "./shore-verb.js";
 
 /** The exit a fallen engine's vessel takes: sysexits' EX_SOFTWARE (an internal fault), apart from 0, 1, 2, 75 and 76. */
@@ -349,38 +349,25 @@ export function armFallKeeper(
 /** Why a held-back document stands read-only. */
 export const HELD_BACK = "held: a resting engine fall names this document in flight, so the Repo's storage hands the engine none of its chunks; its plane stands read-only and empty, its bytes in place";
 
-/**
- * THE TRAP-NAMED DOCUMENT HOLDS ON EVERY LOAD PATH. The probe's hold (`fallAwareProbeDoors`) reaches the social planes only;
- * a catalog bag's document loads through the Repo's storage source, from whichever caller asks (a corpus, a wiki island's
- * sync request, the residency wiring). So the boot wraps the Repo's innermost storage: for each document a resting fall
- * names in flight, a load answers nothing and a range lists none of its chunks, so the Repo reads it unavailable and never
- * hands its bytes to the engine; a save or removal of it lands nothing, so its bytes rest exactly as they lay. Every other
- * key reads through unchanged. The hand's clear of the count (a clean stop, or a stop of a fallen vessel) releases it at
- * the next boot. With no fall resting, the inner adapter stands unwrapped.
- */
-export function holdBackStorage<S extends DocStorage>(inner: S, held: readonly string[], log: (line: string) => void): DocStorage {
-  if (held.length === 0) return inner;
-  const holds = new Set(held);
-  const named = new Set<string>();
-  const isHeld = (key: DocStorageKey): boolean => {
-    const documentId = key[0];
-    if (documentId === undefined || !holds.has(documentId)) return false;
-    if (!named.has(documentId)) {
-      named.add(documentId);
-      log(`engine fall: ${documentId} held back from the engine (${HELD_BACK}); hand act: ${HELD_HAND_ACT}`);
-    }
-    return true;
-  };
+/** Stop disk mutations once the engine falls; reads still reach the resting pieces. */
+export function guardPieceRest(inner: PieceRest, fallen: () => boolean): PieceRest {
+  const check = (): void => { if (fallen()) throw new Error("engine-terminated"); };
   return {
-    load: async (key) => (isHeld(key) ? undefined : inner.load(key)),
-    loadRange: async (prefix) => {
-      if (isHeld(prefix)) return [];
-      return (await inner.loadRange(prefix)).filter((chunk) => !isHeld(chunk.key));
+    names: (store) => inner.names(store),
+    read: (store, name) => inner.read(store, name),
+    write: async (store, name, piece) => { check(); await inner.write(store, name, piece); },
+    drop: async (store) => { check(); await inner.drop(store); },
+  };
+}
+
+/** Stop archive swaps once the engine falls. */
+export function guardHiveRest(inner: HiveRest, fallen: () => boolean): HiveRest {
+  return {
+    read: () => inner.read(),
+    swap: async (archive) => {
+      if (fallen()) throw new Error("engine-terminated");
+      await inner.swap(archive);
     },
-    save: async (key, data) => { if (!isHeld(key)) await inner.save(key, data); },
-    remove: async (key) => { if (!isHeld(key)) await inner.remove(key); },
-    removeRange: async (prefix) => { if (!isHeld(prefix)) await inner.removeRange(prefix); },
-    ...(inner.close ? { close: () => inner.close!() } : {}),
   };
 }
 

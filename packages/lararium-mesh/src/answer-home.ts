@@ -18,8 +18,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/answer-home
  */
-import type { Repo } from "@automerge/automerge-repo";
-import { SecretHomeUnavailable, secretHomeRestOf } from "./secret-home.js";
+import { SecretHomeUnavailable } from "./secret-home.js";
 import { CompositeStore } from "./composite-store.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 import { RETIRED_EVENT_ID, effectRecordUri } from "./effect-record.js";
@@ -59,22 +58,19 @@ export function placeFacelessRefusal(why: string = FACELESS_WHY): VesselUnavaila
   return new VesselUnavailable(why, PLACE_FACELESS);
 }
 
+/** The custody door a vessel reads its standing through: answers true where its key stands (opening it on demand), false
+ *  where the key stays shut, and throws `SecretHomeUnavailable` where the custody names no secret home. */
+export type VesselDoor = () => Promise<boolean>;
+
 /**
- * READ THE VESSEL'S STANDING off the secret home's custody: null where the vessel's key stands (or stands on demand), the
- * refusal by name where it does not. A holder that stands its key on demand (`standKey`) opens the custody entry first: a
- * custody that names no secret home holds no face (`place-faceless`), any other refusal kept the key shut
- * (`vessel-locked`). A Repo bound to no sealed rest stands open where it rests nothing (a suite's storage-less Repo) and
- * faceless where it rests bytes (a place that holds no face).
+ * READ THE VESSEL'S STANDING off its custody door: null where the vessel's key stands, the refusal by name where it does not.
+ * A custody that names no secret home holds no face (`place-faceless`); any other refusal kept the key shut
+ * (`vessel-locked`). A composition that hands no door rests nothing behind a key, and stands open.
  */
-export async function vesselStandingOf(repo: Repo): Promise<VesselUnavailable | null> {
-  const rest = secretHomeRestOf(repo);
-  if (rest === null) {
-    return (repo as unknown as { storageSubsystem?: unknown }).storageSubsystem !== undefined ? placeFacelessRefusal() : null;
-  }
-  if (rest.holdsKey()) return null;
-  if (!rest.standKey) return vesselLockedRefusal();
+export async function vesselStandingOf(door: VesselDoor | null): Promise<VesselUnavailable | null> {
+  if (door === null) return null;
   try {
-    return (await rest.standKey()) ? null : vesselLockedRefusal();
+    return (await door()) ? null : vesselLockedRefusal();
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
     if (e instanceof SecretHomeUnavailable) return placeFacelessRefusal(`${FACELESS_WHY} (${why})`);

@@ -32,7 +32,7 @@ async function place() {
   const stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = (n: number) => foundTheFace({
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
-    secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
+    placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
     binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(92 + 2 * n), recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),
     atomSeed: new Uint8Array(32).fill(93 + 2 * n),
   });

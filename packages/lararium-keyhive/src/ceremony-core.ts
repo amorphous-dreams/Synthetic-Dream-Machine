@@ -102,7 +102,6 @@ import { KeyhiveProvider } from "./keyhive-provider.js";
 import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 import { InMemoryEventStore } from "./event-store.js";
 import { capEventTitle, absorbCapEvents } from "./daemon-event-store.js";
-import type { SecretRestCapability } from "./daemon-event-store.js";
 import type { DeviceAdmitPayload } from "./index.js";
 import { DEVICE_ADMIT_KIND } from "./device-admit-kind.js";
 import { readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
@@ -183,10 +182,8 @@ export type FoundingBinding =
 
 export interface FoundingCeremonyInput {
   repo:                Repo;
-  /** A caller-held secret document whose storage never rests plaintext; absence refuses before founding. */
+  /** The place's secret document, which its hive seals; absence refuses before founding. */
   secretHandle?:       DocHandle<LarDoc>;
-  /** Trusted storage capability for that secret document. */
-  secretRest?:         SecretRestCapability;
   /** The PUBLIC place key; never a face identity. */
   placeVerifyingKey: string;
   /** Display name for the device identity tiddler. */
@@ -299,10 +296,9 @@ export async function foundThePlace(input: PlaceFoundingInput): Promise<PlaceFou
   };
 }
 
-async function requireSecretHandle(secretHandle: DocHandle<LarDoc> | undefined, daemonHandle: DocHandle<LarDoc>, rest: SecretRestCapability | undefined): Promise<DocHandle<LarDoc>> {
+function requireSecretHandle(secretHandle: DocHandle<LarDoc> | undefined, daemonHandle: DocHandle<LarDoc>): DocHandle<LarDoc> {
   if (!secretHandle) throw new Error("secret-home-unavailable: the vessel did not supply its secret document");
   if (secretHandle.url === daemonHandle.url) throw new Error("secret-home-shared: the secret document must differ from the daemon document");
-  if (!rest || !await rest.assertSealed()) throw new Error("secret-home-unavailable: the secret document has no confirmed sealed rest");
   return secretHandle;
 }
 
@@ -322,7 +318,6 @@ export interface FaceFoundingInput {
   daemonHandle:       DocHandle<LarDoc>;
   /** The place's separately held secret document. Absence refuses before any secret write. */
   secretHandle?:      DocHandle<LarDoc>;
-  secretRest?:        SecretRestCapability;
   placeVerifyingKey: string;
   vesselDisplayName:  string;
   /** The random atom seed held for this PersonaGroup. */
@@ -468,7 +463,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
  */
 export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundingResult> {
   const { repo, daemonHandle, vesselDisplayName, placeVerifyingKey } = input;
-  const secretHandle = await requireSecretHandle(input.secretHandle, daemonHandle, input.secretRest);
+  const secretHandle = requireSecretHandle(input.secretHandle, daemonHandle);
   const atomSeed = input.atomSeed ?? mintFaceAtomSeed();
   const atom = faceAtomKeyFromSeed(atomSeed, "founding");
   if (atom.key === placeVerifyingKey.toLowerCase()) throw new Error("[founding] the place key cannot stand as a face atom");
@@ -478,7 +473,6 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   if (prior) {
     if (prior.secretUrl !== secretHandle.url) throw new Error("secret-home-mismatch: the founding checkpoint names another secret document");
     if (!prior.result.intentsUrl) throw new Error("[founding] checkpoint names no intents plane; re-found the face.");
-    await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
     await landFaceCheckpoint(secretHandle, prior);
     const resumed = { ...prior.result, atomSeed, veilArchive: base64ToBytes(prior.result.veilArchive) };
     await landFaceGenesis({ repo, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face: resumed });
@@ -652,12 +646,10 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord, events };
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-  await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
   await landSecret(secretHandle, (doc) => {
     const title = foundingCheckpointTitle;
     doc.tiddlers[title] = storedRecord({ tiddler: { title, text: checkpointText, kind: "face-founding-checkpoint" }, meta: { authority: "lares-init" } });
   });
-  await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
   await landFaceCheckpoint(secretHandle, checkpoint);
   return result;
 }
@@ -700,10 +692,8 @@ async function flushCapEvents(
 /** Read the secret document's cap events back into a fresh store for replay. */
 export async function replayCapEvents(
   secretHandle: DocHandle<LarDoc>,
-  face: string,
-  secretRest?: SecretRestCapability,
+  face: string
 ): Promise<InMemoryEventStore> {
-  if (!secretRest || !await secretRest.assertSealed()) throw new Error("secret-home-unavailable: replay requires confirmed sealed rest");
   const store = new InMemoryEventStore();
   const doc   = secretHandle.doc();
   for (const [title, rec] of plainEntries(doc?.tiddlers)) {
@@ -733,13 +723,12 @@ export async function replayCapEvents(
 export async function runFoundingCeremony(
   input: FoundingCeremonyInput,
 ): Promise<FoundingCeremonyResult> {
-  if (!input.secretHandle || !input.secretRest || !await input.secretRest.assertSealed()) throw new Error("secret-home-unavailable: founding requires a separately held secret document with sealed rest");
+  if (!input.secretHandle) throw new Error("secret-home-unavailable: founding requires a separately held secret document");
   const place = await foundThePlace({ repo: input.repo });
   const face = await foundTheFace({
     repo:               input.repo,
     daemonHandle:       place.daemonHandle,
     secretHandle:       input.secretHandle,
-    secretRest:         input.secretRest,
     placeVerifyingKey: input.placeVerifyingKey,
     vesselDisplayName:  input.vesselDisplayName,
     binding:            input.binding,
@@ -871,7 +860,6 @@ export interface ApplyAdmitInput {
   daemonHandle:         DocHandle<LarDoc>;
   /** The joinee's separately held secret document. */
   secretHandle?:        DocHandle<LarDoc>;
-  secretRest?:          SecretRestCapability;
   /** The joinee's atom seed, which signs its edge and contact card. */
   atomSeed:           Uint8Array;
   vesselDisplayName:  string;
@@ -943,7 +931,7 @@ export async function runApplyAdmitPayload(
   input: ApplyAdmitInput,
 ): Promise<ApplyAdmitResult> {
   const { repo, vesselDisplayName, payload, atomSeed, daemonHandle } = input;
-  const secretHandle = await requireSecretHandle(input.secretHandle, daemonHandle, input.secretRest);
+  const secretHandle = requireSecretHandle(input.secretHandle, daemonHandle);
   if (!(atomSeed instanceof Uint8Array) || atomSeed.length !== 32) throw new FacelessKeyhiveRefused();
   const atom = faceAtomKeyFromSeed(atomSeed, payload.personaGroupId);
   const applyScope = JSON.stringify([payload.deviceEdge, payload.personaKelPrefix, payload.hearthTrueName, payload.personaGroupId]);
@@ -1058,7 +1046,6 @@ export async function runApplyAdmitPayload(
     const stored: ApplyCheckpoint = { scope: applyScope, result: { ...result, archive: bytesToBase64(archive) }, events };
     const checkpointText = await sealCheckpoint(stored, atomSeed);
     const applyCheckpointTitle = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-    await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
     await landSecret(secretHandle, (doc) => {
       const title = applyCheckpointTitle;
       doc.tiddlers[title] = storedRecord({
@@ -1071,7 +1058,6 @@ export async function runApplyAdmitPayload(
   // Write the joinee's BINDING into its own daemon doc — the pinned signer, the hearth true-name,
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding
   // Gate on these alone: verifyDeviceDelegation(edge, signerDid) — no cap events, no Beelay.
-  await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
   await landSecret(secretHandle, (doc) => {
     writeDyad(doc, joineeDyad);
     writeGroupSecretSeal(doc, payload.personaGroupId, seal, "lares-init-admit");
@@ -1122,7 +1108,6 @@ export async function runApplyAdmitPayload(
   // THE INGEST IS THE READING. The wire hands bare bytes, but this keyhive parses them back into events and
   // fires the handler above, which stamps the true variant and self-attributes the island — the record is
   // typed because the vessel took the events, never because the founder labelled them.
-  await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
   await flushCapEvents(capStore, secretHandle, payload.personaGroupId, "lares-init-admit");
   return result;
 }

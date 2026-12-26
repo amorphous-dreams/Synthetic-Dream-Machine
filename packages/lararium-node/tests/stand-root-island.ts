@@ -100,7 +100,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
     handles, standLayers, post: () => {},
     repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
-    secretStore: new AutomergeDocStore(secret.handle, SECRET_HOME_ID), secretRest: secret.rest,
+    secretStore: new AutomergeDocStore(secret.handle, SECRET_HOME_ID), 
     answers: answerStore(),
     vesselState: vesselStateStoreOf(secret.handle),
   } as never;

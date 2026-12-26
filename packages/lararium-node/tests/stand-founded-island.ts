@@ -90,7 +90,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     handles, ...(standLayers ? { standLayers } : {}), post: () => {},
     repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
-    secretStore: new AutomergeDocStore(secret.secretHandle, SECRET_HOME_ID), secretRest: secret.secretRest,
+    secretStore: new AutomergeDocStore(secret.secretHandle, SECRET_HOME_ID), 
     // The island's answer store (`answer-home`): memory alone.
     answers: answerStore(),
     // The vessel's fixed-title state (its secret home): the lease slots, the device pointers and the share records rest here.
