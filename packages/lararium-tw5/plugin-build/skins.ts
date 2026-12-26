@@ -113,7 +113,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/lararium-writable",
+  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/sections-follow", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
@@ -123,7 +123,13 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
-const FORGE_SET = new Set([`${TW5}modules/forge-passes`]);
+/** The forge's modules: its kilo passes, and the raise, one law to a tiddler (`src/raise/`). */
+export const FORGE_MODULES: readonly string[] = Object.freeze([
+  "modules/forge-passes",
+  "modules/raise-revision", "modules/raise-proposal", "modules/raise-gate", "modules/raise-halves", "modules/raise-answer", "modules/raise-step",
+].map((rest) => `${TW5}${rest}`));
+
+const FORGE_SET = new Set(FORGE_MODULES);
 const GRAMMAR_SET = new Set(GRAMMAR_MODULES);
 const LARARIUM_SET = new Set(LARARIUM_MODULES);
 

@@ -42,9 +42,10 @@ import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/
 import { closeLostRoom, laresCall, lostRooms, porchHands, witnessBody } from './porch-launch.mjs';
 export { laresCall };
 import { streamAddressOf } from './summon-launch.mjs';
-import { PORCH_RAISING, hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
+import { PORCH_RAISING, hostHands } from './vulcan-hands.mjs';
+import { raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 import { startLook } from './raise-look.mjs';
-import { RAISE } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { RAISE } from '../packages/lararium-tw5/src/raise/raise-proposal.ts';
 export { PORCH_RAISING };
 
 /** The shore dir the porch reads: the shrines' streams alone (lands belong to the forge). */

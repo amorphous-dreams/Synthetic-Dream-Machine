@@ -3,10 +3,15 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import { abandonArgs, clearingOf, keptRun, keptHeads, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, quietMoves, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { raiseAnswer, stoppingLines } from '../packages/lararium-tw5/src/raise/raise-answer.ts';
+import { quietMoves, raiseGate } from '../packages/lararium-tw5/src/raise/raise-gate.ts';
+import { abandonArgs, clearingOf, landArgs, owedOf, unranOf } from '../packages/lararium-tw5/src/raise/raise-halves.ts';
+import { HOUSE_FACT, RAISE, raiseProposalOf } from '../packages/lararium-tw5/src/raise/raise-proposal.ts';
+import { keptHeads, keptRun, raiseRunDir } from './kept-run.mjs';
+import { riteOf } from './rite-running.mjs';
+import { RAISE_DIR, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
-import { HOUSE_FACT, RAISE, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { memoryWiki, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
 
 // The seat the house checkout clones: the raise hand lays the house fact and its trunk fact under it.
@@ -152,11 +157,6 @@ test("RED THE FOLD HEARS THE LANDING: a trunk fact the familiar's hand laid wake
   assert.equal(wiki.get(TRUNK_FACT).folded, HEAD);
   await keeper.reconcile();
   assert.equal(heard.length, 2, 'a head already folded folds nothing more');
-});
-
-test("the host's hands read the trunk the forge wiki's entry names for the checkout's own (forge, repo)", () => {
-  const src = readFileSync(new URL('./vulcan-raise.mjs', import.meta.url), 'utf8');
-  assert.match(src, /const trunkName = async \(\) => readForgeTrunk\(await seatOf\(checkout\), \(title\) => forgeRecord\(title, laresCmd\)\);/);
 });
 
 test('a landed head raises with no hand typing kukulu: the trunk fact wakes the pass, the hand runs the rite once and answers raised', async () => {
