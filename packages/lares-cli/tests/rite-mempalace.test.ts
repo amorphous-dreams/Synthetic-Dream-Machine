@@ -12,13 +12,14 @@
  *   RMP9  backfill chooses session files by their own last entry time and mines one file a call;
  *   RMP10 kūkulu's one pending line reads and writes nothing.
  */
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AIM_ENV, PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { AIM_ENV, PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, riteMempalace, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
+import type { ParsedArgs } from "../src/parse-args.js";
 
 let scratch: string, home: string, repo: string;
 beforeEach(() => {
@@ -221,6 +222,19 @@ describe("the dry read", () => {
     expect(existsSync(calls)).toBe(false);
     expect(backfill(p, 7, true)).toMatchObject({ state: "wrote", detail: expect.stringContaining("3 drawer(s)") });
     expect(readFileSync(calls, "utf8")).toBe(`mine ${realpathSync(recent)} --mode convos\n`);
+  });
+
+  test("RMP9: a catalog holding no guest hook still lets the backfill mine", async () => {
+    session("-p", "recent.jsonl", ["2030-01-09T00:00:00Z"]);
+    const calls = join(scratch, "calls"), exe = join(scratch, "mine-stub-bare");
+    writeFileSync(exe, `#!/bin/sh\n[ "$1" = --version ] && { echo "MemPalace 9.8.7"; exit 0; }\necho "$@" >> ${calls}\necho "  Drawers filed: 1"\n`);
+    chmodSync(exe, 0o755);
+    const p = ports({ exe, now, fetchModel: fakeModel, hooks: () => ({ items: [], ledger: new Ledger(join(scratch, "ledger")) }) });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await riteMempalace({ flags: { yes: true }, options: { backfill: "7" } } as unknown as ParsedArgs, () => p)).toBe(1);
+    } finally { log.mockRestore(); err.mockRestore(); }
+    expect(readFileSync(calls, "utf8")).toContain("--mode convos");
   });
 
   test("RMP9: a last entry far above a long tail still reads", () => {

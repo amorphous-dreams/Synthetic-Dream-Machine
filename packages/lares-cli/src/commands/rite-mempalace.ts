@@ -459,8 +459,8 @@ export async function riteMempalace(args: ParsedArgs, portsOf: () => MempalacePo
     if (fresh) entries.unshift({ id: "fresh", state: "would-write", detail: `${guestDir(ports.home)} would move aside and stand again; once it stands, only the newest aside stays` });
     done = { entries, wrote: 0 };
   }
-  // A backfill mines into a guest that stands: a refusal or an unreachable piece leaves it unmined.
-  if (word !== undefined && !done.entries.some((e) => e.state === "refused" || e.state === "unreachable")) {
+  // A backfill mines into a guest that stands, the same reading a fresh takes.
+  if (word !== undefined && !done.entries.some(unstood)) {
     const mined = backfill(ports, Number(word), yes);
     done = { entries: [...done.entries, mined], wrote: done.wrote + (mined.state === "wrote" ? 1 : 0) };
   }
