@@ -44,6 +44,14 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect([long["text"].length, [...long["note"]].length]).toEqual([2000, 300]);
   });
 
+  test("a reply in the margin carries its passage, edge spaces and all; another passage makes another msg", async () => {
+    const passage = { "note-of": "Room 4", "annotate-text": "tide", "annotate-prefix": "the ", "annotate-suffix": " turns" };
+    const at = await send("skein", "agreed", { to: "alpha", ...passage });
+    expect(r.fields(at)).toMatchObject({ text: "agreed", ...passage });
+    expect(await send("skein", "agreed", { to: "alpha", ...passage })).toBe(at);
+    expect(await send("skein", "agreed", { to: "alpha", ...passage, "annotate-prefix": "a " })).not.toBe(at);
+  });
+
   test("said twice stands once, whatever order it names its causes in; one new word makes a new msg", async () => {
     const a = await send("alpha", "ask a"), b = await send("alpha", "ask b"), reply = { stream: "skein", to: "alpha", note: "answered both" };
     const first = await msg({ ...reply, "caused-by": `${b} ${a}` });

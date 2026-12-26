@@ -1799,6 +1799,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
   /** The booted face's atom key, public: the provider door drops that face's provider by it. */
   let bootedAtomKey: string | null = null;
+  /** Its ordinal on this browser's face index: a page's call speaks as this face, and as nobody where none booted worn. */
+  let bootedOrdinal: number | null = null;
   /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
   let faceLivesNow: BrowserFaceLives | null = null;
   let wikiSense!:  WikiSenseSupervisor;   // set in wireVerbs (post-daemon)
@@ -2325,6 +2327,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const daemonCanon = faced?.daemonCanon ?? null;
       const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
       const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
+      bootedOrdinal = wornOrdinal;
       const daemonAuth = {
         // Each wiki runs in its own island here too, so the daemon sends an act there and boots no second engine for it.
         wikisAtHome: true as const,
@@ -3275,7 +3278,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (call !== null) {
           if (portPolicy(binding, surface) === null) return { ok: false, reason: "port-not-granted" };
           void answerPageCall(call, surface === DAEMON_SURFACE_ID ? null : surface, {
-            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel" }); },
+            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(bootedAtomKey !== null && bootedOrdinal !== null ? { ordinal: bootedOrdinal } : {}) }); },
             guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${(bootedAtomKey ?? vesselVerifyingKey).replace(/^0x/, "")}`,
           }).then((answer) => opts.onPortMessage?.(binding, surface, answer));
           return { ok: true };

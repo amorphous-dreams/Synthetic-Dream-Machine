@@ -101,6 +101,10 @@ function senderOf(args: Readonly<Record<string, unknown>>, stream: string): stri
 export const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
   ["mode", "mode"], ["mood", "mood"], ["carry", "mu"], ["stance", "stance"], ["aperture", "aperture"], ["oodaHa", "ooda-ha"], ["driftWard", "drift-ward"],
 ];
+/** The passage a msg speaks to, as a margin note carries it: the text it stands beside and the words it points at, edge spaces and all. */
+export const PASSAGE: ReadonlyArray<readonly [arg: string, field: string]> = [
+  ["noteOf", "note-of"], ["annotateText", "annotate-text"], ["annotatePrefix", "annotate-prefix"], ["annotateSuffix", "annotate-suffix"],
+];
 /** The root fields a msg may name: the stream's seat and model (its face reads off the session). */
 const ROOT_FIELDS = ["seat", "model"] as const;
 
@@ -348,7 +352,9 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   // THE ONE KEY (msg-papalohe-one-model): (from, caused-by in canonical order, to, the whole words). A sprite's rerun writes the
   // same words and meets the entry standing; a mind's follow-up writes new words and lands a new msg.
-  const h8 = birthHashOf({ from, causedBy, to, words: given });
+  // THE SAME WORDS BESIDE ANOTHER PASSAGE make another msg, so the passage keys with the words.
+  const passage = PASSAGE.flatMap(([arg, field]) => (typeof args[arg] === "string" && args[arg] !== "" ? [[field, args[arg]] as const] : []));
+  const h8 = birthHashOf({ from, causedBy, to, words: passage.length === 0 ? given : JSON.stringify([given, ...passage]) });
   const entryTitle = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
   const local = target !== null && place === null;
   const title = local ? shrineMsgTitle(to!, from, entryTitle) : entryTitle;
@@ -362,6 +368,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (to !== null) fields["to"] = to;
   if (sender !== null) fields["from"] = sender;
   if (about !== null) fields["about"] = about;
+  Object.assign(fields, Object.fromEntries(passage));
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;

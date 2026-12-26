@@ -56,7 +56,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · recipe · bag · mu
+!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · recipe · bag · note-of · annotate-text · annotate-prefix · annotate-suffix · mu
 
 
 ```memetic-wikitext
@@ -87,6 +87,10 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/home ~ the caller's own wiki, where its Spirit's stream stands; no caller speaks it, and to= names a place elsewhere`>>
 <<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside your own wiki's stack; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>
+<<has entity=`arg` name=`note-of` params=`takes/words ~ the text the msg stands beside, as a margin note does; it follows the text's renames, where about pins a title at its hash`>>
+<<has entity=`arg` name=`annotate-text` params=`takes/words ~ the words of that text the msg points at`>>
+<<has entity=`arg` name=`annotate-prefix` params=`takes/words ~ a few words before them, edge spaces and all`>>
+<<has entity=`arg` name=`annotate-suffix` params=`takes/words ~ a few words after them, edge spaces and all`>>
 ```
 
 <<~/ahu>>
@@ -254,6 +258,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW64b7Sz3Gyp13Ki3Ckf786L7TeqyBjUi60_o8rJ9As`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1PDCT77RB65oCNSHqC5QXoMltYjyfU1GGB_a3j2FtKg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
