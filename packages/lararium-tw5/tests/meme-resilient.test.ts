@@ -20,6 +20,70 @@ const URI = "lar:///test.resilient.parses";
 
 describe("meme-ast resilient recovery", () => {
 
+  test.each(["set", "oracle"])("an unclosed %s stops before prose and the next mark", (name) => {
+    const open = `<<~ ${name} value=\`unfinished\``;
+    const text = `${open}\n\nbody text <<~ oracle throw=\`x\`>> more`;
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: "unclosed-sigil", sigilName: name, raw: open }),
+    ]));
+    expect(gradeOf(failuresToDiagnostics(r.failures, text.length))).toBe("warning");
+    expect(r.nodes.some((n) => n.kind === "Text" && n.raw.includes("body text"))).toBe(true);
+    expect(r.nodes.some((n) => n.pos === text.indexOf("<<~ oracle"))).toBe(true);
+  });
+
+  test("a mark can continue across lines between keys", () => {
+    const text = "<<~ set lares=`aim`\n mode=`draft`>>";
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual([]);
+    expect(r.nodes).toHaveLength(1);
+    expect(r.nodes[0]!.raw).toBe(text);
+  });
+
+  test.each(["`", "```"])("a closed %s value can mention an opener", (tick) => {
+    const text = `<<~ set note=${tick}literal <<~ oracle${tick}>>`;
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual([]);
+    expect(r.nodes[0]!.raw).toBe(text);
+  });
+
+  test.each(["set", "oracle"])("an unclosed %s stops at the next opener without a blank line", (name) => {
+    const open = `<<~ ${name} value=\`unfinished\` `;
+    const text = `${open}<<~ set lares=\`aim\`>> tail`;
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: "unclosed-sigil", sigilName: name, raw: open }),
+    ]));
+    expect(r.nodes.some((n) => n.pos === open.length && n.raw === "<<~ set lares=`aim`>>")).toBe(true);
+  });
+
+  test("unclosed unknown marks at EOF keep their name and bytes", () => {
+    const text = "text <<~ unfamiliar value=`x`";
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: "unclosed-sigil", sigilName: "unfamiliar", raw: "<<~ unfamiliar value=`x`" }),
+    ]));
+    expect(gradeOf(failuresToDiagnostics(r.failures, text.length))).toBe("warning");
+  });
+
+  test("an unfinished quoted value stops at the next opening mark", () => {
+    const text = "<<~ set note=`unfinished <<~ oracle throw=`x`>>";
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: "unclosed-sigil", sigilName: "set", raw: "<<~ set note=`unfinished " }),
+    ]));
+    expect(r.nodes.some((n) => n.pos === text.indexOf("<<~ oracle"))).toBe(true);
+  });
+
+  test("an unfinished triple-quoted value stops at the next opening mark", () => {
+    const text = "<<~ set note=```unfinished <<~ oracle throw=`x`>>";
+    const r = parseMemeText(URI, text);
+    expect(r.failures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: "unclosed-sigil", sigilName: "set", raw: "<<~ set note=```unfinished " }),
+    ]));
+    expect(r.nodes.some((n) => n.pos === text.indexOf("<<~ oracle"))).toBe(true);
+  });
+
   test("a clean parse records no failures and emits no Error nodes", () => {
     const r = parseMemeText(URI, "<<~ ahu slot=`#/x`>>\n\nbody\n\n<<~/ahu>>");
     expect(r.failures).toEqual([]);
