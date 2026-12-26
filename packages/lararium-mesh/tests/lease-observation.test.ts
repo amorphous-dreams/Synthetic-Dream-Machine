@@ -1,11 +1,11 @@
 /** lease-observation — the anchor rises only on a verified signed slot. Reds: unsigned, stranger, other group; control: the root's advance. */
 import { describe, expect, it } from "vitest";
-import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
-import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
-import { provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-keel-core";
-import { signLeaseAdvance } from "@lararium/mesh/lease-advance";
-import { realKel, forgedRotation } from "../../lararium-mesh/tests/kel-fixture.js";
+import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
+import { recoveryContactRegistrationCard } from "../src/recovery-registration.js";
+import { mintFaceAnchor } from "../src/face-anchor.js";
+import { provisionThresholdRecoveryAtFounding } from "../src/recovery-keel-core.js";
+import { signLeaseAdvance } from "../src/lease-advance.js";
+import { realKel, forgedRotation } from "./kel-fixture.js";
 import { raiseAnchorFromSlots } from "../src/lease-observation.js";
 
 describe("raiseAnchorFromSlots", () => {

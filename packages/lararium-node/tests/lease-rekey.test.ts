@@ -1,6 +1,8 @@
 /** A Nexus lease rises only on a signed charter quorum advance. */
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, test, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { init as amInit, from as amFrom, clone as amClone, change as amChange, merge as amMerge, getConflicts, type Doc } from "@automerge/automerge";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
@@ -34,8 +36,8 @@ describe("quorum lease rekey", () => {
 
   test("a threshold roll raises the signed epoch; a single seat signs nothing", async () => {
     const { lineage, signers } = await setup();
-    const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
-    const board = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
+    const board = await repo.create<LarDoc>(emptyLarDoc());
     await expect(rollQuorumLeaseOnBoard(board, RESOURCE, { lineage, signers: signers.slice(0, 1) })).rejects.toThrow(/quorum/);
     expect(quorumLeaseEpochOnBoard(board.doc(), RESOURCE, lineage)).toBe(0);
     const r = await rollQuorumLeaseOnBoard(board, RESOURCE, { lineage, signers });
@@ -50,7 +52,7 @@ describe("quorum lease rekey", () => {
     const { lineage, signers } = await setup();
     const board = rawHandle(amFrom(emptyLarDoc() as PlainDoc));
     const slot = leaseEpochSlotUri(REALM, WRITER);
-    board.change((d) => { d.tiddlers[slot] = storedLarRecord(slot, { text: "9" }, "old-roll"); });
+    await board.change((d) => { d.tiddlers[slot] = storedLarRecord(slot, { text: "9" }, "old-roll"); });
     expect(quorumLeaseEpochOnBoard(board.doc(), REALM, lineage)).toBe(0);
     const r = await rollQuorumLeaseOnBoard(board as never, REALM, { lineage, signers });
     expect(r.rolled).toBe(1);

@@ -628,6 +628,10 @@
       "import": "./dist/effect-record.js",
       "types": "./dist/effect-record.d.ts"
     },
+    "./lease-observation": {
+      "import": "./dist/lease-observation.js",
+      "types": "./dist/lease-observation.d.ts"
+    },
     "./epoch-lease": {
       "import": "./dist/epoch-lease.js",
       "types": "./dist/epoch-lease.d.ts"

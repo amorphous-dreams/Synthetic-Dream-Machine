@@ -27,12 +27,12 @@ import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/d
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { buildDeviceDelegationRootHalf } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
+import { leaseSlotTexts } from "@lararium/mesh/lease-observation";
 import { readFace } from "@lararium/mesh/face-reading";
 import { seatDeviceInFace, DeviceSeatRefused } from "@lararium/mesh/device-seat";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { hearthDaemonOf } from "@lararium/mesh/device-daemon-docs";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -357,18 +357,12 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // `gateFaceJoin` runs (leaseEpochPrefix → per-writer slot values → signedLeaseEpoch = max). The minted edge binds to
   // THIS PersonaGroup's current epoch, so a device admitted here reads fresh at the door until a later
   // roll leases it stale; its next answer renews the seated edge at the epoch then current (the renewal below).
-  const leasePrefix = leaseEpochPrefix(personaGroupId);
-  const leaseSlotValues: string[] = [];
   // The admission READS the lease through the vessel's own custody (the secret home's entry opens first, the key stands before a
   // byte reads). FAIL CLOSED (M16): a secret home that will not open refuses the admission by name, never signs at the genesis epoch.
-  const stateMap = await openVesselSecretHome(repo).then(
-    (home) => (home.handle.doc() as LarDoc | undefined)?.tiddlers ?? {},
+  const vesselState = await openVesselSecretHome(repo).then(
+    (home) => home.handle.doc() as LarDoc | undefined,
     (e: unknown) => { throw new Error(`[lares fleet join answer] the lease fence reads unread: ${e instanceof Error ? e.message : String(e)}; open the vessel's custody and retry`); });
-  for (const [title, entry] of Object.entries(stateMap)) {
-    if (!title.startsWith(leasePrefix)) continue;
-    const text = tiddlerText(entry);
-    if (typeof text === "string") leaseSlotValues.push(text);
-  }
+  const leaseSlotValues = leaseSlotTexts(vesselState, personaGroupId);
   // THE ADMIT DOOR READS WHAT THE BOOT READS (`readFace`, the one door): the issuer's sealed anchor bounds the edge, so a stale
   // daemon doc (an older valid slot) never signs a joinee below an epoch this device already accepted, and the log projects
   // from the anchor's accepted frontier so a retired key's linked act cannot root an admission the destination would refuse.
@@ -401,7 +395,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     // THE HEARTH'S DAEMON WORKING DOCUMENT (road entry `L4f`): the working slot this vessel's own fixed-title state names for the
     // face, read off the map the lease fence read above. The root signs it into the joinee's edge act, so the joinee's page
     // at this hearth mounts the document this hearth projects; a vessel that stands no slot for the face names none.
-    hearthDaemon: hearthDaemonOf(stateMap, personaGroupId),
+    hearthDaemon: hearthDaemonOf(vesselState?.tiddlers ?? {}, personaGroupId),
     rootHalf: buildDeviceDelegationRootHalf,
     enrol: async ({ boundEpoch, personaActs, signedEdge }) => {
       const operation = { store: operationStore, atomSeed,

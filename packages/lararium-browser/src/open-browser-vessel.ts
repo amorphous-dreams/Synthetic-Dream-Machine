@@ -51,7 +51,7 @@ import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
+import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
@@ -1870,11 +1870,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // The LEASE rises with it, from a VERIFIED observation alone (a signed advance by the KEL's current roster), so a later
           // missing or replayed older slot never lowers the epoch this device already accepted.
           const head = proof.projection.head;
-          const leasePrefix = leaseEpochPrefix(wornGroup);
-          const leaseDoc = secretHome?.handle.doc();
-          const leaseSlots = Object.entries(leaseDoc?.tiddlers ?? {}).filter(([title]) => title.startsWith(leasePrefix)).map(([, rec]) => tiddlerText(rec));
-          const observedLease = readFace(personaKelChain)?.observedLease(wornGroup, leaseSlots) ?? 0;
-          const pinned = raiseFaceFrontier(faceAnchor, { leaseEpoch: observedLease, ...(head ? { actSeq: head.seq, actCid: head.cid } : {}) });
+          const leased = raiseAnchorFromSlots(faceAnchor, leaseSlotTexts(secretHome?.handle.doc(), wornGroup), personaKelChain);
+          const pinned = head ? raiseFaceFrontier(leased, { actSeq: head.seq, actCid: head.cid }) : leased;
           if (pinned !== faceAnchor) await keepBrowserFaceAnchor(idbName, pinned);
           // THE FACE LABEL, once the verified head pins, as the node vessel writes it whenever a face stands (`face-labels`): the shared seam decides the
           // record (`@lararium/mesh` `face-label.ts`), and this browser rests it in its OPFS under `face-labels/<F>.json`, so a

@@ -86,7 +86,7 @@ describe("the face-reading census", () => {
       "lararium-node/src/commands/device-admit.ts": ["readFace("],
       "lararium-keyhive/src/ceremony-core.ts": ["readFace("],
       "lararium-keyhive/src/operator-daemon-behavior.ts": ["readFace("],
-      "lararium-node/src/lease-observation.ts": ["readFace("],
+      "lararium-mesh/src/lease-observation.ts": ["readFace("],
       "lararium-node/src/commands/persona-lease.ts": ["fleetFaceForVessel("],
       "lararium-node/src/fleet-lineage.ts": ["readFace("],
     };
@@ -103,12 +103,14 @@ describe("the face-reading census", () => {
     personaPlanes: {
       "lararium-mesh/src/open-vessel-core.ts": "the field's type on the bootstrap record",
       "lararium-node/src/boot-face-planes.ts": "the one enumerator of the bootstrap's plane entries",
+      "lararium-node/src/boot-planes.ts": "names a face's documents to that face's own home as it lights; it mounts and proves nothing",
       "lararium-node/src/open-node-vessel.ts": "each entry is read only to PROVE it (provenPlanes) before registration; the selves plane, bag list and registration read the proven map",
       "lararium-browser/src/open-browser-vessel.ts": "each entry is read only to PROVE it before registration; the bag list and the mount read the proven map",
       "lararium-node/src/vessel-private.ts": "walks the family only to class each face's plane ids for the share guard to WITHHOLD (lane ralias)",
     },
     bootFacePlanes: {
       "lararium-node/src/boot-face-planes.ts": "the definition",
+      "lararium-node/src/boot-planes.ts": "names a face's documents to that face's own home as it lights; it mounts and proves nothing",
       "lararium-node/src/face-fleet-view.ts": "facet and exclusion reads; the composer feeds it nothing until the worn face proved",
       "lararium-node/src/commands/intent.ts": "a direct door with no vessel standing reads the worn face's persona plane url off the bootstrap only to PROJECT its records against the face's KEL lineage; a url holding no signed log projects nothing",
       "lararium-node/src/open-node-vessel.ts": "reads the worn group's urls for the proof, which checks each against the signed plane acts",

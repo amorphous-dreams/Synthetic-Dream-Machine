@@ -1,6 +1,8 @@
 /** The realm admission fence reads signed quorum advances on the daemon board, apart from the feed. */
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, it, expect, afterEach } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { leaseEpochPrefix, leaseEpochSlotUri } from "@lararium/mesh/epoch-lease";
@@ -14,8 +16,8 @@ const REALM = "a".repeat(64), OTHER = "c".repeat(64), WRITER = "b".repeat(64);
 const repos: Repo[] = [];
 afterEach(async () => { await Promise.all(repos.splice(0).map((r) => r.shutdown())); });
 async function setup() {
-  const repo = new Repo({ network: [] }); repos.push(repo);
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   const charter = await seatedCharter({ seats: 3, threshold: 2, seed: 111 });
   const lineage = charterHandLineage(charter.chain)!.lineage;
   const signers = (await charter.signers([0, 1])).map((s) => ({ key: s.signer, sign: s.sign }));
@@ -26,7 +28,7 @@ describe("signed roll and realm fence meet on the daemon board", () => {
   it("a threshold roll raises the fence; an unsigned integer and stored old record do not", async () => {
     const { handle, lineage, signers } = await setup();
     const slot = leaseEpochSlotUri(REALM, WRITER);
-    handle.change((d) => { d.tiddlers[slot] = storedLarRecord(slot, { text: "7" }, "old-roll"); });
+    await handle.change((d) => { d.tiddlers[slot] = storedLarRecord(slot, { text: "7" }, "old-roll"); });
     expect(cabalAdmissionEpoch(handle.doc(), REALM, lineage)).toBe(0);
     await rollQuorumLeaseOnBoard(handle, REALM, { lineage, signers });
     expect(cabalAdmissionEpoch(handle.doc(), REALM, lineage)).toBe(1);

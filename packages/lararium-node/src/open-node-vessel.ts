@@ -245,7 +245,6 @@ import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@la
 import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
@@ -296,7 +295,7 @@ import { maybeStartNexusClientDial, type NexusClientDial } from "./nexus-client-
 import { nodeDialSocket } from "./node-dial-socket.js";
 import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "./face-anchor-store.js";
-import { raiseAnchorFromSlots } from "./lease-observation.js";
+import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from "./persona-act-store.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
@@ -3575,11 +3574,8 @@ async function prepareNodeBootOn(
     // The sealed frontier rises only on a VERIFIED observation (`lease-observation`): a signed advance from a key the KEL
     // lineage seats. An unsigned slot in the vessel's state raises nothing, so a forged high slot cannot ratchet custody.
     if (faceAnchor && personaGroupId && personaKelChain) {
-      const prefix = leaseEpochPrefix(personaGroupId);
-      const leaseDoc = (await readStateDoc()).doc();
-      const slots = Object.entries(leaseDoc?.tiddlers ?? {}).filter(([t]) => t.startsWith(prefix)).map(([, r]) => tiddlerText(r));
       const standing = anchorNow() ?? faceAnchor;
-      const raised = raiseAnchorFromSlots(standing, slots, personaKelChain);
+      const raised = raiseAnchorFromSlots(standing, leaseSlotTexts((await readStateDoc()).doc(), personaGroupId), personaKelChain);
       if (raised !== standing) { await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }
     }
     const faceLit = hatAtom !== null && atomSeed !== null;

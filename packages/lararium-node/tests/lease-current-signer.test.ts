@@ -4,7 +4,8 @@
  * signer's effective+1); every lease consumer asks the one door and none flattens the lineage to "any epoch". Control: an honest
  * current-epoch advance still lands and rolls.
  */
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, expect, test } from "vitest";
 import { currentSignerOf, makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -32,12 +33,12 @@ describe("the one current-signer predicate", () => {
     const oldK = await mk(1), newK = await mk(2);
     const kel = (await realKel([oldK.key, newK.key])).chain;
     const seated = currentSignerOf(personaLineageFromKel(kel));
-    const repo = new Repo({});
-    const handle = repo.create<LarDoc>(emptyLarDoc() as LarDoc);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc() as LarDoc);
     const retiredSlot = leaseEpochSlotUri(GROUP, oldK.key);
-    handle.change((doc) => { doc.tiddlers[retiredSlot] = storedLarRecord(retiredSlot, { text: "" }, "test"); });
+    await handle.change((doc) => { doc.tiddlers[retiredSlot] = storedLarRecord(retiredSlot, { text: "" }, "test"); });
     const forged = await signLeaseAdvance({ resource: GROUP, epoch: 900 }, oldK);
-    handle.change((doc) => { doc.tiddlers[retiredSlot] = storedLarRecord(retiredSlot, { text: forged }, "test"); });
+    await handle.change((doc) => { doc.tiddlers[retiredSlot] = storedLarRecord(retiredSlot, { text: forged }, "test"); });
     const first = await rollSignedLeaseEpochOnBoard(handle, GROUP, newK, seated, (o) => o, () => {});
     expect(first.effective, "the retired key's 900 is not read").toBe(0);
     expect(first.rolled).toBe(1);
@@ -49,7 +50,7 @@ describe("the one current-signer predicate", () => {
   test("RED (guard non-optional): the exported roll refuses without the stranding guard and writes nothing", async () => {
     const k = await mk(3);
     const seated = currentSignerOf(personaLineageFromKel((await realKel([k.key])).chain));
-    const handle = new Repo({}).create<LarDoc>(emptyLarDoc() as LarDoc);
+    const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc() as LarDoc);
     const roll = rollSignedLeaseEpochOnBoard as unknown as (...a: unknown[]) => Promise<unknown>;
     await expect(roll(handle, GROUP, k, seated, (o: number) => o)).rejects.toThrow(/lease-roll-guard-missing/);
     expect(Object.keys(handle.doc()?.tiddlers ?? {}).filter((t) => t.includes("/lease-epoch/"))).toEqual([]);

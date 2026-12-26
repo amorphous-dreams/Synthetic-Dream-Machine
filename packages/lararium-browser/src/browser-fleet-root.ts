@@ -45,14 +45,14 @@ import { deviceEdgeId, fleetEdgeAuthority } from "@lararium/mesh/dyad";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { hex } from "@lararium/mesh/crypto";
-import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
+import { leaseSlotTexts } from "@lararium/mesh/lease-observation";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { openBrowserSecretHome } from "./browser-secret-home.js";
 import { readFrontierPins } from "@lararium/mesh/edge-frontier-board";
 import { readLedgeredEdgeBoard } from "@lararium/mesh/edge-ledger";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type SignedAct } from "@lararium/mesh/signed-act";
@@ -207,16 +207,9 @@ export async function browserSeatDevice(input: BrowserSeatInput): Promise<FleetJ
 
   // THE LEASE READ, off the vessel's fixed-title state (its secret home): fail closed, so an unread fence signs no edge at the
   // genesis epoch.
-  const stateMap = await openBrowserSecretHome(idbName, repo).then(
-    (home) => (home.handle.doc() as LarDoc | undefined)?.tiddlers ?? {},
-    (e: unknown) => refuse("lease-unread", `the lease fence reads unread: ${e instanceof Error ? e.message : String(e)}; unlock this browser and retry.`));
-  const leasePrefix = leaseEpochPrefix(group);
-  const leaseSlotValues: string[] = [];
-  for (const [title, entry] of Object.entries(stateMap)) {
-    if (!title.startsWith(leasePrefix)) continue;
-    const text = tiddlerText(entry);
-    if (typeof text === "string") leaseSlotValues.push(text);
-  }
+  const leaseSlotValues = leaseSlotTexts(await openBrowserSecretHome(idbName, repo).then(
+    (home) => home.handle.doc() as LarDoc | undefined,
+    (e: unknown) => refuse("lease-unread", `the lease fence reads unread: ${e instanceof Error ? e.message : String(e)}; unlock this browser and retry.`)), group);
 
   const personaHandle: DocHandle<LarDoc> = await repo.find<LarDoc>(face.personaUrl as AutomergeUrl);
   const records = faceRecordsOf([personaHandle.doc(), ...(input.extraDocs ?? [])], group);

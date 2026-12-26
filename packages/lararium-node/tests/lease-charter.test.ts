@@ -1,9 +1,11 @@
 /** A lease reader takes the roster history from this vessel's own charter document. */
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { quorumLeaseEpochOnBoard } from "@lararium/mesh/quorum-lease";
@@ -16,7 +18,7 @@ const dirs: string[] = [], repos: Repo[] = [];
 afterEach(async () => { await Promise.all(repos.splice(0).map((r) => r.shutdown())); for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 function setup() {
   const home = mkdtempSync(join(tmpdir(), "lease-charter-")); dirs.push(home);
-  const repo = new Repo({ network: [] }); repos.push(repo);
+  const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
   return { home, repo };
 }
 
@@ -27,7 +29,7 @@ describe("lease charter resolution", () => {
     writeNexusDoc(home, first.doc());
     const resource = first.aid;
     const before = await leaseCharterOf({ repo, vesselKey: "a".repeat(64), sealHome: home, resource });
-    const board = repo.create<LarDoc>(emptyLarDoc());
+    const board = await repo.create<LarDoc>(emptyLarDoc());
     const signers = (await first.signers([0, 1])).map((s) => ({ key: s.signer, sign: s.sign }));
     await rollQuorumLeaseOnBoard(board, resource, { lineage: before.lineage, signers });
     const rolled = await first.roll();
