@@ -460,6 +460,10 @@
       "import": "./dist/document-id.js",
       "types": "./dist/document-id.d.ts"
     },
+    "./wiki-stores": {
+      "import": "./dist/wiki-stores.js",
+      "types": "./dist/wiki-stores.d.ts"
+    },
     "./catalog-entry": {
       "import": "./dist/catalog-entry.js",
       "types": "./dist/catalog-entry.d.ts"
