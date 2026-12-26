@@ -371,6 +371,16 @@ export function judge(entries: GuestEntry[], wrote: number): GuestReport {
   return { entries, wrote, code: EXIT.aligned };
 }
 
+/** The one line another rite prints where this one reads pending; null where it holds, refuses or cannot be read. Writes nothing. */
+export function guestPendingLine(portsOf: () => MempalacePorts = livePorts): string | null {
+  try {
+    const entries = readGuest(portsOf());
+    if (entries.some((e) => e.state === "refused" || e.state === "unreachable")) return null;
+    const n = entries.filter((e) => e.state === "would-write").length;
+    return n === 0 ? null : `lares rite mempalace reads pending: ${n} entry(s) would write; read them: lares rite mempalace`;
+  } catch { return null; }
+}
+
 export function guestLines(entries: readonly GuestEntry[]): string[] {
   const out: string[] = [];
   for (const r of entries) {

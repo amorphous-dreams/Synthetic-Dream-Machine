@@ -62,7 +62,7 @@ import { seatHouseDoor } from "../house-door.js";
 import { bridgeEnv } from "../host-bridge.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
-import { riteMempalace } from "./rite-mempalace.js";
+import { guestPendingLine, riteMempalace } from "./rite-mempalace.js";
 import { keepTreesOf, larHouseRoot } from "@lararium/node";
 import { RITE_VERBS } from "../door-verbs.js";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -784,6 +784,9 @@ export async function cmdRite(args: ParsedArgs): Promise<number> {
       ? { ok: true, data: out.data, human: () => console.log(JSON.stringify(out.data)) }
       : { ok: false, data: out.data, error: { code: String(out.data["refusal"] ?? `rite-stopped-at-${String(out.data["stopped"] ?? "landing")}`), message: kukuluMessage }, human: () => console.log(JSON.stringify(out.data)) },
     out.code === 0 ? settled : `lares rite kukulu: ${kukuluMessage}`);
+    // One read-only line where the guest MemPalace reads pending, on stderr so the rite's answer stays whole.
+    const pending = out.code === 0 ? guestPendingLine() : null;
+    if (pending !== null) console.error(pending);
     return out.code;
   }
   const sub = args.positional[0];

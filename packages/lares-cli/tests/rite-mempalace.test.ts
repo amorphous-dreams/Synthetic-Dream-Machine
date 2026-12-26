@@ -9,13 +9,14 @@
  *   RMP6  a refused place or an unreachable library holds every write;
  *   RMP7  the model fetch runs the library's own interpreter under this home;
  *   RMP8  fresh moves the old guest aside and stands it again, never deleting it;
- *   RMP9  backfill chooses session files by their own last entry time and mines one file a call.
+ *   RMP9  backfill chooses session files by their own last entry time and mines one file a call;
+ *   RMP10 kūkulu's one pending line reads and writes nothing.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, judge, lastEntryTime, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
 import { Ledger, type Item } from "../src/reality-tunnel/engine.js";
 import { claudeHook } from "../src/reality-tunnel/kinds.js";
 
@@ -186,6 +187,13 @@ describe("the dry read", () => {
     const file = session("-p", "long.jsonl", ["2030-01-09T00:00:00Z"]);
     writeFileSync(file, readFileSync(file, "utf8") + `{"invented":"${"x".repeat(200_000)}"}\n`);
     expect(lastEntryTime(file)).toBe(Date.parse("2030-01-09T00:00:00Z"));
+  });
+
+  test("RMP10: the pending line speaks only for a guest that would write, and writes nothing", () => {
+    expect(guestPendingLine(() => ports())).toMatch(/reads pending: 5 entry/);
+    expect(guestPendingLine(() => ports({ exe: join(scratch, "absent") }))).toBeNull();
+    expect(guestPendingLine(() => { throw new Error("no house"); })).toBeNull();
+    expect(existsSync(join(home, ".mempalace"))).toBe(false);
   });
 
   test("RMP4: the hook core drops the same variables", () => {
