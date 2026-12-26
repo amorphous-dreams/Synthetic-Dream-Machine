@@ -24,3 +24,15 @@ test("CONTROL: an unsubscribed listener hears no exit; the handle's terminate st
   expect(await exited).toMatch(/exited/);
   expect(heard).toEqual([]);
 });
+
+test("a listener that comes after the end still hears it: a worker that could not start, and one that exited", async () => {
+  const broken = nodeWorkerHandle(new Worker(new URL("./no-such-island.mjs", import.meta.url)), { island: "session" });
+  await new Promise<string>((resolve) => { broken.onExit!(resolve); });
+  expect((await new Promise<Error>((resolve) => { broken.onError(resolve); })).message).toMatch(/no-such-island/);
+  expect(await new Promise<string>((resolve) => { broken.onExit!(resolve); })).toMatch(/exited/);
+  // CONTROL: a late listener that leaves before its turn hears nothing.
+  const heard: unknown[] = [];
+  broken.onError((err) => heard.push(err))();
+  await new Promise<void>((resolve) => { queueMicrotask(resolve); });
+  expect(heard).toEqual([]);
+});
