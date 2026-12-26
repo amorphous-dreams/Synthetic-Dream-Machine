@@ -7,13 +7,14 @@ Links that name their wiki, in both directions, around the vendored TW5 core's `
 
 IN: where the address bar's hash spells a house address (`#lar:///…`, `#lar://herm/…`, `#realm:lar://wiki/…`, raw or encoded),
 this startup folds it to the title this wiki holds and hands `$tw.locationHash` that, so the core's `story` startup opens the
-record. The fold runs through the `th-navigating` hook, where the house's one address reader already stands (`lar-navigate`): an
-address that names another wiki says so on the alert rail there, and the story opens as if no target was named.
+record. The fold runs through the `th-navigating` hook, where the house's one address reader already stands (`lar-navigate`). An
+address that names another wiki goes to the core whole: the story holds it under that address, and the wiki it names opens beside
+the page's own and draws it.
 
 OUT: the root widget calls every listener of a message in the order they were added, and each one reads the same event object.
 This startup runs before `story`, so its `tm-permalink` and `tm-permaview` listeners run before the core's and rewrite
-`event.param` to the record's address (the boot seed's `lar.address` cascade, with the wiki this page stands in); the core's
-handler then writes the address bar and the clipboard as it always does.
+`event.param` to the record's address (the boot seed's `lar.address` cascade, with the wiki the pressed frame draws from: a wiki
+beside the face inside its own frame, else the one this page stands in); the core's handler then writes the address bar and the clipboard as it always does.
 \*/
 
 "use strict";
@@ -37,6 +38,17 @@ function titleOf(address) {
 	return (event && typeof event.navigateTo === "string") ? event.navigateTo : "";
 }
 
+// How a wiki answers in an address: its word between the slashes, or the whole address it already gives (which ends in `/`).
+function atOf(wiki) {
+	return wiki.charAt(wiki.length - 1) === "/" ? wiki : "lar://" + wiki + "/";
+}
+
+// Whether `address` names a wiki by its word, and one other than this page's own.
+function namesAnother(address) {
+	var here = ($tw.lares && $tw.lares.here) || "";
+	return here !== "" && /^lar:\/\/[^\/@:]+\//.test(address) && address.indexOf(atOf(here)) !== 0;
+}
+
 // Fold a location hash. Answers the hash to hand the core, or null where the hash spells no house address.
 function foldHash(hash) {
 	if(!hash || hash.length < 2) {
@@ -56,25 +68,23 @@ function foldHash(hash) {
 			return null;
 		}
 	}
-	return "#" + encodeURIComponent(titleOf(target)) + (story === null ? "" : ":" + story);
+	return "#" + encodeURIComponent(namesAnother(target) ? target : titleOf(target)) + (story === null ? "" : ":" + story);
 }
 
 // A title that rides the path: `lar:///` and a root of lowercase dotted terms (the boot seed's `lar.root.shape`).
 var ROOT_SHAPE = /^lar:\/\/\/[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([\/#@]|$)/;
 
-// The address of `title` as this page's wiki holds it: the boot seed's `lar.address` cascade, rule for rule. A wiki answers by
-// its word or its whole address (an address ends in `/`); a `lar:///` title on a root rides the path after it; every other
-// title rides the fragment. With no wiki named, the title stands as written.
-function addressOf(title) {
-	var here = ($tw.lares && $tw.lares.here) || "";
-	if(!title || !here) {
+// The address of `title` as the wiki `wiki` holds it: the boot seed's `lar.address` cascade, rule for rule. A `lar:///` title on a
+// root rides the path after the wiki; every other title rides the fragment. With no wiki named, or a title that already names its
+// own, the title stands as written.
+function addressOf(title,wiki) {
+	if(!title || !wiki || namesAnother(title)) {
 		return title;
 	}
-	var at = here.charAt(here.length - 1) === "/" ? here : "lar://" + here + "/";
 	if(ROOT_SHAPE.test(title)) {
-		return at + title.substr("lar:///".length);
+		return atOf(wiki) + title.substr("lar:///".length);
 	}
-	return at + "#" + encodeURIComponent(title).replace(/%2F/g,"/").replace(/%24/g,"$");
+	return atOf(wiki) + "#" + encodeURIComponent(title).replace(/%2F/g,"/").replace(/%24/g,"$");
 }
 
 exports.startup = function() {
@@ -101,7 +111,9 @@ exports.startup = function() {
 		}
 	},false);
 	var carryAddress = function(event) {
-		event.param = addressOf(event.param || event.tiddlerTitle);
+		// `<$lar-wiki>` names the wiki it draws from to every widget inside it.
+		var drawnFrom = event.widget && event.widget.getVariable && event.widget.getVariable("lar-wiki");
+		event.param = addressOf(event.param || event.tiddlerTitle,drawnFrom || ($tw.lares && $tw.lares.here) || "");
 		return true;
 	};
 	$tw.rootWidget.addEventListener("tm-permalink",carryAddress);

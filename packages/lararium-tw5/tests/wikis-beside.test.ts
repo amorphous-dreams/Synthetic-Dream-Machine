@@ -43,7 +43,7 @@ const CAMP = [
 ];
 
 type Left = { wiki: string; title: string; refused?: string };
-async function page(left: Left[] = []) {
+async function page(left: Left[] = [], wake?: (word: string) => Promise<string | null>) {
   const engine = await bootTestWiki({ tiddlers: [{ title: "Room 5", text: "FACE room five" }, { title: "Home", text: "the face's home" }] });
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = "daemon";
@@ -61,6 +61,7 @@ async function page(left: Left[] = []) {
       return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full" };
     },
     released: (word) => { released.push(word); },
+    ...(wake ? { wake } : {}),
     left: { read: () => left, drop: (wiki, title) => { left.splice(0, left.length, ...left.filter((each) => each.wiki !== wiki || each.title !== title)); } },
   });
   /** Render wikitext in the face's store, under a face navigator, into a fake DOM node. */
@@ -379,6 +380,45 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     link.dispatchEvent({ type: "tm-navigate", navigateTo: link.to, navigateFromNode: link });
     await turn();
     expect(story(tw.wiki)).toEqual(["lar://herm/vessel.house.stands"]);
+  });
+
+  test("the wiki beneath stays beneath: a link, a pin and an unpin leave it there, and the switcher offers no way to close it", async () => {
+    const { wikis, roads, paint } = await page();
+    // A story entry may draw the herm before the page stands it beneath; the page's own open settles it there.
+    expect(wikis.open("herm")!.rank).toBe("loaded");
+    expect(wikis.open("herm", "beneath")!.rank).toBe("beneath");
+    await turn();
+    roads.get("herm")!.snapshot([{ title: "Hearth", fields: { text: "the herm's hearth" } }]);
+    await turn();
+    expect(wikis.open("herm")!.rank).toBe("beneath");
+    expect(wikis.pin("herm")!.rank).toBe("beneath");
+    expect(wikis.unpin("herm")).toBe(false);
+    expect(wikis.get("herm")).toMatchObject({ rank: "beneath", status: "open" });
+    expect(paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher}}`).html()).not.toContain("let go");
+    // CONTROL: a wiki a link opened still rises to pinned, and an unpin closes it.
+    expect(wikis.open("yard")!.rank).toBe("loaded");
+    expect(wikis.pin("yard")!.rank).toBe("pinned");
+    expect(wikis.unpin("yard")).toBe(true);
+  });
+
+  test("words typed into a wiki the vessel still wakes count as unsaved, and leave on its port once it stands", async () => {
+    let woke: (refused: string | null) => void = () => {};
+    const { tw, wikis, roads } = await page([], () => new Promise((resolve) => { woke = resolve; }));
+    const camp = wikis.pin("camp")!, line = (): unknown => tw.wiki.getTiddler(`${SAVING_PREFIX}lar://camp/#Early`)?.fields.state;
+    await turn();
+    expect(camp.status).toBe("opening");
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "Early", text: "typed before the wiki stood" }));
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "$:/state/early", text: "stays in the page" }));
+    await turn();
+    expect(wikis.unkept()).toEqual(["lar://camp/#Early"]);
+    woke(null);
+    await turn();
+    expect(line()).toBe("saving");
+    roads.get("camp")!.snapshot(CAMP);
+    await turn();
+    expect(roads.get("camp")!.writes().map(({ title, fields }) => [title, fields["text"]])).toEqual([["Early", "typed before the wiki stood"]]);
+    expect(wikis.unkept()).toEqual([]);
+    expect(line()).toBeUndefined();
   });
 
   test("an unpin closes the wiki's port and clears what the page showed of it", async () => {
