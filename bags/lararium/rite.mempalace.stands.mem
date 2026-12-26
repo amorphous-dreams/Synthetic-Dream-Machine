@@ -18,7 +18,7 @@ uri-path  = "rite.mempalace.stands"
 
 `lares rite mempalace` reads six things and prints one entry each, the hooks one per event: the library at the pin · the place · the settings (auto_save and silent_save true, minilm, no embedding API address) · the MiniLM model files · the three Claude hook entries (Stop, SessionEnd, PreCompact) · a report of what the guest holds, read off its files alone. It reads by default. `yes=true` writes the entries that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every entry.
 
-`fresh=true` moves `~/.mempalace` aside and stands it again, the old tree resting beside it for the hand to drop. `backfill=<days>` mines each Claude session file whose own last entry falls inside those days, one call per file, where it lies. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds entries to write or an entry refuses, 4 when a piece stands unreachable.
+`fresh=true` moves `~/.mempalace` aside and stands it again, and holds one aside at most: once the new guest stands, the newest `.mempalace.aside-<stamp>` stays and every older one the rite named leaves (a tree a hand renamed stays). A fresh whose new guest refuses or reads unreachable removes it and moves the old guest back, every aside untouched; model files and hook entries already written stay. `backfill=<days>` mines each Claude session file whose own last entry falls inside those days, one call per file, where it lies. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds entries to write or an entry refuses, 4 when a piece stands unreachable.
 
 Each hook hands its event to upstream's own `mempalace hook run`, silent where no guest config stands or where the hook lever (`run/hooks.paused`) stands.
 
@@ -108,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;csDnwavXrIlbbwEwV091TZvacosZCdQ0Yo0TDltXuvE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bfP0vvTY4TwdOh6icZDOkwiykUof_d0bwiS1f1CsfBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

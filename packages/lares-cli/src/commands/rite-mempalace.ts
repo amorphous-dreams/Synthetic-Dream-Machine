@@ -3,7 +3,7 @@
  * hook command (lar:///ha.ka.ba/lararium/api/mempalace-integration).
  *
  * DRY by default, in `rite tend`'s shape; `yes=true` writes each entry that differs, and nothing where the library, the place or the
- * settings refuse. `fresh=true` moves `~/.mempalace` aside and stands it again (the old tree stays on disk for the hand to drop),
+ * settings refuse. `fresh=true` moves `~/.mempalace` aside and stands it again, holding one aside at most (a fresh that fails restores what it found),
  * and `backfill=<days>` mines each recent Claude session file where it lies, one call per file. The rite never runs `mempalace init`, which writes into the checkout it names: it writes the config itself.
  * It reads six things, one entry each (the hooks one entry per event): the library at the
  * pin · the place · the settings · the embedding model files · the Claude hook entries · a report of what the guest holds.
@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { atomicWriteFileSync, resolveMempalaceExe } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { EXIT, Ledger, read, tend, type Item, type Entry } from "../reality-tunnel/engine.js";
@@ -278,23 +278,66 @@ export async function liveQuiet(home: string): Promise<{ release: () => void } |
   return { held: `pid ${r.holdersLeft.map((h) => h.pid).join(", ")} still holds the guest` };
 }
 
-/** `fresh=true`: move `~/.mempalace` aside and stand it again. The old tree rests beside it: the rite destroys nothing. */
+/** An aside the rite named: `.mempalace.aside-<ISO stamp>`. A tree a hand renamed carries another shape and stays. */
+const ASIDE = /^\.mempalace\.aside-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/;
+
+/** Remove every aside but `keep` (else the newest by stamp), and answer what left and what stayed stuck. */
+function pruneAsides(home: string, keep: string | null): { removed: number; stuck: string[] } {
+  const asides = readdirSync(home).filter((n) => ASIDE.test(n)).sort();
+  const kept = keep ?? asides.at(-1);
+  let removed = 0;
+  const stuck: string[] = [];
+  for (const name of asides) {
+    if (name === kept) continue;
+    try { rmSync(join(home, name), { recursive: true, force: true }); removed++; }
+    catch { stuck.push(join(home, name)); }
+  }
+  return { removed, stuck };
+}
+
+/** A refusal or an unreachable piece leaves the new guest unstood. A catalog that declares no guest hook (`hooks`) names a
+ *  missing declaration and fails no write, so it leaves the guest standing. */
+const unstood = (e: GuestEntry): boolean => e.id !== "hooks" && (e.state === "refused" || e.state === "unreachable");
+
+/**
+ * `fresh=true`: move `~/.mempalace` aside and stand it again. Once the new guest stands, one aside stays: the newest, and
+ * every older one leaves. A fresh that fails removes what it stood and moves the old guest back, asides untouched.
+ */
 export async function freshGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
   const before = readGuest(p);
   const gate = before.filter((e) => ["library", "place"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
   if (gate.length > 0 || envOverrides(p).length > 0) return { entries: before, wrote: 0 };
   const hold = await (p.quiet ?? (() => liveQuiet(p.home)))();
   if ("held" in hold) return { entries: [...before, { id: "fresh", state: "unreachable", detail: hold.held, cure: "lares mempalace status" }], wrote: 0 };
-  let aside: GuestEntry | null = null;
   try {
     const dir = guestDir(p.home);
+    let to: string | null = null;
     if (existsSync(dir)) {
-      const to = `${dir}.aside-${(p.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, "-")}`;
+      to = `${dir}.aside-${(p.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, "-")}`;
       renameSync(dir, to);
-      aside = { id: "fresh", state: "wrote", detail: `the old guest rests at ${to}; drop it by hand once you no longer want it` };
     }
-    const done = await writeGuest(p);
-    return { entries: aside === null ? done.entries : [aside, ...done.entries], wrote: done.wrote + (aside === null ? 0 : 1) };
+    const restore = (): void => {
+      rmSync(dir, { recursive: true, force: true });
+      if (to !== null) renameSync(to, dir);
+    };
+    let done: { entries: GuestEntry[]; wrote: number };
+    try { done = await writeGuest(p); }
+    catch (err) { restore(); throw err; }
+    if (done.entries.some(unstood)) {
+      restore();
+      // The guest's own writes left with its tree; the model files and the hook entries already written stay.
+      const entries = done.entries.map((e): GuestEntry => e.id === "settings" && e.state === "wrote" ? { ...e, state: "would-write" } : e);
+      const detail = to === null ? "the new guest did not stand, so the rite removed it" : `the new guest did not stand, so the old guest rests at ${dir} again and every aside stays`;
+      return { entries: [{ id: "fresh", state: "absent", detail }, ...entries], wrote: entries.filter((e) => e.state === "wrote").length };
+    }
+    const { removed, stuck } = pruneAsides(p.home, to === null ? null : basename(to));
+    const said = [
+      to === null ? null : `the old guest rests at ${to}, the one aside the rite holds`,
+      removed > 0 ? `removed ${removed} older aside(s)` : null,
+      stuck.length > 0 ? `could not remove ${stuck.join(", ")}` : null,
+    ].filter((w) => w !== null);
+    if (said.length === 0) return done;
+    return { entries: [{ id: "fresh", state: "wrote", detail: said.join("; ") }, ...done.entries], wrote: done.wrote + 1 };
   } finally { hold.release(); }
 }
 
@@ -413,7 +456,7 @@ export async function riteMempalace(args: ParsedArgs, portsOf: () => MempalacePo
   if (yes) done = fresh ? await freshGuest(ports) : await writeGuest(ports);
   else {
     const entries = readGuest(ports);
-    if (fresh) entries.unshift({ id: "fresh", state: "would-write", detail: `${guestDir(ports.home)} would move aside and stand again` });
+    if (fresh) entries.unshift({ id: "fresh", state: "would-write", detail: `${guestDir(ports.home)} would move aside and stand again; once it stands, only the newest aside stays` });
     done = { entries, wrote: 0 };
   }
   // A backfill mines into a guest that stands: a refusal or an unreachable piece leaves it unmined.

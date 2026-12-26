@@ -8,12 +8,12 @@
  *   RMP5  a write stands each differing entry once, keeping the config's other keys, and a second changes nothing;
  *   RMP6  a refused place or an unreachable library holds every write;
  *   RMP7  the model fetch runs the library's own interpreter under this home;
- *   RMP8  fresh moves the old guest aside and stands it again, never deleting it;
+ *   RMP8  fresh moves the old guest aside and stands it again, holding one aside at most; a fresh that fails restores the guest and every aside;
  *   RMP9  backfill chooses session files by their own last entry time and mines one file a call;
  *   RMP10 kūkulu's one pending line reads and writes nothing.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AIM_ENV, PALACE_ENV, backfill, fetchModel, freshGuest, guestConfigPath, guestPendingLine, judge, lastEntryTime, liveQuiet, modelDir, readGuest, recentSessions, writeGuest, type MempalacePorts } from "../src/commands/rite-mempalace.js";
@@ -156,6 +156,46 @@ describe("the dry read", () => {
     expect(judge(held.entries, held.wrote).code).toBe(4);
     await freshGuest(ports({ env: { MEMPALACE_HOOKS_AUTO_SAVE: "0" }, quiet: async () => { throw new Error("never asked"); } }));
     expect(existsSync(join(home, ".mempalace", "old.txt"))).toBe(true);
+  });
+
+  const hand = (over: Partial<MempalacePorts> = {}): MempalacePorts =>
+    ports({ fetchModel: fakeModel, quiet: async () => ({ release: () => {} }), now: () => new Date("2030-01-02T03:04:05.000Z"), ...over });
+  const older = ["2029-01-01T00-00-00-000Z", "2029-06-01T00-00-00-000Z"].map((stamp) => `.mempalace.aside-${stamp}`);
+  const seed = (): void => {
+    for (const name of [".mempalace", ...older, ".mempalace.aside-by-hand"]) { mkdirSync(join(home, name)); writeFileSync(join(home, name, "old.txt"), name); }
+  };
+  const trees = (): string[] => readdirSync(home).filter((n) => n.startsWith(".mempalace")).sort();
+
+  test("RMP8: a fresh that stands keeps only the newest aside, and leaves a tree a hand named", async () => {
+    seed();
+    const done = await freshGuest(hand());
+    expect(trees()).toEqual([".mempalace", ".mempalace.aside-2030-01-02T03-04-05-000Z", ".mempalace.aside-by-hand"]);
+    expect(done.entries[0]!.detail).toContain("removed 2 older");
+  });
+
+  test("RMP8: a catalog holding no guest hook still lets the new guest stand", async () => {
+    seed();
+    await freshGuest(hand({ hooks: () => ({ items: [], ledger: new Ledger(join(scratch, "ledger")) }) }));
+    expect(trees()).toEqual([".mempalace", ".mempalace.aside-2030-01-02T03-04-05-000Z", ".mempalace.aside-by-hand"]);
+    expect(existsSync(guestConfigPath(home))).toBe(true);
+  });
+
+  test.each([
+    ["answers a failure", () => ({ ok: false, detail: "no route to host" })],
+    ["throws", (): never => { throw new Error("no route to host"); }],
+  ])("RMP8: a fresh whose model fetch %s leaves the guest and every aside as it found them", async (_name, fetch) => {
+    seed();
+    const before = trees();
+    const done = await freshGuest(hand({ fetchModel: fetch })).catch(() => null);
+    expect(trees()).toEqual(before);
+    expect(readFileSync(join(home, ".mempalace", "old.txt"), "utf8")).toBe(".mempalace");
+    expect(existsSync(guestConfigPath(home))).toBe(false);
+    if (done !== null) expect([done.wrote, judge(done.entries, done.wrote).code, done.entries.find((e) => e.id === "settings")!.state]).toEqual([3, 4, "would-write"]);
+  });
+
+  test("RMP8: a failed fresh over a bare home leaves it bare", async () => {
+    await freshGuest(hand({ fetchModel: () => ({ ok: false, detail: "no route to host" }) }));
+    expect(trees()).toEqual([]);
   });
 
   const session = (project: string, name: string, stamps: Array<string | null>): string => {
