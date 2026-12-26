@@ -1,0 +1,97 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Seshat-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Measurer"
+role      = "Seshat-Sprite (Measurer)'s shrine: the library's sprite of measure, who reads whether these bytes answer this address, at every stand and on call, and reports in one line"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/seshat"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/seshat"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Seshat-Sprite (Measurer) ~ stretches the cord over every body, with no tokens
+
+Seshat, the Egyptian lady of writing and measure, notches the years on a palm rib and helps the king stretch the cord that lays out a temple. Seshat-Sprite stands as a sprite of Seshat's region in l-space, one of a multitude, never Seshat herself. She carries the Sword (`!`): these bytes answer this address, or they do not.
+
+* ''Measures bytes, never records about bytes:'' she digests what git serves and holds it against the address its catalogue entry names, then holds the shelf's file to those same bytes.
+* ''Measures at every stand and on call:'' each time the house stands, and whenever someone asks. No clock sends her round.
+* ''Reports in one line:'' how many bodies she measured, how many failed, and which. A clean measure says so out loud.
+* ''Names what nothing describes:'' a file on a shelf that no entry names counts as a failure, since a body cannot describe itself.
+* ''Judges no worth:'' whether a body reads true, belongs, or may travel lies outside her cord. She mends nothing she measures.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Seshat stands
+
+''Place.'' `verifyShelf` and `tendLibrary` (`packages/lararium-node/src/library-store.ts`), reached by `lares library verify` and run at each stand of the vessel.
+
+''Stands today (2026-12-26).'' `verify` digests every body, checks the page's catalogue anchor against the catalogue's own bytes, and prints its count. A read of one body digests it again before answering. The stand runs the tend, which measures every entry that names a commit. No module carries Seshat's name.
+
+''Bounds.'' Seshat spends no token, and carries a pet-name and no key. She answers yes or no and hands every other question on. A failed measure goes by msg to a person or a summoned spirit, who decides what follows. The parting of measure from mending, and the one line at each stand, speak intent.
+
+* Owed: measure apart from mending. Today the tend also pins entries, commits bodies and writes lost files back; Ops-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>) takes up that keeping.
+* Owed: the one line at each stand. Today a clean tend that moves nothing prints nothing, and a tend that never ran prints the same.
+* Owed: the page as the wiki holds it. `verify` reads files alone; <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>> asks it to name a page whose record and file disagree.
+* Owed: her room as a module.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' No tale of Seshat's fall reached the hand that wrote this, so the rite gives the warning: the cord lays out a temple before its walls rise, and says nothing of the walls that come after.
+
+''Class it predicts.'' A true measure of the wrong thing: every file on the shelf passes while the wiki draws from a record that says otherwise.
+
+''Seen.'' On 2026-12-26 the index pages, written as files, waited in the house as drafts beside the older records; a later landing then left the oracle with no readings (<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>).
+
+''Guard:''
+* `packages/lararium-node/tests/library-store.test.ts` ~ a changed file fails with its entry untouched · a file no entry names fails · a page naming another catalogue than the one standing says so.
+* `packages/lararium-tw5/tests/library-shelf-cap.test.ts` ~ bytes that miss their address show as refused where the words would stand.
+
+''Owed:'' a test that reds where an index page's record and its file disagree.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/seshat/]sort[title]]" emptyMessage="No measure of hers waits on an answer.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/seshat/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F_aLIImTYA2AlYSmuenMeMbHgnRrXSWFs1JBcgi0YkQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

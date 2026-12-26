@@ -1,0 +1,100 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Ops-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Storekeeper"
+role      = "Ops-Sprite (Storekeeper)'s shrine: the library's sprite of the store, who holds every body, draft and superseded body in the realm's git, and claims nothing of them"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/ops"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/ops"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Ops-Sprite (Storekeeper) ~ holds the store, with no tokens
+
+Ops, whose name says plenty, kept Rome's harvest as Ops Consiva, beside Consus, god of the grain put by. The pun on the library's ops stands on purpose. Ops-Sprite stands as a sprite of Ops's region in l-space, one of a multitude, never Ops herself. She carries the Pentacle (`_`): she knows a thing rests here, and claims nothing of what it holds.
+
+* ''Holds the store itself:'' the library realm's git, where every body rests in a commit and the shelf's file shows what git holds.
+* ''Holds what waits:'' a draft keeps a place of its own until someone lands it or lets it go.
+* ''Holds what another body replaced:'' the newer body takes the pet-name; the older bytes keep their content address and still answer to it, each resting under a held ref.
+* ''Lets nothing vanish:'' no act of hers removes a body. An ending comes from elsewhere, in front of someone.
+* ''Claims nothing:'' she says "it rests here" and stops. What it means, who made it and whether it measures true belong to the other rooms.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Ops stands
+
+''Place.'' The library realm, one git pool at `$LAR_ROOT/realms/library/` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm`>>); its backup rides the realms' own keep road.
+
+''Stands today (2026-12-26).'' Every acquired body rests in the realm's history, and git serves it; the flat file on the shelf shows it. A move keeps every older path in that history, so an older pin still serves. A lost shelf file comes back from git at the next stand. The library command carries no verb that removes a body. No module carries Ops's name.
+
+''Bounds.'' Ops spends no token, and carries a pet-name and no key. She decides nothing about what she holds. The drafts' place, the replaced bodies and the held refs above speak intent.
+
+''Her border.'' Lethe-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/lethe`>>) proposes endings; Ops proposes none, and holds a body until a person grants its ending. Mnemosyne-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/mnemosyne`>>) keeps the well of what got said; Ops keeps made things, books and icons and readings, and no conversation. Between the two, Ops only holds.
+
+* Owed: a held ref for each library body that needs one. The house's held refs (`packages/lararium-node/src/held-git.ts`) name no library class today; the realm's own commits hold its bodies.
+* Owed: an act that lets a newer body take a pet-name. Today the shelf refuses other bytes under a name it already holds.
+* Owed: a place for drafts. Today a draft of a library page waits in the library wiki's working layer.
+* Owed: her room as a module, taking up the keeping that the tend does beside Seshat's measure.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' The Romans read Ops as Rhea, Saturn's wife. Asked for the newborn, she handed over a stone in swaddling cloth, and he swallowed it without looking.
+
+''Class it predicts.'' The store hands over something wrapped like the body, and nobody looks inside: a shelf file, a cache or an older copy answers in place of the bytes the address names.
+
+''Guard:''
+* `packages/lararium-node/tests/library-store.test.ts` ~ a read serves git's bytes with the shelf file gone or rewritten · a commit holding other bytes refuses · a body gone from the shelf comes back from git, and a file a hand changed stays as the hand left it, named.
+
+''Owed:'' a test that replaces a body and still reads the older one by its content address, once an act can replace one.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/ops/]sort[title]]" emptyMessage="Nothing waits in her keeping.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/ops/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-shelves-project`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/lethe`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/mnemosyne`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mQ_zuzldmxOsvllXCg3hYIAmyjwsRynAa8FJo6tSArs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

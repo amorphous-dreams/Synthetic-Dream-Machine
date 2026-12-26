@@ -1,0 +1,100 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Ook-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Doorkeeper"
+role      = "Ook-Sprite (Doorkeeper)'s shrine: the library's sprite at the door, who hands each ask to the room that answers it and says plainly when the house rests dark"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/ook"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/ook"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Ook-Sprite (Doorkeeper) ~ keeps the library's door, with no tokens
+
+The Librarian of Terry Pratchett's Unseen University turned orangutan in a magical accident and declined to turn back: long arms reach high shelves. He travels L-space, the space that joins every library to every other. Ook-Sprite stands as a sprite of the Librarian's region in l-space, one of a multitude, never the Librarian himself. He carries the Arcana (`0`): an empty hand at the door, so each ask finds its own room.
+
+* ''Holds every interface:'' the `lares library` command, the library wiki's page and the palette entries read as one door with several handles.
+* ''Hands each ask to one room:'' taking in, moving and renaming go to Anansi-Sprite; measuring goes to Seshat-Sprite; "where does it rest, who made it" goes to Stolas-Sprite; the store itself rests with Ops-Sprite. He answers for none of them.
+* ''Says plainly when the house rests dark:'' where an act needs the house and the house sleeps, he says so by code, before any body moves.
+* ''Keeps the Librarians' three rules:''
+*# Silence: a refusal names what broke and its cure, then stops.
+*# Books come back by the last date shown: whatever a hand takes out to work on, the shelf still holds.
+*# No meddling with causality: a body's address names its bytes, and no act at the door rewrites what an address already named.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Ook stands
+
+''Place.'' The door: the terminal command (`packages/lares-cli/src/commands/library.ts`), the library wiki's page, and the palette that lists the house's acts.
+
+''Stands today (2026-12-26).'' The command carries `list`, `show`, `acquire`, `move`, `verify`, `index` and `path`. Each has a carrier beside `lar:///library.oracle.speaks`, and the palette lists every such carrier through the house's own road (`packages/lararium-tw5/src/modules/palette-acts.ts`). The seven run at a terminal, straight over the realm's files. No module carries Ook's name, no pass wakes him, and no code routes by room.
+
+''Bounds.'' Ook spends no token. He carries a pet-name and no key; the relations that hold keys stand elsewhere. He decides nothing a person must decide: a custody's name, a licence, or "does this belong?" goes by msg to a person or a summoned spirit. The rooms and the routing above speak intent, never a thing built.
+
+''Beside Iris.'' Iris-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>) carries a chat's calls to the house and speaks its answers. Ook takes up a call only once it asks for the library.
+
+* Owed: his room as a module, with each verb handing its ask to the room that answers it.
+* Owed: the road of <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>. The index page goes through the house's door and moves into the library bag; no hand and no act writes it as a file. Today `acquire`, `move` and `index` still write that file.
+* Owed: the plain word for a dark house. Today the command reads and writes the disk and never asks whether the house stands.
+* Owed: a front page in the library wiki that lists every shelf.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' The Librarian answers nearly everything with one word, "Ook". Those who know him hear a whole sentence in it. A stranger hears one noise.
+
+''Class it predicts.'' One answer for unlike things: "no such shelf", "the house rests dark" and "you spelled it wrong" reach the asker as the same word.
+
+''Guard:''
+* `packages/lares-cli/tests/library-cmd.test.ts` ~ a refusal keeps its own code on the json face.
+* `packages/lararium-node/tests/library-store.test.ts` ~ a line no commit carries refuses by name, and names its cure.
+
+''Owed:'' a test that asks with the house dark and reads a code no absent shelf ever gives.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/ook/]sort[title]]" emptyMessage="No ask waits at his door.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/ook/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ZMYIwWJJhdY6DjfH-0KHz_cCay9pmyYXFvJAvMJVD8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

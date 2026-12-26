@@ -1,0 +1,97 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Anansi-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Receiver"
+role      = "Anansi-Sprite (Receiver)'s shrine: the library's sprite of taking in, who brings each body onto its shelf with its source, its terms as told and its maker's credit"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/anansi"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/anansi"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Anansi-Sprite (Receiver) ~ takes in what the world offers, with no tokens
+
+Akan tellers say Anansi the spider bought every story from Nyame, the sky god, paying with a python, a leopard, a swarm of hornets and a fairy; since then all of them go by the name of spider stories. Anansi-Sprite stands as a sprite of Anansi's region in l-space, one of a multitude, never Anansi himself. He carries the Wand (`*`): he goes out toward what others made, and brings it home.
+
+* ''Takes in:'' one body, or a folder in one wave, onto a shelf that reads `<custody>/<content>`. The whole wave reads before a byte moves.
+* ''Moves and renames:'' the bytes stay, and so do the content address, the source and the terms; the shelf and the pet-name change.
+* ''Writes down what came with it:'' the source, the terms ''as told'', and the maker's credit. A licence he records says what the source claimed, never what he judged. Where nobody told him, he writes that nobody told him.
+* ''Credits the maker, never the bringer:'' a record that others will read names who made the work. It never joins one person's ids or pet-names to the taking.
+* ''Names without a version:'' a pet-name for people, a content address for the bytes. A number that counts upward acts as a clock.
+* ''Asks first where bytes may not travel:'' the library realm goes out to others, so publishing follows acquisition. He asks a person before he takes in a body whose terms stay unknown or closed.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Anansi stands
+
+''Place.'' The shelves' way in: `acquireAllIntoLibrary` and `moveShelf` (`packages/lararium-node/src/library-store.ts`), reached by `lares library acquire` and `lares library move`.
+
+''Stands today (2026-12-26).'' A wave refuses whole on one bad entry, or on a name that already holds other bytes. A manifest carries each body's own origin, licence and further words, such as an icon's `artist`. The bodies land in one commit, and each catalogue entry names the commit that holds its bytes. Acquiring moves the source; `keep=true` copies it. No module carries Anansi's name.
+
+''Bounds.'' Anansi spends no token, and carries a pet-name and no key. He never settles whether a work belongs, whose custody a shelf names, or what a licence permits: each goes by msg to a person or a summoned spirit. The asking first, and the plain "nobody told me", speak intent; nothing below does them yet.
+
+* Owed: the ask. Today `acquire` takes a body with no source and no terms, and says nothing.
+* Owed: an entry that says its terms came unrecorded. Today `show` says so for a missing origin and stays silent on a missing licence.
+* Owed: a page that shows a body's maker beside its source and terms.
+* Owed: his room as a module, landing its index page by the road of <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' Once Anansi paid for them, every story went by the spider's name, whoever had told it first.
+
+''Class it predicts.'' The bringer's name covers the maker's: a body stands on the shelf with its credit gone, or with the place it came from standing where its maker should.
+
+''Guard:''
+* `packages/lararium-node/tests/library-store.test.ts` ~ each body a manifest names lands with its own origin and licence, and a shelf that moves keeps both.
+* `packages/lararium-mesh/tests/library-tier.test.ts` ~ a manifest's word rides into the entry unless the catalogue writes that field itself.
+
+''Owed:'' a test that reds when a body lands with no maker, no source or no terms and the shelf says nothing of it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/anansi/]sort[title]]" emptyMessage="Nothing waits to come in.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/anansi/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/course/the-library-writes-through-the-door`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-shelves-project`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ook`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/seshat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NCYQdQ0m3dpturea-YOGPSRhdQQp2x0FHG0ywgExZJc`>>
+
+<<^ code=`&#x0004;` to=`?`>>
