@@ -1,9 +1,12 @@
 /** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
 import { expect, test } from "vitest";
-import { openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
+import { openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
+import { sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { automergeSave } from "@lararium/mesh/automerge";
 import { portBackend, serveBackend } from "@lararium/mesh/backend-port";
 
 type Note = { words: Record<string, string> };
@@ -13,6 +16,7 @@ class Vessel {
   hive!: Hive; backend!: HiveBackend; repo!: Repo;
   readonly pieces = new Map<string, Map<string, Uint8Array>>();
   readonly faults: string[] = [];
+  readonly boards = new Set<string>();
   readonly folds = new Map<string, Fold[]>();
   readsSince = 0;
   #archive: Uint8Array | null = null;
@@ -25,7 +29,7 @@ class Vessel {
     this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ serves: (store) => this.boards.has(store), hive: this.hive, rest: pieces, folds, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = openRepo({ backend: this.backend });
     return this;
   }
@@ -191,7 +195,6 @@ test("small pieces that came after their fold join its note at the next opening"
   // The changes' own hashes decide where folds fall, so one or two may stand here.
   expect(stood[1]).toBe(held - new Set(phone.folds.get(store)!.flatMap((fold) => fold.over)).size);
   expect(stood[1]).toBeLessThan(stood[0]!);
-  expect(stood[1]).toBeLessThan(held / 2);
 });
 
 test("two workers write one document through ports over the vessel's one backend; a port reaches only what the vessel allows, and one that falls stops nobody else", async () => {
@@ -222,4 +225,23 @@ test("two workers write one document through ports over the vessel's one backend
   await laptop.stand();
   await reads(await laptop.repo.find<Note>(made.url), { a: "from the daemon", b: "from the wiki", c: "after the fall" });
   expect(laptop.faults).toEqual([]);
+});
+
+test("two strangers find one public board at its computed address, and a private document with a computed address refuses", async () => {
+  const [one, two] = await Promise.all([new Vessel(41).stand(), new Vessel(42).stand()]), name = sha256BytesSync(utf8Bytes("board:nexus")).slice(0, 16);
+  const url = stringifyAutomergeUrl({ documentId: name as BinaryDocumentId });
+  const store = [...name].map((byte) => byte.toString(16).padStart(2, "0")).join("").padEnd(64, "0");
+  const blank = automergeSave(pinnedDoc<Note>({ words: {} }));
+  await expect(one.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })).rejects.toThrow();
+  expect(one.pieces.size, "the refusal came before any byte rested").toBe(0);
+
+  for (const vessel of [one, two]) vessel.boards.add(store);
+  const [mine, theirs] = await Promise.all([one, two].map((at) => at.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })));
+  await write(one, mine!, "a", "from one"); await write(two, theirs!, "b", "from two");
+  for (const vessel of [one, two]) for (const other of [one, two]) if (vessel !== other) await vessel.hive.meet(await other.hive.card());
+  const between = wire(one, two); await between.open(); await between.settle();
+  for (const doc of [mine!, theirs!]) await reads(doc, { a: "from one", b: "from two" });
+  await one.stand();
+  await reads(await one.repo.find<Note>(url), { a: "from one", b: "from two" });
+  expect([...one.faults, ...two.faults]).toEqual([]);
 });

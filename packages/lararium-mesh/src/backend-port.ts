@@ -13,7 +13,7 @@
 import { BackendError, sedimentreeId, type BackendOperation, type RecordBatch, type DocumentBackend, type DocumentEvent, type DocumentAddress } from "./document-backend.js";
 import { RecordSession } from "./record-session.js";
 
-/** What an act asks of the vessel. `create` names no document yet. */
+/** What an act asks of the vessel. `create` names one only where its address stands computed already. */
 export type PortAct = "create" | "open" | "store" | "flush" | "delete";
 type Said = { readonly operation: BackendOperation; readonly code: BackendError["code"]; readonly message: string };
 type Ask = { readonly docs: "ask"; readonly n: number; readonly act: PortAct | "shut"; readonly id?: string; readonly ids?: readonly string[]; readonly records?: RecordBatch };
@@ -51,8 +51,8 @@ export function serveBackend(backend: DocumentBackend, port: MessagePort, may: (
   const run = async (ask: Ask): Promise<string | undefined> => {
     switch (ask.act) {
       case "create": {
-        if (!may("create", null)) throw new BackendError("create", "unsupported", "this port makes no document");
-        const id = await backend.create(ask.records!);
+        if (!may("create", ask.id ?? null)) throw new BackendError("create", "unsupported", "this port makes no document");
+        const id = await backend.create(ask.records!, ask.id === undefined ? {} : { documentId: sedimentreeId(ask.id) });
         made.add(id);
         return id;
       }
@@ -124,8 +124,7 @@ export function portBackend(port: MessagePort): DocumentBackend {
   port.start();
   return {
     create: async (records, options = {}) => {
-      if (options.documentId !== undefined) throw new BackendError("create", "unsupported", "a document takes its key document's id as its address");
-      return sedimentreeId((await ask("create", { records }))!);
+      return sedimentreeId((await ask("create", { records, ...(options.documentId === undefined ? {} : { id: options.documentId }) }))!);
     },
     open: (id) => {
       const n = next++;

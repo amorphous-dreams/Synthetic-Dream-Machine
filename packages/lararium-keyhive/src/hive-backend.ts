@@ -24,12 +24,19 @@
  * nothing more, or it holds no seat on the store and so never gets asked. A cut link ends its own part. No clock ends a search, and an
  * ended one means "not yet": a piece that comes later still enters the document.
  *
+ * OPEN GROUND NAMES ITSELF. A key document's id fills 32 bytes; an address computed from a name fills 16, and the library writes
+ * the other half as zeros. So the address alone says that no key guards a store, and no table can disagree with it. A public
+ * board stands there: its pieces rest unsealed, every word counts, and the board's own reader judges each entry by its signature.
+ * The vessel names the boards it serves (`serves`); any other open address refuses here, so a private document that still
+ * computes its address fails out loud before it rests in the clear.
+ *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
-import { BackendError, copyRecord, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
+import { BackendError, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
-import type { Hive, Sealed } from "./hive.js";
+import type { Hive, Opened, Sealed } from "./hive.js";
 import { RecordSession as Session } from "@lararium/mesh/record-session";
 
 /** One fold: the pieces it holds by name, and the changes it holds by hash, as this vessel read them out of it. */
@@ -43,6 +50,8 @@ export interface HiveBackendPorts {
   readonly folds: FoldNotes;
   /** The circle a new document belongs to; without one it belongs to this hive alone. */
   readonly circle?: string;
+  /** Does this vessel serve the public board at this open address? Without this port it serves none. */
+  serves?(store: string): boolean;
   /** A piece or a peer's message failed. Everything else goes on. */
   fault(where: string, error: unknown): void;
 }
@@ -57,6 +66,8 @@ function unpacked(plain: Uint8Array): DocumentRecord {
   const end = 4 + new DataView(plain.buffer, plain.byteOffset, plain.byteLength).getUint32(0);
   return copyRecord({ ...JSON.parse(new TextDecoder().decode(plain.subarray(4, end))) as object, blob: plain.subarray(end) } as DocumentRecord);
 }
+/** A word on open ground: its record in the clear, named by its own bytes. */
+function plainWord(record: DocumentRecord): Sealed { const bytes = hiveFramed(packed(record)); return { ref: sha256HexBytesSync(bytes), bytes }; }
 /** One name per exact record, so the same record stored twice rests once. */
 const markOf = (record: DocumentRecord): string => sha256HexBytesSync(packed(record));
 const headOf = (record: DocumentRecord): string => record.kind === "commit" ? record.id : record.head;
@@ -73,6 +84,9 @@ const eventsOf = (news: Uint8Array): Uint8Array[] => {
   for (let at = 0; at < news.length;) { const end = at + 4 + view.getUint32(at); if (end > news.length) throw new Error("hive-news-malformed"); out.push(news.slice(at + 4, end)); at = end; }
   return out;
 };
+
+/** No key guards this address: its second half stands empty. */
+export const isOpenGround = (store: string): boolean => isZeroSuffixed(store as DocumentAddress);
 
 interface Word { readonly ref: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: DocumentRecord | null }
 
@@ -137,7 +151,7 @@ export class HiveBackend implements DocumentBackend {
     const { hive, rest } = ports;
     this.trade = new PieceTrade({
       self: hive.id, rest,
-      may: async (peer, store) => (await hive.power(store, peer)) !== null,
+      may: (peer, store) => this.#shares(peer, store),
       heard: (store, pieces) => {
         // One wave enters as one change: each change copies the document's whole list of entries.
         if (this.#shelves.has(store)) void this.#turn(store, async () => {
@@ -168,16 +182,16 @@ export class HiveBackend implements DocumentBackend {
 
   async create(records: RecordBatch, options: { documentId?: DocumentAddress } = {}): Promise<DocumentAddress> {
     this.#standing("create");
-    if (options.documentId !== undefined) throw new BackendError("create", "unsupported", "a document takes its key document's id as its address");
+    if (options.documentId !== undefined && !isOpenGround(options.documentId)) throw new BackendError("create", "unsupported", "a keyed document takes its key document's id as its address");
     if (records.length === 0) throw new BackendError("create", "invalid-record", "Initial history is empty");
-    const own = records.map(copyRecord), id = sedimentreeId(await this.ports.hive.storeBorn(this.ports.circle));
+    const own = records.map(copyRecord), id = options.documentId ?? sedimentreeId(await this.ports.hive.storeBorn(this.ports.circle));
     await this.news();
     await this.store(id, own);
     return id;
   }
 
   open(id: DocumentAddress): DocumentSession {
-    this.#standing("open");
+    this.#standing("open"); this.#served("open", id);
     const session = new Session((ended) => { void this.#shelves.get(id)?.then((shelf) => shelf.sessions.delete(ended)); });
     void this.#turn(id, async () => {
       const first: Counted[] | null = this.#shelves.has(id) ? null : [], shelf = await this.#shelf(id, first ?? undefined);
@@ -185,7 +199,7 @@ export class HiveBackend implements DocumentBackend {
       if (first === null) for (const ref of shelf.counted) {
         const word = shelf.words.get(ref);
         if (!word || shelf.covered.has(word.name)) continue;
-        const piece = await this.ports.rest.read(id, word.name), opened = piece && await this.ports.hive.open(id, piece);
+        const piece = await this.ports.rest.read(id, word.name), opened = piece && await this.#read(id, piece);
         if (opened) records.push(unpacked(opened.plain));
       }
       if (records.length > 0) session.push({ type: "records", phase: "initial", sequence: shelf.sequence, records });
@@ -198,7 +212,7 @@ export class HiveBackend implements DocumentBackend {
   }
 
   store(id: DocumentAddress, batch: RecordBatch): Promise<void> {
-    try { this.#standing("store"); } catch (error) { return Promise.reject(error as Error); }
+    try { this.#standing("store"); this.#served("store", id); } catch (error) { return Promise.reject(error as Error); }
     const own = batch.map(copyRecord);
     return this.#turn(id, async () => {
       const shelf = await this.#shelf(id);
@@ -209,7 +223,7 @@ export class HiveBackend implements DocumentBackend {
           const bytes = shelf.counted.has(ref) ? await this.ports.rest.read(id, shelf.words.get(ref)!.name) : null;
           if (bytes) { after.push({ ref, bytes }); break; }
         }
-        const sealed = await this.ports.hive.seal(id, packed(record), after);
+        const sealed = isOpenGround(id) ? plainWord(record) : await this.ports.hive.seal(id, packed(record), after);
         await this.news();
         const name = await this.trade.add(id, sealed.bytes);
         await this.#emit(id, shelf, shelf.take({ ref: sealed.ref, name, after: after.map((prior) => prior.ref), by: this.ports.hive.id, record }, true));
@@ -241,6 +255,16 @@ export class HiveBackend implements DocumentBackend {
   }
 
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "Backend is closed"); }
+  /** An open address stands only where this vessel serves the board there. */
+  #served(operation: "open" | "store", store: string): void {
+    if (isOpenGround(store) && this.ports.serves?.(store) !== true) throw new BackendError(operation, "unsupported", `no key guards ${store}, and this vessel serves no public board there`);
+  }
+  async #shares(peer: string, store: string): Promise<boolean> {
+    return isOpenGround(store) ? this.ports.serves?.(store) === true : await this.ports.hive.power(store, peer) !== null;
+  }
+  async #read(store: string, piece: Uint8Array): Promise<Opened | null> {
+    return isOpenGround(store) ? { ref: sha256HexBytesSync(piece), after: [], by: "", plain: hiveUnframed(piece, "a public word"), seated: true } : this.ports.hive.open(store, piece);
+  }
   /** One store's acts run in turn. A failed act rejects its own caller and the next flush, and the acts behind it still run. */
   #turn<T>(store: string, run: () => Promise<T>): Promise<T> {
     const prior = this.#turns.get(store) ?? Promise.resolve(), turn = prior.then(run, run);
@@ -311,7 +335,7 @@ export class HiveBackend implements DocumentBackend {
   /** Open one piece onto its shelf; answers what counts because of it. A piece that refuses gets named and set by. */
   async #open(shelf: Shelf, store: string, name: string, piece: Uint8Array): Promise<Counted[]> {
     try {
-      const opened = await this.ports.hive.open(store, piece);
+      const opened = await this.#read(store, piece);
       if (opened === null) { shelf.closed.add(name); return []; }
       shelf.closed.delete(name);
       return shelf.take({ ref: opened.ref, name, after: opened.after, by: opened.by, record: unpacked(opened.plain) }, opened.seated);
@@ -346,7 +370,7 @@ export class HiveBackend implements DocumentBackend {
     if (!shelf.searching) return;
     for (const peer of this.trade.peers) {
       if (!this.#greeted.has(peer)) return;
-      if (!this.#spoke.get(store)?.has(peer) && await this.ports.hive.power(store, peer) !== null) return;
+      if (!this.#spoke.get(store)?.has(peer) && await this.#shares(peer, store)) return;
     }
     if (!shelf.searching) return;
     shelf.searching = false;
