@@ -537,7 +537,7 @@ export * from "./handle-announce.js";
 export * from "./who-face.js";
 export * from "./who-face-cap.js";
 export * from "./deterministic-doc.js";
-export { hermLayerUrl, layBlankAt, standHermLayers, type HermLayer, type HermLayers } from "./herm-layers.js";
+export { standHermLayers, type HermLayer, type HermLayers } from "./herm-layers.js";
 export { standFaceDaemonCanon, type FaceDaemonCanon } from "./face-daemon-canon.js";
 export * from "./catalog-view.js";
 export { pinnedDoc, PINNED_ACTOR } from "./pinned-doc.js";

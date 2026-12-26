@@ -54,7 +54,6 @@ import {
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
-import { hermLayerUrl, layBlankAt } from "@lararium/mesh/herm-layers";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { pointMint } from "@lararium/mesh/mint-census";
@@ -424,7 +423,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     try { named = await registry.get(title); }
     catch (error) { if (error instanceof FloorUnavailable) return null; throw error; }
     if (named) return { url: named, reach: "vessel-only" };
-    if (!mint) return null;
+    // The vessel alone makes the herm's layers, ahead of every island (`standHermLayers`); an island reads the names.
+    if (!mint || isHermWiki(slug)) return null;
     const pending = floorMints.get(title);
     if (pending) return pending;
     const created = (async (): Promise<SlotDoc | null> => {
@@ -441,13 +441,10 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         await minter.flush([doc.documentId]);
         return { url: doc.url, reach: "vessel-only" };
       }
-      // THE HERM'S LAYERS DERIVE THEIR ADDRESS (`herm-layers`): the vessel stands them too, and whoever comes first, both reach one document.
-      const derived = isHermWiki(slug) ? hermLayerUrl(kind, (args.floorMinter?.() ?? { mintedByHex: args.mintedByHex() }).mintedByHex) : null;
-      const documentId = derived ? documentIdOfUrl(derived)! : mintVesselDocumentId();
+      const documentId = mintVesselDocumentId();
       args.announceFloor?.(slug, kind, documentId);
       await name(`automerge:${documentId}`);
-      const handle = derived ? layBlankAt(minter as never, derived)
-        : minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
+      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
       await handle.whenReady?.();
       await args.repo.flush([handle.documentId]);
       return { url: handle.url, reach: "vessel-only" };
