@@ -180,7 +180,10 @@ export function normalizeParamSeparators(src: string): { text: string; moved: nu
   return { text, moved };
 }
 
-const META_KV_RE = /^([A-Za-z0-9_.-]+)[ \t]*=[ \t]*(.*)$/;
+const META_KV_RE = /^([A-Za-z0-9_.-]+|"(?:[^"\\]|\\.)+")[ \t]*=[ \t]*(.*)$/;
+
+/** A field's name as a meta line spells it: bare where TOML takes it bare, quoted whole everywhere else, so any name TiddlyWiki takes reads back. */
+export const metaTomlKey = (name: string): string => /^[A-Za-z0-9_-]+$/.test(name) ? name : JSON.stringify(name);
 
 /**
  * Render one meta line under the column law: the key padded to the longest key, one space, `=`, one
