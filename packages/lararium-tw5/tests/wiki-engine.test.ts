@@ -132,8 +132,8 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
     const catalog = w.repo.create<LarDoc>(emptyLarDoc());
     const garden = wikiBagUri("garden"), hidden = wikiBagUri("hidden"), later = wikiBagUri("later");
-    nameInCatalog(catalog, garden, "automerge:garden", { kind: "registry", "cap-tier": "public", "keyhive-doc-id": "abc" }, "test");
-    nameInCatalog(catalog, hidden, "automerge:hidden", { kind: "private-synced" }, "test");
+    await nameInCatalog(catalog, garden, "automerge:garden", { kind: "registry", "cap-tier": "public", "keyhive-doc-id": "abc" }, "test");
+    await nameInCatalog(catalog, hidden, "automerge:hidden", { kind: "private-synced" }, "test");
     const deps: WikiEngineDeps = { ...w.deps, catalog: async () => new AutomergeDocStore(catalog, CATALOG_DOC_URI) };
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need), { seatOf: async () => "working" }); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const list = async () => (await makeWikiFilterReactor(opts)({ recipe: CATALOG_SLUG, filter: "[field:kind[registry]]" }, ctx())).titles;
     expect(await list()).toEqual([garden]);
     expect((await makeWikiFilterReactor(opts)({ recipe: CATALOG_SLUG, filter: "[title[" + hidden + "]is[tiddler]]" }, ctx())).titles).toEqual([]);
-    nameInCatalog(catalog, later, "automerge:later", { kind: "registry" }, "test");
+    await nameInCatalog(catalog, later, "automerge:later", { kind: "registry" }, "test");
     for (let i = 0; i < 400 && !((await list()) as string[]).includes(later); i++) await turns(4);
     expect(await list()).toEqual(expect.arrayContaining([garden, later]));
     for (const named of [{ recipe: CATALOG_SLUG }, { bag: CATALOG_DOC_URI }]) {

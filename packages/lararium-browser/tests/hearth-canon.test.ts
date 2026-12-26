@@ -98,15 +98,15 @@ describe("HearthCanonGate", () => {
 });
 
 describe("seatHearthCanon — the leaf's own catalog names the admitted canon", () => {
-  test("writes each named pointer once, and a second seating writes nothing", () => {
+  test("writes each named pointer once, and a second seating writes nothing", async () => {
     const doc = emptyLarDoc();
     let changes = 0;
     const catalog = { doc: () => doc, change: (fn: (d: LarDoc) => void) => { changes++; fn(doc); } };
-    seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
+    await seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
     expect(tiddlerText(doc.tiddlers[LARARIUM_DOC_URI])).toBe(LARARIUM_URL);
     expect(changes).toBe(1);
-    seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
-    seatHearthCanon(catalog, {});
+    await seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
+    await seatHearthCanon(catalog, {});
     expect(changes).toBe(1);
   });
 });
@@ -151,7 +151,7 @@ describe("a leaf's catalog write never reaches its hearth", () => {
       expect(tiddlerText(canon.doc()?.tiddlers["lar:///t/canon/lady-aki"])).toBe("the hearth holds her");
 
       // The leaf seats its admitted pointer on its own catalog, then writes its own pointer.
-      seatHearthCanon(c.leafCatalog, c.named);
+      await seatHearthCanon(c.leafCatalog, c.named);
       c.leafCatalog.change((d) => {
         d.tiddlers[LARARIUM_DOC_URI] = mutableLarRecord(LARARIUM_DOC_URI, { text: MOVED }, "leaf-write");
         d.tiddlers["lar:///t/leaf/planted"] = mutableLarRecord("lar:///t/leaf/planted", { text: "from the leaf" }, "leaf-write");

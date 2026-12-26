@@ -40,16 +40,16 @@ export function catalogEntryFor(
 }
 
 /** Name `title`'s document in a catalog. Answers whether the entry moved; an entry already true takes no write. */
-export function nameInCatalog(
+export async function nameInCatalog(
   catalog:   Pick<DocHandle<LarDoc>, "change" | "doc">,
   title:     string,
   url:       string,
   fields:    CatalogEntryFields,
   authority: string,
-): boolean {
+): Promise<boolean> {
   const entry = catalogEntryFor(ownEntry(catalog.doc()?.tiddlers, title), title, url, fields, authority);
   if (entry === null) return false;
-  catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); });
+  await catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); });
   return true;
 }
 
@@ -80,7 +80,7 @@ export async function resolveCatalogEntry(
   const entryUrl = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, entryKey)) ?? null;
   const handle    = await resolve(entryUrl);
   if (!entryUrl) {
-    nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
+    await nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
   }
   return handle;
 }

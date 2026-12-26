@@ -49,18 +49,22 @@ export async function loadCatalogCorpora(deps: CorpusLoaderDeps, composite: Comp
     .filter((e): e is { id: string; docUrl: string; scale: MeshScale | undefined } => Boolean(e.docUrl));
 
   await Promise.all(entries.map(async (entry) => {
-    const mount = (h: DocHandle<LarDoc>): void => {
+    const mount = async (h: DocHandle<LarDoc>): Promise<void> => {
       addReadOnlyLayer(composite, corpusBagId(entry.id), h);
 
       const cu = corpusLarUri(entry.id);
-      const stamp = (): void => {
-        nameInCatalog(h, cu, h.url, {}, source);
+      const stamp = async (): Promise<void> => {
+        await nameInCatalog(h, cu, h.url, {}, source);
     };
     // A SEALED CORPUS HELD READ-ONLY over its own id (`waitHandle`) takes its stamp once its keyed load opens it, never before.
-    if (sealedUnopened(h) === undefined) stamp();
-    else void h.whenReady().then(stamp, () => { /* the load never opened: no stamp, nothing written */ });
+    let stamped: Promise<void> | undefined;
+    if (sealedUnopened(h) === undefined) stamped = stamp();
+    // Nobody waits on a load that opens later, so a refused stamp ends in the log.
+    else void h.whenReady().then(stamp, () => { /* the load never opened: no stamp, nothing written */ })
+      .catch((error: unknown) => console.warn(`[corpora] ${entry.id}: the corpus stamp refused: ${String(error)}`));
     const ru = catalogCorpusEntryUri(entry.id);
-    nameInCatalog(catalogHandle, ru, entry.docUrl, {}, source);
+    // The corpus stamp and the registry entry rest in two documents that stand apart.
+    await Promise.all([stamped, nameInCatalog(catalogHandle, ru, entry.docUrl, {}, source)]);
     };
     let h: DocHandle<LarDoc>;
     if (entry.scale) {
@@ -68,11 +72,11 @@ export async function loadCatalogCorpora(deps: CorpusLoaderDeps, composite: Comp
       const resolved = await resolveBootDoc<LarDoc>(repo, entry.docUrl as AutomergeUrl, {
         tideline: "mesh-shared", scale: entry.scale, label: `@${entry.id} (joined corpus)`,
       });
-      if (isStillJoining(resolved)) { void resolved.ready.then(handle => mount(handle as DocHandle<LarDoc>), error => console.warn(String(error))); return; }
+      if (isStillJoining(resolved)) { void resolved.ready.then(handle => mount(handle as DocHandle<LarDoc>)).catch((error: unknown) => console.warn(String(error))); return; }
       h = resolved;
     } else {
       h = await mintLocalHandle(entry.docUrl, corpusBagId(entry.id));
     }
-    mount(h);
+    await mount(h);
   }));
 }

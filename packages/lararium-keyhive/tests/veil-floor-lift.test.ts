@@ -254,7 +254,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     // THE ENTRY LIFTS WITH THE SAME URL (`liftFaceCatalogEntries`): it now classes to the face's half.
     expect(catalogEntryHalf(key, entry as never)).toBe("face");
     const faceCatalog = h.repo.create<LarDoc>(emptyLarDoc());
-    expect(liftFaceCatalogEntries(h.catalogHandle as never, faceCatalog as never)).toContain(key);
+    expect(await liftFaceCatalogEntries(h.catalogHandle as never, faceCatalog as never)).toContain(key);
     expect(tiddlerText(faceCatalog.doc()!.tiddlers[key]!)).toBe(canon.url);
     // THE SEAL'S RE-FILE GETS NAMED ONCE, after the control entry left.
     expect(await h.daemon.get(floorSlotTitle("tabs", "canon"))).toBeFalsy();

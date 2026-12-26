@@ -1007,7 +1007,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     // different object.
     await opts.registerBag?.(action.bag);
     const regHandle = await registry.handle();
-    nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
+    await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });
 }

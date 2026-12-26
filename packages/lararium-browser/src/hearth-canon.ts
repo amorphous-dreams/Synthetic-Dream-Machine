@@ -193,6 +193,6 @@ export function provenHearthDaemon(projection: { readonly hearthDaemons?: Readon
  * every island resolve `lararium` off that catalog, so the leaf's wiki mounts the hearth's canon.
  * A replica that already names a pointer takes no write for it.
  */
-export function seatHearthCanon(registry: Parameters<typeof nameInCatalog>[0], named: HearthCanonDocs): void {
-  for (const [title, url] of Object.entries(admittedCanonDocs(named))) nameInCatalog(registry, title, url, {}, "hearth-canon");
+export async function seatHearthCanon(registry: Parameters<typeof nameInCatalog>[0], named: HearthCanonDocs): Promise<void> {
+  await Promise.all(Object.entries(admittedCanonDocs(named)).map(([title, url]) => nameInCatalog(registry, title, url, {}, "hearth-canon")));
 }
