@@ -88,8 +88,7 @@ CREATE TABLE IF NOT EXISTS typed_content (
     block_index INTEGER NOT NULL,
     text TEXT NOT NULL,
     metadata_json TEXT NOT NULL,
-    FOREIGN KEY (source_key, revision_sha256) REFERENCES revision(source_key, sha256),
-    UNIQUE (source_key, revision_sha256, parser_version, block_index)
+    FOREIGN KEY (source_key, revision_sha256) REFERENCES revision(source_key, sha256)
 );
 CREATE TABLE IF NOT EXISTS projection_block (
     observation_id INTEGER NOT NULL REFERENCES observation(observation_id),
@@ -170,6 +169,32 @@ def _connect(state_root: Path) -> sqlite3.Connection:
         raise RuntimeError(f"unexpected SQLite journal mode: {mode}")
     conn.execute("PRAGMA synchronous=EXTRA")
     conn.executescript(SCHEMA)
+    # Older stores permitted only one reading at each position. Preserve every row and
+    # its foreign-key address while removing that constraint for subsequent readings.
+    indexes = conn.execute("PRAGMA index_list(typed_content)").fetchall()
+    if any(row[2] and row[3] == "u" for row in indexes):
+        conn.execute("PRAGMA foreign_keys=OFF")
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            # Another opener may have migrated while this connection waited.
+            indexes = conn.execute("PRAGMA index_list(typed_content)").fetchall()
+            if any(row[2] and row[3] == "u" for row in indexes):
+                conn.execute("""CREATE TABLE typed_content_new (
+                    cid TEXT PRIMARY KEY, source_key TEXT NOT NULL,
+                    revision_sha256 TEXT NOT NULL, parser_version TEXT NOT NULL,
+                    block_index INTEGER NOT NULL, text TEXT NOT NULL, metadata_json TEXT NOT NULL,
+                    FOREIGN KEY (source_key, revision_sha256) REFERENCES revision(source_key, sha256)
+                )""")
+                conn.execute("INSERT INTO typed_content_new SELECT * FROM typed_content")
+                conn.execute("DROP TABLE typed_content")
+                conn.execute("ALTER TABLE typed_content_new RENAME TO typed_content")
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            conn.close()
+            raise
+        conn.execute("PRAGMA foreign_keys=ON")
     if first:
         _fsync_dir(state_root)
     return conn
