@@ -64,31 +64,23 @@ export function kernelLockHolder(file: string, proc = "/proc"): LockHolder | nul
 }
 
 /** Take the flock with `flock` (one try where `wait` stands false). Only an opted-in caller pours without a missing flock. */
-export function flockOn(file: string, wait: boolean, as: string, signal?: AbortSignal, allowUnlocked = false): Promise<Release | null> {
+export function flockOn(file: string, wait: boolean, as: string, allowUnlocked = false): Promise<Release | null> {
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });
-  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" });
+  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"] });
   return new Promise((resolve, reject) => {
-    const abort = (): void => {
-      try { if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, "SIGKILL"); else child.kill("SIGKILL"); } catch { /* it already ended */ }
-      child.stdin.destroy(); child.stdout.destroy(); child.unref(); resolve(null);
-    };
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) abort();
     child.once("error", (error: NodeJS.ErrnoException) => {
-      signal?.removeEventListener("abort", abort);
       if (error.code === "ENOENT") resolve(allowUnlocked ? unlockedRelease : null);
       else reject(error);
     });
-    child.stdout.once("data", () => { signal?.removeEventListener("abort", abort); resolve(async () => {
+    child.stdout.once("data", () => { resolve(async () => {
       try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
       child.stdin.end();
       await new Promise((done) => child.once("close", done));
     }); });
     child.once("exit", (code) => {
-      signal?.removeEventListener("abort", abort);
-      if (wait && !signal?.aborted && code !== 0) reject(new Error(`flock failed for ${file} (exit ${code})`));
+      if (wait && code !== 0) reject(new Error(`flock failed for ${file} (exit ${code})`));
       else resolve(null);
     });
   });

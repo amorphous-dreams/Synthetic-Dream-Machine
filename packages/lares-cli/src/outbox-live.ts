@@ -32,25 +32,17 @@ const OWED_WORDS = /\bowed: the write landed/;
 export const LARES_BIN = fileURLToPath(new URL("./bin/lares.js", import.meta.url));
 
 /** Replay one CLI line in a child `lares`; its exit and its words read the answer. */
-export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env, signal?: AbortSignal): Promise<PourAnswer> {
-  if (signal?.aborted) return Promise.resolve({ state: "silent", message: "hand ended" });
+export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env): Promise<PourAnswer> {
   return new Promise((resolve) => {
     // The line replays under the summons it ran under, never the pouring hand's own.
     const { LARES_SUMMONED: _pourer, ...rest } = env;
     const summons = entry.summoned !== undefined ? { LARES_SUMMONED: entry.summoned } : {};
-    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32" });
-    const abort = (): void => {
-      try { if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, "SIGKILL"); else child.kill("SIGKILL"); } catch { /* it already ended */ }
-      child.stdin.destroy(); child.stdout.destroy(); child.stderr.destroy(); child.unref();
-    };
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) abort();
+    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
     let said = "";
     child.stdout.on("data", (b: Buffer) => { said += b.toString("utf8"); });
     child.stderr.on("data", (b: Buffer) => { said += b.toString("utf8"); });
     child.on("error", (err) => resolve({ state: "silent", message: `the replay could not start: ${err.message}` }));
     child.on("close", (code) => {
-      signal?.removeEventListener("abort", abort);
       const tail = said.trim().split("\n").slice(-3).join(" · ") || `exit ${code}`;
       if (code === 0) return resolve({ state: "landed" });
       if (OWED_WORDS.test(said)) return resolve({ state: "owed", message: tail });
@@ -87,10 +79,9 @@ export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent
 }
 
 /** The live sender: one entry through the house door (or a replayed line). */
-export async function liveSend(entry: OutboxEntry, signal?: AbortSignal): Promise<PourAnswer> {
-  if (signal?.aborted) return { state: "silent", message: "hand ended" };
+export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
   const intent = pouredIntent(entry.intent);
-  if (intent.kind === "line") return replayLine(intent, process.env, signal);
+  if (intent.kind === "line") return replayLine(intent, process.env);
   const { readVerbOutcome } = await import("./verb-result.js");
   try {
     let result;
@@ -102,13 +93,12 @@ export async function liveSend(entry: OutboxEntry, signal?: AbortSignal): Promis
     // The door opens first either way: on a host it seats the relay a face's session rides.
     const { houseAsk } = await import("./house-door.js");
     const ask = await houseAsk();
-    if (signal?.aborted) return { state: "silent", message: "hand ended" };
-    if (ask === null) return { state: "silent", message: "door-silent: no house door answers this process" };
+      if (ask === null) return { state: "silent", message: "door-silent: no house door answers this process" };
     if (face !== undefined) {
       const { runVerbAsFace } = await import("./verb-call.js");
-      result = await runVerbAsFace(intent.verb, intent.args, face, { requestId: entry.requestId, ...(signal ? { signal } : {}) });
+      result = await runVerbAsFace(intent.verb, intent.args, face, { requestId: entry.requestId });
     } else {
-      result = await ask(intent.verb, intent.args, { requestId: entry.requestId, ...(signal ? { signal } : {}) });
+      result = await ask(intent.verb, intent.args, { requestId: entry.requestId });
     }
     const outcome = readVerbOutcome(result);
     // OWED: the write ran and its save waits unsealed (sealed-store#/owed). A stop before the seal loses it, so the entry keeps.
@@ -126,7 +116,7 @@ export async function liveSend(entry: OutboxEntry, signal?: AbortSignal): Promis
  * THE KAIROS: a hand reaching the door pours what rests first, oldest first, so the house reads the writes in the order they
  * were made. Nothing rests (or this process replays a line): nothing moves, no door is dialed.
  */
-export async function pourBeforeCall(send: (entry: OutboxEntry, signal?: AbortSignal) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env, onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void, hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> }): Promise<PourReport | null> {
+export async function pourBeforeCall(send: (entry: OutboxEntry) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env, onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void, hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> }): Promise<PourReport | null> {
   if (env[POURING_ENV] === "1") return null;
   const dir = outboxDir(env);
   if (hand === undefined && (dir === null || !owesPour(dir))) return null;

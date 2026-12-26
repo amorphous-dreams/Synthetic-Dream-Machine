@@ -34,7 +34,6 @@ export function askLine(path: string, request: unknown, signal?: AbortSignal): P
     };
     const onAbort = (): void => settle({ kind: "aborted" });
     signal?.addEventListener("abort", onAbort, { once: true });
-    if (signal?.aborted) { onAbort(); return; }
     sock.setEncoding("utf8");
     sock.on("connect", () => { sent = true; sock.write(JSON.stringify(request) + "\n"); });
     sock.on("data", (chunk: string) => {

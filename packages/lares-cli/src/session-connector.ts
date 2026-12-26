@@ -40,12 +40,8 @@ export interface LocalSession {
   close(): Promise<void>;
 }
 
-export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dataDir?: string | null; signal?: AbortSignal }): Promise<LocalSession> {
+export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dataDir?: string | null }): Promise<LocalSession> {
   const sock = dialRendezvous(udsSocketPath(opts.dataDir));
-  const abort = (): void => { sock.destroy(); };
-  opts.signal?.addEventListener("abort", abort, { once: true });
-  sock.once("close", () => opts.signal?.removeEventListener("abort", abort));
-  if (opts.signal?.aborted) abort();
   sock.setEncoding("utf8");
   let buffer = "";
   let closed = false;

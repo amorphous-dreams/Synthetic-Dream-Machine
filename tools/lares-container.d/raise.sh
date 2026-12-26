@@ -108,6 +108,21 @@ up_verb() {
   pour_lit_faces
   land_forge_shards
   stand_porch
+  pour_host_outbox
+}
+
+# The host has its own outbox; a raise starts one pour over its wiki lines after the house stands.
+pour_host_outbox() {
+  command -v node >/dev/null 2>&1 || return 0
+  po_root="$HOUSE/cli/current"
+  [ -f "$po_root/packages/lares-cli/dist/src/outbox-live.js" ] || po_root="$HERE/.."
+  [ -f "$po_root/packages/lares-cli/dist/src/outbox-live.js" ] || { printf '%s\n' 'lares-container: host outbox waits: build the CLI first' >&2; return 0; }
+  LARES_HOUSE="$HOUSE" node --input-type=module -e '
+    import { pathToFileURL } from "node:url";
+    const root = process.argv[1];
+    const { pourBeforeCall } = await import(pathToFileURL(`${root}/packages/lares-cli/dist/src/outbox-live.js`).href);
+    await pourBeforeCall(undefined, process.env, (entry, answer) => console.error(`outbox: ${entry.id} ${answer.state}${"message" in answer ? `: ${answer.message}` : ""}`));
+  ' "$po_root" </dev/null >&2 &
 }
 
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
