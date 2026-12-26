@@ -38,6 +38,15 @@ const house = (): Recs => {
 const owed = (r: Recs, word: string, findings = false): string[] => owedOf([...r], readerOf(word)!, { findings });
 
 describe("a stream owes the msgs its shrine holds until an entry it wrote answers them", () => {
+  test("local messages can answer and their own causes never impersonate their title", () => {
+    const r: Recs = new Map();
+    r.set(M("question"), { stream: "other", "msg-to": SHRINE, "msg-from": OTHER, note: "question", "caused-by": "older" });
+    r.set(M("reply"), { stream: "weft", from: ME, "msg-to": OTHER, "msg-from": ME, note: "reply", "caused-by": M("question") });
+    expect(owed(r, ME)).toEqual([]);
+    r.delete(M("reply"));
+    r.set(E("eeeeeee1", "old-answer"), { stream: "weft", from: ME, note: "older answer", "caused-by": "older" });
+    expect(owed(r, ME)).toEqual([M("question")]);
+  });
   test("RED: the reader reads a pet or a stream address (any island's host dropped); any other word reads none", () => {
     expect(readerOf("weft")).toEqual({ pet: "weft", shrine: SHRINE, stream: null });
     expect(readerOf(ME.replace("lar:///", "lar://forge/"))).toEqual({ pet: "weft", shrine: SHRINE, stream: ME });
