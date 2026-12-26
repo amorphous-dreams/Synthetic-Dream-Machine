@@ -144,7 +144,7 @@ export function faceFleetViews(bootstrap: () => BootTiddlers | null, wornGroup?:
       };
       if (worn !== face.personaGroup || tiddlers === null) {
         const scoped = viewFederationGate(view);
-        views.set(peerId, { view, gate: { mayFederate: (documentId: DocumentId, peer?: string) => scoped.mayFederate(documentId, peer) === true || working(documentId) }, face: face.personaGroup });
+        views.set(peerId, { view, gate: { mayFederate: (documentId: DocumentId, peer?: string) => scoped.mayFederate(documentId, peer as Parameters<FederationGate["mayFederate"]>[1]) === true || working(documentId) }, face: face.personaGroup });
         return;
       }
       // THE BRIDGE: the mounted face reads the vessel's books too: its own view, plus the allow-list the catalog names (`bridgeBooks`).

@@ -170,7 +170,7 @@ export async function vesselPrivateRelationOpens(r: VesselPrivateRelation): Prom
   const owner = r.owner === VESSEL_OWNER ? r.wornFace : r.owner;
   if (!owner) return false;
   // A sibling and a face-join grant holder each stand for the daemon mount alone.
-  if (r.sibling) return sameFace(owner, r.wornFace) && (await r.siblingGate?.mayFederate(doc, peer)) === true;
-  if (r.sameOperator && sameFace(owner, r.peerFace) && (await r.sessionFace?.mayFederate(doc, peer)) === true) return true;
+  if (r.sibling) return sameFace(owner, r.wornFace) && (await r.siblingGate?.mayFederate(doc, peer as Parameters<FederationGate["mayFederate"]>[1])) === true;
+  if (r.sameOperator && sameFace(owner, r.peerFace) && (await r.sessionFace?.mayFederate(doc, peer as Parameters<FederationGate["mayFederate"]>[1])) === true) return true;
   return sameFace(owner, r.wornFace) && (await r.faceGrant?.admitsPeer(doc, peer)) === true;
 }
