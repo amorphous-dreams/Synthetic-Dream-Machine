@@ -13,6 +13,16 @@ const PAGE = "lar:///a.b.c/page";
 const call = (slot: string): string => `<<~ kahea ahu slot=\`${slot}\`>>`;
 
 describe("the pair", () => {
+  test("every half-typed prefix keeps the editor's bytes", () => {
+    const page = "<<~ set lares=`aim`>>\n<<~ oracle throw=`x`>>\n" + call("#/a");
+    for (let i = 0; i < page.length; i++) {
+      const prefix = page.slice(0, i);
+      expect(callsShort(PAGE, prefix)).toBe(prefix);
+      expect(callsWhole(PAGE, prefix)).toBe(prefix);
+      expect(ownCalls(PAGE, prefix)).toEqual([]);
+    }
+    expect(ownCalls(PAGE, page)).toHaveLength(1);
+  });
   test.each([
     ["a call on the page", PAGE, `x ${call("#/a")} y`, `x ${call(`${PAGE}#/a`)} y`],
     ["a call from a section reads against the page", `${PAGE}#/a`, call("#/a/b"), call(`${PAGE}#/a/b`)],

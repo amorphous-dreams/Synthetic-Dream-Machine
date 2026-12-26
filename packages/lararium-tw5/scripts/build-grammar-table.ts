@@ -84,6 +84,9 @@ export function renderGrammarTable(): string {
   lines.push("");
   lines.push('import type { SigilRule, FamilyRule } from "./types.js";');
   lines.push("");
+  lines.push('/** Shared opener for bounded recovery, independent of any one sigil pattern. */');
+  lines.push('export const GENERATED_MARK_OPEN_SOURCE = "<<~\\\\s*(\\\\\\\\?[A-Za-z][\\\\w-]*)";');
+  lines.push("");
   lines.push("export const GENERATED_SIGILS: SigilRule[] = [");
   for (const s of sortedSigils) lines.push(renderSigilRule(s.name, s as unknown as Record<string, unknown>));
   lines.push("];");
