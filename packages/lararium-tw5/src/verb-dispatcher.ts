@@ -322,6 +322,9 @@ async function renamePastTheHerm(table: VerbTable, args: Readonly<Record<string,
   return said;
 }
 
+/** A BLANK READS HERE: a carrier's act or card that names no wiki runs in the asking face's own, as a record door's does. */
+const wikiOf = (recipe: unknown): string => (typeof recipe === "string" && recipe !== "" ? recipe : "default");
+
 /**
  * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin line names `acts/<title>`, runs that
  * action tiddler through the registry's `carrier-act` reactor, live on the named recipe's engine under the caller's face; the
@@ -333,7 +336,7 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
-  const act = { ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) };
+  const act = { recipe: wikiOf(recipe), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) };
   // THE DOOR ASKS THE HERM about each rename the act would send, before the act lands anything: the act answers `asks` until every title it renames came with the herm's words.
   const herm: Record<string, unknown>[] = [];
   let acted = await reactor({ ...act, herm }, ctx);
@@ -369,7 +372,7 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
+  const drawn = await reactor({ recipe: wikiOf(recipe), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
   return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
