@@ -69,3 +69,39 @@ test("a hive stood again seals after a word it never reopened", async () => {
   const third = await a.seal(store, bytes("third"), [second]);
   expect(words(await a.open(store, third.bytes))).toBe("third");
 });
+
+test("a cold key founds a circle and leaves; a stolen device takes nothing over, and falls with its own guest alone", async () => {
+  const cold = vessel(20), [laptop, thief, phone, planted] = await Promise.all([21, 22, 23, 24].map((n) => vessel(n).stand())) as [Hive, Hive, Hive, Hive];
+  let root = await cold.stand();
+  const devices = [laptop, thief, phone, planted], round = async (all: readonly Hive[]): Promise<void> => {
+    for (let n = 0; n < 2; n += 1) for (const a of all) for (const b of all) if (a !== b) await hand(a, b);
+  };
+  const meetAll = async (all: readonly Hive[]): Promise<void> => { for (const a of all) for (const b of all) if (a !== b) await a.meet(await b.card()); };
+  await meetAll([root, ...devices]);
+  const circle = await root.circleBorn(laptop.id);
+  await hand(root, laptop); await root.close();
+
+  await laptop.seat(circle, thief.id, "edit"); await round(devices);
+  const store = await thief.storeBorn(circle); await round(devices);
+  await thief.seat(circle, phone.id, "edit"); await thief.seat(circle, planted.id, "edit"); await round(devices);
+  const before = await laptop.seal(store, bytes("before")); await round(devices);
+  expect(await Promise.all(devices.map(async (d) => words(await d.open(store, before.bytes))))).toEqual(["before", "before", "before", "before"]);
+  await expect(thief.unseat(circle, laptop.id)).rejects.toThrow(/no standing/);
+  await expect(thief.seat(circle, planted.id, "admin")).rejects.toThrow(/cannot grant Admin/);
+
+  root = await vessel(20).stand();   // the card alone: no archive, only the seed
+  await meetAll([root, ...devices]); await round([root, ...devices]);
+  await root.unseat(circle, thief.id, [phone.id]); await round([root, ...devices]);
+  expect([...(await laptop.seats(circle)).keys()].sort()).toEqual([root.id, laptop.id, phone.id].sort());
+  const after = await laptop.seal(store, bytes("after"), [before]); await round([root, ...devices]);
+  expect(await Promise.all(devices.map(async (d) => words(await d.open(store, after.bytes))))).toEqual(["after", null, "after", null]);
+  expect((await laptop.seats(store)).has(thief.id), "a store's maker holds no seat of its own").toBe(false);
+});
+
+test("standing again and handing out the card swaps nothing and grows nothing", async () => {
+  const mine = vessel(9);
+  await (await mine.stand()).storeBorn();
+  const { size, swaps } = mine;
+  for (let n = 0; n < 4; n += 1) { const again = await mine.stand(); await again.card(); await again.close(); }
+  expect([mine.size, mine.swaps]).toEqual([size, swaps]);
+});

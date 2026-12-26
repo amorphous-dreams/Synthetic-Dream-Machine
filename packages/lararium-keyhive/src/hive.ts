@@ -11,6 +11,15 @@
  * earlier archive and every event since open nothing sealed after it. A plain seal moves no key and saves nothing. What a peer
  * handed over, a peer can hand over again. So one archive holds the whole, and no event log stands beside it.
  *
+ * A CIRCLE HOLDS ITS STORES, AND NO DEVICE HOLDS ONE. A circle groups one face's devices. Keyhive seats whoever mints a key
+ * document on it for good, past any circle, so a store born to a circle drops that seat at once: a device that leaves the circle
+ * leaves every store with it.
+ *
+ * A COLD KEY FOUNDS EVERY CIRCLE AND THEN RESTS ON A CARD. It seats the first device with `edit` and closes. A device with
+ * `edit` mints stores, seals, opens and invites the next device; Keyhive refuses it when it removes a member or gives `admin`.
+ * So a stolen device takes nothing over. The cold key wakes from its seed alone to end a seat, and the guests of that seat fall
+ * with it, except those it vouches for by name first.
+ *
  * PEERS TRADE WHAT THEY SHARE. `eventsFor` answers what one peer may hold; `hear` takes such a bundle in any order, twice or
  * late, and answers how many events still wait on another.
  */
@@ -80,16 +89,37 @@ export class Hive {
     return this.#act(async () => { const id = await this.kh.receiveContactCard(KH.ContactCard.fromBytes(card)); this.heard.moved = true; return idOf(id); });
   }
 
-  /** Mint one store's key document, held by this hive. */
-  storeBorn(): Promise<string> {
-    return this.#act(async () => idOf(await this.kh.generateDocument([], new KH.ChangeId(crypto.getRandomValues(new Uint8Array(32))), [])));
+  /** Found a circle: the cold key's own act, which seats the first device. */
+  circleBorn(first: string): Promise<string> {
+    return this.#act(async () => {
+      const group = await this.kh.generateGroup([]), circle = idOf(group);
+      await this.kh.addMember(this.#person(first), await this.#membered(circle), KH.Power.edit());
+      return circle;
+    });
   }
-  seat(store: string, who: string, power: HivePower): Promise<void> {
-    return this.#act(async () => { await this.kh.addMember(this.#person(who), this.#membered(store), KH.Power.tryFromString(power)!); });
+  /** Mint one store's key document: a circle's alone, or this hive's own where none is named. */
+  storeBorn(circle?: string): Promise<string> {
+    return this.#act(async () => {
+      const doc = await this.kh.generateDocument(circle === undefined ? [] : [this.#person(circle)], new KH.ChangeId(crypto.getRandomValues(new Uint8Array(32))), []);
+      if (circle !== undefined) await this.kh.revokeMember(this.kh.whoami.toIdentifier(), true, KH.MemberedId.document(doc));
+      return idOf(doc);
+    });
   }
-  /** End `who`'s seat. Every other member keeps theirs. */
-  unseat(store: string, who: string): Promise<void> {
-    return this.#act(async () => { await this.kh.revokeMember(this.#person(who), true, this.#membered(store)); });
+  /** Seat a person, or a whole circle, on a store or in a circle. */
+  seat(on: string, who: string, power: HivePower): Promise<void> {
+    return this.#act(async () => { await this.kh.addMember(this.#person(who), await this.#membered(on), KH.Power.tryFromString(power)!); });
+  }
+  /** End `who`'s seat and the seats it gave. A guest named in `keeping` gets a seat from this hive first, so it stays. */
+  unseat(on: string, who: string, keeping: readonly string[] = []): Promise<void> {
+    return this.#act(async () => {
+      const at = await this.#membered(on), held = new Map((await this.#members(on)).map((m) => [idOf(m.who), m.can]));
+      for (const guest of keeping) { const power = held.get(bare(guest)); if (power) await this.kh.addMember(this.#person(guest), at, power); }
+      await this.kh.revokeMember(this.#person(who), false, at);
+    });
+  }
+  /** Who holds a seat, each with its power. */
+  seats(on: string): Promise<ReadonlyMap<string, HivePower>> {
+    return this.#act(async () => new Map((await this.#members(on)).map((m) => [idOf(m.who), m.can.toString().toLowerCase() as HivePower])));
   }
 
   /**
@@ -131,5 +161,11 @@ export class Hive {
 
   #person(id: string): KH.Identifier { return new KH.Identifier(hexToBytes(bare(id))); }
   #doc(id: string): KH.DocumentId { return new KH.DocumentId(hexToBytes(bare(id))); }
-  #membered(store: string): KH.MemberedId { return KH.MemberedId.document(this.#doc(store)); }
+  async #members(on: string): Promise<KH.Capability[]> {
+    const at = await this.#membered(on);
+    return at.isDocument ? (await this.kh.getDocument(this.#doc(on)))!.members() : (await this.kh.getGroup(new KH.GroupId(hexToBytes(bare(on)))))!.members();
+  }
+  async #membered(id: string): Promise<KH.MemberedId> {
+    return await this.kh.hasDocument(this.#doc(id)) ? KH.MemberedId.document(this.#doc(id)) : KH.MemberedId.group(new KH.GroupId(hexToBytes(bare(id))));
+  }
 }
