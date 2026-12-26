@@ -237,7 +237,7 @@ def test_intake_crash_recovery_is_one_exact_observation(tmp_path, stage, committ
     state = tmp_path / "state"
     script = (
         "import os,sys; from pathlib import Path; import trial_book; "
-        "book._CATALOG_PATHS['library:test']=Path(sys.argv[4]); "
+        "trial_book._CATALOG_PATHS['library:test']=Path(sys.argv[4]); "
         "trial_book.intake_book(sys.argv[1],sys.argv[2],'crash-intent',cut_hook="
         "lambda stage: os._exit(37) if stage==sys.argv[3] else None)"
     )

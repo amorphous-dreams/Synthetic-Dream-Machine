@@ -605,7 +605,7 @@ export function verifyShelf(kind: string): LibraryVerdict[] {
   const entries = listShelf(kind);
   const blobAt  = gitBlobWalker();
   const out: LibraryVerdict[] = [];
-  // THE INDEX ANSWERS FOR ITSELF FIRST: an entry that describes no body, and a page naming a catalogue that no longer stands.
+  // THE INDEX ANSWERS FOR ITSELF FIRST: an entry that describes no body, and a page naming a catalogue that stands nowhere.
   for (const line of readIndex(kind)?.unread ?? []) out.push({ kind, name: line, cid: "", ok: false, why: "this index entry describes no body: its name, byte count or anchor does not read" });
   const catalogue = libraryCataloguePath(kind);
   if (existsSync(catalogue)) {

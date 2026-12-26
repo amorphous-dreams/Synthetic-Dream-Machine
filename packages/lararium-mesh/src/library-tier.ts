@@ -429,15 +429,15 @@ export function readShelfTable(text: string): ShelfIndexReading {
   const lines: ShelfIndexLine[] = [], unread: string[] = [];
   if (headerAt < 0) return { lines, tiddlers: [], unread };
   const header = split(all[headerAt]!);
-  for (const row of all.slice(headerAt + 1)) {
-    const cells = split(row);
+  for (const entry of all.slice(headerAt + 1)) {
+    const cells = split(entry);
     if (cells.every((c) => /^-+$/.test(c))) continue;
     const cell = (k: string): string => (header.indexOf(k) < 0 ? "" : cells[header.indexOf(k)] ?? "").replaceAll("&#124;", "|");
     const bare = (k: string): string => cell(k).replace(/^`|`$/g, "");
     const told = (k: string): string => (cell(k) === UNRECORDED ? "" : cell(k));
     const rests = parseRests(bare("Rests")), origin = told("Origin"), licence = told("Licence");
     const line = lineOf(cell("Name"), cell("Bytes"), bare("Anchor"), { ...(rests ? { rests } : {}), ...(origin ? { origin } : {}), ...(licence ? { licence } : {}) });
-    if (line) lines.push(line); else unread.push(row);
+    if (line) lines.push(line); else unread.push(entry);
   }
   return { lines, tiddlers: [], unread };
 }
