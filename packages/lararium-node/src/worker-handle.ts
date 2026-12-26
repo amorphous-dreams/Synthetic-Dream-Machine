@@ -7,12 +7,10 @@ import { Worker, MessageChannel } from "worker_threads";
 import {
   answerDyad,
   answerSessionSign,
-  answerRestAsk,
   answerPluginsAsk,
   type CapabilityRecord,
 } from "@lararium/mesh/capability-record";
 import {
-  type IslandMsg_RestAsk,
   type IslandMsg_PluginsAsk,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
@@ -22,7 +20,6 @@ import {
   type IslandMsg_SessionSign,
   type IslandMsg_SessionSigned,
 } from "@lararium/mesh/island-protocol";
-import { answerHeadsAsks, type RestMsg_Rested } from "@lararium/mesh/sealed-rest";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { rollIsland } from "./engine-meter.js";
 import { awaitCasBody } from "./node-cas.js";
@@ -126,7 +123,7 @@ export type IslandClass = "daemon" | "wiki" | "session";
 
 /** Answer a capability an island of this class may not use: the same reply shape the capability gives, refused by name,
  *  logged once. A session island reaches no member, so its `cas:want` answers a miss by name too. */
-function attachRefusals(w: Worker, caps: CapabilityRecord, island: "wiki" | "session" = "wiki"): void {
+function attachRefusals(w: Worker, island: "wiki" | "session" = "wiki"): void {
   const logged = new Set<string>();
   const once = (name: string, what: string): void => {
     if (logged.has(name)) return;
@@ -155,18 +152,6 @@ function attachRefusals(w: Worker, caps: CapabilityRecord, island: "wiki" | "ses
   });
 }
 
-// THE REST ASK, vessel side (sealed-store#/owed, V2): the daemon island, the one island with a store of its own, asks
-// before it rests a byte of a document, and the vessel answers from its Repo's sealed rest. A wiki island keeps no store.
-function attachRestAsk(w: Worker, caps: CapabilityRecord): void {
-  hear(w, (raw: unknown) => {
-    const m = raw as Partial<IslandMsg_RestAsk> | null;
-    if (!m || m.type !== "rest:ask" || typeof m.requestId !== "string") return;
-    void answerRestAsk(caps, m as Partial<IslandMsg_RestAsk> & { requestId: string }).then((reply) => {
-      try { w.postMessage(reply); } catch { /* the worker went away — nothing to answer */ }
-    });
-  });
-}
-
 /** Answer the daemon island's `plugins:ask` through the record's resolver. */
 function attachPluginsAsk(w: Worker, caps: CapabilityRecord): void {
   hear(w, (raw: unknown) => {
@@ -189,14 +174,12 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
     attachCas(w, caps);
     attachDyad(w, caps);
     attachSessionSignDoor(w, caps);
-    attachDocStore(w, caps);
-    attachRestAsk(w, caps);
     attachPluginsAsk(w, caps);
   } else if (opts.island === "wiki") {
     attachCas(w, caps);
-    attachRefusals(w, caps);
+    attachRefusals(w);
   } else {
-    attachRefusals(w, {}, "session");
+    attachRefusals(w, "session");
   }
   const post = w.postMessage.bind(w) as (msg: unknown, transfer?: unknown[]) => void;
   // A WORKER ENDS ONCE AND SAYS SO ONCE, and a wait may begin after that: a body spawned ahead of its mount, a teardown of an
@@ -243,18 +226,4 @@ export function nodeSpawnWikiWorker(url: string | URL, caps: CapabilityRecord, w
 export function nodeSpawnSessionWorker(url: string | URL, caps?: CapabilityRecord, workerData?: unknown): VesselWorkerHandle {
   return nodeWorkerHandle(new Worker(url, { name: "session", ...(workerData !== undefined ? { workerData } : {}) }), { island: "session", ...(caps ? { caps } : {}) });
 }
-
-// THE DOCUMENT STORE'S DOOR, vessel side (`@lararium/mesh` `sealed-rest.ts`). The vessel's Repo seals and opens through
-// the holder in its DAEMON island, so the record's `docStore` member attaches to that island's channel as it spawns, and
-// detaches when the island goes. A record that carries none attaches nothing.
-function attachDocStore(w: Worker, caps: CapabilityRecord): void {
-  const docStore = caps.docStore;
-  if (!docStore) return;
-  const detach = docStore({
-    post: (msg) => w.postMessage(msg),
-    listen: (cb) => hear(w, cb),
-  });
-  w.once("exit", () => detach());
-}
-
 

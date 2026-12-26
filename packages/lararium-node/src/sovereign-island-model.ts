@@ -28,8 +28,6 @@ import {
   type IslandHostShore,
 } from "@lararium/tw5";
 import { makeCidResolver, type CasTransitTransport, verifyCidBytes } from "@lararium/mesh/cas-transit";
-import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
-import { mintRandomId } from "@lararium/mesh/entropy-door";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import {
   type IslandMsg_Manifest,
@@ -40,7 +38,6 @@ import {
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
 import { islandDyadAsker } from "@lararium/mesh/capability-record";
 import type { IslandBehavior } from "@lararium/tw5";
-import { islandSessionDoor, type IslandSessionProof } from "@lararium/keyhive";
 import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
 import { islandBreathTap } from "./island-breath.js";
 
@@ -91,15 +88,6 @@ export function vesselDyadAsker(
   return async (fleetRoot, deviceKey) => ask(fleetRoot, deviceKey);
 }
 
-/**
- * THE SESSION SIGN DOOR, worker side (`island-session-proof.ts`). The island names the invocation a session placed; the
- * vessel answers from that session: its certificate, its proof subject and the vessel's own verified chain, and each
- * signature on ask, signed on the main thread behind the owner's table. The island holds no key to fall back on.
- */
-export function vesselSessionDoor(port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void }): IslandSessionProof {
-  return islandSessionDoor({ post: (msg) => port.postMessage(msg), listen: (cb) => { port.on("message", cb); } }, { idPrefix: `session-sign-${process.pid}` });
-}
-
 // ── runSovereignWorker — node host shore over the shared kernel ──────────────
 
 export function runSovereignWorker(
@@ -127,25 +115,13 @@ export function runSovereignWorker(
   if (Array.isArray(handed.houseCanon)) seatHouseCanon(handed.houseCanon, { household: handed.household === true });
   if (handed.cidDir) casDir = handed.cidDir;
 
-  const restsAtVessel = vesselRestAsker({
-    post: (msg) => port.postMessage(msg),
-    listen: (cb) => { port.on("message", cb); return () => { port.off("message", cb); }; },
-  }, { idPrefix: `island-${process.pid}-${mintRandomId()}` });
-
   // THE BREATH, WRITTEN OFF THE MAIN THREAD (`island-breath`): each breath, ea and fault this island posts also lands in its
   // record under the house's run dir, so a reader outside the vessel sees the mount move while the vessel's main thread holds.
   const breathTap = islandBreathTap(typeof handed.breathDir === "string" ? handed.breathDir : null);
 
   const host: IslandHostShore = {
     post:    (msg: IslandToVesselMsg) => { breathTap(msg); port.postMessage(msg); },
-    // THE RUNTIME CAS BESIDE THE REST GRANT: where the vessel handed no `cid/` dir, the island reads the `cas/` beneath its rest
-    // grant (`manifest.rest`), taken off the manifest as it arrives, before any slot or CID resolves.
-    listen:  (onMessage) => port.on("message", (raw: unknown) => {
-      const rest = (raw as Partial<IslandMsg_Manifest> | null)?.type === "manifest" ? (raw as IslandMsg_Manifest).rest : undefined;
-      if (!casDir && rest?.type === "nodefs") casDir = join(rest.dir, "cas");
-      onMessage(raw);
-    }),
-    restsAtVessel,
+    listen: (onMessage) => port.on("message", onMessage),
     // Resolve by content-address — the vessel's cas capability (basket-one #/the-fetch-door), composed here as
     // `makeCidResolver(localRead, portTransit, cacheWriteThrough)` (@lararium/mesh):
     //   · localRead — the runtime CID plane first (engine/plugin bytes), then the corpus CAS (staged
