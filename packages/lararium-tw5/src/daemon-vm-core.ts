@@ -212,7 +212,7 @@ export interface VesselPlaceVerbRequest {
   requestedBy?: string;
   /** The verified face's proof subject; a session seat supplies `requestedBy` from its verified presenter. */
   face?:        string;
-  /** The session's face on this vessel (its ordinal), beside `face`; a session seat alone supplies it. */
+  /** The speaking face's ordinal on this vessel: a session seat supplies it beside `face`, and a page's call for the face the vessel booted worn. */
   ordinal?:     number;
   /** The asker's hand the vessel's door read (`seat`, `cli`, `tab`); the island books it with the act (`ctx.asker`). */
   asker?:       Hand;
@@ -904,7 +904,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       }, { daemon: composite, registry, wornOf: () => worn, localOf: () => true });
     },
     placeVerb: (o: VesselPlaceVerbRequest) => {
-      if (o.origin === "channel" && o.face && o.requestId && o.requestedBy && o.ordinal !== undefined && Number.isSafeInteger(o.ordinal) && o.ordinal >= 0) {
+      if (o.origin === "channel" && o.requestId && o.requestedBy && o.ordinal !== undefined && Number.isSafeInteger(o.ordinal) && o.ordinal >= 0) {
         const group = opts.wornGroupOf?.(o.ordinal) ?? null;
         sessionAsks.set(o.requestId, { ordinal: o.ordinal, presenter: o.requestedBy, ...(group !== null ? { group } : {}), act: actOf(o.verb, o.args) });
         if (sessionAsks.size > 4096) sessionAsks.delete(sessionAsks.keys().next().value as string);

@@ -54,18 +54,20 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
   beforeEach(async () => { r = await rig({ shore: true, personal: true, relink: true }); });
 
   test("prose follows; words once said keep the old name while their tag follows", async () => {
-    const said = "lar:///ha.ka.ba/shrine/spirit/tern/tern.reads.water/ah/00000001", filed = "lar:///ha.ka.ba/memory/hooili/x-1";
+    const said = "lar:///ha.ka.ba/shrine/spirit/tern/tern.reads.water/ah/00000001", note = "lar:///ha.ka.ba/shrine/daemon/abababababab/ah/00000001", filed = "lar:///ha.ka.ba/memory/hooili/x-1";
     await r.seat(DAEMON,
       { title: FROM, text: "moves" },
       { title: "Prose", text: `Read ${FROM}, and ${FROM}#/a.` },
       { title: said, text: `I read ${FROM}.` },
+      { title: note, text: `Why does ${FROM} end here?`, "note-of": FROM },
       { title: filed, text: `It named ${FROM}.`, tags: `[[${FROM}]]` },
     );
     const out = await r.rename({ title: FROM, to: TO }) as { decision: string; relinked: string[] };
     expect(out.decision).toBe("renamed");
-    expect([...out.relinked].sort()).toEqual(["Prose", filed]);
+    expect([...out.relinked].sort()).toEqual(["Prose", filed, note]);
     expect(r.text("Prose")).toBe(`Read ${TO}, and ${TO}#/a.`);
     expect(r.text(said)).toBe(`I read ${FROM}.`);
+    expect(r.fields(note)).toMatchObject({ text: `Why does ${FROM} end here?`, "note-of": TO });
     expect(r.text(filed)).toBe(`It named ${FROM}.`);
     expect(r.fields(filed)!["tags"]).toBe(TO);
   });
