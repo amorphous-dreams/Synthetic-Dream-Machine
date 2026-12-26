@@ -54,10 +54,8 @@ import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
 import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import {
   DeterministicFederationGate,
-  federationShareDecision,
-  shareConfigOf, type AsksFirstFn,
+  type AsksFirstFn,
   type FederationGate,
-  type SiblingShare,
 } from "@lararium/mesh/federation-gate";
 import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
@@ -937,12 +935,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     inFlight = readOnce();
     return { shadows: () => shadows, read: () => inFlight };
   };
-  const siblingAside = (peerId: string): boolean => {
-    const key = siblings?.provenKeyOf(peerId as PeerId);
-    if (!key) return false;                       // no sibling behind this id: the sibling lane never reads it
-    if (!fleetShadows || fleetShadows.frontier.status !== "known") return true;   // widening waits on the fleet's signed frontier
-    return fleetShadows.readings.get(deviceEdgeId(fleetShadows.root, key))?.stands === true;
-  };
   // THE SEALED REST (sealed-store#/owed, R1 · R2), as the node composes its own: the worn face's wiki bags rest sealed
   // under each bag's content key through the holder in the daemon island (the door carries a body and a sealed value,
   // never a key); cleartext rests only in the disk projection and the live wiki in memory. A bag maps sealed only while
@@ -1111,15 +1103,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // while its load still runs leaves no spare copy behind.
     compaction: {},
     peerId: wire.peerId,
-    // The verdict seats on announce AND access (the announce-only lie the node measured in
-    // share-policy-is-access.test.ts); `browserShareConfig` composes it through mesh's one law.
-    // The gate rides by READER: it arms at the spore crossing below, after this Repo stands.
-    share: browserShareConfig(relayPeers, () => fedGate, {
-      isSibling: (peerId) => Boolean(siblings?.provenKeyOf(peerId as PeerId)),
-      gate: () => siblingGate,
-      // THE DYAD'S SHADOW (kapae#/reach): a sibling whose device the fleet root set aside reaches nothing.
-      aside: (peerId) => siblingAside(peerId),
-    }, { has: (id) => vesselOnly.has(id) || secretHomes.has(id) }, { has: (peerId) => houseIslands.has(peerId), asksFirst: (peerId, documentId) => asksFirst(peerId, documentId) }, hearthDaemonDocs),
+
   });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo holds a sealed document
   // read-only over its own id until its keyed load opens it. This browser keeps no quarantine door: a load refused on
@@ -3299,27 +3283,3 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
 }
 
-/**
- * The browser's share verdict on both hooks — one decision, announce and access alike.
- *
- * `fedGateOf` reads the federation gate AT EACH DECISION. The Repo takes this config before the spore
- * crossing arms the gate, so a gate passed by value holds the pre-crossing `null` for the vessel's life —
- * and a null gate reads a cross-operator relay as the operator's own node (full device sync).
- *
- * The gate it reads is the whole verdict: the PersonaGroup ring composes onto that gate, never beside it.
- * A SIBLING — a peer the sibling channel proved — never reads as a house member: `siblings` hands it to the
- * sibling gate, the ring's sibling path, and nothing else reaches it.
- */
-export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: () => FederationGate | null, siblings?: SiblingShare | null, vesselOnly?: { has(id: string): boolean }, islands?: { has(id: string): boolean; asksFirst?: AsksFirstFn }, hearthDaemon?: { has(id: string): boolean }) {
-  // `siblings.aside` carries the dyad's shadow: mesh's one law reads it ahead of the sibling gate.
-  // VESSEL-ONLY DOCUMENTS (the secret home, the control document and what it names) reach no relay peer and no sibling. What a
-  // wiki's worker reaches, its own port decides (`wiki-island-reach`).
-  // THE HEARTH'S DAEMON WORKING DOCUMENT (`hearthDaemon`, road line `L4f`) alone reaches a relay peer: the own-hearth crossing
-  // opened it off the worn face's signed log, this vessel's control record names it as the face's working slot, and the
-  // crossing's gate decides it like any plane that crossing opened. A sibling still reads none of it.
-  return shareConfigOf(async (peerId, documentId) => {
-    if (documentId && hearthDaemon?.has(documentId) && relayPeers.has(peerId) && !siblings?.isSibling(peerId)) return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);
-    if (documentId && vesselOnly?.has(documentId)) return !relayPeers.has(peerId) && !siblings?.isSibling(peerId) && !!islands?.has(peerId);
-    return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);
-  }, undefined, islands?.asksFirst);
-}
