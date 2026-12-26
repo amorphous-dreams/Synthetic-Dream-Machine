@@ -389,7 +389,11 @@ export function retitled(fields: Record<string, unknown>, to: string): Record<st
  */
 export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: string): string[] {
   const moved: string[] = [];
-  const view = wikiFamilyView(wiki as never, { read: (title) => fieldsIn(wiki, title) ?? (title === from ? fieldsIn(wiki, to) : undefined) });
+  // A record joins its root by the calls that name it, and Relink may carry those calls to `to` before this pass: each reads here as a call beneath `from`.
+  const view = wikiFamilyView(wiki as never, { read: (title) => {
+    const fields = fieldsIn(wiki, title) ?? (title === from ? fieldsIn(wiki, to) : undefined);
+    return typeof fields?.["text"] === "string" ? { ...fields, text: callsWhole(from, callsShort(to, fields["text"])) } : fields;
+  } });
   for (const old of componentsBeneath(view, from)) {
     const fields = fieldsIn(wiki, old);
     if (!fields || !old.startsWith(`${from}#`)) continue;

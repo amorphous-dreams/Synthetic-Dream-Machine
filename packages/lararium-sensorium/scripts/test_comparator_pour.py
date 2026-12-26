@@ -58,7 +58,12 @@ print('  Drawers filed: 2')
         third = pour(self.sessions, self.scratch, date(2027, 1, 1), str(self.executable))
         self.assertTrue(third['rebuilt'])
         self.assertEqual(json.loads((Path(third['palace']) / 'files.json').read_text()), ['two.jsonl'])
-        self.assertTrue(Path(first['palace']).is_dir())
+        # One generation at rest: the old palace leaves once the new pointer stands,
+        # and no copy of the session files outlives the mining.
+        self.assertFalse(Path(first['palace']).exists())
+        self.assertEqual([p.name for p in (self.scratch / 'generations').iterdir()],
+                         [Path(third['palace']).parent.name])
+        self.assertFalse((Path(third['palace']).parent / 'intake').exists())
         self.assertEqual(json.loads((self.scratch / 'receipt.json').read_text()), third)
         self.assertTrue((self.sessions / 'one.jsonl').exists())
 
@@ -83,6 +88,9 @@ print('  Drawers filed: 2')
             pour(self.sessions, self.scratch, date(2026, 12, 30), str(self.executable))
         self.assertEqual((self.scratch / 'current').resolve(), Path(first['palace']).parent)
         self.assertEqual(json.loads((self.scratch / 'receipt.json').read_text()), first)
+        # The failed attempt leaves no copy of the session files behind.
+        self.assertEqual([p.name for p in (self.scratch / 'generations').iterdir()],
+                         [Path(first['palace']).parent.name])
 
 
 if __name__ == '__main__':
