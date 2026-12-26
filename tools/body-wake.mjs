@@ -34,10 +34,21 @@ export const WAKE_CLOSE = Object.freeze({
 });
 /**
  * THE CALLS, NAMED (lar:///ha.ka.ba/kina/tool-talk-swells-every-request): a body that hunts its tool list prints descriptions
- * that ride every later request, so the wake spells the few calls a stream makes, the pet and bearing read off its line. Pure.
+ * that ride every later request, so the wake spells the few calls a stream makes, the pet and bearing read off its line. A
+ * `seated` body (the lanai) speaks them to the lares tool: its shell takes one plain `lares` line, and a line that carries a
+ * block of words runs in a sandbox that writes nothing. Pure.
  */
-export const wakeCallsOf = (line) => {
-  const { pet, name } = wakeOfLine(line);
+export const wakeCallsOf = (line, seated = false) => {
+  const { pet, name, stream } = wakeOfLine(line);
+  const breathes = (breath) => `\`act(address="lar:///face.spirit.breathes", args={"title": "${stream}", "breath": "${breath}", "words": "<your words>"})\``;
+  if (seated) return [
+    "Your calls, each to the `lares` MCP tools `act` and `get`; make them as written, listing no tools and printing no tool description to find them:",
+    `- your card again: \`get(title="${stream}", aperture="arc")\``,
+    `- an ah, as each step lands: ${breathes("ah")}`,
+    `- your hum, before you end: ${breathes("hum")}`,
+    '- any page: `get(title="<address>", aperture="arc")`',
+    "Your shell takes one plain `lares …` line for a read; your words never land through it.",
+  ].join("\n");
   const bearing = name.startsWith("#/") ? "" : ` bearing=${name}`;
   return [
     "Your calls, each a shell command; run them as written, listing no tools and printing no tool description to find them:",
@@ -48,11 +59,11 @@ export const wakeCallsOf = (line) => {
     "Where your card spells an ah or hum line with `home=`, keep it.",
   ].join("\n");
 };
-export const wakeSeedOf = (cap, seed, line, carded = false) => {
+export const wakeSeedOf = (cap, seed, line, carded = false, seated = false) => {
   const reads = carded
     ? `your user turn carries your waking card whole (the stream's orders, its words, the breath it owes), read live from the house just before you woke, and ends on one shell command, \`${line}\`, the way to read that card fresh. Go to the work the card names; run the line only when you want the card again.`
     : `your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names.`;
-  return `${seed}\n\nTHE WAKE: ${reads} The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.\n\n${wakeCallsOf(line)}`;
+  return `${seed}\n\nTHE WAKE: ${reads} The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.\n\n${wakeCallsOf(line, seated)}`;
 };
 /**
  * EVERY MIND WORKS TOWARD THE BEARING'S GOAL (lar:///ha.ka.ba/memory/rulings/every-mind-works-toward-the-goal): one ask opens every
