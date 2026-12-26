@@ -71,13 +71,14 @@ const downs: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
 /** The node's gate leg as its composition stands it: one server adapter over gated sessions, seated by `seatGateLeg`. */
-async function standGate(worn: string | null, store = new MemoryStore()) {
+async function standGate(opened: string | null, store = new MemoryStore()) {
+  let worn = opened;
   expect(legs, "the node composes no seat for its wire legs (src/wire-legs)").not.toBeNull();
-  const wire = wireIdentityOf({ store, face: worn });
+  const wire = wireIdentityOf({ store, face: null }), sessionLegs = legs!.gateLegs(() => worn);
   let connected!: () => void;
   const adapterReady = new Promise<void>((r) => { connected = r; });
-  const gateSync = gateSyncServer({ adapterConnected: adapterReady, settle: legs!.gateSessionSettles(wire, worn) });
-  const network = legs!.seatGateLeg(wire, new ListeningWSServerAdapter(gateSync.wss as never), gateSync, worn);
+  const gateSync = gateSyncServer({ adapterConnected: adapterReady, settle: legs!.gateSessionSettles(wire, sessionLegs) });
+  const network = legs!.seatGateLeg(wire, new ListeningWSServerAdapter(gateSync.wss as never), gateSync, sessionLegs);
   void network.connected.then(connected);
   const repo = new Repo({ storage: wire.storage, peerId: wire.peerId, network: [network] });
   downs.push(async () => { gateSync.close(); await repo.shutdown(); });
@@ -91,7 +92,7 @@ async function standGate(worn: string | null, store = new MemoryStore()) {
     const words = c.sent.filter((m) => m.kind === "sync").map((m) => cbor.decode(m.bytes) as { type: string; senderId: string; peerMetadata?: { storageId?: string } });
     return { words, peer: words.find((w) => w.type === "peer") ?? null, channel: c };
   };
-  return { wire, repo, join, store };
+  return { wire, repo, join, store, sessionLegs, wear: (face: string | null) => { worn = face; } };
 }
 
 describe("the node's wire legs seat for the (face, Nexus) each serves", () => {
@@ -143,11 +144,24 @@ describe("the node's wire legs seat for the (face, Nexus) each serves", () => {
     expect(seated.peer).not.toBeNull();
   });
 
+  test("G6: a wear moves no standing session: it keeps the alias of the hat it opened to, and the next session reads the new hat's", async () => {
+    const g = await standGate(FACE_A);
+    const before = contracted(NEXUS_1), after = contracted(NEXUS_1);
+    const met = await g.join(before, "peer-before");
+    g.wear(FACE_B);
+    const next = await g.join(after, "peer-after");
+    expect(g.sessionLegs(before)).toEqual({ face: FACE_A, nexus: NEXUS_1 });
+    expect(g.sessionLegs(after)).toEqual({ face: FACE_B, nexus: NEXUS_1 });
+    expect(next.peer!.senderId).not.toBe(met.peer!.senderId);
+    expect(next.peer!.peerMetadata?.storageId).not.toBe(met.peer!.peerMetadata?.storageId);
+    expect(met.channel.sent.filter((m) => m.kind === "sync").map((m) => (cbor.decode(m.bytes) as { senderId: string }).senderId).every((id) => id === met.peer!.senderId)).toBe(true);
+  });
+
   test("G5: the vessel's composition seats its gate leg and its dial leg", () => {
     const read = (name: string): string => readFileSync(fileURLToPath(new URL(`../src/${name}`, import.meta.url)), "utf8");
     const vessel = read("open-node-vessel.ts");
     expect(vessel, "the sync gate's adapter joins the Repo unseated").toMatch(/const network\s*=\s*seatGateLeg\(wire, new ListeningWSServerAdapter\(/);
-    expect(vessel, "the gate sync server settles no alias before a session opens").toMatch(/settle: gateSessionSettles\(wire, openedGroup\)/);
+    expect(vessel, "the gate sync server settles no alias before a session opens").toMatch(/settle: gateSessionSettles\(wire, sessionLegs\)/);
     expect(vessel, "the client dial joins the Repo unseated").toMatch(/leg: \(adapter\) => seatDialLeg\(wire, adapter, \{ face: dialing, nexus: dialNexus \}/);
     // The browser's relay seats through the same door (`seatDialLeg`), so the two vessels' dials hold one derivation.
     const page = readFileSync(fileURLToPath(new URL("../../lararium-browser/src/open-browser-vessel.ts", import.meta.url)), "utf8");

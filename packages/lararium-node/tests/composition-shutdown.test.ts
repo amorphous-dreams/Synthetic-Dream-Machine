@@ -100,7 +100,7 @@ describe("composition shutdown owns its last wave and store", () => {
   });
 
   test("the vessel owns dial, sibling, keeper and overtaken mint disposal", () => {
-    expect(vessel).toContain("drop: dropCompositionSessions");
+    expect(vessel).toContain('phase: "signers", down: dropCompositionSessions');
     expect(vessel).toContain("for (const group of [...siblingSessions.keys()]) dropSiblingSession(group)");
     expect(vessel).toContain("ownDialPresentation(dialPresentationNow, dialSessions.table)");
     expect(vessel).toContain("dropDialPresentation?.()");

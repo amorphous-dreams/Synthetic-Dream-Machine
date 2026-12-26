@@ -15,9 +15,9 @@
  *     readings could present one id and rest another. Here a scope's id reads or mints once for a composition, and every
  *     later reading answers those bytes.
  *   · A FACE'S SYNC STATE RESTS UNDER THAT FACE. A composition reads back only the sync state its own scope rested.
- *   · A FRESH PEER ID FOR EACH COMPOSITION. A MOUNT switch (`lares wear N`) tears the composition down and stands
- *     a fresh one; each mints its peer id from fresh randomness here, by this module's own hand, never by an engine
- *     default. A SESSION switch (`session:switch`) and a sibling's light recompose nothing, so the composition's own
+ *   · A FRESH PEER ID FOR EACH COMPOSITION. Each mints its peer id from fresh randomness here, by this module's
+ *     own hand, never by an engine default. A wear that turns the hat in place keeps the composition: the Repo stands on
+ *     the floor's scope, and each hat's legs present that hat's own pairs. A SESSION switch (`session:switch`) and a sibling's light recompose nothing, so the composition's own
  *     ids stay inside the house: no seated wire leg presents them.
  *   · EACH SEATED WIRE LEG PRESENTS ITS (FACE, NEXUS) ALONE (`leg`, the second cut). A leg seats for the face it serves
  *     and the Nexus it stands at, and presents that pair's ALIAS: a store id derived from a secret the store keeps for
@@ -74,7 +74,7 @@ export type WireLegSeat = WireLegAt | ((remote: PeerId, arriving: boolean) => Wi
 
 /** What one (face, Nexus) presents at the wire in one composition. */
 export interface WireAlias {
-  /** Minted for this composition: a restart, or a mount switch, mints another. */
+  /** Minted for this composition: a restart mints another, and a wear that turns the hat in place keeps each pair's own. */
   readonly peerId: PeerId;
   /** Derived from the face scope's own secret and the Nexus: it holds across a restart, so a peer's rested sync state resumes. */
   readonly storeId: string;
