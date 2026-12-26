@@ -13,7 +13,7 @@ import { ENGINE_CORE_ID, type LarBlobEntry } from "../src/base-doc.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import { bootSetPluginCids } from "../src/cas.js";
 import { resolveRecipePluginCids, type FloorMountReading } from "../src/surface-recipe.js";
-import { SHELF_FLOOR_PLUGINS, unnamedFloorPlugins } from "../src/wiki-recipe.js";
+import { CORE_FLOOR_PLUGINS, SHELF_FLOOR_PLUGINS, unnamedFloorPlugins } from "../src/wiki-recipe.js";
 import { FLOOR_PIN_KIND, vesselMountFloorCid, writeFloorPin } from "../src/floor-pin.js";
 import { GENESIS_FLOOR_TIDDLER } from "../src/floor-manifest.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -163,7 +163,9 @@ test("every wiki's engine mounts the shelf plugins its floor offers: a bare reci
   ] });
   const m = manifest(offering.cid);
   const input = { islandBlobs: island, lookup: () => undefined, readBytes: store(m, offering, ...shelf.map((b) => ({ cid: b.sha256, bytes: b.bytes }))), floorCid: m.cid };
-  expect(SHELF_FLOOR_PLUGINS).toHaveLength(6);
+  // Six from the library shelf, and the core's kin: dynaview, dynannotate, text-slicer and the sax parser the slicer stands on.
+  expect(CORE_FLOOR_PLUGINS).toEqual(["$:/plugins/tiddlywiki/dynaview", "$:/plugins/tiddlywiki/dynannotate", "$:/plugins/tiddlywiki/text-slicer", "$:/plugins/tiddlywiki/sax"]);
+  expect(SHELF_FLOOR_PLUGINS).toHaveLength(6 + CORE_FLOOR_PLUGINS.length);
   for (const slug of ["herm", "daemon", "user", "forge"]) expect(unnamedFloorPlugins(slug), slug).toEqual(expect.arrayContaining([...SHELF_FLOOR_PLUGINS]));
   // The page stands on the herm, and each vessel's daemon island resolves a bare `{ wikiSlug }`: neither names a floor plugin.
   for (const recipe of [{ wikiSlug: "herm" }, { wikiSlug: "daemon" }, { wikiSlug: "user" }, { wikiSlug: "user", floorPlugins: [EXTRA.id] }]) {
