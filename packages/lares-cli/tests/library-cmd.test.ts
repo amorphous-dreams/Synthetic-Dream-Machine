@@ -35,14 +35,14 @@ let root: string;
 const savedRoot = process.env["LAR_ROOT"];
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root);
-  const bag = new Map<string, string>(), working = new Map<string, string>();
+  const bag = new Map<string, Record<string, string>>(), working = new Map<string, Record<string, string>>();
   vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(async (verb, args) => {
     let output: Record<string, unknown> = {};
     const title = String(args["title"] ?? "");
     if (verb === "tiddler-get" && args["bag"] !== undefined) {
       const value = (String(args["bag"]).endsWith("/working") ? working : bag).get(title);
-      output = { tiddler: value === undefined ? null : { fields: { text: value } } };
-    } else if (verb === "tiddler-put") { working.set(title, String(args["text"])); output = { decision: "put" }; }
+      output = { tiddler: value === undefined ? null : { fields: value } };
+    } else if (verb === "tiddler-put") { working.set(title, { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }); output = { decision: "put" }; }
     else if (verb === "wiki-act") {
       const t = String((args["args"] as Record<string, unknown>)["title"]);
       const value = working.get(t); if (value !== undefined) { bag.set(t, value); working.delete(t); }
@@ -217,22 +217,22 @@ describe("lares library reads the realm", () => {
 describe("the library page crosses the door", () => {
   test("a put moves from working to the bag and a second call writes nothing", async () => {
     const calls: string[] = [];
-    let bag: string | null = null, working: string | null = null;
+    let bag: Record<string, string> | null = null, working: Record<string, string> | null = null;
     const ask: houseDoor.HouseAsk = async (verb, args) => {
       calls.push(verb);
       let output: Record<string, unknown> = {};
       if (verb === "tiddler-get") {
         const text = String(args["bag"]).endsWith("/working") ? working : bag;
-        output = { tiddler: text === null ? null : { fields: { text } } };
-      } else if (verb === "tiddler-put") { working = String(args["text"]); output = { decision: "put" }; }
+        output = { tiddler: text === null ? null : { fields: text } };
+      } else if (verb === "tiddler-put") { expect(args["fields"]).toMatchObject({ kind: "x/c", entries: "1", bytes: "4", type: "text/memetic-wikitext+tiddlywiki" }); working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }; output = { decision: "put" }; }
       else if (verb === "wiki-act") {
         expect(args).toMatchObject({ wiki: "library", verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/library/working", "to-bag": "lar:///ha.ka.ba/bags/library" } });
         bag = working; working = null;
       }
       return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
     };
-    expect(await landLibraryPage(ask, "x/c", "new words", null)).toBe("moved");
-    expect(bag).toBe("new words");
+    expect(await landLibraryPage(ask, "x/c", "new words", null, { kind: "x/c", entries: "1", bytes: "4" })).toBe("moved");
+    expect(bag).toMatchObject({ text: "new words", kind: "x/c", entries: "1", bytes: "4" });
     calls.length = 0;
     expect(await landLibraryPage(ask, "x/c", "new words", "new words")).toBe("held");
     expect(calls).toEqual(["tiddler-get", "tiddler-get"]);

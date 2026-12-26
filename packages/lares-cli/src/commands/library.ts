@@ -105,7 +105,7 @@ const LIBRARY_BAG = "lar:///ha.ka.ba/bags/library";
 const LIBRARY_WORKING = "lar:///ha.ka.ba/wikis/library/working";
 
 /** Read and compare both layers before the catalogue or page moves. */
-async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<{ title: string; bag: string | null; working: string | null; call: (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>> }> {
+async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<{ title: string; bag: string | null; bagFields: Record<string, unknown>; working: string | null; call: (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>> }> {
   const title = libraryIndexTitle(kind);
   const call = async (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const out = readVerbOutcome(await ask(verb, args));
@@ -116,7 +116,9 @@ async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previ
     const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
     return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
   };
-  const bag = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
+  const bagAnswer = await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title });
+  const bag = words(bagAnswer);
+  const bagFields = ((bagAnswer["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? {});
   const working = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
   if (bag !== null && bag !== text && bag !== previous) {
     throw new LibraryRefusal("library-page-conflict", `${title}: the library bag holds other words; the page stays untouched`);
@@ -124,15 +126,17 @@ async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previ
   if (working !== null && working !== text) {
     throw new LibraryRefusal("library-page-working", `${title}: the working layer holds other words; the page stays untouched`);
   }
-  return { title, bag, working, call };
+  return { title, bag, bagFields, working, call };
 }
 
 /** Put one page through the wiki and carry it into its library bag. */
-export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<"moved" | "held"> {
-  const { title, bag, working, call } = await checkLibraryPage(ask, kind, text, previous);
-  if (bag === text && working === null) return "held";
+export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null, fields: Readonly<Record<string, string>> = {}): Promise<"moved" | "held"> {
+  const { title, bag, bagFields, working, call } = await checkLibraryPage(ask, kind, text, previous);
+  const expectedFields = { ...fields, type: "text/memetic-wikitext+tiddlywiki" };
+  const fieldsMatch = Object.entries(expectedFields).every(([name, value]) => String(bagFields[name] ?? "") === value);
+  if (bag === text && working === null && fieldsMatch) return "held";
   if (working === null) {
-    const put = await call("tiddler-put", { recipe: "library", title, text, fields: { type: "text/memetic-wikitext+tiddlywiki" } });
+    const put = await call("tiddler-put", { recipe: "library", title, text, fields: expectedFields });
     if (put["decision"] !== "put" && put["decision"] !== "noop") {
       throw new LibraryRefusal("library-page-refused", `${title}: the put answered ${String(put["decision"] ?? "without a decision")}`);
     }
@@ -142,9 +146,11 @@ export async function landLibraryPage(ask: HouseAsk, kind: string, text: string,
     const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
     return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
   };
-  const landed = readWords(await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title }));
+  const landedAnswer = await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title });
+  const landed = readWords(landedAnswer);
+  const landedFields = ((landedAnswer["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? {});
   const left = readWords(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
-  if (landed !== text || left !== null) throw new LibraryRefusal("library-page-unsettled", `${title}: the bag and working layer did not read back the requested move`);
+  if (landed !== text || left !== null || !Object.entries(expectedFields).every(([name, value]) => String(landedFields[name] ?? "") === value)) throw new LibraryRefusal("library-page-unsettled", `${title}: the bag and working layer did not read back the requested move`);
   return "moved";
 }
 
@@ -301,9 +307,11 @@ async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const path = writeLibraryIndex(kind, { ...options, out: args.options["out"], writePage: false });
   const page = args.options["out"] === undefined ? pageFromCatalogue(kind) : null;
   if (page !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed after its preview; read it again`);
-  const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous);
+  const entries = listShelf(kind);
+  const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
+  const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous, fields);
   emit(args, {
-    ok: true, data: { kind, path, entries: listShelf(kind).length, ...(moved === null ? {} : { page: moved }) },
+    ok: true, data: { kind, path, entries: entries.length, ...(moved === null ? {} : { page: moved }) },
     human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),
   });
   return 0;
