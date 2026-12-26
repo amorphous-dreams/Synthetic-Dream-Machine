@@ -3,16 +3,15 @@
  * (`daemon:gate-verb-request`) and runs main's handler wearing the face only on a clearance; a refusal never runs the
  * entry. A gate ends on the island's answer, refusal, fault or exit, by name; no clock answers for it (island.asks.wait).
  */
-import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkDaemonGateVerbResult, mkEa, mkFault, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
@@ -20,11 +19,11 @@ afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 const ATOM_1 = `0x${"b1".repeat(32)}`;
 const WORN = { ordinal: 1, presenter: ATOM_1 };
 
-function open(answer: (msg: { requestId: string; verb: string; requestedBy: string }) => string | undefined | "silent", opts: { awake?: boolean } = {}) {
+async function open(answer: (msg: { requestId: string; verb: string; requestedBy: string }) => string | undefined | "silent", opts: { awake?: boolean } = {}) {
   const listeners = new Set<(raw: unknown) => void>();
   const exits = new Set<(why: string) => void>();
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const ports: MessagePort[] = [];
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
   const gates: Array<{ verb: string; requestedBy: string }> = [];
@@ -68,10 +67,10 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
 }
 
 test("a refused gate never runs the entry; CONTROL: a cleared gate runs it wearing the face, local, cleared for that presenter", async () => {
-  const refused = open(() => "capability denied for routed verb \"face-record\"");
+  const refused = await open(() => "capability denied for routed verb \"face-record\"");
   await expect(refused.core.runAsFace({ verb: "face-record", args: { x: 1 }, worn: WORN })).rejects.toThrow(/capability denied/);
   expect(refused.ran).toEqual([]);
-  const cleared = open(() => undefined);
+  const cleared = await open(() => undefined);
   expect(await cleared.core.runAsFace({ verb: "face-record", args: { x: 1 }, worn: WORN })).toEqual({ ok: true });
   expect(cleared.ran).toEqual([{ args: { x: 1 }, worn: WORN, local: true }]);
   expect(cleared.gates).toEqual([{ verb: "face-record", requestedBy: ATOM_1 }]);
@@ -79,7 +78,7 @@ test("a refused gate never runs the entry; CONTROL: a cleared gate runs it weari
 
 // THE EXIT EVENT (clock-sweep step 3): a worker that exits says so, and every gate waiting on it refuses at once by name.
 test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, and the entry never runs", async () => {
-  const { core, ran, exit } = open(() => "silent");
+  const { core, ran, exit } = await open(() => "silent");
   const gating = core.runAsFace({ verb: "face-record", args: {}, worn: WORN });
   await new Promise((resolve) => setTimeout(resolve, 10));
   exit("the island exited (code 1)");
@@ -88,14 +87,14 @@ test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name
 });
 
 test("a gate asked before the island woke ends on the island's refusal, by name", async () => {
-  const { core, wake } = open(() => "capability denied for routed verb \"face-record\"", { awake: false });
+  const { core, wake } = await open(() => "capability denied for routed verb \"face-record\"", { awake: false });
   const gating = core.runAsFace({ verb: "face-record", args: {}, worn: WORN });
   wake();
   await expect(gating).rejects.toThrow(/capability denied/);
 });
 
 test("RED (clock-sweep): a teardown the island answers with a fault ends the shutdown at once, unacked, never at its budget", async () => {
-  const { core, say } = open(() => "silent");
+  const { core, say } = await open(() => "silent");
   const down = core.shutdown();
   await new Promise((resolve) => setTimeout(resolve, 10));
   say(mkFault("lar:///ha.ka.ba/wikis/daemon", "teardown-fault: the adaptor would not stop"));

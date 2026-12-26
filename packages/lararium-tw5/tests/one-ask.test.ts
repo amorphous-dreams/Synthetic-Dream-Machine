@@ -4,12 +4,11 @@
  * Automerge documents: two faces (mara asks, engineer stands lit beside her), their daemon wikis, and named wikis over one shelf.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { bagUri, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
-import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
+import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
@@ -19,9 +18,9 @@ import { wikiCard, type ReachedWiki, type WikiDirectory } from "../src/wiki-dire
 import { addressedAnswer } from "../src/answer-address.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const downs: Array<() => Promise<unknown> | void> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 
@@ -34,16 +33,16 @@ interface WikiSpec { slug: string; realm: string; faces: string[]; layers: Layer
 const recipeOf = (slug: string) => recipeRecordFields({ wikiSlug: slug, libraryBags: [SHELF] });
 
 async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stands?: (face: string) => boolean; apart?: boolean; shelf?: Record<string, string>[] } = {}) {
-  const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-  const lay = (records: ReadonlyArray<Record<string, string>>): DocHandle<LarDoc> => {
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+  const lay = async (records: ReadonlyArray<Record<string, string>>): Promise<DocHandle<LarDoc>> => {
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     handle.change((d) => { for (const f of records) (d.tiddlers as Record<string, unknown>)[f["title"]!] = f["kapae"] ? { tiddler: { title: f["title"] }, meta: { deleted: true } } : { tiddler: f }; });
     return handle;
   };
-  const shelf = lay(more.shelf ?? [boat("Shelf boat")]);
+  const shelf = await lay(more.shelf ?? [boat("Shelf boat")]);
   const opened: string[] = [];
   const engineOf = async (slug: string, layers: Layers): Promise<WikiEngine> => {
-    const docs = new Map(Object.entries(layers).map(([kind, records]) => [kind, lay(records!)]));
+    const docs = new Map(await Promise.all(Object.entries(layers).map(async ([kind, records]) => [kind, await lay(records!)] as const)));
     const source = await composeWikiEngineSource({
       boot: () => async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
       recipeOf: async () => ({ tiddler: { title: slug, ...recipeOf(slug) } }) as unknown as LarTiddlerRecord,

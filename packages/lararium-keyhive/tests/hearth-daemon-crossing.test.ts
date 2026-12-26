@@ -7,11 +7,11 @@
  * hears it first, and no document mints; a leaf that already stood a slot of its own turns to the hearth's. Controls: the
  * draft and personal slots stay this device's own; a resolver handed no hearth document mints its own working slot.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 
@@ -21,13 +21,12 @@ const HEARTH = "automerge:2ARFJdpz2HKbLsTDVVSnPkKjTpWD";
 const entry = (kind: string) => `${VESSEL_STATE_HOME}/daemon-slot/${kind}/face`;
 
 function rig(hearthWorking?: () => string | null) {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const control = new CompositeStore();
   control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
   const events: string[] = [];
   const minter = {
-    create: (v: never) => { events.push("create"); return repo.create(v); },
-    import: (bytes: Uint8Array, args: { docId: never }) => { events.push("import"); return repo.import(bytes, args as never); },
+    create: async (v: never) => { events.push("create"); return await repo.create(v); },
     flush: (ids?: string[]) => repo.flush(ids as never),
   };
   const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, state: control, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
@@ -71,7 +70,7 @@ describe("the daemon wiki's working slot at the leaf's own hearth", () => {
     const own = await bare.resolver.slotDoc("daemon", "working");
     expect(own?.url).toBeTruthy();
     expect(own?.url).not.toBe(HEARTH);
-    expect(bare.events).toContain("import");
+    expect(bare.events).toContain("create");
     await r.repo.shutdown(); await bare.repo.shutdown();
   });
 });

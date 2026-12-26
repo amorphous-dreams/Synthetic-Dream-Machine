@@ -19,13 +19,14 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { makeBagCensusReactor, censusTop, CENSUS_TOP, CENSUS_UNRESOLVED, type BagCensusAnswer } from "../src/bag-census-handler.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
 const A = meshRequire("@automerge/automerge") as {
   ImmutableString: new (value: string) => unknown;
   getHeads(doc: unknown): string[];
 };
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const SLOT = wikiSlotUri("daemon", "working");
 const BAG = "lar:///ha.ka.ba/bags/probe";
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/probe/stream";
@@ -33,8 +34,8 @@ const BUSY = "lar:///ha.ka.ba/memory/probe/busy";
 const ctx = {} as never;
 
 /** A slot document: a stream appended 30 times as whole scalars past 16k, and a small record set 200 times. */
-function seed(repo: RepoType) {
-  const handle = repo.create<LarDoc>(emptyLarDoc());
+async function seed(repo: RepoType) {
+  const handle = await repo.create<LarDoc>(emptyLarDoc());
   let body = "s".repeat(16_385);
   const tiddlers = (d: LarDoc) => d.tiddlers as unknown as Record<string, unknown>;
   for (let i = 0; i <= 30; i++) {
@@ -51,8 +52,8 @@ const catalogOf = (map: Record<string, string>) => ({ urlOf: async (bag: string)
 
 describe("bag-census ranks the records one bag's history holds", () => {
   test("B1 — a working slot: the scalar-appended stream ranks first, versions whole, last writer named; nothing moves", async () => {
-    const repo = new Repo({ network: [] });
-    const handle = seed(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await seed(repo);
     const heads = A.getHeads(handle.doc());
     const census = makeBagCensusReactor({ repo, catalog: catalogOf({}), slotUrl: slotPort(handle.url) });
     const answer = await census({ bagUrl: SLOT }, ctx) as unknown as BagCensusAnswer;
@@ -69,8 +70,8 @@ describe("bag-census ranks the records one bag's history holds", () => {
   });
 
   test("B2 — a catalogued bag resolves through the catalog; `top` cuts the ranking, the totals count the whole", async () => {
-    const repo = new Repo({ network: [] });
-    const handle = seed(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await seed(repo);
     const census = makeBagCensusReactor({ repo, catalog: catalogOf({ [BAG]: handle.url }) });
     const whole = await census({ bagUrl: BAG, top: "all" }, ctx) as unknown as BagCensusAnswer;
     const cut = await census({ bagUrl: BAG, top: "1" }, ctx) as unknown as BagCensusAnswer;
@@ -81,7 +82,7 @@ describe("bag-census ranks the records one bag's history holds", () => {
   });
 
   test("B3 — an unnamed slot and an uncatalogued bag refuse bag-census-unresolved", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     for (const [opts, bagUrl] of [[{ slotUrl: slotPort(null) }, SLOT], [{}, SLOT], [{}, BAG]] as const) {
       const census = makeBagCensusReactor({ repo, catalog: catalogOf({}), ...opts });
       const err = await census({ bagUrl }, ctx).catch((e: unknown) => e);

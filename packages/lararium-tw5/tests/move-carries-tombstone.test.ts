@@ -5,7 +5,6 @@
  * record naming the title alone.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -14,6 +13,8 @@ import { makeActionReactorFor, TombstoneTargetHoldsNothingRefusal } from "../src
 import { tw5 } from "./test-tw5.js";
 import { makeResolveReactor } from "../src/worker-data-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const canonBag = "lar:///test/canon";
 const workingBag = "lar:///test/working";
@@ -22,11 +23,11 @@ const live = (title: string) => ({ tiddler: { title, text: title }, meta: { chan
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [canonBag, workingBag, otherBag]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }

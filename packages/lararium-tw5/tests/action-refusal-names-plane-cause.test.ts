@@ -20,7 +20,7 @@ const TO = "lar:///ha.ka.ba/bags/garden";
 
 function repoOf(present: readonly string[]): Repo {
   const doc = { tiddlers: {} } as unknown as LarDoc;
-  const handle = (url: string) => ({ url, doc: () => doc, on: () => {}, whenReady: async () => {}, change: (fn: (d: LarDoc) => void) => fn(doc) }) as unknown as DocHandle<LarDoc>;
+  const handle = (url: string) => ({ url, doc: () => doc, on: () => {}, whenReady: async () => {}, change: async (fn: (d: LarDoc) => void) => fn(doc) }) as unknown as DocHandle<LarDoc>;
   return {
     find: async (url: string) => {
       if (!present.includes(url)) throw new Error(`document ${url} is unavailable`);

@@ -19,7 +19,8 @@ import { attestAndRotate, provisionThresholdRecoveryAtFounding } from "@lararium
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { kahuaActCid, kahuaStageDocUrl, signKahuaCarry, signKahuaLift, writeKahuaAct } from "@lararium/mesh/kahua-stage";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -49,8 +50,8 @@ async function island(opts: { readonly board: boolean }) {
     recoveryContactSigners: await Promise.all([signer(seeds.g1), signer(seeds.g2)]),
   });
   if (!rot.ok) throw new Error("fixture rotation refused");
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const board = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const board = await repo.create<LarDoc>(emptyLarDoc());
   board.change((d) => writePersonaKelEvent(d, prov.inception));
   const stage = await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");
   const a = await rootOf(seeds.opA), b = await rootOf(seeds.opB);
@@ -60,7 +61,7 @@ async function island(opts: { readonly board: boolean }) {
   const live = liveKahuaFace({ group: GROUP, prefix: prov.inception.prefix, bootChain: [prov.inception], anchor: null, board: opts.board ? Promise.resolve(board) : null });
   await Promise.resolve(); await Promise.resolve();
   const TOP = wikiSlotUri("daemon", "working");
-  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, repo.create<LarDoc>(emptyLarDoc())], [TOP, repo.create<LarDoc>(emptyLarDoc())], [KAHUA_BAG, stage]]);
+  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, await repo.create<LarDoc>(emptyLarDoc())], [TOP, await repo.create<LarDoc>(emptyLarDoc())], [KAHUA_BAG, stage]]);
   const composite = new CompositeStore();
   const heard: LarTiddlerChange[] = [];
   composite.subscribe((c) => { if (c.title === "t") heard.push(c); });

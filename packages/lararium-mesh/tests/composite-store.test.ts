@@ -21,7 +21,6 @@ import { wikiBagUri } from "../src/wiki-recipe.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { AtomicMemoryStore } from "../../lararium-tw5/tests/atomic-memory-store.js";
 import type { LarTiddlerChange, ChangeOrigin } from "../src/tiddler-store.js";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore, markStandIn, releaseStandIn } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 
@@ -38,7 +37,7 @@ describe("CompositeStore.unknownBeneath — a layer beneath that stands unread",
   });
 
   test("★ an AutomergeDocStore over a stand-in handle reads unread beneath until the handle is released ★", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const blank = await repo.create<LarDoc>(emptyLarDoc());
     markStandIn(blank);
     const c = new CompositeStore();
@@ -713,6 +712,8 @@ describe("CompositeStore — a listener's fault stays its own", () => {
 import { buildEffectRecordTiddler, effectRecordUri } from "../src/effect-record.js";
 
 import { plainMeta, plainRecord } from "../src/stored-value.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("RED (#428 F1) — the engine cascade never writes a residency ledger", () => {
   const BAG = wikiBagUri("ledger-test");
@@ -743,7 +744,7 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
   const BAG = "lar:///ha.ka.ba/test/bare-tombstone";
   const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "bare" };
   const rig = async () => {
-    const repo = new Repo({ sharePolicy: async () => false });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new AutomergeDocStore(handle as never, BAG), writable: true });

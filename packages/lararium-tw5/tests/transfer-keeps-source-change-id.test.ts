@@ -8,7 +8,6 @@
  * Control: the gesture's id stands in the effect record of the destination bag, and never on the record.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -17,17 +16,19 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const A = "lar:///test/change-id/a";
 const B = "lar:///test/change-id/b";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [A, B]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === A });
   }

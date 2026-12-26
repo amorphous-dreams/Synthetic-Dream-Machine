@@ -220,7 +220,7 @@ test("two workers write one document through ports over the vessel's one backend
   await reads(seen, { a: "from the daemon", b: "from the wiki" });
 
   daemon.fall();
-  await expect.poll(() => daemon.repo.create<Note>({ words: {} }).then(() => "stood", () => "refused")).toBe("refused");
+  await expect.poll(async () => daemon.repo.create<Note>({ words: {} }).then(() => "stood", () => "refused")).toBe("refused");
   await seen.change((d) => { d.words["c"] = "after the fall"; });
   await wiki2.repo.flush();
   await laptop.stand();
@@ -237,7 +237,7 @@ test("two strangers find one public board at its computed address, and a private
   expect(one.pieces.size, "the refusal came before any byte rested").toBe(0);
 
   for (const vessel of [one, two]) vessel.boards.add(store);
-  const [mine, theirs] = await Promise.all([one, two].map((at) => at.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })));
+  const [mine, theirs] = await Promise.all([one, two].map(async (at) => await at.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })));
   await write(one, mine!, "a", "from one"); await write(two, theirs!, "b", "from two");
   for (const vessel of [one, two]) for (const other of [one, two]) if (vessel !== other) await vessel.hive.meet(await other.hive.card());
   const between = wire(one, two); await between.open(); await between.settle();
@@ -250,7 +250,7 @@ test("two strangers find one public board at its computed address, and a private
 test("two workers that write the same two documents leave an author name of their own in each, and none comes twice", async () => {
   const { laptop } = await household(), ids = new Set<string>(), authors: string[] = [];
   const worker = (): Repo => { const { port1, port2 } = new MessageChannel(); serveBackend(laptop.backend, port1, (_act, id) => ids.has(id!)); return openRepo({ backend: portBackend(port2) }); };
-  const made = await Promise.all([1, 2].map(() => laptop.repo.create<Note>({ words: {} })));
+  const made = await Promise.all([1, 2].map(async () => await laptop.repo.create<Note>({ words: {} })));
   await laptop.repo.flush();
   for (const store of laptop.pieces.keys()) ids.add(store);
   for (const [n, repo] of [worker(), worker()].entries()) for (const doc of made) { const held = await repo.find<Note>(doc.url); await held.change((d) => { d.words[`w${n}`] = "mine"; }); await repo.flush(); }

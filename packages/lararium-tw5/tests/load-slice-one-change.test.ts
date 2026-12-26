@@ -15,17 +15,17 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/mesh/capability";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { LOAD_YIELD_QUANTUM, registerActionReactors } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 // The CRDT engine resolves through the mesh package, which holds it: this package names no engine of its own.
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const A = meshRequire("@automerge/automerge") as {
   init<T>(): T;
   save(doc: unknown): Uint8Array;
@@ -70,8 +70,8 @@ async function load(store: AutomergeDocStore | MemoryTiddlerStore, yieldHostTask
 
 describe("a LOAD slice lands as one store change", () => {
   test("30 carriers of several records each land in a handful of changes, each family whole in one", async () => {
-    const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, BAG);
     const before = A.getAllChanges(handle.doc()).length;
     let yields = 0;
@@ -113,8 +113,8 @@ describe("a LOAD slice lands as one store change", () => {
   });
 
   test("CONTROL: a store with no family write takes one put per record and answers the same receipt", async () => {
-    const repo = new Repo({ network: [] });
-    const whole = await load(new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG), async () => {});
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const whole = await load(new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG), async () => {});
     const plain = new MemoryTiddlerStore();
     const receipt = await load(plain, async () => {});
     expect(receipt).toEqual(whole);

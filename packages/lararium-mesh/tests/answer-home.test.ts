@@ -4,7 +4,6 @@
  * bag and no control document stands behind either, and the vessel's standing reads off the secret home's custody.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import * as mesh from "../src/index.js";
 import * as larUris from "../src/lar-uris.js";
 import {
@@ -13,6 +12,8 @@ import {
   ANSWER_RING_BYTES, ANSWER_RING_COUNT, answerRingOf, makeAnswerRing, ridesAnswerRing, releasedBodyOf, verdictEntryOf, READ_VERBS,
   bindSecretHomeRest, vesselHeldHomes, SecretHomeUnavailable,
 } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const outcome = (id: string) => concludeVerb({ requestId: id, verb: "where", status: "done", cause: "t", batchMode: "best-effort", results: {} });
 const origin = (id: string) => ({ kind: "lares-verb", requestId: id }) as const;
@@ -70,14 +71,14 @@ describe("the answer store every realm holds", () => {
 
 describe("the vessel's standing reads off the secret home's custody", () => {
   test("RED: a suite's storage-less Repo stands open; a held key stands open; a shut key stands locked; no secret home stands faceless", async () => {
-    expect(await vesselStandingOf(new Repo({ network: [] }))).toBeNull();
-    const shut = new Repo({ network: [] });
+    expect(await vesselStandingOf(openRepo({ backend: new MemoryBackend() }))).toBeNull();
+    const shut = openRepo({ backend: new MemoryBackend() });
     bindSecretHomeRest(shut, vesselHeldHomes().rest(async () => true, undefined, async () => false));
     expect((await vesselStandingOf(shut))?.refusal).toBe(VESSEL_LOCKED);
-    const faceless = new Repo({ network: [] });
+    const faceless = openRepo({ backend: new MemoryBackend() });
     bindSecretHomeRest(faceless, vesselHeldHomes().rest(async () => true, undefined, async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home"); }));
     expect((await vesselStandingOf(faceless))?.refusal).toBe(PLACE_FACELESS);
-    const open = new Repo({ network: [] });
+    const open = openRepo({ backend: new MemoryBackend() });
     bindSecretHomeRest(open, vesselHeldHomes().rest(async () => true, undefined, async () => true));
     expect(await vesselStandingOf(open)).toBeNull();
   });

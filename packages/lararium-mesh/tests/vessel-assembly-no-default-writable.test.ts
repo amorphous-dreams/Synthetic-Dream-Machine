@@ -5,17 +5,18 @@
  * wiki's working layer, so on the assembly composite alone it refuses by name instead of landing in a bag.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { assembleVessel, type VesselKeel } from "../src/open-vessel-core.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { NoWorkingLayerRefusal } from "../src/composite-store.js";
 import { DAEMON_BAG_ID } from "../src/index.js";
 
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("the vessel assembly composite", () => {
   test("mounts the daemon bag writable, offers no default writable, and refuses a bagless write by name", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const keel: VesselKeel = {
       repo,

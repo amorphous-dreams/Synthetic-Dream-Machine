@@ -14,11 +14,12 @@
  *   R2  control: a merge that moves only the hidden side of a title's conflict shows at the next read
  */
 import { describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { getHeads } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const lookups = vi.hoisted(() => ({ count: 0, conflicts: 0 }));
 vi.mock("@automerge/automerge", async (original) => {
@@ -34,7 +35,7 @@ const BAG = "lar:///ha.ka.ba/bags/heads-read-once";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "heads-read-once" };
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG);
   await store.put({ tiddler: { title: "lar:///t/heads/one", text: "one" } }, origin);
@@ -101,7 +102,7 @@ describe("a title's standing record reads once per document state", () => {
     const title = "lar:///t/heads/twice-made";
     // Two devices each make the title where none stood, and each holds only its own. The reader, whose own words its document
     // ranks first, merges the other's; then the other raises the mark on its own side, beneath the words the reader shows.
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const base = await repo.create<LarDoc>(emptyLarDoc());
     const docs = { a: await repo.clone(base), b: await repo.clone(base) };
     const stores = { a: new AutomergeDocStore(docs.a, BAG), b: new AutomergeDocStore(docs.b, BAG) };

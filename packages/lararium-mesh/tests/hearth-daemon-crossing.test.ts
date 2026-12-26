@@ -79,7 +79,7 @@ describe("the hearth reads its own working slot off its control document", () =>
   });
 
   test("RED: the device table answers the group a working slot belongs to; CONTROL: a draft slot, a canon, a floor slot and an unnamed slot answer none", () => {
-    const docs = deviceDaemonDocs({ enrollFloor: () => {} });
+    const docs = deviceDaemonDocs();
     const F1 = "11111111-1111-4111-8111-111111111111";
     docs.readState(control({ [slot("g1")]: "w1", [slot("g1", "draft")]: "d1", [`${VESSEL_STATE_HOME}/daemon-canon/${F1}`]: "c1" }));
     docs.readFloor(control({ [floorDaemonSlotTitle("working")]: "f1" }));

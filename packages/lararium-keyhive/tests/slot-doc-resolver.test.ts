@@ -17,8 +17,8 @@
  *   S6b — the faceless floor's mount still binds its wiki: `bindings` answers its draft and personal with no working url, so the
  *        floor's own wiki boots on its canon with no default writable (the herm's floor never breaks over the working layer law)
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { type Repo } from "@lararium/mesh/automerge";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
@@ -52,9 +52,9 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const group = await kh.createGroup();
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
-  const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = memoryRepo();
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
     (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test");
   });
@@ -79,7 +79,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   test("device-scoped slots stay in each vessel state with a seated face", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const store = () => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; };
     const control = store(), otherControl = store();
     const mints: string[] = [];
@@ -96,20 +96,15 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await repo.shutdown();
   });
 
-  test("RED: a device slot's document is named to the vessel's sealed map and in the vessel state BEFORE its first byte rests", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  test("RED: a device slot's document is told to the vessel, rests, and only then takes its name in the vessel state", async () => {
+    const repo = memoryRepo();
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
     const events: string[] = [];
     const minter = {
-      create: (v: never) => { events.push("create"); return repo.create(v); },
-      import: (bytes: Uint8Array, args: { docId: never }) => {
-        events.push(`import:${args.docId}:pointer=${Boolean(controlNamed[args.docId as string])}`);
-        return repo.import(bytes, args as never);
-      },
+      create: async (v: never) => { events.push("create"); return await repo.create(v); },
       flush: (ids?: string[]) => { events.push("flush"); return repo.flush(ids as never); },
     };
-    const controlNamed: Record<string, boolean> = {};
     const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, state: control, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
       personaGroupId: "face", faceSeated: async () => true, faceDoor: { mint: async () => {} } as never, deviceScoped: (slug) => slug === "daemon",
       announceDevice: (kind, documentId) => { events.push(`announce:${kind}:${documentId}`); } });
@@ -117,24 +112,23 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     control.put = (async (...args: Parameters<typeof put>) => {
       const [record] = args;
       const id = (record.tiddler.text as string | undefined)?.replace(/^automerge:/, "");
-      if (id) { controlNamed[id] = true; events.push(`pointer:${id}`); }
+      if (id) events.push(`pointer:${id}`);
       return put(...args);
     }) as typeof put;
     const slot = await resolver.slotDoc("daemon", "working");
     const id = slot!.url.replace(/^automerge:/, "");
-    expect(events).toEqual([`announce:working:${id}`, `pointer:${id}`, `import:${id}:pointer=true`, "flush"]);
-    expect(events).not.toContain("create");
+    expect(events).toEqual(["create", `announce:working:${id}`, "flush", `pointer:${id}`]);
     await repo.shutdown();
   });
 
   test("RED (locked floor mints no device slot): over a locked vessel's floor (its key stays shut) the device slot refuses `vessel-locked`; no id announces, no document mints", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     // A locked floor opened no vessel state: the resolver holds none, and the floor's registry refuses by the floor key's name.
     const control = new CompositeStore();
     const events: string[] = [];
     const minter = {
-      create: (v: never) => { events.push("create"); return repo.create(v); },
-      import: (bytes: Uint8Array, args: { docId: never }) => { events.push("import"); return repo.import(bytes, args as never); },
+      create: async (v: never) => { events.push("create"); return await repo.create(v); },
+      import: async (bytes: Uint8Array, args: { docId: never }) => { events.push("import"); return await repo.import(bytes, args as never); },
       flush: (ids?: string[]) => { events.push("flush"); return repo.flush(ids as never); },
     };
     const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, floor: floorRegistryOf(control, () => VESSEL_LOCKED), catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,

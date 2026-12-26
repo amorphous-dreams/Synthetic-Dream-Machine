@@ -7,7 +7,6 @@
  * R2 BOTH CONSULTS PASS THROUGH IT (a source weld, comments stripped, strip pinned). The behavior calls
  *    `requireDyadReader(` once per gate; no consult defaults a missing reader to `clear`; and no
  *    gate reads any reader but the vessel's (`dyadReading`, asked across the port on node and in the browser alike).
- *    The content-key seat's two readings (a seat's standing, the vessel's own shadow) pass through it too.
  */
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
@@ -22,7 +21,6 @@ describe("the island's dyad consults take a reader or refuse", () => {
     expect(() => requireDyadReader(undefined, "the join gate")).toThrow(/DyadReaderAbsent/);
     expect(() => requireDyadReader(undefined, "the join gate")).toThrow(/the join gate/);
     expect(() => requireDyadReader(undefined, "the Binding Gate")).toThrow(/the Binding Gate/);
-    expect(() => requireDyadReader(undefined, "the content-key seat")).toThrow(/the content-key seat/);
     expect(() => requireDyadReader(undefined, "the seat summons")).toThrow(/the seat summons/);
   });
 
@@ -40,10 +38,6 @@ describe("the island's dyad consults take a reader or refuse", () => {
     expect(code).not.toMatch(/"the intent door"/);
     // The seat summons (the joinee's half of the intent door) reads its OWN edge's standing through the same guard: never a summons from an edge set aside.
     expect((code.match(/requireDyadReader\(dyadReading, "the seat summons"\)\(/g) ?? []).length).toBe(1);
-    // The content-key seat reads a seat's standing and its own shadow through the same guard: each face's seat (the mounted
-    // face's and each lit sibling's, one builder) through ITS OWN reader, and each face hands its own.
-    expect((code.match(/requireDyadReader\(face\.dyad\(\), "the content-key seat"\)\(/g) ?? []).length).toBe(2);
-    expect((code.match(/dyad: \(\) => dyadReading,/g) ?? []).length).toBe(2);
     expect(code).not.toMatch(/dyadReading\s*\?(?!:)/);     // no ternary over the reader: no optional consult, no default
     expect(code).toMatch(/dyadReading\?: DyadReader;/);     // control for the line above: the option's own declaration stands
     expect(code).not.toMatch(/await dyadReading\(/);       // no raw ask around the guard

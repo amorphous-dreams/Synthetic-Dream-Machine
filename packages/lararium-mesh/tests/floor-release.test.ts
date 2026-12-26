@@ -19,7 +19,6 @@
  *   · CONTROL: the whole valid release verifies, lands on a board draft and reads back.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { canonicalJsonBytes, sha256HexBytesSync } from "../src/crypto.js";
 import { emptyLarDoc } from "../src/base-doc.js";
 import { FLOOR_RELEASE_DOMAIN, KAHU_CABAL_ADMIT_DOMAIN, FLOW_POINTER_DOMAIN } from "../src/domains.js";
@@ -30,6 +29,8 @@ import {
   foldFloorReleases, openFloorReleaseBody, rosterOfLineage, verifyFloorRelease, writeFloorRelease, type FloorRelease,
 } from "../src/floor-release.js";
 import { seatedCharter, uncommittedSuccessor, type SeatedCharter } from "./charter-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const MANIFEST_BYTES = new TextEncoder().encode('{"format":"lararium-floor-manifest","engine":"e"}');
 const MANIFEST = sha256HexBytesSync(MANIFEST_BYTES);
@@ -195,9 +196,9 @@ describe("the chain on the crossroads board", () => {
   const manifestN = (n: number) => { const b = new TextEncoder().encode(`floor manifest ${n}`); manifests.set(sha256HexBytesSync(b), b); return b; };
 
   async function boardOf(releases: FloorRelease[]) {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
-      const handle = repo.create(emptyLarDoc());
+      const handle = await repo.create(emptyLarDoc());
       handle.change((d) => { for (const r of releases) writeFloorRelease(d, r); });
       return floorReleaseEntriesFromBoard(handle.doc());
     } finally { await repo.shutdown(); }
@@ -244,9 +245,9 @@ describe("the chain on the crossroads board", () => {
   });
 
   test("a torn entry and an entry under another prefix drop in silence", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
-      const handle = repo.create(emptyLarDoc());
+      const handle = await repo.create(emptyLarDoc());
       handle.change((d) => {
         d.tiddlers[`${FLOOR_RELEASE_PREFIX}bad`] = { tiddler: { title: `${FLOOR_RELEASE_PREFIX}bad`, text: "{not json" } } as never;
         d.tiddlers["$:/lar/other/x"] = { tiddler: { title: "$:/lar/other/x", text: "{}" } } as never;

@@ -12,11 +12,11 @@
  * persistence writes nothing into the shared bag.
  */
 import { describe, test, expect } from "vitest";
-import { afterEach } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type DocHandle } from "@lararium/mesh/automerge";
@@ -79,18 +79,13 @@ function fakeTw5() {
 }
 
 /** Peer A's shared bag (mounted by the reading wiki), peer B's clone, and the wiki's own draft bag. */
-const channels: MessageChannel[] = [];
-afterEach(() => { for (const c of channels.splice(0)) { c.port1.close(); c.port2.close(); } });
-
-function stand() {
-  const channel = new MessageChannel();
-  channels.push(channel);
-  const repo = makeIslandRepo({ docsPort: channel.port1 as never });
-  const ha: DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
-  const hb: DocHandle<LarDoc> = repo.clone(ha);
+async function stand() {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const ha: DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
+  const hb: DocHandle<LarDoc> = await repo.clone(ha);
   const shared = new AutomergeDocStore(ha, SHARED);
   const peer = new AutomergeDocStore(hb, SHARED);
-  const drafts = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), DRAFT);
+  const drafts = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), DRAFT);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable: true });
   composite.addLayer({ bagId: SHARED, store: shared, writable: true, defaultWritable: false });
@@ -105,7 +100,7 @@ const settle = () => new Promise((res) => setTimeout(res, 10));
 
 describe("★ a surfaced parallel draft persists into the reading wiki's draft bag ★", () => {
   test("two actors set one field concurrently, a third write lands, and the loser's draft persists in the draft bag", async () => {
-    const { ha, hb, shared, peer, drafts, enqueued } = stand();
+    const { ha, hb, shared, peer, drafts, enqueued } = await stand();
     await shared.put(rec("base", "Root", "20261005000000000"), peerOrigin);
     hb.merge(ha);
 
@@ -144,7 +139,7 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
   });
 
   test("CONTROL: with no concurrent write, nothing persists", async () => {
-    const { ha, hb, shared, peer, drafts } = stand();
+    const { ha, hb, shared, peer, drafts } = await stand();
     await shared.put(rec("base", "Root", "20261005000000000"), peerOrigin);
     hb.merge(ha);
     await shared.put(rec("from Alice", "Alice", "20261005000000001"), peerOrigin);
@@ -157,7 +152,7 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
   });
 
   test("CONTROL: the live value is the merge's own, and keeping the draft writes nothing into the shared bag", async () => {
-    const { ha, hb, shared, peer } = stand();
+    const { ha, hb, shared, peer } = await stand();
     await shared.put(rec("base", "Root", "20261005000000000"), peerOrigin);
     hb.merge(ha);
     await shared.put(rec("from Alice", "Alice", "20261005000000001"), peerOrigin);

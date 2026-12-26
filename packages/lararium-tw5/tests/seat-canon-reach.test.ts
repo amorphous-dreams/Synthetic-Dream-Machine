@@ -9,7 +9,6 @@
  */
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { describe, test, expect } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -26,6 +25,8 @@ import { tw5 } from "./test-tw5.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** A canon bag that still holds a live document: the write matrix reads the same on every one. */
 const CANON = bagUri("sdm");
@@ -47,11 +48,11 @@ const ctxOf = (composite: CompositeStore, action: string, asker?: Hand): VerbCon
 } as VerbContext);
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [CANON, GARDEN, WORKING]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === WORKING });
   }

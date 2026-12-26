@@ -8,15 +8,13 @@
 import { describe, expect, test, beforeAll } from "vitest";
 import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formsOfModules, moduleParse, parseStructure, type FieldModule } from "@lararium/mesh/field-form";
 
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 type Modules = Record<string, FieldModule & { name?: string; stringify?: (v: unknown) => string }>;
 type BootedTw = {
@@ -82,7 +80,7 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
   });
 
   test("RED: a door's Date and an island's TW5 string, rested in the store, wave into the VM as one valid Date", async () => {
-    const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+    const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "working");
     const instant = new Date(Date.UTC(2026, 10, 28, 10, 0, 0, 7));
     await store.put({ tiddler: { title: "By Door", modified: instant } }, { kind: "lares-verb", requestId: "door" });

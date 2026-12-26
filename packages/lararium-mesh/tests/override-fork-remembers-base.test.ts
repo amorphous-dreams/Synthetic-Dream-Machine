@@ -15,7 +15,6 @@
  *       island reads it at once (the joined page's save route), and the base stays unknown rather than awaited
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -23,6 +22,8 @@ import { OVERRIDE_BASE_META, overrideBaseOf, basesEqual, workingLayerOfCanon, ca
 import { carrierHashOf, carrierFormOf } from "../src/carrier-form.js";
 import { carrierHash } from "../src/crypto.js";
 import type { LarTiddlerStore } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The carrier identity of one record as a store holds it now. */
 const identityOf = async (store: LarTiddlerStore, title: string): Promise<string> => carrierHashOf((await store.get(title))!.tiddler);
@@ -32,7 +33,7 @@ const WORKING = "lar:///ha.ka.ba/wikis/probe/working";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const canon = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), CANON);
   const working = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING);
   const composite = new CompositeStore();

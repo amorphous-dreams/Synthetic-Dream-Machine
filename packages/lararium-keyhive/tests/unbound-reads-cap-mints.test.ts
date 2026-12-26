@@ -29,7 +29,7 @@ describe("the unbound instrument reads a cap's unpointed mint", () => {
     const repo = fakeRepo();
     seatMintCensus(repo);
     let planted = "";
-    const leak: CapModule = { id: "planted-leak", requires: [], build: () => { planted = repo.create({ tiddlers: {} }).url; return {}; } };
+    const leak: CapModule = { id: "planted-leak", requires: [], build: async () => { planted = (await repo.create({ tiddlers: {} })).url; return {}; } };
     await composeVessel([leak]);
     expect(await unboundMints(noEntries, capMintsUnpointed(repo))).toEqual([{ kind: "cap-mint", fingerprint: "planted-leak", url: planted }]);
   });
@@ -37,9 +37,9 @@ describe("the unbound instrument reads a cap's unpointed mint", () => {
   test("CONTROL: a pointed create and a create outside any compose read zero", async () => {
     const repo = fakeRepo();
     seatMintCensus(repo);
-    const pointed: CapModule = { id: "pointed", requires: [], build: () => { pointMint(repo.create({ tiddlers: {} }).url); return {}; } };
+    const pointed: CapModule = { id: "pointed", requires: [], build: async () => { pointMint((await repo.create({ tiddlers: {} })).url); return {}; } };
     await composeVessel([pointed]);
-    repo.create({ tiddlers: {} });
+    await repo.create({ tiddlers: {} });
     expect(await unboundMints(noEntries, capMintsUnpointed(repo))).toEqual([]);
   });
 

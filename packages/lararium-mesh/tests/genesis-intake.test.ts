@@ -28,6 +28,8 @@ import {
   type LarDoc,
 } from "../src/index.js";
 import { GENESIS_SEED_FORMAT, floorGenesisDocUrl } from "../src/genesis-doc.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 
 const RESTART_SEED = {
@@ -60,7 +62,7 @@ describe("genesis-intake — the one intake core", () => {
   });
 
   function newRepo(): Repo {
-    const r = new Repo({ sharePolicy: async () => true });
+    const r = openRepo({ backend: new MemoryBackend() });
     repos.push(r);
     return r;
   }

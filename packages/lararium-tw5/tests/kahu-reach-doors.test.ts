@@ -13,7 +13,6 @@
  */
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { describe, test, expect } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { BAG_IDS, bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -36,6 +35,8 @@ import { makeInitWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** A canon bag that still holds a live document: the write matrix reads the same on every one. */
 const CANON = bagUri("sdm");
@@ -59,11 +60,11 @@ const ctxOf = (composite: CompositeStore, action: string): VerbContext => ({
 });
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
   for (const bag of [CANON, GARDEN, WORKING]) {
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === WORKING });
   }
@@ -104,7 +105,7 @@ describe("the residency reactor — every verb into canon", () => {
 
   test("a MOVE into the bag that serves from git refuses a Kahu hand too, and the source layer keeps the tiddler", async () => {
     const r = await rig();
-    const served = new AutomergeDocStore(r.repo.create(emptyLarDoc()), BAG_IDS.lararium);
+    const served = new AutomergeDocStore(await r.repo.create(emptyLarDoc()), BAG_IDS.lararium);
     r.composite.addLayer({ bagId: BAG_IDS.lararium, store: served, writable: true, defaultWritable: false });
     try {
       const before = [...r.heads(), served.headsNow()];
@@ -263,15 +264,15 @@ describe("wiki-mint", () => {
  */
 describe("house canon resolves the Kahu realm's standing document at the action door and the meme door", () => {
   async function split(realmNames: boolean) {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const island = new CompositeStore();   // the daemon island mounts no canon layer: it reaches canon by access
-    const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
+    const working = new AutomergeDocStore(await repo.create(emptyLarDoc()), WORKING);
     island.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
     await working.put(live("T"), hand);
-    const realm = repo.create<LarDoc>(emptyLarDoc()), stray = repo.create<LarDoc>(emptyLarDoc()), garden = repo.create<LarDoc>(emptyLarDoc());
+    const realm = await repo.create<LarDoc>(emptyLarDoc()), stray = await repo.create<LarDoc>(emptyLarDoc()), garden = await repo.create<LarDoc>(emptyLarDoc());
     await new AutomergeDocStore(realm, CANON).put({ tiddler: { title: "where", text: "realm" } }, hand);
     await new AutomergeDocStore(stray, CANON).put({ tiddler: { title: "where", text: "stray" } }, hand);
-    const catalog = repo.create<LarDoc>(emptyLarDoc());
+    const catalog = await repo.create<LarDoc>(emptyLarDoc());
     catalog.change((d) => {
       d.tiddlers[CANON] = storedLarRecord(CANON, { text: stray.url }, "vessel-boot");
       d.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: garden.url }, "test");
@@ -320,9 +321,9 @@ describe("house canon resolves the Kahu realm's standing document at the action 
    * bag read, and a wiki's stack.
    */
   async function outsideFace() {
-    const repo = new Repo({ network: [] });
-    const store = (bag: string) => new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
-    const liveCanon = store(CANON), floorCanon = store(CANON), liveUnfloored = store(UNFLOORED), working = new MemoryTiddlerStore(WORKING);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const store = async (bag: string) => new AutomergeDocStore(await repo.create(emptyLarDoc()), bag);
+    const liveCanon = await store(CANON), floorCanon = await store(CANON), liveUnfloored = await store(UNFLOORED), working = new MemoryTiddlerStore(WORKING);
     const lay = async (into: LarTiddlerStore, bag: string, uri: string, slot: string): Promise<void> => {
       const composite = new CompositeStore();
       composite.addLayer({ bagId: bag, store: into, writable: true });

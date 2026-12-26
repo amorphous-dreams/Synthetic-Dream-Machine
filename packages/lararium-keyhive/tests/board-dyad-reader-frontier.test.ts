@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
+import { memoryRepo } from "./memory-repo.js";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { landFleetGenesis, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { writeEdgeFrontier, writeFrontierSnapshot, readFrontierPins } from "@lararium/mesh/edge-frontier-board";
 import { boardDyadReader } from "../src/board-dyad-reader.js";
@@ -15,9 +15,9 @@ const seed = new Uint8Array(32).fill(97);
 async function fixture() {
   const root = await ed25519VerifyingKeyFromSeed(seed);
   const own = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(98));
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
-  const ledger = repo.create(emptyLarDoc());
+  const ledger = await repo.create(emptyLarDoc());
   const lineage = makeHandLineage([{ epoch: 0, signers: [root], threshold: 1 }])!;
   const read = boardDyadReader(repo, ledger, undefined, own, undefined, root, lineage);
   const genesis = async () => {

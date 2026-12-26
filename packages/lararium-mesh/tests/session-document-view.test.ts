@@ -56,7 +56,7 @@ const opens = (island: Repo, handle: DocHandle<Doc>): Promise<DocHandle<Doc>> =>
 describe("an island asks its port for an arbitrary document", () => {
   test("its own facets read, and another face's plane crosses as no byte", async () => {
     const v = await vessel(), { island, crossed } = mountIsland(v);
-    expect((await opens(island, v.planeA)).doc().tiddlers["plane-a"]).toBe("plane-a body");       // CONTROL: the tap below reads bodies
+    expect((await opens(island, v.planeA)).doc()!.tiddlers["plane-a"]).toBe("plane-a body");       // CONTROL: the tap below reads bodies
     expect(crossed.some((m) => m.includes("plane-a"))).toBe(true);
     await expect(opens(island, v.planeB)).rejects.toThrow();
     expect(crossed.some((m) => m.includes("plane-b"))).toBe(false);
@@ -71,14 +71,14 @@ describe("an island asks its port for an arbitrary document", () => {
     const v = await vessel(), { view, island } = mountIsland(v);
     const working = await opens(island, v.workingA);
     await v.workingA.change((d) => { d.tiddlers["before"] = "heard"; });
-    await expect.poll(() => working.doc().tiddlers["before"]).toBe("heard");                       // CONTROL: the open document hears its owner
+    await expect.poll(() => working.doc()!.tiddlers["before"]).toBe("heard");                       // CONTROL: the open document hears its owner
     view.close();
     await view.whenClosed();
     await v.workingA.change((d) => { d.tiddlers["after"] = "unheard"; });
     // Two islands take the same change in the same turn: once the standing one shows it, the closed one had its chance.
     const beside = await opens(mountIsland(v).island, v.workingA);
-    await expect.poll(() => beside.doc().tiddlers["after"]).toBe("unheard");
-    expect(working.doc().tiddlers["after"]).toBeUndefined();
+    await expect.poll(() => beside.doc()!.tiddlers["after"]).toBe("unheard");
+    expect(working.doc()!.tiddlers["after"]).toBeUndefined();
     expect(view.fetch(v.workingA.url)).toEqual({ ok: false, refusal: "view-closed", verb: "fetch" });
   });
 });
@@ -88,11 +88,11 @@ describe("writes land by the one table of profile against layer", () => {
     const v = await vessel(), { island } = mountIsland(v);
     const write = async (handle: DocHandle<Doc>): Promise<unknown> => (await opens(island, handle)).change((d) => { d.tiddlers["edit"] = "written by the island"; });
     await write(v.workingA);
-    await expect.poll(() => v.workingA.doc().tiddlers["edit"]).toBe("written by the island");
+    await expect.poll(() => v.workingA.doc()!.tiddlers["edit"]).toBe("written by the island");
     for (const readOnly of [v.canonA, v.library, v.floor]) {
-      const before = getHeads(readOnly.doc());
+      const before = getHeads(readOnly.doc()!);
       await expect(write(readOnly)).rejects.toThrow();
-      expect(getHeads(readOnly.doc())).toEqual(before);
+      expect(getHeads(readOnly.doc()!)).toEqual(before);
     }
   });
 

@@ -9,9 +9,9 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaLineageFromKel, personaActRecordsOfGroup, signPersonaAct, writePersonaAct } from "@lararium/mesh/persona-act-board";
@@ -35,9 +35,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const RECOVERED = "5d2c9e70-1b3a-4f68-8a47-c0e91d3b7a25";
 
 async function founded(n: number, relation?: string) {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const vesselSeed = new Uint8Array(32).fill(80 + n), signerSeed = new Uint8Array(32).fill(90 + n), atomSeed = new Uint8Array(32).fill(100 + n);
-  const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+  const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const input = {
     vesselTag: testVesselTagDoor(1),
     repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",
@@ -82,10 +82,10 @@ describe("the founding pins the face's relation id", () => {
 
 type Act = { body: { seq: number } };
 async function admitWith(extra: (head: { seq: number; cid: string }, group: string, epoch: number, signerSeed: Uint8Array) => Promise<unknown[]>) {
-  const founderRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const founderRepo = memoryRepo();
   const founderSeed = new Uint8Array(32).fill(61), signerSeed = new Uint8Array(32).fill(62);
   const atomSeed = new Uint8Array(32).fill(63), joineeAtom = new Uint8Array(32).fill(64);
-  const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
@@ -100,8 +100,8 @@ async function admitWith(extra: (head: { seq: number; cid: string }, group: stri
     edgeFrontier: await frontierFromFoundingSeed(signerSeed), hearthTrueName: "hearth", personaGroupId: face.personaGroupId,
     meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: founder.daemonUrl, personaUrl: face.personaUrl,
   });
-  const joineeRepo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), secretHandle: seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
+  const joineeRepo = memoryRepo();
+  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: await seedDaemonDoc(joineeRepo), secretHandle: await seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   return { ...applied, founderRelation: (face as unknown as { faceRelation: string }).faceRelation };
 }
 const faceAct = async (head: { seq: number; cid: string }, group: string, epoch: number, seed: Uint8Array) =>

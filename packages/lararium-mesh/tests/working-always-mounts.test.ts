@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { mountWikiSlot } from "../src/open-vessel-core.js";
@@ -8,10 +7,12 @@ import { recipeHostFacets, wikiBagUri } from "../src/wiki-recipe.js";
 import { floorCanonAddress } from "../src/house-canon-doc.js";
 
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("working layer residency", () => {
   test("the host mount routes bagless writes into the working Repo document", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
     const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -47,7 +48,7 @@ describe("working layer residency", () => {
    * name on every boot.
    */
   async function mountOf(slug: string) {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());

@@ -9,14 +9,12 @@
  * frameless body lands as a plain record of the bag, and the same read answers its bytes.
  */
 import { describe, test, expect } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeMemeProjectReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
@@ -28,9 +26,9 @@ import type { TiddlerFields } from "../src/deserializer.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import * as putRoute from "../src/routes/put-meme.js";
 import * as getRoute from "../src/routes/get-meme.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 const URI = "lar:///t.title.plain/one";
 
@@ -219,14 +217,14 @@ const ctx = (requestId = "r1"): VerbContext => ({
 });
 
 /** The working layer's store: a memory store, and the live shape (one Automerge document). */
-const STORES: ReadonlyArray<readonly [string, (bag: string) => LarTiddlerStore]> = [
-  ["a memory store", (bag) => new MemoryTiddlerStore(bag)],
-  ["an Automerge document", (bag) => new AutomergeDocStore(new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()), bag)],
+const STORES: ReadonlyArray<readonly [string, (bag: string) => Promise<LarTiddlerStore>]> = [
+  ["a memory store", async (bag) => new MemoryTiddlerStore(bag)],
+  ["an Automerge document", async (bag) => new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), bag)],
 ];
 
-function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddlerStore = STORES[0]![1]): { opts: TiddlerVerbOptions; working: LarTiddlerStore } {
+async function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => Promise<LarTiddlerStore> = STORES[0]![1]): Promise<{ opts: TiddlerVerbOptions; working: LarTiddlerStore }> {
   const workingBag = wikiSlotUri(slug, "working");
-  const working = storeOf(workingBag);
+  const working = await storeOf(workingBag);
   const recipes = new Map<string, LarTiddlerRecord>();
   recipes.set(recipeUri("catalog", slug), {
     tiddler: { title: recipeUri("catalog", slug), "bag-stack": bagUri("lararium"), "writable-bag": workingBag },
@@ -252,7 +250,7 @@ describe("a put then a read on a wiki's working layer", () => {
   const SLOT = wikiSlotUri("lararium", "working");
   for (const [storeName, storeOf] of STORES) for (const [name, body] of BARE_BODIES) {
     test(`a frameless body reads back byte for byte from ${storeName}: ${name}`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const { opts, working } = await wikiWithWorkingLayer("lararium", storeOf);
       const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: body }, ctx());
       expect(receipt).toMatchObject({ decision: "put", bag: SLOT, layer: "working", position: "plain", created: true });
       expect(receipt["recipe"]).toBeUndefined();
@@ -266,7 +264,7 @@ describe("a put then a read on a wiki's working layer", () => {
   }
 
   test("a delete removes the bare hold from the working layer", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const { opts, working } = await wikiWithWorkingLayer("lararium");
     await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
     expect(await readBack(working, URI)).not.toBeNull();
     const gone = await makeTiddlerDeleteReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI }, ctx("r4"));
@@ -275,7 +273,7 @@ describe("a put then a read on a wiki's working layer", () => {
   });
 
   test("CONTROL: a framed carrier founds its family and reads back with the hash the put reported", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const { opts, working } = await wikiWithWorkingLayer("lararium");
     const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: framed(URI, ["a"]) }, ctx());
     expect(receipt).toMatchObject({ decision: "put", position: "root", landed: expect.arrayContaining([URI, `${URI}#/a`]) });
     const meme = (await readBack(working, URI))!;
@@ -284,7 +282,7 @@ describe("a put then a read on a wiki's working layer", () => {
   });
 
   test("REFUSAL: a torn frame refuses by name, names the tear, and the working layer stays empty", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const { opts, working } = await wikiWithWorkingLayer("lararium");
     const refusal = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: TORN }, ctx()).catch((e: unknown) => e) as { reason?: string; message?: string };
     expect(refusal.reason).toBe("family-gate-refused");
     expect(refusal.message).toMatch(/Nothing moved\.$/);
@@ -292,7 +290,7 @@ describe("a put then a read on a wiki's working layer", () => {
   });
 
   test("REFUSAL: a projection over a pointer whose body rests in the content tier refuses by name, and the in-VM face read refuses too", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const { opts, working } = await wikiWithWorkingLayer("lararium");
     await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
     const refusal = await makeMemeProjectReactor(opts)({ recipe: "lararium", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };
     expect(refusal.name).toBe("VerbRefusal");

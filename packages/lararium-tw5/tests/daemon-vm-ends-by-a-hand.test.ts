@@ -13,16 +13,15 @@
  *
  * A scripted island stands in for the worker; each assertion reads what crossed, never a clock.
  */
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { holdDaemonVm } from "../src/daemon-vm-holder.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 function scriptedIsland() {
   const listeners = new Set<(raw: unknown) => void>();
@@ -45,9 +44,9 @@ describe("an island wedged alive ends by a person's hand", () => {
   const cleanups: Array<() => void | Promise<void>> = [];
   afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
-  function open(awaitReady = false) {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  async function open(awaitReady = false) {
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const island = scriptedIsland();
     const ports: MessagePort[] = [];
     const host: DaemonVmHost = {
@@ -73,7 +72,7 @@ describe("an island wedged alive ends by a person's hand", () => {
   const flush = () => new Promise((r) => setImmediate(r));
 
   test("W1 RED: the wake stands named, and the person's dispose ends it by the person's words", async () => {
-    const { core } = open();
+    const { core } = await open();
     const heard: Array<string | null> = [];
     core.onWaits((w) => heard.push(w));
     expect(core.waits()).toContain("the island's wake");
@@ -86,7 +85,7 @@ describe("an island wedged alive ends by a person's hand", () => {
   });
 
   test("W2 RED: a withdrawn gate ask ends by name, and the island's late answer runs no act — CONTROL: an unwithdrawn ask runs", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     const registry = new VerbTable();
     let ran = 0;
     registry.register("probe", async () => { ran++; return { ok: true }; });
@@ -115,7 +114,7 @@ describe("an island wedged alive ends by a person's hand", () => {
   });
 
   test("W3 RED: an unacked teardown stands named; dispose answers it unacked and a late ack changes nothing", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     island.say({ type: "ea" });
     await core.workerEa;
     const down = core.shutdown();
@@ -129,7 +128,7 @@ describe("an island wedged alive ends by a person's hand", () => {
   });
 
   test("W5 RED: an island whose body never loads answers a later ask by name, and its shutdown waits on nothing", async () => {
-    const { core, island } = open(true);
+    const { core, island } = await open(true);
     const registry = new VerbTable();
     registry.register("probe", async () => ({ ok: true }));
     core.mountMainVerbs(registry);
@@ -142,7 +141,7 @@ describe("an island wedged alive ends by a person's hand", () => {
   });
 
   test("W4 RED: the holder's dispose ends a shutdown it already began, unacked", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     island.say({ type: "ea" });
     await core.workerEa;
     const held = holdDaemonVm({ vm: core, reopen: async () => { throw new Error("no reopen in this witness"); } });

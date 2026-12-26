@@ -23,11 +23,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
 import { load, init, change, getChanges, encodeSyncMessage, save } from "@automerge/automerge";
-import { Repo } from "@automerge/automerge-repo";
 import { EventEmitter } from "node:events";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey } from "../src/prototype-key-shore.js";
-import { carriesPrototypeKeyReason } from "../src/gated-sync-leg.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
 import { storedValue } from "../src/stored-record.js";
 import type { LarDoc } from "../src/base-doc.js";
@@ -36,6 +34,8 @@ import { floorBagOfTiddlers, floorReadFace } from "../src/floor-bag.js";
 import type { LarBlobEntry } from "../src/base-doc.js";
 
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const ORIGIN = { kind: "lares-verb" } as ChangeOrigin;
 
@@ -111,10 +111,9 @@ describe("B1: one key on every inbound path", () => {
     const doc = change(change(init<{ tiddlers: Record<string, unknown> }>(), (d) => { d.tiddlers = {}; }), (d) => { d.tiddlers[key] = { tiddler: { title: key } }; });
     return encodeSyncMessage({ heads: [], need: [], have: [], changes: getChanges(init(), doc) } as never);
   };
-  test.each(["constructor", "prototype", "lar:///ordinary"])("a raw change writing tiddlers[%s] passes the shore and the gated leg: an ordinary name", (key) => {
+  test.each(["constructor", "prototype", "lar:///ordinary"])("a raw change writing tiddlers[%s] passes the shore: an ordinary name", (key) => {
     const msg = handBuilt(key);
     expect(syncMessagePrototypeKey(msg)).toBeNull();
-    expect(carriesPrototypeKeyReason({ type: "sync", senderId: "p", targetId: "q", documentId: "d", data: msg } as never)).toBeNull();
     const adapter = new EventEmitter();
     const seen: unknown[] = [];
     shoreInbound(adapter);
@@ -135,7 +134,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
     ["a field", '{"tiddler":{"title":"lar:///t/b2","text":"x","__proto__":"v"}}'],
     ["a meta key", '{"tiddler":{"title":"lar:///t/b2","text":"x"},"meta":{"__proto__":"v"}}'],
   ])("RED: %s on a put over an existing record", async (_n, json) => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} }));
     await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
     let thrown: unknown;
@@ -144,7 +143,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
     expect(isVerbRefusal(thrown) && (thrown as { reason: string }).reason).toBe("prototype-key");
   });
   test("CONTROL: a `constructor` field and a `prototype` meta key merge over an existing record and stand", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} }));
     await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
     await store.put(JSON.parse('{"tiddler":{"title":"lar:///t/b2","text":"x","constructor":"v"},"meta":{"prototype":"m"}}'), ORIGIN);
@@ -156,7 +155,7 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
 
 describe("B3: a document that never crossed a shore", () => {
   test("RED: a put of the phantom title over a loaded poisoned doc lands as its own record, never a TypeError", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.import<LarDoc>(bytes(POISONED_B64)));
     expect(await store.get("lar:///phantom")).toBeNull();
     await store.put({ tiddler: { title: "lar:///phantom", text: "mine" } }, ORIGIN);

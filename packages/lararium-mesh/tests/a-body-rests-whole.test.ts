@@ -11,9 +11,10 @@
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 const PAGE = { title: "lar:///ha.ka.ba/probe/body" };
@@ -21,7 +22,7 @@ const DRAFT = { title: `Draft of '${PAGE.title}'`, "draft.of": PAGE.title, "draf
 type Fields = { readonly title: string; readonly [field: string]: string };
 
 async function rig(of: Fields) {
-  const handle = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+  const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, "lar:///ha.ka.ba/bags/probe");
   const tiddlers = () => handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>;
   return {

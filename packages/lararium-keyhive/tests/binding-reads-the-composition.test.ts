@@ -6,8 +6,10 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
+import { standHermLayers } from "@lararium/mesh/herm-layers";
+import type { Repo } from "@lararium/mesh/automerge-repo";
+import { memoryRepo } from "./memory-repo.js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { type AutomergeUrl } from "@lararium/mesh/automerge";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -41,21 +43,21 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 const seed = new Uint8Array(32).fill(37);
 
 type Ceremony = Awaited<ReturnType<typeof runFoundingCeremony>>;
-let repo: ReturnType<typeof makeIslandRepo>;
+let repo: Repo;
 let ceremony: Ceremony;
 let verifyingKey: string;
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
-let daemonHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+let daemonHandle: Awaited<ReturnType<Repo["find"]>>;
 let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
-  repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  repo = memoryRepo();
   const probe = new KeyhiveProvider();
   await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
   verifyingKey = (await probe.whoami()).replace(/^0x/, "");
   await probe.dispose();
-  secretHandle = repo.create<LarDoc>(emptyLarDoc());
+  secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
     repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
@@ -69,22 +71,24 @@ beforeAll(async () => {
 
 afterAll(async () => { if (repo) await repo.shutdown(); });
 
-function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean } = {}) {
+async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean } = {}) {
   const composite = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
   daemonStore.markSyncComplete();
-  const stateHandle = repo.create<LarDoc>(emptyLarDoc());
+  // The vessel alone makes the herm's layers, ahead of every island.
+  await standHermLayers(repo, daemonHandle as never, verifyingKey);
+  const stateHandle = await repo.create<LarDoc>(emptyLarDoc());
   const vesselState = vesselStateStoreOf(stateHandle as never);
   const working = wikiSlotUri("daemon", "working");
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
   secretStore.markSyncComplete();
   // THE COMPOSED CONTEXT holds no engine: any read of the engine or the shore's probes throws by name, so a stand that reached for
   // them before the daemon's TW5 boot fails this fixture.
   const bare = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn(), ...(options.floorKey ? { floorKey: options.floorKey } : {}),
-    ...(options.catalogs ? { catalogUrl: repo.create<LarDoc>(emptyLarDoc()).url, faceCatalogUrl: repo.create<LarDoc>(emptyLarDoc()).url } : {}) };
+    ...(options.catalogs ? { catalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url, faceCatalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url } : {}) };
   const engineless = new Set(["tw5", "requestDrain", "saveBagOf", "receipt"]);
   const ctx = new Proxy(bare, { get: (target, key, receiver) => {
     if (typeof key === "string" && engineless.has(key)) throw new Error(`the composed context holds no ${key}: custody read the engine`);
@@ -121,7 +125,7 @@ const hostTask = () => new Promise<"waits">((resolve) => setImmediate(() => reso
 
 describe("a slot binding reads the composition first (unknown means wait)", () => {
   test("under a face composition, an ask ahead of the keyhive waits and answers the face's own binding once the seat stands", async () => {
-    const { ask, stand, stateHandle } = island();
+    const { ask, stand, stateHandle } = await island();
     const early = ask();
     expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
 
@@ -136,7 +140,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
-    const { ask, composed, stateHandle } = island();
+    const { ask, composed, stateHandle } = await island();
     const early = ask();
     expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
     // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
@@ -148,7 +152,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
   });
 
   test("the herm answers all three layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
-    const { bind, stand, posts } = island();
+    const { bind, stand, posts } = await island();
     const early = await bind("herm");
     expect([early.workingUrl, early.draftUrl, early.personalUrl].every(Boolean), "the place holds all three").toBe(true);
     expect(await Promise.race([bind("garden").then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
@@ -159,7 +163,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
   });
 
   test("under the floor composition, an ask answers by the floor's own word with no keyhive to wait on", async () => {
-    const { ask } = island({ floor: true });
+    const { ask } = await island({ floor: true });
     // No verifier stands here: the floor composition names no face, so nothing waits. This island holds no floor key, so the
     // floor's own word refuses by name; either way the ask settles at once.
     const [settled] = await Promise.allSettled([ask()]);
@@ -168,7 +172,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
 });
 
 /** The vessel's own wiring, pool and collector over a scripted worker, fed by one daemon island's real answers and posts. */
-function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear: ReturnType<typeof island>["hear"]) {
+function vesselOver(slug: string, bind: Awaited<ReturnType<typeof island>>["bind"], hear: Awaited<ReturnType<typeof island>>["hear"]) {
   const grants: Record<string, unknown>[] = [];
   const pool = new VesselIslandPoolCore({
     resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
@@ -208,7 +212,7 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
 
 describe("the vessel's kept specs follow the seat this island reads", () => {
   test("the first ask lays every layer and a second changes nothing in the face's records, hive or ledger; a working layer that leaves the ledger names its wiki to the vessel", async () => {
-    const { bind, stand, posts, daemonDoc } = island();
+    const { bind, stand, posts, daemonDoc } = await island();
     await stand();
     const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(verifyingKey), "ledger:working-layer");
     const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), ledger.doc()?.tiddlers ?? {}, Object.keys(repo.handles).sort()]);
@@ -225,7 +229,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   });
 
   test("a writer's seat that lands in the face's hive mounts the wiki's standing island again on the shared working layer", async () => {
-    const { bind, stand, hear } = island();
+    const { bind, stand, hear } = await island();
     const listens = vi.spyOn(KeyhiveProvider.prototype, "onMembership");
     await stand();
     const hive = listens.mock.contexts[0] as KeyhiveProvider;   // the daemon's own hive, which its hook listens to
@@ -258,9 +262,9 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
 
   test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
     // The place stood the wiki at its floor, before any face.
-    const floor = await island({ floor: true, floorKey: "stands" }).bind("meadow");
+    const floor = await (await island({ floor: true, floorKey: "stands" })).bind("meadow");
     expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
-    const { bind, composed, stand, hear } = island({ floorKey: "stands", catalogs: true });
+    const { bind, composed, stand, hear } = await island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
     const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
@@ -277,7 +281,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   });
 
   test("retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async () => {
-    const { bind, stand, hear, ctx, options_ } = island({ catalogs: true });
+    const { bind, stand, hear, ctx, options_ } = await island({ catalogs: true });
     await stand();
     const { pool, cap } = vesselOver("willow", bind, hear);
     expect((await cap.ensureActive("willow")).ok).toBe(true);

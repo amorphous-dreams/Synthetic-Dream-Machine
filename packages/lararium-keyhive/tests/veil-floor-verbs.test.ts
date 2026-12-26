@@ -11,8 +11,8 @@
  *   G2 — a locked floor (`vessel-locked`) still refuses by naming the lift, and writes nothing
  *   G3 — a herm (`floor-unkeyed`: it derives no floor key) still refuses by naming the lift, and registers no floor entry
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { answerStore } from "@lararium/mesh/answer-home";
@@ -28,21 +28,21 @@ const PLACE = "a".repeat(64);
 const FLOOR = /waking floor|persona new 0/i;
 
 /** A faceless place's daemon island: its answer store stands in memory, and `floorKey` reads the vessel's grant. */
-function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefined) {
+async function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefined) {
   const answers = answerStore();
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const catalog = repo.create<LarDoc>(emptyLarDoc());
+  const repo = memoryRepo();
+  const catalog = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const posts: Array<Record<string, unknown>> = [];
-  // The vessel's side as every port cell stands it (`docStorePortCell`): each slot notice that asks answers filed.
+  // The vessel's side as every port cell stands it (`hearSlotNotices`): each slot notice that asks answers filed.
   const heard = new Set<(m: unknown) => void>();
-  const docStoreDoor = {
+  const slotNotices = {
     post: (m: unknown) => {
       posts.push(m as Record<string, unknown>);
       const notice = m as { type?: string; requestId?: string };
-      if (notice.type === "docstore:slot" && typeof notice.requestId === "string") {
-        const filed = { type: "docstore:slot-filed", requestId: notice.requestId };
+      if (notice.type === "slot:named" && typeof notice.requestId === "string") {
+        const filed = { type: "slot:filed", requestId: notice.requestId };
         queueMicrotask(() => { for (const cb of [...heard]) cb(filed); });
       }
     },
@@ -50,14 +50,14 @@ function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefine
   };
   const registry = new VerbTable();
   const ctx = { composite, answers, ...(floorKey ? { floorKey } : {}), repo, catalogUrl: catalog.url, tw5: {} as never, post: () => {} } as never;
-  operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { docStoreDoor } as never).wireWorkerVerbs?.(registry, ctx);
+  operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { slotNotices } as never).wireWorkerVerbs?.(registry, ctx);
   const verbCtx = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }) } as never;
   return { repo, catalog, answers, composite, posts, run: (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx) };
 }
 
 describe("★ the floor's verb gate names the held key, never a seated face ★", () => {
   test("RED G1 — an unlocked veil floor mints a wiki as the veil, and its canon document files as the vessel's own in the same act", async () => {
-    const f = floor("stands");
+    const f = await floor("stands");
     const out = await f.run("init-wiki", { slug: "tabs" }) as { status: string; wikiDocUrl: string };
     expect(out.status).toBe("minted");
     const entry = f.catalog.doc()!.tiddlers[wikiBagUri("tabs")]!;
@@ -65,7 +65,7 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     expect(isVeilBagEntry(wikiBagUri("tabs"), entry), "the entry carries the veil's mark").toBe(true);
     // The seal travels with the mark: announced as the vessel's own, and named by the floor registry in the daemon document.
     const documentId = out.wikiDocUrl.replace(/^automerge:/, "");
-    expect(f.posts.find((m) => m["type"] === "docstore:slot" && m["bagId"] === wikiBagUri("tabs"))).toMatchObject({ documentId, floor: true });
+    expect(f.posts.find((m) => m["type"] === "slot:named" && m["bagId"] === wikiBagUri("tabs"))).toMatchObject({ documentId, floor: true });
     expect(tiddlerText(await f.composite.get(floorSlotTitle("tabs", "canon")))).toBe(out.wikiDocUrl);
     expect(floorSlotTitle("tabs", "canon").startsWith(`${DAEMON_BAG_ID}/`)).toBe(true);
     expect(floorSlotTitle("tabs", "canon").startsWith(ANSWER_HOME_ID)).toBe(false);
@@ -78,7 +78,7 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     ["G3b — a vessel that grants no floor key at all (fail closed)", undefined],
   ] as const) {
     test(`RED ${name} still refuses the mint and compose verbs by naming the lift, and writes nothing`, async () => {
-      const f = floor(grant);
+      const f = await floor(grant);
       for (const verb of ["init-wiki", "add-bag", "remove-bag", "prune-stale"]) {
         const refused = await f.run(verb, { slug: "tabs" }).then(() => null, (e: unknown) => e);
         expect(isVerbRefusal(refused), verb).toBe(true);

@@ -12,7 +12,6 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import { Repo } from "@automerge/automerge-repo";
 import { hex, carrierHash } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { carrierHashOf } from "../src/carrier-form.js";
@@ -26,6 +25,8 @@ import {
 } from "../src/canon-offer.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The Nexus is a charter's AID (its genesis epoch's address). */
 let CH: SeatedCharter;
@@ -222,7 +223,7 @@ describe("both hosts", () => {
       let board: CanonOfferBoard;
       let canon: OfferRecordReader & CanonWriter;
       if (binding === "node") {
-        const repo = new Repo();
+        const repo = openRepo({ backend: new MemoryBackend() });
         const handle = await repo.create<LarDoc>(emptyLarDoc());
         board = { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
         const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG);

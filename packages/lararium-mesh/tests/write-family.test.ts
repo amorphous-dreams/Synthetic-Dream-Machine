@@ -4,7 +4,6 @@
  * never holds a root that points at a child already tombstoned (or a child whose root has not moved).
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { getAllChanges } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
@@ -13,13 +12,15 @@ import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "../src/ti
 import { tiddlerText } from "../src/index.js";
 
 import { plainMeta } from "../src/stored-value.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const ROOT = "lar:///t/family";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "test" };
 const rec = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
 async function seeded(): Promise<{ store: AutomergeDocStore; changes: () => number; doc: () => LarDoc }> {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, "bag-f");
   return (async () => {
@@ -108,7 +109,7 @@ describe("★ a meme family lands as ONE change ★", () => {
   });
 
   test("the composite hands the whole family to the ONE layer `put` would route to", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const target   = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-target");
     const fallback = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-default");
     const composite = new CompositeStore();
@@ -124,7 +125,7 @@ describe("★ a meme family lands as ONE change ★", () => {
   });
 
   test("CONTROL — a layer store with no writeFamily still receives every member, one write each", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const layer = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-plain");
     // The same store with its atomic door hidden — every other member reads through, bound to it.
     const plain = new Proxy(layer, {
@@ -151,7 +152,7 @@ describe("★ a meme family lands as ONE change ★", () => {
  */
 describe("a bagged retract lands in the bag's writable layer or nowhere", () => {
   const twoLayers = async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const own      = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-own");
     const library  = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "bag-library");
     const composite = new CompositeStore();
@@ -214,7 +215,7 @@ describe("a store's own write reaches every projection with its writer's origin"
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const tag = (c: LarTiddlerChange) => `${c.title}:${c.origin.kind}${c.redelivery ? ":redelivery" : ""}`;
   const watched = async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bag-o");
     const perUri: string[] = [];

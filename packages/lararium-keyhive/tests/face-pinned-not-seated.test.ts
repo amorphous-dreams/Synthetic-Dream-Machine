@@ -52,7 +52,7 @@ describe("a face pinned is not a face seated", () => {
       get: async () => undefined,
       put: async (rec: unknown) => { put.push(rec as Record<string, unknown>); },
     } as never;
-    const repo = { create: () => ({ url: "automerge:mintedBinding", documentId: "mintedBinding" }), flush: async () => {} };
+    const repo = { create: async () => ({ url: "automerge:mintedBinding", documentId: "mintedBinding" }), flush: async () => {} };
     const delegated: string[] = [];
     const r = await resolveOrMintBinding({
       kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "f".repeat(64),
@@ -77,7 +77,7 @@ describe("a face pinned is not a face seated", () => {
     const delegated: string[] = [];
     const r = await resolveOrMintBinding({
       kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "f".repeat(64),
-      repo: { create: () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
+      repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
       daemonStore: {
         get: async () => ({ tiddler: { title: key, text: "automerge:seatedBinding", "face-reach": "face", "keyhive-doc-id": "d2".repeat(16) }, meta: { authority: "personal-bindings" } }),
         put: async (rec: unknown) => { put.push(rec); },
@@ -100,7 +100,7 @@ describe("a face pinned is not a face seated", () => {
     const delegated: string[] = [];
     await resolveOrMintBinding({
       kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "f".repeat(64),
-      repo: { create: () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
+      repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
       daemonStore: {
         get: async () => ({ tiddler: { title: key, text: "automerge:earlierBinding", "face-reach": "vessel-only", "keyhive-doc-id": "d3".repeat(16) }, meta: { authority: "personal-bindings" } }),
         put: async (rec: unknown) => { put.push(rec); },
@@ -121,7 +121,7 @@ describe("a face pinned is not a face seated", () => {
     const key = "lar:///ha.ka.ba/bags/daemon/draft-bindings/" + "cd".repeat(16) + "/" + "e".repeat(64);
     const error = await resolveOrMintBinding({
       kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "e".repeat(64),
-      repo: { create: () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
+      repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
       daemonStore: {
         get: async () => ({ tiddler: { title: key, text: "automerge:unrestorable", "face-reach": "face" } }),
         put: async () => {},
@@ -152,7 +152,7 @@ describe("a face pinned is not a face seated", () => {
     } as never;
     const input = {
       kind: "draft-binding" as const, prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings",
-      fingerprint: "c".repeat(64), repo: { create: () => ({ url: "automerge:face-first", documentId: "face-first" }), flush: async () => {} }, daemonStore,
+      fingerprint: "c".repeat(64), repo: { create: async () => ({ url: "automerge:face-first", documentId: "face-first" }), flush: async () => {} }, daemonStore,
       keyhive: provider, faceDoor: makeFaceBagDoor({ face, groupId: agent }), personaGroupId: agent, faceSeated: async () => true,
       mintedByHex: "0x" + "a".repeat(64), recipeTrace: { wikiDocId: "daemon", libraryBagDocIds: [] },
     };

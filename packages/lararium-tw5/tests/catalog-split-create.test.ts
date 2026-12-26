@@ -11,7 +11,6 @@
  * Written beside the cure; against the parent (5cb65c121) it fails to import the split's seams.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceCatalogDocUrl, openFaceCatalog, standLitFaceCatalog } from "@lararium/mesh/catalog-view";
@@ -25,6 +24,8 @@ import { tw5 } from "./test-tw5.js";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeCatalogAccessor, libraryDocUrl } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const secret = new Uint8Array(32).fill(0x5c);
 const ctx = (): VerbContext => ({
@@ -34,8 +35,8 @@ const ctx = (): VerbContext => ({
 }) as VerbContext;
 
 async function stand() {
-  const repo = new Repo({ network: [] });
-  const floor = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const floor = await repo.create<LarDoc>(emptyLarDoc());
   const face = await openFaceCatalog(repo, faceCatalogDocUrl(secret), secret);
   return { repo, floor, face };
 }
@@ -79,7 +80,7 @@ describe("a register act lands its entry on its half", () => {
 
  test("private-synced placement keeps the bag off verb access and island mounts while direct readers retain it", async () => {
   const { repo, floor } = await stand();
-  const plane = repo.create<LarDoc>(emptyLarDoc());
+  const plane = await repo.create<LarDoc>(emptyLarDoc());
   const bag = "lar:///ha.ka.ba/bags/private-group";
   const title = "lar:///acts/example";
   plane.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: "proof act" }, "test"); });
@@ -108,8 +109,8 @@ describe("house canon: one realm document, no catalog entry", () => {
   const secretOf = (n: number) => new Uint8Array(32).fill(0x10 + n);
   const HOUSE = ["sdm", "elyncia", "elyncia-referee"];
   async function threeFaces(realm: Record<string, string> = {}) {
-    const repo = new Repo({ network: [] });
-    const floor = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const floor = await repo.create<LarDoc>(emptyLarDoc());
     const faces = await Promise.all([0, 1, 2].map((n) => openFaceCatalog(repo, faceCatalogDocUrl(secretOf(n)), secretOf(n))));
     const steward = await kahuHand(), stranger = await strangerHand("joined-without-admission");
     const createAs = (n: number) => makeActionReactorFor("CREATE", { tw5,
@@ -126,7 +127,7 @@ describe("house canon: one realm document, no catalog entry", () => {
     const realm: Record<string, string> = {};
     const { repo, createAs, entriesNaming } = await threeFaces(realm);
     // The realm's ONE document per bag (the founding's mint, `landKahuRealm`), named to the steward by the realm's entry.
-    for (const slug of HOUSE) realm[`lar:///ha.ka.ba/bags/${slug}`] = String(repo.create<LarDoc>(emptyLarDoc()).url);
+    for (const slug of HOUSE) realm[`lar:///ha.ka.ba/bags/${slug}`] = String((await repo.create<LarDoc>(emptyLarDoc())).url);
     for (const slug of HOUSE) {
       const bag = `lar:///ha.ka.ba/bags/${slug}`;
       for (let run = 0; run < 2; run++) {
@@ -158,7 +159,7 @@ describe("house canon: one realm document, no catalog entry", () => {
       const realm: Record<string, string> = {};
       const { repo, createAs, entriesNaming } = await threeFaces(realm);
       const bag = "lar:///ha.ka.ba/bags/sdm";
-      realm[bag] = String(repo.create<LarDoc>(emptyLarDoc()).url);
+      realm[bag] = String((await repo.create<LarDoc>(emptyLarDoc())).url);
       const out = await createAs(1)({ bag }, ctx());
       expect(out).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, docUrl: realm[bag] });
       expect(out.readsFloor).toBeUndefined();

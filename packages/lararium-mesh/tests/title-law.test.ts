@@ -7,7 +7,6 @@
  * door refuses there: a put, a family write and a tombstone alike, by name, before any byte moves.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
@@ -15,6 +14,8 @@ import { SESSION_FORM_TITLE_CODE, SessionFormTitleRefusal, assertStorableTitle, 
 import { isVerbRefusal } from "../src/verb-refusal.js";
 import * as larUris from "../src/lar-uris.js";
 import { storedRecord, storedLarRecord } from "../src/stored-record.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/bags/title-law";
 const origin: ChangeOrigin = { kind: "lares-verb", requestId: "req-title-law" };
@@ -50,7 +51,7 @@ const STORABLE = [
 ] as const;
 
 async function stand() {
-  const handle = await new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+  const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
   return { handle, store: new AutomergeDocStore(handle, BAG) };
 }
 

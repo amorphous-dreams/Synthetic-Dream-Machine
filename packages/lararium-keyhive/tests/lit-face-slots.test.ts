@@ -16,8 +16,8 @@
  *        face's own (owner the sibling); a kind its wear never named still resolves nothing and mints no entry
  *   L8 — RED: a hat's mount names that hat's own layers alone, and a layer its wear never made stays null; nothing mints
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
@@ -34,7 +34,7 @@ const WORKING = wikiSlotUri("daemon", "working");
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
 
 function stand() {
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  const repo = memoryRepo();
   const control = new CompositeStore();
   control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
   const slots = litFaceSlotDocs({
@@ -47,7 +47,7 @@ function stand() {
 describe("every lit face resolves its own slots", () => {
   test("L0 — a face that holds no writer's seat in a wiki's working layer writes its own personal layer, and its mount hears so", async () => {
     // The binding entries rest in the daemon document: this rig lays that bag beside the control home.
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const home = new CompositeStore();
     home.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: false });
     home.addLayer({ bagId: bagUri("daemon"), store: new MemoryTiddlerStore(bagUri("daemon")), writable: true, defaultWritable: true });
@@ -98,11 +98,11 @@ describe("every lit face resolves its own slots", () => {
     expect(slots.of({ group: "group-h1", atomKey: "a1".repeat(32) })).not.toBe(sibling);
   });
 
-  function targetRig() {
+  async function targetRig() {
     const { repo, control } = stand();
     const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
     const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
-    const wornHandle = repo.create<LarDoc>(emptyLarDoc());
+    const wornHandle = await repo.create<LarDoc>(emptyLarDoc());
     const wornStore = new AutomergeDocStore(wornHandle, WORKING);
     const target = makeLitFaceTarget({
       worn: () => worn, siblings: () => [sib], state: () => control,
@@ -116,7 +116,7 @@ describe("every lit face resolves its own slots", () => {
   // `session-face-foreign`, left unsealed at the next composition, and its control entry named a document no store held, so the
   // sibling's own wear refused `WorkingLayerAttachRefusal` (`document-unavailable`).
   test("L2 — a named sibling's daemon slot opens at its own wear alone: under another face's wear it resolves nothing and names no document", async () => {
-    const r = targetRig();
+    const r = await targetRig();
     await r.control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h0`, { text: r.wornHandle.url }, "test"), { kind: "lares-verb", requestId: "t" });
     for (const kind of ["working", "personal", "draft"] as const) {
       expect(await r.target(1, wikiSlotUri("daemon", kind)), `the sibling's ${kind} slot resolves nothing under h0's wear`).toBeNull();
@@ -126,7 +126,7 @@ describe("every lit face resolves its own slots", () => {
   });
 
   test("L3 — the worn face, named or not, resolves the composite's layer and reads as its owner", async () => {
-    const r = targetRig();
+    const r = await targetRig();
     await r.control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h0`, { text: r.wornHandle.url }, "test"), { kind: "lares-verb", requestId: "t" });
     for (const face of [null, 0]) {
       const out = await r.target(face, WORKING);
@@ -136,10 +136,10 @@ describe("every lit face resolves its own slots", () => {
   });
 
   test("L4 — a face outside the set resolves nothing; a canon bag resolves by the face's own relation alone", async () => {
-    const r = targetRig();
+    const r = await targetRig();
     expect(await r.target(2, WORKING)).toBeNull();
     expect(await r.target(1, "lar:///ha.ka.ba/bags/sdm")).toBeNull();
-    const canon = r.repo.create<LarDoc>(emptyLarDoc());
+    const canon = await r.repo.create<LarDoc>(emptyLarDoc());
     await r.control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-canon/${R1}`, { text: canon.url }, "test"), { kind: "lares-verb", requestId: "t" });
     const own = await r.target(1, daemonFaceCanonBag(R1));
     expect(own!.owner).toBe(1);
@@ -160,7 +160,7 @@ describe("every lit face resolves its own slots", () => {
       storeOf: async (url, bag) => new AutomergeDocStore(await repo.find<LarDoc>(url as never), bag),
     });
     // The face-canon wave: the sibling's canon reads its document off the control document, and names no slot.
-    const canon = repo.create<LarDoc>(emptyLarDoc());
+    const canon = await repo.create<LarDoc>(emptyLarDoc());
     await control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-canon/${R1}`, { text: canon.url }, "test"), { kind: "lares-verb", requestId: "t" });
     expect((await target(1, daemonFaceCanonBag(R1)))!.owner, "the setup took: the sibling's canon resolves").toBe(1);
     // The face-named working wave opens nothing of the sibling's.
@@ -179,7 +179,7 @@ describe("every lit face resolves its own slots", () => {
     const { repo, control } = stand();
     const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
     const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
-    const layer = repo.create<LarDoc>(emptyLarDoc());
+    const layer = await repo.create<LarDoc>(emptyLarDoc());
     const opened: Array<[number, string, string]> = [];
     const target = makeLitFaceTarget({
       worn: () => worn, siblings: () => [sib], state: () => control, wornStore: () => null,
@@ -213,9 +213,9 @@ describe("every lit face resolves its own slots", () => {
   });
 
   test("L6 — a sibling's daemon slot its own wear named opens as its own; a kind it never named resolves nothing and mints nothing", async () => {
-    const r = targetRig();
+    const r = await targetRig();
     // The sibling's own wear (earlier) minted its working slot and named it under its group.
-    const own = r.repo.create<LarDoc>(emptyLarDoc());
+    const own = await r.repo.create<LarDoc>(emptyLarDoc());
     await r.control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h1`, { text: own.url }, "test"), { kind: "lares-verb", requestId: "t" });
     const out = await r.target(1, WORKING);
     expect(out, "the sibling's named working slot resolves").not.toBeNull();
@@ -230,8 +230,8 @@ describe("every lit face resolves its own slots", () => {
 describe("L8 what an unworn hat's island mounts", () => {
   test("each hat's own layers answer, a layer its wear never made stays null, and nothing mints", async () => {
     const { repo, control } = stand();
-    const url = (n: string) => repo.create({ tiddlers: { n } } as never).url;
-    const h1 = url("h1 working"), h2 = url("h2 working"), canon1 = url("h1 canon");
+    const url = async (n: string) => (await repo.create({ tiddlers: { n } } as never)).url;
+    const h1 = await url("h1 working"), h2 = await url("h2 working"), canon1 = await url("h1 canon");
     const lay = (title: string, text: string) => control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/${title}`, { text }, "test"), { kind: "lares-verb", requestId: "t" });
     await lay("daemon-slot/working/group-h1", h1);
     await lay("daemon-slot/working/group-h2", h2);

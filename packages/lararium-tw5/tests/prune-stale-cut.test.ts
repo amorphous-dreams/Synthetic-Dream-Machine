@@ -1,15 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { Repo } from "./wiki-shore-rig.js";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { makePruneStaleReactor } from "../src/wiki-draft-handlers.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const hand = { kind: "tw-local", instanceId: "test" } as const;
 const rec = (title: string, text: string, stamp: string) => ({ tiddler: { title, text, "updated-at": stamp }, meta: {} });
 
 async function rig() {
-  const repo = new Repo({ network: [] });
-  const handle = repo.create(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const handle = await repo.create(emptyLarDoc());
   const store = new AutomergeDocStore(handle);
   const run = makePruneStaleReactor({ repo, resolveDraftDoc: async () => ({ url: handle.url, reach: "device" }) } as never);
   const ask = async (args: Record<string, unknown>) => await run({ slug: "works", ...args } as never, {} as never) as any;

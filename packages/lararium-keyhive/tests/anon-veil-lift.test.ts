@@ -18,9 +18,9 @@
  *   N1  RED: a vessel-only document never reaches a peer (no cap names it, so the share verdict denies); CONTROL: the lifted face
  *       document is registered under the face and the same verdict allows it.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
 import { identityShareDecision } from "@lararium/mesh/federation-gate";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { type DocHandle } from "@lararium/mesh/automerge";
 
 type DocumentId = DocHandle<unknown>["documentId"];
@@ -48,9 +48,9 @@ interface Vessel { repo: Repo; daemon: CompositeStore; kh: KeyhiveProvider; cata
 async function vessel(): Promise<Vessel> {
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
-  const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = memoryRepo();
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
     (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test");
   });
@@ -85,12 +85,10 @@ const floorRecord = (v: Vessel) => makeCatalogAccessor(v.repo, v.catalogUrl).rec
 
 async function write(v: Vessel, url: string, title: string, text: string): Promise<void> {
   const handle = await v.repo.find<LarDoc>(url as never);
-  await handle.whenReady?.();
   handle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[title] = mutableLarRecord(title, { text }, "test"); });
 }
 async function textOf(v: Vessel, url: string, title: string): Promise<string | undefined> {
   const handle = await v.repo.find<LarDoc>(url as never);
-  await handle.whenReady?.();
   const record = handle.doc()?.tiddlers?.[title];
   return record === undefined ? undefined : plainField(record, "text") as string;
 }
@@ -172,7 +170,7 @@ describe("the anon-veil lift on join", () => {
   test("L3 — the lift carries no other vessel's material: a floor doc another vessel minted never moves", async () => {
     const v = await vessel();
     const catalog = makeCatalogAccessor(v.repo, v.catalogUrl);
-    const strangerDoc = v.repo.create<LarDoc>(emptyLarDoc());
+    const strangerDoc = await v.repo.create<LarDoc>(emptyLarDoc());
     const key = wikiDraftDocKey("garden", DID);
     (await catalog.handle()).change((doc) => {
       doc.tiddlers[key] = storedLarRecord(key, { text: strangerDoc.url, kind: "registry", "face-reach": "vessel-only", "minted-by": "0x" + "9".repeat(64) }, "test");

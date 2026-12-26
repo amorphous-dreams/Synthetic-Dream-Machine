@@ -3,15 +3,14 @@
  * island that mounts exactly what its spec grants.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { Repo, type AutomergeUrl, type PeerId } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { shareConfigOf } from "../src/federation-gate.js";
-import { islandPeersOf, wikiIslandPeersOf } from "../src/island-repo.js";
-import { vesselDocBags, wikiIslandReach } from "../src/wiki-island-reach.js";
+import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
+import { makeIslandRepo } from "../src/island-repo.js";
+import { vesselDocBags } from "../src/wiki-island-reach.js";
 import { hatOfWikiId, hatWikiId, wikiSlotUri } from "../src/wiki-recipe.js";
 import { VesselIslandPoolCore, type VesselIslandPoolCoreOptions } from "../src/vessel-island-pool-core.js";
 import { waitBoard } from "../src/nalu/waits.js";
-import { memoryStorage } from "../src/fate-storage.js";
 import { NO_PLUGINS, islandRig, mountSpec, turns, words } from "./island-rig.js";
 
 const WIKI = "garden";
@@ -306,38 +305,20 @@ describe("an island mounts what its spec grants", () => {
     expect(() => stand({}, { resolvePluginCids: undefined } as never)).toThrow(/resolvePluginCids/);
   });
 
-  test("a slot document the vessel holds only at rest opens there, so it rides the vessel's push", async () => {
-    const storage = memoryStorage(), first = new Repo({ storage, network: [] });
-    const { url, documentId } = first.create({ tiddlers: {} });
-    await first.flush();
-    await first.shutdown();
-    const mainRepo = new Repo({ storage, network: [] }), v = stand({}, { mainRepo });
-    expect(mainRepo.handles[documentId]).toBeUndefined();
-    await v.pool.mountWiki(WIKI, mountSpec({ personalUrl: url }));
-    expect(mainRepo.handles[documentId]).toBeDefined();
-    await v.pool.disposeAll();
-    await mainRepo.shutdown();
-  });
-
   test("two hats' daemon wikis stand as two islands: each writes its own folder, and neither receives the other's personal layer or canon", async () => {
     const slotDocs = new Map<string, Set<string>>(), bagOf = vesselDocBags({ slotDocs }), personal = wikiSlotUri("daemon", "personal");
-    let mainRepo!: Repo;
-    mainRepo = new Repo({ network: [], peerId: "vessel" as PeerId, shareConfig: shareConfigOf(async (peerId, documentId) => {
-      // As each vessel's verdict reads: the shared reach first, then the lane that keeps every device layer from a wiki island.
-      const reached = wikiIslandReach({ mountOf: (peer) => wikiIslandPeersOf(mainRepo).mountOf(peer), bagOf, proven: (peer) => islandPeersOf(mainRepo).has(peer) })(peerId, documentId);
-      return reached ?? !(documentId !== undefined && bagOf(String(documentId)) !== null);
-    }) });
-    const v = stand({}, { mainRepo, hearth: () => "worn", diskMirrorGrant: [{ bagId: "personal", mirrorRoot: "/worn", scope: "personal", wikiSlot: "personal" }] });
-    const hats = [0, 2].map((hat) => ({ hat, doc: mainRepo.create({ words: `h${hat}` }), canon: mainRepo.create({ words: `canon ${hat}` }) }));
+    const mainRepo = openRepo({ backend: new MemoryBackend() });
+    const v = stand({}, { mainRepo, docBooks: { bagOf, vesselOnly: (id) => bagOf(id) !== null }, hearth: () => "worn", diskMirrorGrant: [{ bagId: "personal", mirrorRoot: "/worn", scope: "personal", wikiSlot: "personal" }] });
+    const hats = await Promise.all([0, 2].map(async (hat) => ({ hat, doc: await mainRepo.create({ words: `h${hat}` }), canon: await mainRepo.create({ words: `canon ${hat}` }) })));
     slotDocs.set(personal, new Set(hats.map(({ doc }) => doc.documentId)));
     for (const { hat, canon } of hats) slotDocs.set(`lar:///ha.ka.ba/bags/daemon-${hat}`, new Set([canon.documentId]));
     const islands: Repo[] = [];
     for (const { hat, doc, canon } of hats) {
       const spec = mountSpec({ personalUrl: doc.url, canonUrl: canon.url }, "daemon");
       await v.pool.mountWiki(hatWikiId(`key${hat}`), { ...spec, recipe: { ...spec.recipe, mirrorBags: [personal] }, hat: { diskMirrors: [{ bagId: personal, mirrorRoot: `/h${hat}`, scope: "personal" }], hearth: `hat-${hat}` } });
-      const { diskMirrors, hearth, docsPort } = v.islands.at(-1)!.posted[0]! as never as { diskMirrors: { mirrorRoot: string }[]; hearth: string; docsPort: never };
+      const { diskMirrors, hearth, docsPort } = v.islands.at(-1)!.posted[0]! as never as { diskMirrors: { mirrorRoot: string }[]; hearth: string; docsPort: MessagePort };
       expect([diskMirrors.map((m) => m.mirrorRoot), hearth]).toEqual([[`/h${hat}`], `hat-${hat}`]);
-      islands.push(new Repo({ network: [new MessageChannelNetworkAdapter(docsPort)], peerId: `island-h${hat}` as PeerId }));
+      islands.push(makeIslandRepo({ docsPort }));
     }
     const reads = async (island: Repo, url: AutomergeUrl) => island.find<{ words: string }>(url).then((h) => h.doc()?.words ?? null, () => null);
     expect(await Promise.all(islands.map(async (island) => await Promise.all(hats.flatMap(({ doc, canon }) => [reads(island, doc.url), reads(island, canon.url)]))))).toEqual([["h0", "canon 0", null, null], [null, null, "h2", "canon 2"]]);

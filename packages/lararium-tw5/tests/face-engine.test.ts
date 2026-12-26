@@ -25,7 +25,6 @@
  * A real engine boots here (`bootTestWiki`), with the real recipe, adaptor and bridge.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { createRequire } from "node:module";
 import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
@@ -35,9 +34,9 @@ import { TW5_DOCS_BAG, shippedManualBag } from "../src/tw5-docs-library.js";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 const WORKING = wikiSlotUri("daemon", "working");
 const R1 = "11111111-1111-4111-8111-111111111111", R2 = "22222222-2222-4222-8222-222222222222";
@@ -48,10 +47,10 @@ const turns = async (n = 16): Promise<void> => { for (let i = 0; i < n; i++) awa
 const ctx = (): VerbContext => ({ daemon: {} as never, invocation: { requestId: `r-${Math.random()}` } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
 const holds = (h: DocHandle<LarDoc>, title: string): boolean => Object.prototype.hasOwnProperty.call(h.doc()!.tiddlers, title);
 
-function faceDocs(repo: RepoType, relation: string, canonTitle: string) {
-  const canon = repo.create<LarDoc>(emptyLarDoc());
+async function faceDocs(repo: RepoType, relation: string, canonTitle: string) {
+  const canon = await repo.create<LarDoc>(emptyLarDoc());
   canon.change((d) => { (d.tiddlers as Record<string, unknown>)[canonTitle] = { tiddler: { title: canonTitle, text: `canon of ${relation}` } }; });
-  const working = repo.create<LarDoc>(emptyLarDoc());
+  const working = await repo.create<LarDoc>(emptyLarDoc());
   const source: FaceEngineSource = {
     boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
     recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(relation) },
@@ -69,8 +68,8 @@ async function putAndLand(engine: { tw5: never; composite: never }, working: Doc
 
 describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${skipNote}`, () => {
   test("E1 RED: its tiddler door reads its own canon and lands a put in its own working document", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const h1 = await faceDocs(repo, R1, "Canon of h1");
     const engine = await composeFaceEngine(h1.source); downs.push(() => engine.close());
     const got = await makeTiddlerGetReactor(engine as never)({ recipe: "default", title: "Canon of h1" }, ctx());
     expect((got["tiddler"] as { bag: string } | null)?.bag, "the face's canon answers in its own wiki").toBe(daemonFaceCanonBag(R1));
@@ -81,8 +80,8 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
   });
 
   test("E10 RED: a face engine boots over wave zero: its canon rides the boot as preloads, and a canon startup action reads it", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const h1 = await faceDocs(repo, R1, "Canon of h1");
     h1.canon.change((d) => {
       (d.tiddlers as Record<string, unknown>)["Startup of h1"] = { tiddler: {
         title: "Startup of h1", tags: "$:/tags/StartupAction",
@@ -97,15 +96,15 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
   });
 
   test("E11 RED (talos.crest.rests-then-burns): an engine handed the island's receipt asker rests a put: the ask names its working document, and the put answers rested; CONTROL: an engine handed none answers rested:false by name", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const h1 = await faceDocs(repo, R1, "Canon of h1");
     const asked: string[][] = [];
-    const engine = await composeFaceEngine({ ...h1.source, askReceipt: async (ids) => { asked.push([...ids]); } });
+    const engine = await composeFaceEngine({ ...h1.source, flush: async (ids) => { asked.push([...ids]); } });
     downs.push(() => engine.close());
     const put = await putAndLand(engine as never, h1.working, "Run fact of h1");
     expect(put, "the vessel answered for the working document, so the put rests").toMatchObject({ decision: "put", bag: WORKING, rested: true });
     expect(asked.flat(), "the ask names the working document the put wrote").toContain(h1.working.documentId);
-    const h2 = faceDocs(repo, R2, "Canon of h2");
+    const h2 = await faceDocs(repo, R2, "Canon of h2");
     const bare = await composeFaceEngine(h2.source); downs.push(() => bare.close());
     const unrested = await putAndLand(bare as never, h2.working, "Run fact of h2");
     expect(unrested, "CONTROL: no asker, no rest").toMatchObject({ decision: "put", rested: false });
@@ -113,8 +112,8 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
   });
 
   test("E2 RED: two faces' engines stand apart", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1"), h2 = faceDocs(repo, R2, "Canon of h2");
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const h1 = await faceDocs(repo, R1, "Canon of h1"), h2 = await faceDocs(repo, R2, "Canon of h2");
     const one = await composeFaceEngine(h1.source); downs.push(() => one.close());
     const two = await composeFaceEngine(h2.source); downs.push(() => two.close());
     expect(one.tw5).not.toBe(two.tw5);
@@ -125,8 +124,8 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
   });
 
   test("E3 RED: one engine per key, a drop closes it, and a key with no source composes nothing", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const h1 = faceDocs(repo, R1, "Canon of h1");
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const h1 = await faceDocs(repo, R1, "Canon of h1");
     let composed = 0;
     const engines = enginePool(async (face: number) => { if (face !== 1) return null; composed++; return composeFaceEngine(h1.source); });
     downs.push(() => engines.dropAll());
@@ -144,25 +143,25 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
 describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skipNote}`, () => {
   const PERSONAL = wikiSlotUri("daemon", "personal"), DRAFT = wikiSlotUri("daemon", "draft");
   /** Face h1's daemon documents: canon and working as the face engine binds them, and a personal and a draft layer beside. */
-  function visited(repo: RepoType) {
-    const h1 = faceDocs(repo, R1, "Canon of h1");
+  async function visited(repo: RepoType) {
+    const h1 = await faceDocs(repo, R1, "Canon of h1");
     const write = (h: DocHandle<LarDoc>, title: string, text: string): void => {
       h.change((d) => { (d.tiddlers as Record<string, unknown>)[title] = { tiddler: { title, text } }; });
     };
     write(h1.working, "Note of h1", "the working word");
     write(h1.working, "Shadowed", "the working text");
-    const personal = repo.create<LarDoc>(emptyLarDoc());
+    const personal = await repo.create<LarDoc>(emptyLarDoc());
     write(personal, "Private of h1", "the private word");
     write(personal, "Shadowed", "the private text");
-    const draft = repo.create<LarDoc>(emptyLarDoc());
+    const draft = await repo.create<LarDoc>(emptyLarDoc());
     write(draft, "Draft of Note", "the unsaved word");
     const docs = new Map<string, DocHandle<LarDoc>>([[daemonFaceCanonBag(R1), h1.canon], [WORKING, h1.working], [PERSONAL, personal], [DRAFT, draft]]);
     return { h1, personal, docs };
   }
 
   test("E5 RED: the view reads h1's canon and working layer, and its personal layer never appears", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { docs } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { docs } = await visited(repo);
     const asked: string[] = [];
     const source = await crossFaceViewSource({
       boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
@@ -184,8 +183,8 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
   });
 
   test("E6 RED: a source binding a private layer refuses before any engine boots, and the view takes no write", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { h1, personal, docs } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1, personal, docs } = await visited(repo);
     let booted = 0;
     const leaking = { boot: async (seedFor: Parameters<FaceEngineSource["boot"]>[0]) => { booted++; return bootTestWiki({ seed: await seedFor([]) }); }, recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
       ready: [{ slot: WORKING, handle: h1.working }, { slot: PERSONAL, handle: personal }] };
@@ -207,8 +206,8 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
   });
 
   test("E7 RED: a private document under a visitable label refuses, as does another wiki's draft laid as a library", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { h1, personal } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1, personal } = await visited(repo);
     let booted = 0;
     const boot: FaceEngineSource["boot"] = async (seedFor) => { booted++; return bootTestWiki({ seed: await seedFor([]) }); };
     const LIB = "lar:///ha.ka.ba/bags/shared-lib";
@@ -227,8 +226,8 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
   });
 
   test("E7b RED: a visit to the herm reads the floor whole, canon and manual, off a hold that swaps; a store under the manual's name still refuses", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { h1, personal } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1, personal } = await visited(repo);
     const boot: FaceEngineSource["boot"] = async (seedFor) => bootTestWiki({ seed: await seedFor([]) });
     const recipe = { wikiSlug: "herm" }, guard = { privateDocs: new Set([personal.documentId]) };
     const working = { slot: wikiSlotUri("herm", "working"), handle: h1.working };
@@ -245,8 +244,8 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
   });
 
   test("E8 RED: no layer of the view takes a write, temp included, and a store it hands out refuses a put", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { h1, docs } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1, docs } = await visited(repo);
     const view = await composeCrossFaceView(await crossFaceViewSource({
       boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
       bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
@@ -261,8 +260,8 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     expect(((await makeTiddlerGetReactor(view as never)({ recipe: "default", title: "Note of h1" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"]).toBe("the working word");
   });
   test("E9 RED (fail closed): a deny set that could not read whole refuses the view before any binding is weighed, and nothing boots", async () => {
-    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-    const { h1 } = visited(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { h1 } = await visited(repo);
     let booted = 0;
     const source = { boot: async (seedFor: Parameters<FaceEngineSource["boot"]>[0]) => { booted++; return bootTestWiki({ seed: await seedFor([]) }); }, recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) }, ready: [{ slot: WORKING, handle: h1.working }] };
     await expect(composeCrossFaceView(source, { privateDocs: new Set(), unread: ["b/torn names no document"] }))

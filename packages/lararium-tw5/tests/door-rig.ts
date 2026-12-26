@@ -30,7 +30,9 @@ import { MSG_CALL_SEATS, makeMsgReactor } from "../src/msg-verbs.js";
 import { CallRefusal } from "../src/modules/call.js";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { bootTestWiki, houseCarrier } from "./test-wiki.js";
-import { Repo, turns } from "./wiki-shore-rig.js";
+import { turns } from "./wiki-shore-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Answer = Record<string, any>;
@@ -187,9 +189,9 @@ export async function rig(more: { as?: string; relink?: boolean; personal?: bool
 }
 
 /** One bag over a document that keeps history, no wiki standing: the seat a `bag=` call writes through; `lane` seats it as another face's. */
-export function historyRig(more: { lane?: boolean; engine?: TW5Engine } = {}) {
-  const repo = new Repo({ network: [] });
-  const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), DAEMON);
+export async function historyRig(more: { lane?: boolean; engine?: TW5Engine } = {}) {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const store = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), DAEMON);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON, store, writable: true });
   const opts = { composite, tw5: more.engine ?? { $tw: { wiki: { getTiddlerText: () => "" } } } as never, ...(more.lane ? { faceLane: { bag: DAEMON, store } } : {}) } as TiddlerVerbOptions;
@@ -214,9 +216,9 @@ export interface Pin { readonly realm?: string; readonly bag: string; readonly d
  */
 export async function houseRig(more: { stacks?: Record<string, readonly string[]>; floorStacks?: Record<string, readonly string[]>; registers?: readonly string[]; pins?: readonly Pin[] } = {}) {
   const r = await rig();
-  const repo = new Repo({ network: [] });
-  const doc = () => repo.create<LarDoc>(emptyLarDoc());
-  const catalog = doc(), floor = doc(), registered = new Map((more.registers ?? []).map((bag) => [bag, doc()])), slots = new Map<string, ReturnType<typeof doc>>();
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const doc = async () => await repo.create<LarDoc>(emptyLarDoc());
+  const catalog = await doc(), floor = await doc(), registered = new Map(await Promise.all((more.registers ?? []).map(async (bag) => [bag, await doc()] as const))), slots = new Map<string, Awaited<ReturnType<typeof doc>>>();
   const pins = (more.pins ?? []).map((pin) => ({ realm: OWN_REALM, ...pin, doc: deterministicDocUrl(pin.doc ?? "a-book") }));
   for (const pin of pins) await materializeSharedLarDoc(repo as never, pin.doc as never, "book");
   const stackOf = (d: LarDoc, plane: "catalog" | "floor", stacks: Record<string, readonly string[]> = {}): void => {
@@ -236,7 +238,7 @@ export async function houseRig(more: { stacks?: Record<string, readonly string[]
   });
   const slotDoc = async (slug: string, kind: string, { mint }: { mint: boolean }): Promise<string | null> => {
     const bag = wikiSlotUri(slug, kind as "working");
-    if (mint && !slots.has(bag)) slots.set(bag, doc());
+    if (mint && !slots.has(bag)) slots.set(bag, await doc());
     return slots.get(bag)?.url ?? null;
   };
   const reached = memeVerbOptions({ composite: r.composite, tw5: r.engine, repo: repo as never, catalogUrl: catalog.url, floorUrl: floor.url }, slotDoc);

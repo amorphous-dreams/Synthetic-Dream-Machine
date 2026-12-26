@@ -2,14 +2,14 @@
  * working layer — a shared wiki's working layer, kept by a private cabal of one human's faces (cabal-realm#/the-working-layer).
  *
  * The floor half, no Keyhive: the address, the ledger entries, the refusals, the admit filter, the recipe's order, and the wire
- * guard's decider over two real automerge-repo replicas. The Keyhive half (found, stand, admit, remove) stands in
+ * guard's decider. The Keyhive half (found, stand, admit, remove) stands in
  * `packages/lararium-keyhive/tests/working-layer-realm.test.ts`.
  *
  * W1 (red 4) the working layer address stays unmoved: the realm id and the slug alone derive it (NFC), no member reads in.
  * W2 (red 5) a daemon slug refuses a share: the shareable gate, the share entry's title, and a hand-edited share file.
  * W3 (red 9) one wiki registered under two realms refuses: the note refuses, and a merged ledger holding two reads none.
  * W5 every wiki's recipe reads canon -> working (the realm working layer) -> personal -> draft -> temp; the working slot writes.
- * W6 (red 1) an outsider syncs zero bytes of the working layer; a member face's device syncs it.
+ * W6 (red 1) the guard withholds the working layer from an outsider; a member face's device passes.
  * W7 (red 2) offline edits from two member faces converge: two replicas materialize the one address, each writes apart, merge.
  * W8 (red 8) personal content never syncs to another member face: a face's personal document crosses to its own devices alone,
  *    while the working layer crosses to every member face.
@@ -18,8 +18,9 @@
  */
 import { describe, test, expect } from "vitest";
 import * as A from "@automerge/automerge";
-import { Repo, interpretAsDocumentId, type AutomergeUrl, type PeerId } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { interpretAsDocumentId } from "@automerge/automerge-repo";
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import {
   isFacePrivateSlug, ledgerWorkingLayerRealms, ledgerWorkingLayers, noteWorkingLayer, realmWorkingLayerDocUrl, noteWorkingLayerSeat, dropWorkingLayerSeat,
   workingLayerSeats, workingLayerSeatHolds, workingLayerDocumentSeatHolds, requireWorkingLayerShareable, workingLayerDecider, workingLayerDocIds, WorkingLayerRefusal,
@@ -28,7 +29,6 @@ import { realmVouchBoardDocUrl, materializeSharedLarDoc, deterministicDocUrl } f
 import { parseShareFile, shareEntryOf, shareEntryTitle, ShareConfigRefusal, serializeShareFile } from "../src/share-config.js";
 import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, FLOOR_BAG } from "../src/wiki-recipe.js";
 import { protectedDocGuard } from "../src/protected-doc-guard.js";
-import { shareConfigOf } from "../src/federation-gate.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import { type LarDoc } from "../src/base-doc.js";
 
@@ -146,14 +146,8 @@ describe("W9 — the vessel's seat notes", () => {
   });
 });
 
-const settle = async <T,>(p: Promise<T>, ms: number): Promise<"ready" | "unavailable" | "timeout"> =>
-  Promise.race([
-    p.then(() => "ready" as const, () => "unavailable" as const),
-    new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms)),
-  ]);
-
-/** The hearth holds the working layer; one peer (a device of `face`) asks for it through the one guard's `realm-working-layer` class. */
-async function peerReach(face: string | null, members: readonly string[]): Promise<{ reached: string; bytes: number }> {
+/** What the one guard answers a device of `face` asking for the working layer, through the `realm-working-layer` class. */
+async function withheldFrom(face: string | null, members: readonly string[]): Promise<boolean> {
   const ledger = blank();
   noteWorkingLayer(ledger, REALM, "notes");
   const ids = new Map<string, "realm-working-layer">([...workingLayerDocIds(ledger).keys()].map((id) => [id, "realm-working-layer"]));
@@ -167,55 +161,31 @@ async function peerReach(face: string | null, members: readonly string[]): Promi
       }),
     },
   });
-  const hearth = new Repo({
-    network: [], peerId: "hearth" as PeerId,
-    shareConfig: shareConfigOf(async (peerId, documentId) => documentId !== undefined && !(await guard.withholds(String(peerId), String(documentId)))),
-  });
-  const url = realmWorkingLayerDocUrl(REALM, "notes");
-  const bench = await materializeSharedLarDoc(hearth, url, "board:working-layer");
-  bench.change((d) => { d.tiddlers["Notes"] = storedLarRecord("Notes", { text: "shared among the faces" }, "workingLayer"); });
-  const { port1, port2 } = new MessageChannel();
-  hearth.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1));
-  const other = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], peerId: "device" as PeerId });
-  try {
-    await Promise.all([hearth.networkSubsystem.whenReady(), other.networkSubsystem.whenReady()]);
-    const reached = await settle(other.find<LarDoc>(url as AutomergeUrl).then((h) => h.doc()), 3_000);
-    let bytes = 0;
-    if (reached === "ready") bytes = A.save((await other.find<LarDoc>(url as AutomergeUrl)).doc() as A.Doc<LarDoc>).byteLength;
-    return { reached, bytes };
-  } finally {
-    port1.close(); port2.close();
-    await Promise.allSettled([hearth.shutdown(), other.shutdown()]);
-  }
+  return guard.withholds("device", String(interpretAsDocumentId(realmWorkingLayerDocUrl(REALM, "notes"))));
 }
 
-describe("W6 — an outsider syncs zero bytes", () => {
-  test("a device of a face outside the realm reaches nothing of the working layer", async () => {
-    const r = await peerReach("face-stranger", ["face-a", "face-b"]);
-    expect(r.reached).not.toBe("ready");
-    expect(r.bytes).toBe(0);
+describe("W6 — the guard withholds the working layer from an outsider", () => {
+  test("a device of a face outside the realm draws denial", async () => {
+    expect(await withheldFrom("face-stranger", ["face-a", "face-b"])).toBe(true);
   });
-  test("a peer that proved no face reaches nothing", async () => {
-    const r = await peerReach(null, ["face-a"]);
-    expect(r.reached).not.toBe("ready");
+  test("a peer that proved no face draws denial", async () => {
+    expect(await withheldFrom(null, ["face-a"])).toBe(true);
   });
-  test("CONTROL — a device of a member face syncs the working layer", async () => {
-    const r = await peerReach("face-b", ["face-a", "face-b"]);
-    expect(r.reached).toBe("ready");
-    expect(r.bytes).toBeGreaterThan(0);
+  test("CONTROL — a device of a member face passes", async () => {
+    expect(await withheldFrom("face-b", ["face-a", "face-b"])).toBe(false);
   });
 });
 
 describe("W7 — offline edits from two member faces converge", () => {
   test("two replicas materialize the one address, write apart, and merge to both edits", async () => {
     const url = realmWorkingLayerDocUrl(REALM, "notes");
-    const a = new Repo({ network: [], peerId: "face-a" as PeerId });
-    const b = new Repo({ network: [], peerId: "face-b" as PeerId });
+    const a = openRepo({ backend: new MemoryBackend() });
+    const b = openRepo({ backend: new MemoryBackend() });
     try {
       const ha = await materializeSharedLarDoc(a, url, "board:working-layer");
       const hb = await materializeSharedLarDoc(b, url, "board:working-layer");
-      ha.change((d) => { d.tiddlers["From A"] = storedLarRecord("From A", { text: "engineer" }, "workingLayer"); });
-      hb.change((d) => { d.tiddlers["From B"] = storedLarRecord("From B", { text: "referee" }, "workingLayer"); });
+      await ha.change((d) => { d.tiddlers["From A"] = storedLarRecord("From A", { text: "engineer" }, "workingLayer"); });
+      await hb.change((d) => { d.tiddlers["From B"] = storedLarRecord("From B", { text: "referee" }, "workingLayer"); });
       const merged = A.merge(A.clone(ha.doc() as A.Doc<LarDoc>), hb.doc() as A.Doc<LarDoc>);
       expect(Object.keys(merged.tiddlers).sort()).toEqual(["From A", "From B"]);
       // The other way round reads the same: the merge commutes.

@@ -8,7 +8,6 @@
  * each one writes through that door. A refusal reports and never drops in silence.
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -18,7 +17,6 @@ import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/mesh/capability";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
@@ -31,9 +29,9 @@ import { LOAD_YIELD_QUANTUM, registerActionReactors, makeTw5Deserializer } from 
 import { VerbTable } from "../src/verb-dispatcher.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 const BAD_URI = "lar://mara:operator@crossroads/t.title.banned/one";
 const OK_URI = "lar://crossroads/t.title.allowed/one";
@@ -54,14 +52,14 @@ const verbCtx = (requestId = "r1"): VerbContext => ({
   cap: async () => ({ ok: true }),
 });
 
-const STORES: ReadonlyArray<readonly [string, (bag: string) => LarTiddlerStore]> = [
-  ["an Automerge document", (bag) => new AutomergeDocStore(new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()), bag)],
-  ["a memory store", (bag) => new MemoryTiddlerStore(bag)],
+const STORES: ReadonlyArray<readonly [string, (bag: string) => Promise<LarTiddlerStore>]> = [
+  ["an Automerge document", async (bag) => new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), bag)],
+  ["a memory store", async (bag) => new MemoryTiddlerStore(bag)],
 ];
 
-function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddlerStore): { opts: TiddlerVerbOptions; working: LarTiddlerStore } {
+async function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => Promise<LarTiddlerStore>): Promise<{ opts: TiddlerVerbOptions; working: LarTiddlerStore }> {
   const workingBag = wikiSlotUri(slug, "working");
-  const working = storeOf(workingBag);
+  const working = await storeOf(workingBag);
   const recipes = new Map<string, LarTiddlerRecord>();
   recipes.set(recipeUri("catalog", slug), { tiddler: { title: recipeUri("catalog", slug), "bag-stack": bagUri("lararium"), "writable-bag": workingBag } });
   const composite = new CompositeStore();
@@ -85,7 +83,7 @@ describe("a bag put: the title law through the verb path", () => {
   const SLOT = wikiSlotUri("lararium", "working");
   for (const [storeName, storeOf] of STORES) {
     test(`A: a session-form title refuses by name over ${storeName}, and nothing lands`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const { opts, working } = await wikiWithWorkingLayer("lararium", storeOf);
       // A bare body, and a framed carrier whose head names the session-form address.
       const headed = framed(BAD_URI, "framed prose").replace('uri-path = "t.title.context/capture"', 'role = "a carrier under a session-form head"');
       for (const text of ["a body\n", headed]) {
@@ -100,7 +98,7 @@ describe("a bag put: the title law through the verb path", () => {
     });
 
     test(`B: a userinfo in the BODY passes untouched over ${storeName}`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const { opts, working } = await wikiWithWorkingLayer("lararium", storeOf);
       const uri = "lar:///t.title.context/capture";
       const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: uri, text: framed(uri, CAPTURE_BODY) }, verbCtx());
       expect(receipt["decision"]).toBe("put");
@@ -112,7 +110,7 @@ describe("a bag put: the title law through the verb path", () => {
     });
 
     test(`C: the permitted hostful title lands and reads back over ${storeName}`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const { opts, working } = await wikiWithWorkingLayer("lararium", storeOf);
       const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: OK_URI, text: "a permitted body\n" }, verbCtx());
       expect(receipt["decision"]).toBe("put");
       const meme = (await readBack(working, OK_URI))!;
@@ -120,7 +118,7 @@ describe("a bag put: the title law through the verb path", () => {
     });
 
     test(`a delete of a session-form title nothing holds answers absent over ${storeName}, and mints no key`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const { opts, working } = await wikiWithWorkingLayer("lararium", storeOf);
       expect((await makeTiddlerDeleteReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: BAD_URI }, verbCtx()))["decision"]).toBe("absent");
       expect(await working.get(BAD_URI)).toBeNull();
     });
@@ -130,7 +128,7 @@ describe("a bag put: the title law through the verb path", () => {
 describe("every store that holds a title holds the law", () => {
   for (const [storeName, storeOf] of STORES) {
     test(`${storeName}: a put and a tombstone of a session-form title refuse, and the store stays empty`, async () => {
-      const store = storeOf("lar:///ha.ka.ba/wikis/title/working-door");
+      const store = await storeOf("lar:///ha.ka.ba/wikis/title/working-door");
       const origin = { kind: "lares-verb", requestId: "r" } as const;
       await expect(store.put({ tiddler: { title: BAD_URI, text: "x" } }, origin)).rejects.toMatchObject({ reason: CODE });
       await expect(store.tombstone(BAD_URI, origin)).rejects.toMatchObject({ reason: CODE });
@@ -165,9 +163,9 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   let engine: TW5Engine;
   beforeAll(async () => { engine = await bootTestWiki(); });
 
-  function rig(storeOf: (bag: string) => LarTiddlerStore) {
+  async function rig(storeOf: (bag: string) => Promise<LarTiddlerStore>) {
     const composite = new CompositeStore();
-    const store = storeOf(BAG);
+    const store = await storeOf(BAG);
     composite.addLayer({ bagId: BAG, store, writable: true });
     const table = new VerbTable();
     registerActionReactors(table, { composite, tw5: makeTw5Deserializer(engine) });
@@ -177,7 +175,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
 
   for (const [storeName, storeOf] of STORES) {
     test(`INGEST names the refusal in that carrier's entry over ${storeName}, and its sibling lands`, async () => {
-      const r = rig(storeOf);
+      const r = await rig(storeOf);
       const good = "a lawful note\n";
       const args = {
         "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title",
@@ -196,7 +194,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     });
 
     test(`LOAD refuses the whole wave by name over ${storeName}, ahead of its first slice`, async () => {
-      const r = rig(storeOf);
+      const r = await rig(storeOf);
       for (const bad of [{ text: TID, ext: ".tid" }, { text: HEADED, ext: ".mem" }]) {
         const args = {
           "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title",
@@ -211,7 +209,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   }
 
   test("INGEST refuses a carrier whose OWN address carries a userinfo ahead of every write path: a skinny handle, a rename target", async () => {
-    const r = rig(STORES[0]![1]);
+    const r = await rig(STORES[0]![1]);
     const lawful = "a lawful note\n";
     const args = {
       "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title",
@@ -239,7 +237,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   });
 
   test("CREATE refuses a session-form bag address ahead of any mint", async () => {
-    const r = rig(STORES[0]![1]);
+    const r = await rig(STORES[0]![1]);
     let created = 0;
     const table = new VerbTable();
     registerActionReactors(table, {
@@ -253,7 +251,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   });
 
   test("LOAD past its slice quantum still lands nothing: the refusal rides ahead of the first slice", async () => {
-    const r = rig(STORES[0]![1]);
+    const r = await rig(STORES[0]![1]);
     const lawful = Array.from({ length: LOAD_YIELD_QUANTUM + 3 }, (_, i) => ({ title: `lar:///ha.ka.ba/t/title/lawful-${i}`, text: `note ${i}\n`, ext: ".md" }));
     const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title", carriers: [...lawful, { text: TID, ext: ".tid" }] };
     const refusal = await (r.table.get("LOAD")!(args, actionCtx(r.composite, "LOAD", args)) as Promise<unknown>).catch((e: unknown) => e);
@@ -266,7 +264,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   });
 
   test("CONTROL: INGEST and LOAD land a carrier whose TEXT carries a userinfo, byte for byte", async () => {
-    const r = rig(STORES[0]![1]);
+    const r = await rig(STORES[0]![1]);
     const text = `${CAPTURE_BODY}\n`;
     const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title", carriers: [{ uri: GOOD, text, diskHash: carrierHash(text), syncedHash: null, ext: ".md" }] };
     const entries = (await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;

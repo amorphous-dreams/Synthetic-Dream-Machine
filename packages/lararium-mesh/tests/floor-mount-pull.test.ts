@@ -8,18 +8,19 @@
  *   P3  a refused swap keeps the standing floor and names its refusal once per floor; the next moved tiddler swaps again
  *   P4  a floor whose manifest names other engine or plugin code reads as moved code (`floorCodeMoved`)
  */
-import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { floorManifestBytes, floorManifestCid, type FloorManifest } from "../src/floor-manifest.js";
 import { floorCodeMoved, floorMountOf, followFloorMount, publishFloorMounts } from "../src/floor-pin.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const A = "a".repeat(64), B = "b".repeat(64), C = "c".repeat(64);
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 async function floorDoc() {
-  const repo = new Repo({ network: [] });
-  return repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  return await repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
 }
 
 describe("the floor each recipe mounts rides the floor document", () => {

@@ -8,16 +8,17 @@
  * that lie in the document's past, and only there.
  */
 import { describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/bags/reads-standing";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "reads-standing" };
 
 async function rig() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const handle = await repo.create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, BAG);
   const views = vi.spyOn(handle, "view");

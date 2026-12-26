@@ -19,7 +19,8 @@ import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { registerActionReactors } from "../src/action-handler.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
-import { Repo } from "./wiki-shore-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const URI = "lar:///ha.ka.ba/probe/week", WORKING = "lar:///ha.ka.ba/wikis/herm/working";
 const meme = (a: string, b: string): string =>
@@ -41,13 +42,13 @@ async function readIn(store: AutomergeDocStore, bag: string, text: string, benea
   const invocation = { requestId: "r", title: "lar:///lararium.local.vm/verbs/r", action: "INGEST", args, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "t", requestedAt: "2026-12-25T00:00:00Z" };
   return await table.get("INGEST")!(args, { daemon: beneath, cap, invocation } as unknown as VerbContext) as Record<string, unknown>;
 }
-const layerOf = (bag: string): AutomergeDocStore => { const repo = new Repo({ network: [] }); repos.push(repo); return new AutomergeDocStore(repo.create(emptyLarDoc()), bag); };
+const layerOf = async (bag: string): Promise<AutomergeDocStore> => { const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo); return new AutomergeDocStore(await repo.create(emptyLarDoc()), bag); };
 
 /** Cut canon holding `text`, rest every member, and answer its CID. */
 async function canonOf(text: string | null): Promise<string> {
   const records: Record<string, LarTiddlerRecord> = {};
   if (text !== null) {
-    const store = layerOf("lar:///ha.ka.ba/bags/probe");
+    const store = await layerOf("lar:///ha.ka.ba/bags/probe");
     await readIn(store, "lar:///ha.ka.ba/bags/probe", text, new CompositeStore());
     for (const title of await store.listVisible()) records[title] = floorEntryOf(title, await store.get(title))!;
   }
@@ -60,7 +61,7 @@ async function canonOf(text: string | null): Promise<string> {
 async function wednesday(folder: string, now: string, drawnOver?: string) {
   const floor = await resolveFloor(now, resolveByCid);
   if ("refusal" in floor) throw new Error(floor.reason);
-  const bag = floor.bags["lararium"]!, layer = layerOf(WORKING), composite = new CompositeStore();
+  const bag = floor.bags["lararium"]!, layer = await layerOf(WORKING), composite = new CompositeStore();
   composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [bag] }), writable: false, defaultWritable: false });
   await readIn(layer, WORKING, folder, composite, drawnOver === undefined ? {} : { "canon-floor": drawnOver });
   await settleEditsUnderCanon(layer, { bagFor: () => bag, openBase: (cid) => bag.openCid(cid) });

@@ -8,27 +8,27 @@
  * `prototype-key-maps.test.ts` holds that door for `tiddlers` and `blobs`.
  *
  *   RED  a tiddler titled `constructor` (or `prototype`), carrying the other name as a field, round-trips
- *        byte for byte through put, an island sync, a storage reload and the projection bus.
+ *        byte for byte through put, the island port, a reload and the projection bus.
  *   RED  a MISSING `constructor` title reads absent through every reader: the store's get, readNow, getAt,
  *        listVisible and parallelDrafts, the island's store, the composite, plainEntries.
  *   CONTROL  `__proto__` still refuses by name everywhere: a title, a field, a nested key, a raw-change chunk,
  *        a storage chunk, and a 3.5.0 local write names its refusal, never a bare RangeError.
  */
 import { describe, expect, test } from "vitest";
-import { Repo, type StorageAdapterInterface, type StorageKey, type Chunk } from "@automerge/automerge-repo";
 import { init, change, getChanges, encodeSyncMessage, save, from } from "@automerge/automerge";
 import { EventEmitter } from "node:events";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
-import { attachMessageChannelSync, makeIslandRepo } from "../src/island-repo.js";
+import { makeIslandRepo, serveIsland } from "../src/island-repo.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey } from "../src/prototype-key-shore.js";
-import { carriesPrototypeKeyReason } from "../src/gated-sync-leg.js";
 import { storedRecord, storedValue } from "../src/stored-record.js";
 import { storableTitleFault } from "../src/title-law.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey, plainEntries, prototypeKeyFault, PROTOTYPE_KEYS } from "../src/stored-value.js";
 import type { LarTiddlerChange, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { backendOf, openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 
 const ORIGIN = { kind: "lares-verb", requestId: "narrow" } as const;
 const tick = (ms = 50) => new Promise((r) => setTimeout(r, ms));
@@ -40,22 +40,6 @@ const named = (title: string): LarTiddlerRecord => ({
 /** The record as bytes, keys sorted at every depth: what "byte for byte" compares. */
 const bytesOf = (r: LarTiddlerRecord | null | undefined): string => JSON.stringify(r?.tiddler ?? null, (_k, v: unknown) =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
-
-/** A storage adapter over one Map: what a node store or IndexedDB answers, with no shore of its own. */
-function memoryStorage(): StorageAdapterInterface {
-  const chunks = new Map<string, Uint8Array>();
-  const k = (key: StorageKey): string => key.join("\u0000");
-  return {
-    async load(key) { return chunks.get(k(key)); },
-    async save(key, data) { chunks.set(k(key), data); },
-    async remove(key) { chunks.delete(k(key)); },
-    async loadRange(prefix): Promise<Chunk[]> {
-      const p = k(prefix);
-      return [...chunks].filter(([key]) => key === p || key.startsWith(p + "\u0000")).map(([key, data]) => ({ key: key.split("\u0000"), data }));
-    },
-    async removeRange(prefix) { const p = k(prefix); for (const key of [...chunks.keys()]) if (key === p || key.startsWith(p + "\u0000")) chunks.delete(key); },
-  };
-}
 
 async function until<T>(read: () => Promise<T | null> | T | null, ms = 3_000): Promise<T | null> {
   const end = Date.now() + ms;
@@ -73,9 +57,8 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
     expect(() => storedRecord(named(title))).not.toThrow();
   });
 
-  test("put, then the projection bus, the island sync and a storage reload, each read back the same bytes", async () => {
-    const storage = memoryStorage();
-    const house = new Repo({ network: [], storage: shoreStorage(storage), peerId: "hearth" as never });
+  test("put, then the projection bus, the island port and a reload, each read back the same bytes", async () => {
+    const house = openRepo({ backend: new MemoryBackend() });
     const handle = await house.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "lar:///narrow/bag");
     const seen: LarTiddlerChange[] = [];
@@ -91,26 +74,25 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
     expect(seen.length).toBeGreaterThan(0);
     expect(bytesOf(seen.at(-1)!.record)).toBe(bytesOf(named(title)));
 
-    // THE ISLAND SYNC: the shore stands on both legs (`attachMessageChannelSync` · `makeIslandRepo`).
+    // THE ISLAND PORT: the island reads the house's own backend (`serveIsland` · `makeIslandRepo`).
     const isle = new MessageChannel();
-    attachMessageChannelSync(house, isle.port1);
-    const island = makeIslandRepo({ docsPort: isle.port2, peerId: "island" });
+    const stop = serveIsland(house, isle.port1, () => true);
+    const island = makeIslandRepo({ docsPort: isle.port2 });
     try {
       const islandHandle = await island.find<LarDoc>(handle.url);
       const islandStore = new AutomergeDocStore(islandHandle);
       const synced = await until(() => islandStore.get(title));
       expect(bytesOf(synced)).toBe(bytesOf(named(title)));
 
-      // THE STORAGE RELOAD: a fresh Repo over the same chunks, through the storage shore.
+      // THE RELOAD: a fresh Repo over the same backend.
       await house.flush();
-      const again = new Repo({ network: [], storage: shoreStorage(storage), peerId: "hearth-2" as never });
-      try {
-        const reloaded = new AutomergeDocStore(await again.find<LarDoc>(handle.url));
-        expect(bytesOf(await reloaded.get(title))).toBe(bytesOf(named(title)));
-      } finally { await again.shutdown(); }
+      const again = openRepo({ backend: backendOf(house) });
+      const reloaded = new AutomergeDocStore(await again.find<LarDoc>(handle.url));
+      expect(bytesOf(await reloaded.get(title))).toBe(bytesOf(named(title)));
     } finally {
-      isle.port1.close(); isle.port2.close();
-      await Promise.allSettled([house.shutdown(), island.shutdown()]);
+      await island.shutdown().catch(() => {});
+      stop(); isle.port1.close(); isle.port2.close();
+      await house.shutdown().catch(() => {});
     }
   });
 
@@ -118,7 +100,6 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
     const doc = change(change(init<{ tiddlers: Record<string, unknown> }>(), (d) => { d.tiddlers = {}; }), (d) => { d.tiddlers[title] = { tiddler: { title } }; });
     const msg = encodeSyncMessage({ heads: [], need: [], have: [], changes: getChanges(init(), doc) } as never);
     expect(syncMessagePrototypeKey(msg)).toBeNull();
-    expect(carriesPrototypeKeyReason({ type: "sync", senderId: "p", targetId: "q", documentId: "d", data: msg } as never)).toBeNull();
     expect(chunkPrototypeKey(save(doc))).toBeNull();
     expect(prototypeKeyFault({ tiddlers: { [title]: { tiddler: { title, constructor: "f", prototype: "g" } } } })).toBeNull();
   });
@@ -126,13 +107,13 @@ describe.each(["constructor", "prototype"])("RED: a tiddler titled `%s` stands, 
 
 describe("RED: a MISSING `constructor` title reads absent through every reader, never an inherited function", () => {
   test("store get · readNow · getAt · listVisible · parallelDrafts · the island · the composite · plainEntries", async () => {
-    const house = new Repo({ network: [], peerId: "hearth" as never });
+    const house = openRepo({ backend: new MemoryBackend() });
     const handle = await house.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "lar:///narrow/bag");
     await store.put({ tiddler: { title: "lar:///narrow/real", text: "x" } }, ORIGIN);
     const isle = new MessageChannel();
-    attachMessageChannelSync(house, isle.port1);
-    const island = makeIslandRepo({ docsPort: isle.port2, peerId: "island" });
+    const stop = serveIsland(house, isle.port1, () => true);
+    const island = makeIslandRepo({ docsPort: isle.port2 });
     try {
       for (const missing of ["constructor", "prototype", "toString", "hasOwnProperty"]) {
         expect(await store.get(missing), missing).toBeNull();
@@ -154,8 +135,9 @@ describe("RED: a MISSING `constructor` title reads absent through every reader, 
       composite.addLayer({ bagId: "lar:///narrow/bag", store, writable: true });
       expect(await composite.get("constructor")).toBeNull();
     } finally {
-      isle.port1.close(); isle.port2.close();
-      await Promise.allSettled([house.shutdown(), island.shutdown()]);
+      await island.shutdown().catch(() => {});
+      stop(); isle.port1.close(); isle.port2.close();
+      await house.shutdown().catch(() => {});
     }
   });
 });
@@ -194,7 +176,7 @@ describe("CONTROL: `__proto__` alone refuses by name, on every path", () => {
   });
 
   test("a 3.5.0 local `__proto__` write names its refusal, never a bare RangeError", async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create<LarDoc>({ tiddlers: {} } as never));
     for (const record of [{ tiddler: { title: "__proto__" } }, JSON.parse('{"tiddler":{"title":"lar:///t","__proto__":"v"}}'), JSON.parse('{"tiddler":{"title":"lar:///t"},"meta":{"__proto__":"v"}}')]) {
       let thrown: unknown;

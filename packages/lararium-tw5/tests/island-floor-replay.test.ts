@@ -24,7 +24,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 function fakeHandle(tiddlers: Record<string, LarTiddlerRecord> = {}): DocHandle<LarDoc> {
   const doc = { tiddlers } as unknown as LarDoc;
   return { url: "automerge:floor-replay-test", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
-    change: (fn: (d: LarDoc) => void) => fn(doc) } as unknown as DocHandle<LarDoc>;
+    change: async (fn: (d: LarDoc) => void) => fn(doc) } as unknown as DocHandle<LarDoc>;
 }
 
 /** What the island's seed carries into the engine off the composition the recipe laid, by title. */

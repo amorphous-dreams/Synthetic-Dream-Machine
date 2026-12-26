@@ -11,11 +11,9 @@ import { describe, expect, test } from "vitest";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 import { adoptWorkingLayer, faceWorkingLayerRealm, landWorkingLayer, seatedWorkingLayers, standWorkingLayer, type LedgerDoc } from "../src/working-layer-realm.js";
 import { openVisitedWorkingLayer } from "../src/visited-wiki.js";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
+import { memoryRepo } from "./memory-repo.js";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { workingLayerKeyDocs } from "@lararium/mesh/working-layer";
@@ -103,18 +101,12 @@ describe("a lit sibling's own hive knows its own seats", () => {
     await h0.hive.dispose(); await h1.hive.dispose();
 
     // The realm's working layer, with h1's page in it, rests in a real Repo.
-    const channel = new MessageChannel();
-    const repo = makeIslandRepo({ docsPort: channel.port1 as never });
+    const repo = memoryRepo();
     const url = realmWorkingLayerDocUrl(landed.realmId, "notes");
     const layer = await materializeSharedLarDoc(repo, url, "board:working-layer");
-    layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });
-    // THE VESSEL'S MAP: every working layer rests clear; the island's announcement joins the clear-name roster.
-    const roster = new Set<string>();
-    const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-    const map = new SealedDocumentStore({
-      inner: { load: async () => undefined, save: async () => {}, remove: async () => {}, loadRange: async () => [], removeRange: async () => {} },
-      bagOf: () => null, sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, namesClear: (id: string) => roster.has(id),
-    } as never);
+    await layer.change((d) => { (d.tiddlers as Record<string, unknown>)[TITLE] = storedLarRecord(TITLE, { text: WORDS }, "test"); });
+    // THE VESSEL'S MAP: the documents the island's announcement names.
+    const named = new Set<string>();
 
     // THE ISLAND THAT OPENS: h0 worn, h1 lit as a sibling restored from what its store kept.
     const sibling = await restore(SEED_H1, h1.kept);
@@ -122,12 +114,12 @@ describe("a lit sibling's own hive knows its own seats", () => {
     expect(realmId, "the seat reads from the sibling's own hive").toBe(landed.realmId);
     const handle = await openVisitedWorkingLayer({
       handleIndex: 1, slug: "notes", realmId: realmId!,
-      announce: (_slug, u) => { const id = documentIdOfUrl(u)!; roster.add(id); map.nameDocument(id, wikiSlotUri("notes", "working")); },
-      restsAtVessel: (id) => map.namesDocument(id),
+      announce: (_slug, u) => { named.add(documentIdOfUrl(u)!); },
+      restsAtVessel: async (id) => named.has(id),
       open: async (u) => repo.find<LarDoc>(u as never),
     });
     expect(tiddlerText((handle.doc() as LarDoc).tiddlers[TITLE] as never), "h1's words come back through the visit's own open").toBe(WORDS);
     await sibling.dispose();
-    channel.port1.close(); channel.port2.close();
+    await repo.shutdown();
   });
 });

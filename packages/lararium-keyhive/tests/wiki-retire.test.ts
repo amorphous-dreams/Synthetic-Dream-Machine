@@ -40,13 +40,13 @@
  *    appends its outcome, even when it adds no record; an effect record that lands between the carry and the erase stays
  *    where it rests and the answer names it (`leftBehind`).
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
 import { DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, recipeUri } from "@lararium/mesh/lar-uris";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { ledgerWorkingLayerRealms, noteWorkingLayer, noteWorkingLayerSeat, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { makeCatalogView } from "@lararium/mesh/catalog-view";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { parseRetiredShellRecord, retiredShellUri } from "@lararium/mesh/shell-leaving-record";
 import { plainRecord } from "@lararium/mesh/stored-value";
@@ -72,30 +72,30 @@ function memLedger(): LedgerDoc {
   const d = { tiddlers: {} } as LarDoc;
   return { doc: () => d, change: (fn) => fn(d) };
 }
-const seed = (h: ShellLayerDoc, n: number, tag: string): void => h.change((d) => {
+const seed = (h: ShellLayerDoc, n: number, tag: string): unknown => h.change((d) => {
   for (let i = 0; i < n; i++) d.tiddlers[`${tag} ${i}`] = { tiddler: { title: `${tag} ${i}`, text: "x" } } as never;
 });
 const live = (h: { doc(): LarDoc | undefined }): number => Object.keys(h.doc()?.tiddlers ?? {}).length;
 
 /** One vessel: one floor catalog, one ledger, one repo; each face its own catalog half, hive and draft/personal documents. */
 async function vessel() {
-  const repo: Repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const floor = repo.create<LarDoc>(emptyLarDoc());
+  const repo: Repo = memoryRepo();
+  const floor = await repo.create<LarDoc>(emptyLarDoc());
   const ledger = memLedger();
   const shareEntries: string[] = [];
   const face = async (group: string, fill: number) => {
-    const half = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const half = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     const catalog = makeCatalogAccessorOver(repo, makeCatalogView(floor as DocHandle<LarDoc>, half));
     const provider = await hive(fill);
-    const draft = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
-    const personal = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const draft = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const personal = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     // The working layer rests at the realm's deterministic address while the ledger binds the face's own realm.
     const working = async (): Promise<DocHandle<LarDoc> | null> => ledgerWorkingLayerRealms(ledger.doc(), SLUG).includes(privateCabalRealmId(group, SLUG))
       ? materializeSharedLarDoc(repo, realmWorkingLayerDocUrl(privateCabalRealmId(group, SLUG), SLUG), "board:working-layer") : null;
     const faults = { layers: false, unbind: false, clear: false, moveAfterReads: 0, home: "stands" as "stands" | "absent" | "throws" | "drops", onCarry: null as null | (() => void) };
     let reads = 0;
     // THE FACE'S DAEMON WORKING LAYER, where the record of a retired shell's leaving rests (its own document per face).
-    const daemonWorking = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const daemonWorking = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     const home = {
       bag: wikiSlotUri("daemon", "working"),
       get: async (title: string) => { const r = daemonWorking.doc()?.tiddlers[title]; return r ? plainRecord(r as never) : null; },
@@ -371,8 +371,8 @@ describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", ()
     await engineer.init();
     await engineer.stand();
     // The floor's vessel-only documents, named by floor entries alone (no entry under the engineer's group).
-    const floorDraft = v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
-    const floorPersonal = v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const floorDraft = await v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+    const floorPersonal = await v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     seed(floorDraft, 2, "floor draft"); seed(floorPersonal, 1, "floor mine");
     const entries = new Map<string, string>([[`${DRAFT_BINDINGS_PREFIX}/fp`, floorDraft.url], [`${PERSONAL_BINDINGS_PREFIX}/fp`, floorPersonal.url]]);
     const store = { listVisible: async () => [...entries.keys()], get: async (t: string) => (entries.has(t) ? { tiddler: { text: entries.get(t) } } : null) };
@@ -452,7 +452,7 @@ describe("R10 (referee walk #1/#6) — init completes what a partial left, and s
 });
 
 describe("R11 (referee walk #5) — the house's effect records never count as a shell's authored records", () => {
-  const effect = (h: ShellLayerDoc, eventId: string): void => h.change((d) => {
+  const effect = (h: ShellLayerDoc, eventId: string): unknown => h.change((d) => {
     const rec = buildEffectRecordTiddler({
       eventId, archivalVerb: "accession", actionVerb: "INGEST" as never, requestId: "req-1", bag: wikiSlotUri(SLUG, "working"),
       actor: "lares", timestamp: "2026-11-21T00:00:00.000Z", tiddlerTitle: "Some Tiddler",

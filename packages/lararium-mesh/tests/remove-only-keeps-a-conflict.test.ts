@@ -11,9 +11,10 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/automerge-doc-store
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const T = "lar:///ha.ka.ba/probe/conflicted";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
@@ -21,10 +22,10 @@ const rec = (text: string) => ({ tiddler: { title: T, text }, meta: {} });
 
 describe("a conditional remove over a conflicted title", () => {
   const twoHands = async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const here = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(here, "lar:///ha.ka.ba/wikis/probe/working");
-    return { repo, here, store, other: (h: ReturnType<typeof repo.clone<LarDoc>>) => new AutomergeDocStore(h, "lar:///ha.ka.ba/wikis/probe/working") };
+    return { repo, here, store, other: (h: Awaited<ReturnType<typeof repo.clone<LarDoc>>>) => new AutomergeDocStore(h, "lar:///ha.ka.ba/wikis/probe/working") };
   };
 
   test("a field written concurrently stays; CONTROL: once a write settles the field, the conditional remove takes the title", async () => {

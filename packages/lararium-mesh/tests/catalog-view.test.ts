@@ -21,7 +21,6 @@
  *   NONSENSE — every face entry class routes D: an address nothing classes F never lands on the floor once a face stands
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import * as A from "@automerge/automerge";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -35,8 +34,8 @@ import {
   catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, FLOOR_WIKI, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
 } from "../src/catalog-view.js";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
-import { composeSealedRest, sealedBagMap } from "../src/sealed-rest.js";
-import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const secretA = new Uint8Array(32).fill(0xa1);
 const secretB = new Uint8Array(32).fill(0xb2);
@@ -44,7 +43,7 @@ const entry = (title: string, text: string) => storedLarRecord(title, { text, ki
 const titlesOf = (doc: LarDoc | undefined): string[] => Object.keys(doc?.tiddlers ?? {}).sort();
 
 async function stand() {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const floor = await repo.create<LarDoc>(emptyLarDoc());
   const faceA = openFaceCatalog(repo, faceCatalogDocUrl(secretA), secretA);
   const faceB = openFaceCatalog(repo, faceCatalogDocUrl(secretB), secretB);
@@ -153,61 +152,17 @@ describe("the catalog splits by face (U1)", () => {
     expect(titlesOf(floor.doc())).not.toContain(priv);
   });
 
-  test("V4b — a lift whose face catalog seal refuses leaves the floor's entries standing: a stand-down drops the face's held change, and the floor still names every entry; CONTROL: a seal that rests lifts them", async () => {
-    const memory = (): StorageAdapterInterface => {
-      const bytes = new Map<string, Uint8Array>();
-      const name = (key: StorageKey): string => key.join("\u0000");
-      const starts = (key: string, prefix: StorageKey): boolean => key.split("\u0000").slice(0, prefix.length).join("\u0000") === name(prefix);
-      return {
-        async load(key) { return bytes.get(name(key)); },
-        async save(key, data) { bytes.set(name(key), Uint8Array.from(data)); },
-        async remove(key) { bytes.delete(name(key)); },
-        async loadRange(prefix): Promise<Chunk[]> { return [...bytes].filter(([k]) => starts(k, prefix)).map(([k, data]) => ({ key: k.split("\u0000"), data })); },
-        async removeRange(prefix) { for (const k of [...bytes.keys()]) if (starts(k, prefix)) bytes.delete(k); },
-      };
-    };
-    const floorRest = memory();
-    const floorRepo = new Repo({ storage: floorRest, network: [] });
-    const floor = await floorRepo.create<LarDoc>(emptyLarDoc());
+  test("V4b — a face catalog that rests no seal leaves the floor's entries standing; CONTROL: a seal that rests lifts them", async () => {
+    const { floor, faceA } = await stand();
     const priv = bagUri("diary"), slot = wikiSlotUri("notes", "working");
     floor.change((doc) => { for (const t of [CATALOG_DOC_URI, priv, slot]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`); });
-    await floorRepo.flush();
-    // The face's catalog rests sealed, and its holder refuses every seal (the boot's refused seal).
-    const face = "face-subject";
-    const session = { id: "s-face", subject: face };
-    const faceDocId = faceCatalogDocUrl(secretA).slice("automerge:".length);
-    let faceRepo: Repo | null = null;
-    const rest = composeSealedRest<typeof session>({
-      inner: memory(),
-      bagOf: (documentId) => (documentId === faceDocId ? { bagId: "lar:///ha.ka.ba/bags/catalog/face", face } : null),
-      sessionFace: () => face,
-      door: { seal: async () => ({ refusal: "values-malformed" }) as never, open: async () => ({ refusal: "holder-locked" }) as never },
-      flushRepo: async () => { await faceRepo?.flush(); },
-    });
-    faceRepo = new Repo({ storage: rest.store, network: [] });
-    rest.wrote(faceDocId, session);
-    const faceCatalog = await openFaceCatalog(faceRepo, faceCatalogDocUrl(secretA), secretA);
-    const restsSealed = async (): Promise<boolean> => { await faceRepo!.flush(); await rest.store.flush(); return rest.store.waiting(faceDocId) === 0; };
-    const moved = await liftFaceCatalogEntries(floor, faceCatalog, { restsSealed });
-    // The setup took: the face's change waits unsealed in memory, never at rest.
-    await faceRepo.flush();
-    await rest.store.flush();
-    expect(rest.store.waiting(faceDocId)).toBeGreaterThan(0);
-    expect(moved).toEqual([]);
-    // THE STAND-DOWN: the face's held change drops with the process; the floor's rest still names every entry.
-    await rest.standDown([]);
-    await faceRepo.shutdown();
-    await floorRepo.flush();
-    await floorRepo.shutdown();
-    const again = new Repo({ storage: floorRest, network: [] });
-    const back = await again.find<LarDoc>(floor.url);
-    expect(titlesOf(back.doc())).toEqual([CATALOG_DOC_URI, priv, slot].sort());
-    // CONTROL: a seal that rests lifts the entries off the floor.
-    const { floor: floor2, faceA } = await stand();
-    floor2.change((doc) => { for (const t of [CATALOG_DOC_URI, priv]) doc.tiddlers[t] = entry(t, "automerge:x"); });
-    expect(await liftFaceCatalogEntries(floor2, await faceA, { restsSealed: async () => true })).toEqual([priv]);
-    expect(titlesOf(floor2.doc())).toEqual([CATALOG_DOC_URI]);
-    await again.shutdown();
+    const face = await faceA;
+    expect(await liftFaceCatalogEntries(floor, face, { restsSealed: async () => false })).toEqual([]);
+    expect(titlesOf(floor.doc())).toEqual([CATALOG_DOC_URI, priv, slot].sort());
+    expect(await liftFaceCatalogEntries(floor, face, { restsSealed: async () => { throw new Error("holder-locked"); } })).toEqual([]);
+    expect(titlesOf(floor.doc())).toEqual([CATALOG_DOC_URI, priv, slot].sort());
+    expect((await liftFaceCatalogEntries(floor, face, { restsSealed: async () => true })).sort()).toEqual([priv, slot].sort());
+    expect(titlesOf(floor.doc())).toEqual([CATALOG_DOC_URI]);
   });
 
   test("CONTROL — no face lit: the view reads and writes the floor as it always did", async () => {
@@ -390,16 +345,6 @@ describe("house canon takes no entry in any face's catalog (cap-tier.mem, house 
       }
       // CONTROL: the public board stays an ordinary title, and a user bag rests on the face.
       expect(catalogEntryHalf(bagUri("ledger"))).toBe("face");
-    });
-  });
-
-  test("HC-D2 — the sealed map seals no house canon bag under a lit face, and still seals its sibling user bag", async () => {
-    seated(() => {
-      const canon = bagUri("elyncia"), user = bagUri("ledger");
-      const catalog = { tiddlers: { [user]: entry(user, "automerge:userDoc") } } as unknown as LarDoc;
-      const map = sealedBagMap({ face: () => "face:h1", bags: () => [canon, user], catalog: () => catalog, docsOf: (b) => [b === canon ? "canonDoc" : "userDoc"] });
-      expect(map.bagOf("canonDoc")).toBeNull();
-      expect(map.bagOf("userDoc")).toEqual({ bagId: user, face: "face:h1" });
     });
   });
 

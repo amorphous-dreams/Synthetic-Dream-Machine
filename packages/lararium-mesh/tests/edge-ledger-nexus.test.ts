@@ -7,8 +7,9 @@
  * E4 TWO REPLICAS THAT PINNED TWO NEXUSES keep both pins, and the realm reads under none until a person settles it.
  */
 import { describe, expect, it } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, ledgerRealmNexus, ledgerRealmNexuses, ledgerRealms, noteRealm, EDGE_LEDGER_PREFIX, type LarDoc } from "../src/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const REALM = "a1".repeat(32);
 const N1 = `nexus-${"1".repeat(64)}`, N2 = `nexus-${"2".repeat(64)}`;
@@ -43,16 +44,16 @@ describe("the ledger names the Nexus a realm stands under", () => {
   });
 
   it("E4 two replicas that each pinned a different Nexus keep both pins, and the realm reads under none", async () => {
-    const repo = new Repo({});
-    const a = repo.create<LarDoc>(fresh());
-    const b = repo.clone(a);
-    a.change((d) => noteRealm(d, REALM, N1));
-    b.change((d) => noteRealm(d, REALM, N2));
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const a = await repo.create<LarDoc>(fresh());
+    const b = await repo.clone(a);
+    await a.change((d) => noteRealm(d, REALM, N1));
+    await b.change((d) => noteRealm(d, REALM, N2));
     a.merge(b);
     expect(ledgerRealmNexuses(a.doc(), REALM)).toEqual([N1, N2]);
     expect(ledgerRealmNexus(a.doc(), REALM)).toBeNull();
     // A later act adds no third pin.
-    a.change((d) => noteRealm(d, REALM, N1));
+    await a.change((d) => noteRealm(d, REALM, N1));
     expect(ledgerRealmNexuses(a.doc(), REALM)).toEqual([N1, N2]);
   });
 });

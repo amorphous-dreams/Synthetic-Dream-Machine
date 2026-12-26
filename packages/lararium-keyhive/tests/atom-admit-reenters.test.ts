@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { memoryRepo } from "./memory-repo.js";
 import * as KH from "@keyhive/keyhive/slim";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -22,12 +22,12 @@ const atomSeed = new Uint8Array(32).fill(54);
 const joineeVesselSeed = new Uint8Array(32).fill(55);
 const joineeAtomSeed = new Uint8Array(32).fill(56);
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const repo = () => memoryRepo();
 
 describe("atom admit re-entry", () => {
   it("the joinee completes the root half and re-entry lands one atom seat", async () => {
     const founderRepo = repo();
-    const place = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+    const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
       placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed });
@@ -41,8 +41,8 @@ describe("atom admit re-entry", () => {
     expect(payload.deviceEdge).not.toHaveProperty("atomSignature");
     expect(await verifyDeviceDelegation(payload.deviceEdge as DeviceDelegationTiddler, payload.signerDid)).toMatchObject({ ok: false, reason: "atom countersignature missing" });
     const joineeRepo = repo();
-    const daemonHandle = seedDaemonDoc(joineeRepo);
-    const secretHandle = seedDaemonDoc(joineeRepo);
+    const daemonHandle = await seedDaemonDoc(joineeRepo);
+    const secretHandle = await seedDaemonDoc(joineeRepo);
     const input = { repo: joineeRepo, daemonHandle, secretHandle, secretRest: { assertSealed: async () => true }, vesselSeed: joineeVesselSeed, placeVerifyingKey: key(joineeVesselSeed),
       atomSeed: joineeAtomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(joineeVesselSeed),
       };

@@ -13,10 +13,11 @@
  */
 import { describe, test, expect } from "vitest";
 import * as A from "@automerge/automerge";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const origin: ChangeOrigin = { kind: "lares-verb", requestId: "bench" };
 const N = 240;
@@ -69,7 +70,7 @@ describe("a reader receives immutable field values at a fraction of the plain-st
     for (const r of records) plain = A.change(plain, (d) => { d.tiddlers[r.tiddler.title] = { tiddler: { ...r.tiddler }, meta: { ...r.meta } }; });
 
     // The store arm: the same records through the one store, a family per change.
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "bench-bag");
     for (let i = 0; i < records.length; i += FAMILY) await store.writeFamily(records.slice(i, i + FAMILY), [], origin);

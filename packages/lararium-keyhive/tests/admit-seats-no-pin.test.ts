@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { memoryRepo } from "./memory-repo.js";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { groupSecretOpenerFromSeed, groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { seedDaemonDoc } from "@lararium/mesh/social-seed";
@@ -23,14 +23,14 @@ const BURNED_PINS = [
   `${DAEMON_BAG_ID}/hearth/daemon-url`,
 ];
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const repo = () => memoryRepo();
 
 async function admitInput() {
   const founderRepo = repo();
   const founderSeed = new Uint8Array(32).fill(41);
   const signerSeed = new Uint8Array(32).fill(42);
   const atomSeed = new Uint8Array(32).fill(43);
-  const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+  const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed),
     vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
@@ -47,8 +47,8 @@ async function admitInput() {
     personaActs: await founderAndJoineeActs({ face, signerSeed, founderAtomSeed: new Uint8Array(32).fill(44), joineeKey: key(atomSeed), chain }),
   });
   const joineeRepo = repo();
-  const daemonHandle = seedDaemonDoc(joineeRepo);
-  const secretHandle = seedDaemonDoc(joineeRepo);
+  const daemonHandle = await seedDaemonDoc(joineeRepo);
+  const secretHandle = await seedDaemonDoc(joineeRepo);
   return { repo: joineeRepo, daemonHandle, secretHandle, secretRest: { assertSealed: async () => true }, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
 }
 

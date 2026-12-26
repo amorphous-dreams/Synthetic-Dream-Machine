@@ -12,6 +12,8 @@ import { save, load, merge, getAllChanges, decodeChange, change } from "@automer
 import { pinnedDoc, PINNED_ACTOR } from "../src/pinned-doc.js";
 import { materializeSharedLarDoc, deterministicDocUrl } from "../src/deterministic-doc.js";
 import { emptyLarDoc } from "../src/base-doc.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** Mint the same content at two DISTINCT wall-clock seconds — the condition that split the seq-1 change. */
 function mintAcrossTheClock<T extends Record<string, unknown>>(content: () => T) {
@@ -60,15 +62,14 @@ describe("pinnedDoc — bytes carry no ambient state", () => {
 
 describe("materializeSharedLarDoc — the deterministic board two islands both stand", () => {
   test("blank boards materialized hours apart carry the same seed change", async () => {
-    const { Repo } = await import("@automerge/automerge-repo");
     const url = deterministicDocUrl("lar:///test.board.pinned#probe");
 
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-16T00:00:00Z"));
-    const islandA = await materializeSharedLarDoc(new Repo({}), url, "board:probe");
+    const islandA = await materializeSharedLarDoc(openRepo({ backend: new MemoryBackend() }), url, "board:probe");
 
     vi.setSystemTime(new Date("2026-08-16T04:17:33Z"));
-    const islandB = await materializeSharedLarDoc(new Repo({}), url, "board:probe");
+    const islandB = await materializeSharedLarDoc(openRepo({ backend: new MemoryBackend() }), url, "board:probe");
 
     const seedOf = (h: { doc: () => unknown }) => decodeChange(getAllChanges(h.doc() as never)[0]!).hash;
     expect(seedOf(islandA)).toBe(seedOf(islandB));

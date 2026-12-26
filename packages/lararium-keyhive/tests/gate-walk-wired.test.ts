@@ -3,8 +3,8 @@
  *
  * `verifyEdgeAgainstPersonaKel` is the continuity anchor: it walks a persona-KEL to its CURRENT
  * authoritative op-key and verifies a device-delegation edge against THAT head, so an edge signed by a
- * superseded key rejects. Three doors run it — the boot Binding Gate, the face-grant record's verifier,
- * and the sibling channel's edge door (`leaf-peer-proof`, in mesh). The daemon admits no edge of its own; the
+ * superseded key rejects. Two doors run it: the boot Binding Gate and the face-grant record's verifier.
+ * The daemon admits no edge of its own; the
  * sealed gate admits a face. THE LAW STANDS: every door that admits on an edge walks the KEL to its head.
  *
  * A doc-comment that calls the walk "not yet wired into the live gate" while its doors call it sends a reader —
@@ -26,18 +26,12 @@ const DOORS = [
   "boot-daemon-keyhive.ts",      // the Binding Gate a vessel passes at boot
   "face-grant-record.ts",        // the grant record's own verifier
 ] as const;
-/** The mesh door that admits on an edge: two siblings prove their device keys. */
-const MESH_DOORS = ["leaf-peer-proof.ts"] as const;
 
 describe("the continuity anchor's wiring", () => {
   test("★ every door that admits on an edge WALKS the KEL to its head ★", () => {
     for (const door of DOORS) {
       const src = KEYHIVE_SRC(door);
       expect(src, `${door} no longer walks the persona-KEL — an edge there verifies against a frozen root`)
-        .toContain("verifyEdgeAgainstPersonaKel(");
-    }
-    for (const door of MESH_DOORS) {
-      expect(MESH_SRC(door), `${door} no longer walks the persona-KEL — an edge there verifies against a frozen root`)
         .toContain("verifyEdgeAgainstPersonaKel(");
     }
   });
@@ -51,13 +45,10 @@ describe("the continuity anchor's wiring", () => {
 
   test("CONTROL — the assertions are not vacuous: the symbol and the doors are real", () => {
     expect(MESH_SRC("persona-kel.ts")).toContain("export async function verifyEdgeAgainstPersonaKel");
-    expect(DOORS.length + MESH_DOORS.length).toBe(3);
+    expect(DOORS.length).toBe(2);
     // A door that stopped importing it would still "contain" the call in a comment; require the import.
     for (const door of DOORS) {
       expect(KEYHIVE_SRC(door), `${door} names the walk without importing it`).toMatch(/import[\s\S]{0,400}verifyEdgeAgainstPersonaKel/);
-    }
-    for (const door of MESH_DOORS) {
-      expect(MESH_SRC(door), `${door} names the walk without importing it`).toMatch(/import[\s\S]{0,400}verifyEdgeAgainstPersonaKel/);
     }
   });
 });

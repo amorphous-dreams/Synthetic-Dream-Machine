@@ -6,12 +6,13 @@ import { makeBootHandoff } from "../src/glass-handoff.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { WIKI_FILTER_ENTRIES } from "../src/filter-page.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
-import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
 import { type ReceiptCapability } from "../src/receipt.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 {
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
@@ -366,8 +367,8 @@ describe("port listener timing", () => {
   });
 
   test("port-local-write-echoes-once: a write the store makes never re-enters as a remote change after the debounce; CONTROL: a change made on the handle outside the store arrives as crdt-remote", async () => {
-    const repo = new Repo({ network: [] });
-    const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const real = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "real");
     const r = await realPort();
     r.composite.addLayer({ bagId: "real", store: real, writable: true, defaultWritable: false });
     const origins: string[] = [];
@@ -389,8 +390,8 @@ describe("port listener timing", () => {
     } finally { await r.close(); }
   });
   test("port-other-writer-echoes-once: a write by another writer on the store (a CLI put, no port) reaches the page exactly once after the debounce; CONTROL: its debounced redelivery still reaches a composite subscriber under the writer's origin", async () => {
-    const repo = new Repo({ network: [] });
-    const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const real = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "real");
     const r = await realPort();
     r.composite.addLayer({ bagId: "real", store: real, writable: true, defaultWritable: false });
     const origins: string[] = [];
@@ -411,8 +412,8 @@ describe("port listener timing", () => {
 {
 describe("real store commit boundary", () => {
   test("port-real-write-boundary-drift: a real Automerge handle fault after the first layer landed refuses the second by title; CONTROL: the healthy handle takes it", async () => {
-    const repo = new Repo({ network: [] });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<LarDoc>(emptyLarDoc());
     let fault = false;
     const handleWithFault = new Proxy(handle, { get(target, key) {
       if (key === "change" && fault) return () => { throw new Error("handle-unavailable"); };

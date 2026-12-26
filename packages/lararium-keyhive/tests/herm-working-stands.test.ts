@@ -11,7 +11,7 @@
  * a re-found re-mints the floor document and the seed lays that folder back, since the herm's write layer reads `working`.
  *
  *   H1 — a seated face no realm seats for the herm still stands the herm's working layer: the place's floor document,
- *        announced as the vessel's own; the face writes it (`writeSlot` reads `working`, never `personal`)
+ *        stood by the vessel; the face writes it (`writeSlot` reads `working`, never `personal`)
  *   H2 — a face that could found a working layer founds none for the herm: the ledger stays empty, one working per place
  *   H3 — a seat's lift leaves the herm's working layer at the place
  *   H4 — a floor whose key stays shut still stands the herm's working layer: the herm wakes without a key, and every other
@@ -25,8 +25,8 @@
  *   H9 — the herm's draft and personal layers rest beside it at the place, at addresses the place's key derives
  *   H7 — a face that brings its own daemon document mounts the place's layer and mints none of its own
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
@@ -34,7 +34,8 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { hermLayerUrl } from "@lararium/mesh/herm-layers";
+import { standHermLayers } from "@lararium/mesh/herm-layers";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { ledgerWorkingLayers } from "@lararium/mesh/working-layer";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -56,12 +57,17 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: noopStore });
   const group = await kh.createGroup();
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
-  const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
-  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "registry" }, "test"); });
+  const repo = memoryRepo();
+  const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
+  await catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "registry" }, "test"); });
+  const place = await repo.create<LarDoc>(emptyLarDoc());
+  const placeStore = new AutomergeDocStore(place, DAEMON_BAG_ID);
   const daemon = new CompositeStore();
-  daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
+  daemon.addLayer({ bagId: DAEMON_BAG_ID, store: placeStore, writable: true });
+  placeStore.markSyncComplete();
+  // The vessel alone makes the herm's layers, ahead of every island.
+  const stood = await standHermLayers(repo, place, VERIFYING_KEY);
   const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);
   const d = { tiddlers: {} } as LarDoc;
   const ledger = { doc: () => d, change: (fn: (d: LarDoc) => void) => fn(d) };
@@ -86,7 +92,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
   const done = async () => { await kh.dispose(); await repo.shutdown(); };
-  return { base, facedArgs, catalogUrl: catalogHandle.url, repo, daemon, ledger, faced, faceless, trace, fingerprint, order, done };
+  return { stood, base, facedArgs, catalogUrl: catalogHandle.url, repo, daemon, ledger, faced, faceless, trace, fingerprint, order, done };
 }
 
 describe("★ the herm's realm stands its working layer at the place, as the daemon face stands its own ★", () => {
@@ -97,8 +103,6 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect(out.writeSlot, "the herm's saves land in its working layer, never a face's personal layer").toBeUndefined();
     const entry = await h.daemon.get(floorSlotTitle(HERM, "working"));
     expect(tiddlerText(entry), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
-    expect(h.order, "named to the vessel's sealed map as the vessel's own, before its first byte")
-      .toContain(`floor:${HERM}:working:${out.workingUrl!.replace(/^automerge:/, "")}`);
     expect(await h.faced.writeSlot(HERM)).toBe("working");
     expect((await h.faced.slotDoc(HERM, "working", { mint: false }))?.url, "a read answers the same document").toBe(out.workingUrl);
     expect((await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl, "the faceless floor mounts the same one").toBe(out.workingUrl);
@@ -128,10 +132,10 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await h.done();
   });
 
-  test("H9 — the draft and the personal layer stand at the place too: one of each under every face, at the address the vessel derives, and no lift carries them", async () => {
+  test("H9 — the draft and the personal layer stand at the place too: one of each under every face, at the documents the vessel stood, and no lift carries them", async () => {
     const h = await house();
     const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
-    expect(at).toEqual({ workingUrl: hermLayerUrl("working", VERIFYING_KEY), draftUrl: hermLayerUrl("draft", VERIFYING_KEY), personalUrl: hermLayerUrl("personal", VERIFYING_KEY) });
+    expect(at).toEqual({ workingUrl: h.stood.workingUrl, draftUrl: h.stood.draftUrl, personalUrl: h.stood.personalUrl });
     expect((await h.faced.liftFloor()).moved).toEqual([]);
     expect(await h.faced.bindings(h.fingerprint, h.trace, HERM)).toEqual(at);
     expect((await h.faced.draft(HERM)).url).toBe(at.draftUrl);
@@ -182,7 +186,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
       expect((await h.faceless.bindings(h.fingerprint, h.trace, SLUG)).workingUrl, "no Nexus named, no pages").toBeNull();
       expect(await h.faceless.writeSlot(SLUG)).toBeNull();
       const handle = await h.repo.find<LarDoc>(h.catalogUrl);
-      handle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(SLUG)] = mutableLarRecord(wikiBagUri(SLUG), { text: nexus, kind: "registry" }, "test"); });
+      await handle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(SLUG)] = mutableLarRecord(wikiBagUri(SLUG), { text: nexus, kind: "registry" }, "test"); });
       for (const hand of [h.faced, h.faceless]) {
         expect((await hand.bindings(h.fingerprint, h.trace, SLUG)).workingUrl).toBe(nexus);
         expect((await hand.slotDoc(SLUG, "working", { mint: false }))?.url).toBe(nexus);
@@ -195,11 +199,11 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
   });
 
   for (const [floor, floorKey] of [["a floor whose key stands", null], ["a relay that derives no floor key", FLOOR_UNKEYED]] as const) {
-    test(`H6 — no worn face reads as a steady state (${floor}): a read's wake mints nothing, and no hive event names the opened herm as moved`, async () => {
+    test(`H6 — no worn face reads as a steady state (${floor}): a read mints nothing, and no hive event names the opened herm as moved`, async () => {
       const h = await house({ floorKey });
       const entries = async () => (await h.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()).sort();
       const before = await entries();
-      expect(await h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: false })).toEqual({ personalUrl: null, draftUrl: null, workingUrl: null });
+      expect(await h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: false })).toEqual({ personalUrl: h.stood.personalUrl, draftUrl: h.stood.draftUrl, workingUrl: h.stood.workingUrl });
       expect(await entries()).toEqual(before);
       const posts: string[] = [];
       const watch = watchWikiSeats({ read: (slug) => h.faceless.bindings(h.fingerprint, h.trace, slug, { mint: false }), post: (slugs) => { posts.push(...slugs); } });

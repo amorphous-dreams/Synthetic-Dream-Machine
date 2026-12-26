@@ -16,10 +16,11 @@ import { overrideBaseOf } from "@lararium/mesh/override-base";
 import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/mesh/capability";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { Repo } from "./wiki-shore-rig.js";
 import { registerActionReactors } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const CANON = "lar:///ha.ka.ba/bags/probe";
 const WORKING = "lar:///ha.ka.ba/wikis/probe/working";
@@ -38,10 +39,10 @@ const ctxOf = (composite: CompositeStore, action: string, args: Record<string, u
 });
 
 async function rig() {
-  const repo = new Repo({ network: [] });
-  const canon = new AutomergeDocStore(repo.create(emptyLarDoc()), CANON);
-  const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
-  const draft = new AutomergeDocStore(repo.create(emptyLarDoc()), DRAFT);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const canon = new AutomergeDocStore(await repo.create(emptyLarDoc()), CANON);
+  const working = new AutomergeDocStore(await repo.create(emptyLarDoc()), WORKING);
+  const draft = new AutomergeDocStore(await repo.create(emptyLarDoc()), DRAFT);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });

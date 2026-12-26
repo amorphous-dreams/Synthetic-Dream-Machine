@@ -21,7 +21,7 @@ function emptyHandle(): DocHandle<LarDoc> {
   const doc = emptyLarDoc();
   return {
     url: "automerge:joined-layer-seed", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
-    change: (fn: (d: LarDoc) => void) => fn(doc),
+    change: async (fn: (d: LarDoc) => void) => fn(doc),
   } as unknown as DocHandle<LarDoc>;
 }
 

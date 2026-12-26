@@ -13,20 +13,17 @@
  *   T9  a carrier act that wrote before its face turned names each rename the turn refused, and none lands
  *   T10 a put that finished answers `put` though its face turned before the door read the record back
  *   T11 a verb that broke after its write landed and its face turned answers `partial`, with what landed and why the rest did not
- *   T12 a face that turns while a bag's store waits on its actor lands no put
- *   T13 a face asked with no session meets the same look at the store
  *   T14 a hearing a later pour moved past stays as that pour left it, though the first pour's face turned
  *   T15 a carrier put into a bag lands whole or not at all
- *   T16 a face that turns in T12's wait lands no delete
  */
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import type { Repo as RepoType } from "@lararium/mesh/automerge";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { mkWikiPlaceVerb } from "@lararium/mesh/island-protocol";
 import { answerWikiIslandAsks, repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -47,7 +44,7 @@ const turns = async (n = 32): Promise<void> => { for (let i = 0; i < n; i++) awa
 
 function fakeHandle(): DocHandle<LarDoc> {
   const doc = { tiddlers: {} } as unknown as LarDoc;
-  return { url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {}, change: (fn: (d: LarDoc) => void) => { fn(doc); } } as unknown as DocHandle<LarDoc>;
+  return { url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {}, change: async (fn: (d: LarDoc) => void) => { fn(doc); } } as unknown as DocHandle<LarDoc>;
 }
 
 const cleanups: Array<() => Promise<void> | void> = [];
@@ -64,7 +61,7 @@ async function rig() {
   const store = new AutomergeDocStore(working, WORKING);
   // The put reads the layer for a kāpae after its write cap and before its write: the last wait on its road.
   const get = store.get.bind(store);
-  store.get = async (title) => { if (title.startsWith("Put")) await on.lastStep?.(); return get(title); };
+  store.get = async (title) => { if (title.startsWith("Put") || title.startsWith("lar:///ha.ka.ba/test/turned")) await on.lastStep?.(); return get(title); };
   composite.addLayer({ bagId: WORKING, store, writable: true, defaultWritable: true }, composite.layerIndexOf(wikiBagUri(SLUG)) + 1);
   for (const pointer of ["bag", "personal"]) await composite.put({ tiddler: { title: `lar:///ha.ka.ba/lararium/config/current-wiki-${pointer}`, text: WORKING } }, { kind: "canon-hydrate", receipt: "test" }, { bag: wikiSlotUri(SLUG, "temp") });
 
@@ -89,7 +86,7 @@ async function rig() {
   cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); await island.shutdown(); });
 
   const grant = () => wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async () => ({ ok: false }) },
-    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } }) } });
+    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } } });
   let seq = 0;
   const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
     const held = await grant();
@@ -270,7 +267,7 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     const text = "<<^ code=`&#x0001;` from=`?` to=`" + root + "`>>\n<<^ code=`&#x0002;`>>\n\n<<~ ahu slot=`#/a`>>\n\nfirst\n\n<<~/ahu>>\n\n<<~ ahu slot=`#/b`>>\n\nsecond\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n<<^ code=`&#x0004;` to=`?`>>\n";
     const family = (held: string[]) => held.filter((title) => title.startsWith(root)).sort();
     const none = await rig();
-    none.on.actor = none.hearTurn;
+    none.on.lastStep = async () => { none.hearTurn(); };
     expect(await refusalOf(none.place("tiddler-put", { title: root, text, ...BELOW }))).toBe("wiki-grant-stale");
     expect(family(none.held())).toEqual([]);
     // The turn arrives as soon as the island's loop turns after the first member landed.

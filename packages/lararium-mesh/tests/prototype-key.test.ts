@@ -26,7 +26,6 @@ import { PROTOTYPE_KEY_TITLE_CODE, PrototypeKeyTitleRefusal, assertStorableTitle
 import { storedRecord, storedValue } from "../src/stored-record.js";
 import { PROTOTYPE_KEY_CODE, assertNoPrototypeKeys, chunkPrototypeKey, shoreInbound, syncMessagePrototypeKey } from "../src/prototype-key-shore.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
-import { carriesPrototypeKeyReason } from "../src/gated-sync-leg.js";
 
 /** A doc a 3.4.1 local write produced: `tiddlers.real` (the control) and `tiddlers.__proto__.["lar:///phantom"]`. */
 const POISONED_B64 =
@@ -128,12 +127,6 @@ describe("the ingest shore refuses the bytes by name", () => {
     expect(chunkPrototypeKey(bytes)).toMatch(/__proto__/);
     const after = change(clone(base), (d) => { (d.tiddlers as Record<string, unknown>)["ok"] = { tiddler: { title: "ok" } }; });
     expect(chunkPrototypeKey(getChanges(base, after)[0]!)).toBeNull();
-  });
-
-  test("the gated leg's universal check names the reason; a clean message passes", () => {
-    expect(carriesPrototypeKeyReason({ type: "sync", senderId: "a", targetId: "b", data: poisonedSyncMessage() })).toBe(PROTOTYPE_KEY_CODE);
-    expect(carriesPrototypeKeyReason({ type: "sync", senderId: "a", targetId: "b", data: new Uint8Array([1]) })).toBeNull();
-    expect(carriesPrototypeKeyReason({ type: "arrive", senderId: "a", targetId: "b" })).toBeNull();
   });
 
   test("shoreInbound drops a poisoned message by name and passes every other event untouched", () => {

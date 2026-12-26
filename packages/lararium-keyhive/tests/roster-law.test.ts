@@ -1,6 +1,6 @@
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
+import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, it } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -18,7 +18,7 @@ const founderAtomSeed = new Uint8Array(32).fill(73);
 const joineeVesselSeed = new Uint8Array(32).fill(74);
 const joineeAtomSeed = new Uint8Array(32).fill(75);
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
-const repo = () => makeIslandRepo({ docsPort: new MessageChannel().port1 });
+const repo = () => memoryRepo();
 
 async function withArchive(seed: Uint8Array, archiveBytes: Uint8Array): Promise<KeyhiveProvider> {
   const provider = new KeyhiveProvider();
@@ -33,7 +33,7 @@ async function isGroupMember(provider: KeyhiveProvider, groupId: string, identif
 describe("THE_ROSTER_LAW", () => {
   it("witnesses the place absent and the atoms present on the face roster after a founding, an admit and a fleet join seat", async () => {
     const founderRepo = repo();
-    const founderPlace = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+    const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },
@@ -72,7 +72,7 @@ describe("THE_ROSTER_LAW", () => {
     });
 
     const joineeRepo = repo();
-    const joineePlace = withMemorySecretHome(await foundThePlace({ repo: joineeRepo }), joineeRepo);
+    const joineePlace = await withMemorySecretHome(await foundThePlace({ repo: joineeRepo }), joineeRepo);
     const joinee = await runApplyAdmitPayload({
       repo: joineeRepo,
       daemonHandle: joineePlace.daemonHandle, secretHandle: joineePlace.secretHandle, secretRest: { assertSealed: async () => true },
@@ -104,7 +104,7 @@ describe("THE_ROSTER_LAW", () => {
 
   it("control — the founded atom reads present on its own face roster", async () => {
     const founderRepo = repo();
-    const founderPlace = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
+    const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },

@@ -6,10 +6,10 @@
  * which summons earns a seat, which gets turned away, and whether a repeat re-keys — and leaves keyhive's own
  * CGKA behaviour to keyhive's tests.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { hexToBytes } from "@lararium/mesh/crypto";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -67,12 +67,12 @@ const summons = (deviceEdge: Awaited<ReturnType<typeof edgeFor>>, force?: boolea
 describe("the gate — a signature, never a list", () => {
   test("a healthy second device joins through the founded fleet board", async () => {
     const edge = await edgeFor();
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     try {
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(edge.personaRootDid), "board:edge-kapae");
       const fx = await fleetFixture(FOUNDER_SEED);
       await fx.found(board);
-      const ledger = repo.create(emptyLarDoc());
+      const ledger = await repo.create(emptyLarDoc());
       const own = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(8));
       const read = boardDyadReader(repo, ledger, undefined, own, undefined, undefined, fx.lineage);
       const joineeDyad = await read(edge.personaRootDid, edge.deviceVerifyingKey);

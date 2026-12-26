@@ -7,6 +7,8 @@
  * The reds run the production door (`promotions`) and board door (`promoteBoardDoor`); F4 runs a real Automerge board.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-ward
  */
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
 import * as mesh from "../src/index.js";
@@ -167,18 +169,18 @@ describe("F4 re-read: an overwrite lifts no drop, and the history read stays bou
 
   test("RED: on the repo's own board handle, a put over a drop's key, an edit of its text, and an overwrite followed by a delete each keep the drop through promoteBoardRecords. CONTROL: an honest second drop stands beside the first", async () => {
     const a = await signer(2);
-    const repo = mesh.makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const keyOf = (act: Parameters<typeof writePromoteAct>[1]) => mesh.promoteActKey(GROUP, mesh.promoteActCid(act));
     for (const lift of ["overwrite", "text-edit", "overwrite-then-delete"] as const) {
       const handle = await mesh.materializeSharedLarDoc(repo, mesh.promoteBoardDocUrl(`${GROUP}-${lift}`), "promote:board");
       const drop = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 1 }, a);
       const honest = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 2 }, a);
-      handle.change((d: LarDoc) => writePromoteAct(d, drop));
-      handle.change((d: LarDoc) => writePromoteAct(d, honest));
+      await handle.change((d: LarDoc) => writePromoteAct(d, drop));
+      await handle.change((d: LarDoc) => writePromoteAct(d, honest));
       const key = keyOf(drop);
-      if (lift === "text-edit") handle.change((d: LarDoc) => { (d.tiddlers as Record<string, { tiddler: Record<string, unknown> }>)[key]!.tiddler["text"] = "{}"; });
-      else handle.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)[key] = { tiddler: { title: key, text: "{}" }, meta: {} }; });
-      if (lift === "overwrite-then-delete") handle.change((d: LarDoc) => { delete (d.tiddlers as Record<string, unknown>)[key]; });
+      if (lift === "text-edit") await handle.change((d: LarDoc) => { (d.tiddlers as Record<string, { tiddler: Record<string, unknown> }>)[key]!.tiddler["text"] = "{}"; });
+      else await handle.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)[key] = { tiddler: { title: key, text: "{}" }, meta: {} }; });
+      if (lift === "overwrite-then-delete") await handle.change((d: LarDoc) => { delete (d.tiddlers as Record<string, unknown>)[key]; });
       const records = mesh.promoteBoardRecords(handle.doc() as LarDoc, GROUP);
       expect([...countedBy(records, a.key)], lift).toEqual([`herm\n${D}\n1`, `herm\n${D}\n2`]);
     }

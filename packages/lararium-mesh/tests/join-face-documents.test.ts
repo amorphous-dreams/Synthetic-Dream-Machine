@@ -1,17 +1,19 @@
 /** join-face-documents — the device's own entry joins the shared documents on the first boot that holds them. Control: it does join once held; red: an unheld document is left alone and never awaited; an existing entry is never overwritten. */
 import { describe, expect, test } from "vitest";
-import { generateAutomergeUrl, Repo } from "@automerge/automerge-repo";
+import { generateAutomergeUrl } from "@automerge/automerge-repo";
 import { emptyIdentitiesDoc, emptyCirclesDoc } from "../src/lar-uris.js";
 import * as A from "@automerge/automerge";
 import { joinFaceDocuments, joinFaceDocumentsOnArrival } from "../src/join-face-documents.js";
 import { buildCeremonyTiddlers, didKeyFromVerifyingKey } from "../src/cold-boot-ceremony.js";
 import { circleTiddlerUri } from "../src/lar-uris.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const KEY = "ab".repeat(32);
 
 describe("joinFaceDocuments", () => {
   test("RED: a document the replica does not hold takes no write and no wait; CONTROL: once held, this device's entry joins, once", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     const identities = await repo.create(emptyIdentitiesDoc()), circles = await repo.create(emptyCirclesDoc());
     const unheld = { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() };
     expect(await joinFaceDocuments(repo, unheld, KEY, "device")).toEqual({ identities: false, circles: false });
@@ -25,10 +27,10 @@ describe("joinFaceDocuments", () => {
   });
 
   test("RED: the entry appears once the replica receives the identities doc, with no reboot and no timer; CONTROL: a stopped wait writes nothing", async () => {
-    const origin = new Repo({});
+    const origin = openRepo({ backend: new MemoryBackend() });
     const identities = await origin.create(emptyIdentitiesDoc()), circles = await origin.create(emptyCirclesDoc());
     const urls = { identities: identities.url, circles: circles.url };
-    const joinee = new Repo({});
+    const joinee = openRepo({ backend: new MemoryBackend() });
     joinFaceDocumentsOnArrival(joinee, urls, KEY, "device");
     const stopped = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() }, KEY, "device");
     stopped.stop();
@@ -40,7 +42,7 @@ describe("joinFaceDocuments", () => {
   });
 
   test("RED: the joinee's membership dot lands in the founder's occupied `operators` circle, add-only; CONTROL: the founder's dot stays and a second join adds nothing", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     const founderKey = "cd".repeat(32);
     const circles = await repo.create(emptyCirclesDoc()), identities = await repo.create(emptyIdentitiesDoc());
     await circles.change((doc) => {

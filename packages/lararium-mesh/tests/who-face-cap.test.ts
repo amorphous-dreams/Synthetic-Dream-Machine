@@ -6,7 +6,6 @@
  * recognises what's on the board. This is the vessel-boot unit both node and browser compose.
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { whoFaceCap, WHO_FACE_CAP, type WhoFaceComponent } from "../src/who-face-cap.js";
@@ -18,6 +17,8 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "../src/base-doc.js";
 import { nexusHandlesUri } from "../src/lar-uris.js";
 import { whoBoardDocUrl } from "../src/deterministic-doc.js";
 import { hex } from "../src/crypto.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const FASTJACK_SEED = new Uint8Array(32).fill(9);
 const NEXUS = "abcdef0123456789";
@@ -44,7 +45,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   // Binding-the-vessels ⊥ announcing-the-identity: composing the cap must never publish a face. A vessel
   // resolves the board to RECOGNISE peers; disclosure rides a deliberate holder act, never a boot side-effect.
   test("composing publishes NOTHING — announce() is the only way a face lands", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const crossroads = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
 
@@ -74,7 +75,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   });
 
   test("composing it resolves the board and layers it writable; an announced card then reads back", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const crossroads = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
 
@@ -99,7 +100,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
   });
 
   test("a second vessel on the SAME nexus resolves the SAME board — one shared island board", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const crossroads = await repo.create<LarDoc>(emptyLarDoc());
     // vessel A composes, then vessel B composes over the SAME crossroads
     const vA = await composeVessel([substrateStub(new CompositeStore()),
@@ -118,7 +119,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
 
   // The board's address DERIVES from the Nexus key; a peer-writable crossroads doc cannot redirect it.
   test("a foreign pointer planted on crossroads never redirects the board", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const crossroads = await repo.create<LarDoc>(emptyLarDoc());
     const foreign = await repo.create<LarDoc>(emptyLarDoc());
     crossroads.change((d) => { d.tiddlers[nexusHandlesUri(NEXUS)] = mutableLarRecord(nexusHandlesUri(NEXUS), { text: foreign.url }, "peer"); });
@@ -132,7 +133,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
 
   // CONTROL: two Nexus scopes yield two boards.
   test("two Nexus scopes yield two boards", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const crossroads = await repo.create<LarDoc>(emptyLarDoc());
     const a = await composeVessel([substrateStub(new CompositeStore()), whoFaceCap({ repo, crossroadsHandle: crossroads, nexusPubkey: "aa11" })]);
     const b = await composeVessel([substrateStub(new CompositeStore()), whoFaceCap({ repo, crossroadsHandle: crossroads, nexusPubkey: "bb22" })]);

@@ -9,11 +9,11 @@
  *       fused `runFoundingCeremony`. A host that founds a face by another path reads red here.
  *   W3  a face-0 landing over a floor that wrote nothing runs the Lift and finds nothing: no entry moves, nothing re-files.
  */
+import { memoryRepo } from "./memory-repo.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import {
@@ -43,7 +43,7 @@ const firstCall = (text: string, name: string): number => {
 
 describe("the floor stands first and a face lands over it, on every host", () => {
   test("W1 the floor record names a place and no face", async () => {
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+    const repo = memoryRepo();
     const place = await foundThePlace({ repo: repo as never });
     expect(place.daemonUrl).toBe(place.daemonHandle.url);
     const titles = Object.keys((place.daemonHandle.doc() as LarDoc | undefined)?.tiddlers ?? {});
@@ -96,8 +96,8 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const kh = new KeyhiveProvider();
     await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: { put: async () => {}, list: async () => [] } });
     const group = await kh.createGroup();
-    const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
-    const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = memoryRepo();
+    const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
     const daemon = new CompositeStore();
     daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
     const control = new CompositeStore();

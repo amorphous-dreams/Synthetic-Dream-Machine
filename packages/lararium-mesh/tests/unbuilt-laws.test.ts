@@ -375,7 +375,7 @@ describe("⑪ one face's sessions", () => {
   test("the surface door stands, and it attaches through the view", () => {
     const pool = stripped(["lararium-mesh", "src", "vessel-island-pool-core.ts"]);
     expect(pool).toMatch(/async mountSurface\(/);
-    expect(pool).toMatch(/view\.attach\(this\._mainRepo, mainPort\)/);
+    expect(pool).toMatch(/serveIsland\(this\._mainRepo, mainPort, view \? view\.reach/);
   });
 
   test.skip("NO ISLAND RIDES A BROAD PORT INTO A SESSION — DEFERRED: the pool's wiki door (`mountWiki`) still attaches its island's port with `attachMessageChannelSync`, and every production wiki mounts through it (`mountPrimaryWiki`, the residency collector's `ensureWiki`). Lands when a session wears a verified face (session-contract debt three) and the node and browser callers hold sessions (debts five and seven): each interactive surface then mounts through `mountSurface`, and the wiki door's broad attach leaves the pool. The vessel's own face-blind daemon keeps its broad port through `daemon-vm-core`, which stays outside this pool.", () => {
@@ -473,31 +473,13 @@ describe("⑩ removal's reach, past the gates that stand built", () => {
     for (const name of ["seatedChannel", "dialedChannel", "channelSessionTable"]) expect(Object.keys(mesh)).toContain(name);
   });
   test("EVERY PRODUCTION DIAL SPEAKS ONE HANDSHAKE — the Noise IK flight, a sealed presentation and the gate's signed verdict. One client transport dials and one face gate answers, and a sealed gate answers a text frame by cutting the socket (the node gate server's text-frame vector).", () => {
-    for (const name of ["LarWSClientAdapter", "makeFaceGate", "presentedAdmitReader"]) expect(Object.keys(mesh)).toContain(name);
+    for (const name of ["GateDial", "makeFaceGate", "presentedAdmitReader"]) expect(Object.keys(mesh)).toContain(name);
   });
   test("THE FLOOR ANNOUNCEMENT AND GATE SHARE ONE PIN — ANNOUNCEMENT_AND_GATE_SHARE_PIN; gate-announcement-law.test.ts and floor-announcement.test.ts. The floor bundle signs `waking-floor-announce`, and the reader refuses any pin but the one it already holds; the socket and relay carriers have no caller yet.", () => {
     for (const name of ["gateAnnouncementImage", "signFloorAnnouncement", "readFloorAnnouncement"]) expect(Object.keys(mesh)).toContain(name);
   });
   test.skip("THE BROWSER'S IK FIRST FLIGHT SURVIVES THE TERMINATOR — BROWSER_IK_FIRST_FLIGHT_SURVIVES_TERMINATOR. Design only until the browser/proxy witness exists: fixed selected subprotocol, bounded header, no pre-finish application effect, no retained token in proxy logs.", () => {
     expect(Object.keys(mesh)).toContain("browserIkUpgradeWitness");
-  });
-
-  test("A BAG'S CONTENT KEY ROLLS AT THE SEAT'S ROLL — kapae#/keys, the content-key seam. One production subscriber stands: the daemon island seats the content-key holder beside its Keyhive identities (`seatContentKeys`), that seat subscribes the content-key roll to the island's own seat rolls, and the node hands the island its sealed-store shore. The roll itself runs in `@lararium/node` `tests/sealed-store-vessel.test.ts` (through `announceSeatRoll`, over a founded island) and in `@lararium/keyhive` `tests/content-key-seat.test.ts` (through the real executor on real identities).", () => {
-    const code = (...parts: string[]): string => readFileSync(join(import.meta.dirname, "..", "..", ...parts), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
-    const seat = code("lararium-keyhive", "src", "content-key-seat.ts");
-    const island = code("lararium-keyhive", "src", "operator-daemon-behavior.ts");
-    const shore = code("lararium-node", "src", "node-daemon-island.ts");
-    expect(seat.length).toBeGreaterThan(1000);                      // the strip left the module's code
-    // A census, never a mention: one subscription in the seat, one seat in the island, one shore handed in.
-    expect(seat.match(/subscribeSeatRolls\)\(sink\)/g)?.length).toBe(1);
-    expect(seat.match(/contentKeyRollSink\(holder\.rollerPorts\(/g)?.length).toBe(1);
-    // ONE SEAT BUILDER in the island (each hat its own holder): the mounted face and every lit sibling stand their seat through it.
-    expect(island.match(/seatContentKeys\(\{/g)?.length).toBe(1);
-    expect(island.match(/return seatContentKeys\(\{/g)?.length).toBe(1);
-    expect(shore.match(/sealedStore: nodeSealedStoreShore\(/g)?.length).toBe(1);
-    expect(Object.keys(mesh)).toContain("contentKeyRollSink");
-    // CONTROL: the same census reads zero in a module that subscribes nothing.
-    expect(code("lararium-keyhive", "src", "keyhive-lockbox.ts").match(/subscribeSeatRolls/g)).toBeNull();
   });
 
   test("THE PERSONAGROUP STANDS AS A GROUP, AND ITS REVOCATION ROLLS EVERY BAG IT REACHES — kapae#/keys. A face's PersonaGroup founds as a Keyhive group, and Keyhive carries a removal down to every document the group reaches (`seat-roll-substrate`, probes 8 and 9). Behaviour in `@lararium/node` `tests/persona-group-roll.test.ts`; this census reads the founding door.", () => {

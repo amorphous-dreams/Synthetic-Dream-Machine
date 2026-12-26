@@ -19,13 +19,12 @@
 import { describe, expect, test } from "vitest";
 import { composeVessel } from "../src/cap-compose.js";
 import { islandFloorStack, islandLiftStack, larVesselOf, type LarVessel } from "../src/lar-vessel.js";
-import { answerSessionSign, type CasFetcher, type ReceiptIssuer } from "../src/capability-record.js";
+import { answerSessionSign, type CasFetcher } from "../src/capability-record.js";
 import { SessionSignBook, type BookedSessionSigner } from "../src/session-sign-book.js";
 import type { SessionOwnChain } from "../src/island-protocol.js";
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 const cas: CasFetcher = async () => null;
-const receipt: ReceiptIssuer = async () => {};
 const CHAIN = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) } satisfies SessionOwnChain;
 
 /** A deferred the test holds: the product's own await, released by the test's hand, never by a clock. */
@@ -65,7 +64,7 @@ function nodeHost() {
 }
 
 async function floor(): Promise<LarVessel> {
-  return larVesselOf(await composeVessel(islandFloorStack({ receipt, cas })));
+  return larVesselOf(await composeVessel(islandFloorStack({ cas })));
 }
 
 /** The switch, as the vessel runs it: A's lift locks, the worn face moves, and B's lift composes over the same record. */

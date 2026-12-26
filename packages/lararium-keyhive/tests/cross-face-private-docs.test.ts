@@ -73,7 +73,7 @@ describe("a lit face receives visits: the documents a view refuses by identity",
       listVisible: async () => [...records.keys()],
     } as unknown as CompositeStore;
     let n = 0;
-    const repo = { create: () => { n++; return { url: `automerge:real-${n}`, documentId: `real-${n}`, whenReady: async () => {} }; }, flush: async () => {} };
+    const repo = { create: async () => { n++; return { url: `automerge:real-${n}`, documentId: `real-${n}` }; }, flush: async () => {} };
     const base = { repo, daemonStore: store, mintedByHex: "synthetic", recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] } };
     const personal = await resolveOrMintBinding({ ...base, kind: "personal-binding", prefix: PERSONAL_BINDINGS_PREFIX, fingerprint: "a".repeat(64) });
     const draft = await resolveOrMintBinding({ ...base, kind: "draft-binding", prefix: DRAFT_BINDINGS_PREFIX, fingerprint: "b".repeat(64) });

@@ -17,7 +17,6 @@
  *   · the herm's carried showing: the sole head's canon over the genesis engine and plugins; a fork or another engine shows none.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { save } from "@automerge/automerge";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -34,6 +33,8 @@ import { noteWorkingLayer } from "../src/working-layer.js";
 import { noteRealm } from "../src/edge-ledger.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
@@ -187,12 +188,12 @@ describe("the vessel's pin", () => {
     const r1 = await released(c, f1);
     const r2 = await released(c, f2, r1.cid);
     const cas = new Map([...f1.cas, ...f2.cas]);
-    const repo1 = new Repo({ network: [] });
+    const repo1 = openRepo({ backend: new MemoryBackend() });
     const handle1 = await repo1.create<LarDoc>(emptyLarDoc());
     await acceptFloorRelease(portsOver({ home: handle1, nexus: c.aid, releases: [r1], cas }).ports);
     const before = await readFloorStatus(portsOver({ home: handle1, nexus: c.aid, releases: [r1, r2], cas }).ports);
     const bytes = save(handle1.doc()!);
-    const repo2 = new Repo({ network: [] });
+    const repo2 = openRepo({ backend: new MemoryBackend() });
     const handle2 = await repo2.import<LarDoc>(bytes);
     const after = await readFloorStatus(portsOver({ home: handle2, nexus: c.aid, releases: [r1, r2], cas }).ports);
     expect(after).toEqual(before);

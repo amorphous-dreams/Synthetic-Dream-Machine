@@ -20,14 +20,13 @@
  * A real engine boots here (`bootTestWiki`), with the real recipe, adaptor and bridge.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { FLOOR_BAG, HERM_WIKI_SLUG, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { standIslandPort } from "@lararium/mesh/nalu";
 import { WAVE } from "../src/kilo.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
-import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
+import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { CATALOG_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
@@ -39,9 +38,9 @@ import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
 import { shippedManualBag, TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 const SLUG = "kahu";
 const CANON = wikiBagUri(SLUG);
@@ -63,13 +62,13 @@ const seed = (h: DocHandle<LarDoc>, fields: Record<string, string>): void => {
 
 /** One shared wiki as a face sees it: its recipe record, its canon (reached by reference), the shared working document, and the
  *  face's own slots, which stand only where `standing` names them (a put mints the write slot through `slotStore`). */
-function sharedWiki(opts: { slug?: string; writeSlot?: "working" | "personal" | null; standing?: readonly WikiSlotKind[]; recipe?: boolean; canon?: boolean } = {}) {
+async function sharedWiki(opts: { slug?: string; writeSlot?: "working" | "personal" | null; standing?: readonly WikiSlotKind[]; recipe?: boolean; canon?: boolean } = {}) {
   const wikiSlug = opts.slug ?? SLUG;
-  const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
-  const canon = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+  const canon = await repo.create<LarDoc>(emptyLarDoc());
   seed(canon, { title: "Road", text: "the road, by reference" });
   const slots = new Map<WikiSlotKind, DocHandle<LarDoc>>();
-  for (const kind of opts.standing ?? ["working"]) slots.set(kind, repo.create<LarDoc>(emptyLarDoc()));
+  for (const kind of opts.standing ?? ["working"]) slots.set(kind, await repo.create<LarDoc>(emptyLarDoc()));
   const working = slots.get("working");
   if (working) seed(working, { title: "Shared note", text: "every member reads this" });
   let minted = 0;
@@ -78,7 +77,7 @@ function sharedWiki(opts: { slug?: string; writeSlot?: "working" | "personal" | 
     recipeOf: async (slug) => (slug === wikiSlug && opts.recipe !== false ? { tiddler: { title: `lar:///ha.ka.ba/recipes/${wikiSlug}` } } as unknown as LarTiddlerRecord : null),
     slotStore: async (_slug, kind, bag, { mint }) => {
       let handle = slots.get(kind);
-      if (!handle && mint) { handle = repo.create<LarDoc>(emptyLarDoc()); slots.set(kind, handle); minted++; }
+      if (!handle && mint) { handle = await repo.create<LarDoc>(emptyLarDoc()); slots.set(kind, handle); minted++; }
       return handle ? new AutomergeDocStore(handle, bag) : null;
     },
     writeSlot: async () => (opts.writeSlot === undefined ? "working" : opts.writeSlot),
@@ -108,12 +107,12 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("the TW5 docs stand as no wiki: an ask at either old slug composes nothing, as at any slug no recipe names", async () => {
-    const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
+    const w = await sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
     for (const slug of [TW5_DOCS_SLUG, "tw5-dev", "no-such-place"]) expect(await composeWikiEngineSource(w.deps, slug, { mint: false }), slug).toBeNull();
   });
 
   test("the herm serves the TW5 docs its floor carries to a face holding no cap on them, by title and by filter; a write there refuses, and a private layer of the same stack stays hidden", async () => {
-    const w = sharedWiki({ slug: "herm", standing: ["working", "personal"], canon: false });
+    const w = await sharedWiki({ slug: "herm", standing: ["working", "personal"], canon: false });
     seed(w.slots.get("personal")!, { title: "Another hand's note", text: "private", tags: "[[Filter Operators]]" });
     const manual = await shippedManualBag(TW5_DOCS_BAG);
     const engines = wikiEngines((slug, need) => composeWikiEngineSource({ ...w.deps, floorCanon: (bag) => (bag === TW5_DOCS_BAG ? manual : null) }, slug, need)); downs.push(() => engines.dropAll());
@@ -129,8 +128,8 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("C1 RED: the catalog answers at its own address: it lists what stands, hears a wiki made after, withholds every document id, and refuses a save by name", async () => {
-    const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
-    const catalog = w.repo.create<LarDoc>(emptyLarDoc());
+    const w = await sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
+    const catalog = await w.repo.create<LarDoc>(emptyLarDoc());
     const garden = wikiBagUri("garden"), hidden = wikiBagUri("hidden"), later = wikiBagUri("later");
     await nameInCatalog(catalog, garden, "automerge:garden", { kind: "registry", "cap-tier": "public", "keyhive-doc-id": "abc" }, "test");
     await nameInCatalog(catalog, hidden, "automerge:hidden", { kind: "private-synced" }, "test");
@@ -152,7 +151,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W1 RED: a named wiki's engine reads its canon by reference and the shared working layer, and a put lands in the working document", async () => {
-    const w = sharedWiki();
+    const w = await sharedWiki();
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     const seen = await makeWikiFilterReactor(opts)({ recipe: SLUG, filter: "[[Road]is[tiddler]] [[Shared note]is[tiddler]]" }, ctx());
@@ -170,8 +169,8 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W6 RED: the floor snapshot stands beneath the live canon document: an untouched record reads the floor, an edited or born-live one the live document", async () => {
-    const w = sharedWiki();
-    const overlay = w.repo.create<LarDoc>(emptyLarDoc());
+    const w = await sharedWiki();
+    const overlay = await w.repo.create<LarDoc>(emptyLarDoc());
     seed(overlay, { title: "Lane", text: "the lane, edited live" });
     const floorTiddlers: Record<string, LarTiddlerRecord> = {
       Road: { tiddler: { title: "Road", text: "the road, as the floor carries it" } },
@@ -193,7 +192,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W6 RED: the engine's floor follows the island's live swap: an untouched record reads the new floor on the swap's event, no clock", async () => {
-    const w = sharedWiki();
+    const w = await sharedWiki();
     const entries = (text: string): Record<string, LarTiddlerRecord> => ({ Path: { tiddler: { title: "Path", text } } });
     let floor = floorBagOfTiddlers("canon", entries("the path, as the floor carries it"));
     const listeners = new Set<() => void>();
@@ -215,7 +214,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
-    const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
+    const w = await sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     const put = await makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "Reader note", text: "mine alone" }, ctx());
@@ -226,11 +225,11 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W3 RED: a wiki no recipe names, and one none of whose layers stands for the face, refuses wiki-unreached by name; CONTROL: the daemon anchor keeps its door", async () => {
-    const none = sharedWiki({ recipe: false });
+    const none = await sharedWiki({ recipe: false });
     const unknown = wikiEngines((slug, need) => composeWikiEngineSource(none.deps, slug, need)); downs.push(() => unknown.dropAll());
     await expect(makeWikiFilterReactor({ composite: null as never, tw5: null as never, wikis: unknown })({ recipe: SLUG, filter: "[all[]]" }, ctx()))
       .rejects.toMatchObject({ reason: "wiki-unreached" });
-    const bare = sharedWiki({ standing: [], canon: false, writeSlot: null });
+    const bare = await sharedWiki({ standing: [], canon: false, writeSlot: null });
     const dark = wikiEngines((slug, need) => composeWikiEngineSource(bare.deps, slug, need)); downs.push(() => dark.dropAll());
     await expect(makeTiddlerGetReactor({ composite: null as never, tw5: null as never, wikis: dark })({ recipe: SLUG, title: "Road" }, ctx()))
       .rejects.toMatchObject({ reason: "wiki-unreached" });
@@ -240,7 +239,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W6 RED: a seat change closes the engine composed over the old seat, and the next write lands in the new slot", async () => {
-    const w = sharedWiki({ standing: ["working", "personal"] });
+    const w = await sharedWiki({ standing: ["working", "personal"] });
     let seat: "working" | "personal" = "working";
     const deps = { ...w.deps, writeSlot: async () => seat };
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need), { seatOf: async () => seat });
@@ -260,7 +259,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W4 RED: a write mints the face's write layer where none stood and recomposes; quiet closes no engine and a drop does", async () => {
-    const w = sharedWiki({ writeSlot: "personal", standing: ["working"] });
+    const w = await sharedWiki({ writeSlot: "personal", standing: ["working"] });
     let composed = 0;
     const engines = wikiEngines(async (slug, need) => { composed++; return composeWikiEngineSource(w.deps, slug, need); });
     downs.push(() => engines.dropAll());
@@ -291,7 +290,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     // The door's thread stands a port, as the daemon island does.
     const moved: string[] = [];
     downs.push(standIslandPort({ moved: (name) => { moved.push(name); } }));
-    const w = sharedWiki({ slug: HERM_WIKI_SLUG });
+    const w = await sharedWiki({ slug: HERM_WIKI_SLUG });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     const ask = () => makeWikiFilterReactor(opts)({ recipe: HERM_WIKI_SLUG, filter: `[prefix[${WAVE}]]` }, ctx());
@@ -308,7 +307,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
 
   test("a put on the herm lands in the working layer every face reads, a plain page and a herm record alike, as on another wiki", async () => {
     const lands = async (slug: string, title: string) => {
-      const w = sharedWiki({ slug });
+      const w = await sharedWiki({ slug });
       const engines = wikiEngines((of, need) => composeWikiEngineSource(w.deps, of, need)); downs.push(() => engines.dropAll());
       await makeTiddlerPutReactor({ composite: null as never, tw5: null as never, wikis: engines })({ recipe: slug, title, text: "word" }, ctx());
       return (["working", "personal"] as const).filter((kind) => w.slots.get(kind)?.doc()?.tiddlers[title] !== undefined);
@@ -319,7 +318,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   });
 
   test("W5 RED: a rendered record keeps rendered-derives on a write through a named wiki's engine", async () => {
-    const w = sharedWiki();
+    const w = await sharedWiki();
     seed(w.slots.get("working")!, { title: "Road.rendered", type: "text/plain", text: "noted", "rendered-from": "Road" });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
@@ -337,15 +336,15 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   test("W7 RED: a wiki leaves the house's canon to the herm, though its island could reach both the live document and the floor", async () => {
     const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
     seatHouseCanon(["lararium", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
-    const w = sharedWiki();
-    const live = w.repo.create<LarDoc>(emptyLarDoc());
+    const w = await sharedWiki();
+    const live = await w.repo.create<LarDoc>(emptyLarDoc());
     seed(live, { title: "lar:///engine.record.reads", text: "the get door, edited live" });
     const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARARIUM_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps)).toBeNull();
   });
 
   test("W8 RED: a batch of puts through a named wiki's engine answers only once each record stands in the working document", async () => {
-    const w = sharedWiki();
+    const w = await sharedWiki();
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     const put = makeTiddlerPutReactor(opts);

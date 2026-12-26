@@ -5,27 +5,26 @@
  * stand. The hand the UDS door read rides beside the delegate, as the island booked it with the exact act (`asker-threads` holds that
  * book), while the door still waits: a terminal's (`cli`) delegate lands, a seat's refuses `sense-needs-hand`, and one that carries no hand refuses.
  */
-import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkDaemonDelegateVerb, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
-import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { captureVerbCap, type DaemonVerbProvider, type VerbContribution } from "../src/verb-caps.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
 const ATOM = `0x${"b1".repeat(32)}`;
 
-function open() {
+async function open() {
   const listeners = new Set<(raw: unknown) => void>();
   const crossed: unknown[] = [];
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const ports: MessagePort[] = [];
   const host: DaemonVmHost = {
     spawnWorker: () => ({
@@ -81,7 +80,7 @@ const VERBS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
 
 for (const [verb, args] of VERBS) {
   test(`RED: a terminal's session ${verb} lands through the delegate route; a seat's refuses; CONTROL: a delegate that carries none refuses`, async () => {
-    const { delegate, calls } = open();
+    const { delegate, calls } = await open();
     const landed = await delegate(`cli-${verb}`, verb, args, { asker: "cli" });
     expect(landed.error, `${verb} from a terminal`).toBeUndefined();
     expect(calls.at(-1)).toMatchObject({ verb, input: { hand: "hand" } });
@@ -94,7 +93,7 @@ for (const [verb, args] of VERBS) {
 
 /** A one-shot line rides no session, and its hand still reaches the wiki's hand gate. */
 test("RED: a one-shot line's wiki-act delegate carries its hand, and no face; CONTROL: one that carries no hand reads none", async () => {
-  const { delegate } = open();
+  const { delegate } = await open();
   const take = { verb: "shore", args: { op: "remove", uris: ["$:/StoryList"] } };
   expect((await delegate("one-shot", "wiki-act", take, { asker: "cli" })).result).toEqual({ asker: "cli", worn: null });
   expect((await delegate("bare", "wiki-act", { ...take, asker: "cli" })).result).toEqual({ asker: null, worn: null });
@@ -102,7 +101,7 @@ test("RED: a one-shot line's wiki-act delegate carries its hand, and no face; CO
 
 /** Main's own table holds `promote`, so an answer from the wiki's road shows the grant chose it. */
 test("RED: a verb that rides with a grant runs on the wiki's road, with the hand its door still holds, and as a seat once that door stopped waiting; CONTROL: a grant in the args opens no road", async () => {
-  const { delegate, calls } = open();
+  const { delegate, calls } = await open();
   const grant = { wiki: "notes", asker: "cli" } as never;
   expect((await delegate("granted", "promote", {}, { asker: "cli", grant })).result).toEqual({ inWiki: "promote", asker: "cli", grant });
   expect((await delegate("gave-up", "promote", {}, { asker: "cli", grant }, true)).result).toEqual({ inWiki: "promote", asker: "seat", grant: { wiki: "notes", asker: "seat" } });

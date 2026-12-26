@@ -9,21 +9,22 @@
  *   S3  the caller's leaving (its signal) ends the hold by name and unhooks the change listener
  *   S4  a tiddler naming a floor no CAS this shore reaches holds, and the next carrying floor still answers
  */
-import { Repo } from "@automerge/automerge-repo";
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { cutFloor, floorCutMembers } from "../src/floor-manifest.js";
 import { floorIndexEntryOf } from "../src/floor-bag.js";
 import { floorRecordCid, holdFloorSettle, publishFloorMounts } from "../src/floor-pin.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 const TITLE = "lar:///ha.ka.ba/lares/api/offered-note";
 const PLUGINS = "e".repeat(64);
 
 async function floorDoc() {
-  const repo = new Repo({ network: [] });
-  return repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  return await repo.create<LarDoc>({ tiddlers: {}, blobs: {} } as unknown as LarDoc);
 }
 
 const tiddler = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } as LarTiddlerRecord["tiddler"] });

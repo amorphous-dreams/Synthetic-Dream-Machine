@@ -5,15 +5,16 @@
  * identical words write no change and so no message, and the read stays quick on a big document.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import * as A from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "lar:///ha.ka.ba/bags/the-mark";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: "the-mark" };
-const rig = async () => { const repo = new Repo({ network: [] }); const handle = await repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
+const rig = async () => { const repo = openRepo({ backend: new MemoryBackend() }); const handle = await repo.create<LarDoc>(emptyLarDoc()); return { repo, handle, store: new AutomergeDocStore(handle, BAG) }; };
 
 describe("a write's message rides the change that wrote it", () => {
   test("every road carries it: plain, stale base, tombstone; an unmarked write and an unknown mark read false", async () => {
@@ -35,7 +36,7 @@ describe("a write's message rides the change that wrote it", () => {
   test("the mark outlives a save and a load", async () => {
     const r = await rig();
     await r.store.put({ tiddler: { title: "lar:///t/mark/saved", text: "words" } }, origin, { message: "votum:f" });
-    const again = new Repo();
+    const again = openRepo({ backend: new MemoryBackend() });
     const loaded = new AutomergeDocStore(await again.import<LarDoc>(A.save(r.handle.doc()!)), BAG);
     expect(await loaded.carriesMessage("votum:f"), "a loaded copy still reads it").toBe(true);
     await r.repo.shutdown(); await again.shutdown();

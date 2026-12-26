@@ -22,7 +22,9 @@ import { makeActionReactorFor } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
-import { Repo, shoreRig, turns, workingBag, personalBag, remote } from "./wiki-shore-rig.js";
+import { shoreRig, turns, workingBag, personalBag, remote } from "./wiki-shore-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const URI = "lar:///t.ingest.heads/one";
 const BAG = "lar:///ha.ka.ba/bags/ingest-heads";
@@ -74,8 +76,8 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
 
 describe("the ingest entry names the heads it landed", () => {
   test("a CRDT-backed bag: the entry names heads the document holds at the carrier's landing, and a second landing moves them", async () => {
-    const repo = new Repo({ network: [] });
-    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), BAG);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), BAG);
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
     const [first] = await ingest(composite, meme("the first prose"));

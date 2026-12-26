@@ -1,29 +1,22 @@
 /**
  * sibling-fleet — one PersonaGroup's devices as the sibling tests stand them: a founded KEL, each device
  * enrolled (its edge and its sealed PersonaGroup secret), a rotation that re-enrols the devices it keeps in the
- * same attested act, an in-memory relay that routes by channel tag as the herm's does (a test can turn it
- * hostile) beside two in-memory herms' successor drops, and the CARRY instrument that reads every frame DECODED —
- * Automerge payloads included.
+ * same attested act, an in-memory herm's successor drop (a test can turn it hostile), and the CARRY instrument
+ * that reads every carried string DECODED — Automerge payloads included.
  */
 import * as ed from "@noble/ed25519";
 import * as A from "@automerge/automerge";
-import { Repo, cbor, type PeerId } from "@automerge/automerge-repo";
+import { cbor } from "@automerge/automerge-repo";
 import { base64UrlDecode, hex, hexToBytes } from "../../src/crypto.js";
 import { mintVeto, type PersonaKelEvent } from "../../src/persona-kel.js";
 import { provisionThresholdRecoveryAtFounding, attestAndRotate } from "../../src/recovery-keel-core.js";
 import { recoveryContactRegistrationCard } from "../../src/recovery-registration.js";
 import {
-  enrolDevice, rollEnrolments, leafStandingUnder, enrolmentUnderHead, groupSecretOpenerFromSeed, type PersonaGroupEnrolment,
+  enrolDevice, rollEnrolments, type PersonaGroupEnrolment,
 } from "../../src/persona-group-secret.js";
 import { countersignDeviceDelegation } from "../../src/device-delegation.js";
-import type { LeafPeerSelf } from "../../src/leaf-peer-proof.js";
-import { shareConfigOf } from "../../src/federation-gate.js";
 import {
-  SiblingNetworkAdapter, siblingChannelTag, siblingKelDropsOf,
-  type SiblingTransport, type SiblingWireFrame, type SiblingRefusal, type SiblingLeaf, type SiblingKelDrops,
-} from "../../src/sibling-channel.js";
-import {
-  makePersonaKelDropStore, localPersonaKelDropHerm, type PersonaKelDropHerm, type PersonaKelDropStore,
+  localPersonaKelDropHerm, type PersonaKelDropHerm, type PersonaKelDropStore,
 } from "../../src/persona-kel-drop.js";
 
 import type { DeviceDelegationTiddler } from "../../src/device-delegation.js";
@@ -89,29 +82,6 @@ export async function provisionalKeeping(keep: readonly Uint8Array[]): Promise<{
   return { inception, provisional: rot.event, veto };
 }
 
-/** A leaf as the adapter reads it off a KEL: its key, signer and every enrolment it holds. */
-export async function leafOf(
-  device: Uint8Array, enrolment: PersonaGroupEnrolment, kel: readonly PersonaKelEvent[], expectedEpoch?: number,
-): Promise<SiblingLeaf> {
-  const deviceKey = await pubOf(device);
-  const standing = await leafStandingUnder({ kel, deviceKey, enrolment, open: groupSecretOpenerFromSeed(device) });
-  return { deviceKey, sign: signerOf(device), kel, standing, ...(expectedEpoch !== undefined ? { expectedEpoch: () => expectedEpoch } : {}) };
-}
-
-/** A leaf as it proves under a KEL: the edge and secret its head op-key sealed to it. Throws for a leaf the head
- *  holds no enrolment of. */
-export async function leafUnder(
-  device: Uint8Array, enrolment: PersonaGroupEnrolment, kel: readonly PersonaKelEvent[], expectedEpoch?: number,
-): Promise<LeafPeerSelf> {
-  const leaf = await leafOf(device, enrolment, kel, expectedEpoch);
-  const under = await enrolmentUnderHead(kel, leaf.standing);
-  if (!under) throw new Error("the KEL head holds no enrolment of this device");
-  return {
-    deviceKey: leaf.deviceKey, sign: leaf.sign, edge: under.edge, kel, secret: { opKeyDid: under.opKeyDid, secret: under.secret },
-    ...(expectedEpoch !== undefined ? { expectedEpoch } : {}),
-  };
-}
-
 /** The gate keys the two in-memory herms' drops derive their names under. */
 export const DROP_GATES = ["a1".repeat(32), "b2".repeat(32)] as const;
 
@@ -132,115 +102,6 @@ export function memoryDropHerm(store: PersonaKelDropStore, timeline: string[], o
   };
 }
 
-/**
- * An in-memory relay that routes as the herm's does: a frame reaches a member that shares one of the sender's
- * channels (the tag each joined secret keys), addressed or to every such member; a later join REPLACES a member's
- * channels. It stamps every frame with the key it "proved" for the sender and keeps every frame it carried, as it
- * carried it. `inject` stands a HOSTILE relay that injects, replays or forges past the routing. Two in-memory
- * herms' drops stand beside it (`drops`), and `timeline` orders every deposit against every frame carried.
- */
-export function memoryRelay() {
-  const members = new Map<string, { frame: Set<(from: string, f: unknown) => void>; close: Set<() => void>; tags: Set<string> }>();
-  const carried: string[] = [];
-  const timeline: string[] = [];
-  const deliver = (from: string, to: string, frame: unknown): void => {
-    const text = JSON.stringify(frame);
-    carried.push(text);
-    queueMicrotask(() => { for (const l of members.get(to)?.frame ?? []) l(from, JSON.parse(text)); });
-  };
-  const share = (a: string, b: string): boolean => {
-    const mine = members.get(a)?.tags, theirs = members.get(b)?.tags;
-    if (!mine || !theirs) return false;
-    for (const t of mine) if (theirs.has(t)) return true;
-    return false;
-  };
-  const stores = DROP_GATES.map((gatePubKey) => makePersonaKelDropStore({ gatePubKey }));
-  const relay = {
-    carried,
-    timeline,
-    /** The two herms' drop stores. */
-    stores,
-    /** The two herms' drops, honest. */
-    drops: stores.map((s) => memoryDropHerm(s, timeline)) as PersonaKelDropHerm[],
-    /** Every frame a member handed the relay, carried or not, with its sender and its addressee (null: its channels). */
-    sent: [] as Array<{ from: string; to: string | null; frame: SiblingWireFrame }>,
-    /** Every frame the relay carried, with its sender and its addressee. */
-    log: [] as Array<{ from: string; to: string; frame: SiblingWireFrame }>,
-    /** Every sealed frame the relay carried from `from` to `to`, as it carried it. */
-    sealedFrom: [] as Array<{ from: string; to: string; frame: SiblingWireFrame }>,
-    inject(from: string, to: string, frame: unknown): void { deliver(from, to, frame); },
-    /** The herm drops `key`'s socket: its transport closes, and the leaf hears it. */
-    drop(key: string): void {
-      const m = members.get(key);
-      members.delete(key);
-      for (const l of m?.close ?? []) l();
-    },
-    /** True while `key` holds a transport to this relay. */
-    holds(key: string): boolean { return members.has(key); },
-    transportFor(key: string): () => Promise<SiblingTransport> {
-      return async () => {
-        const m = { frame: new Set<(from: string, f: unknown) => void>(), close: new Set<() => void>(), tags: new Set<string>() };
-        members.set(key, m);
-        return {
-          join: (secrets) => { m.tags = new Set(secrets.map((s) => siblingChannelTag(s, "00".repeat(32)))); },
-          send: (to, frame) => {
-            relay.sent.push({ from: key, to, frame });
-            if (frame.t === "seal" && to) relay.sealedFrom.push({ from: key, to, frame });
-            for (const target of to ? [to] : [...members.keys()].filter((k) => k !== key)) {
-              if (!share(key, target)) continue;
-              relay.log.push({ from: key, to: target, frame });
-              timeline.push(`frame ${key.slice(0, 8)}>${target.slice(0, 8)} ${frame.t}`);
-              deliver(key, target, frame);
-            }
-          },
-          onFrame: (l) => { m.frame.add(l); return () => { m.frame.delete(l); }; },
-          onClose: (l) => { m.close.add(l); return () => { m.close.delete(l); }; },
-          close: () => { members.delete(key); },
-        };
-      };
-    },
-  };
-  return relay;
-}
-
-export interface Leaf { repo: Repo; adapter: SiblingNetworkAdapter; refusals: SiblingRefusal[]; self: SiblingLeaf; relay: ReturnType<typeof memoryRelay> }
-
-/** Stand a leaf on the relay: a repo whose only network is the sibling channel, sharing every doc, its drops the
- *  relay's two herms unless a test hands its own. */
-export function standLeaf(
-  device: Uint8Array, enrolment: PersonaGroupEnrolment, self: SiblingLeaf, relay: ReturnType<typeof memoryRelay>,
-  opts: {
-    readonly sharePolicy?: (peerId: PeerId, documentId?: string) => Promise<boolean>;
-    /** An edge the leaf presents whatever its KEL re-delegated — an impostor's. */
-    readonly presents?: LeafPeerSelf["edge"];
-    /** The drops this leaf pins; null pins none. */
-    readonly drops?: SiblingKelDrops | null;
-    /** More herms' relays the leaf dials beside `relay`. */
-    readonly alsoVia?: readonly ReturnType<typeof memoryRelay>[];
-    /** The leaf the adapter reads at every licensing act, in place of the fixture's (a product composition's). */
-    readonly leaf?: (kel: readonly PersonaKelEvent[]) => Promise<SiblingLeaf>;
-  } = {},
-): Leaf {
-  const sharePolicy = opts.sharePolicy ?? (async () => true);
-  const refusals: SiblingRefusal[] = [];
-  const drops = opts.drops === undefined ? siblingKelDropsOf(relay.drops) : opts.drops;
-  const adapter = new SiblingNetworkAdapter({
-    transports: [relay, ...(opts.alsoVia ?? [])].map((r) => r.transportFor(self.deviceKey)),
-    kel: self.kel,
-    leaf: opts.leaf ?? (async (kel) => {
-      const leaf = { ...(await leafOf(device, enrolment, kel)), ...(self.expectedEpoch !== undefined ? { expectedEpoch: self.expectedEpoch } : {}) };
-      return opts.presents ? { ...leaf, standing: { held: leaf.standing.held.map((h) => ({ ...h, edge: opts.presents! })) } } : leaf;
-    }),
-    ...(drops ? { drops } : {}),
-    onRefusal: (r) => refusals.push(r),
-  });
-  // The verdict seats on announce AND access (`shareConfigOf`), as every vessel's does: a `sharePolicy`
-  // fills announce alone and leaves a request by id wide open.
-  const repo = new Repo({ network: [adapter], shareConfig: shareConfigOf(async (peerId, documentId) => sharePolicy(peerId, documentId)) });
-  adapter.bindRepo(repo);
-  return { repo, adapter, refusals, self, relay };
-}
-
 export async function until(cond: () => boolean, label: string, ms = 3000): Promise<void> {
   const start = Date.now();
   while (!cond()) {
@@ -249,9 +110,6 @@ export async function until(cond: () => boolean, label: string, ms = 3000): Prom
   }
 }
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-export const peersOf = (l: Leaf): PeerId[] => l.repo.peers;
-export const shutdown = async (...leaves: Leaf[]): Promise<void> => { for (const l of leaves) await l.repo.shutdown(); };
-
 // ── THE CARRY INSTRUMENT: every frame read DECODED ─────────────────────────────────────────────────────────────
 //
 // A carried string is read in every view it can hold: its UTF-8, its base64url and hex decodings, JSON or CBOR

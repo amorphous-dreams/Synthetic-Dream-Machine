@@ -159,7 +159,7 @@ describe("a delete from one bag's own store", () => {
 
   test("over an edit its reader never saw, the mark rises above the newer words and the answer says where they stand; a new write lifts it", async () => {
     for (const lane of [false, true]) {
-      const h = historyRig({ lane });
+      const h = await historyRig({ lane });
       const base = (await h.put({ title, text: "read", create: true }))["base"];
       await h.put({ title, text: "newer words" });
       const stood = `heads:${h.heads()}`;
@@ -174,7 +174,7 @@ describe("a delete from one bag's own store", () => {
   });
 
   test("at the version it read it leaves whole and covers nothing; a base this layer never held still lands", async () => {
-    const h = historyRig();
+    const h = await historyRig();
     const base = (await h.put({ title, text: "read", create: true }))["base"];
     const gone = await h.del({ title, base });
     expect(gone).toMatchObject({ decision: "removed", tombstoned: [], retracted: [title] });
@@ -189,7 +189,7 @@ describe("a delete from one bag's own store", () => {
       ["a family", { title: MEME, family: true }, { title: MEME, text: memeText(["a", "b"]) }],
       ["one slot", { title: B_SLOT }, { title: MEME, text: memeText(["a", "b"]) }],
     ])("%s", async (_what, gone, back) => {
-      const h = historyRig({ lane });
+      const h = await historyRig({ lane });
       await h.put({ ...back, create: true });
       const left = { ...gone, leftBy: "steward", leftId: "d1" };
       expect(await h.del(left)).toMatchObject({ decision: "removed" });
