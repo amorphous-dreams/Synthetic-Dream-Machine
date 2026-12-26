@@ -31,7 +31,6 @@
 
 import { createConnection, type Socket } from "node:net";
 import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
-import { servesOpenBoard } from "@lararium/mesh/deterministic-doc";
 import { standVesselHives, type HomeLit, type VesselHives } from "@lararium/keyhive/vessel-hives";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -369,7 +368,7 @@ export type OwnedPlace = OwnedHome & { readonly faces?: readonly OwnedHome[]; re
 /** This vessel's own place, under its own signing seed. */
 export async function vesselPlace(): Promise<OwnedPlace> {
   const key = await loadVesselVerifyingKey();
-  return { key, seed: loadVesselSigningSeed, serves: servesOpenBoard, fault: (where, error) => console.error(`[hive] ${where}`, error) };
+  return { key, seed: loadVesselSigningSeed, fault: (where, error) => console.error(`[hive] ${where}`, error) };
 }
 
 const PLACE_HIVES = new WeakMap<Repo, VesselHives>();

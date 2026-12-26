@@ -1,5 +1,4 @@
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
-import { servesOpenBoard } from "@lararium/mesh/deterministic-doc";
 import { seatHiveArchive } from "@lararium/keyhive/hive";
 import { serveHive } from "@lararium/keyhive/hive-port";
 import { openHiveIdb } from "./hive-idb.js";
@@ -896,7 +895,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const hives = await standVesselHives({
     seed: () => loadBrowserSigningSeed(idbName),
     rests: await openHiveIdb(await hiveName("place")),
-    serves: servesOpenBoard,
   }, (where, error) => console.error(`[hive] ${where}`, error));
   held.stood.push({ what: "hives", down: () => hives.close() });
   const repo = openRepo({ backend: hives.backend });

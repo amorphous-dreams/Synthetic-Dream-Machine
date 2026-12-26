@@ -1,4 +1,5 @@
 /** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
+import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { expect, test } from "vitest";
 import { openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
@@ -17,7 +18,6 @@ class Vessel {
   hive!: Hive; backend!: HiveBackend; repo!: Repo;
   readonly pieces = new Map<string, Map<string, Uint8Array>>();
   readonly faults: string[] = [];
-  readonly boards = new Set<string>();
   readonly folds = new Map<string, Fold[]>();
   readonly locks: [string, string][] = [];
   readsSince = 0;
@@ -32,7 +32,7 @@ class Vessel {
     this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ serves: (store) => this.boards.has(store), hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), ...(this.trusts ? { trusts: this.trusts } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), ...(this.trusts ? { trusts: this.trusts } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = openRepo({ backend: this.backend });
     return this;
   }
@@ -231,15 +231,13 @@ test("two workers write one document through ports over the vessel's one backend
   expect(laptop.faults).toEqual([]);
 });
 
-test("two strangers find one public board at its computed address, and a private document with a computed address refuses", async () => {
-  const [one, two] = await Promise.all([new Vessel(41).stand(), new Vessel(42).stand()]), name = sha256BytesSync(utf8Bytes("board:nexus")).slice(0, 16);
-  const url = stringifyAutomergeUrl({ documentId: name as BinaryDocumentId });
-  const store = [...name].map((byte) => byte.toString(16).padStart(2, "0")).join("").padEnd(64, "0");
+test("two strangers find one public board at its computed address, and a private document sixteen bytes long refuses", async () => {
+  const [one, two] = await Promise.all([new Vessel(41).stand(), new Vessel(42).stand()]), astray = sha256BytesSync(utf8Bytes("board:nexus")).slice(0, 16);
+  const url = deterministicDocUrl("board:nexus");
   const blank = automergeSave(pinnedDoc<Note>({ words: {} }));
-  await expect(one.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })).rejects.toThrow();
+  await expect(one.repo.import<Note>(blank, { docId: parseAutomergeUrl(stringifyAutomergeUrl({ documentId: astray as BinaryDocumentId })).documentId })).rejects.toThrow();
   expect(one.pieces.size, "the refusal came before any byte rested").toBe(0);
 
-  for (const vessel of [one, two]) vessel.boards.add(store);
   const [mine, theirs] = await Promise.all([one, two].map(async (at) => await at.repo.import<Note>(blank, { docId: parseAutomergeUrl(url).documentId })));
   await write(one, mine!, "a", "from one"); await write(two, theirs!, "b", "from two");
   for (const vessel of [one, two]) for (const other of [one, two]) if (vessel !== other) await vessel.hive.meet(await other.hive.card());

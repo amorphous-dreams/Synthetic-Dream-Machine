@@ -32,13 +32,14 @@
  * OPEN GROUND NAMES ITSELF. A key document's id fills 32 bytes; an address computed from a name fills 16, and the library writes
  * the other half as zeros. So the address alone says that no key guards a store, and no claim can disagree with it. A public
  * board stands there: its pieces rest unsealed, every word counts, and the board's own reader judges each entry by its signature.
- * The vessel names the boards it serves (`serves`); any other open address refuses here. A private document computes all 32
- * bytes, from words only its face holds; one that fills 16 fails out loud before it rests in the clear.
+ * Such an address carries its own check (`isOpenGround`, mesh `deterministic-doc`). A private document computes all 32 bytes, from
+ * words only its face holds; one that fills 16 by mistake fails that check, out loud, before it rests in the clear.
  *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
 import { BackendError, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { isOpenGround } from "@lararium/mesh/deterministic-doc";
 import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
 import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
 import type { Hive, HivePower, Opened, Sealed } from "./hive.js";
@@ -61,8 +62,6 @@ export interface HiveBackendPorts {
   readonly circle?: string;
   /** The locks a share handed over for a document another face began. */
   trusts?(store: string): readonly string[];
-  /** Does this vessel serve the public board at this open address? Without this port it serves none. */
-  serves?(store: string): boolean;
   /** A piece or a peer's message failed. Everything else goes on. */
   fault(where: string, error: unknown): void;
 }
@@ -104,7 +103,6 @@ const eventsOf = (news: Uint8Array): Uint8Array[] => {
 const writes = (power: HivePower | null): boolean => power === "edit" || power === "admin";
 
 /** No key guards this address: its second half stands empty. */
-export const isOpenGround = (store: string): boolean => isZeroSuffixed(store as DocumentAddress);
 
 interface Word { readonly ref: string; readonly lock: string; readonly name: string; readonly after: readonly string[]; readonly by: string; record: DocumentRecord | null }
 
@@ -204,9 +202,9 @@ export class HiveBackend implements DocumentBackend {
   async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
   /** Hold a document's pieces under each of its locks, those known later too, and answer for them, opening none. */
   async carry(store: string): Promise<void> { this.#carried.add(store); for (const lock of await this.#locksOf(store)) await this.trade.hold(lock); }
-  /** Whether this backend's own hive may read a store, or serves the public board at its address. */
+  /** Whether this backend's own hive may read a store, or a public board stands at its address. */
   async holds(store: string): Promise<boolean> {
-    if (isOpenGround(store)) return this.ports.serves?.(store) === true;
+    if (isOpenGround(store)) return true;
     for (const lock of await this.#locksOf(store)) { const power = await this.ports.hive.power(lock, this.ports.hive.id); if (power !== null && power !== "relay") return true; }
     return false;
   }
@@ -294,12 +292,12 @@ export class HiveBackend implements DocumentBackend {
   }
 
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "Backend is closed"); }
-  /** An open address stands only where this vessel serves the board there. */
+  /** A 16-byte address that fails its own check belongs to a private document gone astray. */
   #served(operation: "open" | "store", store: string): void {
-    if (isOpenGround(store) && this.ports.serves?.(store) !== true) throw new BackendError(operation, "unsupported", `no key guards ${store}, and this vessel computed no public board there`);
+    if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes were never computed as a public board's`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
-    return isOpenGround(lock) ? this.ports.serves?.(lock) === true : await this.ports.hive.power(lock, peer) !== null;
+    return isOpenGround(lock) || await this.ports.hive.power(lock, peer) !== null;
   }
   /** A piece as this document's word; null where no key opens it, `other` where its writer wrote it for another document. */
   async #read(store: string, lock: string, piece: Uint8Array): Promise<(Omit<Opened, "plain"> & { record: DocumentRecord }) | "other" | null> {

@@ -77,6 +77,8 @@ export const FACE_CHECKPOINT_INFO = mint("face-checkpoint");
 export const FACE_OPERATION_RECORD_INFO = mint("face-operation-record");
 /** A caller's digest of the hive key it seeks over a gate: the domain, the caller's nonce, then the key. */
 export const HIVE_SEEK_DOMAIN = mint("hive-seek");
+/** The check inside every open ground address, by which any vessel tells a computed board from a private document gone astray. */
+export const OPEN_GROUND_DOMAIN = mint("open-ground");
 /** A persona's key-event log entry — the inception/rotation chain at persona scale. */
 export const PERSONA_KEL_DOMAIN = mint("persona-kel");
 /** The announced outward face: a self-certifying HandleCard. */

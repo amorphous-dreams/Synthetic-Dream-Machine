@@ -1327,7 +1327,7 @@ async function prepareNodeBootOn(
   /** Every home this vessel keeps, under one backend (`vessel-hives`): the place's own, and one for each face lit here. */
   const place = await vesselPlace();
   const homeRests = async (key: string) => openHiveFiles(hiveDir(storageDir, key));
-  const hives = await standVesselHives({ seed: place.seed, ...(place.serves ? { serves: place.serves } : {}), rests: await homeRests(place.key) }, place.fault);
+  const hives = await standVesselHives({ seed: place.seed, rests: await homeRests(place.key) }, place.fault);
   const placeWireSeed = await place.seed();
   const placeWire = wireKey(placeWireSeed);
   placeWireSeed.fill(0);
