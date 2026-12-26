@@ -722,7 +722,14 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
   }
   // EACH MEMBER WEARS ITS OWN DATE: a section whose words moved takes the moment, and its neighbours keep theirs.
   const { moment } = input;
-  if (moment !== undefined) records = await Promise.all(records.map(async (fields) => datedWords(await sink.read(fields.title as string), fields, moment)));
+  if (moment !== undefined) {
+    const stood = await Promise.all(records.map((fields) => sink.read(fields.title as string)));
+    // BORN TOGETHER, DATED TOGETHER: where the meme itself arrives new, each new section wears the meme's own date, the one its writer
+    // named among them. A date of its own would part from the meme's, and the file would open a meta fence in every section to say so.
+    const root = records.findIndex((fields) => fields.title === uri);
+    const born = root < 0 || stood[root] ? {} : Object.fromEntries(Object.entries(datedWords(null, records[root]!, moment)).filter(([name]) => name === "created" || name === "modified"));
+    records = records.map((fields, at) => datedWords(stood[at], stood[at] ? fields : { ...born, ...fields }, moment));
+  }
   await input.vet?.(records);
   const landed = records.map((fields) => fields.title as string);
   const tombstoned = [...stale];

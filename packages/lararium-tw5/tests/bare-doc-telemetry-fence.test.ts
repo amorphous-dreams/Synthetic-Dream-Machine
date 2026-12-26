@@ -12,8 +12,8 @@
  *      worldline fields round-trip WHOLE into the meta fence; only the
  *      STRUCTURAL/ENVELOPE set stays denied (title/text/framing rebuild from
  *      the envelope + record stratum — emitting them DOUBLES the body). Two
- *      the deny-set holds ONLY what the host itself reserves, and
- *      TW5-internal `$…` fields stay off the operator's TOML.
+ *      the deny-set holds ONLY what the host itself reserves. A `$` field
+ *      travels like any other (lar:///ha.ka.ba/memory/rulings/the-dollar-fields-burn).
  */
 
 import { describe, test, expect } from "vitest";
@@ -66,7 +66,7 @@ describe("bare doc — ALL BODY, centered between minted STX/ETX", () => {
 });
 
 describe("meta fence — lar_* sensorium metadata round-trips; only structural/parse-grade denied", () => {
-  test("lar_* sensorium fields re-emit; parse-grade markers + $-keys stay out; operator fields stay in", () => {
+  test("lar_* sensorium fields re-emit; so does every field a hand names, a `$` one among them", () => {
     const fields: TiddlerFields = {
       title: URI,
       type: CARRIER_TYPE,
@@ -80,8 +80,7 @@ describe("meta fence — lar_* sensorium metadata round-trips; only structural/p
       // a field named like a former diagnostic — the operator's to write, so it round-trips
       lar_parse_failures: "3",
       lar_parse_degraded: "1",
-      // TW5-internal field — never on the operator's TOML
-      $internal: "never",
+      $mood: "blue",
     };
     const map = new Map([[URI, fields]]);
     const out = expandMemeRefs((t) => map.get(t), URI)!;
@@ -96,8 +95,7 @@ describe("meta fence — lar_* sensorium metadata round-trips; only structural/p
     // carrying one of these names arrived from the operator's own hand and travels like any other.
     expect(out).toContain("lar_parse_failures");
     expect(out).toContain("lar_parse_degraded");
-    // TW5-internal stays out
-    expect(out).not.toContain("$internal");
+    expect(out).toContain('"$mood"');
   });
 
   test("structural/envelope fields never re-emit — a large body does NOT double on round-trip", () => {
