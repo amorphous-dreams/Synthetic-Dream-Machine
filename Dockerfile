@@ -36,7 +36,7 @@ FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 
 # The exact pnpm package.json `packageManager` names; any other pnpm writes a different lock.
-RUN npm install -g pnpm@11.28.5
+RUN npm install -g pnpm@12.31.0
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* tsconfig.base.json ./
 COPY TiddlyWiki5/package.json                         TiddlyWiki5/
