@@ -43,7 +43,7 @@ import { loadNodeHandleBook } from "../src/node-circle-store.js";
 import {
   listPersonaRosterLines, loadVesselVerifyingKey, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { readLocalPersonaKelChain, seatLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
 import { larDataDir, larIdentityDir } from "../src/vessel-paths.js";
@@ -54,7 +54,7 @@ import { coldKeyCode } from "@lararium/mesh/cold-key-card";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
-const withRepo = <T>(act: Parameters<typeof ownedStore<T>>[1]): Promise<T> => ownedStore(larDataDir(), act);
+const withRepo = async <T>(act: Parameters<typeof ownedStore<T>>[2]): Promise<T> => ownedStore(larDataDir(), await vesselPlace(), act);
 
 const roots: string[] = [];
 const priorRoot = process.env["LAR_ROOT"];

@@ -44,7 +44,8 @@ import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-of
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
 import { nexusAidOf, nexusCadenceOf } from "@lararium/mesh/nexus-seal-seed";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
-import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
+import { floorRestKey } from "@lararium/mesh/held-rest-key";
+import { custodyFloorKeyDoor } from "../custody-seat.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { getHeads } from "@lararium/mesh/automerge";
 import { readFloorManifest } from "@lararium/mesh/floor-manifest";
@@ -116,6 +117,12 @@ export interface NodeFloorOptions {
   readonly floorKey?: (() => FloorKeyRefusal | null) | undefined;
 }
 
+/** The floor gate of a direct act: the floor's key derives off the standing custody, or the gate reads locked. */
+function floorKeyFromCustody(): "vessel-locked" | null {
+  try { floorRestKey(custodyFloorKeyDoor()).fill(0); return null; }
+  catch { return "vessel-locked"; }
+}
+
 /** Bind the node's substrate to the floor pin ports. */
 export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPorts & { readonly swapped: FloorMountMove[] }> {
   let home = opts.sealHome;
@@ -144,7 +151,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     home: daemon, nexus, genesisManifest,
     // The cadence its charter's genesis cites: none (a household seed) lets the engine follow the image's seed.
     cadence: nexusCadenceOf(charter),
-    floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
+    floorKey: opts.floorKey ?? floorKeyFromCustody,
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
     entries: async () => floorReleaseEntriesFromBoard(board.doc()),
     boardHeads: () => { const d = board.doc(); return d ? getHeads(d as never) : []; },

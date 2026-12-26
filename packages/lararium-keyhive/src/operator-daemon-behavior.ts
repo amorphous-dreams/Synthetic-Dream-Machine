@@ -280,7 +280,7 @@ const lightAFace = (verb: string): VerbReactor => async () => {
 
 export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly facesSettled: () => Promise<void> } {
   const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
-    return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
+    return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), face });
   };
   const {
     routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,

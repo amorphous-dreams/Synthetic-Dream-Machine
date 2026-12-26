@@ -36,7 +36,7 @@ describe("THE_ROSTER_LAW", () => {
     const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
-      daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },
+      daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
       binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
@@ -75,7 +75,7 @@ describe("THE_ROSTER_LAW", () => {
     const joineePlace = await withMemorySecretHome(await foundThePlace({ repo: joineeRepo }), joineeRepo);
     const joinee = await runApplyAdmitPayload({
       repo: joineeRepo,
-      daemonHandle: joineePlace.daemonHandle, secretHandle: joineePlace.secretHandle, secretRest: { assertSealed: async () => true },
+      daemonHandle: joineePlace.daemonHandle, secretHandle: joineePlace.secretHandle, 
       atomSeed: joineeAtomSeed,
       vesselDisplayName: "joinee",
       payload,
@@ -107,7 +107,7 @@ describe("THE_ROSTER_LAW", () => {
     const founderPlace = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
       repo: founderRepo,
-      daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, secretRest: { assertSealed: async () => true },
+      daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
       binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },

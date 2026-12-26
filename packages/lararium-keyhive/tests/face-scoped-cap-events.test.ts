@@ -14,9 +14,8 @@ test("cap events belong only to their face", async () => {
     listVisible: async () => [...entries.keys()],
     writeFamily: async (records: any[]) => { for (const record of records) entries.set(record.tiddler.title, record); },
   } as never;
-  const secretRest = { assertSealed: async () => true };
-  const a = new DaemonEventStore({ secretStore: daemon, secretRest, face: "group-a" });
-  const b = new DaemonEventStore({ secretStore: daemon, secretRest, face: "group-b" });
+  const a = new DaemonEventStore({ secretStore: daemon, face: "group-a" });
+  const b = new DaemonEventStore({ secretStore: daemon, face: "group-b" });
   await a.put({ hash: "same", variant: "DELEGATED", bytes: new Uint8Array([1]) });
   await b.put({ hash: "same", variant: "DELEGATED", bytes: new Uint8Array([2]) });
   const title = `${SECRET_HOME_ID}/cap/unscoped`;
@@ -28,10 +27,10 @@ test("cap events belong only to their face", async () => {
   expect((await b.list()).map(r => [...r.bytes])).toEqual([[2]]);
 });
 
-test("a face opened again keeps its documents, adds no key document, and asks the rest once per crossing", async () => {
-  const entries = new Map<string, any>(); let asks = 0;
+test("a face opened again keeps its documents, adds no key document", async () => {
+  const entries = new Map<string, any>();
   const home = { get: async (t: string) => entries.get(t), listVisible: async () => [...entries.keys()], writeFamily: async (rs: any[]) => { for (const r of rs) entries.set(r.tiddler.title, r); } } as never;
-  const storeOf = (face: string) => new DaemonEventStore({ secretStore: home, secretRest: { assertSealed: async () => { asks += 1; return true; } }, face });
+  const storeOf = (face: string) => new DaemonEventStore({ secretStore: home, face });
   const plane = new Map<string, string>(), ledger = { get: async (bag: string) => plane.get(bag) ?? null, put: async (bag: string, doc: string) => { plane.set(bag, doc); } };
   const bags = ["lar:///ha.ka.ba/bags/one", "lar:///ha.ka.ba/bags/two"];
   let archiveBytes: Uint8Array | undefined, sealed: Uint8Array | undefined;
@@ -71,9 +70,6 @@ test("a face opened again keeps its documents, adds no key document, and asks th
   said.mockRestore();
   expect(healed[1]).toMatch(/^0x[0-9a-f]{64}$/);
   expect(await light()).toEqual(healed);
-  const handed = await storeOf("group-a").list(); asks = 0;
-  await storeOf("group-b").put(...handed);
-  expect([handed.length > 4, asks]).toEqual([true, 1]);
 });
 
 test("one PersonaGroup, two vessels: each reads one document for a bag, and a vessel not yet seated leaves the fleet's list alone", async () => {

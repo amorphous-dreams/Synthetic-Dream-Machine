@@ -324,7 +324,6 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       atomSeed: admitSeed,
       daemonHandle: admitDaemon,
       secretHandle: secret.handle,
-      secretRest:   secret.rest,
       vesselDisplayName:  operatorIdentity.displayName ?? "operator",
       payload,
       // THE ISLAND. An admit carries a SNAPSHOT of the founder's own RESOLVED NexusIdentity — `kind` +
@@ -672,7 +671,6 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     repo,
     daemonHandle,
     secretHandle: secret.handle,
-    secretRest:   secret.rest,
     atomSeed,
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,

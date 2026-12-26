@@ -32,7 +32,7 @@ async function admitInput() {
   const atomSeed = new Uint8Array(32).fill(43);
   const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
-    repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed),
+    repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed),
     vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
     hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed: new Uint8Array(32).fill(44),
   });
@@ -49,7 +49,7 @@ async function admitInput() {
   const joineeRepo = repo();
   const daemonHandle = await seedDaemonDoc(joineeRepo);
   const secretHandle = await seedDaemonDoc(joineeRepo);
-  return { repo: joineeRepo, daemonHandle, secretHandle, secretRest: { assertSealed: async () => true }, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
+  return { repo: joineeRepo, daemonHandle, secretHandle, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
 }
 
 describe("an admitted face seats no singular pin", () => {

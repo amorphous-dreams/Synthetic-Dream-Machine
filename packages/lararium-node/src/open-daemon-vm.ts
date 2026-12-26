@@ -34,7 +34,7 @@ import { isStillJoining, resolveBootDoc } from "./repo-helpers.js";
 import { nodeNewDocsChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
-import { vesselStandingOf } from "@lararium/mesh/answer-home";
+import { vesselStandingOf, type VesselDoor } from "@lararium/mesh/answer-home";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
@@ -42,6 +42,9 @@ import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 const DEFAULT_ADMIN_WORKER_URL = new URL("./node-daemon-island.js", import.meta.url);
 
 export interface DaemonVmOptions {
+  /** The custody door this composition reads the vessel's standing through (`vesselStandingOf`). Absent: nothing rests
+   *  behind a key, and the composition stands open. */
+  vesselDoor?: VesselDoor;
   repo:              Repo;
   /** The vessel's answer store, held across every re-open (`DaemonVmCoreOptions.answers`). */
   answers?:          CompositeStore;
@@ -144,7 +147,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     { tideline: "hearth-private", label: PLANE_LABELS.daemon, settled: () => repo.flush() },
   );
   // ── The vessel's standing (`answer-home`): open, locked or faceless, read once for this composition ──
-  const standing = await vesselStandingOf(repo);
+  const standing = await vesselStandingOf(opts.vesselDoor ?? null);
   // ONE READING: the floor's key reads after the vessel's standing read (a custody that opens there stands the key too).
   const grants: IslandGrants = opts.floorKey ? { ...opts.grants, floorKey: opts.floorKey() } : opts.grants;
   // ── Persona doc handle (same strategy) — the one VM tends both bags ──────────

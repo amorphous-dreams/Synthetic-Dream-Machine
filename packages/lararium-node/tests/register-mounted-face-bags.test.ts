@@ -85,7 +85,7 @@ async function founderForSecondFace() {
   const place = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo,
-    daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
+    daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     placeVerifyingKey: founderKey,
     vesselDisplayName: "founder B",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },

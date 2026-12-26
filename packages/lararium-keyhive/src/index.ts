@@ -43,7 +43,7 @@ export { InMemoryEventStore, inIslandSlice, inSelfSlice } from "./event-store.js
 export type { EventStore, EventRecord } from "./event-store.js";
 
 export { DaemonEventStore, capEventTitle } from "./daemon-event-store.js";
-export type { DaemonEventStoreOptions, SecretRestCapability } from "./daemon-event-store.js";
+export type { DaemonEventStoreOptions } from "./daemon-event-store.js";
 
 export { bootDaemonKeyhive, FacelessKeyhiveRefused, FaceHoldsNoPrekeySecret, FaceRecardRefused, recardCommand } from "./boot-daemon-keyhive.js";
 export type { BootDaemonKeyhiveInput, BootDaemonKeyhiveResult, BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";

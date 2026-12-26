@@ -35,7 +35,7 @@ async function founderAndJoinee() {
   const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(84);
   const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
-    repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
+    repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderSeed)), "board:persona-kel");
@@ -47,7 +47,7 @@ async function founderAndJoinee() {
     meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: founder.daemonUrl, personaUrl: face.personaUrl,
   });
   const joineeRepo = repo();
-  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: await seedDaemonDoc(joineeRepo), secretHandle: await seedDaemonDoc(joineeRepo), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
+  const applied = await runApplyAdmitPayload({ repo: joineeRepo, daemonHandle: await seedDaemonDoc(joineeRepo), secretHandle: await seedDaemonDoc(joineeRepo), atomSeed: joineeAtom, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) });
   return { face, chain, applied, payload, signerSeed, joineeKey: key(joineeAtom), personaActs };
 }
 
@@ -90,7 +90,7 @@ describe("a face's circles and identities follow the face", () => {
     const joineeAtom = new Uint8Array(32).fill(84);
     const adopt = async (personaActs: unknown[]) => {
       const r = repo();
-      return { r, run: runApplyAdmitPayload({ repo: r, daemonHandle: await seedDaemonDoc(r), secretHandle: await seedDaemonDoc(r), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
+      return { r, run: runApplyAdmitPayload({ repo: r, daemonHandle: await seedDaemonDoc(r), secretHandle: await seedDaemonDoc(r), atomSeed: joineeAtom, vesselDisplayName: "joinee",
         payload: { ...f.payload, personaActs: personaActs as never }, nexusPubkey: key(new Uint8Array(32).fill(81)) }) };
     };
     const forgedFirst = await (await adopt([forged, ...(f.personaActs as unknown[])])).run;
@@ -103,7 +103,7 @@ describe("a face's circles and identities follow the face", () => {
     // A bundle with no founded log, or no signed fleet frontier record, joins nothing and writes nothing.
     await expect((await adopt([])).run).rejects.toThrow(/empty, unfounded or forked/);
     const noFrontier = repo();
-    await expect(runApplyAdmitPayload({ repo: noFrontier, daemonHandle: await seedDaemonDoc(noFrontier), secretHandle: await seedDaemonDoc(noFrontier), secretRest: { assertSealed: async () => true }, atomSeed: joineeAtom, vesselDisplayName: "joinee",
+    await expect(runApplyAdmitPayload({ repo: noFrontier, daemonHandle: await seedDaemonDoc(noFrontier), secretHandle: await seedDaemonDoc(noFrontier), atomSeed: joineeAtom, vesselDisplayName: "joinee",
       payload: { ...f.payload, edgeFrontier: { records: [], snapshots: [] } }, nexusPubkey: key(new Uint8Array(32).fill(81)) })).rejects.toThrow(/no signed fleet frontier/);
   });
 

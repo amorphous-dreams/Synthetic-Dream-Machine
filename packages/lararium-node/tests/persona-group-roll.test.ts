@@ -23,7 +23,7 @@ import {
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome, MEMORY_SEALED } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -45,10 +45,10 @@ async function foundAndSeat() {
   });
   await repo.find(f.daemonUrl as AutomergeUrl);
   const veil = new KeyhiveProvider();
-  await veil.init({ seed: f.atomSeed, eventStore: await replayCapEvents(await repo.find(f.secretUrl as AutomergeUrl) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
+  await veil.init({ seed: f.atomSeed, eventStore: await replayCapEvents(await repo.find(f.secretUrl as AutomergeUrl) as never, f.personaGroupId), archiveBytes: f.veilArchive });
   await veil.hydrateFromEventStore();
   const vessel = new KeyhiveProvider();
-  await vessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(await repo.find(f.secretUrl as AutomergeUrl) as never, f.personaGroupId, MEMORY_SEALED) });
+  await vessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(await repo.find(f.secretUrl as AutomergeUrl) as never, f.personaGroupId) });
   await vessel.hydrateFromEventStore();
   // A second device of the same face, seated by the production crossing, which also delegates the bag to the group.
   const device = new KeyhiveProvider();

@@ -49,7 +49,6 @@ let verifyingKey: string;
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
 let daemonHandle: Awaited<ReturnType<Repo["find"]>>;
 let secretHandle: DocHandle<LarDoc>;
-const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
   repo = memoryRepo();
@@ -59,7 +58,7 @@ beforeAll(async () => {
   await probe.dispose();
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
-    repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
+    repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
@@ -87,7 +86,7 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
   secretStore.markSyncComplete();
   // THE COMPOSED CONTEXT holds no engine: any read of the engine or the shore's probes throws by name, so a stand that reached for
   // them before the daemon's TW5 boot fails this fixture.
-  const bare = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn(), ...(options.floorKey ? { floorKey: options.floorKey } : {}),
+  const bare = { composite, vesselState, secretStore, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn(), ...(options.floorKey ? { floorKey: options.floorKey } : {}),
     ...(options.catalogs ? { catalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url, faceCatalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url } : {}) };
   const engineless = new Set(["tw5", "requestDrain", "saveBagOf", "receipt"]);
   const ctx = new Proxy(bare, { get: (target, key, receiver) => {

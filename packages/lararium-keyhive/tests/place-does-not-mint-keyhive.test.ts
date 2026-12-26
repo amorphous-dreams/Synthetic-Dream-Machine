@@ -22,14 +22,14 @@ describe("a place carries no Keyhive identity", () => {
     const init = vi.spyOn(KeyhiveProvider.prototype, "init");
     const founded = await foundThePlace({ repo });
     expect(init).not.toHaveBeenCalled();
-    // THE PLACE WRITES NOTHING SECRET: it neither creates nor names the secret home, which its vessel's rest enrolls.
+    // THE PLACE WRITES NOTHING SECRET: it neither creates nor names the secret home, which its vessel stands.
     expect(Object.keys(founded).sort()).toEqual(["daemonHandle", "daemonUrl"]);
     const place = await withMemorySecretHome(founded, repo);
     expect(place.secretUrl).not.toBe(place.daemonUrl);
     const titles = Object.keys(place.daemonHandle.doc()!.tiddlers);
     expect(titles.some((title) => title.includes("/cap/"))).toBe(false);
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(placeKey);
-    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true },
+    const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
       placeVerifyingKey: placeKey, vesselDisplayName: "place",
       binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY },
       hearthTrueName: "hearth", nexusPubkey: placeKey, atomSeed });
@@ -43,7 +43,7 @@ describe("a place carries no Keyhive identity", () => {
     const daemonTitles = Object.keys(place.daemonHandle.doc()!.tiddlers);
     expect(daemonTitles.some((title) => title.includes("/cap/") || title.startsWith(DYAD_SLOT_PREFIX))).toBe(false);
     expect(daemonTitles).not.toContain(groupSecretSealTitle(face.personaGroupId));
-    expect((await (await replayCapEvents(place.secretHandle, face.personaGroupId, { assertSealed: async () => true })).list()).length).toBeGreaterThan(0);
+    expect((await (await replayCapEvents(place.secretHandle, face.personaGroupId)).list()).length).toBeGreaterThan(0);
     init.mockRestore();
   });
 
@@ -53,10 +53,8 @@ describe("a place carries no Keyhive identity", () => {
     const bare = { repo, daemonHandle: place.daemonHandle } as Parameters<typeof foundTheFace>[0];
     await expect(foundTheFace(bare)).rejects.toThrow("secret-home-unavailable");
     await expect(foundTheFace({ ...bare, secretHandle: place.daemonHandle })).rejects.toThrow("secret-home-shared");
-    await expect(foundTheFace({ ...bare, secretHandle: place.secretHandle })).rejects.toThrow("secret-home-unavailable");
     await expect(runApplyAdmitPayload(bare as never)).rejects.toThrow("secret-home-unavailable");
     await expect(runFoundingCeremony({ repo } as never)).rejects.toThrow("secret-home-unavailable");
-    await expect(replayCapEvents(place.secretHandle, "face")).rejects.toThrow("secret-home-unavailable");
     expect(Object.keys(place.secretHandle.doc()!.tiddlers)).toEqual([]);
   });
 });

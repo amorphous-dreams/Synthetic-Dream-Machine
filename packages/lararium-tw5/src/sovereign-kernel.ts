@@ -124,8 +124,7 @@ export interface IslandHostShore {
   post(msg: IslandToVesselMsg): void;
   /** Transport in: register the inbound message listener. */
   listen(onMessage: (raw: unknown) => void): void;
-  /** Ask the vessel's rest whether it holds a document sealed (`vesselRestAsker`); the daemon's secret home asks it before
-   *  each secret act. Absent: the island reaches no secret home. */
+  /** Ask the vessel's rest whether it holds a document sealed (`vesselRestAsker`). This kernel reads it nowhere. */
   restsAtVessel?: (documentId: string) => Promise<boolean>;
   /** Optional IoC handshake fired after the listener registers (browser mkReady). */
   ready?(): void;
@@ -180,13 +179,11 @@ export function runSovereignKernel(
   let _floorArrived: (() => void) | null = null;
   // A session island's two asked gates (catalog names, content addresses) ride this channel; null outside a session.
   let _view: ViewChannel | null         = null;
-  // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`), and only where the host can ask the vessel's
-  // rest; a wiki island's manifest carries no daemonAuth and reaches none.
-  const secretHomeOf = (msg: IslandMsg_Manifest): Pick<IslandContext, "secretStore" | "secretRest"> => {
+  // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`); a wiki island's manifest carries no
+  // daemonAuth and reaches none.
+  const secretHomeOf = (msg: IslandMsg_Manifest): Pick<IslandContext, "secretStore"> => {
     const url = msg.daemonAuth?.secretUrl;
-    if (!url || !host.restsAtVessel || !_repo) return {};
-    const home = islandSecretHome(_repo, url, host.restsAtVessel);
-    return { secretStore: home.store, secretRest: home.rest };
+    return url && _repo ? { secretStore: islandSecretHome(_repo, url).store } : {};
   };
 
   // Live CRDT patches flow through AutomergeDocStore.handle.on("change") →
@@ -384,7 +381,7 @@ export function runSovereignKernel(
     // THE VESSEL'S FIXED-TITLE STATE rides the secret home's grant (`daemonAuth.secretUrl`), the daemon island's alone: resolved
     // here and held as its own store, never laid into the recipe's composite. A floor whose vessel opened no secret home holds none.
     _vesselState = null;
-    if (msg.daemonAuth?.secretUrl && host.restsAtVessel) {
+    if (msg.daemonAuth?.secretUrl) {
       const stateHandle = await _resolveSlot(_repo, msg.daemonAuth.secretUrl, SECRET_HOME_ID, msg.wikiUri);
       if (stateHandle) _vesselState = vesselStateStoreOf(stateHandle);
     }

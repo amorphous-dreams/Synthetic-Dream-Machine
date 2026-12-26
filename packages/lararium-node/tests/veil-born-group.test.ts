@@ -17,7 +17,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { vesselDyads } from "@lararium/mesh/dyad";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome, MEMORY_SEALED } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -58,10 +58,10 @@ describe("the atom-born group", () => {
     // Stand the atom identity exactly as boot will: open the seed, restore the Archive the founding handed
     // out (the creator's key agreement state rests there and nowhere else), hydrate over the daemon doc.
     const veilKh = new KeyhiveProvider();
-    await veilKh.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
+    await veilKh.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId), archiveBytes: f.veilArchive });
     await veilKh.hydrateFromEventStore();
     const vesselKh = new KeyhiveProvider();
-    await vesselKh.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED) });
+    await vesselKh.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId) });
     await vesselKh.hydrateFromEventStore();
     const vesselId = await vesselKh.vesselIdentifierHex();
 
@@ -78,7 +78,7 @@ describe("the atom-born group", () => {
 
     // The functional half: the boot-stood veil EXERCISES the creator's authority.
     const guest = new KeyhiveProvider();
-    await guest.init({ seed: new Uint8Array(32).fill(99), eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED) });
+    await guest.init({ seed: new Uint8Array(32).fill(99), eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId) });
     const { id: guestId } = await veilKh.receiveContactCard(await guest.contactCard());
     await veilKh.addGroupMember(guestId, f.personaGroupId);
     const after = await veilKh.groupMembers(f.personaGroupId);
@@ -99,11 +99,11 @@ describe("the atom-born group", () => {
     // (the group's material keys to the prekeys the seated card carried).
     const { f } = await found();
     const seat = new KeyhiveProvider();
-    await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
+    await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId), archiveBytes: f.veilArchive });
     await seat.hydrateFromEventStore();
 
     const founderVessel = new KeyhiveProvider();
-    await founderVessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED) });
+    await founderVessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId) });
     await founderVessel.hydrateFromEventStore();
 
     const JOINEE_SEED = new Uint8Array(32).fill(41);
@@ -143,10 +143,10 @@ describe("the atom-born group", () => {
     // on a veil stood FROM THE ARCHIVE — never a fresh mint whose prekeys match nothing.
     const { f } = await found();
     const seat = new KeyhiveProvider();
-    await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
+    await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId), archiveBytes: f.veilArchive });
     await seat.hydrateFromEventStore();
     const founderVessel = new KeyhiveProvider();
-    await founderVessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED) });
+    await founderVessel.init({ seed: FOUNDER_SEED, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId) });
     await founderVessel.hydrateFromEventStore();
 
     // The joinee's FIRST boot: mint the veil, export the archive, present the card, receive content.
@@ -181,7 +181,7 @@ describe("the atom-born group", () => {
     // identifier must not be greppable from the founded face's cap events.
     const { f } = await found();
     const vesselKh = new KeyhiveProvider();
-    const store = await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED);
+    const store = await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId);
     await vesselKh.init({ seed: FOUNDER_SEED, eventStore: store });
     const vesselId = (await vesselKh.vesselIdentifierHex()).replace(/^0x/, "").toLowerCase();
     const events = await store.list();

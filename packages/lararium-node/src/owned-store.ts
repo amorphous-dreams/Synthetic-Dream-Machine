@@ -30,8 +30,14 @@
  */
 
 import { createConnection, type Socket } from "node:net";
-import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
-import { standVesselHives, type HomeLit } from "@lararium/keyhive/vessel-hives";
+import { documentIdToBinary } from "@automerge/automerge-repo";
+import { openRepo, parseAutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import { hex } from "@lararium/mesh/crypto";
+import {
+  carriageDocUrl, crossroadsDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, publicationDocUrl, realmAnnounceDocUrl, whoBoardDocUrl,
+} from "@lararium/mesh/deterministic-doc";
+import { nodeNexusIsland } from "./nexus-standing.js";
+import { standVesselHives, type HomeLit, type VesselHives } from "@lararium/keyhive/vessel-hives";
 import { hiveDir, openHiveFiles } from "./hive-files.js";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 
@@ -365,10 +371,25 @@ export type OwnedHome = Omit<HomeLit, "rests"> & { readonly key: string };
 /** The place an offline act opens: the hive, the faces whose seeds the caller hands, and where hive faults go. */
 export type OwnedPlace = OwnedHome & { readonly faces?: readonly OwnedHome[]; readonly fault: (where: string, error: unknown) => void };
 
+/** The open boards every Nexus keeps, each at an address computed from the Nexus's name. */
+const NEXUS_BOARDS = [crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl];
+
+/** Does `address` name a public board of the Nexus this vessel stands on? Read at each ask: a founding may seat a charter mid-act. */
+function servesNexusBoard(ownVesselKey: string, address: string): boolean {
+  const nexus = nodeNexusIsland({ ownVesselKey });
+  return NEXUS_BOARDS.some((board) => hex(documentIdToBinary(parseAutomergeUrl(board(nexus)).documentId)!).padEnd(64, "0") === address);
+}
+
 /** This vessel's own place, under its own signing seed. */
 export async function vesselPlace(): Promise<OwnedPlace> {
-  return { key: await loadVesselVerifyingKey(), seed: loadVesselSigningSeed, fault: (where, error) => console.error(`[hive] ${where}`, error) };
+  const key = await loadVesselVerifyingKey();
+  return { key, seed: loadVesselSigningSeed, serves: (address) => servesNexusBoard(key, address), fault: (where, error) => console.error(`[hive] ${where}`, error) };
 }
+
+const PLACE_HIVES = new WeakMap<Repo, VesselHives>();
+
+/** Name the place's own hive as a document's home before its first word, on a Repo this opener stood. */
+export function beginsAtPlace(repo: Repo, documentId: string): void { PLACE_HIVES.get(repo)?.begins(documentId, null); }
 
 /** Hold the store for one offline act: claim its name, stand the hives and one Repo, then close the Repo and the hives. */
 export async function ownedStore<T>(
@@ -384,6 +405,7 @@ export async function ownedStore<T>(
     try {
       for (const { key: face, ...lit } of faces) await hives.light(face, { ...lit, rests: await rests(face) });
       const repo = openRepo({ backend: hives.backend });
+      PLACE_HIVES.set(repo, hives);
       try { return await act(repo); }
       finally { await repo.shutdown(); }
     } finally { await hives.close(); }

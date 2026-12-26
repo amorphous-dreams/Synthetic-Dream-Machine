@@ -36,7 +36,6 @@ let signedEpoch: (n: number) => string;   // the root-signed lease slots the fix
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
 let daemonHandle: Awaited<ReturnType<Repo["find"]>>;
 let secretHandle: DocHandle<LarDoc>;
-const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
   repo = memoryRepo();
@@ -46,7 +45,7 @@ beforeAll(async () => {
   await probe.dispose();
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
-    repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
+    repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
@@ -83,7 +82,7 @@ async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear"
   const post = vi.fn();
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
   secretStore.markSyncComplete();
-  const ctx = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post };
+  const ctx = { composite, vesselState, secretStore, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post };
   const daemonAuth = {
     placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
     ...(options.floor ? {} : {

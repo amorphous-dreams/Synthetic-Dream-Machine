@@ -33,7 +33,7 @@ import * as ed25519 from "@noble/ed25519";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome, MEMORY_SEALED, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -99,7 +99,7 @@ describe("two vessels bind under one Handle", () => {
     // The seat is the creator atom, restored from its founding archive.
     await founderRepo.find(cer.daemonUrl as AutomergeUrl);
     const seat = new KeyhiveProvider();
-    await seat.init({ seed: cer.atomSeed, eventStore: await replayCapEvents(await founderRepo.find(cer.secretUrl as AutomergeUrl) as never, cer.personaGroupId, MEMORY_SEALED), archiveBytes: cer.veilArchive });
+    await seat.init({ seed: cer.atomSeed, eventStore: await replayCapEvents(await founderRepo.find(cer.secretUrl as AutomergeUrl) as never, cer.personaGroupId), archiveBytes: cer.veilArchive });
     await seat.hydrateFromEventStore();
     const bundle = await packPersonaCrossing(founder, joineeCard, pg,
       [{ bagUrl: BAG, docIdHex: docId, plaintext: new TextEncoder().encode("shared under the Handle") }], seat);
@@ -124,7 +124,7 @@ describe("two vessels bind under one Handle", () => {
       payload.signerDid, payload.personaKelPrefix, applied.deviceEdge, joineeArchive);
     await joineeRepo.find<LarDoc>(applied.daemonUrl as AutomergeUrl);
     const joinee = new KeyhiveProvider();
-    await joinee.init({ seed: JOINEE_SEED, eventStore: await replayCapEvents(await joineeRepo.find(applied.secretUrl as AutomergeUrl) as never, cer.personaGroupId, MEMORY_SEALED), archiveBytes: joineeArchive });
+    await joinee.init({ seed: JOINEE_SEED, eventStore: await replayCapEvents(await joineeRepo.find(applied.secretUrl as AutomergeUrl) as never, cer.personaGroupId), archiveBytes: joineeArchive });
     await joinee.hydrateFromEventStore();
 
     // BOUND: the joinee reads the Handle's shared content.
