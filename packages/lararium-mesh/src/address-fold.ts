@@ -183,8 +183,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     }
     if (ordinal !== undefined) {
       // A realm with a blank wiki, or a seat's default wiki, names the face's daemon wiki; any other wiki word names that face's
-      // NAMED wiki, which the visit composes under the face's own catalog and seat (the island decides: a face that holds no seat
-      // in it refuses `cross-face-wiki-unseated`, a wiki the house cannot reach `cross-face-wiki-unreached`).
+      // NAMED wiki, which the visit composes under the face's own catalog and layer (the island decides: a wiki whose layer the
+      // place holds refuses `cross-face-wiki-unseated`, a wiki the house cannot reach `cross-face-wiki-unreached`).
       const named = wikiOfFace;
       if (named !== null && !blank(params["recipe"]) && params["recipe"] !== named) {
         return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the wiki ${named} through ${how}, and the call named recipe=${String(params["recipe"])}; drop recipe=, or name the one wiki`, cure: { title: said } } };

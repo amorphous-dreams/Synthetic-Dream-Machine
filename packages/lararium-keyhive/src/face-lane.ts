@@ -29,8 +29,8 @@
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
  * the read set refuses `cross-face-write-refused` (a put leaves its record through the address of the face's own realm, under its pet name, `<realm>:lar:///x`); a target neither
  * mounted nor lit refuses `face-not-open`; a realm refuses `cross-face-wiki-unreached`. A NAMED WIKI (`recipe=<slug>`) composes
- * under the TARGET's own catalog half and working layer seat (`wikiView`, read-only; the half opens for reading alone and closes
- * with the face): a target that holds no seat in the wiki refuses `cross-face-wiki-unseated` (a fact about the face), and a wiki
+ * under the TARGET's own catalog half and the working layer it stands in (`wikiView`, read-only; the half opens for reading alone and closes
+ * with the face): a wiki whose working layer the place holds refuses `cross-face-wiki-unseated`, and a wiki
  * the house cannot compose, or a door that stands without `wikiView`, refuses `cross-face-wiki-unreached` (a gap in the visit). The answer names
  * the face it read (`face`) and the face worn (`worn`), and carries `visit: true`, which the vessel's receipt doors read to
  * withhold a visit's body from every retrieval but the answer itself. A target naming the face worn reads as no target.
@@ -169,7 +169,7 @@ export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "moun
   view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
   /**
    * A LIT FACE'S NAMED WIKI, composed under THAT face's own catalog and standing (never the worn face's): the engine of the wiki
-   * `slug` as the target sees its shared layers, read-only. It refuses by name where the target holds no seat in the wiki
+   * `slug` as the target sees its shared layers, read-only. It refuses by name where the place holds the wiki's working layer
    * (`cross-face-wiki-unseated`) or the house cannot reach it (`cross-face-wiki-unreached`). Absent, a named wiki refuses
    * `cross-face-wiki-unreached`, as before.
    */

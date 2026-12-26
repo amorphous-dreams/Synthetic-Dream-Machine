@@ -80,7 +80,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     return { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags };
   };
 
-  test("B holds no seat in the wiki: the visit refuses cross-face-wiki-unseated by that fact; B darkened mid-life refuses face-not-open; a wiki B never seated stays apart from a gap", async () => {
+  test("a wiki whose catalog this house cannot open names that gap and claims nothing of B; B darkened mid-life refuses face-not-open", async () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
     const a = await standFoundedIsland(teardown);
@@ -95,10 +95,11 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     const get = registry.get("tiddler-get")!;
     const ctxOf = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }), presenter: `0x${a.daemonAuth.atom.key}`, local: true } as never;
     const visit = (recipe: string) => get({ title: ADDRESS, recipe, target: 1 }, ctxOf) as Promise<unknown>;
-    // B's own standing, read at the ask, seats it in no realm of notes: refused by that fact, apart from any gap of the house.
-    const first = await visit("notes").then(() => null, (e: unknown) => e as { reason?: string; message?: string });
-    expect(first?.reason, String(first?.message)).toBe("cross-face-wiki-unseated");
-    expect(first?.message).toContain("holds no seat in the wiki notes");
+    const said = (recipe: string) => visit(recipe).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
+    // B's catalog rests in the store it founded in and never here. The visit names that gap, and says nothing of what B holds.
+    const gap = await said("notes");
+    expect(gap?.reason, String(gap?.message)).toBe("cross-face-wiki-unreached");
+    expect(gap?.message).toContain("the face's catalog");
     // B's daemon wiki is no named wiki: the same door still reads it (control: a visit to the daemon wiki never asks a seat).
     await expect(visit("default")).rejects.not.toMatchObject({ reason: "cross-face-wiki-unseated" });
     // B darkened mid-life: the next visit refuses face-not-open, naming nothing of a seat.
@@ -149,7 +150,8 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       expect(providers.length, "the sibling lights behind it").toBe(2);
       for (const pending of [fencedRead, laneRead]) {
         const after = await pending;
-        expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unseated");
+        expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unreached");
+        expect(after?.message, "the read got past the light and as far as B's own catalog").toContain("the face's catalog");
       }
       const shut = ["face-not-open", "cross-face-write-refused"];
       expect(shut, "the save reads the face lit").not.toContain((await fencedSave)?.reason);

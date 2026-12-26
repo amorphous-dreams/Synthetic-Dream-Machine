@@ -975,10 +975,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }, reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}));
   /**
    * A LIT FACE'S NAMED WIKI RECEIVES A VISIT (`B@notes/x`, the prefix naming no asker): the wiki composes under THAT face's own
-   * catalog half (its recipe and canon reaches) and its own seat, never the worn face's. The face's working layer of the wiki
-   * lays only where its own hive holds a seat in that layer's realm (`cross-face-wiki-unseated` where it holds none, a fact about
-   * the face), and its personal and draft layers never lay (`cross-face-private`). Where this house cannot open the face's catalog
-   * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds a seat in.
+   * catalog half (its recipe and canon reaches) and the layer it stands in, never the worn face's. Every face owns a working
+   * layer of every wiki but the place's own (`cross-face-wiki-unseated` there), and its personal and draft layers never lay (`cross-face-private`). Where this house cannot open the face's catalog
+   * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds.
    * The engine lays read-only, opens the catalog half for reading alone (nothing writes it), and closes with the face.
    */
   const visitedWikis = new Map<string, { readonly face: number; readonly slug: string; readonly engine: Promise<FaceEngine | null> }>();

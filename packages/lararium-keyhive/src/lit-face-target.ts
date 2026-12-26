@@ -153,7 +153,7 @@ export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
 
 /**
  * A LIT FACE'S NAMED WORKING LAYER, OPENED FOR A LEAVE: three questions in order, each refusing in its own words. The SEAT (`seat`: the face
- * stands open, its roster reads, a realm seats its hive) refuses `face-not-open`, `cross-face-wiki-unseated` or `cross-face-wiki-unreached`;
+ * stands open, its catalog reads, the wiki's layer belongs to faces and not to the place) refuses `face-not-open`, `cross-face-wiki-unseated` or `cross-face-wiki-unreached`;
  * the WRITER (`writes`: a writer's seat, never a reader's) refuses `leave-seat-reads-only`, since an ordinary put by a reader falls to its
  * personal layer and a leave never reaches personal; then the layer opens. A refusal passes through whole, so the sender reads why.
  */

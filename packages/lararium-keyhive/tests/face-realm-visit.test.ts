@@ -102,10 +102,10 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(fold({ title: `lar://ahi-nalu@notes/${TITLE.slice("lar:///".length)}` }).params).toMatchObject({ title: TITLE, recipe: "notes", target: "h1" });
   });
 
-  it("B's named wiki: the same title in A's and B's notes wikis answers B's words alone; B seatless, B's private layers, a write, and B darkened mid-life each refuse by name", async () => {
-    // The reactor over two NOTES wikis (A's routed read never answers a visit); B's engine of notes composes only where B holds a seat.
+  it("B's named wiki: the same title in A's and B's notes wikis answers B's words alone; the place's own layer, B's private layers, a write, and B darkened mid-life each refuse by name", async () => {
+    // The reactor over two NOTES wikis (A's routed read never answers a visit); B's engine of notes composes only where a face holds the layer.
     const NOTES: Record<string, Record<string, string>> = { A: { [TITLE]: "A-NOTES-WORDS" }, B: { [TITLE]: "B-NOTES-WORDS" } };
-    let seated = true, lit = true, opened = 0, closed = 0;
+    let facesOwn = true, lit = true, opened = 0, closed = 0;
     const reach = (wiki: "A" | "B", face: number) => async (args: Record<string, unknown>) => ({ face, text: NOTES[wiki]![String(args["title"])] ?? null, recipe: args["recipe"] ?? null });
     const reactor = (verb: string) => crossFaceReactor(verb, reach("A", 0), (view) => reach((view as unknown as { wiki: "A" | "B" }).wiki, 1), {
       mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: () => null,
@@ -113,7 +113,7 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
       view: async () => null,
       readAs: () => async () => ({ ok: true, reason: "read" }),
       wikiView: async (face, slug) => {
-        if (!seated) throw Object.assign(new Error(`cross-face-wiki-unseated: face h${face} holds no seat in the wiki ${slug}`), { reason: "cross-face-wiki-unseated" });
+        if (!facesOwn) throw Object.assign(new Error(`cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to h${face}`), { reason: "cross-face-wiki-unseated" });
         opened++;
         return { wiki: "B", close: () => { closed++; } } as never;
       },
@@ -128,11 +128,11 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     await expect(reactor("tiddler-get")({ ...visit, bag: "lar:///ha.ka.ba/wikis/notes/draft" }, ctx)).rejects.toMatchObject({ reason: "cross-face-private" });
     // A write names no visit.
     await expect(reactor("tiddler-put")(visit, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
-    // B seatless: refused by the fact, never by the gap.
-    seated = false;
+    // A layer the place holds: refused by the fact, never by the gap.
+    facesOwn = false;
     await expect(reactor("tiddler-get")(visit, ctx)).rejects.toThrow(/cross-face-wiki-unseated/);
     // B darkened mid-life: refused face-not-open.
-    seated = true; lit = false;
+    facesOwn = true; lit = false;
     await expect(reactor("tiddler-get")(visit, ctx)).rejects.toMatchObject({ reason: "face-not-open" });
     expect(opened).toBe(1);
     // ONE HERM STANDS UNDER EVERY FACE: another face named beside it visits nobody, and composes no engine.
