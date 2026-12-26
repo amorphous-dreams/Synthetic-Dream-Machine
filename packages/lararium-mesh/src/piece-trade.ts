@@ -16,6 +16,10 @@
  *   · A CUT LINK LOSES NOTHING. The next link opens on a sum again. No timer decides anything here.
  *   · THE CALLER RULES WHO SHARES WHAT. `may` answers for each peer, store and direction, at the moment of each act.
  *
+ * EVERY SUM GETS AN ANSWER. A peer with nothing more to hand over says NONE: after its last piece, or at once, in the same words
+ * whether it lacks the store, may not share it, or holds no more than the asker. So an asker learns when each peer has spoken, and
+ * a stranger learns nothing.
+ *
  * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -46,6 +50,8 @@ export interface PieceTradePorts {
   greet?(peer: string): Promise<Uint8Array | null>;
   /** A peer told news. The link's next message waits until this settles. */
   told?(peer: string, news: Uint8Array): Promise<void>;
+  /** A peer has nothing more to hand over for this store now. */
+  none?(peer: string, store: string): void;
   /** A message or an act failed; the link stands on. */
   fault(peer: string, error: unknown): void;
 }
@@ -53,7 +59,7 @@ export interface PieceTradePorts {
 type Talk =
   | { readonly t: "sum"; readonly store: string; readonly count: number; readonly sum: string }
   | { readonly t: "names" | "want"; readonly store: string; readonly names: readonly string[] }
-  | { readonly t: "give"; readonly store: string }
+  | { readonly t: "give" | "none"; readonly store: string }
   | { readonly t: "news"; readonly store: "" };
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -74,7 +80,7 @@ function read(message: Uint8Array): { readonly talk: Talk; readonly piece: Uint8
   if (typeof talk?.store !== "string") malformed();
   if (talk.t === "names" || talk.t === "want") { if (!Array.isArray(talk.names) || !talk.names.every((n) => typeof n === "string" && HEX64.test(n))) malformed(); }
   else if (talk.t === "sum") { if (!Number.isSafeInteger(talk.count) || !HEX64.test(talk.sum)) malformed(); }
-  else if (talk.t !== "give" && talk.t !== "news") malformed();
+  else if (talk.t !== "give" && talk.t !== "none" && talk.t !== "news") malformed();
   return { talk, piece: body.slice(end) };
 }
 
@@ -142,8 +148,9 @@ export class PieceTrade {
   async #answer(link: PieceLink, message: Uint8Array): Promise<void> {
     const { talk, piece } = read(message), { store } = talk;
     if (talk.t === "news") { await this.ports.told?.(link.peer, piece); return; }
-    const held = this.#shelves.get(store);
-    if (held === undefined) return;   // this vessel holds no such store, and says nothing of it
+    if (talk.t === "none") { this.ports.none?.(link.peer, store); return; }
+    const held = this.#shelves.get(store), none = (): void => { if (talk.t === "sum") link.send(spoken({ t: "none", store })); };
+    if (held === undefined) { none(); return; }
     const shelf = await held;
     if (talk.t === "give") {
       if (!(await this.ports.may(link.peer, store, "take"))) return;
@@ -153,21 +160,26 @@ export class PieceTrade {
       await this.#pass(store, piece, link.peer);
       return;
     }
-    if (!(await this.ports.may(link.peer, store, "give"))) return;
+    if (!(await this.ports.may(link.peer, store, "give"))) { none(); return; }
     if (talk.t === "sum") {
-      if ((talk.count !== shelf.names.size || talk.sum !== shelf.sum) && this.ports.self < link.peer) link.send(spoken({ t: "names", store, names: [...shelf.names] }));
+      const alike = talk.count === shelf.names.size && talk.sum === shelf.sum;
+      if (alike || shelf.names.size === 0) none();
+      if (!alike && this.ports.self < link.peer) link.send(spoken({ t: "names", store, names: [...shelf.names] }));
       return;
     }
+    if (talk.t !== "names" && talk.t !== "want") return;
     const theirs = new Set(talk.names);
     if (talk.t === "names") {
       const lacking = [...theirs].filter((name) => !shelf.names.has(name));
       if (lacking.length > 0) link.send(spoken({ t: "want", store, names: lacking }));
+      else this.ports.none?.(link.peer, store);
     }
     for (const name of [...shelf.names]) {
       if (theirs.has(name) !== (talk.t === "want")) continue;
       const own = await this.ports.rest.read(store, name);
       if (own !== null) link.send(spoken({ t: "give", store }, own));
     }
+    link.send(spoken({ t: "none", store }));
   }
 
   #shelf(store: string): Promise<Shelf> {

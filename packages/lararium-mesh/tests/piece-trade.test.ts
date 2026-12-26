@@ -51,12 +51,12 @@ describe("piece-trade", () => {
     }
   });
 
-  it("vessels that already match say one sum each and stop", async () => {
+  it("vessels that already match each say one sum and one answer, then stop", async () => {
     const [a, b] = [vessel("a"), vessel("b")];
     for (const n of [1, 2, 3]) await a.trade.add(STORE, utf8Bytes(`p${n}`));
     for (const n of [3, 1, 2]) await b.trade.add(STORE, utf8Bytes(`p${n}`));
     await (await join(a, b)).settle();
-    expect([a.sent, b.sent]).toEqual([1, 1]);
+    expect([a.sent, b.sent]).toEqual([2, 2]);
   });
 
   it("two vessels that never meet share through a relay, in both directions", async () => {
@@ -70,12 +70,16 @@ describe("piece-trade", () => {
     expect(same(a, b) && a.held.size === 2).toBe(true);
   });
 
-  it("a peer without leave gets nothing and plants nothing, and learns of no store it names", async () => {
+  it("a peer without leave gets nothing and plants nothing, and hears one same word for a store that stands and one that does not", async () => {
     const a = vessel("a", (peer) => peer !== "x"), stranger = vessel("x");
     await a.trade.add(STORE, utf8Bytes("private")); await stranger.trade.add(STORE, utf8Bytes("planted"));
     const link = await join(a, stranger); await link.settle();
     await a.trade.add(STORE, utf8Bytes("later")); await link.settle();
-    expect([a.sent, a.held.size, stranger.held.size]).toEqual([0, 2, 1]);
+    expect([a.held.size, stranger.held.size]).toEqual([2, 1]);
+    const said: string[] = [], ask: PieceLink = { peer: "x", send: (message) => { said.push(new TextDecoder().decode(message)); } };
+    await a.trade.open(ask);
+    for (const store of [STORE, "nowhere"]) { const talk = utf8Bytes(JSON.stringify({ t: "sum", store, count: 0, sum: "0".repeat(64) })); await a.trade.hear(ask, Uint8Array.of(1, 0, 0, 0, talk.length, ...talk)); }
+    expect(said[0]!.replace(STORE, "nowhere").slice(5)).toBe(said[1]!.slice(5));
   });
 
   it("a garbled or unknown message changes nothing and leaves the link standing", async () => {

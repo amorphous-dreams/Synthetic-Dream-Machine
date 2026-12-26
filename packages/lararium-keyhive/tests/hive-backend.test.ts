@@ -37,7 +37,7 @@ function wire(a: Vessel, b: Vessel, last = Infinity): { open(): Promise<void>; s
   return {
     open: async () => { await Promise.all([a.backend.link(toB), b.backend.link(toA)]); },
     settle: async () => { for (let quiet = 0; quiet < 5;) { await new Promise((r) => setImmediate(r)); quiet = busy === 0 ? quiet + 1 : 0; } },
-    cut: () => { up = false; a.backend.trade.shut(toB); b.backend.trade.shut(toA); },
+    cut: () => { up = false; void a.backend.unlink(toB); void b.backend.unlink(toA); },
   };
 }
 const write = async (at: Vessel, doc: DocHandle<Note>, key: string, word: string): Promise<void> => { await doc.change((d) => { d.words[key] = word; }); await at.repo.flush(); };
@@ -104,4 +104,25 @@ test("a removed device's honest words stay, its late ones never enter a document
   await reads(again, { honest: "yes", onward: "yes" });
   await write(laptop, again, "after", "yes");
   expect(words(again)).toEqual({ honest: "yes", onward: "yes", after: "yes" });
+});
+
+test("a search ends once every linked peer has spoken, and a document that comes later still opens", async () => {
+  const { laptop, phone, relay } = await household();
+  const mine = await laptop.repo.create<Note>({ words: { a: "late" } }), store = [...laptop.pieces.keys()][0]!;
+  await laptop.repo.flush();
+  // A peer whose link stands and which says nothing yet: the phone goes on asking.
+  let answer: (() => void) | null = null;
+  const toPhone: PieceLink = { peer: phone.hive.id, send: (message) => { void phone.backend.trade.hear(toRelay, message); } };
+  const toRelay: PieceLink = { peer: relay.hive.id, send: (message) => { const prior = answer; answer = () => { prior?.(); void relay.backend.trade.hear(toPhone, message); }; } };
+  await phone.backend.link(toRelay);
+  const query = phone.repo.query<Note>(mine.url), at = (): string => query.state().status;
+  await phone.backend.flush();
+  expect(at()).toBe("loading");
+  await relay.backend.link(toPhone); answer!();
+  await expect.poll(at, { interval: 10 }).toBe("unavailable");
+  expect(phone.pieces.get(store)?.size ?? 0).toBe(0);
+
+  const direct = wire(laptop, phone); await direct.open(); await direct.settle();
+  await expect.poll(at, { interval: 10 }).toBe("ready");
+  expect([...laptop.faults, ...phone.faults, ...relay.faults]).toEqual([]);
 });

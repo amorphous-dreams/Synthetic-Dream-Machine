@@ -15,6 +15,10 @@
  * waits, and enters the moment a counting word follows it or its writer gains a seat. What already entered an open document stays
  * until the next opening.
  *
+ * A SEARCH ENDS WHEN THE LAST LINKED PEER HAS SPOKEN: it greeted this link with its key news, and then said it has
+ * nothing more, or it holds no seat on the store and so never gets asked. A cut link ends its own part. No clock ends a search, and an
+ * ended one means "not yet": a piece that comes later still enters the document.
+ *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
 import { BackendError, copyRecord, sedimentreeId, type RecordBatch, type SedimentreeBackend, type SedimentreeEvent, type SedimentreeId, type SedimentreeRecord, type SedimentreeSession } from "automerge-repo-3/sedimentree";
@@ -98,6 +102,8 @@ class Shelf {
   readonly marks = new Set<string>();
   readonly sessions = new Set<Session>();
   sequence = 0;
+  /** A session still waits to hear whether any peer holds this store. */
+  searching = false;
   /** Take a word in; answers every record that counts because of it. */
   take(word: Word, seated: boolean): SedimentreeRecord[] {
     if (this.words.has(word.ref)) return [];
@@ -129,6 +135,9 @@ export class HiveBackend implements SedimentreeBackend {
   readonly #turns = new Map<string, Promise<unknown>>();
   /** Which events each linked peer already holds. */
   readonly #told = new Map<string, Set<string>>();
+  readonly #greeted = new Set<string>();
+  /** Which peers have spoken of a store since the last news. */
+  readonly #spoke = new Map<string, Set<string>>();
   #toldAt = -1;
   #closed = false;
 
@@ -138,7 +147,8 @@ export class HiveBackend implements SedimentreeBackend {
       self: hive.id, rest,
       may: async (peer, store) => (await hive.power(store, peer)) !== null,
       heard: (store, name, piece) => { if (this.#shelves.has(store)) void this.#turn(store, async () => this.#emit(await this.#shelf(store), await this.#hear(store, name, piece))).catch((error: unknown) => { ports.fault(store, error); }); },
-      greet: async (peer) => { this.#told.set(peer, new Set()); return this.#newsFor(peer); },
+      none: (peer, store) => { this.#hasSpoken(peer, store); },
+      greet: async (peer) => { this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
       fault: ports.fault,
     });
@@ -146,6 +156,8 @@ export class HiveBackend implements SedimentreeBackend {
 
   /** A link to a peer opened, its other end already proven to hold that key. */
   link(link: PieceLink): Promise<void> { return this.trade.open(link); }
+  /** The link fell. */
+  async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
   /** Hold a store's pieces and answer for them, opening none. */
   carry(store: string): Promise<void> { return this.trade.hold(store); }
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
@@ -176,8 +188,9 @@ export class HiveBackend implements SedimentreeBackend {
       }
       if (records.length > 0) session.push({ type: "records", phase: "initial", sequence: shelf.sequence, records });
       session.push({ type: "local-load-complete" });
-      session.push({ type: "lookup-progress", state: records.length > 0 || this.trade.peers.length === 0 ? "idle" : "searching" });
+      if (records.length === 0) { shelf.searching = true; session.push({ type: "lookup-progress", state: "searching" }); }
       shelf.sessions.add(session);
+      await this.#endSearch(id, shelf);
     }).catch((cause: unknown) => { this.ports.fault(id, cause); session.push({ type: "failure", sequence: 0, error: new BackendError("open", "io", "The store did not open", false, { cause }) }); });
     return session;
   }
@@ -236,6 +249,7 @@ export class HiveBackend implements SedimentreeBackend {
   }
   #emit(shelf: Shelf, records: readonly SedimentreeRecord[]): void {
     if (records.length === 0) return;
+    shelf.searching = false;
     shelf.sequence += 1;
     for (const session of shelf.sessions) session.push({ type: "records", phase: "live", sequence: shelf.sequence, records: records.map(copyRecord) });
   }
@@ -276,7 +290,28 @@ export class HiveBackend implements SedimentreeBackend {
     await this.ports.hive.hear(events);
     await this.news();
     for (const store of this.#shelves.keys()) void this.#turn(store, () => this.#tryAgain(store)).catch((error: unknown) => { this.ports.fault(store, error); });
+    this.#greeted.add(peer); this.#spoke.clear();
     await this.trade.again();
+    await this.#endSearches();
+  }
+  #hasSpoken(peer: string, store: string): void {
+    // In the store's own turn, so every piece the peer handed over first has already entered.
+    void this.#turn(store, async () => {
+      (this.#spoke.get(store) ?? this.#spoke.set(store, new Set()).get(store)!).add(peer);
+      const shelf = await this.#shelves.get(store);
+      if (shelf) await this.#endSearch(store, shelf);
+    }).catch((error: unknown) => { this.ports.fault(store, error); });
+  }
+  async #endSearches(): Promise<void> { for (const [store, standing] of this.#shelves) await this.#endSearch(store, await standing); }
+  async #endSearch(store: string, shelf: Shelf): Promise<void> {
+    if (!shelf.searching) return;
+    for (const peer of this.trade.peers) {
+      if (!this.#greeted.has(peer)) return;
+      if (!this.#spoke.get(store)?.has(peer) && await this.ports.hive.power(store, peer) !== null) return;
+    }
+    if (!shelf.searching) return;
+    shelf.searching = false;
+    for (const session of shelf.sessions) session.push({ type: "lookup-progress", state: "idle" });
   }
   /** News came: closed pieces may open now, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {
