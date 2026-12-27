@@ -98,7 +98,13 @@ describe("the real git reads a scratch repository and moves nothing", () => {
     sh(origin, "checkout", "-q", "-b", "bench/ferry/ferry.crosses.east");
     sh(repos, "clone", "-q", "--bare", origin, join(repos, "b-two.git"));
     expect(await mirrorIn(repos, null, "bench/ferry/ferry.crosses.east")).toBe(join(repos, "b-two.git"));
-    expect(await mirrorIn(repos, null, "develop"), "two hold it: no guess").toBeNull();
+    expect(await mirrorIn(repos, null, "develop"), "two hold it: their names, no guess").toEqual(["a-one", "b-two"]);
+    expect(await mirrorIn(repos, null, "develop", "b-two")).toBe(join(repos, "b-two.git"));
+    expect(await mirrorIn(repos, "git@host:a/one.git", "develop", "c-none"), "a named repo the realm lacks answers no other").toBeNull();
+    const live = { ...liveWorkPorts(), mirror: (branch: string, repo?: string) => mirrorIn(repos, null, branch, repo) };
+    const forked = await readWork(askOf({ branch: "develop" }), live).catch((e: Error) => e.message);
+    expect(forked).toMatch(/^work-door-mirror-unnamed: 2 repos hold develop; name one: repo=a-one · repo=b-two/);
+    expect(await readWork(askOf({ branch: "develop", repo: "a-one" }), live), "the cure runs as written").toMatchObject({ kind: "diff", text: "" });
     expect(await mirrorIn(repos, null, "bench/no/such.branch")).toBeNull();
     expect(await mirrorIn(repos, "git@host:a/one.git", "develop"), "a named origin wins").toBe(join(repos, "a-one.git"));
   });

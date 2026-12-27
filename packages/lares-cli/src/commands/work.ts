@@ -1,5 +1,5 @@
 /**
- * `lares get work=<pushed branch> [path=<file>] [against=<ref>] [max-bytes=<n>]` — the read-only work door (carrier
+ * `lares get work=<pushed branch> [path=<file>] [against=<ref>] [repo=<name>] [max-bytes=<n>]` — the read-only work door (carrier
  * lar:///engine.work.reads).
  *
  * A reader on the lanai sees the writer's code: a pushed branch's diff against its base, or one file's content at a path, read

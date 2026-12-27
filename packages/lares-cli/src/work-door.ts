@@ -13,7 +13,7 @@
  */
 
 /** The args a read takes; every other name refuses. */
-export const WORK_ARGS = ["branch", "path", "against", "max-bytes"] as const;
+export const WORK_ARGS = ["branch", "path", "against", "repo", "max-bytes"] as const;
 /** Names a write door takes (put, delete, rename and the affordances that move a record): refused by their own code. */
 const WRITE_SHAPED = new Set(["text", "fields", "create", "family", "way", "to", "unset", "tag-add", "tag-remove", "tags", "file", "base", "set", "force", "delete", "put", "rename", "mu", "recipe", "bag"]);
 
@@ -31,6 +31,7 @@ export interface WorkAsk {
   readonly branch: string;
   readonly path?: string;
   readonly against?: string;
+  readonly repo?: string;
   readonly maxBytes: number;
 }
 
@@ -38,8 +39,8 @@ export interface WorkGit { readonly code: number; readonly out: string; readonly
 
 /** The reads the door needs: a suite names its own; the live ports stand in `work-door-live.ts`. */
 export interface WorkPorts {
-  /** The library mirror's directory for this branch, or null where none stands. */
-  readonly mirror: (branch: string) => Promise<string | null>;
+  /** The library mirror's directory for this branch (the one `repo` names, where the ask names one), null where none stands, or the repo names of the several that hold it. */
+  readonly mirror: (branch: string, repo?: string) => Promise<string | null | readonly string[]>;
   /** One git word in a directory (the read allow-list stands before this runs). */
   readonly git: (cwd: string, args: readonly string[]) => Promise<WorkGit>;
 }
@@ -87,7 +88,7 @@ export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
   };
   const branch = word("branch");
   if (branch === undefined) throw new WorkRefusal("work-door-subject-unnamed", "name the pushed branch: `work=<branch>` (a worker arm's `bench/<pet>/<bearing>`). Nothing read.");
-  const path = word("path"), against = word("against"), cap = word("max-bytes");
+  const path = word("path"), against = word("against"), repo = word("repo"), cap = word("max-bytes");
   let maxBytes = DEFAULT_MAX_BYTES;
   if (cap !== undefined) {
     if (!/^[0-9]+$/.test(cap) || Number(cap) < 1) throw new WorkRefusal("work-door-max-bytes-malformed", `max-bytes takes a count of at least 1 (got "${cap}"). Nothing read.`);
@@ -97,14 +98,9 @@ export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
     branch: refOf(branch, "branch"),
     ...(path !== undefined ? { path: pathOf(path) } : {}),
     ...(against !== undefined ? { against: refOf(against, "against") } : {}),
+    ...(repo !== undefined ? { repo: refOf(repo, "repo") } : {}),
     maxBytes,
   };
-}
-
-/** The mirror directory's name for an origin, as the forge spells it (tools/forge-launch.mjs `mirrorNameOf`): `<owner>-<repo>.git`, every spelling of one repo naming one mirror. */
-export function mirrorNameOf(origin: string): string {
-  const parts = origin.trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
-  return `${parts.slice(-2).join("-") || "repo"}.git`;
 }
 
 async function git(ports: WorkPorts, cwd: string, args: readonly string[]): Promise<WorkGit> {
@@ -134,9 +130,12 @@ export async function readWork(ask: WorkAsk, ports: WorkPorts): Promise<WorkAnsw
     const c = cap(over.text, ask.maxBytes);
     return { ...over, branch, ...c };
   };
-  const dir = await ports.mirror(branch);
+  const dir = await ports.mirror(branch, ask.repo);
+  if (dir !== null && typeof dir !== "string") {
+    throw new WorkRefusal("work-door-mirror-unnamed", `${dir.length} repos hold ${branch}; name one: ${dir.map((name) => `repo=${name}`).join(" · ")}. Nothing read.`);
+  }
   if (dir === null) {
-    throw new WorkRefusal("work-door-mirror-absent", `no forge mirror stands for ${branch} (the forge keeps <root>/realms/forge/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it) Nothing read.`);
+    throw new WorkRefusal("work-door-mirror-absent", `no forge mirror stands for ${ask.repo === undefined ? branch : `the repo ${ask.repo}`} (the forge keeps <root>/realms/forge/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it) Nothing read.`);
   }
   const head = await resolve(ports, dir, [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]);
   if (head === null) throw new WorkRefusal("work-door-branch-absent", `the mirror holds no ${branch}; push it (\`git push origin ${branch}\`), then ask once the mirror refreshes. Nothing read.`);
