@@ -45,7 +45,8 @@ tags: $:/tags/Stylesheet
 }
 
 /* lar-mark — a carrier boundary drawn as one quiet word (templates/meme/marks); the literal sigil the file holds there shows on
-   hover, in a tip that floats over the words beneath and moves nothing. */
+   hover, in a tip that floats over the words beneath and moves nothing. Each word stands between the angle glyphs ⟪ ⟫, drawn as
+   generated content: a copy takes the word alone, and a screen reader hears the word alone. */
 .lar-marks {
 	display: flex;
 	flex-wrap: wrap;
@@ -55,7 +56,17 @@ tags: $:/tags/Stylesheet
 	font-size: 0.9em;
 	line-height: 1.4;
 	color: <<colour muted-foreground>>;
-	color: <<colour lar-rubric>>;
+	color: <<colour rubric-foreground>>;
+}
+
+.lar-mark-word::before {
+	content: "⟪";
+	content: "⟪" / "";
+}
+
+.lar-mark-word::after {
+	content: "⟫";
+	content: "⟫" / "";
 }
 
 .lar-mark {
@@ -89,6 +100,7 @@ span.lar-mark-word {
 	white-space: pre-wrap;
 	width: max-content;
 	max-width: min(70em, 80vw);
+	letter-spacing: normal;
 	padding: 0.2em 0.5em;
 	border: 1px solid <<colour tiddler-border>>;
 	border-radius: 0.2em;
@@ -98,6 +110,61 @@ span.lar-mark-word {
 
 .lar-mark:hover .lar-mark-sigil {
 	display: block;
+}
+
+/* lar-band — the strip a meme's opening marks and closing marks rest on, with a hairline running from the last mark to the
+   frame's edge. It rests faint on no ground, and wakes while a pointer rests on its tiddler frame or focus sits within it. A
+   screen with no hover holds it at a middle strength. */
+.lar-marks.lar-band {
+	margin: 0.5em 0;
+	padding: 0.3em 0;
+	font-size: 0.8em;
+	letter-spacing: 0.08em;
+	opacity: 0.35;
+}
+
+.lar-band .lar-mark {
+	opacity: 1;
+}
+
+.lar-band::after {
+	content: "";
+	flex: 1 1 2em;
+	align-self: center;
+	border-top: 1px solid <<colour rubric-rule>>;
+	opacity: 0.5;
+}
+
+@media (hover: none) {
+	.lar-band {
+		background: <<colour rubric-background>>;
+	}
+
+	.lar-marks.lar-band {
+		opacity: 0.65;
+	}
+}
+
+.tc-tiddler-frame:hover .lar-band,
+.tc-tiddler-frame:focus-within .lar-band,
+.lar-marks.lar-band:hover,
+.lar-marks.lar-band:focus-within {
+	opacity: 1;
+	background: <<colour rubric-background>>;
+}
+
+/* In a tiddler frame the band reaches both edges, past the frame's own padding, and its marks hold the text's column. The body
+   cascade's transclusion may set a paragraph between the body and the meme. */
+.tc-tiddler-frame :is(.tc-tiddler-body, .tc-tiddler-body > p) > .lar-meme > .lar-band {
+	margin-inline: -14px;
+	padding-inline: 14px 0;
+}
+
+@media (min-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+	.tc-tiddler-frame :is(.tc-tiddler-body, .tc-tiddler-body > p) > .lar-meme > .lar-band {
+		margin-inline: -42px;
+		padding-inline: 42px 0;
+	}
 }
 
 /* lar-mark-pencil, lar-mark-go — a section's way to its draft, and a preview's link to the section: small and dim beside the mark, clear under the hand. */

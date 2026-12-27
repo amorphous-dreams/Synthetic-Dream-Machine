@@ -31,6 +31,9 @@ footnote-target-background: <<colour message-background>>
 highlight-background: <<colour primary>>
 highlight-foreground: <<colour background>>
 lar-rubric: #fb4934
+rubric-background: <<colour code-background>>
+rubric-foreground: <<colour lar-rubric>>
+rubric-rule: <<colour rubric-foreground>>
 modal-backdrop: <<colour page-background>>
 network-activity-foreground: #98971a
 pre-background: #32302f
