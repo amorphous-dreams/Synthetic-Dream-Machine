@@ -26,7 +26,8 @@
  * GO BACK. A take names the floor it left. While this vessel's take rests, the standing tiddler carries one button
  * (`tm-lares-canon-back`): the vessel undoes the take, and the next boot stands on the floor it left, while that floor still rests.
  *
- * A `$:/temp/` title never crosses the record port, so both stay in this tab.
+ * Neither title crosses the record port, so both stay in this tab. The plugins that ride with a waiting floor arrive over it: the
+ * island's own watch rests that record, and the port lets it out to the page (`islandSays`, tw5 `record-port-projection`).
  */
 import type { VesselBootEvent } from "./vessel-boot.js";
 

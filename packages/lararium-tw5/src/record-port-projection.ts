@@ -17,6 +17,23 @@ export function localFilter(title: string): boolean {
   return title === "$:/StoryList" || title === "$:/HistoryList" || DEVICE_LOCAL.test(title);
 }
 
+/** One alert per waiting plugin: `<prefix><plugin id>` (`plugin-watch.ts`). Volatile (temp): the reload that takes the floor clears it. */
+export const PLUGIN_WAITING_ALERT_PREFIX = "$:/temp/lares/alert/plugin-waiting/";
+/** One alert per plugin a wiki loads without, per floor: `<prefix><floor, short>/<plugin id>` (`pluginLeftAlertTitle`). */
+export const PLUGIN_LEFT_ALERT_PREFIX = "$:/temp/lares/alert/plugin-left/";
+/** The plugins that change with a waiting canon floor, for the canon offer's one alert to list: `<prefix><floor>`. */
+export const PLUGINS_RIDING_CANON_PREFIX = "$:/temp/lares/canon/plugins-waiting/";
+/** The engine-waiting alert (`engine-watch.ts`). One stable title keeps one alert; the reboot that adopts the engine clears it. */
+export const ENGINE_WAITING_ALERT_TITLE = "$:/temp/lares/alert/engine-waiting";
+
+/**
+ * WHAT THE ISLAND SAYS OF ITS OWN ENGINE AND PLUGINS CROSSES TO THE PAGE. The watches rest these words in the island's temp layer,
+ * and a person reads only the page, so these four families pass the device-local filter outward. They cross one way: the page shows
+ * them and lets a person close them, and a write of such a title still refuses (`localFilter`). Every other temp title stays home.
+ */
+const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX];
+export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
+
 export function projectRecord(record: PortRecord, shape: PortShape): PortRecord {
   if (shape.width === "full") return { title: record.title, fields: record.fields };
   const fields: Record<string, unknown> = {};

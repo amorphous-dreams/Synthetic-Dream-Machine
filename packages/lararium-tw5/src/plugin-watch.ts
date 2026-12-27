@@ -38,11 +38,10 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import type { IslandContext } from "./island-context.js";
+import { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX } from "./record-port-projection.js";
 
-/** One alert per waiting plugin: `<prefix><plugin id>`. Volatile (temp): the reload that takes the floor clears it. */
-export const PLUGIN_WAITING_ALERT_PREFIX = "$:/temp/lares/alert/plugin-waiting/";
-/** One alert per plugin this wiki loads without, per floor: `<prefix><floor, short>/<plugin id>` (`pluginLeftAlertTitle`). */
-export const PLUGIN_LEFT_ALERT_PREFIX = "$:/temp/lares/alert/plugin-left/";
+/** The titles this watch speaks under rest beside the port's filter, which lets them cross to the page (`islandSays`). */
+export { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX };
 /** The mark a spoken plugin-left alert leaves in the wiki's state: `<prefix><floor>/<plugin id>` (`pluginLeftMarkTitle`). */
 export const PLUGIN_LEFT_MARK_PREFIX = "$:/state/lares/plugin-left/";
 /** The floor's place in a title where the island mounts none. */
@@ -56,8 +55,6 @@ export function pluginLeftAlertTitle(floor: string | null, id: string): string {
 export function pluginLeftMarkTitle(floor: string | null, id: string): string {
   return `${PLUGIN_LEFT_MARK_PREFIX}${floor ?? NO_FLOOR}/${id}`;
 }
-/** The plugins that change with a waiting canon floor, for the canon offer's one alert to list: `<prefix><floor>`. */
-export const PLUGINS_RIDING_CANON_PREFIX = "$:/temp/lares/canon/plugins-waiting/";
 /** TW5's built-in alert tag: tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 

@@ -5,7 +5,9 @@ import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
-import { pump, realPort, WORKING } from "./record-port-real-rig.js";
+import { pump, realPort, verdict, WORKING } from "./record-port-real-rig.js";
+import { ENGINE_WAITING_ALERT_TITLE } from "../src/engine-watch.js";
+import { PLUGIN_WAITING_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, pluginLeftAlertTitle } from "../src/plugin-watch.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
 
 type Rig = Awaited<ReturnType<typeof realPort>>;
@@ -51,6 +53,48 @@ async function reader(first: Awaited<ReturnType<typeof glass>>) {
   await settle();
   return { wiki, adaptor, settle };
 }
+
+describe.skipIf(!!wikiSkip)(`what an island says of itself reaches the page${skipNote}`, () => {
+  const island = { kind: "lares-verb", requestId: "watch" } as const;
+  const WAITS = `${PLUGIN_WAITING_ALERT_PREFIX}$:/plugins/x`, LEFT = pluginLeftAlertTitle("f".repeat(64), "$:/plugins/y"), RIDES = `${PLUGINS_RIDING_CANON_PREFIX}${"a".repeat(64)}`;
+
+  it("RED: a plugin that waits, one that left and a waiting engine each show as an alert on the page, by a change and by the snapshot; every other `$:/temp` title stays home", async () => {
+    const g = await glass();
+    const say = (title: string, fields: Record<string, string> = { tags: "$:/tags/Alert" }) => g.rig.composite.put({ tiddler: { title, text: `words of ${title}`, ...fields } }, island);
+    const other = ["$:/temp/other", "$:/temp/lares/alert/unsaved/Diary", "$:/temp/lares/canon/other", "$:/state/lares/plugin-left/x"];
+    for (const title of [WAITS, LEFT, ENGINE_WAITING_ALERT_TITLE, ...other]) await say(title);
+    await say(RIDES, { list: "$:/plugins/x" });
+    await g.settle();
+    const late = await reader(g);
+    for (const wiki of [g.wiki.wiki, late.wiki.wiki]) {
+      expect(wiki.filterTiddlers("[tag[$:/tags/Alert]sort[]]")).toEqual([ENGINE_WAITING_ALERT_TITLE, LEFT, WAITS].sort());
+      expect(wiki.getTiddlerText(WAITS)).toBe(`words of ${WAITS}`);
+      // The canon offer's one alert lists the plugins that ride with it by transcluding this record.
+      expect(wiki.getTiddlerText(RIDES)).toBe(`words of ${RIDES}`);
+      for (const title of other) expect(wiki.getTiddler(title), title).toBeUndefined();
+    }
+  });
+
+  it("a person closes the alert: it leaves this page, no write crosses, and the island's own word still moves it", async () => {
+    const g = await glass();
+    await g.rig.composite.put({ tiddler: { title: WAITS, text: "one waits", tags: "$:/tags/Alert" } }, island);
+    await g.settle();
+    g.wiki.wiki.deleteTiddler(WAITS);
+    await g.settle();
+    expect(g.sent.filter((msg) => msg.type === "port:write")).toEqual([]);
+    expect((await g.rig.composite.get(WAITS))?.tiddler["text"]).toBe("one waits");
+    await g.rig.composite.put({ tiddler: { title: WAITS, text: "another waits", tags: "$:/tags/Alert" } }, island);
+    await g.settle();
+    expect(g.wiki.wiki.getTiddlerText(WAITS)).toBe("another waits");
+    await g.rig.composite.tombstoneInBag(WORKING, WAITS, island);
+    await g.settle();
+    expect(g.wiki.wiki.getTiddler(WAITS)).toBeUndefined();
+    // CONTROL: a page that writes such a title itself gets refused; the island alone speaks here.
+    await g.rig.send({ type: "port:write", portId: "p", records: [{ title: WAITS, fields: { text: "forged" } }] });
+    await pump();
+    expect(verdict(g.rig)).toBe("local-title");
+  });
+});
 
 describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`, () => {
   it("canon-word-rests-beside: the page keeps the herm's word apart from the fields, paints again when the word alone moves, and sends none of it in a save", async () => {
