@@ -203,12 +203,14 @@ export async function walkHouse(
   }
 
   // THE SWEEP: whatever stands under this walk's own names burns, the drafts a covered word rests in among it.
+  // The shrine burns whole, as the meme it stands.
+  const shrine = `${SHRINE_ROOT}/${pet}`;
   const sweep = async (title: string): Promise<void> => {
-    try { await run(["delete", `title=${title}`, "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
+    try { await run(["delete", `title=${title}`, ...(title === shrine ? ["family=true"] : []), "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
   };
-  const left = await run(["get", `filter=[prefix[${scratch}]] [prefix[${SHRINE_ROOT}/${pet}]] [draft.of[${based}]]`, "all=true", "json=true"]).catch(() => null);
+  const left = await run(["get", `filter=[prefix[${scratch}]] [prefix[${shrine}]] [draft.of[${based}]]`, "all=true", "json=true"]).catch(() => null);
   const titles = (envelopeOf(left?.out ?? "")?.data?.["titles"] as string[] | undefined) ?? [];
-  for (const title of new Set([...titles, ...(entry === null ? [] : [entry])])) await sweep(title);
+  for (const title of new Set([...titles.filter((t) => !t.startsWith(`${shrine}#/`)), ...(entry === null ? [] : [entry])])) await sweep(title);
 
   const red = doors.filter((d) => !d.ok).map((d) => `${d.door}:${d.code ?? "red"}`);
   return { doors, revision: (opts.revision ?? imageRevision)(), verdict: red.length === 0 ? "ok" : "red", red };

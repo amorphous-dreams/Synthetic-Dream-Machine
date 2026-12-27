@@ -43,6 +43,7 @@ describe("the contact walk", () => {
     expect(answer.revision).toBe("a".repeat(40));
     const deleted = h.lines.filter((l) => l[0] === "delete").map((l) => l[1]);
     expect(deleted).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed");
+    expect(h.lines.find((l) => l[1] === "title=lar:///ha.ka.ba/shrine/spirit/cw-fixed")).toContain("family=true");
     expect(deleted).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed/msg/hear/1");
     expect(deleted).toContain("title=Draft of 'lar:///ha.ka.ba/memory/state/contact-walk/fixed-base' by x");
     expect(h.lines.find((l) => l[0] === "rename")).toContain("mu=_0");
