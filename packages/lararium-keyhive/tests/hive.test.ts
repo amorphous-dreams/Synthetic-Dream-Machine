@@ -9,10 +9,10 @@ const turned = (from: Uint8Array, at: number, to: number): Uint8Array => { const
 const words = (word: Opened | null): string | null => word === null ? null : new TextDecoder().decode(word.plain);
 
 /** A vessel's rest in memory, and how often the hive swapped it. */
-function vessel(seed: number): { stand(): Promise<Hive>; readonly swaps: number; readonly size: number } {
-  let archive: Uint8Array | null = null, swaps = 0;
+function vessel(seed: number, archive: Uint8Array | null = null): { stand(): Promise<Hive>; copy(): Uint8Array | null; readonly swaps: number; readonly size: number } {
+  let swaps = 0;
   const rest: HiveRest = { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); swaps += 1; } };
-  return { stand: () => Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest }), get swaps() { return swaps; }, get size() { return archive?.length ?? 0; } };
+  return { stand: () => Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest }), copy: () => archive, get swaps() { return swaps; }, get size() { return archive?.length ?? 0; } };
 }
 const acquaint = async (a: Hive, b: Hive): Promise<void> => { await a.meet(await b.card()); await b.meet(await a.card()); };
 const hand = async (from: Hive, to: Hive): Promise<number> => to.hear(await from.eventsFor(to.id));
@@ -171,4 +171,38 @@ test("a hive stood again and again writes nothing, and each card it ever handed 
     await mine.meet(await owner.card()); await hand(owner, mine);
     expect(words(await mine.open(store, past.bytes))).toBe("before");
   }
+});
+
+/** A circle whose every device is gone: a relay holds the events, somebody kept the sealed words, and the cold key wakes again. */
+async function everyDeviceGone(keeps: "seed" | "archive"): Promise<{ readonly opened: Array<string | null>; readonly power: string | null; readonly sealsOn: boolean }> {
+  const card = vessel(40), cold = await card.stand(), laptop = await vessel(41).stand(), phone = await vessel(42).stand(), relay = await vessel(43).stand();
+  await acquaint(cold, laptop); await acquaint(relay, laptop); await acquaint(laptop, phone);
+  const circle = await cold.circleBorn(laptop.id);
+  await hand(cold, laptop);
+  const kept = card.copy();
+  await laptop.seat(circle, phone.id, "edit");
+  const store = await laptop.storeBorn(circle), second = await laptop.storeBorn(circle);
+  for (const each of [store, second]) await laptop.seat(each, relay.id, "relay");
+  await hand(laptop, phone);
+  const first = await laptop.seal(store, bytes("first")), byPhone = await phone.seal(store, bytes("by phone"), [first]);
+  await hand(phone, laptop);
+  const late = await laptop.seal(store, bytes("late"), [byPhone]), beside = await laptop.seal(second, bytes("beside"));
+  await hand(laptop, relay);
+
+  const woken = await vessel(40, keeps === "archive" ? kept : null).stand(), fresh = await vessel(44).stand();
+  await acquaint(woken, relay); await acquaint(woken, fresh); await acquaint(relay, fresh);
+  await hand(relay, woken);
+  await woken.seat(circle, fresh.id, "edit");
+  for (const gone of [laptop, phone]) await woken.unseat(circle, gone.id);
+  await hand(woken, fresh); await hand(relay, fresh);
+  const opened = [await fresh.open(store, first.bytes), await fresh.open(store, byPhone.bytes), await fresh.open(store, late.bytes), await fresh.open(second, beside.bytes)].map(words);
+  return { opened, power: await fresh.power(store, fresh.id), sealsOn: await fresh.seal(store, bytes("new")).then(() => true, () => false) };
+}
+
+test("every device gone: the cold key and the archive it closed on bring a new device every word", async () => {
+  expect(await everyDeviceGone("archive")).toEqual({ opened: ["first", "by phone", "late", "beside"], power: "edit", sealsOn: true });
+});
+
+test("every device gone: the cold key's seed alone seats a new device that opens nothing and seals nothing", async () => {
+  expect(await everyDeviceGone("seed")).toEqual({ opened: [null, null, null, null], power: "edit", sealsOn: false });
 });
