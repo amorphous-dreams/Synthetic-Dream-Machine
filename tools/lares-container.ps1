@@ -11,8 +11,7 @@
 # (`run/keep-owed`) to `keep-owed`, which the rite runs once it lands its halves (it waits while a kūkulu half rests
 # unlanded). `vessel-image` prints the image the running vessel runs. The pūlama reads every route; this shim never reads or
 # types one. The CLI runs by exec while a vessel stands; with none standing a verb refuses on Iris's void band (a `get`
-# answers from the projection at the host bridge, `vessel release` claims the store with the host CLI, `vessel read` reads
-# the hearth's files). The host holds the engine: a verb that succeeds REPORTS the CLI's standing verdict as it leaves, asked by nothing
+# answers from the projection at the host bridge, `vessel read` reads the hearth's files). The host holds the engine: a verb that succeeds REPORTS the CLI's standing verdict as it leaves, asked by nothing
 # (one line at config/standing-report.<LARES_EXEC_TAG>: attach | restand <reason> | unread; one CLI process per call; the exit
 # code stays the verb's own), and the shim restarts the vessel itself when the report reads `restand`. The image owns what its
 # CLI reports and this shim owns only reading it: an image that reports nothing gets one observe reading after the verb, so a
@@ -367,9 +366,8 @@ function LiftVessel([string[]]$output) {
 }
 
 # THE STEP-IN READ ON THE HOST. A fallen engine answers no verb, and docker itself may reach no CLI (the daemon wedged, the
-# container mid-restart, an exec docker refuses). The fall rests its count beside the store and each quarantined id rests a
-# manifest, both plain files under the hearth bind, so the shim reads them here with no container. It opens no store and
-# writes nothing.
+# container mid-restart, an exec docker refuses). The fall rests its count beside the store, a plain file under the hearth
+# bind, so the shim reads it here with no container. It opens no store and writes nothing.
 function HostRead([string]$why) {
   $store = Join-Path (Join-Path $House 'hearth') 'vessel'
   [Console]::Error.WriteLine("lares-container: $why, so the read runs on the host over $store (no verb, nothing opened)")
@@ -379,20 +377,8 @@ function HostRead([string]$why) {
     $text = [System.IO.File]::ReadAllText($falls)
     "engine falls (${falls}):"
     foreach ($ln in ($text -split "`n")) { if ($ln -ne '') { "  $ln" } }
-    $ids = [regex]::Matches($text, '"inFlight"\s*:\s*"([^"]*)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
-    foreach ($id in $ids) { "held in flight: $id" }
   } else { 'engine falls: none resting' }
-  # One line per held id: an id held across several manifests names the last one read (dated dirs, oldest first).
-  $held = [ordered]@{}
-  foreach ($dir in @(Get-ChildItem -LiteralPath $store -Directory -Filter 'quarantine-torn-snapshots-*' -ErrorAction SilentlyContinue | Sort-Object Name)) {
-    foreach ($m in @(Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.manifest.json' | Sort-Object Name)) {
-      $body = [System.IO.File]::ReadAllText($m.FullName)
-      if ($body -match '"released"') { continue }
-      if ($body -match '"documentId"\s*:\s*"([^"]*)"') { $id = $Matches[1]; if ($held.Contains($id)) { $held.Remove($id) }; $held[$id] = $m.FullName }
-    }
-  }
-  foreach ($id in $held.Keys) { "held in quarantine: $id ($($held[$id]))" }
-  'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand''s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` asks the next stand to end a quarantine hold'
+  'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand''s and clears the count), then `lares vessel stand`'
 }
 
 # `vessel read`: inside the standing vessel, on the host where none stands or docker reaches none. A fallen engine answers
@@ -1868,19 +1854,6 @@ switch ($verb) {
     elseif ($sub -eq 'stop') { if ($rest.Count -ne 1) { Die 'vessel stop takes no option through this shim' }; Compose @('stop', 'lares') }
     # The step-in read asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
     elseif ($sub -eq 'read') { VesselRead $rest }
-    # The release asks, the stand acts: a standing container refuses here, naming the stop; with the vessel stopped the host CLI
-    # rests the hand's ask beside the store (it moves no store byte), and the next stand acts it.
-    elseif ($sub -eq 'release') {
-      # A paused container still holds the store (its process stands frozen mid-act), so it reads as standing here.
-      $paused = & docker compose @Base ps -q --status paused lares
-      if ((HasRunningVessel) -or -not [string]::IsNullOrWhiteSpace(($paused -join ''))) { Die 'vessel release holds the store, and a vessel stands; stop it first with `lares vessel stop`, then release again' }
-      if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Die "vessel release claims the store with the host's node, and none answers here; nothing released" }
-      EnsureHouse
-      $hostCli = if ($env:LARES_BIN) { $env:LARES_BIN } else { Join-Path (Join-Path (Join-Path (Join-Path $Root 'packages') 'lares-cli') 'bin') 'lares.mjs' }
-      $env:LAR_ROOT = $House
-      & node $hostCli @(@($verb) + $rest)
-      exit $LASTEXITCODE
-    }
     else { RouteCli (@($verb) + $rest) (-not $observing) }
   }
   'lei' {

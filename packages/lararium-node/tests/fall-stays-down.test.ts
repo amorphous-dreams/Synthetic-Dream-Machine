@@ -1,11 +1,9 @@
 /**
- * A FALLEN ENGINE STAYS DOWN, AND ITS TRAP-NAMED DOCUMENT HOLDS ON EVERY PATH.
+ * A FALLEN ENGINE STAYS DOWN.
  *
  * Measured on a live house: a vessel whose engine fell decided "stays down", and then a later throw from the dead wasm
  * module (`Module terminated` at `Automerge.getHeads`, from the storage source's attach) reached no handler, Node exited,
- * and the supervisor's `restart: unless-stopped` raised it again, every few seconds. And the document the first fall named
- * in flight (a catalog bag's document) loaded again at every boot through the Repo's storage source, a path the probe's
- * hold never reached.
+ * and the supervisor's `restart: unless-stopped` raised it again, every few seconds.
  *
  *   K1  a vessel that stays down absorbs every later throw from the dead engine (any caller, a throw or a rejection): no
  *       exit, health still 503, the hold keeps the process up, and the log names the absorbed throw once.
@@ -15,24 +13,21 @@
  *       engine's throw met there first names the fall and leaves the exit to the fall's answer.
  *   K4  a boot that rejects after the fall reads as absorbed; before a fall it runs the boot's own fault path.
  *   K5  the keeper arms on the process's own two events.
- *   N1  a trap the storage source logs names its document in flight.
- *   H1  RED (source): the vessel composition hands the held set to its hives.
- *   H2  an inbound sync message naming a held document never reaches the Repo.
+ *   N1  a trap the Repo only logs still names the fall.
  *   S1  a fall during boot, then the hand's stop: the count clears and the process exits 0, before any composition stands;
  *       before a fall the same signal ends the boot as the signal's own exit would.
  *   L1  a throw that cannot print itself still reads, as "<unprintable>".
- *   L2  only the storage source's own line names a document; a line quoting it names none.
  *   L5  wasm-bindgen's "recursive use … unsafe aliasing" (a JS re-entrancy fault, the engine still standing) met uncaught
  *       before any fall exits 1, as any ordinary fault does.
  *
  * Every fall comes injected; no wasm instance runs out of anything, and no live vessel stands.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
-import { createEngineWatch, tapInboundDocs, tapRepoLogs } from "../src/engine-watch.js";
+import { createEngineWatch, tapRepoLogs } from "../src/engine-watch.js";
 import { createReadinessState } from "../src/readiness-face.js";
 import {
   armFallKeeper, keepFallDown, readEngineFalls, restEngineFall,
@@ -67,16 +62,16 @@ function keeperPorts(storageDir: string, life: string, flush: () => Promise<Shor
 }
 
 /** A fall from an earlier life, resting uncleared, so the next fall stays down. */
-function restEarlierFall(storageDir: string, inFlight: string | null): void {
+function restEarlierFall(storageDir: string): void {
   const watch = createEngineWatch(clock);
-  if (inFlight === null) watch.note(trap(), "repo"); else watch.carrying(inFlight, () => watch.note(trap(), "repo"));
+  watch.note(trap(), "repo");
   restEngineFall(storageDir, watch.fallen()!, "a".repeat(32));
 }
 
 describe("a fallen engine stays down", () => {
   test("K1 — a vessel that stays down absorbs every later throw from the dead engine", async () => {
     const storageDir = scratch();
-    restEarlierFall(storageDir, "yn91-catalog-doc");
+    restEarlierFall(storageDir);
     const watch = createEngineWatch(clock);
     const health = createReadinessState(watch);
     health.markReady();
@@ -111,7 +106,7 @@ describe("a fallen engine stays down", () => {
     const p = keeperPorts(storageDir, "a".repeat(32), () => new Promise((r) => { releaseFlush = () => r(FLUSHED); }));
     const keeper = keepFallDown(watch, p.ports);
 
-    watch.carrying("doc-in-flight", () => watch.note(trap(), "repo"));
+    watch.note(trap(), "repo");
     // While the flush runs, the dead engine throws from other callers, and a second signature reaches the watch.
     keeper.uncaught(terminated());
     watch.note(terminated(), "ledger");
@@ -150,7 +145,7 @@ describe("a fallen engine stays down", () => {
 
   test("K4 — a boot that rejects after the fall reads as absorbed; before a fall it runs the boot's own fault path", async () => {
     const storageDir = scratch();
-    restEarlierFall(storageDir, null);
+    restEarlierFall(storageDir);
     const watch = createEngineWatch(clock);
     const p = keeperPorts(storageDir, "b".repeat(32));
     const keeper = keepFallDown(watch, p.ports);
@@ -163,7 +158,7 @@ describe("a fallen engine stays down", () => {
 
   test("K5 — the keeper arms on the process's own uncaught throw and unhandled rejection", async () => {
     const storageDir = scratch();
-    restEarlierFall(storageDir, null);
+    restEarlierFall(storageDir);
     const watch = createEngineWatch(clock);
     const p = keeperPorts(storageDir, "b".repeat(32));
     const keeper = keepFallDown(watch, p.ports);
@@ -180,37 +175,17 @@ describe("a fallen engine stays down", () => {
     expect(proc.listenerCount("unhandledRejection")).toBe(1);
   });
 
-  test("N1 — a trap the storage source logs names its document in flight", () => {
+  test("N1 — a trap the Repo only logs still names the fall", () => {
     const watch = createEngineWatch(clock);
-    tapRepoLogs(watch, () => {})("automerge-repo:storage-source").error("Error loading document yn91fKiK5nP6Fx7bc1v2FfBvyHx from storage", trap());
-    expect(watch.fallen()).toMatchObject({ cause: "wasm-unreachable", path: "repo", inFlight: "yn91fKiK5nP6Fx7bc1v2FfBvyHx" });
-  });
-});
-
-describe("the trap-named document holds on every load path", () => {
-  // RED: the held set reaches no hive. `engine-fall.ts` exports `heldBackReason` and `guardHiveRest`, and the vessel
-  // composition calls neither, so the engine takes the document a resting fall names like any other.
-  test("H1 — the vessel composition hands the held set to its hives", () => {
-    const composer = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(composer, "no line of the composition reads the held-back door").toMatch(/heldBackReason\(/);
-  });
-
-  test("H2 — an inbound sync message naming a held document never reaches the Repo", () => {
-    const watch = createEngineWatch(clock);
-    const subsystem = new EventEmitter();
-    const reached: string[] = [];
-    subsystem.on("message", (msg: { documentId: string }) => { reached.push(msg.documentId); });
-    tapInboundDocs(subsystem, watch, ["held-doc"]);
-    subsystem.emit("message", { type: "sync", documentId: "held-doc" });
-    subsystem.emit("message", { type: "sync", documentId: "light-doc" });
-    expect(reached).toEqual(["light-doc"]);
+    tapRepoLogs(watch, () => {})("automerge-repo:repo").error("a handler threw", trap());
+    expect(watch.fallen()).toMatchObject({ cause: "wasm-unreachable", path: "repo" });
   });
 });
 
 describe("a boot-time fall clears on the hand's stop, and the keeper reads what it cannot print", () => {
   test("S1 — a fall during boot, then the hand's stop: the count clears and the process exits 0", async () => {
     const storageDir = scratch();
-    restEarlierFall(storageDir, "yn91-catalog-doc");
+    restEarlierFall(storageDir);
     const watch = createEngineWatch(clock);
     const p = keeperPorts(storageDir, "b".repeat(32));
     const keeper = keepFallDown(watch, p.ports);
@@ -241,12 +216,6 @@ describe("a boot-time fall clears on the hand's stop, and the keeper reads what 
     expect(() => keeper.uncaught(unprintable)).not.toThrow();
     expect(p.acts).toEqual(["exit 1"]);
     expect(p.lines.join("\n")).toContain("<unprintable>");
-  });
-
-  test("L2 — only the storage source's own line names a document", () => {
-    const watch = createEngineWatch(clock);
-    tapRepoLogs(watch, () => {})("automerge-repo:repo").error("a peer said: Error loading document quoted-doc from storage", trap());
-    expect(watch.fallen()?.inFlight).toBeNull();
   });
 
   test("L5 — a re-entrancy fault met uncaught before any fall exits 1 and names no fall", () => {

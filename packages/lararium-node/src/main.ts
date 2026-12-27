@@ -74,7 +74,6 @@ import { nodeSwitchActLog } from "./switch-act-log.js";
 import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceEntryAnswer } from "./store-door-verbs.js";
 import { makeCustodyHolder } from "./custody-holder.js";
 import { isTestScratchRoot, testScratchNotice } from "./test-scratch-notice.js";
-import { heldPlaneLines } from "./doc-load-probe.js";
 import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, type CustodyDoor } from "./custody-frames.js";
@@ -109,10 +108,10 @@ import { houseOriginsOf } from "./pronaos-adapter.js";
 import { mountHermWaymark } from "./bulb-read-face.js";
 import { readBulbArtifact } from "./bulb.js";
 import { genesisSeedCid } from "./genesis-artifact.js";
-import { createReadinessState, mountReadinessFace, markReadyOnceStanding } from "./readiness-face.js";
+import { createReadinessState, heldPlaneLines, mountReadinessFace, markReadyOnceStanding } from "./readiness-face.js";
 import { ISOLATE_ENGINE, tapRepoLogs } from "./engine-watch.js";
 import { createEngineMeter, islandHeaps, readProcessWasm, ENGINE_METER_TICK_MS, type EngineMeter } from "./engine-meter.js";
-import { armFallKeeper, clearEngineFalls, heldInFlight, keepFallDown, readEngineFalls, HELD_HAND_ACT, type FallKeeper } from "./engine-fall.js";
+import { armFallKeeper, clearEngineFalls, keepFallDown, readEngineFalls, type FallKeeper } from "./engine-fall.js";
 import { readVesselLife } from "./vessel-life.js";
 import { shoreHandCode, stampUnattendedIngest, type ShoreFlushReading } from "./shore-verb.js";
 import { setLoggerFactory } from "@lararium/mesh/automerge-repo";
@@ -403,15 +402,10 @@ async function main(): Promise<void> {
   // ── THE FLOOR: the store's claim, the verb socket's front, and the custody door ahead of every verb ──────────
   // The holder starts empty: a boot holds no vessel key. The custody door stands on the front from the first
   // caller on, so an unlock frame never reaches a verb seat (its credential would ride a receipt digest there).
-  // THE RESTING FALLS: the composition's own social mount runs the real probe on each document a fall named in flight
-  // (`fallAwareProbeDoors`, in the node keel): a torn one takes the quarantine path, a clean one stands held, read-only. Only
-  // a clean stop or the hand's act clears the count; no run clears it by itself.
+  // THE RESTING FALLS: only a clean stop or the hand's act clears the count; no run clears it by itself.
   const fallsAtBoot = readEngineFalls(storageDir);
   if (fallsAtBoot.length > 0) {
     console.error(`[lararium] ${fallsAtBoot.length} engine fall(s) rest uncleared at ${storageDir}; the next fall stays down until a clean stop or the hand clears them`);
-    for (const documentId of heldInFlight(fallsAtBoot)) {
-      console.error(`[lararium] the document in flight at the last engine fall, ${documentId}, stands held wherever it loads clean (read-only, its bytes in place). Hand act: ${HELD_HAND_ACT}`);
-    }
   }
   const floor = await standNodeFloor(storageDir);
   const custodyHomes = vesselCustodyHomes();

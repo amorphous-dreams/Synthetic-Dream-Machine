@@ -1101,28 +1101,8 @@ for (const [name, shim] of shims) {
 
   // THE RELEASE HOLDS THE STORE, SO IT RUNS ONLY WITH THE VESSEL STOPPED: a standing container refuses by name, naming the
   // exact stop, and nothing execs; with the vessel stopped the host CLI rests the ask the next stand acts.
-  test(`${name}: vessel release refuses while a vessel stands, naming the stop, and execs nothing`, async () => {
-    const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "keep=true"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
-    assert.equal(r.status, 2, r.stderr);
-    assert.match(r.stderr, /`lares vessel stop`/);
-    assert.doesNotMatch(r.calls, /compose .*exec/);
-    assert.doesNotMatch(r.calls, /offline/);
-  });
-
   // THE RELEASE ASKS ON THE HOST: the host CLI rests the hand's ask beside the store over `$LARES_HOUSE`, with no container
   // raised and no store byte moved; the vessel's next stand acts it.
-  test(`${name}: RED vessel release with no vessel standing runs the host CLI over the house root, and no container runs`, async () => {
-    const bin = await mkdtemp(join(tmpdir(), "lares-bin-"));
-    try {
-      const cli = join(bin, "lares.mjs");
-      await writeFile(cli, 'import { appendFileSync } from "node:fs";\nappendFileSync(process.env.CALL_LOG, `HOSTCLI LAR_ROOT=${process.env.LAR_ROOT} ${process.argv.slice(2).join(" ")}\\n`);\n');
-      const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "fresh=true"], { env: { ...MOUNTS, LARES_BIN: cli } });
-      assert.equal(r.status, 0, r.stderr);
-      assert.match(r.calls, /^HOSTCLI LAR_ROOT=\/\S+ vessel release 4NMNnkMhL8jXrdJ9jamS2rUEaQDq fresh=true$/m);
-      assert.doesNotMatch(r.calls, /offline|\brun --rm/);
-    } finally { await rm(bin, { recursive: true, force: true }); }
-  });
-
   test(`${name}: RED the offline container road stands burned: no offline service, no lares-offline run`, async () => {
     const text = await shimText(shim);
     assert.doesNotMatch(text, /lares-offline|'offline'|--profile offline|run --profile offline/);
@@ -1139,21 +1119,12 @@ for (const [name, shim] of shims) {
   });
 
   // THE STEP-IN READ ON THE HOST: where docker reaches no CLI, the shim reads the fall's files under the hearth bind itself.
-  const FALLS = JSON.stringify({ falls: [{ life: "a", pid: 7, cause: "wasm-unreachable", path: "boot", since: "2026-11-23T01:00:00.000Z", inFlight: "docInFlight" }] }, null, 2) + "\n";
-  const MANIFEST = JSON.stringify({ documentId: "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", status: "torn", quarantinedAt: "2026-11-23T00:00:00.000Z", movedTo: "/lar/x" });
-  const RELEASED = JSON.stringify({ documentId: "releasedDoc", status: "torn", quarantinedAt: "2026-11-22T00:00:00.000Z", movedTo: "/lar/y", released: { act: "kept" } });
-  const fallen = {
-    "hearth/vessel/.engine-falls": FALLS,
-    "hearth/vessel/quarantine-torn-snapshots-2026-11-23/4N__MNnk.manifest.json": MANIFEST,
-    "hearth/vessel/quarantine-torn-snapshots-2026-11-22/re__leased.manifest.json": RELEASED,
-  };
+  const FALLS = JSON.stringify({ falls: [{ life: "a", pid: 7, cause: "wasm-unreachable", path: "boot", since: "2026-11-23T01:00:00.000Z" }] }, null, 2) + "\n";
+  const fallen = { "hearth/vessel/.engine-falls": FALLS };
   const hostRead = (r, why) => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, why);
     assert.match(r.stdout, /"cause": "wasm-unreachable"/);
-    assert.match(r.stdout, /^held in flight: docInFlight$/m);
-    assert.match(r.stdout, /^held in quarantine: 4NMNnkMhL8jXrdJ9jamS2rUEaQDq /m);
-    assert.doesNotMatch(r.stdout, /releasedDoc/);
     assert.match(r.stdout, /`lares vessel stop`/);
   };
 
@@ -1174,25 +1145,11 @@ for (const [name, shim] of shims) {
     hostRead(r, /exit 126/);
   });
 
-  test(`${name}: the host read names one line per held id, however many manifests hold it`, async () => {
-    const again = JSON.stringify({ documentId: "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", status: "torn", quarantinedAt: "2026-11-23T05:00:00.000Z", movedTo: "/lar/z" });
-    const r = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_PS_RC: "1" }, houseFiles: { ...fallen, "hearth/vessel/quarantine-torn-snapshots-2026-11-23/4N__MNnk.1.manifest.json": again } });
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.match(/^held in quarantine: 4NMNnkMhL8jXrdJ9jamS2rUEaQDq /gm)?.length, 1, r.stdout);
-  });
-
   test(`${name}: the host read over a house with no store says the store stands absent, never "none resting"`, async () => {
     const r = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_PS_RC: "1" } });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /^store absent: \S+\/hearth\/vessel/m);
     assert.doesNotMatch(r.stdout, /none resting/);
-  });
-
-  test(`${name}: vessel release refuses while the vessel stands paused, naming the stop`, async () => {
-    const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq"], { env: { ...MOUNTS, FAKE_PAUSED_ID: "cid" } });
-    assert.equal(r.status, 2, r.stderr);
-    assert.match(r.stderr, /`lares vessel stop`/);
-    assert.doesNotMatch(r.calls, /offline|compose .*exec/);
   });
 
   test(`${name}: CONTROL a CLI refusal (exit 2) from the read stays the CLI's, and no host read runs`, async () => {

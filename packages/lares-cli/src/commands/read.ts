@@ -4,7 +4,6 @@
  *   lares vessel read             NODE HEALTH — bootstrap presence, storage size, port in use. Pure
  *                                 local inspection, no vm boot.
  *   lares vessel read palaces=true   PALACE ORGANS — the local organ health table.
- *   lares vessel read vessel      THE DEEP PROBE — every Automerge doc, mounted vs condemned.
  *   lares sense status            SENSORIUM TAXONOMY — what the Memory sensorium holds; the read rides
  *                                 the sense door over the daemon's composed caps.
  *
@@ -20,7 +19,7 @@ import { stopIncumbent, probePort } from "../port-control.js";
 import { udsAlive, udsSocketPath, socketHolderPids } from "../local-connector.js";
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCoupling, runDoctor, formatDoctorReport, readFloorShadowFile, quarantineHolds, readEngineFalls, heldInFlight, QUARANTINE_RELEASE_ACT, ENGINE_DOWN_HAND_ACT, ENGINE_RESTART_CAP, HELD_HAND_ACT, type EngineMeterReading } from "@lararium/node";
+import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCoupling, readFloorShadowFile, readEngineFalls, ENGINE_DOWN_HAND_ACT, ENGINE_RESTART_CAP, type EngineMeterReading } from "@lararium/node";
 import { sendCustodyFrame } from "../custody-door.js";
 import { floorShadowLine } from "@lararium/mesh/floor-shadow";
 import { read as readIntent, Ledger } from "../reality-tunnel/engine.js";
@@ -134,64 +133,19 @@ export async function cmdStop(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/**
- * `lares vessel read vessel` — the DEEP health lens (the `git fsck` role, reached through the one
- * read door rather than a verb of its own): probes every Automerge doc in the vessel store through a
- * disposable child-process boundary and charts MOUNTED vs CONDEMNED (a torn doc that would
- * abort the WASM runtime on load). Read-only; a condemned doc pours again from its disk mirror at the next stand (`lares vessel stand`).
- * Exits non-zero on a tear, so a boot/CI gate reads health off the exit code.
- *
- * THE HELD IDS. The lens also names each id the store holds in quarantine: its bytes rest aside, and every boot mounts its
- * plane read-only until the hand releases it by the vessel door's own write, `lares vessel release <documentId>
- * [keep=true|fresh=true]`. The lens itself writes nothing.
- */
-async function cmdReadVessel(args: ParsedArgs): Promise<number> {
-  const storageDir = larDataDir();
-  const report = await runDoctor(storageDir);
-  const held = quarantineHolds(storageDir).map((h) => ({
-    documentId: h.manifest.documentId, status: h.manifest.status, quarantinedAt: h.manifest.quarantinedAt, movedTo: h.manifest.movedTo,
-  }));
-  emit(args, {
-    ok: true,
-    data: {
-      storageDir,
-      total: report.total,
-      healthy: report.healthy,
-      sealed: report.sealed,
-      condemned: report.condemned,
-      degraded: report.degraded,
-      entries: report.entries,
-      held,
-    },
-    human: () => {
-      console.log(formatDoctorReport(report, storageDir));
-      if (held.length > 0) {
-        console.log(`  held in quarantine (each plane mounts read-only at every boot until the hand releases it):`);
-        for (const h of held) console.log(`    ${h.documentId}  [${h.status}]  since ${h.quarantinedAt} · bytes at ${h.movedTo}`);
-        console.log(`  release: ${QUARANTINE_RELEASE_ACT}`);
-      }
-    },
-  });
-  return report.degraded || held.length > 0 ? 1 : 0;
-}
-
 export async function cmdRead(given: ParsedArgs): Promise<number> {
-  // The deep probe's JSON names every document in the store, so a read prints the folded lines and only `json=true` answers the envelope.
   const args = given;
   // An explicit root= moves the whole reading, as it does for `found` (never a default).
   if (args.options["root"]) process.env["LAR_ROOT"] = args.options["root"];
-  // The one named lens is `vessel`; any other positional names a door that does not exist (no alias stands),
-  // so it refuses by name rather than answering as the bare node read.
+  // No named lens stands, so any positional names a door that does not exist and refuses by name rather than answering as the
+  // bare node read.
   const lens = args.positional[0];
-  if (lens !== undefined && lens !== "vessel") {
-    console.error(`lares vessel read: unknown lens "${lens}" (the door answers one lens, \`vessel\`; bare \`read\` gives the node health reading)`);
+  if (lens !== undefined) {
+    console.error(`lares vessel read: unknown lens "${lens}" (bare \`read\` gives the node health reading)`);
     return 2;
   }
   // palaces=true: the palace-organ health table (re-runnable; same registry as setup/teardown).
   if (args.flags["palaces"] === true) return cmdReadPalaces(args);
-  // The named lens: the deep vessel probe (THE VESSEL DOOR: no aliases) — the sensorium taxonomy has exactly
-  // one door, `lares sense status`.
-  if (args.positional[0] === "vessel") return cmdReadVessel(args);
   // Bare `lares vessel read` — node health, the reading an operator wants most often.
   return cmdReadNode(args);
 }
@@ -293,16 +247,10 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   const floorStanding = typeof floor?.["floor"] === "string" ? floor["floor"] : null;
   data["floor"] = floorStanding;
   const shadowLine = floorShadowLine(shadow);
-  // THE STEP-IN READING (`engine-fall`): a fallen vessel answers no verbs, so the falls resting beside the store and every id a
-  // boot holds (in flight at a fall, or in quarantine) read from the files themselves, the same whether the vessel stands, has
-  // fallen, or rests stopped.
-  const falls = readEngineFalls(storage).map((f) => ({ life: f.life, pid: f.pid, cause: f.cause, path: f.path, since: f.since, inFlight: f.inFlight }));
-  const held = [
-    ...heldInFlight(falls).map((documentId) => ({ documentId, why: "in-flight" as const })),
-    ...quarantineHolds(storage).map((h) => ({ documentId: h.manifest.documentId, why: "quarantine" as const })),
-  ];
+  // THE STEP-IN READING (`engine-fall`): a fallen vessel answers no verbs, so the falls resting beside the store read from the
+  // file itself, the same whether the vessel stands, has fallen, or rests stopped.
+  const falls = readEngineFalls(storage).map((f) => ({ life: f.life, pid: f.pid, cause: f.cause, path: f.path, since: f.since }));
   data["engineFalls"] = falls;
-  data["held"] = held;
   let residencyLine: string | null = null;
 
   // C.4 — when the daemon is reachable, ask it for a residency snapshot. The CLI
@@ -352,10 +300,6 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
           ? `    hand act: ${ENGINE_DOWN_HAND_ACT}`
           : "    the vessel rose once; a clean stop (`lares vessel stop`) clears the count, and a second fall before one keeps it down");
       }
-      for (const h of held) console.log(`  held:        ${h.documentId} (${h.why === "in-flight" ? "in flight at a fall" : "quarantine"})`);
-      // Each hand act once, under the ids it frees.
-      if (held.some((h) => h.why === "in-flight")) console.log(`    in flight: ${HELD_HAND_ACT}`);
-      if (held.some((h) => h.why === "quarantine")) console.log(`    quarantine: ${QUARANTINE_RELEASE_ACT}`);
       console.log(guards === null
         ? `  memory:      the retention guards read nowhere: ${guardsUnread ?? "unread"}`
         : guardsHeld

@@ -33,7 +33,7 @@ function stampSensorium(planes: string[]): string {
   return dir;
 }
 
-/** Write a shard-structured store doc under a plane's store dir so enumerateStoreDocs reads its cid back. */
+/** Write a shard-structured store doc under a plane's store dir so the coverage reader reads its cid back. */
 function stampDoc(dir: string, plane: string, cid: string): void {
   const d = join(dir, plane, cid.slice(0, 2), cid.slice(2));
   mkdirSync(d, { recursive: true });

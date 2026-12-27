@@ -19,12 +19,6 @@
  * answers from what settled (the verb door's memory: its answer ring and ask book), names those heads, or
  * refuses.
  *
- * THE DOCUMENT IN FLIGHT. The Repo handles each inbound message synchronously inside the network subsystem's `message`
- * emit (`tapInboundDocs` wraps it), so a trap met there knows the document that message named: the fall carries it as
- * `inFlight`, and the next boot's probe reads it (`engine-fall`). The Repo's storage source logs a load or save it could
- * not finish under the document's own id ("Error loading document <id> from storage"), so a trap logged there names that
- * document too. A trap met anywhere else (the door's control-document read) names none, and says so with null.
- *
  * NO RESTART LOOP. A restart may re-trap while it loads the same documents (CatColab #1461), so the watch itself never
  * restarts anything. The vessel's entry answers the fall (`engine-fall`): it flushes what it can and exits once, so the
  * supervisor raises a fresh process with a fresh engine; a second fall inside the house's restart count keeps it down.
@@ -63,8 +57,6 @@ export interface EngineFall {
   /** The first trap's own first line, for the log. */
   readonly detail: string;
   readonly lastSettled: EngineSettled | null;
-  /** The document the Repo was handling when the trap struck (`tapInboundDocs`), or null where the watch cannot know it. */
-  readonly inFlight: string | null;
 }
 
 export interface EngineWatch {
@@ -76,15 +68,12 @@ export interface EngineWatch {
   settled(heads: readonly string[]): void;
   /** Hear the fall once, when it happens. */
   onFall(listener: (fall: EngineFall) => void): () => void;
-  /** Run `work` with `documentId` named as the document in flight: a fall it meets carries that id as `inFlight`. */
-  carrying<T>(documentId: string, work: () => T): T;
 }
 
 /** THE ISOLATE'S OWN WATCH: one engine per isolate, so one watch, read by health, the verb socket and the vessel's own
  *  island asks (`askIslandVerb`). A suite stands its own with `createEngineWatch`. */
 export const ISOLATE_ENGINE: EngineWatch = {
   fallen: () => isolate().fallen(), note: (e, p) => isolate().note(e, p), settled: (h) => isolate().settled(h), onFall: (l) => isolate().onFall(l),
-  carrying: (d, w) => isolate().carrying(d, w),
 };
 let isolateWatch: EngineWatch | null = null;
 function isolate(): EngineWatch { return (isolateWatch ??= createEngineWatch()); }
@@ -92,8 +81,8 @@ function isolate(): EngineWatch { return (isolateWatch ??= createEngineWatch());
 /** The one hand act a fall names. */
 export const ENGINE_HAND_ACT =
   "restart the vessel once (`lares vessel stop`, then `lares vessel stand`); if its load traps again, stop: `lares vessel read` "
-  + "names the resting falls and held ids with the engine down; preserve the hearth (copy it aside), then repair "
-  + "(`lares vessel read vessel` probes, and the next stand's pour lands a torn document again from its disk mirror) or restore from the keep onto a new house (founding runbook 11a: "
+  + "names the resting falls with the engine down; preserve the hearth (copy it aside), then repair "
+  + "(the next stand's pour lands a damaged document again from its disk mirror) or restore from the keep onto a new house (founding runbook 11a: "
   + "clone each face and realm tree into the new root's `faces/` and `realms/`, `lares found hearth=true name=<pet> faces=<pets>`, then `lares up`, whose pour lands every leaf)";
 
 const MODULE_TERMINATED = /\bModule terminated\b/;
@@ -124,7 +113,6 @@ export function engineFatalCauseOf(error: unknown): EngineFatalCause | null {
 export function createEngineWatch(clock: () => Date = () => new Date()): EngineWatch {
   let fall: EngineFall | null = null;
   let lastSettled: EngineSettled | null = null;
-  let inFlight: string | null = null;
   const listeners = new Set<(fall: EngineFall) => void>();
   return {
     fallen: () => fall,
@@ -133,7 +121,7 @@ export function createEngineWatch(clock: () => Date = () => new Date()): EngineW
       if (cause === null) return false;
       if (fall !== null) return true;
       const detail = error instanceof Error ? error.message.split("\n")[0]! : String(error);
-      fall = { cause, path, since: clock().toISOString(), detail, lastSettled, inFlight };
+      fall = { cause, path, since: clock().toISOString(), detail, lastSettled };
       for (const listener of listeners) {
         try { listener(fall); } catch { /* a listener's fault never hides the fall */ }
       }
@@ -144,50 +132,8 @@ export function createEngineWatch(clock: () => Date = () => new Date()): EngineW
       lastSettled = { at: clock().toISOString(), heads: [...heads] };
     },
     onFall: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    carrying: (documentId, work) => {
-      const outer = inFlight;
-      inFlight = documentId;
-      try { return work(); } finally { inFlight = outer; }
-    },
   };
 }
-
-/**
- * NAME THE DOCUMENT IN FLIGHT on every inbound message: wrap the Repo's network subsystem `emit`, so each `message` it hands
- * the Repo runs inside `watch.carrying(documentId)`. The Repo catches a handler's throw and logs it (`tapRepoLogs`) inside
- * that same synchronous emit, so a trap read there names the message's document. A message naming a HELD document (one a
- * resting fall names in flight, `engine-fall`) never reaches the Repo: a peer's sync would hand the engine its changes as
- * surely as the storage would. Every other event passes untouched. Idempotent per emitter. Answers the emitter.
- */
-export function tapInboundDocs<T extends object>(
-  emitter: T, watch: EngineWatch = ISOLATE_ENGINE, held: readonly string[] = [],
-  log: (line: string) => void = (line) => console.warn(`[lararium] ${line}`),
-): T {
-  if (TAPPED.has(emitter)) return emitter;
-  TAPPED.add(emitter);
-  const holds = new Set(held);
-  const named = new Set<string>();
-  const target = emitter as unknown as { emit: (event: string, ...args: unknown[]) => boolean };
-  const emit = target.emit.bind(emitter);
-  target.emit = (event: string, ...args: unknown[]): boolean => {
-    const documentId = event === "message" ? (args[0] as { documentId?: unknown } | undefined)?.documentId : undefined;
-    if (typeof documentId === "string" && holds.has(documentId)) {
-      // A peer that ASKS hears the document unavailable at once, by name, never a silence it must wait out.
-      const asked = args[0] as { type?: unknown; senderId?: unknown };
-      const send = (emitter as { send?: (message: unknown) => void }).send;
-      if (asked.type === "request" && typeof asked.senderId === "string" && typeof send === "function") {
-        send.call(emitter, { type: "doc-unavailable", documentId, targetId: asked.senderId });
-      }
-      if (!named.has(documentId)) { named.add(documentId); log(`engine fall: ${documentId} held back from inbound sync (a resting fall names it in flight): none of it reaches the engine, and a peer that asks hears it unavailable`); }
-      return false;
-    }
-    return typeof documentId === "string" && documentId !== ""
-      ? watch.carrying(documentId, () => emit(event, ...args))
-      : emit(event, ...args);
-  };
-  return emitter;
-}
-const TAPPED = new WeakSet<object>();
 
 /** What a caller hears from a fallen engine: the code, the cause, the last settled wave and the hand act. */
 export function engineTerminatedRefusal(fall: EngineFall): { readonly message: string; readonly refusal: typeof ENGINE_TERMINATED } {
@@ -203,7 +149,7 @@ export function engineTerminatedRefusal(fall: EngineFall): { readonly message: s
 
 /** The answer health gives for a fall (`readiness-face`). */
 export function engineFallBody(fall: EngineFall): Record<string, unknown> {
-  return { status: ENGINE_TERMINATED, cause: fall.cause, path: fall.path, since: fall.since, lastSettled: fall.lastSettled, inFlight: fall.inFlight, hand: ENGINE_HAND_ACT };
+  return { status: ENGINE_TERMINATED, cause: fall.cause, path: fall.path, since: fall.since, lastSettled: fall.lastSettled, hand: ENGINE_HAND_ACT };
 }
 
 /** The logger shape automerge-repo's `setLoggerFactory` takes. */
@@ -220,9 +166,6 @@ export interface RepoLogger {
  * message"), so its logger offers the one place the network path's trap surfaces. `.debug` stays silent here, as the stock
  * factory leaves it to `DEBUG=automerge-repo:*`.
  */
-/** The storage source's own line for a load or save it could not finish, naming the document. */
-const STORAGE_DOC = /^Error (?:loading|saving) document (\S+) (?:from|to) storage\b/;
-
 export function tapRepoLogs(watch: EngineWatch, print: (...args: unknown[]) => void = (...a) => console.error(...a)): (namespace: string) => RepoLogger {
   return (namespace) => {
     const prefix = `[${namespace}]`;
@@ -231,9 +174,7 @@ export function tapRepoLogs(watch: EngineWatch, print: (...args: unknown[]) => v
       info: (message, ...args) => console.info(prefix, message, ...args),
       warn: (message, ...args) => console.warn(prefix, message, ...args),
       error: (message, ...args) => {
-        const named = typeof message === "string" ? STORAGE_DOC.exec(message)?.[1] : undefined;
-        const noteAll = (): void => { for (const arg of [message, ...args]) watch.note(arg, "repo"); };
-        if (named !== undefined) watch.carrying(named, noteAll); else noteAll();
+        for (const arg of [message, ...args]) watch.note(arg, "repo");
         print(prefix, message, ...args);
       },
     };

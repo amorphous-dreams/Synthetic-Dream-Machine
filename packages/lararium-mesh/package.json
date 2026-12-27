@@ -584,14 +584,6 @@
       "import": "./dist/doc-census.js",
       "types": "./dist/doc-census.d.ts"
     },
-    "./doc-load-probe-contract": {
-      "import": "./dist/doc-load-probe-contract.js",
-      "types": "./dist/doc-load-probe-contract.d.ts"
-    },
-    "./doctor-sweep": {
-      "import": "./dist/doctor-sweep.js",
-      "types": "./dist/doctor-sweep.d.ts"
-    },
     "./domains": {
       "import": "./dist/domains.js",
       "types": "./dist/domains.d.ts"

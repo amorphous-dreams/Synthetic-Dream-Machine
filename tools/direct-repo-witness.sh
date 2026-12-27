@@ -102,8 +102,6 @@ if total != len(LAWFUL):
 LAWFUL_ENGINE = {
     "lararium-node/src/open-node-vessel.ts":        "the standing vessel's websocket adapter",
     "lararium-node/src/durable-storage-adapter.ts": "node's storage adapter",
-    "lararium-node/src/doc-load-probe.ts":          "a probe that weighs the engine alone",
-    "lararium-node/src/doc-load-probe-child.ts":    "a probe child that loads the engine alone",
     "lararium-browser/src/strict-idb-adapter.ts":   "the browser's storage adapter",
 }
 FROM = re.compile(r"""^[ \t]*(?:import|export)\s+(?!type\b)([^;"']*?)\s*from\s*["']@automerge/[^"']+["']""", re.MULTILINE)

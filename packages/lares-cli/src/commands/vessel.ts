@@ -18,9 +18,6 @@
  *   stand  brings the daemon up, foreground or detached, and reports what it found
  *   read   the pure inspection that starts nothing
  *
- * `release` ends one quarantine hold (`<documentId> [keep=true|fresh=true]`): a hand's write over the stopped store, so it holds a
- * door of its own rather than riding a flag on the read.
- *
  * Re-deriving the genesis island is NOT a standalone door: advancing the composition is a MESH act that
  * rides `nexus kahuli` (the engine/grammar ratchet, past a single vessel), and the LOCAL re-derive lives
  * only as an internal step of the rebuild rite + the `build:genesis` build script.
@@ -42,7 +39,6 @@ import { helpLines } from "../command-help.js";
 import { cmdStand }     from "./stand.js";
 import { posturePlan, posturePlanNotice } from "./posture-plan.js";
 import { cmdRead, cmdStop } from "./read.js";
-import { cmdRelease } from "./vessel-release.js";
 import { cmdRotatePlace } from "./rotate-place.js";
 import { cmdRequest } from "./receipt-cmd.js";
 import { cmdCensus } from "./census.js";
@@ -151,7 +147,6 @@ const SUBS: Readonly<Record<(typeof VESSEL_SUBS)[number], { readonly run: Sub }>
     return 0;
   } },
   read:  { run: (a) => cmdRead(under(a)) },
-  release: { run: (a) => cmdRelease(under(a)) },
   floor: { run: (a) => cmdFloor(under(a)) },
   roster: { run: (a) => cmdHearthRoster(under(a)) },
   census: { run: (a) => (VESSEL_CENSUS_ROUTE(a) === "docs" ? cmdDocCensus(under(a)) : cmdCensus(under(a))) },
