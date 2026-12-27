@@ -58,7 +58,7 @@ The house builds on this: a face's circle founds under a key that rests on the p
 
 * ''From its archive it stands'', seats a guest, opens earlier words and seals fresh ones.
 * ''From its seed and replayed events it does not.'' Events carry membership and never key agreement (`creator-restand.probe.test.ts`).
-* ''The archive follows the seal that moved a key.'' A creator opens such a word from an archive taken after it, and from none before (`archive-trails-the-act.probe.test.ts`). So a hive answers a seal or a seat only once its archive rests (`packages/lararium-keyhive/src/hive.ts`).
+* ''The archive follows the seal that moved a key.'' A creator opens such a word from an archive taken after it, and from none before (`archive-trails-the-act.probe.test.ts`). So a hive answers an act that moves a key only once its archive rests (`packages/lararium-keyhive/src/hive.ts`).
 * ''An older archive put back reads as current.'' Neither the seal nor Keyhive detects it.
 
 <<~/ahu>>
@@ -75,6 +75,6 @@ The house builds on this: a face's circle founds under a key that rests on the p
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bm3cSV6p7xHDEhpt7V2T3xMLuCPux8wtS-ddRE3hKz0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LOB5rxGxhbt_zXVT18Hb6kbKkiVKnnF_9Y94Eak9-xs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
