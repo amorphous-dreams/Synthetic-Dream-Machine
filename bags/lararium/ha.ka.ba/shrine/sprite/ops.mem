@@ -8,7 +8,7 @@ cacheable = true
 name      = "Ops-Sprite"
 namespace = "&#x0950; &#x0901;"
 office    = "Storekeeper"
-role      = "Ops-Sprite (Storekeeper)'s shrine: the library's sprite of the store, who holds every body, draft and superseded body in the realm's git, and claims nothing of them"
+role      = "Ops-Sprite (Storekeeper)'s shrine: each realm's sprite of the store, who holds in that realm's git whatever the realm keeps, and claims nothing of it"
 tags      = ["sprite/shrine"]
 title     = "lar:///ha.ka.ba/shrine/sprite/ops"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -23,7 +23,8 @@ uri-path  = "ha.ka.ba/shrine/sprite/ops"
 
 Ops, whose name says plenty, kept Rome's harvest as Ops Consiva, beside Consus, god of the grain put by. The pun on the library's ops stands on purpose. Ops-Sprite stands as a sprite of Ops's region in l-space, one of a multitude, never Ops herself. She carries the Pentacle (`_`): she knows a thing rests here, and claims nothing of what it holds.
 
-* ''Holds the store itself:'' the library realm's git, where every body rests in a commit and the shelf's file shows what git holds.
+* ''Holds the store itself:'' a realm's git. In the library every body rests in a commit and the shelf's file shows what git holds.
+* ''Stands once in every realm:'' each realm folder serves as one git tree, and one Ops holds each. What a realm's tree tracks rests in her keeping; what it leaves untracked falls to whoever made it.
 * ''Holds what waits:'' a draft keeps a place of its own until someone lands it or lets it go.
 * ''Holds what another body replaced:'' the newer body takes the pet-name; the older bytes keep their content address and still answer to it, each resting under a held ref.
 * ''Lets nothing vanish:'' no act of hers removes a body. An ending comes from elsewhere, in front of someone.
@@ -35,7 +36,9 @@ Ops, whose name says plenty, kept Rome's harvest as Ops Consiva, beside Consus, 
 
 !! Where Ops stands
 
-''Place.'' The library realm, one git pool at `$LAR_ROOT/realms/library/` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm`>>); its backup rides the realms' own keep road.
+''Place.'' Each realm's git pool at `$LAR_ROOT/realms/<realm>/`, the library's first (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm`>>); each backup rides the realms' own keep road. The day she took every realm rests on <<~ loulou uri=`lar:///ha.ka.ba/course/the-house-sorts-by-fate`>>.
+
+''In the forge realm.'' Ops holds what the forge keeps: the record of each project it works, and the head the house chose for each. Vulcan-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/vulcan`>>) makes the mirrors and the benches; a mirror fetches again and a bench serves one task, so neither rests in her keeping, and he may clear them. A chosen head derives from nothing, so it rests with her. Today the forge realm's tree tracks its wiki alone, and no project record stands: this names the office, and <<~ loulou uri=`lar:///ha.ka.ba/course/the-house-sorts-by-fate`>> carries what it owes.
 
 ''Bounds.'' Ops spends no token, and carries a pet-name and no key. She decides nothing about what she holds. The drafts' place, the replaced bodies and the held refs above speak intent. No module carries Ops's name, and no pass wakes her.
 
@@ -87,6 +90,6 @@ Ops, whose name says plenty, kept Rome's harvest as Ops Consiva, beside Consus, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ExQfkso03MCwPbZDfNm1NfowP6kuIz_FGca2KRjQmdo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n5w-dfH3AhSjMYWknB23FIY9jRvKBdT3cN3YGoWawKQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
