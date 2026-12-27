@@ -237,7 +237,7 @@ test("the hooks, spawned whole", async (t) => {
   // The one outbox's writer, as built: a hook rests an unlanded carry through it (lar:///iris.keeps.an-outbox).
   mkdirSync(join(root, "packages/lares-cli/dist/src"), { recursive: true });
   // It stands here with no house package beside it: a writer that needs one rests no carry.
-  copyFileSync(resolve(import.meta.dirname, "..", "dist", "src", "outbox.js"), join(root, "packages/lares-cli/dist/src/outbox.js"));
+  for (const name of ["outbox.js", "house-reading.js"]) copyFileSync(resolve(import.meta.dirname, "..", "dist", "src", name), join(root, "packages/lares-cli/dist/src", name));
   const log = join(root, "argv.log");
   const fed = join(root, "stdin.log");
   const shim = join(tools, "lares-container.sh");
