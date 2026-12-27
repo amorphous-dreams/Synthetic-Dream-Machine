@@ -8,11 +8,9 @@
  * runs its own equation and a forged signature still reads false, cached or not.
  */
 import { describe, expect, test } from "vitest";
-import type { LarDoc } from "../src/base-doc.js";
 import { ed25519EquationRuns, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, verifyEd25519 } from "../src/ed25519-door.js";
 
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-const GROUP = "face-group";
 
 describe("the verify door remembers its verdicts", () => {
   test("RED: the same triple read 10 times runs its equation once; CONTROL: each distinct message, and a forged signature, runs and reads right", async () => {
