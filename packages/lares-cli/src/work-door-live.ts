@@ -7,9 +7,10 @@
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { larHouseRoot, realmRoot } from "@lararium/node";
+import { realmRoot } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { repoNameOf } from "@lararium/mesh/config-defaults";
+import { hostHouseRoot } from "./reality-tunnel/places.js";
 import type { WorkGit, WorkPorts } from "./work-door.js";
 
 function run(cwd: string, args: readonly string[]): Promise<WorkGit> {
@@ -51,7 +52,7 @@ export async function mirrorIn(repos: string, origin: string | null, branch: str
 
 async function mirrorDir(branch: string, repo?: string): Promise<string | null | readonly string[]> {
   const origin = await run(repoRoot, ["remote", "get-url", "origin"]);
-  return mirrorIn(join(realmRoot(larHouseRoot(), "forge"), "repos"), origin.code === 0 ? origin.out.trim() : null, branch, repo);
+  return mirrorIn(join(realmRoot(hostHouseRoot(), "forge"), "repos"), origin.code === 0 ? origin.out.trim() : null, branch, repo);
 }
 
 /** The ports a live `lares get work=` rides. */
