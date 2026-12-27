@@ -78,7 +78,7 @@ async function down(vessel: NodeVesselResult): Promise<void> {
 /** Write one tiddler into the face's own wiki bag (the active wiki's document) and flush the Repo. */
 async function write(vessel: NodeVesselResult, text: string): Promise<void> {
   const handle = await vessel.repo.find(vessel.wikiDocUrl as never);
-  handle.change((d: { tiddlers: Record<string, unknown> }) => { d.tiddlers[TITLE] = { tiddler: { title: TITLE, text } }; });
+  await handle.change((d: { tiddlers: Record<string, unknown> }) => { d.tiddlers[TITLE] = { tiddler: { title: TITLE, text } }; });
   await vessel.repo.flush();
 }
 async function readBack(vessel: NodeVesselResult): Promise<string | null> {
@@ -96,8 +96,8 @@ describe("a sovereign node with no Nexus seals under its place session", () => {
       await write(first, SECRET);
 
     } finally { await down(first); }
-    expect(restsClear(join(at.storageDir, "replica"), SECRET), "the face's save rests in the replica home, which its fate names").toBe(true);
-    expect(restsClear(join(at.storageDir, "custody"), SECRET), "custody holds no clear byte of the face's save").toBe(false);
+    expect(tree(join(at.storageDir, "hives")).length, "the hives keep the saves of this house").toBeGreaterThan(0);
+    expect(restsClear(at.storageDir, SECRET), "the vessel holds no clear byte of the face's save").toBe(false);
     const again = await open(at);
     try {
       expect(await readBack(again), "the restart reads the sealed save back").toBe(SECRET);

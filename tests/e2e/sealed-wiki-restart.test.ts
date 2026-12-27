@@ -2,7 +2,7 @@
  * e2e/sealed-wiki-restart — a write to a face's wiki bag survives a stand-down at once and a restart, and rests SEALED in
  * one document alone (lar:///ha.ka.ba/lararium/mesh/sealed-store).
  *
- * THE STAND, as `sealed-session-store`: A founds its hearth and a Nexus key; B, a vessel of the same face, lands A's
+ * THE STAND: A founds its hearth and a Nexus key; B, a vessel of the same face, lands A's
  * fleet-join answer and dials A's Nexus, so B's worn face stands lit while that chain stands, and the dial's own session
  * stands seated in B's book (V6).
  *

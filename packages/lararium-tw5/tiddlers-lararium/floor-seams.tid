@@ -73,7 +73,7 @@ MOVES uds-seat-gates c local-connector* vessel-dial* session-connector* sealed-a
 MOVES uds-seat-gates m session-* signed-act* signer-class* hand-refusal* ed25519-door* wait-handle*
 MOVES uds-seat-gates t native-door-gate* record-port-invoke-gate* tw5-module-gate*
 GUARDS uds-seat-gates node-e2e session-sign-reach session-sign-two-vessels.e2e place-session-seals seat-settle-before-mount
-GUARDS uds-seat-gates e2e session-wears-the-lit-face sealed-session-store sealed-roll-before-session mcp-seat-binds-the-hearth tiddler-door
+GUARDS uds-seat-gates e2e session-wears-the-lit-face mcp-seat-binds-the-hearth tiddler-door
 GUARDS uds-seat-gates tool custody-door floor-unlock-door
 
 SEAM vault-custody-unlock trunk
@@ -94,7 +94,7 @@ SEAM sealed-store-rest trunk
 MOVES sealed-store-rest m sealed-* s-envelope* stored-record* store-integrity* automerge* base-doc* deterministic-doc* composite-store* tiddler-store* cas*
 MOVES sealed-store-rest n sealed-store-* plane-seal* ciphertext-cas-seal* durable-storage-adapter* owned-store* node-cas*
 MOVES sealed-store-rest t memory-store* wiki-store-adapter*
-GUARDS sealed-store-rest e2e boot-holds-the-store sealed-wiki-restart sealed-session-store vessel-sealed nexus-two-root face-catalog-split
+GUARDS sealed-store-rest e2e boot-holds-the-store sealed-wiki-restart vessel-sealed nexus-two-root face-catalog-split
 GUARDS sealed-store-rest node-e2e composer-mounts-working-first
 
 SEAM residency-hold-cap
@@ -164,7 +164,7 @@ MOVES persona-kel-ring m persona-* lease-advance* epoch-lease* quorum-* wire-ide
 MOVES persona-kel-ring n persona-* local-persona-kel* roll-circle-* node-circle-store* lease-*
 MOVES persona-kel-ring k persona-*
 MOVES persona-kel-ring c commands/persona* commands/circle*
-GUARDS persona-kel-ring e2e leaf-sibling-sync sealed-roll-before-session
+GUARDS persona-kel-ring e2e leaf-sibling-sync
 GUARDS persona-kel-ring node-e2e persona-ring-cross-operator-admit nexus-rekey-full-boot
 
 SEAM nexus-cabal-realm

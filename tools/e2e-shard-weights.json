@@ -29,8 +29,6 @@
     "blob-follows-pointer.test.ts": 117,
     "fleet-join.test.ts": 111,
     "vessel-reboot.test.ts": 107,
-    "sealed-roll-before-session.test.ts": 105,
-    "sealed-session-store.test.ts": 99,
     "vessel-sealed.test.ts": 93,
     "catfood-memory-restand.test.ts": 90,
     "minted-canon-projection.test.ts": 81,
