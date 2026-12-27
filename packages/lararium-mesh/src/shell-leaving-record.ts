@@ -51,10 +51,9 @@ export interface CarriedEffectRecord {
   readonly fields: Readonly<Record<string, string>>;
 }
 
-/** What one retire said of itself when it carried: who retired, which realm, whether forced, the authored count it destroyed, and the titles it carried (the carried records keep their own timestamps). */
+/** What one retire said of itself when it carried: who retired, whether forced, the authored count it destroyed, and the titles it carried (the carried records keep their own timestamps). */
 export interface RetireOutcome {
   readonly face: string;
-  readonly realmId: string | null;
   readonly forced: boolean;
   readonly authored: number;
   readonly carried: readonly string[];
@@ -91,8 +90,7 @@ export function carriedFields(fields: Readonly<Record<string, unknown>>): Record
 
 const isOutcome = (o: unknown): o is RetireOutcome => {
   const r = o as Partial<RetireOutcome> | null;
-  return !!r && typeof r === "object" && typeof r.face === "string" && (r.realmId === null || typeof r.realmId === "string")
-    && typeof r.forced === "boolean" && typeof r.authored === "number" && Number.isInteger(r.authored) && r.authored >= 0
+  return !!r && typeof r === "object" && typeof r.face === "string" && typeof r.forced === "boolean" && typeof r.authored === "number" && Number.isInteger(r.authored) && r.authored >= 0
     && Array.isArray(r.carried) && r.carried.every((t) => typeof t === "string");
 };
 

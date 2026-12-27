@@ -26,7 +26,7 @@ import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-re
 import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
 import { cmdShare } from "./share-cmd.js";
 import { cmdResidency } from "./residency.js";
-import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, releaseWikiRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
+import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, releaseWikiRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
@@ -131,7 +131,7 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
 
 /**
  * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon entry it reused (the floor's, or the face's
- * own), the recipe entry it wrote, the bags it registered, the working layer it founded. Null where it stood nothing of these.
+ * own), the recipe entry it wrote, the bags it registered. Null where it stood nothing of these.
  */
 export function initCompletedLine(result: Record<string, unknown>): string | null {
   if (result["status"] !== "completed") return null;
@@ -141,18 +141,7 @@ export function initCompletedLine(result: Record<string, unknown>): string | nul
   if (result["recipeWritten"] === true) parts.push("recipe entry written");
   const bags = Array.isArray(result["bagsRegistered"]) ? result["bagsRegistered"].map(String) : [];
   if (bags.length > 0) parts.push(`bags registered: ${bags.join(", ")}`);
-  const bench = result["workingLayer"] as { realmId?: unknown; founded?: unknown } | undefined;
-  if (bench?.founded === true && typeof bench.realmId === "string") parts.push(`working layer founded (realm ${bench.realmId.slice(0, 12)}…)`);
   return parts.length > 0 ? parts.join("; ") : null;
-}
-
-/** The working layer line an init prints when it stood none for this face: a refusal by name, or a realm this face holds no seat in. */
-export function initWorkingLayerLine(result: Record<string, unknown>): string | null {
-  const bench = result["workingLayer"] as { realmId?: unknown; refused?: unknown } | undefined;
-  if (!bench) return null;
-  if (typeof bench.refused === "string") return `none stood: ${bench.refused}`;
-  if (bench.realmId === null) return "none stands for this face (another face's realm holds this wiki's working layer and seats this face nowhere, or its document rests sealed under its owner face here); this face writes its personal layer until a share seats it";
-  return null;
 }
 
 export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIVE_REALM_DOORS): Promise<number> {
@@ -197,8 +186,6 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  status:    ${result["status"]}`);
       const done = initCompletedLine(result);
       if (done) console.log(`  completed: ${done}`);
-      const bench = initWorkingLayerLine(result);
-      if (bench) console.log(`  working layer: ${bench}`);
       console.log(`  wiki URI:  ${result["wikiUri"]}`);
       console.log(`  canon bag: ${result["canonBag"]}`);
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
@@ -215,7 +202,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
 
 const RETIRE_USAGE = "usage: lares wiki retire <slug> [dry-run=true] [force=true count=<records>]";
 /** The refusals `retire-wiki` (and the session door before it) names by code (`<code>: <detail>`); any other failure reads as the transport's. */
-const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open|working-layer-slug-bound)\b/;
+const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open)\b/;
 
 /** The doors `lares wiki retire` reads, injectable for a test: the worn face's ordinal and the one session call. */
 export interface RetireDoors {
@@ -229,8 +216,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 
 /**
  * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
- * entries, its working layer's ledger entries, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
- * should hold it. The canon bag's document and its files stay.
+ * entries and its slot bindings) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face opened by the `cli` hand, so a seat session refuses at the
  * socket and the island refuses any ask no hand placed. `dry-run=true` reads what would leave and the record counts, writing
@@ -241,9 +227,8 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
  * answer names where they went; a carry that cannot land refuses `retire-carry-unlanded` with nothing erased.
  *
  * ONCE IT LANDS, the local half: the wiki's hold drops, the workspace mirror folder under its realm steps aside by rename, and
- * the slug's realm label releases the realm id the retired working layer held. Each step reads the state it changes, so a run
- * that died midway finishes on a second run (the vessel then answers `no-such-wiki`, and the local half still runs where the
- * vessel's ledger binds the slug nowhere).
+ * the slug's realm label releases the id it held. A vessel that answers `no-such-wiki` moves nothing here: the catalog alone
+ * says whose shell left, and it names none.
  */
 export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = LIVE_REALM_DOORS, doors: RetireDoors = LIVE_RETIRE_DOORS): Promise<number> {
   const slug = args.positional[0];
@@ -259,29 +244,14 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   catch (err) { const f = verbFailure(err); r = { status: "error", requestId: f.requestId ?? "", errorMessage: f.message }; }
 
   // THE LOCAL HALF, idempotent: each step changes only what still stands.
-  const localHalf = async (realmRetired: boolean) => {
+  const localHalf = async () => {
     const released = await call("wiki-release", { slug }, await vesselDid());
-    const folder = setAsideWikiFolder(realmDoors, slug);
-    const label = realmRetired ? releaseWikiRealm(realmDoors, slug) : null;
-    return { holdReleased: released.status !== "error", folder, label };
+    return { holdReleased: released.status !== "error", folder: setAsideWikiFolder(realmDoors, slug), label: releaseWikiRealm(realmDoors, slug) };
   };
 
   if (r.status === "error") {
     const msg = (r.errorMessage ?? "unknown").replace(/^\[daemon\] /, "");
     const code = RETIRE_REFUSAL.exec(msg)?.[1] ?? (typeof r.refusal?.reason === "string" && RETIRE_REFUSAL.test(r.refusal.reason) ? r.refusal.reason : undefined);
-    // A RUN THAT DIED AFTER THE VESSEL'S HALF: the vessel names no shell now. The local half finishes ONLY where this retire chain
-    // left it standing: the ledger binds the slug nowhere, and the slug's local label still names THIS face's own realm (the id
-    // the refusal carries). A slug this face never held names another realm or none, and its refusal stands: no hold drops.
-    const ownRealm = /\(own realm ([0-9a-f]{64})\)/.exec(msg)?.[1];
-    if (code === "no-such-wiki" && !dryRun && ownRealm !== undefined && labelRealmOf(realmDoors, slug) === ownRealm) {
-      const seat = await realmDoors.seat(slug);
-      if (seat.answered && seat.realms.length === 0) {
-        const done = await localHalf(true);
-        emit(args, { ok: true, requestId: r.requestId, data: { slug, status: "already-retired", ...done.folder ? { folderSetAside: done.folder.to } : {} },
-          human: () => console.log(`wiki: ${slug}  status: already-retired (the vessel holds no shell of it; this face's local half finished${done.folder ? `, its folder set aside at ${done.folder.to}` : ""})`) });
-        return 0;
-      }
-    }
     emit(args, { ok: false, requestId: r.requestId, error: code ? { code, message: msg } : msg, human: () => console.error(`retire refused: ${msg}`) });
     return code ? 1 : 4;
   }
@@ -295,14 +265,13 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
     emit(args, { ok: true, requestId: r.requestId, data: result, human: () => {
       console.log(`wiki: ${slug}  would retire (nothing written)`);
       console.log(`  catalog entries:${list(result["catalogEntries"]).join(", ") || "(none)"}`);
-      console.log(`  working layer: ${typeof result["realmId"] === "string" ? `realm ${result["realmId"].slice(0, 12)}…` : "(none stood)"}`);
       console.log(`  authored records: ${String(result["total"] ?? 0)} (${counted})`);
       const to = where(result["carryTo"]);
       console.log(`  effect records:   ${effects}${effects > 0 ? ` (the house's own residency records; ${to ? `carried to ${to.title} in ${to.bag} before the shell goes` : "no durable home stands for their carry, so the retire would refuse"})` : ""}`);
     } });
     return 0;
   }
-  const done = await localHalf(typeof result["realmId"] === "string");
+  const done = await localHalf();
   emit(args, {
     ok: true, requestId: r.requestId,
     data: { ...result, ...(done.label ? { realm: done.label.petName } : {}), holdReleased: done.holdReleased, ...(done.folder ? { folderSetAside: done.folder.to } : {}) },
@@ -311,9 +280,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       console.log("");
       console.log(`wiki: ${slug}  status: ${result["status"]}${result["forced"] === true ? " (forced)" : ""}`);
       console.log(`  catalog entries removed:${list(result["catalogEntries"]).length}${list(result["catalogEntries"]).map((t) => `\n    ${t}`).join("")}`);
-      console.log(`  ledger entries removed:${list(result["ledgerEntries"]).length}${typeof result["realmId"] === "string" ? ` (realm ${result["realmId"].slice(0, 12)}…)` : ""}`);
       console.log(`  slot bindings removed: ${list(result["slotBindings"]).length}`);
-      console.log(`  keyhive bindings:      ${list(result["keyhiveBindings"]).length}${list(result["keyhiveBindings"]).map((t) => `\n    ${t}`).join("")}`);
       console.log(`  records destroyed:     ${result["forced"] === true ? counted : "none authored"}`);
       const carried = where(result["carried"]);
       if (carried) console.log(`  effect records:        ${carried.records ?? effects} carried to ${carried.title} (${carried.bag}; ${carried.added ?? 0} new), then erased with the shell`);
