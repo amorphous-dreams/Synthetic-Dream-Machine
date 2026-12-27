@@ -30,7 +30,7 @@ const slot = (group: string, kind = "working") => `${VESSEL_STATE_HOME}/daemon-s
 function hearth() {
   const control = emptyLarDoc();
   for (const [title, id] of Object.entries({ [slot(G1)]: "w1", [slot(G1, "draft")]: "d1", [slot(G2)]: "w2" })) control.tiddlers[title] = storedLarRecord(title, { text: `automerge:${id}` }, "test");
-  const device = deviceDaemonDocs({ enrollFloor: () => {} });
+  const device = deviceDaemonDocs();
   device.readState(control as LarDoc);
   const docs = vesselOnlyClass({ named: makeVesselOnlyDocs(), held: new Set<string>(), device, catalog: () => undefined });
   /** The verdict as the vessel composes it: the peer's proven face against the group that owns the working slot. */
@@ -84,7 +84,7 @@ describe("a face's fleet view reads that face's daemon working slot", () => {
     const control = emptyLarDoc();
     const w1 = String(idOf(WORKING_ONE));
     control.tiddlers[slot(G1)] = storedLarRecord(slot(G1), { text: WORKING_ONE }, "test");
-    const device = deviceDaemonDocs({ enrollFloor: () => {} });
+    const device = deviceDaemonDocs();
     device.readState(control as LarDoc);
     const docs = vesselOnlyClass({ named: makeVesselOnlyDocs(), held: new Set<string>(), device, catalog: () => undefined });
     const views = faceFleetViews(() => bootstrap(ONE, TWO), () => G1, undefined, undefined, undefined, workingOf);

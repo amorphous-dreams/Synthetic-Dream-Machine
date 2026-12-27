@@ -37,10 +37,10 @@ function memoryRest() {
 
 test("two devices linked over a gate read each other's words, and nothing either rests shows one", async () => {
   const rests = [memoryRest(), memoryRest()], seeds = [71, 72];
-  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i]!, { ...rest, pieces: rest.pieces_ })));
   const [laptop, phone] = vessels as [typeof vessels[0], typeof vessels[0]];
   const cards = await Promise.all(vessels.map((v) => v.acts.card()));
-  await laptop.acts.meet(cards[1]); await phone.acts.meet(cards[0]);
+  await laptop.acts.meet(cards[1]!); await phone.acts.meet(cards[0]!);
 
   const ends = channels(), faults: string[] = [], fault = (where: string, error: unknown): void => { faults.push(`${where} ${String(error)}`); };
   const link = (i: number, end: "caller" | "answerer") => new Promise<string>((stood) => {
@@ -67,10 +67,10 @@ test("two devices linked over a gate read each other's words, and nothing either
 
 test("a long history and a text larger than one message both reach a fresh device, and a small document beside them too", async () => {
   const rests = [memoryRest(), memoryRest()], seeds = [91, 92];
-  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i]!, { ...rest, pieces: rest.pieces_ })));
   const [laptop, phone] = vessels as [typeof vessels[0], typeof vessels[0]];
   const cards = await Promise.all(vessels.map((v) => v.acts.card()));
-  await laptop.acts.meet(cards[1]); await phone.acts.meet(cards[0]);
+  await laptop.acts.meet(cards[1]!); await phone.acts.meet(cards[0]!);
   const made: { url: string; heads: string }[] = [];
   for (const [times, size] of [[50, 1_000_000], [1, 34_000_000], [3, 100]] as const) {
     const before = new Set(rests[0]!.pieces.keys()), { url } = await laptop.acts.create();
@@ -91,10 +91,10 @@ test("a long history and a text larger than one message both reach a fresh devic
 
 test("a guest with one seat overhears nothing of the rest: no other document's address, lock, piece or device crosses the link", async () => {
   const rests = [memoryRest(), memoryRest(), memoryRest()], seeds = [81, 82, 83];
-  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i], { ...rest, pieces: rest.pieces_ })));
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i]!, { ...rest, pieces: rest.pieces_ })));
   const [host, sibling, guest] = vessels as [typeof vessels[0], typeof vessels[0], typeof vessels[0]];
   const cards = await Promise.all(vessels.map((v) => v.acts.card()));
-  await host.acts.meet(cards[1]); await host.acts.meet(cards[2]); await sibling.acts.meet(cards[0]); await guest.acts.meet(cards[0]);
+  await host.acts.meet(cards[1]!); await host.acts.meet(cards[2]!); await sibling.acts.meet(cards[0]!); await guest.acts.meet(cards[0]!);
 
   // The private document stands, with a sibling device seated on it, before the guest ever links.
   const secret = await host.acts.create(); await host.acts.seat(secret.store, sibling.id, "edit"); await host.acts.write(secret.url, 0, 4, 64);

@@ -37,7 +37,6 @@
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b)
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

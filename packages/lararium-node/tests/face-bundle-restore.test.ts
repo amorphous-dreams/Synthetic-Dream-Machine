@@ -65,7 +65,7 @@ import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
-import { loadFaceFold } from "../src/commands/intent.js";
+import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";
 import { removeCustodyRecord, seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
 import { cutFaceBundle } from "../src/face-bundle-cut.js";
 import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
@@ -323,7 +323,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     });
     const planeAt = (ordinal: number) => withRepo(async (repo) => {
       await hiveHere(repo, ordinal);
-      const url = (await loadFaceFold(repo, undefined, { index: ordinal }, { foundingBootstrap: true })).personaPlane!.url;
+      const url = await facePlaneUrl(await loadFaceFold(repo, undefined, { index: ordinal }, { foundingBootstrap: true })) as import("@automerge/automerge-repo").AutomergeUrl;
       return { url, heads: (await repo.find(url)).heads() };
     });
     const plane = await planeAt(0);

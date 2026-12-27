@@ -199,21 +199,6 @@ describe("step 1 — reads leave the ledger alone", () => {
     } finally { await door.close(); }
   });
 
-  test("RED: a read whose change report comes back non-empty lands a verdict entry after the fact, and the seat says read-verb-wrote; CONTROL: a write keeps its entry, and neither rests a receipt", async () => {
-    const s = await stand();
-    const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { now: "x" }, o.verb === "ddate" ? { "doc-it-wrote": ["head-1"] } : {}); }, 20); });
-    try {
-      const wrote = await send(door.socketPath, { verb: "ddate", args: {}, requestedBy: "did:key:test-operator", requestId: "read-wrote" });
-      expect(wrote["status"]).toBe("done");
-      expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX)).toEqual([`${OUTCOME_URI_PREFIX}read-wrote`]);
-      expect(door.lines.some((line) => line.includes("read-verb-wrote") && line.includes("ddate"))).toBe(true);
-      // CONTROL: a verb outside the read set leaves its verdict entry as before.
-      const write = await send(door.socketPath, { verb: "get", args: {}, requestedBy: "did:key:test-operator", requestId: "write-1" });
-      expect(write["status"]).toBe("done");
-      expect(await titlesUnder(s.control, RECEIPT_TITLES)).toEqual([]);
-      expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX)).toContain(`${OUTCOME_URI_PREFIX}write-1`);
-    } finally { await door.close(); }
-  });
 });
 
 describe("step 2 — the verdict entry stays, the answer rides the ring", () => {
@@ -224,7 +209,7 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
     const s = await stand();
     let placed = 0;
     const write = { verb: "get", args: { n: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-1" };
-    const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { body: "private-heron" }, { "doc-a": ["h1"] }); }, 20); });
+    const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { body: "private-heron" }); }, 20); });
     try {
       const live = await send(door.socketPath, write);
       expect(live["status"], JSON.stringify(live)).toBe("done");

@@ -22,7 +22,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
-import { Repo, type DocHandle, type PeerId } from "@automerge/automerge-repo";
+import { Repo, type DocHandle } from "@automerge/automerge-repo";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -222,28 +222,23 @@ describe("a session surface through the node vessel's own parts", () => {
     const reached: string[] = [];
     // Every capability stands on the record the pool's islands hold, each recording what reaches it.
     poolCaps.cas = async (cid) => { reached.push(`cas:${cid}`); return new Uint8Array([7, 7, 7]); };
-    poolCaps.receipt = async (ids) => { reached.push(`receipt:${ids.join(",")}`); };
     try {
       const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await v.resolve("player") });
       const asks = [
         { type: "cas:want", fields: { cid: "ab".repeat(32) } },
-        { type: "receipt:request", fields: { documentIds: [v.faces.referee.working.documentId] } },
       ];
       // A session island reaches no capability, and since clock-sweep F3 (d98f1c576) each ask it posts answers refused BY
-      // NAME on its own request id (a cas miss, an unissued receipt) instead of drawing silence:
+      // NAME on its own request id (a cas miss) instead of drawing silence:
       // its asks keep no clock, so silence would wait forever. No window: each answer is its own event.
       expect(await v.probe(key, "caps", asks[0]!)).toEqual({ answered: true, type: "cas:block", bytes: null });
-      expect(await v.probe(key, "caps", asks[1]!)).toEqual({ answered: true, type: "receipt:issued", bytes: null });
       expect(reached).toEqual([]);
-      // KNOWN POSITIVE: the same asks from an island mounted through the wiki door each draw an answer. A wiki
-      // island reaches its record's `cas` alone, and its receipt ask draws the POOL's one answer (the record grants receipt; this ask names no heads, so it reads unissued).
-      // The daemon island alone reaches the vessel's receipt function: `island-doors-by-class.test.ts`.
+      // KNOWN POSITIVE: the same ask from an island mounted through the wiki door draws its bytes. A wiki
+      // island reaches its record's `cas` alone.
       await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
       expect(await v.probe(WIKI, "caps", asks[0]!)).toEqual({ answered: true, type: "cas:block", bytes: 3 });
-      expect(await v.probe(WIKI, "caps", asks[1]!)).toMatchObject({ answered: true, type: "receipt:issued" });
       expect(reached).toEqual([`cas:${"ab".repeat(32)}`]);
     } finally {
-      delete poolCaps.cas; delete poolCaps.receipt;
+      delete poolCaps.cas;
     }
   });
 

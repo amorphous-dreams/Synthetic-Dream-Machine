@@ -13,7 +13,8 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { assembleFloorRelease, openFloorReleaseBody, writeFloorRelease, type FloorRelease } from "@lararium/mesh/floor-release";
 import { crossroadsDocUrl, publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
@@ -34,7 +35,7 @@ afterEach(async () => {
 
 async function rig(opts: { serveCas?: boolean } = {}) {
   const c = await seatedCharter({ seats: 3, threshold: 1 });
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const casDir = mkdtempSync(join(tmpdir(), "floor-porch-")); dirs.push(casDir);
   // The plugins offering the floor names, its one blob in the same CAS: the porch serves both under the release.
   const pluginBytes = new TextEncoder().encode("plugin bytes");
@@ -148,7 +149,7 @@ describe("the porch answers for the Nexus's floor", () => {
   });
 
   test("a porch whose island reads as no AID answers no Nexus at all", async () => {
-    const repo = new Repo({ network: [] });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const server = createServer(); servers.push(server);
     const dispatcher = mountHttpFaceDispatcher(server);
     mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: "ab".repeat(32), casDir: tmpdir(), serveCas: true });

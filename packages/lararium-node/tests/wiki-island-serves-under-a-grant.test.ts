@@ -82,7 +82,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     filed.set(canon.documentId, CANON).set(working.documentId, WORKING).set(personal.documentId, PERSONAL);
     // The worn daemon-face wiki's reach stands in: its mark, as the vessel seats it on the Repo.
     seatRepoReach(repo, "reach-1");
-    pool = new VesselIslandPool({ caps: { receipt: async () => {} },
+    pool = new VesselIslandPool({ caps: {},
       workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: { bagOf: (id) => filed.get(id) ?? null, vesselOnly: () => false }, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
     });

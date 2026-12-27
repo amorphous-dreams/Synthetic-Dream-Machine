@@ -22,7 +22,6 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { WebSocketServer } from "isomorphic-ws";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
-import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { GatePeer } from "./gate-peer.js";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
@@ -277,7 +276,7 @@ describe("a wear turns the hat over a standing vessel", () => {
   });
 
   test("W6 RED: a folder laid mid-switch takes no watch for the face that leaves, and an event for the restarting island drops by name", async () => {
-    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug, id: null }); }
+    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug }); }
     const folderOf = (slug: string): string => join(ROOT, "realms", slug, "wikis", slug);
     const watches = (slug: string): string[] => vessel.standingParts().filter((part) => part.startsWith("the workspace ") && part.includes(slug));
     const lay = (slug: string): void => {

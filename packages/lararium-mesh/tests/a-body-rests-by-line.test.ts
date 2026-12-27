@@ -62,7 +62,7 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
     expect((await read())["note"]).toBe("gate 4417");
   });
 
-  test.each(APART)("W3 — over a body left as characters: %s", async (_case, birth, first, second) => {
+  test.each(APART.map(([name, birth, first, second]) => ({ name, birth, first, second })))("W3 — over a body left as characters: $name", async ({ birth, first, second }) => {
     const { handle, store, raw, put, read, held } = await rig(of);
     handle.change((d) => {
       const fields = Object.fromEntries(Object.entries(of).map(([k, v]) => [k, new A.ImmutableString(v)]));

@@ -863,28 +863,6 @@ describe("the base pins only what sealed", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("S9 the vessel's rested word re-asks that document's pending pins at once, and no other document's", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
-    const rest = steeredRest();
-    const hear = new Set<(doc: string) => void>();
-    const tree = new SyncedTree(dir, { rests: rest.rests, rested: (l) => { hear.add(l); return () => hear.delete(l); } });
-    tree.set(KEY, AT, contentHash("alpha"), DOC, HEADS);
-    await tree.settle();
-    rest.state.rested = true;
-    const asked = rest.asked.length;
-    for (const l of hear) l("another-doc");
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(rest.asked.length).toBe(asked);
-    for (const l of hear) l(DOC);
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(rest.asked.length).toBe(asked + 1);
-    expect(tree.pending).toBe(0);
-    expect(new SyncedTree(dir).baseAt(KEY, AT)).toMatchObject({ heads: HEADS });
-    tree.dispose();
-    expect(hear.size).toBe(0);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
   test("S10 a folder moved whole carries each base's heads with it", () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
     const tree = new SyncedTree(dir);

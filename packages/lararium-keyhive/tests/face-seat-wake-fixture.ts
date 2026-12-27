@@ -94,7 +94,7 @@ export async function standJoineeSeat(input: {
   daemonStore.markSyncComplete();
   const working = wikiSlotUri("daemon", "working");
   composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true, defaultWritable: true });
-  const ctx = { composite, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: () => {}, catalogUrl: catalog.url, faceCatalogUrl: null };
+  const ctx = { composite, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: () => {}, catalogUrl: String(catalog.url), faceCatalogUrl: null };
   const daemonAuth = {
     placeVerifyingKey: joinee, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
     personaGroupId: group, atom: { seed: "00".repeat(32), key: joinee },

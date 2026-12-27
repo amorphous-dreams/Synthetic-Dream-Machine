@@ -44,7 +44,7 @@ async function fixture() {
   let moves = 0;
   const seat: PromotionSeat = {
     proposerNym: keys[0]!, approverNym: keys[0]!, approverKeyDid: keys[0]!,
-    holdsAdmin: async () => true,
+    holdsEdit: async () => true,
     residencyOf: async () => JSON.parse(census)[fromBag].includes(title) ? [fromBag] : [toBag],
     move: async () => { moves++; census = JSON.stringify({ [fromBag]: [], [toBag]: [title] }); return { ok: true, moved: 1 }; },
     sign: ed25519SignerFromSeed(seed(1)),

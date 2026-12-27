@@ -4,7 +4,6 @@
  * the one `call` verb, and answers from each wiki in its own engine, under the address each record reads back by.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

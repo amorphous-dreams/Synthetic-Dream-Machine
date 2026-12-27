@@ -9,7 +9,7 @@
  * (fate-storage: a resting layer with a mirror), and custody holds only what no mirror rebuilds.
  *
  *   P1  RED: a founded, sovereign node that dials nothing writes into its face's own wiki bag: the save books the place
- *       session, reaches rest (the stand-down counts no waiting save, the replica home holds it, custody holds no clear
+ *       session, reaches rest (the replica home holds it, custody holds no clear
  *       byte of it), and a restart reads it back.
  *
  *   P2  RED: a lock drops the place session (session-sign-book: a lock, a close or a switch drops a session's signer):
@@ -23,7 +23,6 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,12 +92,10 @@ describe("a sovereign node with no Nexus seals under its place session", () => {
     const at = await found();
     const SECRET = "the-heron-keeps-the-place-ledger";
     const first = await open(at);
-    let waiting: number;
     try {
       await write(first, SECRET);
-      waiting = await first.sealedRestStandDown();
+
     } finally { await down(first); }
-    expect(waiting, "no save waits in memory: the place session sealed every one").toBe(0);
     expect(restsClear(join(at.storageDir, "replica"), SECRET), "the face's save rests in the replica home, which its fate names").toBe(true);
     expect(restsClear(join(at.storageDir, "custody"), SECRET), "custody holds no clear byte of the face's save").toBe(false);
     const again = await open(at);

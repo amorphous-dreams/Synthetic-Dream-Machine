@@ -12,7 +12,6 @@
  * Canon: lar:///close.ends.promptly/seam-after-shore (the face pool's cure, this shape's first landing)
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from "node:fs";

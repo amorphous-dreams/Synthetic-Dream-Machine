@@ -15,7 +15,6 @@
  *       shelf read answers from the library's island
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

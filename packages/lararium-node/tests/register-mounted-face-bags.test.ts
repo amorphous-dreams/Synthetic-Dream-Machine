@@ -4,7 +4,6 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { setMountedFace } from "../src/node-vessel-identity.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
-import { EventEmitter } from "node:events";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

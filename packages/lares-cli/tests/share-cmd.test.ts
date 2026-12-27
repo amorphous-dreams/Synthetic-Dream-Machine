@@ -18,7 +18,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseShareFile, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
 import { cmdShare, petnamesOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
-import { cmdRealm } from "../src/commands/realm.js";
 import { demotedLine, readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm } from "@lararium/node";

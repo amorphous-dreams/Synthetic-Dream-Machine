@@ -27,7 +27,7 @@ describe("the vessel-only class reads by bag in the boot window", () => {
 
   test("RED: a device-private document asked during the boot window (the control document not yet read) is refused a wire peer", () => {
     const named = makeVesselOnlyDocs();           // never refreshed: the control document has not been read
-    const device = deviceDaemonDocs({ enrollFloor: () => {} });
+    const device = deviceDaemonDocs();
     device.announced(wikiSlotUri("daemon", "working"), "announced-slot");
     const catalog = emptyLarDoc();
     catalog.tiddlers[daemonFaceCanonBag(F1)] = storedLarRecord(daemonFaceCanonBag(F1), { text: "automerge:canon-doc" }, "test");

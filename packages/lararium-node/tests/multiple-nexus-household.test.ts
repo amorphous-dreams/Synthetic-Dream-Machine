@@ -8,7 +8,9 @@
  */
 import { describe, expect, test } from "vitest";
 import { load } from "@automerge/automerge";
-import { Repo, interpretAsDocumentId, stringifyAutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, stringifyAutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { DeterministicFederationGate, shareConfigOf } from "@lararium/mesh/federation-gate";
 import {
   carriageDocUrl,
@@ -131,7 +133,7 @@ describe("multiple-Nexus household proof", () => {
   });
 
   test("B's causal board state remains local when A is absent", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const bBoard = await materializeSharedLarDoc(repo, crossroadsDocUrl(NEXUS_B), "board:crossroads");
     bBoard.change((doc) => {
       doc.tiddlers["lar:///household/b-state"] = {

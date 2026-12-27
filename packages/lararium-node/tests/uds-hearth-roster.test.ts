@@ -10,7 +10,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type HearthPlaneDigest, type HearthRoster } from "@lararium/mesh/hearth-roster";
 import { HAND_PROFILES, type SessionFace } from "@lararium/mesh/session-contract";
@@ -52,8 +53,8 @@ const plane = (f: number): HearthPlaneDigest => ({ face: f, self: ATOM, lanes: [
   far: [{ atom: "b".repeat(64), face: f, self: false, standing: "stands", acts: 2, lastHeard: [{ entry: "claim", cid: "c".repeat(64) }] }] });
 
 async function stand(opts: { planes?: boolean; read?: (face: number) => Promise<HearthPlaneDigest>; lit?: () => Promise<readonly number[]> } = {}) {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const dir = mkdtempSync(join(tmpdir(), "uds-hearth-"));
   const claim = await claimStore(dir, { holder: "vessel" });
   const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "nexus", aid: "nexus-one.synthetic" }), open: async ({ faceRef, hand }) => ({ ok: true, supply: {

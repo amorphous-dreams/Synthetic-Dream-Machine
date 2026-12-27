@@ -19,7 +19,6 @@
  *       `noiAsk`'s shape (noi.asks.from-the-daemon), the live `lares msg` the familiar sent.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

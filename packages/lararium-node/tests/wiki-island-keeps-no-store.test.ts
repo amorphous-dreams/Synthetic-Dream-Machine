@@ -47,8 +47,7 @@ async function stand() {
   const wiki = await repo.create<LarDoc>(emptyLarDoc());
   wiki.change((doc) => { doc.tiddlers["Held By The Vessel"] = storedLarRecord("Held By The Vessel", { text: "only the vessel rests me" }, "test"); });
   const working = await repo.create<LarDoc>(emptyLarDoc());
-  // The receipt capability stands as the vessel composes it: the pool answers each receipt ask from its main Repo.
-  const pool = new VesselIslandPool({ caps: { receipt: async () => {} },
+  const pool = new VesselIslandPool({ caps: {},
     workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
     resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
   });

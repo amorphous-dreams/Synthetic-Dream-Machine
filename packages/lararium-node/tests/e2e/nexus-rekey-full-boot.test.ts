@@ -1,6 +1,5 @@
 /** The registered nexus-rekey verb reads the booted vessel's custody, charter and daemon board. */
 import { afterAll, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

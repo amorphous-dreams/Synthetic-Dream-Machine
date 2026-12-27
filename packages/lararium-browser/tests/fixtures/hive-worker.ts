@@ -1,6 +1,5 @@
 /** One vessel as its own worker, over IndexedDB and message ports. A terminated worker leaves what its database holds; the next one stands from it. */
 import { openHiveIdb } from "../../src/hive-idb.js";
-// @ts-expect-error the acts stand as plain JavaScript, since a bare Node process runs them too.
 import { standVessel } from "../../../lararium-keyhive/tests/hive-acts.mjs";
 
 const [name, seed] = self.name.split("|") as [string, string];
@@ -17,10 +16,10 @@ self.onmessage = async ({ data }: MessageEvent<{ n: number; act: string; args: u
       hear: (frame: (bytes: Uint8Array) => void) => { port.onmessage = (event: MessageEvent<Uint8Array>) => { frame(event.data); }; },
       closed: (then: () => void) => { port.addEventListener("close", then); },
       close: () => { port.close(); },
-    }, data.args[0]);
+    }, data.args[0] as string | null);
     self.postMessage({ n: data.n, ok: null });
     return;
   }
-  try { self.postMessage({ n: data.n, ok: await vessel.acts[data.act](...data.args) ?? null }); } catch (error) { self.postMessage({ n: data.n, no: String((error as Error)?.stack ?? error) }); }
+  try { self.postMessage({ n: data.n, ok: await (vessel.acts as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>)[data.act]!(...data.args) ?? null }); } catch (error) { self.postMessage({ n: data.n, no: String((error as Error)?.stack ?? error) }); }
 };
 self.postMessage({ id: vessel.id });

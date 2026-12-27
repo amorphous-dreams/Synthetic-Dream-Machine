@@ -88,7 +88,7 @@ class Vessel {
       placeVerb: (o) => {
         const p = o as unknown as Placed;
         this.ran.push(p);
-        const land = (): void => { void writeOutcome(this.control, { invocation: invocationOf(p), status: "done", result: { echo: p.args, body: `body-of-${p.requestId}` }, touched: {} }); };
+        const land = (): void => { void writeOutcome(this.control, { invocation: invocationOf(p), status: "done", result: { echo: p.args, body: `body-of-${p.requestId}` } }); };
         if (this.hold) this.held.set(p.requestId, land); else land();
       },
     });
