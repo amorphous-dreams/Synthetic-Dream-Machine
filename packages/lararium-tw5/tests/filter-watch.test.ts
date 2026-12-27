@@ -11,7 +11,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeFilterWatchReactor, makeTiddlerPutReactor, makeWikiFilterReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { TIDDLER_CALL_SEATS } from "../src/tiddler-verbs.js";
-import { watchBookOf, WATCH_BOOK_MAX, WATCH_PREFIX, type WatchSpec, type WatchWiki } from "../src/modules/watch.js";
+import { WatchBook, watchBookOf, WATCH_BOOK_MAX, WATCH_PREFIX, type WatchSpec, type WatchWiki } from "../src/modules/watch.js";
 import { makeTiddlerGetReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -309,5 +309,29 @@ describe.skipIf(wikiSkip)(`the house's faces share one book${skipNote}`, () => {
     await settle();
     expect(r.book.entry(id)).toBeUndefined();
     expect(r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)).toBeUndefined();
+  });
+
+  test("one edit costs one hash: a hundred listed records and four watches read again only what moved", async () => {
+    const r = await rig(), reads: string[] = [];
+    // The house's own book runs the packed plugin; this one runs the source.
+    const book = new WatchBook(r.wiki as unknown as WatchWiki);
+    const view = { filterTiddlers: (f: string): string[] => (r.wiki as unknown as { filterTiddlers(f: string): string[] }).filterTiddlers(f), getTiddler: (t: string) => r.wiki.getTiddler(t) as never };
+    const Tiddler = (r.wiki.getTiddler("Other") as object).constructor as { prototype: { getFieldStrings(...a: unknown[]): Record<string, string> } };
+    const real = Tiddler.prototype.getFieldStrings;
+    Tiddler.prototype.getFieldStrings = function (this: { fields: Record<string, unknown> }, ...a: unknown[]) { reads.push(String(this.fields["title"])); return real.apply(this, a); };
+    try {
+      for (let i = 0; i < 100; i++) r.wiki.addTiddler({ title: `Many ${i}`, tags: "many", text: `body ${i}` });
+      await settle();
+      reads.length = 0;
+      for (let n = 0; n < 4; n++) book.bind({ id: `many-${n}`, filter: "[tag[many]]", recipe: "default", face: "f", view, visible: () => true });
+      const manyRead = (): string[] => reads.filter((t) => t.startsWith("Many "));
+      expect(manyRead()).toHaveLength(100);
+      reads.length = 0;
+      const was = book.entry("many-3")!.digest;
+      r.wiki.addTiddler({ title: "Many 7", tags: "many", text: "moved" });
+      await settle();
+      expect(manyRead()).toEqual(["Many 7"]);
+      expect(book.entry("many-3")!.digest, "the watch heard the edit").not.toBe(was);
+    } finally { book.close(); Tiddler.prototype.getFieldStrings = real; }
   });
 });
