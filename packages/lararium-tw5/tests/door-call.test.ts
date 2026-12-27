@@ -292,6 +292,10 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
       expect([refused.reason, refused.cure!.includes("shelf")], verb).toEqual(["recipe-unspoken", false]);
       expect(refused.detail).toContain(says);
     }
+    // AN AGENT'S THROW CREDITS NO PERSON: the vessel binds no caster the caller left out.
+    const throwBound = await r.on("mcp", "lar:///library.oracle.speaks", { asking: "q" });
+    expect(throwBound["params"]).toMatchObject({ asking: "q" });
+    expect(throwBound["params"]).not.toHaveProperty("caster");
     // A MSG REACHES A NAMED WIKI BY ITS ADDRESS, so the cure carries the wiki into an address and keeps the bare `recipe` out.
     const msg = await refusalOf(r.on("mcp", "msg", { stream: "tern", note: "kept", recipe: "shelf" }));
     expect([msg.reason, msg.cure]).toEqual(["recipe-unspoken", `act(address="lar:///engine.msg.lands", args={"stream":"tern","note":"kept","title":"lar://shelf/"})`]);
