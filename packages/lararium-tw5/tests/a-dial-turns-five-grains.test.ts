@@ -1,7 +1,7 @@
 /**
  * A DIAL TURNS FIVE GRAINS. A window draws its pages at one of five grains (pulse, beat, measure, arc, theme: the seed's
  * aperture dial, and the grains the doors answer a read at). One template per grain rides the body cascade, chosen by the
- * window's lens; a five-stop dial in the title row turns it. Door and page read ONE has-stack for what a grain contains
+ * window's lens; a five-stop dial in the title bar turns it. Door and page read ONE has-stack for what a grain contains
  * (`grain-parts.ts`): the first describe asks both roads and compares the parts each names, never the drawn text.
  */
 import { beforeAll, describe, expect, test } from "vitest";

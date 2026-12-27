@@ -1,5 +1,5 @@
 title: lar:///ha.ka.ba/lararium/templates/grain/pulse
 type: text/vnd.tiddlywiki
 
-<!-- PULSE: the name and where it rests. The title row and the nav line above already say both, so this body draws nothing; the
+<!-- PULSE: the name and where it rests. The headline and the nav line above already say both, so this body draws nothing; the
      date line and the pills stand down too (config/ViewTemplateSubtitleFilters/grain, config/ViewTemplateTagsFilters/grain). -->

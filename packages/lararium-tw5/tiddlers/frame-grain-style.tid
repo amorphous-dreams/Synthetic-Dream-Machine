@@ -3,7 +3,7 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
-/* THE APERTURE DIAL (templates/frame/dial): five bars of rising height in the title row. The bars up to the window's grain
+/* THE APERTURE DIAL (templates/frame/dial): five bars of rising height in the title bar. The bars up to the window's grain
    draw whole, the rest faint; the stop the window stands at draws in the page's primary colour. */
 .lar-dial {
 	display: inline-flex;
