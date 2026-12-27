@@ -67,12 +67,6 @@ tags: $:/tags/Stylesheet
 	overflow-wrap: anywhere;
 }
 
-.lar-trail-count {
-	padding: 0 14px;
-	font-size: 0.9em;
-	color: <<colour muted-foreground>>;
-}
-
 .lar-trail .lar-trail-more {
 	display: none;
 }
