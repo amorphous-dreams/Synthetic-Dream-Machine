@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import * as ed from "@noble/ed25519";
-import { runFoundingCeremony } from "@lararium/keyhive";
+import { mintJoiningHive, runFoundingCeremony } from "@lararium/keyhive";
 import {
   composeFleetJoinRequest,
   fleetJoinOffer,
@@ -45,7 +45,7 @@ describe("fleet-join request uses the selected face", () => {
     const atomKey = founded.founderEdge.deviceVerifyingKey;
     const seal = fleetJoinSealPair();
     const request = await composeFleetJoinRequest({
-      offer, atomKey, sealKey: seal.key, mintFaceKey: async () => { throw new Error("no scopes"); },
+      offer, atomKey, card: (await mintJoiningHive(founded.atomSeed)).card, sealKey: seal.key, mintFaceKey: async () => { throw new Error("no scopes"); },
       custody: {} as never, sign: ed25519SignerFromSeed(founded.atomSeed), vesselTag: testVesselTagDoor(2),
     });
     expect(isRefusal(request)).toBe(false);
