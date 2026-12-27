@@ -1,6 +1,7 @@
 /**
  * A WINDOW PIECE DRAWS BARE BY KIND: window tags classify tools without a per-tiddler frame flag. The view frame publishes
- * that kind, tools get the core body and no tag pills, and documents keep the meme frame.
+ * that kind, tools get the core body and no tag pills, and documents keep the meme frame. The headline falls down the name gradient: a declared `lar-name`,
+ * else an address's last segment, else the title as the core draws it.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
@@ -28,11 +29,11 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
   };
   beforeAll(async () => { e = await bootTestWiki(); seat(MEME); });
 
-  test("the herm window draws its tool body and no document frame", () => {
+  test("the herm window shows its declared name, its tool body and no document frame", () => {
     // The piece holds a head sigil, so the meme rule would choose it too.
     expect(e.wiki.filterTiddlers(`[[${HERM}]lar.sigil[head]]`)).toHaveLength(1);
     const html = page(HERM);
-    expect(heading(html)).toBe(HERM);
+    expect(heading(html)).toBe("Herm");
     expect(marks(html)).toEqual([]);
     expect(pills(html)).toBe(0);
     for (const tab of ["Vessel", "Wikis", "Waiting"]) expect(html).toContain(tab);
@@ -42,12 +43,22 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
     expect(html).toContain('data-lar-kind="tool"');
   });
 
-  test("CONTROL: an ordinary meme keeps its address, its pills and all five marks, caption or no", () => {
+  test("CONTROL: an ordinary meme keeps its address's name, its pills and all five marks, caption or no", () => {
     const html = page(MEME);
-    expect(heading(html)).toBe(MEME);
+    expect(heading(html)).toBe("an-ordinary-meme");
     expect(marks(html)).toEqual(MARKS);
     expect(pills(html)).toBe(1);
     expect(html).toContain('data-lar-kind="document"');
+  });
+
+  test("the declared field chooses, on any address; a tool that declares no name shows its title", () => {
+    const BARE = "lar:///test/a-bare-meme";
+    seat(BARE, ['lar-kind = "tool"', 'lar-name = "A declared name"']);
+    const html = page(BARE);
+    expect([heading(html), marks(html), pills(html)]).toEqual(["A declared name", [], 0]);
+    expect(html).toContain("Words on the page.");
+    e.setTiddler({ title: "plain piece", "lar-kind": "tool", text: "x" });
+    expect(heading(page("plain piece"))).toBe("plain piece");
   });
 
   test("the core system prefixes and explicit field classify records and tools", () => {

@@ -72,7 +72,7 @@ describe("a file whose words the floor already holds reads as a no-op at the cap
     expect(notices.join("\n")).not.toContain("Draft of");
   });
 
-  it("CONTROL: a file whose words differ from the floor's still stands its draft beside the record", async () => {
+  it("CONTROL: a file whose words differ from the floor's lands them over it, and the floor's stand beneath with no draft", async () => {
     dir = mkdtempSync(join(tmpdir(), "lar-floor-twin-"));
     const path = join(dir, "hexagram-01.mem");
     writeFileSync(path, FILE, "utf8");
@@ -83,10 +83,11 @@ describe("a file whose words the floor already holds reads as a no-op at the cap
       landNative: () => ({ why: "no native carrier here" }),
       saveBag: () => BAG,
       grants: () => true,
+      restsIn: () => "lar:///the/floor",
     });
     const outcome = await capture({ bagId: BAG, uri: URI, path, disk: carrierHash(FILE), records: null, base: null });
-    expect(outcome).toEqual({ kind: "drafted", drafts: [`Draft of '${URI}' by disk`] });
-    expect(writes.map((w) => w["lar-conflict-fields"])).toEqual(["text"]);
+    expect(outcome).toEqual({ kind: "landed" });
+    expect(writes.map((w) => [w["title"], w["text"]])).toEqual([[URI, "a hand's own words"]]);
   });
 });
 

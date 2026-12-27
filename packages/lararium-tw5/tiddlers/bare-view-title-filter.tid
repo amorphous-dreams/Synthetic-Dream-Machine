@@ -1,6 +1,0 @@
-title: lar:///ha.ka.ba/config/ViewTemplateTitleFilters/bare
-tags: $:/tags/ViewTemplateTitleFilter
-list-before: $:/config/ViewTemplateTitleFilters/system
-type: text/vnd.tiddlywiki
-
-[field:lar-frame[bare]then[lar:///ha.ka.ba/lararium/templates/bare/title]]

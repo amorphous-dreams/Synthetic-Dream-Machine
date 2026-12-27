@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/name-address
+type: text/vnd.tiddlywiki
+
+<!-- THE NAME OF A PAGE TITLED BY AN ADDRESS: its last segment as written, then its fragment in a lighter stroke. The line beneath
+     (`frame/nav-line`) draws the way there. -->
+\whitespace trim
+<h2 class="tc-title" title=<<currentTiddler>>>
+<$text text={{{ [<currentTiddler>lar.uri:name[]] }}}/>
+<%if [<currentTiddler>lar.uri:fragment[]] %><span class="lar-name-fragment"><$text text={{{ [<currentTiddler>lar.uri:fragment[]] }}}/></span><%endif%>
+</h2>

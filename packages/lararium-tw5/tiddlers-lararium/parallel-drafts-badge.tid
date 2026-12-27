@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/templates/parallel-drafts/badge
 tags: $:/tags/ViewTemplate
-list-after: $:/core/ui/ViewTemplate/title
+list-after: lar:///ha.ka.ba/lararium/templates/frame/nav-line
 type: text/vnd.tiddlywiki
 
 \whitespace trim
