@@ -1,9 +1,11 @@
 import { defineConfig, type TestProjectConfiguration, type TestProjectInlineConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
+import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { webkit } from "playwright";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import wasm from "vite-plugin-wasm";
 import { stillRunning } from "../../tools/vitest-still-running.mjs";
 // Browsers this run starts inherit the one-byte core limit: a crashed engine leaves no dump on the Windows side.
@@ -19,22 +21,33 @@ import { refusalIsHostDependency } from "./engine-refusal.js";
 // would also fail the other two engines' runs. Off CI the config launches WebKit once, and where that refuses it
 // drops the WebKit instance and says so on the console with the engine's own words. The refusal names itself on
 // every run; `tests/engine-probes.page.test.ts` reads each engine that does run.
+/** The probe's whole program: launch WebKit once, close it, and say the engine's own words where the launch refuses. */
+const WEBKIT_PROBE = `
+import { webkit } from "playwright";
+try { const probe = await webkit.launch(); await probe.close(); }
+catch (err) { process.stderr.write(String(err && err.message)); process.exit(1); }
+`;
+
 async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "webkit" }>> {
   const all = [{ browser: "chromium" as const }, { browser: "firefox" as const }, { browser: "webkit" as const }];
   if (process.env["CI"]) return all;
   // The probe's launch makes two temp folders before it reads the host's libraries, and a refused launch leaves both.
-  // The probe gets a temp root of its own, and that root leaves with the probe however the launch ends.
-  const home = process.env["TMPDIR"];
+  // The probe launches in a process of its own, whose env alone names its temp root; this process's env stays as it
+  // stands, so configs that load side by side never meet each other's root. The root leaves with the probe however
+  // the launch ends.
   const root = mkdtempSync(join(tmpdir(), "web-engine-probe-"));
-  process.env["TMPDIR"] = root;
   try {
-    const probe = await webkit.launch();
-    await probe.close();
+    await promisify(execFile)(process.execPath, ["--input-type=module", "-e", WEBKIT_PROBE], {
+      cwd: dirname(fileURLToPath(import.meta.url)),
+      env: { ...process.env, TMPDIR: root },
+    });
     return all;
   } catch (err) {
-    const text = String((err as Error).message);
+    // A refused launch speaks on the probe's stderr; a probe that never ran speaks as the spawn's own error.
+    const said = (err as { stderr?: string }).stderr;
+    const text = said !== undefined && said.trim() !== "" ? said : String((err as Error).message);
     // Only the host-dependency refusal drops the instance (`engine-refusal.ts`); a missing executable or a broken install fails the run loud.
-    if (!refusalIsHostDependency(text)) throw err;
+    if (!refusalIsHostDependency(text)) throw new Error(text);
     const libs = text.match(/lib[\w.-]+\.so[\d.]*/g) ?? [];
     const words = libs.length > 0
       ? `the host lacks ${libs.length} system libraries (${libs.slice(0, 3).join(", ")}, ...); a root run of "playwright install-deps webkit" cures it`
@@ -42,8 +55,6 @@ async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "web
     console.warn(`[web-engines] WebKit REFUSED on this host, so its instance stands out of this run (CI runs it): ${words}`);
     return all.slice(0, 2);
   } finally {
-    if (home === undefined) delete process.env["TMPDIR"];
-    else process.env["TMPDIR"] = home;
     rmSync(root, { recursive: true, force: true });
   }
 }

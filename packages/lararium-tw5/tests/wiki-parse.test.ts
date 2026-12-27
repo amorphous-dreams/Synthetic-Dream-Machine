@@ -111,3 +111,13 @@ describe.skipIf(wikiSkip)(`wiki-parse in the wiki's own engine${skipNote}`, () =
     await expect(parse({ ...A, text: "word ".repeat(200), aperture: "theme", maxBytes: 64 }, ctx())).rejects.toMatchObject({ reason: "parse-byte-budget" });
   });
 });
+
+describe.skipIf(wikiSkip)(`a mark left open${skipNote}`, () => {
+  test("RED the answer names an open mark and its line, and keeps the prose after it; a closed one and a fenced sample name nothing", async () => {
+    const { parse } = await rig();
+    const open = await parse({ ...A, text: "First.\n\n<<~ set lares=`aim` from=`lar:///a.b.c`\n\nPlain prose.", aperture: "pulse" }, ctx()) as { unclosed?: unknown };
+    expect(open.unclosed).toEqual([{ mark: "set", line: 3 }]);
+    const sound = await parse({ ...A, text: "<<~ set lares=`aim` from=`lar:///a.b.c`>>\n\n```\n<<~ set lares=`aim`\n```" }, ctx()) as { unclosed?: unknown };
+    expect(sound.unclosed).toBeUndefined();
+  });
+});

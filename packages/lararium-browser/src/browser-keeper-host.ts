@@ -64,8 +64,8 @@ import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, Vesse
 interface StoreKeeper {
   readonly server: KeeperServer;
   life: string | null;
-  /** The roots bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker): its image and served
-   *  floor, each null where none read. */
+  /** The roots bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker): its image and the
+   *  floor the page mounts (the seed's where the page kept none), each null where none read. */
   served: ServedRoots;
   /** The floor pins this place admits as the keeper last read or wrote them, innermost-first; null until a read lands. */
   floors: readonly FloorRoot[] | null;
@@ -74,7 +74,7 @@ interface StoreKeeper {
 }
 
 /** What binds to each vessel door: the image the keeper worker verified for the bundle that vessel runs and the floor the
- *  origin's seed names (each null: none read). */
+ *  page mounts, or the origin's seed names where the page kept none (each null: none read). */
 export type KeeperDoorReport = ServedRoots;
 
 /** A session channel whose hello carries the door's roots, over anything the vessel's offer names. */
@@ -447,7 +447,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         if (!isFloorNexus(nexus)) throw new PulamaRefused("pulama-frame-malformed", "a floor pin's Nexus reads as its AID (nexus=nexus-<hex>), or stands absent for the anon floor");
         if (verb === "unadmit") { const roots = await unadmitFloor(named, nexus); holdRoots(named, k, roots); return { reading: "unadmitted", nexus, admitted: roots }; }
         const floor = args.floor === "served" ? k.served.floor : args.floor;
-        if (!isFloorManifest(floor)) throw new PulamaRefused("pulama-frame-malformed", "admit floor=<manifest sha256> (or floor=served, the floor this origin's seed names)");
+        if (!isFloorManifest(floor)) throw new PulamaRefused("pulama-frame-malformed", "admit floor=<manifest sha256> (or floor=served, the floor the newest vessel door names: the one this page mounts, or the seed's where the page kept none)");
         const roots = await admitFloor(named, { nexus, manifest: floor }, "hand");
         holdRoots(named, k, roots);
         return { reading: "admitted", nexus, floor, admitted: roots };
