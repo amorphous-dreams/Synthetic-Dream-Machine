@@ -822,7 +822,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const tiddlers = doc.tiddlers as unknown as Record<string, MutableLarTiddlerRecord>;
       for (const record of moved) {
         const title = record.tiddler.title;
-        const existing = ownEntry(tiddlers, title);
+        // A page that left since the base takes the whole record: fields set inside the record a delete dropped would leave with it.
+        const existing = based && !hasOwnEntry(docNow?.tiddlers, title) ? undefined : ownEntry(tiddlers, title);
         if (existing) {
           const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
           mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen));

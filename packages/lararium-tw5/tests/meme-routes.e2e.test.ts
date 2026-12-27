@@ -356,13 +356,13 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
       expect(r.status, `${filter}: ${r.body}`).toBe(200);
       return (JSON.parse(r.body) as { title: string }[]).map((t) => t.title).sort();
     };
-    const ofKind = (kind: string): Promise<string[]> => ask(`[all[tiddlers]] :filter[lar.kind[]match[${kind}]] +[sort[]]`);
+    const ofKind = (kind: string): Promise<string[]> => ask(`[all[tiddlers]] :filter[lar.kind[route]match[${kind}]] +[sort[]]`);
     expect(await ofKind("draft")).toEqual(await ask("[all[tiddlers]is[draft]sort[]]"));
     expect(await ofKind("draft")).toContain("Draft of 'Kind' by Alice");
     expect(await ofKind("content")).toContain("Draft of Beer");
     expect(await ofKind("volatile")).toEqual(await ask("[all[tiddlers]prefix[$:/temp/volatile/]sort[]]"));
     expect(await ofKind("temporary")).toEqual(await ask("[all[tiddlers]prefix[$:/temp/]!prefix[$:/temp/volatile/]sort[]]"));
-    expect(await ofKind("personal")).toEqual(await ask("[all[tiddlers]is[system]] :filter[lar.kind[]match[personal]] +[sort[]]"));
+    expect(await ofKind("personal")).toEqual(await ask("[all[tiddlers]is[system]] :filter[lar.kind[route]match[personal]] +[sort[]]"));
     expect(await ofKind("personal")).toContain("$:/state/folded/kind");
     const nonSystemKinds = [...await ofKind("draft"), ...await ofKind("content")].sort();
     expect(nonSystemKinds).toEqual(await ask("[all[tiddlers]!is[system]sort[]]"));
