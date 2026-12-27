@@ -13,17 +13,17 @@ const NAMES = ["lorc/flame", "delapouite/fire", "delapouite/camp-fire", "skoll/e
 function shelf(t, change = {}) {
   const root = mkdtempSync(join(tmpdir(), "glyphs-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "shelf"));
+  mkdirSync(join(root, "words"));
   const manifest = NAMES.map((key) => {
     const [artist, name] = key.split("/"), svg = `${GROUND}M1 1h${name.length}z"/></svg>`;
-    mkdirSync(join(root, "icons", artist), { recursive: true });
-    writeFileSync(join(root, "icons", `${key}.svg`), svg);
+    writeFileSync(join(root, "shelf", `${artist}-${name}.svg`), svg);
     return { name: `${artist}-${name}.svg`, artist, licence: "CC-BY-3.0", ni: `ni:///sha-256;${createHash("sha256").update(svg).digest("base64url")}`, origin: `https://example.test/blob/1/${key}.svg` };
   });
-  mkdirSync(join(root, "meaning"));
-  writeFileSync(join(root, "manifest.json"), JSON.stringify(change.manifest?.(manifest) ?? manifest));
-  writeFileSync(join(root, "meaning", "pr-1164-tags.json"), JSON.stringify({ tags: { fire: { label: "Fire", parent: "element" }, element: { label: "Element", parent: null } }, icons: Object.fromEntries(NAMES.map((key) => [key, ["fire"]])) }));
-  if (change.site) writeFileSync(join(root, "meaning", "site-meaning.json"), JSON.stringify({ icons: change.site }));
-  return root;
+  writeFileSync(join(root, "words", "manifest.json"), JSON.stringify(change.manifest?.(manifest) ?? manifest));
+  writeFileSync(join(root, "words", "pr-1164-tags.json"), JSON.stringify({ tags: { fire: { label: "Fire", parent: "element" }, element: { label: "Element", parent: null } }, icons: Object.fromEntries(NAMES.map((key) => [key, ["fire"]])) }));
+  if (change.site) writeFileSync(join(root, "words", "site-meaning.json"), JSON.stringify({ icons: change.site }));
+  return { shelf: join(root, "shelf"), words: join(root, "words") };
 }
 const words = ({ manifest }, name) => manifest.find((entry) => entry.name === name);
 const inside = ({ plugins }, file) => JSON.parse(plugins.find((p) => p.file === file).plugin.text).tiddlers;
@@ -59,5 +59,5 @@ test("the site's own pages, once fetched, give the name, the description and the
 
 test("a file whose bytes left its anchor, or that the manifest never names, refuses by name", (t) => {
   assert.throws(() => readIcons(shelf(t, { manifest: (m) => m.map((entry) => ({ ...entry, ni: "ni:///sha-256;other" })) })), /delapouite\/camp-fire reads ni:/);
-  assert.throws(() => readIcons(shelf(t, { manifest: (m) => m.slice(1) })), /names no lorc\/flame/);
+  assert.throws(() => readIcons(shelf(t, { manifest: (m) => m.slice(1) })), /names no lorc-flame\.svg/);
 });
