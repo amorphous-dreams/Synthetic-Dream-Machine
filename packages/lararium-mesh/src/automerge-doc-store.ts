@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { clone, decodeChange, diff, free, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
+import { clone, decodeChange, diff, free, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -442,37 +442,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
-   * Whether any of `titles` moved between `base` and the standing heads. The check reads the changes the base lacks
-   * (`getChangesSince`) and asks of each op whether it lands under a touched title: on the `tiddlers` map at that title's
-   * key, or on an object the title's record holds at the standing heads (its maps, lists and text objects). An op that
-   * replaced or dropped an object the record held at the base lands on that object's parent, so it reads too. Every op
-   * counts, a same-value rewrite and a conflict's concurrent value included, so nothing the visible value hides slips
-   * past; and the scan reads ops only, never building a second view of the document.
+   * Whether any of `titles` reads otherwise now than it read at `base`: each title's own record, asked at both heads. Automerge answers
+   * one record at past heads without building the document that stood there, so an old base costs what the record weighs, never what
+   * the document took since.
    */
   private _titlesMovedSince(base: readonly string[], titles: readonly string[]): boolean {
     const standing = this.handle.doc();
     if (!standing) return true;
-    const since = this._opsSince(standing, base);
-    if (since.length === 0) return false;
-    const keys = new Set(titles);
-    const tiddlersId = getObjectId(standing.tiddlers);
-    const held = new Set<string>();
-    for (const title of titles) {
-      const record = ownEntry(standing.tiddlers, title);
-      if (record !== null && typeof record === "object") _heldObjects(record as object, held);
-    }
-    return since.some((op) => opLandsUnderTitles(op, tiddlersId, keys, held));
+    const backend = getBackend(standing), tiddlers = getObjectId(standing.tiddlers);
+    if (!tiddlers) return true;
+    // Every value at a key, rivals included, each by the id of the op that set it: a same-value rewrite counts as a move.
+    const read = (of: string, key: string, heads?: string[]): unknown[] => backend.getAll(of, key, heads).map(([kind, value, id]) => kind === "map" ? [value, backend.keys(value as string, heads).map((name) => [name, read(value as string, name, heads)])]
+      : kind === "text" || kind === "list" ? [value, backend.materialize(value as string, heads)] : [id, value]);
+    const reads = (title: string, heads?: string[]): string => JSON.stringify(read(tiddlers, title, heads));
+    return [...new Set(titles)].some((title) => reads(title, base as string[]) !== reads(title));
   }
-
-  /** Every op the standing document holds past `base`, decoded once per document state and base: a family asks per title. */
-  private _opsSince(standing: LarDoc, base: readonly string[]): ReturnType<typeof decodeChange>["ops"] {
-    const key = [...base].sort().join(",");
-    if (this._span?.doc !== standing || this._span.key !== key) {
-      this._span = { doc: standing, key, ops: getChangesSince(standing, base as string[]).flatMap((bytes) => decodeChange(bytes).ops) };
-    }
-    return this._span.ops;
-  }
-  private _span: { readonly doc: LarDoc; readonly key: string; readonly ops: ReturnType<typeof decodeChange>["ops"] } | null = null;
 
   /**
    * WHETHER A MEME OR TIDDLER TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under

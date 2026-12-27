@@ -699,7 +699,7 @@
  },
  "packages/lares-cli": {
   "tests/act-effect-scope.test.ts": 0,
-  "tests/act-in-wiki.test.ts": 0,
+  "tests/act-address-wiki.test.ts": 0,
   "tests/act-load-effect-split.test.ts": 0,
   "tests/act-move-tombstone.test.ts": 0,
   "tests/act-repack.test.ts": 0,

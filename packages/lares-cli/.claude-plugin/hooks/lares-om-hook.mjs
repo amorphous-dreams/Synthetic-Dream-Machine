@@ -28,7 +28,7 @@ import { contextAnswer, hostOf } from "./lares-host-core.mjs";
 import { familiarStream } from "./lares-hear-core.mjs";
 import { askPast, lay } from "./lares-iris-holds.mjs";
 import {
-  landingStarts, omLateLine, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
+  landingStarts, omLateLine, omSeatOf, slotBaseOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
   outboxLine, readState, sessionCounter, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
@@ -86,7 +86,7 @@ else if (seat === "familiar") try {
         updateState(path, (cur) => ({
           ...cur, ...(worn !== null ? { pet: worn, offer: null } : { offer: typeof answer.data?.pet === "string" ? answer.data.pet : pet }), ...(title !== null ? { title } : {}),
           ...(Number.isSafeInteger(answer.data?.every) ? { every: answer.data.every } : {}),
-          ...(answer.data?.digests && typeof answer.data.digests === "object" ? { digests: digestsOf(answer.data.digests) } : {}),
+          slotBase: slotBaseOf(answer.data?.slotBase),
         }));
       }
       say(omContext(pet, result, null));

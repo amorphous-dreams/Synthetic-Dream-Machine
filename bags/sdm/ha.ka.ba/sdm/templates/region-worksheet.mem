@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/sdm/templates/region-worksheet"
 ! Region Worksheet ~ the practice, held as a spine
 
 ''Spine law:'' the source MD chapters stay canonical until this spine renders the practice
-whole — `sdm/…/Synthetic_Dream_Machine_06_Campaign_Regions.md` (the Region chassis, the
+whole — `lar:///ha.ka.ba/sdm/books/synthetic-dream-machine/campaign-regions` (the Region chassis, the
 OGA-mode table craft, and the SDM Campaign Region Worksheet proper) and the FTLS-04 Area
 profile. Verbatim text lands in #source as fenced MD blocks; uplift to live wikitext runs
 last, after every slot reads as moved.
@@ -123,6 +123,6 @@ grain, blessed before moving:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mdntJiiHd3S7mGf3IfRyvSBDCM3eqYBl61nHev_6yLE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rUMkht3LS2jFhGjQH9Gf3aNSwcJrxqEVCVIAfceM8qw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

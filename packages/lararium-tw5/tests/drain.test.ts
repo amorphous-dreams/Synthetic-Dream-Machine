@@ -181,8 +181,8 @@ describe("Drain", () => {
 
   test("dependency edge: a removal waits on its target's ack, then rides as an ordinary mark", async () => {
     const { drain, writes } = rig();
-    const target = drain.mark("target");
-    const removal = drain.markAfter("source", "target", target);
+    drain.mark("target");
+    const removal = drain.markAfter("source", ["target"]);
     await settle();
     expect(writes.map((w) => w.title)).toEqual(["target"]);
     writes[0]!.resolve(); await settle();
@@ -194,7 +194,7 @@ describe("Drain", () => {
   test("dependency edge: a failed target keeps the removal parked; the retried target releases it; no second retry track", async () => {
     const { drain, writes } = rig();
     const target = drain.mark("target");
-    drain.markAfter("source", "target", target);
+    drain.markAfter("source", ["target"]);
     await settle();
     writes[0]!.reject(new Error("refused"));
     await settle();
@@ -265,7 +265,7 @@ describe("Drain", () => {
     drain.mark("blocker");
     await settle();                                   // a flight stands, so nothing else starts
     const target = drain.mark("target");
-    const removal = drain.markAfter("source", "target", target);
+    const removal = drain.markAfter("source", ["target"]);
     const targetWait = drain.whenSettled("target", target);
     const removalWait = drain.whenSettled("source", removal);
     drain.forget("target");
@@ -429,5 +429,19 @@ describe("Drain: SUBMIT then SETTLE (L29)", () => {
     expect(submitted).toEqual(["a", "b", "a"]);
     receipts[1]!.resolve(); receipts[2]!.resolve();
     expect(kind(await drain.whenAcked())).toBe("acked");
+  });
+
+  test("a tick that moves a thousand titles: every removal leaves after every save, and one refused save holds them all", async () => {
+    const titles = Array.from({ length: 1000 }, (_, i) => `t${i}`), saves = titles.map((title) => `new ${title}`), wrote: string[] = [];
+    let refuse = "new t500";
+    const drain = new Drain({ write: async (title) => { if (title === refuse) throw new Error("refused"); wrote.push(title); } });
+    for (const title of saves) drain.mark(title);
+    for (const title of titles) drain.markAfter(title, saves);
+    drain.kick();
+    expect((await drain.whenAcked()).kind).toBe("failed");
+    expect(wrote.filter((title) => !title.startsWith("new"))).toEqual([]);
+    refuse = ""; drain.kick();
+    expect((await drain.whenAcked()).kind).toBe("acked");
+    expect([wrote.length, wrote.slice(1000).every((title) => !title.startsWith("new"))]).toEqual([2000, true]);
   });
 });

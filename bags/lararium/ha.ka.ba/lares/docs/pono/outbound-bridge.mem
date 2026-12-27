@@ -85,7 +85,7 @@ Two facts the stock adaptors carry that the island's shape already mirrors: the 
 
 | leg | where | what stands |
 |---|---|---|
-| the subscription | `packages/lararium-tw5/src/outbound-bridge.ts` `bridgeWikiToAdaptor` | one `change` listener per island; it reads each dispatch whole: discrete acts first (`handleChangeDispatch`), then every other title as foam or a hand |
+| the subscription | `packages/lararium-tw5/src/outbound-bridge.ts` `bridgeWikiToAdaptor` | one `change` listener per island; it reads each dispatch whole, each title as foam or a hand; the tick's saves mark first (`tickBegins`), and its removals wait until those saves rest |
 | the outbound save | `packages/lararium-tw5/src/island-adaptor.ts` `saveTiddler` → `Drain.mark` → `_drainWrite` (`_flushHand` then `_ackDurably`) → `_writeMeme` | the volatile plane and the alert rail refuse first; the title marks the Drain; the flight reads the title's state, settles its bag (`_saveBag`) and its base (`_baseFor`), and lands the meme family through `store.writeFamily(…, { bag, base })` |
 | the outbound delete | `island-adaptor.ts` `deleteTiddler` → `_flushHand` → `_tombstoneBag` | the bag of this shore's own last acknowledged write of the title answers first, then the landed ledger's bag; the composition's layer order then picks the tombstone's bag; `tombstoneInBag(bag, title, origin, { base })` |
 | the filter of what leaves | `packages/lararium-tw5/tiddlers/lar-bag-paths.tid` walked by `_routeBag`, settled by `_settle` | the cascade takes `SyncFilter`'s SHAPE (total, named exclusions) and adds a ROUTE per kind; a withholding stops a write only from a rule that names it; a gap lands at `current-wiki-bag` and warns; a route beneath the working layer, through an empty pointer or into an unmounted bag refuses by name |
@@ -198,6 +198,6 @@ CONTROLS standing green beside them: an explicit `recipe=default` put lands in t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9qnKyRAkk5OG40sYRelGKcLmU-w-KOsWTNr-rQoF2Y8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0w0p3XNx_c9pgRMK2hSiXcSm3X_z9bV8j-BGsjonEWs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

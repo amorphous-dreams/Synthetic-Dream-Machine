@@ -44,7 +44,7 @@ test("repeated dispatches over one pending generation attach one fault reaction"
   const pending = new Promise<void>((_resolve, rej) => { reject = rej; });
   const adaptor = {
     installLandingQueue() {},
-    handleChangeDispatch: () => new Set<string>(),
+    tickBegins: () => {},
     holdsHand: () => false,
     isFoam: () => false,
     saveTiddler: () => pending,

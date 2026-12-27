@@ -500,6 +500,23 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
   return reactor;
 }
 
+/**
+ * AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN (the operator, 2026-12-27: the realm and the wiki of an address say which wiki a
+ * call goes to, and that wiki's own store says which bag it lands in). `lar://<wiki>/t1.t2.t3` and `<realm>:lar://<wiki>/t1.t2.t3`
+ * fold through the one address fold a title rides: the word comes back hostless, and the space the island book binds comes back
+ * beside it. A blank wiki names none, so the act's own rule reads where it runs. A wiki this book reaches by no word refuses by
+ * name with the book's reach, and another face's realm refuses, since an act runs where the worn face stands.
+ */
+function actAddressOf(verb: string, reach: AddressReach): { readonly word: string; readonly space: string | null; readonly spoken: string } {
+  if (!/(?:^|:)lar:\/\//.test(verb)) return { word: verb, space: null, spoken: verb };
+  const folded = foldAddressParams({ title: verb }, reach.book, { ...reach, leaving: false });
+  if (folded.refusal !== undefined) throw new CallRefusal(folded.refusal.reason, folded.refusal.detail.replace(/^title=/, ""));
+  if (folded.visit !== undefined) throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; an act runs in a wiki the worn face stands in, so wear that face first (\`lares wear <n>\`). Nothing ran`);
+  const word = typeof folded.params["title"] === "string" && folded.params["title"] !== "" ? folded.params["title"] : verb;
+  const space = typeof folded.params["recipe"] === "string" && folded.params["recipe"] !== "" ? folded.params["recipe"] : null;
+  return { word, space, spoken: verb };
+}
+
 /** The mark a call an act sent wears in place of a call of its own; nothing runs it. */
 const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error("call-nested"));
 
@@ -525,6 +542,9 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
   let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
   const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
+  // AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN: the word folds to its hostless bearing here, before anything routes by it.
+  const acted = actAddressOf(verb, reach);
+  verb = acted.word;
   // THE ADDRESS ALONE NAMES A READ'S WIKI: a spoken `recipe` refuses before the fold sets the one the door reads by, against the
   // caller's own carriers, since the word itself may name a wiki out of reach.
   // A terminal line's words route longest spelling first, as its bind reads them; what stands past the door's words sits in its seats.
@@ -553,6 +573,18 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   }
   const byAddress = params["recipe"] === undefined;
   params = folded.params;
+  // THE ACT'S ADDRESS HANDS ITS WIKI DOWN AS THE TITLE'S FOLD DOES: a card that takes its wiki from the address reads it as `recipe`;
+  // any other card refuses by name, and an act address beside a title that names another wiki refuses naming both.
+  if (acted.space !== null) {
+    const { recipe: titled, ...rest } = params;
+    if (typeof titled === "string" && titled !== "" && titled !== acted.space) {
+      throw new CallRefusal("address-wikis-crossed", `${acted.spoken} names the wiki ${acted.space} and title=${spokenTitle} names the wiki ${titled}; one call runs in one wiki, so name it once`);
+    }
+    if (!wikiRidesInside(await source.readerOf(ctx, {}), verb, rest)) {
+      throw new CallRefusal("act-wiki-unread", `${acted.spoken} names a wiki in the act's own address, and ${verb} reads none there (its title= names the wiki a record stands in); speak the act hostless`, cureCall(verb, spokenParams(params, reach)));
+    }
+    params = { ...rest, recipe: acted.space };
+  }
   // A BLANK WIKI READS WHERE THE CALLER STANDS (`here`, the wiki a page's button stands in): it fills the wiki a card takes from its
   // address, and leaves every other card's call as spoken.
   const here = typeof args["here"] === "string" ? args["here"].trim() : "";

@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/list-beat
+type: text/vnd.tiddlywiki
+
+<!-- A PAGE INSIDE A LIST, AT BEAT: its name as a link (a link with no words of its own says the name, widgets/name-link) and,
+     under it, what the page says of itself: its `description`, else its `role`, the words the doors' has line quotes as its
+     tagline. A page that says nothing of itself draws its name alone, as the core's list drew it.
+
+     A list of hundreds draws this for every entry, so the card's fallback to a first block of words (templates/grain/beat)
+     stays out of lists: that fallback recomposes a page from its records.
+
+     COST. Two field reads for each entry. -->
+\whitespace trim
+<$link/>
+<$list filter="[<currentTiddler>get[description]!is[blank]] ~[<currentTiddler>get[role]!is[blank]]" variable="said">
+<span class="lar-list-said"><$text text=<<said>>/></span>
+</$list>

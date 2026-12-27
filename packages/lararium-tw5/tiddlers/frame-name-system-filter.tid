@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTitleFilters/system-name
+tags: $:/tags/ViewTemplateTitleFilter
+list-before: $:/config/ViewTemplateTitleFilters/system
+type: text/vnd.tiddlywiki
+
+[prefix[$:/]split[/]last[]!is[blank]then[lar:///ha.ka.ba/lararium/templates/frame/name-system]]

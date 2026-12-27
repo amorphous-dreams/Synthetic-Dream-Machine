@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/EditTemplateBodyFilters/grain
+tags: $:/tags/EditTemplateBodyFilter
+list-before: $:/config/EditTemplateBodyFilters/canonical-uri
+type: text/vnd.tiddlywiki
+
+[<currentTiddler>lar.kind[]match[document]then<currentTiddler>lar.lens[drawn]] :filter[enlist[pulse beat]match<currentTiddler>] +[addprefix[lar:///ha.ka.ba/lararium/templates/edit/]]

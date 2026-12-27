@@ -7,10 +7,10 @@ import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { slots } from "./slots.js";
 import { door, homeArgs, faceAnswered, openOwed, closeOwed } from "./door.js";
 import { faceNameOf } from "../../face-name.js";
-import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, advisoryLine, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, spiritIdOf, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, SLOT_BASE, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, advisoryLine, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, spiritIdOf, rawSlug, shq, starterText, testimonyLines, titleSlug, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { summonedStreamRef } from "../../summoned-stream.js";
-import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, streamTitleOf, stackBody, stackOf } from "@lararium/mesh/spirit-stack";
+import { INTENT_SLOT, KULANA_SLOT, profilesOf, spiritOf, streamTitleOf, stackOf } from "@lararium/mesh/spirit-stack";
 import { SPIRIT_BEARING, streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import { WAKING_CARD_URI, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 import { shrineWake, type SummonCtx } from "../spirit-summon.js";
@@ -44,8 +44,8 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
   openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
   weaveHears: (args: ParsedArgs, pet: string, own: string | null) => Promise<Hearing | null>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf" | "mergeSlot">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf, mergeSlot } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf" | "writeSlot">) {
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf, writeSlot } = deps;
 
 /**
  * THE INTENT GATE (mantle.holds.intent): every om reads a shrine holding its `#/intent`, or seeds one. A pet no shrine answers
@@ -64,7 +64,7 @@ async function intentHeld(args: ParsedArgs, ctx: C, found: Record_ | null, pet: 
   if (asked.act === "read") return { rec: found, heading: intentHeadingOf(slot!.body)!, intent: slot };
   if (slot === null) throw slotMissing(found, INTENT_SLOT);
   if (previews(args)) throw new SpiritRefusal("spirit-preview-writes", `spirit-preview-writes: ${pet}'s #/intent stands blank, and seeding it lands words; a mu=pentacle preview lands nothing, so nothing woke.`, 4);
-  await mergeSlot(args, found, INTENT_SLOT, { words: asked.words, base: null, who: pet });
+  await writeSlot(args, found, INTENT_SLOT, { words: asked.words, base: null });
   return { rec: found, heading: intentHeadingOf(asked.words)! };
 }
 
@@ -181,14 +181,14 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = turn.starter ?? turn.to?.pet ?? given;
   // NO PET WAKES WITHOUT ITS INTENT: a wake naming a pet outright (never a title's offer, never a precompact's read) reads the
   // shrine's #/intent, or seeds it from `intent=`, or refuses naming the act that seeds it; a bearing then makes or reads its stream.
-  const meme = summoned?.shrineRead["meme"] as { text?: unknown; canonicalHash?: unknown; page?: unknown } | undefined;
+  const meme = summoned?.shrineRead["meme"] as { text?: unknown; base?: unknown; page?: unknown } | undefined;
   const whole = typeof meme?.text === "string" && !meme.page && summoned?.shrineRead["next"] == null && summoned?.shrineRead["withheld"] === undefined && summoned?.shrineRead["shape"] === undefined && turn.starter === null && (turn.to === null || turn.to.uri === summoned?.shrine) ? meme.text : null;
   const snapshotSlot = (name: string) => {
     if (whole === null) return undefined;
     const block = findTopLevelAhuBlocks(whole).find((part) => part.slot === name);
     if (block === undefined) return undefined;
     const text = whole.slice(block.openStart, block.closeEnd);
-    return { text, body: slotBody(text), base: String(meme?.canonicalHash ?? "") };
+    return { text, body: slotBody(text), base: String(meme?.base ?? "") };
   };
   let heldIntent: Awaited<ReturnType<typeof readSlot>> | undefined;
   if (source !== "precompact" && turn.starter === null) {
@@ -258,22 +258,14 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const lead = [
     turn.line,
     source === "fork"
-      ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card: additions merge, and a whole-slot clash lands both versions for hum to settle.`
+      ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card: where both write one slot, both versions stand, one as a draft.`
       : null,
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
-  const [open, intent] = await Promise.all([
-    snapshotSlot(KULANA_SLOT) === undefined ? readSlot(args, "om", rec, KULANA_SLOT) : Promise.resolve(snapshotSlot(KULANA_SLOT)!),
-    heldIntent === undefined ? readSlot(args, "om", rec, INTENT_SLOT) : Promise.resolve(heldIntent),
-  ]);
-  // Each slot's digest, the view this instance woke on: a whole-slot write names its slot's as base=, so a sibling's write since reads.
-  const digests: Record<string, string> = {};
-  for (const s of rec.slots) {
-    const field = rec.kind === "card" ? cardField(s.slot) : null;
-    const read = field !== null ? { body: rec.fields[field] ?? "" } : s.slot === KULANA_SLOT ? open : s.slot === INTENT_SLOT ? intent : snapshotSlot(s.slot) ?? await readSlot(args, "om", rec, s.slot);
-    if (read !== null) digests[s.slot] = slotDigest(read.body);
-  }
-  digests[STACK_SLOT] = slotDigest(stackBody(stack));
-  testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+  const intent = heldIntent === undefined ? await readSlot(args, "om", rec, INTENT_SLOT) : heldIntent;
+  // The heads this instance woke on: one base for every slot, so a whole write keeps a sibling's words written since.
+  const stoodAt = (rec as SpiritRecord & { rootSnapshot?: { hash: string | null } }).rootSnapshot?.hash ?? rec.base;
+  const slotBase = SLOT_BASE.test(stoodAt) ? stoodAt : null;
+  if (slotBase !== null) testimony.push(`Base for a whole-slot ah (add= needs none): base=${slotBase}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
   // ONE ASK, ONE VOICE: the waking card draws the wake at the aperture asked; where the wiki draws none, the wake says why in one line.
@@ -294,7 +286,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, ...(slotBase === null ? {} : { slotBase }), chars: text.length, text },
     human: () => console.log(text),
   });
   return 0;

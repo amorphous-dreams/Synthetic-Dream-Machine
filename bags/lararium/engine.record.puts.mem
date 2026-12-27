@@ -18,9 +18,9 @@ uri-path  = "engine.record.puts"
 
 A put patches one record: it sets and unsets fields, adds and removes tags, and moves the text only where `text` or `file` names it, and then whole: read the tiddler, change it, put it back with the `base` its read answered. Words that keep arriving land as tiddlers of their own under one parent, as each `ah` does. Every field the patch leaves unnamed stays as it stood, so a field or tag patch never touches the text and a text put keeps the fields. The write lands in the wiki's working layer (`wiki status` names it), or this face's personal layer of a wiki where it holds no writer's seat, and the receipt's `layer` names that placement; `bag` lands in that one bag through its store, below every wiki: the engine's hooks and the lane's touch log never see it, so a bag put names why it stands there with `because=genesis|custody|canon-copy-up|realm-book|sibling-lane` (the receipt echoes it) and a bag put naming none refuses `bag-put-unreasoned`, its cure `title=lar://<wiki>/…`; it keeps the gates its own writes keep. A seat's write aimed at a house canon bag refuses `seat-canon-reach`: a seat reaches canon through a recipe's copy-up and `act(address="lar:///realm.offer.signs")`. The address stays a candidate until the operator reads the landing's list.
 
-`base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record's heads base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft; where the page left since, the page stays empty, `created` reads false and `draft` names the draft that keeps the words); a whole read of a family (or of one slot) hands the same heads as `meme.base`, and a put that names them lands section by section: a section nobody else moved merges, and one both hands moved stands as a draft; a family's carrier hash that moved past it answers `conflict`, naming the live hash, and nothing lands. The answer's own `base` names the heads after its write lands, so a later write or delete that hands it back reads this put's words as read; where the write has not landed in its layer, the answer hands no base. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
+`base` carries the heads the last read handed back (a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it). A page that stands in a layer beneath, canon among them, hands the heads of the layer a save lands in, so a first edit starts where its reader stood. A base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft; where the page left since, the page stays empty, `created` reads false and `draft` names the draft that keeps the words); a whole read of a family (or of one slot) hands the same heads as `meme.base`, and a put that names them lands section by section: a section nobody else moved merges, and one both hands moved stands as a draft; two first edits of one section from beneath share no copy to merge by field, so each stands whole, one of them as a draft. A hash of the words names no beginning: the put lands and says so. The answer's own `base` names the heads after its write lands, so a later write or delete that hands it back reads this put's words as read; where the write has not landed in its layer, the answer hands no base. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
 
-A meme family moves by the same put. A whole carrier as a root's text lands the family through the three-way gate (the family re-splits and reseals; the answer adds `canonicalHash`, `landed`, `kept`, `tombstoned`); `slot` folds into the title (`<root>#/x`), so a slot's text lands with no base. Absence never deletes: a slot the new text omits stays standing by reference, named under `kept`, and `cut-slot` names each slot that leaves (a cut naming no standing omitted slot refuses `cut-not-omitted`). A family under `lar:///ha.ka.ba/memory/<branch>/<slug>` follows `stage-path-shape`.
+A meme family moves by the same put. A whole carrier as a root's text lands the family through the three-way gate (the family re-splits and reseals; the answer adds `base`, `canonicalHash`, `landed`, `kept`, `tombstoned`); `slot` folds into the title (`<root>#/x`), so a slot's text lands with no base. A `toml meta` fence heading a slot's text reads as that slot's fields, as its file reads, so a slot read and put back keeps its words clean. Absence never deletes: a slot the new text omits stays standing by reference, named under `kept`, and `cut-slot` names each slot that leaves (a cut naming no standing omitted slot refuses `cut-not-omitted`). A family under `lar:///ha.ka.ba/memory/<branch>/<slug>` follows `stage-path-shape`.
 
 A put leaves a date, as TiddlyWiki's own save does: `modified` on each record whose words moved, `created` too where none stood. A date the call names wins. A put into a bag adds none, since words laid there keep the dates they brought.
 
@@ -68,7 +68,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
-<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a base of heads merges, a family's section by section; a stale carrier hash answers conflict and nothing lands`>>
+<<has entity=`arg` name=`base` params=`takes/heads ~ the base last read, handed back as it came; the put lands there and merges, a family's section by section`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
 
@@ -93,7 +93,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ the address in title names the wiki; nothing landed, and the refusal carries the whole call spelled so, its words kept`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the family's carrier moved past the base; read again, merge, put with the live carrier hash`>>
+<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.puts title/<title> text/<words>]] ~ the page kept moving while the put composed over it, and nothing landed; put it again`>>
 <<has entity=`refusal` name=`exists` params=`cure/[[engine.record.puts title/<title> text/<words>]] ~ a record already stands there; drop create to patch it`>>
 <<has entity=`refusal` name=`base-from-card` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ a card's base patches fields alone; read at arc before a text write`>>
 <<has entity=`refusal` name=`base-from-partial` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ a partial base guards its span alone; read the whole carrier before a whole write`>>
@@ -105,7 +105,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`family-joins-by-text` params=`~ a new slot joins through its parent's text`>>
 <<has entity=`refusal` name=`family-gate-refused` params=`~ the three-way gate reads the text as no one carrier`>>
 <<has entity=`refusal` name=`stage-path-shape` params=`~ a title under the memory stage reads one or more lowercase, hyphen-joined path segments (no depth cap)`>>
-<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state (`$:/state/`, `$:/status/`) writes as any record`>>
+<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state ($:/state/, $:/status/) writes as any record`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat wearing a household face edits an existing canon bag; publishing (the floor or CAS cut, CID signing, the DreamNet relay, an offer's promotion) and shaping (a new or removed bag) stay the Kahu face's, and a shared tier reaches canon through a recipe's copy-up and an offer (lar:///realm.offer.signs)`>>
 <<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put through a target flag writes the face it wears; name another face's own realm, under its pet name, in the address (<realm>:lar:///<path>) and the put leaves its record in that face's working layer`>>
@@ -121,8 +121,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position rested restWhy]] ~ the record landed; decision reads put`>>
 <<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false and restWhy names why; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 ~ the record already says it; nothing moved`>>
-<<has entity=`band` name=`family` params=`exit/0 fields/[[canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
-<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash canonicalHash]] ~ the carrier base read stale; the live hash rides the answer and nothing landed`>>
+<<has entity=`band` name=`family` params=`exit/0 fields/[[base canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
+<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash unsettled]] ~ the page kept moving under this many readings; nothing landed`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry put: the answer the real put would give, the base it needs and the carrier's seat hints; nothing landed`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ create met a standing record; nothing landed`>>
 ```
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0V7bi-WvvrD3drZUrLY1LqRPzRCM3cUu0HsoVCUvSxE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ln1DIqBwhF8XN8Pdb0hFdt_vR_LTuvBG06ESD19Q7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

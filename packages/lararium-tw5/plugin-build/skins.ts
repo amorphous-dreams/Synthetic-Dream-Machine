@@ -108,6 +108,11 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "widgets/edit-lar-text",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
+  // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)
+  "widgets/rests-link",
+  // the aperture dial: the slots one grain names for a page, read off the page's own has-stack
+  "filters/lar-has",
+  "filters/lar-lens",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
@@ -117,12 +122,12 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/lararium-writable",
+  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
-  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude",
+  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude", "modules/link-rests",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));

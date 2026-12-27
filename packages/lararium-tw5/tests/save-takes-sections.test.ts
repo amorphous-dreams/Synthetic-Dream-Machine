@@ -72,12 +72,17 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
     expect(at("Draft of another")).toEqual([`${OLD}er#/one`, `${OLD}er#/one`, "Half typed."]);
   });
 
-  test("the relinker asks for the sections somebody names, and no others", async () => {
-    const { wiki, save } = await page();
-    const asked: string[] = [], relink = wiki.relinkTiddler;
-    wiki.relinkTiddler = function (this: unknown, from: string, ...rest: unknown[]) { asked.push(from); return relink.call(this, from, ...rest); };
+  test("a new name reads the pages that hold the old one, and none besides", async () => {
+    const { wiki, save, text } = await page();
+    const index = wiki.getIndexer("RelinkIndexer");
+    index.lookup(OLD);
+    // A link written after the index stood counts too.
+    wiki.addTiddler({ title: "A late reader", type: "text/vnd.tiddlywiki", text: `[[${OLD}#/one]]` });
+    let walks = 0;
+    const every = wiki.getRelinkableTitles;
+    wiki.getRelinkableTitles = function (this: unknown) { walks++; return every.call(this); };
     save("yes");
-    expect(asked).toEqual([OLD, `${OLD}#/one`]);
+    expect([walks, text("A late reader")]).toEqual([0, `[[${NEW}#/one]]`]);
   });
 
   test("a draft in a wiki beside the page moves sections there", async () => {

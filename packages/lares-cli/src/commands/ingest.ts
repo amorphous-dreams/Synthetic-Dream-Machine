@@ -27,6 +27,7 @@ import { carrierNeedsTag, tagBlobs } from "../tag-blobs.js";
 import { verbFailure } from "../verb-call.js";
 import { askShore, askSettle, type SettleReading } from "../shore-core.js";
 import { helpLines } from "../command-help.js";
+import { slotWikiOf } from "./act.js";
 
 /** The gesture's usage answers with the door's lines, drawn from the carrier (`lares help ingest` prints the same). */
 function printUsage(): void {
@@ -206,11 +207,14 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
   // ── submit — one line over the daemon's sock (the lares↔lararium binding) ──
   // The settling gesture sends the wave, reads every entry a person or the base needs (asking again in waves
   // under the outcome's entry cap where the first answer left one behind), and pins what landed.
+  const slotWiki = slotWikiOf(toBag);
   let settled;
   try {
     settled = await settleIngest({
       source, toBag, candidates, did,
-      ...(args.options["in-wiki"] !== undefined ? { wiki: args.options["in-wiki"] } : {}),
+      // A SLOT'S OWN ADDRESS NAMES ITS WIKI: an ingest into `wikis/<slug>/working` (or a sister slot) runs in that wiki's island; the
+      // daemon wiki stands on the daemon's own reach.
+      ...(slotWiki !== null && slotWiki !== "daemon" ? { wiki: slotWiki } : {}),
       ...(renameDeletions.length > 0 ? { deletions: renameDeletions } : {}),
       ...(shadows.length > 0 ? { kapae: shadows } : {}),
       ...(args.options["change-id"] ? { changeId: args.options["change-id"] } : {}),

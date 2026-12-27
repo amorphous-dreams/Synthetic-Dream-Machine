@@ -176,14 +176,13 @@ describe("lares put slot= — a slot's text needs no base", () => {
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", slot: "#/a", text: "* a new bullet\n" })]);
   });
 
-  test("★ a slot's file= with no base= sends cleanly; the human answer names the counts and both bases, each by its use ★", async () => {
+  test("★ a slot's file= with no base= sends cleanly; the human answer names the counts and the one base the next put hands back ★", async () => {
     h.reply = slotLanded;
     const out = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "slot=#/a", `file=${tmpFile("new body")}`, "bag=sdm", "json=false")));
     expect(out.code).toBe(0);
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", slot: "#/a", text: "new body", bag: "sdm" })]);
     expect(out.lines).toContain("  landed 1 · kept 1 · tombstoned 0");
-    expect(out.lines.some((l) => l.startsWith("  base: sha256-slot (record"))).toBe(true);
-    expect(out.lines.some((l) => l.startsWith("  base: sha256:2 (carrier"))).toBe(true);
+    expect(out.lines.filter((l) => l.startsWith("  base: "))).toEqual(["  base: sha256-slot"]);
   });
 
   test("a partial base a slot read handed back rides the put as written", async () => {

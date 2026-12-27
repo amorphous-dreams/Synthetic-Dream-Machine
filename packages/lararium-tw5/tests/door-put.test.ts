@@ -1,5 +1,5 @@
 /** A PUT: a write lands once, in the wiki or the bag it names, or refuses by name and moves nothing. */
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { verifyBcc } from "@lararium/memetic-frame";
 import { evaluateMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
@@ -9,7 +9,7 @@ import { doorOver, everywhere } from "./door-rig.js";
 import { seatShore } from "../src/island-recipe.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { coveredMsgOf } from "../src/msg-verbs.js";
-import { draftBag, shore, stopShores } from "./wiki-shore-rig.js";
+import { draftBag, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 let r: Rig;
 const A_DATE = expect.stringMatching(/^\d{17}$/);
@@ -112,7 +112,7 @@ describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
     expect([r.stands(A_SLOT), r.stands(B_SLOT)]).toEqual([false, false]);
   });
 
-  test("a base guards the words it read: a moved carrier answers conflict, and a slot's base reaches no other slot", async () => {
+  test("a slot's base reaches no other slot, and a hash of a carrier that moved refuses nothing", async () => {
     await r.family("a", "b");
     const whole = (await carrier()).canonicalHash;
     const base = (await r.get({ title: MEME, meme: true, slot: "#/a" }))["meme"].canonicalHash;
@@ -122,8 +122,8 @@ describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
     await refuses(r.put({ title: MEME, text: memeText(["a"]), base }), "base-from-partial");
     expect(await r.put({ title: A_SLOT, text: "a moved", base })).toMatchObject({ decision: "put" });
     const newer = (await carrier()).canonicalHash;
-    for (const ask of [{ title: A_SLOT, text: "stale", base }, { title: MEME, text: memeText(["a", "b"]), base: whole }]) expect(await r.put(ask)).toMatchObject({ decision: "conflict", canonicalHash: newer });
-    expect((await carrier()).canonicalHash).toBe(newer);
+    for (const ask of [{ title: A_SLOT, text: "stale", base }, { title: MEME, text: memeText(["a", "b"]), base: whole }]) expect(await r.put(ask)).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/) });
+    expect((await carrier()).canonicalHash).not.toBe(newer);
   });
 });
 
@@ -151,7 +151,8 @@ describe.skipIf(wikiSkip)(`a put into one bag's own store${skipNote}`, () => {
     expect(await r.layer(DAEMON, "Bag note")).toBe("one\nthree");
     await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]) });
     await r.put({ ...BAG, title: A_SLOT, text: "a in the bag" });
-    expect(await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]), base: `sha256:${"0".repeat(64)}` })).toMatchObject({ decision: "conflict" });
+    expect(await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]), base: `sha256:${"0".repeat(64)}` })).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/) });
+    await r.put({ ...BAG, title: A_SLOT, text: "a in the bag" });
     expect(await r.put({ ...BAG, title: MEME, text: "bare", cut: ["#/b"] })).toMatchObject({ decision: "put", kept: [A_SLOT] });
     const read: Answer = await r.get({ bag: "daemon", title: MEME, meme: true, aperture: "arc" });
     expect(read["meme"].text).toMatch(/bare[\s\S]*a in the bag/);
@@ -257,6 +258,89 @@ describe.skipIf(wikiSkip)(`a put on a draft${skipNote}`, () => {
       await s.rest();
       expect([s.held("draft", draft), s.fields(draft)["caption"]]).toEqual(["second words", "a later hand"]);
     } finally { await stopShores(); }
+  });
+});
+
+describe.skipIf(wikiSkip)(`two hands on one canon page${skipNote}`, () => {
+  afterEach(stopShores);
+  /** The canon page stands in a layer no write enters; each hand reads it whole, then both save in the wiki's own layer. */
+  const stand = async (canon: Record<string, string>[]) => {
+    const s = await shore({ canon: canon as never });
+    seatShore(s.engine, s.adaptor);
+    const door = doorOver({ composite: s.composite, tw5: s.engine } as never);
+    return { s, get: (ask: Answer) => door.get(ask, everywhere) as Promise<Answer>, put: async (ask: Answer) => { const put = await door.put(ask, everywhere) as Answer; await s.rest(); return put; } };
+  };
+  /** The family as canon stores it: the records the house's own split makes of the framed page. */
+  const canonMeme = async (): Promise<Record<string, string>[]> => {
+    const { s, put } = await stand([]);
+    await put({ title: MEME, text: memeText(["a", "b"]) });
+    const held = Object.values(s.doc(workingBag).tiddlers).map((one) => { const { created: _c, modified: _m, ...fields } = one.tiddler as Record<string, string>; return fields; });
+    await stopShores();
+    return held;
+  };
+  const words = (s: Awaited<ReturnType<typeof shore>>, title: string): string[] =>
+    s.engine.wiki.allTitles().filter((name: string) => name === title || s.fields(name)["draft.of"] === title).map((name: string) => s.fields(name)["text"] as string).sort();
+
+  test("a plain page keeps both hands' words, and the fields nobody touched", async () => {
+    const { s, get, put } = await stand([{ title: "Page", text: "canon", caption: "a caption" }]);
+    const base = (await get({ title: "Page", aperture: "arc" }))["tiddler"].base;
+    expect(base).toMatch(/^heads:/);
+    expect(await put({ title: "Page", text: "one hand", base })).toMatchObject({ decision: "put", changed: ["text"] });
+    const second = await put({ title: "Page", text: "another hand", base });
+    expect(second).toMatchObject({ decision: "put", covered: expect.anything() });
+    expect(second["note"]).toBeUndefined();
+    expect(words(s, "Page")).toEqual(["another hand", "one hand"]);
+    expect(s.fields("Page")["caption"]).toBe("a caption");
+  });
+
+  test("a meme keeps a section each hand moved, and both sets of words where they moved the same one", async () => {
+    const { s, get, put } = await stand(await canonMeme());
+    const meme = (await get({ title: MEME, meme: true, aperture: "arc" }))["meme"];
+    expect(meme.base).toMatch(/^heads:/);
+    expect(await put({ title: A_SLOT, fields: { caption: "one hand" }, base: meme.base })).toMatchObject({ decision: "put" });
+    expect(await put({ title: B_SLOT, text: "another hand", base: meme.base })).toMatchObject({ decision: "put" });
+    expect([s.fields(A_SLOT)["caption"], s.fields(B_SLOT)["text"]]).toEqual(["one hand", expect.stringMatching(/another hand/)]);
+    expect(s.held("working", MEME)).toBeNull();
+    expect(await put({ title: B_SLOT, text: "a third hand", base: meme.base })).toMatchObject({ decision: "put", covered: expect.anything() });
+    expect(words(s, B_SLOT).map((text) => text.trim())).toEqual(["a third hand", "another hand"]);
+    // The whole carrier from the same read: the sections this hand never moved keep the words that stand.
+    expect(await put({ title: MEME, text: meme.text.replace("body of a", "a fourth hand"), base: meme.base })).toMatchObject({ decision: "put" });
+    expect(words(s, B_SLOT)).toHaveLength(2);
+    // Two first edits of one canon section share no copy in this layer, so each stands whole: one shows, the other waits.
+    const copies = s.engine.wiki.allTitles().filter((name: string) => name === A_SLOT || s.fields(name)["draft.of"] === A_SLOT).map((name: string) => s.fields(name));
+    expect(copies.map((f) => f["caption"] ?? String(f["text"]).match(/a fourth hand/)?.[0]).sort()).toEqual(["a fourth hand", "one hand"]);
+  });
+
+  test("a section read and put back carries its fields as fields, however often a hand adds a line", async () => {
+    const { s, get, put } = await stand([]);
+    await put({ title: MEME, text: memeText(["a", "b"]) });
+    await put({ title: A_SLOT, fields: { caption: "said once" } });
+    const read = async (): Promise<{ body: string; base: string }> => {
+      const { slotText, base } = (await get({ title: MEME, slot: "#/a", meme: true, aperture: "arc" }))["meme"];
+      return { body: slotText.split("\n").slice(1).join("\n").replace(/<<~\/ahu>>\s*$/, ""), base };
+    };
+    for (const line of ["one line", "another line"]) {
+      const { body, base } = await read();
+      expect(body).toContain("toml meta");
+      const landed = await put({ title: A_SLOT, text: `${body.trim()}\n${line}`, base });
+      expect(landed).toMatchObject({ decision: "put", base: expect.stringMatching(/^heads:/) });
+      expect(landed["covered"]).toBeUndefined();
+    }
+    expect(s.fields(A_SLOT)["text"]).toMatch(/one line\nanother line/);
+    expect(s.fields(A_SLOT)["text"]).not.toContain("toml meta");
+    // A field the hand changed in the fence moves; fences of stamps already sitting in the words leave with the next save.
+    const { body, base } = await read();
+    const stamp = '```toml meta\nmodified = "20261227000000000"\n```\n\n';
+    await put({ title: A_SLOT, text: body.trim().replace("said once", "said anew").replace("one line", "a first line").replace(/(```\n)/, `$1\n${stamp}${stamp}`), base });
+    expect(s.fields(A_SLOT)).toMatchObject({ caption: "said anew", text: expect.stringMatching(/a first line/) });
+    expect(s.fields(A_SLOT)["text"]).not.toContain("toml meta");
+  });
+
+  test("a hash of the words names no beginning: the save lands and says so", async () => {
+    const { get, put } = await stand(await canonMeme());
+    const { canonicalHash } = (await get({ title: MEME, meme: true, aperture: "arc" }))["meme"];
+    await put({ title: MEME, fields: { caption: "moved" } });
+    expect(await put({ title: MEME, fields: { caption: "again" }, base: canonicalHash })).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/) });
   });
 });
 

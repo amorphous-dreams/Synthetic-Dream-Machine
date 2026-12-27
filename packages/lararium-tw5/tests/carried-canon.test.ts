@@ -40,7 +40,7 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);
     const tagged = (tag: string): string[] => titles(`[all[shadows]tag[${tag}]prefix[lar:///ha.ka.ba/lararium/]sort[]]`);
     expect(tagged("$:/tags/PageControls")).toEqual([`${GLASS}/herm-button`]);
-    expect(tagged("$:/tags/ViewToolbar")).toEqual([`${GLASS}/kapae-button`]);
+    expect(tagged("$:/tags/ViewToolbar")).toEqual(["lar:///ha.ka.ba/lararium/templates/frame/dial", `${GLASS}/kapae-button`]);
     expect(tagged("$:/tags/TiddlerInfo")).toEqual([`${GLASS}/layers`]);
     expect(tagged("$:/tags/ControlPanel/Appearance")).toEqual([`${GLASS}/layout-settings`]);
     expect(tagged("$:/tags/Stylesheet")).toContain(`${GLASS}/dock-styles`);

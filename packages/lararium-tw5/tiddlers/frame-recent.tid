@@ -1,0 +1,18 @@
+title: $:/core/ui/SideBar/Recent
+tags: $:/tags/SideBar
+caption: {{$:/language/SideBar/Recent/Caption}}
+type: text/vnd.tiddlywiki
+
+<!-- THE RECENT TAB. This stands over the core's own: the core's timeline still groups pages by day, and each page under a day
+     draws as a beat (templates/grain/list-beat), through the `timeline-link` procedure the core leaves open for that.
+
+     ONE QUIET LINE SAYS WHOSE DATE SORTS THE LIST. The timeline reads each page's `modified` field: the date the page itself
+     carries, written by whichever hand last changed it, on that hand's clock. This store witnessed no arrival time for it, so
+     the line says "each page's own date" and claims nothing more. A list ordered by what this store saw arrive waits on a
+     witness the store does not yet keep. -->
+\whitespace trim
+\procedure timeline-link() <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/list-beat" $mode="inline"/>
+<div class="lar-witness">
+<div class="lar-witness-says">by each page's own date, as written</div>
+<$transclude $variable="timeline" format={{$:/language/RecentChanges/DateFormat}} limit={{$:/config/RecentLimit}}/>
+</div>

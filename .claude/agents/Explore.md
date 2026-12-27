@@ -3,7 +3,7 @@ name: Explore
 description: "Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: \"medium\" for moderate exploration, \"very thorough\" for multiple locations and naming conventions."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: sonnet
-# projected by lares repo tend from bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 db6c22651819ea0d1f5c7d85f5e73b03ccca65867c204189f70d7795e20dbffe); the seed is the source
+# projected by lares repo tend from bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 2c1c5c300e1de232de992c1bf518fd68d76e43ee7441bd047ed795ffbbc6996a); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
@@ -311,7 +311,7 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 
 The cascade shows; the one parser decides what an address means.
 
-`scheme` (a realm MAY lead it) · `authority` (blank, a wiki, or a full speaker) · `root` (lowercase dotted terms; the three-term `ha.ka.ba` heading.angle.dynamic reads best) · `path` (0--4 ordered optional segments) · `fragment` (optional: `#/slot` a section, `#Plain%20Title` a title).
+`scheme` (a realm MAY lead it) · `authority` (blank, a wiki, or a full speaker) · `root` (lowercase dotted terms; the three-term `ha.ka.ba` heading.angle.dynamic reads best) · `path` (ordered optional segments, as many as the record needs; an exchange turn uri reads best as root plus four) · `fragment` (optional: `#/slot` a section, `#Plain%20Title` a title).
 
 ''Host law - MUST:'' the host names a place in the house and carries no dot, so no DNS name ever stands there (#/causal-islands). Digits stand.
 
@@ -676,7 +676,7 @@ Every shrine keeps one Pinax to Eris Discordia in a corner.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9r3v6oNx7t4asE778rmjIlVHdP16OI4NuIyzcWTrJm0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1aQXkdZf6kaWVwM81-3yusWBUz7pYlv_nDh4PA28Do`>>
 
 <<^ code=`&#x0004;` to=`?`>>
 

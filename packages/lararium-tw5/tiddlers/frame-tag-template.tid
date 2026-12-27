@@ -1,0 +1,29 @@
+title: $:/core/ui/TagTemplate
+type: text/vnd.tiddlywiki
+
+<!-- A PILL AND WHAT IT OPENS. This stands over the core's own tag template: the pill draws as the core draws it (the house leads
+     its label, macros/tag-pill), and its dropdown draws the one list a trail crumb's popup draws (`frame/place-list`): the tag's
+     own page, the pages it marks in the core's draggable list, then what rests beneath it where the tag names a place. The
+     core's `$:/tags/TagDropdown` segments keep their seat under the list. Each press opens on the tag's own level. -->
+\whitespace trim
+<span class="tc-tag-list-item" data-tag-title=<<currentTiddler>>>
+<$let transclusion=<<currentTiddler>> at=<<currentTiddler>> word={{{ [<currentTiddler>lar.name[]] }}} tagged="yes" place-state=<<qualify "$:/temp/lares/place/tag">>>
+	<$macrocall $name="tag-pill-body"
+		tag=<<currentTiddler>>
+		icon={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}
+		colour={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerColourFilter]!is[draft]get[text]] }}}
+		palette={{$:/palette}}
+		element-tag="$button"
+		element-attributes="""popup=<<qualify "$:/state/popup/tag">> dragFilter="[subfilter{$:/core/config/TagPillDragFilter}]" tag='span'"""
+		actions="""<$action-deletetiddler $tiddler=<<place-state>>/>"""
+	/>
+	<$reveal state=<<qualify "$:/state/popup/tag">> type="popup" position="below" class="tc-drop-down lar-place-popup">
+		<$let tv-show-missing-links="yes">
+			<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/place-list" $mode="block"/>
+		</$let>
+		<$list filter="[all[shadows+tiddlers]tag[$:/tags/TagDropdown]!has[draft.of]]" variable="listItem">
+			<$transclude tiddler=<<listItem>>/>
+		</$list>
+	</$reveal>
+</$let>
+</span>

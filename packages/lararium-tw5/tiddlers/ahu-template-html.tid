@@ -14,9 +14,16 @@ type: text/vnd.tiddlywiki
      THE HEADER DRAWS THE SECTION'S QUIET MARK (`lar-mark`): the title's part from `#/` on, the literal opener the file holds
      there on hover (`lar.sigil[ahu-open]`), and a press that unfolds the section's info panel under the header
      (`lar-mark-info`). A small pencil beside the mark opens the section's draft. A section whose record stands closes on a
-     second mark for the file's closer. -->
+     second mark for the file's closer.
+
+     A SECTION WHOSE DRAFT WAITS EDITS IN PLACE. The section asks the store's field index for a tiddler whose `draft.of` names it
+     (one question, no walk of the store) and, where one answers, draws that draft's editor where its words stood
+     (templates/ahu/edit) and no pencil. Its neighbours stay readable. A page drawn from another wiki and a static draw open no
+     editor. -->
 <$let _ahu-state={{{ [<currentTiddler>is[missing]then[unresolved]] ~[<currentTiddler>!has:field[text]then[arriving]] ~[<currentTiddler>!has[text]then[empty]] ~[[filled]] }}}>
-<$let _ahu-class={{{ [<_ahu-state>addprefix[lar-ahu lar-ahu-]] }}}>
-<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word={{{ [<currentTiddler>split[#/]last[]addprefix[#/]] }}} sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/></header><$transclude $variable="lar-mark-info" of=<<currentTiddler>>/><div class="lar-ahu-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div><%if [<currentTiddler>lar.sigil[ahu-close]] %><footer class="lar-marks lar-ahu-close"><$transclude $variable="lar-mark" word="/ahu" sigil={{{ [<currentTiddler>lar.sigil[ahu-close]] }}}/></footer><%endif%></section>
+<$let _ahu-draft={{{ [field:draft.of<currentTiddler>limit[1]] :filter[<lar-wiki>is[blank]] :filter[<tv-config-static>!match[yes]] }}}>
+<$let _ahu-class={{{ [<_ahu-state>addprefix[lar-ahu lar-ahu-]] [<_ahu-draft>!is[blank]then[lar-ahu-editing]] +[join[ ]] }}}>
+<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word={{{ [<currentTiddler>lar.uri:fragment[]] }}} sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><%if [<_ahu-draft>is[blank]] %><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/><%endif%></header><$transclude $variable="lar-mark-info" of=<<currentTiddler>>/><%if [<_ahu-draft>!is[blank]] %><div class="lar-ahu-edit"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/edit" $mode="block"/></div><%else%><div class="lar-ahu-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div><%endif%><%if [<currentTiddler>lar.sigil[ahu-close]] %><footer class="lar-marks lar-ahu-close"><$transclude $variable="lar-mark" word="/ahu" sigil={{{ [<currentTiddler>lar.sigil[ahu-close]] }}}/></footer><%endif%></section>
+</$let>
 </$let>
 </$let>

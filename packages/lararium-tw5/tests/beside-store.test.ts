@@ -46,7 +46,11 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(camp.isShadowTiddler("$:/core/ui/ViewTemplate")).toBe(true);
     expect(camp.tiddlerExists("$:/core/ui/ViewTemplate")).toBe(false);
     expect(camp.getTiddler("$:/core/ui/ViewTemplate")).toBe(tw.wiki.getTiddler("$:/core/ui/ViewTemplate"));
-    expect(camp.getShadowSource("$:/core/ui/ViewTemplate")).toBe("$:/core");
+    // The house leads the core's frame with a tiddler of its own plugin, so the frame's source reads as the face answers it;
+    // a core shadow no house tiddler leads still names the core.
+    expect(camp.getShadowSource("$:/core/ui/ViewTemplate")).toBe(tw.wiki.getShadowSource("$:/core/ui/ViewTemplate"));
+    expect(camp.getShadowSource("$:/core/ui/ViewTemplate")).toBe("lar:///ha.ka.ba/lararium/plugins/lares/lararium");
+    expect(camp.getShadowSource("$:/core/ui/ViewTemplate/body")).toBe("$:/core");
     expect(camp.filterTiddlers("[all[shadows]prefix[$:/core/ui/ViewTemplate/]]").length).toBeGreaterThan(3);
     expect(camp.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/ViewTemplate]]").length).toBeGreaterThan(3);
     expect(camp.allTitles().sort()).toEqual(["$:/SiteSubtitle", "Goblin", "Room 4", "Room 5"]);

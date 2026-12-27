@@ -11,7 +11,7 @@ import { door, homeArgs } from "./door.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { breathWords, humCure, residueWords } from "./words.js";
 
-import { INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { KULANA_SLOT, LANDED_HEAD, STACK_SLOT, profilesOf, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
@@ -48,8 +48,8 @@ export function humOf<C extends HumCtx>(deps: {
  fieldsOf: (args: ParsedArgs, label: string, title: string) => Promise<Record<string, string>>;
  resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot"> & Pick<ReturnType<typeof omOf<C>>, "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
-const { petOf, streamSaid, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "writeSlot"> & Pick<ReturnType<typeof omOf<C>>, "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
+const { petOf, streamSaid, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, writeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -82,7 +82,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
   // Landing, not presentation reach, decides the final fold.
   if (fold.landed && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, ...(heads === null ? {} : { heads }), span: spanOf(args, "measure")! });
   // THE LINES FIRST: a mark never names a line the slot does not hold.
-  const receipt = fold.lines.length > 0 ? await mergeSlot(args, rec, slot, { add: fold.lines.join("\n") }) : {};
+  const receipt = fold.lines.length > 0 ? await writeSlot(args, rec, slot, { add: fold.lines.join("\n") }) : {};
   const findings = fold.findings === null ? null : await foldPut(args, fold.findings);
   const ask = fold.ask === null ? null : await foldPut(args, fold.ask);
   const folded: string[] = [];
@@ -165,7 +165,7 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);
         for (const s of m.slots) console.log(`  ${s.over ? "⚠" : " "} ${s.slot.padEnd(14)} ${String(s.bytes).padStart(5)}${s.budget === null ? "" : ` / ${s.budget}`}`);
         console.log(`  ${advisoryLine(rec, true)}`);
-        if (over.length > 0) console.log(`  trim each by hand: lares spirit hum ${pet} fold='${over[0]!.slot}' lists its lines and digest, then lares spirit ah ${pet} slot='${over[0]!.slot}' file=- base=<digest> writes it whole`);
+        if (over.length > 0) console.log(`  trim each by hand: lares spirit hum ${pet} fold='${over[0]!.slot}' lists its lines and base, then lares spirit ah ${pet} slot='${over[0]!.slot}' file=- base=<base> writes it whole`);
       },
     });
     return 0;
@@ -173,12 +173,11 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const read = await readSlot(args, "hum", rec, fold);
   if (read === null) throw slotMissing(rec, fold);
   const lines = read.body.split("\n");
-  const digest = slotDigest(read.body);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, slot: fold, digest, lines: lines.map((text, i) => ({ n: i + 1, text, digest: slotDigest(text) })) },
+    ok: true, data: { pet, uri: rec.uri, slot: fold, base: read.base, lines: lines.map((text, i) => ({ n: i + 1, text })) },
     human: () => {
-      console.log(`${rec.uri}${fold} (digest ${digest}): to trim it, write it whole under that digest: lares spirit ah ${pet} slot='${fold}' file=- base=${digest}`);
-      lines.forEach((text, i) => console.log(`  ${String(i + 1).padStart(3)}  ${slotDigest(text)}  ${text}`));
+      console.log(`${rec.uri}${fold} (base ${read.base}): to trim it, write it whole under that base: lares spirit ah ${pet} slot='${fold}' file=- base=${read.base}`);
+      lines.forEach((text, i) => console.log(`  ${String(i + 1).padStart(3)}  ${text}`));
     },
   });
   return 0;
@@ -186,12 +185,12 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
 
 /**
  * THE FOLD BURNED (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): no verb moves one line out of a slot to an ash
- * ledger any more; a delete in one body raced an append in another. A hand trims a slot by writing it whole under the digest it
- * read (a sibling's add since lands a stanza, never a clobber), and the face's git keeps every word a commit saw.
+ * ledger any more; a delete in one body raced an append in another. A hand trims a slot by writing it whole under the base it
+ * read (a sibling's line written since stands beside it as a draft), and the face's git keeps every word a commit saw.
  */
 function lineBurned(pet: string, fold: string | null): DoorUsage {
   const slot = fold ?? "#/<slot>";
-  return new DoorUsage(`line= retired with the fold (git holds the ashes): list the slot and its digest with \`lares spirit hum ${pet} fold='${slot}'\`, then write it whole without the line: \`lares spirit ah ${pet} slot='${slot}' file=- base=<digest>\``);
+  return new DoorUsage(`line= retired with the fold (git holds the ashes): list the slot and its base with \`lares spirit hum ${pet} fold='${slot}'\`, then write it whole without the line: \`lares spirit ah ${pet} slot='${slot}' file=- base=<base>\``);
 }
 
 // ── the carry · residue ────────────────────────────────────────────────────────────────────────────────────────────

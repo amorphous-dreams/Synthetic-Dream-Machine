@@ -17,7 +17,8 @@ type: text/vnd.tiddlywiki
      (`lar.info.state`) holds the fold, in the store of the wiki the title lives in, and the core's own close button writes it too.
 
      lar-mark-pencil — A SECTION'S WAY TO ITS DRAFT, beside its mark: a page's own title bar carries the core's pencil, and a
-     section drawn in place has no title bar. A press opens the section's own frame beneath the page and turns it to its draft.
+     section drawn in place has no title bar. A press makes the section's draft and leaves the river alone: the section then draws its editor in place
+     (templates/ahu/html, templates/ahu/edit).
      Inside a wiki drawn beside the face (`lar-wiki`) the pencil links to the section, since that scope keeps a story of its own. -->
 \function lar.info.state(title) [<title>addprefix[$:/state/lares/info/]]
 
@@ -57,7 +58,7 @@ type: text/vnd.tiddlywiki
 \end
 
 \procedure lar-mark-pencil-press()
-<$action-navigate $to=<<edits>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<edits>>/>
+<$action-sendmessage $message="tm-edit-tiddler" $param=<<edits>> suppressNavigation="yes"/>
 \end
 
 \procedure lar-mark-pencil(edits:"")

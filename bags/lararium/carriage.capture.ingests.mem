@@ -18,7 +18,7 @@ uri-path  = "carriage.capture.ingests"
 
 The gesture holds the disk grant and the Synced tree (the island holds neither; readiness reads local on both sides of the shore). It scans the source for `.mem` carriers, derives each address by the address-siting rule, and diffs the disk hash against the synced hash per carrier. The default posture PREVIEWS: it prints NEW, UNCHANGED and CHANGED entries and submits nothing. `apply=true` sends the NEW and CHANGED carriers, their hashes riding an INGEST verb, and the island runs the full three-way gate (its currentRenderHash stands as the third leg) and answers per carrier.
 
-`tag-blobs=true` stamps the CAS opt-in flag (a `.meta` sidecar, or a meme's ahu meta) on the large un-flagged carriers that would fault during LOAD or INGEST; it writes no records, and the preview names the count. The vessel watches its own folders (the lit face, each workspace, the checkout), so this door runs once. A file that holds no base never lands over records that say something else, and a file that moved while the records moved never lands: each answers `conflict` and lands nothing for that carrier. `in-wiki=<slug>` runs the INGEST in that wiki's island, the path for the working write-layer ingest-back (a `wikis/` source derives its URIs off that layer).
+`tag-blobs=true` stamps the CAS opt-in flag (a `.meta` sidecar, or a meme's ahu meta) on the large un-flagged carriers that would fault during LOAD or INGEST; it writes no records, and the preview names the count. The vessel watches its own folders (the lit face, each workspace, the checkout), so this door runs once. A file that holds no base never lands over records that say something else, and a file that moved while the records moved never lands: each answers `conflict` and lands nothing for that carrier. A `to=` that names a wiki's slot (`lar:///ha.ka.ba/wikis/<slug>/working` and its sisters) runs the INGEST in that wiki's island, the path for the working write-layer ingest-back (a `wikis/` source derives its URIs off that layer).
 
 A scan that skipped every carrier answers usage and names the mirror directories it derived against, since the source must sit under the bags dir (LAR_BAGS) or wikis dir (LAR_WIKIS) as `<holding>/<w.w.w>/…/<name>.<ext>`.
 
@@ -32,21 +32,20 @@ A scan that skipped every carrier answers usage and names the mirror directories
 <<has entity=`example` name=`preview` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium ~ scan and diff; submit nothing`>>
 <<has entity=`example` name=`apply` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium apply/true ~ send the new and changed carriers through the gate`>>
 <<has entity=`example` name=`tag-the-large` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium tag-blobs/true ~ flag the large carriers that would fault during ingest`>>
-<<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lararium to/lar:///ha.ka.ba/wikis/lararium/working in-wiki/lararium apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
+<<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lararium to/lar:///ha.ka.ba/wikis/lararium/working apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ source · to · apply · tag-blobs · in-wiki · change-id
+!! takes ~ source · to · apply · tag-blobs · change-id
 
 ```memetic-wikitext
 <<has entity=`arg` name=`source` params=`takes/dir-or-file needs/required ~ the disk source to scan: a directory or one file under the bags or wikis mirror tree`>>
 <<has entity=`arg` name=`to` params=`takes/bag-uri needs/required ~ the bag the carriers land in`>>
 <<has entity=`arg` name=`apply` params=`kind/switch ~ send the new and changed carriers through the island's INGEST gate; absent, a preview`>>
 <<has entity=`arg` name=`tag-blobs` params=`kind/switch ~ write the CAS opt-in flag for the large un-flagged carriers; writes no records`>>
-<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the INGEST in this wiki's island`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the wave's own change identity; absent, the verb mints one`>>
 ```
 
@@ -113,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dLFgEevzuPNtxpE0iIz10G_ADwYvLqGTvZhUDRmJGAE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U6_2LwVZQQVndcmsQr9eNWXr1qhr5rwL0fhGWf3G8Es`>>
 
 <<^ code=`&#x0004;` to=`?`>>

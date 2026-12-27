@@ -1,6 +1,8 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/frame
 tags: $:/tags/Stylesheet
 
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
 /* The name's own fragment, and the line beneath it that says where the page rests (templates/frame). */
 .lar-name-fragment {
 	font-weight: 300;
@@ -11,6 +13,17 @@ tags: $:/tags/Stylesheet
 	font-size: 0.85em;
 	line-height: 1.6;
 	color: <<colour tiddler-subtitle-foreground>>;
+}
+
+/* The date and the author rest at the line's right end; a narrow line lets the crumbs wrap beneath them. */
+.lar-trail-when {
+	float: right;
+	margin-left: 1.5em;
+	font-weight: 300;
+}
+
+.lar-trail-when .tc-tiddlylink {
+	margin-right: 0.3em;
 }
 
 .lar-trail-rests {
@@ -52,12 +65,6 @@ tags: $:/tags/Stylesheet
 	overflow-y: auto;
 	white-space: normal;
 	overflow-wrap: anywhere;
-}
-
-.lar-trail-count {
-	padding: 0 14px;
-	font-size: 0.9em;
-	color: <<colour muted-foreground>>;
 }
 
 .lar-trail .lar-trail-more {

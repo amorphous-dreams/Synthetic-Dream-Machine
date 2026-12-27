@@ -16,9 +16,9 @@ type: text/vnd.tiddlywiki
 </div>
 <$transclude $variable="lar-mark-info" of=<<lar-edits>>/>
 </$list>
-<$list filter="[<lar-edits>prefix[lar:]regexp[#/]limit[1]]" variable="-">
+<$list filter="[<lar-edits>lar.uri:fragment[]limit[1]]" variable="-">
 <div class="lar-marks lar-ahu-slot">
-<$transclude $variable="lar-mark" word={{{ [<lar-edits>split[#/]last[]addprefix[#/]] }}} sigil={{{ [<lar-edits>lar.sigil[ahu-open]] }}} unfolds=<<lar-edits>>/>
+<$transclude $variable="lar-mark" word={{{ [<lar-edits>lar.uri:fragment[]] }}} sigil={{{ [<lar-edits>lar.sigil[ahu-open]] }}} unfolds=<<lar-edits>>/>
 </div>
 <$transclude $variable="lar-mark-info" of=<<lar-edits>>/>
 </$list>

@@ -1,0 +1,47 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/dial
+tags: $:/tags/ViewToolbar
+list-before: $:/core/ui/Buttons/more-tiddler-actions
+caption: the aperture dial
+description: How much of each page this window shows: five stops, from the name alone to the page with its country
+type: text/vnd.tiddlywiki
+
+<!-- THE APERTURE DIAL: five stops in the title bar, drawn as five bars of rising height: which of the five grains a window
+     draws its pages at (pulse, beat, measure, arc, theme: the seed's own dial, and the grains the doors answer a read at). A
+     press turns the lens of the window the page stands in, so every page in that river redraws at the pressed grain; the bars
+     fill up to the grain the window stands at.
+
+     A WINDOW HOLDS ITS OWN LENS: `$:/temp/lares/aperture/<the story list the window draws>`, page-local, so each browser window
+     and each river inside one turns alone. A FACE HOLDS THE DEFAULT: `$:/config/lares/aperture`. A page remembers nothing. Where
+     neither names a grain of the dial the lens rests at arc: the page whole, as the river drew it before the dial stood.
+
+     ONE OPERATOR READS THE LENS: `lar.lens` (filters/lar-lens). The dial, the frame's class and the three cascade filters that
+     follow the lens (config/ViewTemplate{Body,Tags,Subtitle}Filters/grain) all ask it, and a wiki that imports no globals
+     still draws its pages; at arc the filters answer nothing and the cascades run as they ran. In a resting river the bars show
+     the grain the river folds this page to, and a press on a stop turns the window's lens and brings this page under reading.
+
+     A record and a tool know two grains alone, a card and the whole (`lar.lens[drawn]`): there the dial draws nothing and
+     gives its room back to the toolbar. Such a page still follows the window's lens, which a document's dial or the dial's
+     keys turn. -->
+\whitespace trim
+\procedure lar-dial-turn()
+<$action-setfield $tiddler=<<state>> text=<<rank>>/>
+<%if [<currentTiddler>lar.lens[folded]] %><$action-navigate $to=<<currentTiddler>>/><%endif%>
+\end
+\procedure lar-dial-stop(rank, says)
+<$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} actions=<<lar-dial-turn>> tooltip=<<says>> aria-label=<<says>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
+\end
+<$let state={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture/]] }}}
+	kind={{{ [<currentTiddler>lar.kind[]] }}}
+	lens={{{ [<currentTiddler>lar.lens[]] }}}
+	now=<<lens>>
+	off={{{ [<kind>match[document]then[no]else[yes]] }}}>
+<%if [<off>match[no]] %>
+<span class="lar-dial" role="group" aria-label="how much of this page shows" data-lar-grain=<<now>>>
+<<lar-dial-stop rank="pulse" says="pulse: the name and where it rests">>
+<<lar-dial-stop rank="beat" says="beat: the card">>
+<<lar-dial-stop rank="measure" says="measure: the outline">>
+<<lar-dial-stop rank="arc" says="arc: the page whole">>
+<<lar-dial-stop rank="theme" says="theme: the page with its country">>
+</span>
+<%endif%>
+</$let>

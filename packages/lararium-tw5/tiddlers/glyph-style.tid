@@ -1,6 +1,8 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/glyph
 tags: $:/tags/Stylesheet
 
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
 .lar-glyph {
 	display: inline-block;
 	line-height: 0;

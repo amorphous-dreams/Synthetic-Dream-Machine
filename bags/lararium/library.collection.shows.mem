@@ -62,7 +62,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[library.shelf.lists]] ~ no shelf named, or none by that name in the realm; list the shelves`>>
 <<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ the library wiki holds no page for that shelf; list the shelves`>>
-<<has entity=`refusal` name=`library-catalogue-unread` params=`cure/[[library.shelf.lists]] ~ the shelf stands and its catalogue laid no entry; `lares library verify <shelf>` reads it at the terminal`>>
+<<has entity=`refusal` name=`library-catalogue-unread` params=`cure/[[library.shelf.lists]] ~ the shelf stands and its catalogue laid no entry; lares library verify <shelf> reads it at the terminal`>>
 ```
 
 <<~/ahu>>
@@ -181,6 +181,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V1DwFMmRqcP3LxncY26kIL2kOt43HU7o6iD2ZQhOwiY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ihhfTQizqnuOchOzYCIx2REG1MBLLbA55fBDpl1ZagA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

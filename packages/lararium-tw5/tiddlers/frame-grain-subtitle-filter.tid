@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateSubtitleFilters/grain
+tags: $:/tags/ViewTemplateSubtitleFilter
+list-before: $:/config/ViewTemplateSubtitleFilters/default
+type: text/vnd.tiddlywiki
+
+[<currentTiddler>lar.lens[drawn]] :filter[match[pulse]] :then[[$:/core/ui/ViewTemplate/body/blank]]

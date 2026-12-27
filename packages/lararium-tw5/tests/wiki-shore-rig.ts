@@ -134,9 +134,10 @@ export async function shoreRig(opts: RigOptions = {}) {
     const destination = options?.bag ?? composite.defaultWritableBagId() ?? undefined;
     if (destination && !ownSlots.has(destination) && origin.kind === "tw-local") outsideSlots.push(`family ${destination}`);
     calls.push({ kind: "family", bag: destination, puts: puts.map((p) => p.tiddler.title), deletes: [...deletes], ...(options?.retracts?.length ? { retracts: [...options.retracts] } : {}), base: options?.base });
-    if (failures.holdDelete && deletes.includes(failures.holdDelete.title)) return failures.holdDelete.until.then(() => writeFamily(puts, deletes, origin, options));
+    const leaving = [...deletes, ...options?.retracts ?? []];
+    if (failures.holdDelete && leaving.includes(failures.holdDelete.title)) return failures.holdDelete.until.then(() => writeFamily(puts, deletes, origin, options));
     if (failures.hold && options?.bag === draftBag) { const held = failures.hold; return held.then(() => writeFamily(puts, deletes, origin, options)); }
-    if (failures.deleteTitle && deletes.includes(failures.deleteTitle)) return Promise.reject(new Error("source removal refused"));
+    if (failures.deleteTitle && leaving.includes(failures.deleteTitle)) return Promise.reject(new Error("source removal refused"));
     // A refused plain delete (a retract) fails as a refused tombstone does: the title stays owed.
     if (failures.tombstone && options?.retracts?.length) return Promise.reject(failures.tombstone);
     if (failures.family && (failures.in === null || failures.in === destination)) { const fault = failures.family; return (failures.gate ?? Promise.resolve()).then(() => { throw fault; }); }

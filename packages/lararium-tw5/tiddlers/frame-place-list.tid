@@ -1,0 +1,75 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/place-list
+type: text/vnd.tiddlywiki
+
+<!-- WHAT RESTS AT A PLACE, ONE LEVEL AT A TIME: the one list a trail crumb's popup and a tag pill's dropdown both draw. It reads
+     like a directory: the place itself, its sections, the folders beneath it, then its pages.
+
+     The caller sets `at` (the place: an address, a `$:/` path or a tag), `word` (what the caller calls it), `place-state` (a
+     page-local title that holds the level the list stands at) and, for a tag, `tagged` as `yes`.
+
+     A FOLDER names a segment that holds deeper titles; a press on its › steps the list one level in, and ‹ steps back out, never
+     above the place the list opened on. A folder that also holds a page of its own draws that page's link beside the ›. A PAGE
+     draws as a link, by the name it declares or else by its own segment. A long level stops at forty pages and says how many it holds; a press draws them all.
+
+     For a tag the list leads with the pages the tag marks, through the core's own draggable list, and the pages beneath leave
+     those out. A tag that names a place does two things, and two quiet words tell the groups apart: "marks" over the pages
+     it marks anywhere, "holds" over what rests beneath it. Each word draws only over a group that holds something.
+
+     COST. Nothing here runs before a press. A press asks the store for the titles under one prefix and the sections of one page;
+     a tag's press also asks for what it tags. -->
+\whitespace trim
+\function lar.place.below() [all[shadows+tiddlers]prefix<under>] :map[lar.uri:bare[]prefix<under>else<currentTiddler>] +[unique[]]
+\function lar.place.folders() [function[lar.place.below]removeprefix<under>] :filter[split[/]count[]compare:number:gt[1]] :map[split[/]first[]] +[unique[]sort[]]
+\function lar.place.marked() [<tagged>match[yes]then<at>tagging[]]
+\function lar.place.pages() [function[lar.place.below]] :filter[removeprefix<under>split[/]count[]match[1]] :except[function[lar.place.folders]addprefix<under>] :except[function[lar.place.marked]] :sort:string:caseinsensitive[lar.name[]]
+\function lar.place.up() [<level>split[/]butlast[]join[/]] :filter[prefix<at>] ~[<at>]
+
+<$let level={{{ [<place-state>get[text]prefix<at>] ~[<at>] }}}
+	under={{{ [<level>suffix[/]] ~[<level>addsuffix[/]] }}}
+	sections={{{ [<level>addsuffix[#]] }}}
+	here={{{ [<level>match<at>then<word>] ~[<level>split[/]last[]] }}}>
+<div class="lar-place">
+<div class="lar-place-head" title=<<level>>>
+<%if [<level>!match<at>] %>
+<$button class="tc-btn-invisible tc-popup-keep lar-place-up" set=<<place-state>> setTo={{{ [function[lar.place.up]] }}} aria-label="up one level">‹</$button>
+<%endif%>
+<%if [<level>is[tiddler]] [<level>is[shadow]] [<tagged>match[yes]] +[limit[1]] %>
+<span class="lar-place-item"><$link to=<<level>>><$text text=<<here>>/></$link></span>
+<%else%>
+<span class="lar-place-here"><$text text=<<here>>/></span>
+<%endif%>
+</div>
+<$list filter="[all[shadows+tiddlers]prefix<sections>sort[]]" variable="section">
+<div class="lar-place-item lar-place-section"><$link to=<<section>>><$text text={{{ [<section>removeprefix<level>] }}}/></$link></div>
+</$list>
+<%if [<tagged>match[yes]] :filter[<level>match<at>] %>
+<%if [<at>tagging[]first[]] %>
+<div class="lar-place-word">marks</div>
+<%endif%>
+<$macrocall $name="list-tagged-draggable" tag=<<at>> class="lar-place-marked" itemTemplate="$:/core/ui/ListItemTemplate"/>
+<%if [function[lar.place.folders]] [function[lar.place.pages]] +[first[]] %>
+<div class="lar-place-word">holds</div>
+<%endif%>
+<%endif%>
+<$list filter="[function[lar.place.folders]]" variable="folder">
+<$let into={{{ [<under>addsuffix<folder>] }}}>
+<div class="lar-place-folder">
+<%if [<into>is[tiddler]] [<into>is[shadow]] +[limit[1]] %>
+<span class="lar-place-item"><$link to=<<into>>/></span>
+<$button class="tc-btn-invisible tc-popup-keep lar-place-into" set=<<place-state>> setTo=<<into>> aria-label={{{ [<folder>addprefix[into ]] }}}>›</$button>
+<%else%>
+<$button class="tc-btn-invisible tc-popup-keep lar-place-item lar-place-into" set=<<place-state>> setTo=<<into>>><$text text=<<folder>>/><span class="lar-place-mark" aria-hidden="true">›</span></$button>
+<%endif%>
+</div>
+</$let>
+</$list>
+<$let all={{{ [<place-state>get[all]] }}} total={{{ [function[lar.place.pages]count[]] }}} cap={{{ [<all>match<level>then<total>] ~[[40]] }}}>
+<$list filter="[function[lar.place.pages]limit<cap>]" variable="leaf">
+<div class="lar-place-item lar-place-page"><$link to=<<leaf>>><$text text={{{ [<leaf>get[lar-name]!is[blank]] ~[<leaf>removeprefix<under>] }}}/></$link></div>
+</$list>
+<%if [<total>compare:number:gt[40]] :filter[<all>!match<level>] %>
+<$button class="tc-btn-invisible tc-popup-keep lar-place-count" set=`$(place-state)$!!all` setTo=<<level>>><$text text=`40 of $(total)$`/></$button>
+<%endif%>
+</$let>
+</div>
+</$let>

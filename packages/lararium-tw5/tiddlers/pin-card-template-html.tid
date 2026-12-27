@@ -8,8 +8,10 @@ type: text/vnd.tiddlywiki
      stands, and the SIGIL — never the target — decides the role (lar:///ha.ka.ba/lares/api/pono/kahea,
      lar:///ha.ka.ba/lares/api/pono/kanawai). A reference meme renders a citation card; a content slot
      renders the frozen image: the target's current bytes, pinned with its own `ni:` check as a
-     badge. Unresolved renders a clearly marked line naming the uri — never silence, never invented
-     content. Each citation entry renders only when `meme-pin` answers that part — an absent field is
+     badge. Unresolved speaks the refusal grammar on one quiet line: what stands (the pin, by its role),
+     what it waits on (the cited page, by name, as a link to where it would rest), and why (no page
+     rests at that address in this wiki, or its page holds no such section). The literal address
+     rides the hover. Never silence, never invented content. Each citation entry renders only when `meme-pin` answers that part — an absent field is
      an absent entry, never an empty placeholder. -->
 <$let _pin-kind={{{ [<currentTiddler>meme-pin[kind]] }}}>
 <$list filter="[<_pin-kind>match[reference]]" variable="_ignore">
@@ -38,6 +40,12 @@ type: text/vnd.tiddlywiki
 </figure>
 </$list>
 <$list filter="[<_pin-kind>match[unresolved]]" variable="_ignore">
-<div class="lar-pin-unresolved" data-pin-role=<<pin-role>>>unresolved — <$text text=<<currentTiddler>>/></div>
+<div class="lar-pin-unresolved" data-pin-role=<<pin-role>> title=<<currentTiddler>>>
+<span class="lar-pin-stands"><$text text=<<pin-role>>/> pin</span>
+<span class="lar-pin-joint" aria-hidden="true"> · </span>
+<span class="lar-pin-waits">waits on <$link to=<<currentTiddler>>/></span>
+<span class="lar-pin-joint" aria-hidden="true"> · </span>
+<span class="lar-pin-why"><%if [<currentTiddler>lar.uri:bare[]!match<currentTiddler>is[tiddler]] [<currentTiddler>lar.uri:bare[]!match<currentTiddler>is[shadow]] %>its page holds no such section<%else%>no page rests at that address in this wiki<%endif%></span>
+</div>
 </$list>
 </$let>

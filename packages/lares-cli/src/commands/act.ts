@@ -136,6 +136,52 @@ export function actArgsOf(args: ParsedArgs, verb: string | null, params: Readonl
   return { command: "act", positional: verb === null ? [] : [verb], options, flags };
 }
 
+/** The option a residency runner reads its wiki from: the door alone sets it, off the act's own address; no carrier takes the word. */
+const WIKI_OPTION = "wiki";
+
+/**
+ * THE ACT'S OWN ADDRESS NAMES ITS WIKI (`lares lar://<wiki>/carriage.bag.clears …`): the vessel folds the address and binds the
+ * space as `recipe`, and the runner reads it here as the wiki the act runs in. A blank wiki binds none.
+ */
+function inWikiOf(parsed: ParsedArgs, params: Readonly<Record<string, unknown>>): ParsedArgs {
+  const space = params["recipe"];
+  return typeof space === "string" && space !== "" ? { ...parsed, options: { ...parsed.options, [WIKI_OPTION]: space } } : parsed;
+}
+
+/** The space the vessel's door reads where a call names none: the worn face's daemon wiki, which stands on the daemon's own reach. */
+const DAEMON_SPACE = "default";
+
+/** A wiki as a person names it: the daemon wiki by its word, every other by its own. */
+const wikiWord = (space: string): string => (space === DAEMON_SPACE ? "daemon" : space);
+
+/** The wiki a slot bag belongs to (`lar:///ha.ka.ba/wikis/<slug>/working` and its three sisters), or null where the bag names none. */
+export const slotWikiOf = (bag: unknown): string | null =>
+  typeof bag === "string" && /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|draft|personal|working)$/.test(bag) ? wikiSlugOfBag(bag) : null;
+
+/**
+ * WHERE A RESIDENCY ACT RUNS. The act's address names the wiki (`named`, a space); a blank reads the wiki a slot bag names (a MOVE
+ * reads its source first), and the daemon wiki stands on the daemon's own reach (`wiki: null`). An address and a slot that name
+ * two wikis refuse naming both, and a CLEAR or a DROP whose bag names no wiki under a blank address refuses and names the line to type.
+ */
+export function actWikiOf(verb: string, named: string | undefined, bags: { readonly from?: unknown; readonly to?: unknown }): { readonly ok: true; readonly wiki: string | null } | { readonly ok: false; readonly code: string; readonly message: string } {
+  const address = Object.keys(RESIDENCY_ACTS).find((a) => RESIDENCY_ACTS[a] === verb) ?? verb;
+  const bearing = address.replace(/^lar:\/\/\//, "");
+  const source = slotWikiOf(bags.from), target = slotWikiOf(bags.to);
+  if (named !== undefined) {
+    const spoken = wikiWord(named);
+    for (const [word, bag, wiki] of [["from", bags.from, source], [verb === "MOVE" || verb === "COPY" || verb === "ADD" || verb === "LOAD" || verb === "REPACK" ? "to" : "bag", bags.to, target]] as const) {
+      if (wiki !== null && wiki !== spoken) return { ok: false, code: "address-wikis-crossed", message: `lar://${spoken}/${bearing} names the wiki ${spoken} and ${word}=${String(bag)} names the wiki ${wiki}; one act runs in one wiki, so name it once (a blank address, lar:///${bearing}, reads the slot's own wiki)` };
+    }
+    return { ok: true, wiki: spoken === "daemon" ? null : named };
+  }
+  const read = (verb === "MOVE" || verb === "REPACK" ? source : null) ?? target;
+  if (read !== null) return { ok: true, wiki: read === "daemon" ? null : read };
+  if (verb === "CLEAR" || verb === "DROP") {
+    return { ok: false, code: "wiki-unnamed", message: `bag=${String(bags.to)} names no wiki, and a ${verb} runs in one; name it in the act's address: lares lar://<wiki>/${bearing} bag=${String(bags.to)} (lar://daemon/${bearing} for the worn face's own wiki)` };
+  }
+  return { ok: true, wiki: null };
+}
+
 /**
  * THE HOST DOOR FOR AN ADDRESS, or null where the terminal runs none: each residency act through `cmdAct`, the draft pull
  * through `cmdDraft` (its `uri` the tiddler pulled), and any door the bin seated (`seatHostDoor`: the status door).
@@ -144,7 +190,7 @@ export function actHostDoor(address: string): HostDoor | null {
   const seated = seatedHostDoor(address);
   if (seated !== null) return seated;
   const verb = RESIDENCY_ACTS[address];
-  if (verb !== undefined) return { dry: DRY_WALKS.has(verb), run: async (args, params, carry) => await cmdAct(actArgsOf(args, verb, params, carry)) };
+  if (verb !== undefined) return { dry: DRY_WALKS.has(verb), run: async (args, params, carry) => await cmdAct(inWikiOf(actArgsOf(args, verb, params, carry), params)) };
   if (address === DRAFT_PULL) {
     return {
       dry: false,
@@ -217,7 +263,12 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   // read produces none, and a re-render from the same aside provenance is always safe to repeat —
   // there is no "ran twice" to guard against. Only `requestId` rides, a fresh nonce every attempt.
   const repackRequestId  = newRequestId();
-  const wiki = args.options["in-wiki"];
+  const placed = actWikiOf("REPACK", args.options[WIKI_OPTION], { from: fromBag });
+  if (!placed.ok) {
+    emit(args, { ok: false, error: { code: placed.code, message: placed.message }, human: () => console.error(`${said("REPACK")}: ${placed.code}: ${placed.message}`) });
+    return exitFor("usage");
+  }
+  const wiki = placed.wiki;
   const submitName = wiki ? "wiki-act" : "REPACK";
   const submitArgs = wiki ? { verb: "REPACK", args: repackArgs, wiki } : repackArgs;
   let result;
@@ -374,9 +425,9 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
       console.error(`lares lar:///carriage.bag.creates: bag= required`);
       return 2;
     }
-    // `plane=<catalog|oracle>` names the target oracle plane: catalog = the private user/household
-    // plane (default), oracle = the system/temple plane. The three-plane model's public plane
-    // (crossroads) is not yet a live `act` target; it joins this set when the public plane wires in.
+    // `plane=<catalog|floor>` names the plane the bag lands on: catalog, the private user/household
+    // plane (default), or floor, the house's own. The three-plane model's public plane
+    // (crossroads) joins this set when it wires in.
     // An unrecognized value errors rather than silently coercing to catalog (a typo would mis-place the bag).
     const planeOpt = args.options["plane"];
     if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "floor") {
@@ -514,16 +565,14 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
   // dispatcher's outcome-keyed dedup then gives exactly-once EFFECT. A fresh
   // change-id (the change-id= default) means a genuinely distinct change → runs.
   const subject   = String(actionArgs["to-bag"] ?? actionArgs["bag"] ?? "");
-  // `in-wiki=<slug>` names the wiki an act runs in. Without it a slot act reaches the wiki its
-  // slot belongs to; other acts use the daemon's reach.
+  // THE ACT'S ADDRESS NAMES THE WIKI IT RUNS IN; a blank reads the wiki a slot bag names (`actWikiOf`).
   // The daemon wiki stands on the daemon's own reach, never a wiki island, so its slots route nowhere.
-  const slot = (bag: string): boolean => /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|draft|personal|working)$/.test(bag) && wikiSlugOfBag(bag) !== "daemon";
-  const wikiVerb = verb === "LOAD" || verb === "MOVE" || verb === "COPY" || verb === "ADD";
-  const destinationWiki = wikiVerb && slot(subject) ? wikiSlugOfBag(subject) : null;
-  const source = actionArgs["from-bag"];
-  const sourceWiki = verb === "MOVE" && typeof source === "string" && slot(source)
-    ? wikiSlugOfBag(source) : null;
-  const wiki = args.options["in-wiki"] ?? sourceWiki ?? destinationWiki;
+  const placed = actWikiOf(verb, args.options[WIKI_OPTION], { from: actionArgs["from-bag"], to: subject === "" ? undefined : subject });
+  if (!placed.ok) {
+    emit(args, { ok: false, error: { code: placed.code, message: placed.message }, human: () => console.error(`${said(verb)}: ${placed.code}: ${placed.message}`), data: { changeId } });
+    return exitFor("usage");
+  }
+  const wiki = placed.wiki;
   const submitName = wiki ? "wiki-act" : verb;
   const submitArgs = wiki ? { verb, args: actionArgs, wiki } : actionArgs;
   // THE EFFECT NAMES WHAT RUNNING THIS WOULD DO, content-addressed — always computed, every verb.
@@ -612,14 +661,17 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
       // The island names a cap/ward denial as `cap-denied: …`; give it its own
       // class (exit 5) so an agent can tell "I lack authority" from a plain
       // verb failure. Everything else stays a verb-error (exit 4).
-      : /^cap-denied/.test(msg) ? "cap-denied" : /conflict/i.test(msg) ? "conflict" : "verb-error";
+      // A BAG NO KEYHIVE REGISTERS STANDS NOWHERE: the cap check answers first and says `bag not registered`, which reads as an
+      // absent bag, never as a missing grant.
+      : /bag not registered/.test(msg) ? "not-found" : /^cap-denied/.test(msg) ? "cap-denied" : /conflict/i.test(msg) ? "conflict" : "verb-error";
     // K2, P2.5 iteration 7: this LIVE refusal carries the SAME cure the read-back branches above
     // carry for the identical code (`refusalHint`, shared) — a caller must never read a hint on the
     // lost-connection door and silence on this one for the identical refusal reason.
-    const hint = refusalHint(code, changeId);
+    const absent = code === "not-found" ? `no bag stands at ${subject}${wiki ? ` in the wiki ${wiki}` : ""}; lar:///carriage.bag.creates mints one, and a slot of another wiki takes that wiki in the act's address` : undefined;
+    const hint = absent ?? refusalHint(code, changeId);
     emit(args, {
       ok: false, requestId: result.requestId, error: { code, message: msg, ...(hint !== undefined ? { hint } : {}) },
-      human: () => { console.error(`${verb} failed: ${msg}`); if (hint !== undefined) console.error(`  ${hint}`); },
+      human: () => { console.error(`${said(verb)}: ${code}: ${msg}`); if (hint !== undefined) console.error(`  ${hint}`); },
       data: { changeId },
     });
     return exitFor(code);

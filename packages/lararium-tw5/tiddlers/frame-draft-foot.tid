@@ -1,0 +1,21 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/draft-foot
+tags: $:/tags/EditTemplate
+type: text/vnd.tiddlywiki
+
+<!-- A DRAFT'S FOOT, ONE QUIET LINE: where the draft began (its `draft.of` page, by name, as a link to read the two side by
+     side), where it lands when its address changed, and where the page it began from rests, as the house answers (`lar.bag`), with
+     that answer's whole address on the hover.
+     The line names no layer of its own: the house's answer supplies the word, and a wiki that seats no bags draws none.
+     The edit frame draws it last; a section's editor in place draws it beside done and cancel (templates/ahu/edit).
+
+     COST. Two field reads and one question to the layers. -->
+\whitespace trim
+<%if [{!!draft.of}!is[blank]] %>
+<div class="lar-draft-foot">
+<span class="lar-draft-began">began from&#32;<$link to={{!!draft.of}}/></span>
+<%if [{!!draft.title}!is[blank]!match{!!draft.of}] %><span class="lar-draft-lands">&#32;·&#32;lands at&#32;<span title={{!!draft.title}}><$text text={{{ [{!!draft.title}lar.name[]] }}}/></span></span><%endif%>
+<$list filter="[{!!draft.of}lar.bag[]] :filter[!match{!!draft.of}]" variable="bag">
+<span class="lar-draft-rests">&#32;·&#32;rests in&#32;<span title=<<bag>>><$text text={{{ [<bag>lar.name[]] }}}/></span></span>
+</$list>
+</div>
+<%endif%>

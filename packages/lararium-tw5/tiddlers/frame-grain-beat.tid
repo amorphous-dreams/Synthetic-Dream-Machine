@@ -1,0 +1,36 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/beat
+type: text/vnd.tiddlywiki
+
+<!-- BEAT: the card. Under the name and the trail it says what the page says of itself: its `description`, else its `role` (the
+     words the doors' has line quotes as its tagline), else the first block of words in its first section, cut at the block's
+     end. A page with no sections gives the first block of its own text. A heading alone, a carrier mark and a fenced block
+     pass over.
+
+     The block draws as wikitext where the page holds wikitext and stands outside `$:/`; any other page's block draws as the
+     plain characters it holds, so a stylesheet's or a module's first lines never run.
+
+     In a resting river a folded card ends in its one press (grain/open).
+
+     COST. Two field reads, one scan of the page's text for its first slot mark, and one section's text split on blank lines. -->
+\whitespace trim
+\function lar.beat.block() [get[text]splitregexp[\n\s*\n]] :filter[trim[]!is[blank]!prefix[<<~]!prefix[<<^]!prefix[```]!prefix[!]] +[first[]]
+\function lar.beat.runs() [!is[system]] :map[get[type]else[text/vnd.tiddlywiki]] :filter[enlist[text/vnd.tiddlywiki text/memetic-wikitext+tiddlywiki]match<currentTiddler>]
+
+<$let said={{{ [<currentTiddler>get[description]!is[blank]] ~[<currentTiddler>get[role]!is[blank]] }}}
+	slot={{{ [<currentTiddler>lar.has[beat]] }}}
+	from={{{ [<slot>!is[blank]then<currentTiddler>addsuffix<slot>] ~[<currentTiddler>] }}}
+	block={{{ [<from>function[lar.beat.block]] }}}
+	runs={{{ [<currentTiddler>function[lar.beat.runs]] }}}>
+<div class="lar-grain lar-grain-beat">
+<%if [<said>!is[blank]] %>
+<p class="lar-beat-said"><$text text=<<said>>/></p>
+<%elseif [<block>!is[blank]] :filter[<runs>!is[blank]] %>
+<$transclude $variable="block" $mode="block"/>
+<%elseif [<block>!is[blank]] %>
+<p class="lar-beat-plain"><$text text=<<block>>/></p>
+<%else%>
+<p class="lar-grain-bare">This page holds no words yet.</p>
+<%endif%>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/open" $mode="inline"/>
+</div>
+</$let>

@@ -42,7 +42,9 @@ describe.skipIf(wikiSkip)(`one name everywhere${skipNote}`, () => {
     });
 
     test("it answers the words the headline draws, for every title in the census", () => {
-      for (const title of CENSUS) {
+      // A `$:/` title parts ways by design: the headline draws its last segment over a trail that carries the path, while a
+      // list, which draws no trail, keeps the whole path.
+      for (const title of CENSUS.filter((title) => !title.startsWith("$:/"))) {
         const page = draws(`<$tiddler tiddler="""${title}"""><$transclude $tiddler="$:/core/ui/ViewTemplate/title" $mode="block"/></$tiddler>`);
         expect(plain(page.match(/<h2 class="tc-title"[^>]*>[\s\S]*?<\/h2>/)![0]), title).toBe(name(title)[0]);
       }
@@ -84,6 +86,14 @@ describe.skipIf(wikiSkip)(`one name everywhere${skipNote}`, () => {
       e.setTiddler({ title: LATE, "lar-name": "Late Bloom", text: "x" });
       root.refresh({ [LATE]: { modified: true } });
       expect(plain(into.innerHTML)).toBe("Late Bloom");
+    });
+  });
+
+  describe("beside the house's other reading of the link", () => {
+    test("the name link climbs the prototype chain to its base, and names the core's module nowhere", () => {
+      const source = e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/tw5/widgets/name-link")!;
+      expect(source).not.toContain("$:/core/modules/widgets/link.js");
+      expect(source).toMatch(/getPrototypeOf/);
     });
   });
 

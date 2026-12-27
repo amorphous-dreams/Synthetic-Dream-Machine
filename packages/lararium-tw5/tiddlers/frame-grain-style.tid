@@ -1,0 +1,302 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-grain
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE APERTURE DIAL (templates/frame/dial): five bars of rising height in the title bar. The bars up to the window's grain
+   draw whole, the rest faint; the stop the window stands at draws in the page's primary colour. */
+.lar-dial {
+	display: inline-flex;
+	align-items: flex-end;
+	gap: 2px;
+	height: 1em;
+	margin: 0 0.6em 0 0;
+	vertical-align: -0.12em;
+}
+
+.lar-dial button.lar-dial-stop {
+	display: inline-flex;
+	align-items: flex-end;
+	height: 100%;
+	margin: 0;
+	padding: 0 1px;
+	cursor: pointer;
+}
+
+.lar-dial .lar-dial-bar {
+	display: block;
+	width: 3px;
+	border-radius: 1px;
+	background: <<colour muted-foreground>>;
+	opacity: 0.35;
+}
+
+.lar-dial-stop[data-lar-grain="pulse"] .lar-dial-bar { height: 20%; }
+.lar-dial-stop[data-lar-grain="beat"] .lar-dial-bar { height: 40%; }
+.lar-dial-stop[data-lar-grain="measure"] .lar-dial-bar { height: 60%; }
+.lar-dial-stop[data-lar-grain="arc"] .lar-dial-bar { height: 80%; }
+.lar-dial-stop[data-lar-grain="theme"] .lar-dial-bar { height: 100%; }
+
+.lar-dial[data-lar-grain="pulse"] .lar-dial-stop:nth-child(-n+1) .lar-dial-bar,
+.lar-dial[data-lar-grain="beat"] .lar-dial-stop:nth-child(-n+2) .lar-dial-bar,
+.lar-dial[data-lar-grain="measure"] .lar-dial-stop:nth-child(-n+3) .lar-dial-bar,
+.lar-dial[data-lar-grain="arc"] .lar-dial-stop:nth-child(-n+4) .lar-dial-bar,
+.lar-dial[data-lar-grain="theme"] .lar-dial-stop:nth-child(-n+5) .lar-dial-bar {
+	opacity: 1;
+}
+
+.lar-dial .lar-dial-at .lar-dial-bar {
+	background: <<colour primary>>;
+}
+
+.lar-dial button.lar-dial-stop:hover .lar-dial-bar,
+.lar-dial button.lar-dial-stop:focus-visible .lar-dial-bar {
+	background: <<colour foreground>>;
+	opacity: 1;
+}
+
+/* THE DIAL AT A PHONE'S WIDTH (templates/frame/dial-strip): the toolbar's bars leave, and five dots stand under the trail, each
+   with a thumb's reach around it. A card at that width keeps its dots and lets the toolbar's line go. */
+.lar-dial-strip {
+	display: none;
+}
+
+@media (max-width: 600px) {
+	.tc-tiddler-controls .lar-dial {
+		display: none;
+	}
+
+	.lar-dial-strip {
+		display: block;
+		line-height: 1;
+	}
+
+	.lar-dial-strip .lar-dial {
+		height: auto;
+		margin: 0;
+		gap: 0;
+		align-items: center;
+		vertical-align: baseline;
+	}
+
+	.lar-dial-strip .lar-dial button.lar-dial-stop {
+		height: auto;
+		padding: 0.5em 0.55em 0.5em 0;
+	}
+
+	.lar-dial-strip .lar-dial .lar-dial-stop .lar-dial-bar {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+	}
+
+	.tc-tiddler-frame.lar-at-pulse .tc-titlebar > .tc-tiddler-controls,
+	.tc-tiddler-frame.lar-at-beat .tc-titlebar > .tc-tiddler-controls {
+		display: none;
+	}
+}
+
+/* A CARD'S DRESS. A page drawn at pulse or beat wears its grain as a class on its frame (config/ClassFilters/TiddlerTemplate/grain)
+   and the frame shrinks to fit a card: an edge all round, a third of the padding, a smaller name, and a toolbar that waits
+   for a hand: the edge turns to the rubric's stroke under a pointer or a key's focus. A screen that knows no hover keeps the
+   toolbar in sight, faint. */
+.tc-tiddler-frame.lar-at-pulse,
+.tc-tiddler-frame.lar-at-beat {
+	position: relative;
+	padding: 0.7em 1.2em 0.3em 1.2em;
+	margin-bottom: 0.6em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-left-width: 3px;
+	border-radius: 3px;
+	box-shadow: none;
+}
+
+.tc-tiddler-frame.lar-at-pulse {
+	padding-top: 0.45em;
+	padding-bottom: 0.45em;
+	margin-bottom: 0.3em;
+}
+
+.tc-tiddler-frame.lar-at-pulse:hover,
+.tc-tiddler-frame.lar-at-pulse:focus-within,
+.tc-tiddler-frame.lar-at-beat:hover,
+.tc-tiddler-frame.lar-at-beat:focus-within {
+	border-left-color: <<colour rubric-rule>>;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-titlebar,
+.tc-tiddler-frame.lar-at-beat .tc-titlebar {
+	font-size: 1.25em;
+	line-height: 1.3;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-titlebar h2,
+.tc-tiddler-frame.lar-at-beat .tc-titlebar h2 {
+	font-weight: 500;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+	opacity: 0;
+	transition: opacity 120ms;
+}
+
+.tc-tiddler-frame.lar-at-pulse:hover .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-pulse:focus-within .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat:hover .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat:focus-within .tc-tiddler-controls {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
+	.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+		opacity: 0.55;
+	}
+}
+
+.tc-tiddler-frame.lar-at-beat .lar-grain-beat > p:first-child {
+	margin-top: 0.35em;
+}
+
+.tc-tiddler-frame.lar-at-beat .lar-grain-beat > p:last-of-type {
+	margin-bottom: 0;
+}
+
+/* A CARD'S DRAFT (templates/edit/pulse, edit/beat): editing follows the dial, so a draft at pulse or beat keeps the card's
+   dress and shows one line to type in. Its toolbar stays in sight, and the tags, the type and the field table rest out of
+   sight until a wider stop. */
+.tc-tiddler-edit-frame.lar-at-pulse .tc-tiddler-controls,
+.tc-tiddler-edit-frame.lar-at-beat .tc-tiddler-controls {
+	opacity: 1;
+}
+
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-tags,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-type-selector-wrapper,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-fields,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-field-add,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-tags,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-type-selector-wrapper,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-fields,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-field-add {
+	display: none;
+}
+
+.lar-edit-grain-label {
+	display: block;
+	font-size: 0.75em;
+	letter-spacing: 0.04em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-edit-grain-label input.lar-edit-grain-line {
+	display: block;
+	width: 100%;
+	margin-top: 0.2em;
+	font-size: 1.35em;
+	letter-spacing: 0;
+}
+
+/* A FOLDED CARD (a resting river, filters/lar-lens) draws a little quieter than the page under reading, and its one press, ›,
+   reaches over the whole card. Each link, crumb and button of the card stands above that reach and keeps its own press. */
+.tc-tiddler-frame.lar-folded {
+	cursor: pointer;
+}
+
+.lar-grain-beat button.lar-beat-open {
+	float: right;
+	margin: -1.4em 0 0 0.6em;
+	padding: 0 0.3em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-grain-beat button.lar-beat-open::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.tc-tiddler-frame.lar-folded:hover button.lar-beat-open,
+.lar-grain-beat button.lar-beat-open:focus-visible {
+	color: <<colour foreground>>;
+}
+
+.tc-tiddler-frame.lar-folded a,
+.tc-tiddler-frame.lar-folded .tc-tiddler-controls,
+.tc-tiddler-frame.lar-folded .lar-trail button {
+	position: relative;
+	z-index: 1;
+}
+
+/* THE GRAINS (templates/grain). */
+.lar-beat-said {
+	font-style: italic;
+}
+
+.lar-beat-record .lar-beat-value {
+	display: inline-block;
+	max-width: 100%;
+	margin-right: 0.9em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
+.lar-beat-record .lar-beat-said,
+.lar-beat-tool .lar-beat-said {
+	color: <<colour muted-foreground>>;
+}
+
+.lar-grain-beat button.lar-beat-press {
+	position: relative;
+	z-index: 1;
+	margin-left: 0.9em;
+	color: <<colour primary>>;
+}
+
+.lar-grain-beat button.lar-beat-press:hover,
+.lar-grain-beat button.lar-beat-press:focus-visible {
+	text-decoration: underline;
+}
+
+.lar-beat-plain {
+	font-family: monospace;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.lar-grain-bare {
+	color: <<colour muted-foreground>>;
+}
+
+.lar-measure-line {
+	display: flex;
+	align-items: baseline;
+	gap: 0.8em;
+	line-height: 1.7;
+}
+
+.lar-measure-line a.lar-measure-slot {
+	flex: 0 0 auto;
+	font-size: 0.85em;
+	color: <<colour rubric-foreground>>;
+}
+
+.lar-measure-first code {
+	font-size: 0.9em;
+	white-space: nowrap;
+}
+
+.lar-measure-first {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: <<colour foreground>>;
+}
+
+.lar-grain-country {
+	margin-top: 1.2em;
+	padding-top: 0.6em;
+	border-top: 1px solid <<colour rubric-rule>>;
+}

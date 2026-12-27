@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/dial-strip
+tags: $:/tags/ViewTemplate
+list-after: lar:///ha.ka.ba/lararium/templates/frame/nav-line
+type: text/vnd.tiddlywiki
+
+<!-- THE DIAL AT A PHONE'S WIDTH: five dots under the name. The same dial the toolbar holds (templates/frame/dial) draws a second
+     time here, and the stylesheet shows one of the two (styles/frame-grain): the bars in the toolbar on a wide frame, this
+     strip of dots under the trail on a narrow one, where a thumb reaches it and the toolbar's line stays short. -->
+\whitespace trim
+<div class="lar-dial-strip"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/dial" $mode="inline"/></div>

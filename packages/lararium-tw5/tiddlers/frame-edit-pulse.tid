@@ -1,0 +1,17 @@
+title: lar:///ha.ka.ba/lararium/templates/edit/pulse
+type: text/vnd.tiddlywiki
+
+<!-- EDITING FOLLOWS THE DIAL, AT PULSE: the pencil edits what a pulse shows, the name and the address. This body draws one
+     line for the name a page declares (`lar-name`, the first rung of the name gradient); left blank, the page goes by its
+     address's last segment, which the placeholder shows. The address edits on the "rests at" line beneath
+     (`$:/core/ui/EditTemplate/title`). The words, the tags, the type and the fields stay out of sight (styles/frame-grain)
+     and unchanged; a wider stop of the dial brings each back.
+
+     The body cascade picks this for a document's draft where the window draws it at pulse
+     (config/EditTemplateBodyFilters/grain). -->
+\whitespace trim
+<div class="lar-edit-grain lar-edit-pulse">
+<label class="lar-edit-grain-label">name
+<$edit-text field="lar-name" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder={{{ [<currentTiddler>get[draft.title]lar.name[]] }}} focus="yes"/>
+</label>
+</div>

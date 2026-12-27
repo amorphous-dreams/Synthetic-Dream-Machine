@@ -20,9 +20,7 @@ export function relink(wiki: RelinkingWiki, from: string, to: string, options: R
   if (from.includes("#") || wiki.getTiddler(to) === undefined) return;
   const moved = wiki.getTiddler(from) === undefined ? retitleSlotsInWiki(wiki, from, to)
     : wiki.allTitles().filter((title) => title.startsWith(`${to}#/`) && wiki.getTiddler(from + title.slice(to.length)) === undefined);
-  // A relink walks the whole wiki, so a section nobody names asks for none: one read of the words finds the names that stand.
-  const named = moved.length === 0 ? "" : wiki.allTitles().map((title) => JSON.stringify((wiki.getTiddler(title) as { fields?: unknown } | undefined)?.fields ?? "")).filter((words) => words.includes(`${from}#/`)).join("\n");
   // Relink rests its cache for one rename on the options it receives, so each section asks with its own.
   const { cache: _cache, ...asked } = options;
-  for (const title of moved) if (named.includes(from + title.slice(to.length))) wiki.relinkTiddler(from + title.slice(to.length), title, { ...asked });
+  for (const title of moved) wiki.relinkTiddler(from + title.slice(to.length), title, { ...asked });
 }

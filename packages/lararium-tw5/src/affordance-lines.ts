@@ -54,7 +54,7 @@ export interface NeutralCall {
   readonly args: ReadonlyArray<readonly [string, string | true]>;
 }
 
-const HAS_LINE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=`([^`]*)`)?\s*>>/g;
+const HAS_LINE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=(?:```([\s\S]*?)```|`([^`]*)`))?\s*>>/g;
 const KAHEA_REF = /<<~\s*kahea\s+ahu\s+slot=`([^`]+)`\s+to=`([^`]+)`\s*>>/g;
 const KAHEA_URI = /<<~\s*kahea\s+uri=`([^`]+)`\s*>>/g;
 
@@ -111,7 +111,7 @@ export function parseHasLines(text: string, entity?: string): HasLine[] {
   const lines: HasLine[] = [];
   for (const m of text.matchAll(HAS_LINE)) {
     if (entity !== undefined && m[1] !== entity) continue;
-    const { params, bare, role } = parseParams(m[3] ?? "");
+    const { params, bare, role } = parseParams(m[3] ?? m[4] ?? "");
     lines.push({ entity: m[1]!, name: m[2]!, params, bare, role });
   }
   return lines;

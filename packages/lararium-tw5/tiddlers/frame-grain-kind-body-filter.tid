@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/grain-kind
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/grain
+type: text/vnd.tiddlywiki
+
+[<currentTiddler>lar.lens[drawn]match[beat]] :map[<..currentTiddler>lar.kind[]] :filter[enlist[tool record]match<currentTiddler>] +[addprefix[lar:///ha.ka.ba/lararium/templates/grain/beat-]]
