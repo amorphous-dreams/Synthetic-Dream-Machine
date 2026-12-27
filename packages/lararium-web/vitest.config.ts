@@ -1,5 +1,8 @@
 import { defineConfig, type TestProjectConfiguration, type TestProjectInlineConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { webkit } from "playwright";
 import wasm from "vite-plugin-wasm";
 import { stillRunning } from "../../tools/vitest-still-running.mjs";
@@ -19,6 +22,11 @@ import { refusalIsHostDependency } from "./engine-refusal.js";
 async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "webkit" }>> {
   const all = [{ browser: "chromium" as const }, { browser: "firefox" as const }, { browser: "webkit" as const }];
   if (process.env["CI"]) return all;
+  // The probe's launch makes two temp folders before it reads the host's libraries, and a refused launch leaves both.
+  // The probe gets a temp root of its own, and that root leaves with the probe however the launch ends.
+  const home = process.env["TMPDIR"];
+  const root = mkdtempSync(join(tmpdir(), "web-engine-probe-"));
+  process.env["TMPDIR"] = root;
   try {
     const probe = await webkit.launch();
     await probe.close();
@@ -33,6 +41,10 @@ async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "web
       : text.split("\n")[0]!;
     console.warn(`[web-engines] WebKit REFUSED on this host, so its instance stands out of this run (CI runs it): ${words}`);
     return all.slice(0, 2);
+  } finally {
+    if (home === undefined) delete process.env["TMPDIR"];
+    else process.env["TMPDIR"] = home;
+    rmSync(root, { recursive: true, force: true });
   }
 }
 
