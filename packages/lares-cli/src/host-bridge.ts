@@ -248,6 +248,9 @@ const PATH_PARAMS: Readonly<Record<string, readonly string[]>> = {
   "lar:///carriage.bag.loads": ["source-uri"],
 };
 
+/** A call head with its realm and wiki set aside (`forge:lar://notes/x.y.z` reads `lar:///x.y.z`): the act itself, whichever wiki it runs in. */
+const hostlessHead = (head: string): string => (isAddressWord(head) ? head.replace(/^(?:[a-z0-9-]+:)?lar:\/\/[^/]*\//, "lar:///") : head);
+
 /** A URL's scheme (`https:`, `lar:`): a value that carries one names no host path. */
 const URL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
 
@@ -378,7 +381,7 @@ export function translatePaths(input: TranslateInput): { argv: string[] } | { er
     const param = endOfOptions ? null : /^([a-z][a-z0-9-]*)=(.*)$/s.exec(tok);
     if (param !== null && !call) { out.push(`${param[1]}=${optionValue(param[1]!, param[2]!)}`); continue; }
     // A VALUE WITH A URL SCHEME (`source-uri=https://…`) names no host file: it rides as written.
-    if (param !== null && (PATH_PARAMS[name] ?? []).includes(param[1]!)) out.push(`${param[1]}=${URL_SCHEME.test(param[2]!) ? param[2]! : toVessel(param[2]!)}`);
+    if (param !== null && (PATH_PARAMS[hostlessHead(name)] ?? []).includes(param[1]!)) out.push(`${param[1]}=${URL_SCHEME.test(param[2]!) ? param[2]! : toVessel(param[2]!)}`);
     else if (paths.includes(positional)) out.push(toVessel(tok));
     else if (atFiles.includes(positional) && tok.startsWith("@") && tok !== "@-") out.push(`@${toVessel(tok.slice(1))}`);
     else out.push(tok);
