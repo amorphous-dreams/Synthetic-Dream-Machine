@@ -39,3 +39,86 @@ tags: $:/tags/Stylesheet
 .lar-tags-plumbing .tc-tag-label:hover {
 	opacity: 1;
 }
+
+/* WHAT RESTS AT A PLACE (templates/frame/place-list): a crumb's popup and a pill's dropdown, one list. */
+.tc-drop-down.lar-place-popup {
+	min-width: min(16em, 86vw);
+	max-width: min(30em, 86vw);
+	max-height: 60vh;
+	overflow-y: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.lar-place-head {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4em;
+	padding: 0 14px 0.2em;
+	margin-bottom: 0.2em;
+	border-bottom: 1px solid <<colour dropdown-border>>;
+	font-weight: 600;
+}
+
+.lar-place-head a.tc-tiddlylink,
+.lar-place-folder a.tc-tiddlylink {
+	display: inline;
+	padding: 0;
+}
+
+.lar-place-here {
+	color: <<colour muted-foreground>>;
+}
+
+.tc-drop-down .lar-place button.lar-place-up {
+	width: auto;
+	padding: 0 0.3em 0 0;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-place-section {
+	font-style: italic;
+	font-weight: 300;
+}
+
+.lar-place-folder {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 0 14px;
+}
+
+.lar-place-folder .lar-place-item {
+	flex: 1 1 auto;
+}
+
+.tc-drop-down .lar-place button.lar-place-into {
+	width: auto;
+	padding: 0;
+	text-align: left;
+	color: <<colour foreground>>;
+}
+
+.tc-drop-down .lar-place button.lar-place-item.lar-place-into {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+}
+
+.tc-drop-down .lar-place button.lar-place-into:hover,
+.tc-drop-down .lar-place button.lar-place-up:hover {
+	color: <<colour tiddler-link-foreground>>;
+	background: none;
+}
+
+.lar-place-mark,
+.lar-place-folder > button.lar-place-into:not(.lar-place-item) {
+	padding-left: 0.8em;
+	color: <<colour muted-foreground>>;
+}
+
+.tc-drop-down .lar-place button.lar-place-count {
+	padding: 0.2em 14px 0;
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}

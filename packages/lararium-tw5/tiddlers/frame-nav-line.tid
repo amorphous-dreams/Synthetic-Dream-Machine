@@ -11,8 +11,9 @@ type: text/vnd.tiddlywiki
      Its hover names the bag or the plugin. The wiki's crumb reads the word the address carries, else the wiki drawn here
      (`lar-wiki`), else the page's own.
 
-     COST. A draw splits one title, once, and asks the layers for one bag. A press asks the store: it lists the pages under the pressed
-     segment, and for a page's own segment the page and its sections.
+     COST. A draw splits one title, once, and asks the layers for one bag. A press asks the store: it lists what rests at the pressed
+     segment, one level at a time (`frame/place-list`, the list a tag pill's dropdown draws too), and each press opens on the
+     segment's own level.
 
      A wiki booted without the house's own plugin seats no `lar.bag`, and the core then answers the title itself: `bag` drops it.
 
@@ -20,29 +21,15 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 \function lar.trail.nth() [<index>add[1]]
 \function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
-\function lar.trail.page() [<slot>!is[blank]] ~[lar.uri:bare[]match<currentTiddler>]
-\function lar.trail.pages() [all[shadows+tiddlers]prefix<under>] :filter[lar.trail.page[]]
-\function lar.trail.listed() [<at>is[tiddler]] [<at>is[shadow]] [all[shadows+tiddlers]prefix<sections>sort[]] [function[lar.trail.pages]sort[]]
-
-\procedure lar-trail-list()
-\whitespace trim
-<$let slot={{{ [<at>lar.uri:fragment[]] }}} under={{{ [<at>suffix[/]] ~[<at>addsuffix[/]] }}} sections={{{ [<at>addsuffix[#]] }}} total={{{ [function[lar.trail.listed]count[]] }}}>
-<div class="lar-trail-count"><$text text={{{ [<total>compare:number:gt[40]addprefix[40 of ]] ~[<total>] }}}/></div>
-<$list filter="[function[lar.trail.listed]limit[40]]" variable="item">
-<div class="lar-trail-item"><$link to=<<item>>><$text text={{{ [<item>match<at>then<word>] ~[<item>removeprefix<under>] ~[<item>removeprefix<at>] }}}/></$link></div>
-</$list>
-</$let>
-\end
-
 \procedure lar-trail-crumb()
 \whitespace trim
 <$let word={{{ [<at>lar.uri:fragment[]] ~[<at>lar.uri:name[]] ~[<at>prefix[$:]split[/]last[]] ~[<here>] }}} stroke={{{ [<at>lar.uri:fragment[]then[lar-trail-step lar-trail-fragment]] ~[[lar-trail-step]] }}}>
 <%if [<tv-config-static>match[yes]] %>
 <span class=<<stroke>>><$text text=<<word>>/></span>
 <%else%>
-<$let state=`$(trail-popup)$/$(at)$`>
-<$button popup=<<state>> class=`tc-btn-invisible $(stroke)$`><$text text=<<word>>/></$button>
-<$reveal tag="div" type="popup" state=<<state>> position="below" clamp="right" class="tc-drop-down lar-trail-popup"><<lar-trail-list>></$reveal>
+<$let state=`$(trail-popup)$/$(at)$` place-state=`$:/temp/lares/place/$(state)$`>
+<$button popup=<<state>> class=`tc-btn-invisible $(stroke)$`><$action-deletetiddler $tiddler=<<place-state>>/><$text text=<<word>>/></$button>
+<$reveal tag="div" type="popup" state=<<state>> position="below" clamp="right" class="tc-drop-down lar-trail-popup lar-place-popup"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/place-list" $mode="block"/></$reveal>
 </$let>
 <%endif%>
 </$let>

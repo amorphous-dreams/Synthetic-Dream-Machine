@@ -83,4 +83,39 @@ describe.skipIf(wikiSkip)(`a pill draws a pulse${skipNote}`, () => {
       expect(tags("Room 5")).toContain(">+1</button>");
     });
   });
+
+  describe("a pill's dropdown", () => {
+    /** The pill's page with its dropdown open: every popup state the draw names stands set. */
+    const dropped = (text: string): string => {
+      const states = new Set<string>();
+      const walk = (widget: { popup?: unknown; children?: unknown[] }): void => {
+        if (typeof widget.popup === "string") states.add(widget.popup);
+        for (const child of widget.children ?? []) walk(child as typeof widget);
+      };
+      draws(text);
+      const wiki = e.wiki as unknown as { makeWidget(parser: unknown, options?: object): Parameters<typeof walk>[0] & { render(parent: unknown, next: null): void }; parseTiddler(title: string): unknown };
+      const fake = (e.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument;
+      const drawn = wiki.makeWidget(wiki.parseTiddler("$:/temp/test/draws"), { document: fake, variables: { currentTiddler: "$:/temp/test/draws" } });
+      drawn.render(fake.createElement("div"), null);
+      walk(drawn);
+      for (const state of states) e.setTiddler({ title: state, text: "(0,0,10,10)" });
+      const html = draws(text);
+      for (const state of states) remove(state);
+      return html;
+    };
+    const listed = (html: string): string[] => [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((hit) => plain(hit[1]!));
+
+    test("draws the list a crumb's popup draws: the tag's own page, the pages it marks, then what rests beneath it", () => {
+      e.setTiddler({ title: "lar:///ha.ka.ba/garden/kinds/herb/mint", tags: HERB, text: "x" });
+      e.setTiddler({ title: "lar:///ha.ka.ba/garden/kinds/herb/sage", text: "x" });
+      e.setTiddler({ title: "Room 6", tags: HERB, text: "x" });
+      const html = dropped(`<<tag "${HERB}">>`);
+      expect(html).toContain(`class="lar-place"`);
+      expect(listed(html)).toEqual(["Herbs", "mint", "first-seed", "Room 6", "sage"]);
+    });
+
+    test("a tag with no page of its own still offers its link, as the core's does", () => {
+      expect(listed(dropped(`<<tag "never-made">>`))).toEqual(["never-made"]);
+    });
+  });
 });
