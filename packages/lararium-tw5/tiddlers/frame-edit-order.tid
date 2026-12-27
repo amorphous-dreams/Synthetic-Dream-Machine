@@ -1,0 +1,7 @@
+title: $:/tags/EditTemplate
+list: [[$:/core/ui/EditTemplate/controls]] [[$:/core/ui/ViewTemplate/classic]] [[$:/core/ui/EditTemplate/body]] [[$:/core/ui/EditTemplate/title]] [[$:/core/ui/EditTemplate/tags]] [[$:/core/ui/EditTemplate/shadow]] [[$:/core/ui/EditTemplate/type]] [[$:/core/ui/EditTemplate/fields]]
+type: text/vnd.tiddlywiki
+
+<!-- THE ORDER OF A DRAFT'S FRAME: the words first, then where they rest, then tags, type and fields. The core seats its title
+     editor second from the top; this list seats it beneath the words, where `frame/rests-at` draws it on one small line.
+     A segment another plugin tags still finds its place by `list-before` and `list-after`. -->
