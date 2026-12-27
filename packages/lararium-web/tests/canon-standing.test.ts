@@ -8,7 +8,7 @@
  * real keeper worker module and the real gate (`gateRoots`) over an in-memory custody record; the session itself stays a stand-in.
  */
 import { afterEach, expect, test, vi } from "vitest";
-import { CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, keepAnsweredFloor, keepMountedFloor, makeCanonStanding, nextMountOf, offerOf, readMountedFloor, type WaitingBuild } from "../src/page/canon-standing.js";
+import { CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding, nextMountOf, offerOf, readMountedFloor, type WaitingBuild } from "../src/page/canon-standing.js";
 
 type Fields = Record<string, unknown>;
 const OLD = "a".repeat(64), NEW = "b".repeat(64), ENGINE = "c".repeat(64), BUILD = "d".repeat(64);
@@ -141,15 +141,16 @@ test("RED: the alert names who offers it by origin, and says a hash proves the b
   expect(r.store.get(CANON_STANDING_TITLE)!["offers"]).toBe(PEER);
 });
 
-test("RED: a take names the floor it left; the standing tiddler then carries the go-back button, and no button stands where no take rests", async () => {
+test("RED: a take names the floor it left; the standing tiddler then carries it as a field, and none where no take rests; its words hold no markup", async () => {
   const r = rig();
   r.canon.seat(r.engine);
   r.status(waits);
-  expect(String(r.store.get(CANON_STANDING_TITLE)!["text"]), "no take, no go-back").not.toContain(CANON_BACK_MESSAGE);
+  expect(r.store.get(CANON_STANDING_TITLE), "no take, no go-back").toMatchObject({ left: "", "back-said": "" });
   await r.canon.press(NEW);
   const standing = r.store.get(CANON_STANDING_TITLE)!;
   expect(standing).toMatchObject({ floor: OLD, taken: NEW, left: OLD, waiting: "" });
-  expect(String(standing["text"])).toContain(`message="${CANON_BACK_MESSAGE}"`);
+  // The core draws every `$:/temp/` page as code, so a mark in its words would read raw.
+  expect(String(standing["text"])).not.toMatch(/[<>]|''/);
 });
 
 test("RED: go-back from a take pressed this boot undoes it, and the offer waits again; from a mounted take the next boot returns to the floor it left", async () => {
@@ -169,7 +170,7 @@ test("RED: go-back from a take pressed this boot undoes it, and the offer waits 
   mounted.status({ ...waits, floor: NEW, waiting: null, left: OLD });
   await mounted.canon.back();
   expect(mounted.store.get(CANON_STANDING_TITLE)).toMatchObject({ floor: NEW, taken: OLD, left: "" });
-  expect(String(mounted.store.get(CANON_STANDING_TITLE)!["text"])).toContain("Going back.");
+  expect(mounted.store.get(CANON_STANDING_TITLE)!["back-said"]).toBe(`Going back: floor ${OLD.slice(0, 12)}… stands at the next boot.`);
 });
 
 test("CONTROLS: a refused go-back says its refusal and keeps the take; no take, no go-back call", async () => {
@@ -178,7 +179,7 @@ test("CONTROLS: a refused go-back says its refusal and keeps the take; no take, 
   refused.status({ ...waits, floor: NEW, waiting: null, left: OLD });
   await refused.canon.back();
   expect(refused.store.get(CANON_STANDING_TITLE)).toMatchObject({ floor: NEW, left: OLD });
-  expect(String(refused.store.get(CANON_STANDING_TITLE)!["text"])).toContain("canon-left-floor-absent");
+  expect(refused.store.get(CANON_STANDING_TITLE)!["back-said"]).toBe("The go-back stopped (canon-left-floor-absent): the floor this vessel left rests nowhere here");
   const none = rig();
   none.canon.seat(none.engine);
   none.status(waits);
@@ -198,6 +199,69 @@ test("CONTROL: a take the vessel refuses, or one that throws, boots nothing agai
   await thrown.canon.press(NEW);
   expect(thrown.did).not.toContain("reload");
   expect(thrown.alert(NEW)).toContain("The take stopped");
+});
+
+test("RED: an offer claims no order between floors: another canon waits, and the floor this page left says so by name", () => {
+  const r = rig({ build: { verified: true } });
+  r.canon.seat(r.engine);
+  r.status(waits);
+  expect(r.alert(NEW)).toContain("''Another canon waits.''");
+  const other = r.alert(NEW);
+  // The vessel stands on NEW, and its peer offers the floor the take left.
+  r.status({ ...waits, floor: NEW, waiting: OLD, peer: OLD, left: OLD });
+  expect(r.alert(OLD)).toContain("''The canon this page left waits.''");
+  // CONTROL: a third floor reads as another one, though a left floor stands.
+  r.status({ ...waits, floor: NEW, waiting: "e".repeat(64), peer: "e".repeat(64), left: OLD });
+  expect(r.alert("e".repeat(64))).toContain("''Another canon waits.''");
+  r.status({ ...level, peer: OLD });
+  for (const text of [other, r.alert(OLD)]) expect(text).not.toMatch(/newer|older|newest|latest/i);
+});
+
+test("RED: a refusal says its code once, read off the refusal's own code; words with no code pass as they stand", async () => {
+  const refusal = (code: string | undefined, message: string) => async () => { throw Object.assign(new Error(message), { refusal: code }); };
+  const said = async (answer: () => Promise<unknown>): Promise<string> => {
+    const r = rig({ answer });
+    r.canon.seat(r.engine); r.status(waits); await r.canon.press(NEW);
+    return r.alert(NEW).split("\n")[0]!;
+  };
+  const words = "that passphrase opens no custody this browser holds; the act did not run";
+  expect(await said(refusal("no-slot-opens", `no-slot-opens: no-slot-opens: ${words}`))).toBe(`The take stopped (no-slot-opens): ${words}`);
+  expect(await said(refusal("no-slot-opens", "no-slot-opens: no-slot-opens"))).toBe("The take stopped (no-slot-opens).");
+  expect(await said(refusal(undefined, "odd: odd: words"))).toBe("The take stopped: odd: odd: words");
+  expect(await said(async () => ({ ok: false, refusal: "canon-none-waiting", detail: "no floor waits" }))).toBe("The take stopped (canon-none-waiting): no floor waits");
+  const back = rig({ back: refusal("hand-declined", "hand-declined: the person declined floor accept; nothing ran") });
+  back.canon.seat(back.engine);
+  back.status({ ...waits, floor: NEW, waiting: null, left: OLD });
+  await back.canon.back();
+  expect(back.store.get(CANON_STANDING_TITLE)!["back-said"]).toBe("The go-back stopped (hand-declined): the person declined floor accept; nothing ran");
+});
+
+/** The few DOM words `dressAsk` speaks, over plain nodes: this file runs in Node too. */
+interface Node0 { className: string; dataset: Record<string, string>; style: { zIndex?: string }; kids: Node0[]; parent: Node0 | null; prepend(kid: Node0): void }
+const node0 = (className = "", askId?: string): Node0 => ({
+  className, dataset: askId ? { askId } : {}, style: {}, kids: [], parent: null,
+  prepend(kid) { if (kid.parent) kid.parent.kids = kid.parent.kids.filter((k) => k !== kid); kid.parent = this; this.kids.unshift(kid); },
+});
+
+test("RED: an ask over a standing page wears the alert's own dress on a rail of its own, above the offer; a second ask joins that rail", () => {
+  const body = node0(), offers = node0("tc-alerts");
+  body.prepend(offers);
+  const all = (at: Node0): Node0[] => at.kids.flatMap((k) => [k, ...all(k)]);
+  const select = (selector: string): Node0[] => all(body).filter((n) => n.className.split(" ").includes(selector.slice(1)));
+  const doc = { body, createElement: () => node0(), querySelector: (s: string) => select(s)[0] ?? null, querySelectorAll: select } as unknown as Document;
+  const first = node0("ceremony-ask", "one"), second = node0("ceremony-ask", "two");
+  body.prepend(first);
+  dressAsk(doc, "one");
+  expect(first.className).toBe("ceremony-ask tc-alert");
+  const rail = first.parent!;
+  expect(rail.className.split(" ")).toContain("tc-alerts");
+  expect(Number(rail.style.zIndex), "the theme lays the page's alerts at 20000").toBeGreaterThan(20000);
+  expect(offers.kids, "the engine draws its own alert rail; no foreign node enters it").toEqual([]);
+  body.prepend(second);
+  dressAsk(doc, "two");
+  expect(rail.kids, "the latest ask reads first").toEqual([second, first]);
+  dressAsk(doc, "gone");
+  expect(select(".lar-ask-rail").length).toBe(1);
 });
 
 // ── the floor the keeper gates by ───────────────────────────────────────────────────────────────────

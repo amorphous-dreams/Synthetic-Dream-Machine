@@ -411,6 +411,26 @@ describe("port listener timing", () => {
 
 {
 describe("real store commit boundary", () => {
+  test.each([["its page left after the draft opened", true, undefined], ["its page stands (CONTROL)", false, undefined], ["the draft follows its page to a new name", true, "Moved"]] as const)("a draft taken where %s keeps its words", async (_what, leaves, moved) => {
+    const r = await realPort(), page = moved ?? "Page", draft = "Draft of 'Page'", bag = "second", gone = { fields: {}, tombstone: true, mode: "reveal", from: bag };
+    const second = new AutomergeDocStore(new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()), bag);
+    r.composite.addLayer({ bagId: bag, store: second, writable: true, defaultWritable: false });
+    const write = async (...records: Array<Record<string, unknown>>): Promise<void> => {
+      await r.send({ type: "port:write", portId: "p", records: records.map((record) => ({ ...record, bag })) } as never); await pump();
+      expect(verdict(r)).toBe("applied");
+    };
+    try {
+      await r.send(open);
+      await write({ title: "Page", fields: { text: "first" } });
+      await write({ title: draft, fields: { text: "half", "draft.of": "Page", "draft.title": "Page" } });
+      if (leaves) await write(...(moved ? [{ title: moved, fields: { text: "first" } }] : []), { title: "Page", ...gone });
+      if (moved) await write({ title: draft, fields: { text: "half", "draft.of": moved, "draft.title": moved } });
+      await write({ title: page, fields: { text: "half and whole" } }, { title: draft, ...gone });
+      const now = await second.get(page), left = await second.get(draft);
+      expect([now?.meta?.deleted ?? false, now?.tiddler.text, left === null || left.meta?.deleted === true]).toEqual([false, "half and whole", true]);
+    } finally { await r.close(); }
+  });
+
   test("port-real-write-boundary-drift: a real Automerge handle fault after the first layer landed refuses the second by title; CONTROL: the healthy handle takes it", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const handle = await repo.create<LarDoc>(emptyLarDoc());

@@ -32,7 +32,7 @@ import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
-import { keepAnsweredFloor, makeCanonStanding } from "./canon-standing.js";
+import { dressAsk, keepAnsweredFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
@@ -126,7 +126,7 @@ const showBuild = (): void => {
   const waiting = reading?.waiting ?? null;
   if (waiting === null) { tw.wiki.deleteTiddler(BUILD_WAITING); return; }
   tw.wiki.addTiddler(new tw.Tiddler({ title: BUILD_WAITING, build: waiting.build, verified: waiting.verified ? "yes" : "no", files: String(waiting.files), standing: reading?.standing ?? "",
-    text: `A newer build (${waiting.build.slice(0, 12)}) waits beside this vessel's own, ${waiting.verified ? "verified whole" : "unverified"}.` }));
+    text: `Another build (${waiting.build.slice(0, 12)}) waits beside this vessel's own, ${waiting.verified ? "verified whole" : "unverified"}.` }));
 };
 /** The door the canon offer's surface calls: the build that waits, and the person's accept that takes it. */
 house["build"] = { reading: () => boot.state().build, read: () => readBuilds(), take: () => boot.takeBuild() };
@@ -150,7 +150,7 @@ const takeCanon = async (): Promise<unknown> => {
   return keepAnsweredFloor(() => localStorage, await vessel.vessel.verb(["canon", "take"], location.origin));
 };
 house["takeCanon"] = takeCanon;
-/** Go back from the canon this vessel took (the standing tiddler's button sends `tm-lares-canon-back`): the `canon back` verb. */
+/** Go back from the canon this vessel took (the Herm window's Vessel tab sends `tm-lares-canon-back`): the `canon back` verb. */
 const canonBack = async (): Promise<unknown> => {
   if (!vessel) throw new Error("no vessel stands under this page");
   return keepAnsweredFloor(() => localStorage, await vessel.vessel.verb(["canon", "back"], location.origin));
@@ -273,7 +273,10 @@ boot.on((event) => {
     offer("again", true);
     page?.alert("vessel", `This tab's vessel ended (${event.stage}): ${event.why}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${RELOAD}`);
   }
-  else if (event.kind === "ask") paintCeremonyAsk(document, event.ask, { broker: event.broker, port: event.port, refused: event.refused });
+  else if (event.kind === "ask") {
+    paintCeremonyAsk(document, event.ask, { broker: event.broker, port: event.port, refused: event.refused });
+    dressAsk(document, event.ask.askId);
+  }
   else if (event.kind === "ask-settled") settleCeremonyAsk(document, event.askId);
   else if (event.kind === "stood") {
     const first = vessel === null;

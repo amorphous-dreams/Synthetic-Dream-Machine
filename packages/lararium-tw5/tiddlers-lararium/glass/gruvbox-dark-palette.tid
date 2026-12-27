@@ -16,7 +16,23 @@ button-border: #504945
 button-foreground: #ebdbb2
 code-background: #32302f
 code-border: #504945
+diff-delete-foreground: <<colour foreground>>
+diff-equal-foreground: <<colour foreground>>
+diff-insert-foreground: <<colour foreground>>
+diff-invisible-foreground: <<colour muted-foreground>>
+dirty-indicator: #fb4934
+download-background: #98971a
+download-foreground: <<colour background>>
+dropzone-background: #98971ab3
+external-link-background: inherit
+external-link-background-hover: inherit
+external-link-background-visited: inherit
+footnote-target-background: <<colour message-background>>
+highlight-background: <<colour primary>>
+highlight-foreground: <<colour background>>
 lar-rubric: #fb4934
+modal-backdrop: <<colour page-background>>
+network-activity-foreground: #98971a
 pre-background: #32302f
 pre-border: #504945
 code-foreground: #8ec07c
@@ -64,8 +80,25 @@ sidebar-button-foreground: #ebdbb2
 sidebar-controls-foreground: #a89984
 sidebar-controls-foreground-hover: #ebdbb2
 sidebar-foreground: #ebdbb2
+sidebar-foreground-shadow: <<colour sidebar-background>>
 sidebar-muted-foreground: #928374
 sidebar-muted-foreground-hover: #a89984
+sidebar-tab-background: <<colour tab-background>>
+sidebar-tab-background-selected: <<colour tab-background-selected>>
+sidebar-tab-border: <<colour tab-border>>
+sidebar-tab-border-selected: <<colour tab-border-selected>>
+sidebar-tab-divider: <<colour tab-divider>>
+sidebar-tab-foreground: <<colour tab-foreground>>
+sidebar-tab-foreground-selected: <<colour tab-foreground-selected>>
+sidebar-tiddler-link-foreground: <<colour sidebar-controls-foreground>>
+sidebar-tiddler-link-foreground-hover: <<colour sidebar-controls-foreground-hover>>
+site-title-foreground: <<colour tiddler-title-foreground>>
+stability-deprecated: #fb4934
+stability-experimental: #d79921
+stability-legacy: #458588
+stability-stable: #98971a
+static-alert-foreground: <<colour muted-foreground>>
+tab-divider: <<colour tab-border>>
 table-border: #504945
 table-footer-background: #504945
 table-header-background: #3c3836
@@ -77,6 +110,9 @@ tab-foreground: #a89984
 tab-foreground-selected: #ebdbb2
 tag-background: #3c3836
 tag-foreground: #ebdbb2
+testcase-accent-level-1: <<colour message-background>>
+testcase-accent-level-2: #d79921
+testcase-accent-level-3: #98971a
 tiddler-background: #282828
 tiddler-border: #504945
 tiddler-controls-foreground: #a89984
@@ -90,6 +126,9 @@ tiddler-editor-fields-odd: #282828
 tiddler-info-background: #3c3836
 tiddler-info-border: #504945
 tiddler-info-tab-background: #3c3836
+tiddler-link-background: <<colour background>>
+tiddler-link-foreground: <<colour primary>>
+tiddler-subtitle-foreground: <<colour muted-foreground>>
 tiddler-title-foreground: #d79921
 toolbar-cancel-button: #cc241d
 toolbar-close-button: #cc241d
@@ -104,6 +143,19 @@ untagged-background: #3c3836
 very-muted-foreground: #504945
 wikilist-background: #282828
 wikilist-border: #504945
+wikilist-button-background: <<colour button-border>>
+wikilist-button-foreground: <<colour foreground>>
+wikilist-button-open: #98971a
+wikilist-button-open-hover: #8ec07c
+wikilist-button-remove: #cc241d
+wikilist-button-remove-hover: #fb4934
+wikilist-button-reveal: #458588
+wikilist-button-reveal-hover: #83a598
+wikilist-droplink-dragover: <<colour selection-background>>
+wikilist-info: <<colour foreground>>
 wikilist-item: #3c3836
+wikilist-title: <<colour muted-foreground>>
+wikilist-title-svg: <<colour wikilist-title>>
 wikilist-toolbar-background: #1d2021
 wikilist-toolbar-foreground: #ebdbb2
+wikilist-url: <<colour sidebar-muted-foreground>>

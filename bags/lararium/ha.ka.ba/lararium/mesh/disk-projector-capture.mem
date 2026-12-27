@@ -25,7 +25,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A copied file founds a page of its own.'' Its words still say the title of the page it came from. Where nothing stands under the new name yet, the path names the page (`underItsAddress`, asked by the ingest gate and the capture door alike): the family lands whole at the new address, the writer draws the new title into the copy, and the first page stays as it stood. Over a standing page the gate refuses a title that names another, and says both names, since a rename and a slip look alike there.
 
-''A file the watch turns down waits beside its page.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door stands its words as one raw draft whose `lar-conflict-why` holds the reason. The page's badge says it. The file then draws the page's own words again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
+''A file the watch turns down waits beside its page.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door stands its words as drafts whose `lar-conflict-why` holds the reason: one for each tiddler whose words differ, under this page's own titles, where the house reads the file and only its title names another page; one raw draft of the whole file where nobody can read it as tiddlers. The page's badge says it. The file then draws the page's own words again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
 
 <<~/ahu>>
 
@@ -37,6 +37,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSYIYcoiD4eexKprJK9OyALCA1zmQKm0tyZt3ktFuUo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R9MFoMYk9kUyz7qPfObqPXNjx96zyBP5PFnZkCnzfM4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

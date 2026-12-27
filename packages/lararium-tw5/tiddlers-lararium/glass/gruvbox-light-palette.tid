@@ -5,6 +5,10 @@ name: Gruvbox Light
 tags: $:/tags/Palette
 type: application/x-tiddler-dictionary
 
+alert-background: <<colour message-background>>
+alert-border: <<colour primary>>
+alert-highlight: #9d0006
+alert-muted-foreground: <<colour muted-foreground>>
 background: #fbf1c7
 blockquote-bar: #b57614
 button-background: #ebdbb2
@@ -12,7 +16,27 @@ button-border: #d5c4a1
 button-foreground: #3c3836
 code-background: #f2e5bc
 code-border: #d5c4a1
+diff-delete-background: #cc241d22
+diff-delete-foreground: <<colour foreground>>
+diff-equal-background: transparent
+diff-equal-foreground: <<colour foreground>>
+diff-insert-background: #79740e22
+diff-insert-foreground: <<colour foreground>>
+diff-invisible-background: transparent
+diff-invisible-foreground: <<colour muted-foreground>>
+dirty-indicator: #cc241d
+download-background: #79740e
+download-foreground: <<colour background>>
+dropzone-background: #79740eb3
+external-link-background: inherit
+external-link-background-hover: inherit
+external-link-background-visited: inherit
+footnote-target-background: <<colour message-background>>
+highlight-background: <<colour primary>>
+highlight-foreground: <<colour background>>
 lar-rubric: #cc241d
+modal-backdrop: <<colour foreground>>
+network-activity-foreground: #79740e
 pre-background: #f2e5bc
 pre-border: #d5c4a1
 code-foreground: #427b58
@@ -56,8 +80,25 @@ sidebar-button-foreground: #3c3836
 sidebar-controls-foreground: #7c6f64
 sidebar-controls-foreground-hover: #3c3836
 sidebar-foreground: #3c3836
+sidebar-foreground-shadow: <<colour sidebar-background>>
 sidebar-muted-foreground: #928374
 sidebar-muted-foreground-hover: #7c6f64
+sidebar-tab-background: <<colour tab-background>>
+sidebar-tab-background-selected: <<colour tab-background-selected>>
+sidebar-tab-border: <<colour tab-border>>
+sidebar-tab-border-selected: <<colour tab-border-selected>>
+sidebar-tab-divider: <<colour tab-divider>>
+sidebar-tab-foreground: <<colour tab-foreground>>
+sidebar-tab-foreground-selected: <<colour tab-foreground-selected>>
+sidebar-tiddler-link-foreground: <<colour sidebar-controls-foreground>>
+sidebar-tiddler-link-foreground-hover: <<colour sidebar-controls-foreground-hover>>
+site-title-foreground: <<colour tiddler-title-foreground>>
+stability-deprecated: #cc241d
+stability-experimental: #b57614
+stability-legacy: #076678
+stability-stable: #79740e
+static-alert-foreground: <<colour muted-foreground>>
+tab-divider: <<colour tab-border>>
 table-border: #d5c4a1
 table-footer-background: #d5c4a1
 table-header-background: #ebdbb2
@@ -69,6 +110,9 @@ tab-foreground: #7c6f64
 tab-foreground-selected: #3c3836
 tag-background: #ebdbb2
 tag-foreground: #3c3836
+testcase-accent-level-1: <<colour message-background>>
+testcase-accent-level-2: #b57614
+testcase-accent-level-3: #79740e
 tiddler-background: #fbf1c7
 tiddler-border: #d5c4a1
 tiddler-controls-foreground: #7c6f64
@@ -82,6 +126,9 @@ tiddler-editor-fields-odd: #fbf1c7
 tiddler-info-background: #ebdbb2
 tiddler-info-border: #d5c4a1
 tiddler-info-tab-background: #ebdbb2
+tiddler-link-background: <<colour background>>
+tiddler-link-foreground: <<colour primary>>
+tiddler-subtitle-foreground: <<colour muted-foreground>>
 tiddler-title-foreground: #b57614
 toolbar-cancel-button: #9d0006
 toolbar-close-button: #9d0006
@@ -96,6 +143,19 @@ untagged-background: #ebdbb2
 very-muted-foreground: #d5c4a1
 wikilist-background: #fbf1c7
 wikilist-border: #d5c4a1
+wikilist-button-background: <<colour button-border>>
+wikilist-button-foreground: <<colour foreground>>
+wikilist-button-open: #79740e
+wikilist-button-open-hover: #427b58
+wikilist-button-remove: #cc241d
+wikilist-button-remove-hover: #9d0006
+wikilist-button-reveal: #076678
+wikilist-button-reveal-hover: #427b58
+wikilist-droplink-dragover: <<colour selection-background>>
+wikilist-info: <<colour foreground>>
 wikilist-item: #ebdbb2
+wikilist-title: <<colour muted-foreground>>
+wikilist-title-svg: <<colour wikilist-title>>
 wikilist-toolbar-background: #f2e5bc
 wikilist-toolbar-foreground: #3c3836
+wikilist-url: <<colour sidebar-muted-foreground>>

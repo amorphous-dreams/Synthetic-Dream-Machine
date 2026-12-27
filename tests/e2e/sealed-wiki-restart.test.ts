@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { documentIdAt } from "../../packages/lararium-mesh/src/automerge-repo.js";
 import { restedAddresses } from "../../tools/opened-store.mjs";
 import { bootDocUrl, openStaged, openStagedJoinee, readStagedAtRest, vesselStorageDir, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { crossingOpens } from "../harness/crossing.js";
 import { mintStagedNexusKey } from "../harness/vessel-key.js";
 
 const staged = process.env["LAR_TARGET"] !== "live";
@@ -36,12 +37,6 @@ let pair: StagedJoinee | null = null;
 let B2: LarInstance | null = null;
 const scratch = mkdtempSync(join(tmpdir(), "sealed-wiki-restart-"));
 
-async function crossed(v: LarInstance): Promise<void> {
-  const line = "[lar-leaf] verdict OK — crossing open";
-  const deadline = performance.now() + 90_000;
-  while (!v.bootLog().includes(line) && performance.now() < deadline) await new Promise((r) => setTimeout(r, 250));
-  if (!v.bootLog().includes(line)) throw new Error(`B never crossed A's gate:\n${v.bootLog().slice(-2000)}`);
-}
 function memeFile(uri: string, text: string): string {
   const path = join(scratch, `${uri.split("/").at(-1)}.mem`);
   writeFileSync(path, `<<!DOCTYPE type=\`memetic-wikitext+tiddlywiki\` spec=\`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext\`>>\n\n${text}\n`);
@@ -134,7 +129,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
   // RED while no dialing vessel says it crossed: the line this waits on left src with the single link (be203ccfa6).
   // Its own vector, so the at-rest claims beside it still read.
   test("R4b — B's restarted dial crosses A's gate again", async () => {
-    await crossed(B2!);
+    await crossingOpens(B2!);
   });
 
   test("R5 — after the read-back, the marker rests in that one document alone, never the daemon's", async () => {
