@@ -5,6 +5,7 @@ to the vessel's `call`, and runs each act whose handler rests in the seat by its
 
     PYTHONPATH=mempalace ./.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_lares_mcp.py -q
 """
+from pathlib import Path
 import asyncio
 import json
 import os
@@ -962,6 +963,10 @@ def _call_tool(mcp, name: str, args: dict):
 def test_act_reaches_the_oracle_cast_wire_the_cast_handler_sends(monkeypatch):
     # The call rides `call` by address, the vessel binds the recipe and answers handler/seat, and the seat's cast sends
     # `oracle-cast` with every word bound, its own time stamp and the caster `agent`.
+    # The carrier declares no caster of its own: a default bound at the vessel would credit an agent's throw to a person.
+    carrier = (Path(__file__).resolve().parents[3] / "bags/lararium/library.oracle.speaks.mem").read_text(encoding="utf-8")
+    declared = next(line for line in carrier.splitlines() if "name=`caster`" in line)
+    assert "default/" not in declared
     address = "lar:///library.oracle.speaks"
 
     def answer(verb, args):
