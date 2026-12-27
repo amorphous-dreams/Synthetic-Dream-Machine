@@ -18,7 +18,7 @@ uri-path  = "engine.work.reads"
 
 One subject per ask. The terminal spells it `lares get work=<branch> [path=] [against=] [repo=] [max-bytes=]`; no top-level `work` verb stands. `work=` names a pushed branch (a worker arm's `bench/<pet>/<bearing>`), read through the forge's library mirror alone: its diff against the mirror's develop (`origin/develop`, else `develop`; `against=` names another), or with `path=` one file at the branch head. A bench's unpushed work stays the bench's own; push it and the mirror answers.
 
-The door writes nothing. Any write-shaped arg (`text`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
+The door writes nothing. An arg this list (#/takes) does not name refuses `work-door-arg-unknown` before a read runs; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
 
 An answer carries `kind` (diff or file), `via` (mirror), `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default).
 
@@ -66,7 +66,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-ref-malformed · work-door-path-malformed · work-door-max-bytes-malformed · work-door-mirror-absent · work-door-mirror-unnamed · work-door-branch-absent · work-door-base-absent · work-door-path-absent · work-door-diff-failed
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`work-door-write-shaped` params=`~ the ask carries an arg that shapes a write, or a git word or option outside the read list; this door reads only`>>
+<<has entity=`refusal` name=`work-door-write-shaped` params=`~ a git word or option outside the read list; this door reads only`>>
 <<has entity=`refusal` name=`work-door-arg-unknown` params=`~ the ask carries an arg the door does not take`>>
 <<has entity=`refusal` name=`work-door-subject-unnamed` params=`cure/[[engine.work.reads branch/bench/ahi-nalu/work.door.reads]] ~ name the pushed branch with work=`>>
 <<has entity=`refusal` name=`work-door-ref-malformed` params=`~ a ref reads as letters, digits and . _ / - alone`>>
@@ -119,6 +119,6 @@ The ruling that called this door rests on each face's memory stage, as the work 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tt5BuuSvz1NTpDrXxBQW0E1xzHde70ruNr7vWx-Kja0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tg-aW7-Q_36VXZZm2l7rJSYTaGec_f4W6sK4L1xtnXM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

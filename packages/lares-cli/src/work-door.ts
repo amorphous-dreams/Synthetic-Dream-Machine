@@ -6,7 +6,7 @@
  * against the base it cut from, or one file's content at a path, through the forge mirror
  * (`<root>/realms/forge/repos/<name>-<id>.git`, the bare clone the forge keeps; tools/forge-launch.mjs `mirrorPath`).
  *
- * THE DOOR WRITES NOTHING, by construction. An ask refuses any write-shaped arg by name before a read runs; every git word
+ * THE DOOR WRITES NOTHING, by construction. An ask refuses every name but its own before a read runs; every git word
  * passes the READ_GIT allow-list (`diff show merge-base rev-parse cat-file ls-files`), with no output flag, no config override
  * and no external diff or textconv program; a ref or a path that could carry a git option or climb out of the tree refuses
  * malformed. The git runner and the mirror ride ports a suite seams.
@@ -14,9 +14,6 @@
 
 /** The args a read takes; every other name refuses. */
 export const WORK_ARGS = ["branch", "path", "against", "repo", "max-bytes"] as const;
-/** Names a write door takes (put, delete, rename and the affordances that move a record): refused by their own code. */
-const WRITE_SHAPED = new Set(["text", "fields", "create", "family", "way", "to", "unset", "tag-add", "tag-remove", "tags", "file", "base", "set", "force", "delete", "put", "rename", "mu", "recipe", "bag"]);
-
 /** The git words the door runs: reads alone. */
 export const READ_GIT: ReadonlySet<string> = new Set(["diff", "show", "merge-base", "rev-parse", "cat-file", "ls-files"]);
 
@@ -74,10 +71,9 @@ function pathOf(word: string): string {
   return word;
 }
 
-/** Read one ask off a call's named params: a write-shaped name, an unknown one, or a malformed value refuses before any read. */
+/** Read one ask off a call's named params: a name this read does not take, or a malformed value, refuses before any read. */
 export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
   for (const key of Object.keys(params)) {
-    if (WRITE_SHAPED.has(key)) throw new WorkRefusal("work-door-write-shaped", `\`${key}\` shapes a write, and this door reads only: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
     if (!(WORK_ARGS as readonly string[]).includes(key)) throw new WorkRefusal("work-door-arg-unknown", `this door takes no \`${key}\`: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
   }
   const word = (key: string): string | undefined => {
