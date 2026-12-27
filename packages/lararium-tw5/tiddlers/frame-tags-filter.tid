@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTagsFilters/pulses
+tags: $:/tags/ViewTemplateTagsFilter
+list-before: $:/config/ViewTemplateTagsFilters/default
+type: text/vnd.tiddlywiki
+
+[lar.kind[]match[document]then[lar:///ha.ka.ba/lararium/templates/frame/tags]]

@@ -1,0 +1,41 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-chrome
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* The core's chrome where it meets the frame: pills, lists, links (templates/frame). */
+
+/* A pill's residency mark sits before its name, a hair quieter than the name. */
+.lar-pill-rests {
+	margin-right: 0.3em;
+	opacity: 0.75;
+	cursor: default;
+}
+
+/* The plumbing's count: a pill's outline with no fill, so it reads as a place to press and never as a tag. */
+.tc-tags-wrapper .lar-tags-more {
+	display: inline-block;
+	margin: 0 0.6em 0 0;
+	padding: 0 0.6em;
+	font-size: 0.9em;
+	line-height: 1.55;
+	border: 1px dashed <<colour muted-foreground>>;
+	border-radius: 1em;
+	color: <<colour muted-foreground>>;
+}
+
+.tc-tags-wrapper .lar-tags-more:hover,
+.tc-tags-wrapper .lar-tags-more:focus-visible,
+.tc-tags-wrapper .lar-tags-more.lar-tags-open {
+	border-style: solid;
+	color: <<colour foreground>>;
+}
+
+/* Unfolded plumbing draws thinner than a page's own pills. */
+.lar-tags-plumbing .tc-tag-label {
+	opacity: 0.7;
+}
+
+.lar-tags-plumbing .tc-tag-label:hover {
+	opacity: 1;
+}
