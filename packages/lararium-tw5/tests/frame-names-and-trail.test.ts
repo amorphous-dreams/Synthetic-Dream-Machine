@@ -23,7 +23,7 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
   /** The line as a reader sees it: each crumb's list stands shut. */
   const line = (html: string): string | null => html.replace(/<div class="tc-drop-down lar-trail-popup[^>]*><\/div>/g, "").match(/<div class="lar-trail[ "][\s\S]*?<\/div>/)?.[0] ?? null;
   /** Its words with a space after the glyph, and no fold: a wide screen draws none. */
-  const trail = (html: string): string => plain(line(html)!.replace(/<button[^>]*lar-trail-more[\s\S]*?<\/button>/, "").replace("</span>", " </span>").replace(/<span[^>]*lar-trail-joint[^>]*>›<\/span>/g, " › ")).replace(/\s+/g, " ");
+  const trail = (html: string): string => plain(line(html)!.replace(/<button[^>]*lar-trail-more[\s\S]*?<\/button>/, "").replace(/(<span class="lar-trail-rests"[^>]*>[^<]*)<\/span>/, "$1 </span>").replace(/<span[^>]*lar-trail-joint[^>]*>›<\/span>/g, " › ")).replace(/\s+/g, " ");
   /** The state each crumb's press opens, by the crumb's words. */
   const opened = (title: string, at: string, also: (state: string) => void = () => {}): string => {
     let state = "";
@@ -74,19 +74,27 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
       expect(plain(heading(page("lar://herm/")))).toBe("herm");
     });
 
-    test("a `$:/` title and a plain title draw exactly as the core draws them, and so does a word the address grammar refuses", () => {
+    test("a `$:/` title draws its last segment, the whole title on its hover, and the trail beneath carries the path", () => {
+      expect(plain(heading(page("$:/garden/tools/rake")))).toBe("rake");
+      expect(heading(page("$:/garden/tools/rake"))).toContain(`title="$:/garden/tools/rake"`);
+      expect(plain(heading(page("$:/StoryList")))).toBe("StoryList");
+      // A title that ends on its slash holds no last segment and draws whole.
+      expect(plain(heading(page("$:/garden/")))).toBe("$:/garden/");
+      expect(plain(heading(page("$:/")))).toBe("$:/");
+    });
+
+    test("a plain title draws exactly as the core draws it, and so does a word the address grammar refuses", () => {
       const core = (title: string, rung: string): string => heading(draws(title, `<$transclude $tiddler="$:/core/ui/ViewTemplate/title/${rung}"/>`));
-      expect(heading(page("$:/garden/tools/rake"))).toBe(core("$:/garden/tools/rake", "system"));
       for (const title of ["Room 4", "a/plain/path", "lar:///broken//address", "lar:nothing"]) expect(heading(page(title))).toBe(core(title, "default"));
     });
   });
 
   describe("the trail", () => {
-    test("an address with no wiki word reads the page's own wiki, and draws the glyph alone where no word stands", () => {
-      expect(trail(page(NOTE))).toBe("⌂ ha.ka.ba › garden › notes › first-seed");
+    test("an address with no wiki word reads the page's own wiki, and draws no glyph where the page rests here", () => {
+      expect(trail(page(NOTE))).toBe("ha.ka.ba › garden › notes › first-seed");
       e.setTiddler({ title: "$:/temp/lares/wikis", here: "daemon" });
-      expect(trail(page(NOTE))).toBe("⌂ daemon › ha.ka.ba › garden › notes › first-seed");
-      expect(trail(page(NOTE, (body) => `<$let lar-wiki="herm">${body}</$let>`))).toBe("⌂ herm › ha.ka.ba › garden › notes › first-seed");
+      expect(trail(page(NOTE))).toBe("daemon › ha.ka.ba › garden › notes › first-seed");
+      expect(trail(page(NOTE, (body) => `<$let lar-wiki="herm">${body}</$let>`))).toBe("herm › ha.ka.ba › garden › notes › first-seed");
       (e.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler("$:/temp/lares/wikis");
     });
 
@@ -98,8 +106,8 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
     });
 
     test("a `$:/` title draws `$:` and each segment, a repeated one twice", () => {
-      expect(trail(page("$:/garden/tools/rake"))).toBe("⌂ $: › garden › tools › rake");
-      expect(trail(page("$:/a/b/a"))).toBe("⌂ $: › a › b › a");
+      expect(trail(page("$:/garden/tools/rake"))).toBe("$: › garden › tools › rake");
+      expect(trail(page("$:/a/b/a"))).toBe("$: › a › b › a");
       expect(trail(page("$:/core/ui/ViewTemplate"))).toBe("◇ $: › core › ui › ViewTemplate");
     });
 
@@ -110,15 +118,37 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
     test("the glyph reads the bag beneath the page", () => {
       const seat = e.wiki as unknown as { bagOf?: (title: string) => string | null };
       seat.bagOf = (title) => (title === NOTE ? "lar:///ha.ka.ba/bags/lararium" : "lar:///ha.ka.ba/wikis/daemon/working");
-      const at = (title: string): string => line(page(title))!.match(/<span class="lar-trail-rests"[^>]*>[^<]*/)![0];
+      const at = (title: string): string | undefined => line(page(title))!.match(/<span class="lar-trail-rests"[^>]*>[^<]*/)?.[0];
       expect(at(NOTE)).toBe(`<span class="lar-trail-rests" title="lar:///ha.ka.ba/bags/lararium">▤`);
-      expect(at(SECTION)).toBe(`<span class="lar-trail-rests" title="lar:///ha.ka.ba/wikis/daemon/working">⌂`);
+      // A page resting in the wiki's own layers answers "here": no glyph draws, and its absence says home.
+      expect(at(SECTION)).toBeUndefined();
+      expect(line(page(SECTION))).not.toContain("⌂");
       delete seat.bagOf;
     });
 
     test("the line stands right after the title, above the subtitle", () => {
       const order = ask("[all[shadows+tiddlers]tag[$:/tags/ViewTemplate]!is[draft]]");
       expect(order.indexOf(LINE)).toBe(order.indexOf("$:/core/ui/ViewTemplate/title") + 1);
+    });
+
+    test("the date and the author join the trail's line, and the core's own subtitle line yields there", () => {
+      e.setTiddler({ title: NOTE, text: "words", modified: "20261103120000000", modifier: "gecko" });
+      const html = page(NOTE);
+      const when = line(html)!.match(/<span class="lar-trail-when">[\s\S]*?<\/span>(?=<span class="lar-trail-|<button)/)?.[0] ?? "";
+      expect(plain(when)).toContain("gecko");
+      expect(plain(when)).toContain("2026");
+      expect(html).not.toContain(`class="tc-subtitle`);
+      expect(trail(html.replace(when, ""))).toBe("ha.ka.ba › garden › notes › first-seed");
+      // A plain title draws no trail, and keeps the core's line.
+      e.setTiddler({ title: "Room 4", text: "words", modified: "20261103120000000" });
+      expect(page("Room 4")).toContain(`class="tc-subtitle`);
+      e.setTiddler({ title: NOTE, text: "words" });
+    });
+
+    test("the line reads no clock: the date draws through the core's own subtitle segments", () => {
+      const text = e.wiki.getTiddlerText(LINE)!;
+      expect(text).toContain("$:/tags/ViewTemplate/Subtitle");
+      expect(text).not.toMatch(/<<now|\[now|days\[/);
     });
 
     test("a long trail carries the … that unfolds it, a short one none", () => {

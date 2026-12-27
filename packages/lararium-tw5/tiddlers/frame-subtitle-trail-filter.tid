@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateSubtitleFilters/trail
+tags: $:/tags/ViewTemplateSubtitleFilter
+list-before: $:/config/ViewTemplateSubtitleFilters/default
+type: text/vnd.tiddlywiki
+
+[lar.uri:trail[]] [prefix[$:/]] +[limit[1]then[$:/core/ui/ViewTemplate/body/blank]]
