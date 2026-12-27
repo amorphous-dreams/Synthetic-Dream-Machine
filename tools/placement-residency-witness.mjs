@@ -151,7 +151,8 @@ if (!/materializeSharedLarDoc\(repo, realmAnnounceDocUrl\(nexusPubkey\)/.test(cl
 for (const [path, needle] of [
   ["packages/lararium-node/src/open-node-vessel.ts", 'announceHandle:   await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey)'],
   ["packages/lararium-node/src/open-node-vessel.ts", "announceDoc:   () => hermAnnounces.doc()"],
-  ["packages/lararium-mesh/src/federation-gate.ts", "realmAnnounceDocUrl(key)"],
+  ["packages/lararium-mesh/src/deterministic-doc.ts", "    realmAnnounceDocUrl(nexus),"],
+  ["packages/lararium-mesh/src/federation-gate.ts", "nexusBoardUrls("],
 ]) if (!read(path).includes(needle)) throw new Error(`${path} lost the realm-announce board's seat: ${needle}`);
 // The publication board's seats: its two writers, every reader, and the gate that federates it.
 for (const [path, needle] of [
@@ -161,7 +162,7 @@ for (const [path, needle] of [
   ["packages/lararium-node/src/floor-porch.ts", "materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey)"],
   ["packages/lararium-node/src/open-node-vessel.ts", "materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), \"board:publication\")"],
   ["packages/lararium-browser/src/open-browser-vessel.ts", "publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey)"],
-  ["packages/lararium-mesh/src/federation-gate.ts", "publicationDocUrl(key)"],
+  ["packages/lararium-mesh/src/deterministic-doc.ts", "    publicationDocUrl(nexus),"],
 ]) if (!read(path).includes(needle)) throw new Error(`${path} lost the publication board's seat: ${needle}`);
 // The browser's face verbs write handle cards onto the WHO board the who-plane reads, never onto the crossroads document.
 const whoResolver = /const resolveWhoBoard = [\s\S]*?materializeSharedLarDoc\(repo, (\w+)\(/.exec(read("packages/lararium-browser/src/open-browser-vessel.ts"));

@@ -18,7 +18,7 @@ export interface ProbePage<W> {
 
 export type FaceIsland<W> =
   | { readonly island: W }
-  /** The page read live and no worker published the face, or the page named a boot failure or ended: `why` says which. */
+  /** The page named a boot failure or ended before a worker published the face: `why` says which. */
   | { readonly island: null; readonly why: string };
 
 /**
@@ -34,12 +34,16 @@ export const pageVerdict = async (): Promise<{ live: true } | { failed: string }
 
 /**
  * Wait for the page's verdict, then answer the worker that publishes the face. `holdsFace` asks one worker whether its
- * global scope publishes it (a worker still booting answers false).
+ * global scope publishes it. A page holds several workers and the first to arrive may keep the keys alone, so each arrival
+ * asks them all again, until one publishes the face or the page ends.
  */
 export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker: W) => Promise<boolean>): Promise<FaceIsland<W>> {
   let onCrash: () => void = () => {}, onClose: () => void = () => {}, onWorker: () => void = () => {};
   // THE PAGE SPEAKS ON ONE CHANNEL AND ITS WORKERS ARRIVE ON ANOTHER, so its word may reach here before its first worker does.
-  const arrived = new Promise<void>((resolve) => { onWorker = () => resolve(); page.on("worker", onWorker); });
+  let arrivals = 0, hear: () => void = () => {};
+  onWorker = () => { arrivals++; hear(); };
+  page.on("worker", onWorker);
+  const arrivalPast = (seen: number): Promise<null> => new Promise((resolve) => { hear = () => resolve(null); if (arrivals > seen) resolve(null); });
   const ended = new Promise<string>((resolve) => {
     onCrash = () => resolve("the page crashed before it read live");
     onClose = () => resolve("the page closed before it read live");
@@ -55,12 +59,12 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
     ]);
     if ("ended" in said) return { island: null, why: said.ended };
     if (said.verdict.failed !== undefined) return { island: null, why: `the page named a boot failure: ${said.verdict.failed}` };
-    if (page.workers().length === 0) await Promise.race([arrived, ended]);
-    for (const worker of page.workers()) if (await holdsFace(worker)) return { island: worker };
-    // A PAGE THAT LEFT AFTER ITS WORD TAKES ITS WORKERS ALONG: a crash or a close between the two names itself.
-    const left = await Promise.race([ended, Promise.resolve(null)]);
-    if (left !== null) return { island: null, why: `${left.replace("before", "right after")}, so its workers left with it` };
-    return { island: null, why: "the page read live and no worker published $tw.lares.meme" };
+    for (;;) {
+      const seen = arrivals;
+      for (const worker of page.workers()) if (await holdsFace(worker)) return { island: worker };
+      const left = await Promise.race([ended, arrivalPast(seen)]);
+      if (left !== null) return { island: null, why: `${left.replace("before", "after")}, and no worker had published $tw.lares.meme` };
+    }
   } finally {
     page.off("crash", onCrash);
     page.off("close", onClose);

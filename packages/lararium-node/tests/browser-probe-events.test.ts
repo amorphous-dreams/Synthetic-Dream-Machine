@@ -59,6 +59,29 @@ describe("the browser probe waits on the page's verdict", () => {
     expect(p.listening()).toBe(0);
   });
 
+  test("RED: a live page whose first worker keeps the keys alone waits for the worker that publishes the face", async () => {
+    const workers: FakeWorker[] = [{ name: "keeper.worker", face: false }], p = fakePage(workers);
+    let got: unknown = null;
+    const waiting = awaitFaceIsland(p.page, holds).then((r) => { got = r; return r; });
+    p.waits[0]!.answer({ live: true });
+    await turns();
+    expect(got, "the keeper publishes no face, and the wiki's worker still travels").toBeNull();
+    workers.push({ name: "daemon.worker", face: true }); p.emit("worker");
+    expect(await waiting).toEqual({ island: { name: "daemon.worker", face: true } });
+    expect(p.listening()).toBe(0);
+  });
+
+  test("RED: a worker that arrives while the others get asked counts as heard", async () => {
+    const workers: FakeWorker[] = [{ name: "keeper.worker", face: false }], p = fakePage(workers);
+    const waiting = awaitFaceIsland(p.page, async (w) => {
+      if (workers.length === 1) queueMicrotask(() => { workers.push({ name: "daemon.worker", face: true }); p.emit("worker"); });
+      await turns(2);
+      return w.face;
+    });
+    p.waits[0]!.answer({ live: true });
+    expect(await waiting).toEqual({ island: { name: "daemon.worker", face: true } });
+  });
+
   test("a named boot failure, a live page with no face, a crash and a close each end the wait by name", async () => {
     const failed = fakePage([]);
     const a = awaitFaceIsland(failed.page, holds); await turns(3);
@@ -67,8 +90,9 @@ describe("the browser probe waits on the page's verdict", () => {
 
     const bare = fakePage([{ name: "vessel.worker", face: false }]);
     const b = awaitFaceIsland(bare.page, holds); await turns(3);
-    bare.waits[0]!.answer({ live: true });
-    expect(await b).toEqual({ island: null, why: "the page read live and no worker published $tw.lares.meme" });
+    bare.waits[0]!.answer({ live: true }); await turns(3);
+    bare.emit("close");
+    expect(await b).toEqual({ island: null, why: "the page closed after it read live, and no worker had published $tw.lares.meme" });
 
     for (const [event, words] of [["crash", /crashed before it read live/], ["close", /closed before it read live/]] as const) {
       const ended = fakePage([]);
@@ -84,7 +108,7 @@ describe("the browser probe waits on the page's verdict", () => {
     const gone = fakePage([{ name: "vessel.worker", face: false }]);
     const e = awaitFaceIsland(gone.page, async (w) => { gone.emit("crash"); return w.face; }); await turns(3);
     gone.waits[0]!.answer({ live: true });
-    expect(await e).toMatchObject({ island: null, why: expect.stringMatching(/crashed right after it read live, so its workers left/) });
+    expect(await e).toMatchObject({ island: null, why: expect.stringMatching(/crashed after it read live, and no worker had published/) });
 
     const left = fakePage([]);
     const d = awaitFaceIsland(left.page, holds); await turns(3);

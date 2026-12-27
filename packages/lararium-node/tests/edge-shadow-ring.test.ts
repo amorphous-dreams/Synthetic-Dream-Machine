@@ -10,7 +10,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
 import { afterEach, beforeEach, describe, expect } from "vitest";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import * as ed from "@noble/ed25519";
 import { interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
@@ -25,6 +25,8 @@ import {
   crossroadsDocUrl,
 } from "@lararium/mesh/deterministic-doc";
 import { RealmBoardGate, RealmBagGate, realmDocUrl } from "@lararium/mesh/realm-bag";
+import { AsideDevices } from "@lararium/mesh/aside-devices";
+import type { Repo } from "@lararium/mesh/automerge-repo";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import {
   DeterministicFederationGate,
@@ -383,6 +385,37 @@ describe("D4 — a device set aside cuts every face it presented, across a resta
   });
 });
 
+describe("an act another device raised", () => {
+  it("★ names the lost device to every home the moment its board arrives, on a vessel that stands and starts nothing again ★", async () => {
+    const phone = await nymOf(56), fleetRoot = (await landTestRoot(0)).verifyingKey, vesselKey = await actingAtomKey(0);
+    const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
+    const boardOf = (repo: Repo) => materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
+    // The raise lands on one device; its signed board travels, and the house below stands as it stood before the act.
+    await direct(runEdgeKapae)({ device: phone, raised: true });
+    const travelled = await ownedStore(larDataDir(), async (repo) => JSON.parse(JSON.stringify((await boardOf(repo)).doc()!.tiddlers)) as Record<string, never>);
+    for (const at of [root, scratchHome]) for (const name of readdirSync(at)) rmSync(join(at, name), { recursive: true });
+    house.into(root, scratchHome);
+
+    await ownedStore(larDataDir(), async (repo) => {
+      const homes = new AsideDevices();
+      let tell = (): void => {};
+      const told = new Promise<void>((resolve) => { tell = resolve; });
+      const ring = makeEdgeShadowRing({
+        repo, vesselKey: () => vesselKey, sealHome: larSealHome(), fleetRoots: () => [fleetRoot], lineageOfFleet: (r) => fleetLineageOf(repo, r, [island]),
+        vesselKeyOfPeer: () => phone, realmNymOfPeer: () => null,
+        onFleet: (of, readings) => { homes.landed(of, readings); if (homes.holds(phone)) tell(); },
+      });
+      await ring.refold();
+      expect(homes.holds(phone), "CONTROL: before the act arrives the device draws words").toBe(false);
+      const board = await boardOf(repo);
+      await board.change((d) => { for (const [title, one] of Object.entries(travelled)) if (!(title in d.tiddlers)) d.tiddlers[title] = one; });
+      await told;
+      expect(homes.holds(phone)).toBe(true);
+      expect(homes.holds(vesselKey), "CONTROL: this device stays").toBe(false);
+      ring.dispose();
+    });
+  });
+});
 describe("a device the fleet root set aside — the sorter, the share verdict and carriage serve", () => {
   it("★ the device never sorts same-operator, reads no document on any lane, and draws Mu at the fetch door ★", async () => {
     const phone = await nymOf(52), laptop = await nymOf(53);
