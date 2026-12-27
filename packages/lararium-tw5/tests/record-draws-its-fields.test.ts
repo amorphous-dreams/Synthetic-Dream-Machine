@@ -41,6 +41,25 @@ describe.skipIf(wikiSkip)(`a record's body${skipNote}`, () => {
     expect(drawn.map(([name]) => name)).toEqual(["text", "lar-kind", "witnessed"]);
   });
 
+  test("a date field draws as a date, with the value as written on its hover", () => {
+    e.setTiddler({ title: "$:/config/garden/frost", text: "x", created: "20261103120000000", modified: "20261103120000000", landed: "20261103120000000", witnessed: "20261227", serial: "2026110312000000099" });
+    const html = page("$:/config/garden/frost"), drawn = new Map(lines(html));
+    for (const name of ["created", "modified", "landed"]) {
+      expect(drawn.get(name), name).toMatch(/November 2026/);
+      expect(drawn.get(name), name).not.toContain("20261103120000000");
+    }
+    expect(html.match(/<span class="lar-record-date" title="20261103120000000">/g)).toHaveLength(3);
+    // A value of another shape stands as written, whatever its field's name suggests.
+    expect(drawn.get("witnessed")).toBe("20261227");
+    expect(drawn.get("serial")).toBe("2026110312000000099");
+    e.setTiddler({ title: "$:/config/garden/odd", text: "x", landed: "last spring" });
+    expect(new Map(lines(page("$:/config/garden/odd"))).get("landed")).toBe("last spring");
+  });
+
+  test("the date reads the field alone: the template names no clock", () => {
+    expect(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/frame/record-field")).not.toMatch(/<<now|\[now|days\[|relativedate/);
+  });
+
   test("a record with no text draws no text line, and a record with no field beyond its title says so in one line", () => {
     const html = page("$:/state/garden/gate");
     expect(lines(html)).toEqual([]);

@@ -4,7 +4,7 @@ tags: $:/tags/Stylesheet
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
 /* lar-record — a record's fields as a table (templates/frame/record-body). Names stand quiet at the left, values in the
-   fixed-width face as written, each line parted by a hairline. A narrow screen stacks each name over its value. */
+   fixed-width face as written (a date as a date), each line parted by a hairline. A narrow screen stacks each name over its value. */
 .lar-record {
 	border-collapse: collapse;
 	border: 0;
@@ -34,6 +34,14 @@ tags: $:/tags/Stylesheet
 	white-space: pre-wrap;
 	word-break: normal;
 	overflow-wrap: anywhere;
+}
+
+/* A date draws in the page's own face, apart from the fixed-width values around it: words the frame drew, over the value the
+   record holds, which rides the hover. */
+.lar-record-date {
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/fontfamily}};
+	font-size: 1.1em;
+	cursor: help;
 }
 
 .lar-record-bare {

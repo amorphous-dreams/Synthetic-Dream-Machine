@@ -1,0 +1,22 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/record-field
+type: text/vnd.tiddlywiki
+
+<!-- ONE LINE OF A RECORD'S TABLE (frame/record-body): the field's name, then its value. A value draws as written, with one
+     kindness: a value in TiddlyWiki's own date form (seventeen digits, the form `created` and `modified` hold) draws as a date,
+     in the format the core's subtitle uses, and the value as written rides the hover. A value of any other shape stands as
+     written, whatever its field's name suggests.
+
+     The date reads the field alone. No clock takes part, so the line says when and never how long ago. -->
+\whitespace trim
+<tr class="tc-view-field">
+<td class="tc-view-field-name"><$text text=<<listItem>>/></td>
+<td class="tc-view-field-value">
+<$let raw={{{ [all[current]get<listItem>] }}}>
+<%if [<raw>regexp[^\d{17}$]] %>
+<span class="lar-record-date" title=<<raw>>><$view field=<<listItem>> format="date" template={{$:/language/Tiddler/DateFormat}}/></span>
+<%else%>
+<$view field=<<listItem>>/>
+<%endif%>
+</$let>
+</td>
+</tr>
