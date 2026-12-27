@@ -1,136 +1,93 @@
 /**
- * doc-census-door — the vessel's own read of every document its stores hold (`lares vessel census docs=true`).
+ * doc-census-door — the vessel's own read of every document its homes rest (`lares vessel census docs=true`).
  *
- * The vessel owns its hearth, so the census walks the stores from inside the vessel and never from the host: the root
- * store at the storage dir, and each island store beside it (a folder holding the two-character shards a store rests;
- * road (b) may leave none, and the census reads a house with or without them). Each document counts its bytes, its
- * clear and sealed chunks, its sync states and its stranded temps, and reads by the one census (`censusDocuments`):
- * a live handle's document first, then the clear chunks at rest, then the sealed rest under the worn session, bounded,
- * so a sealed document no session opens reads `sealed-unread` and never hangs the read.
+ * The vessel owns its hearth, so the census walks from inside it and never from the host: each home's hive folder
+ * (`hive-files`), the place's own and one for each face, lit or dark. Pieces rest by lock, and a home's notes say which
+ * document each lock guards; a lock nobody noted guards the document that wears its own name. The walk reads names and sizes
+ * alone, so a dark face's folder counts as well as a lit one's, and says nothing of whose words it holds.
+ *
+ * A document's content reads through the live vessel: the handle its Repo holds open, else `open`, one document at a time. One
+ * that no standing home may read answers `sealed-unread` and never hangs the read.
  *
  * Read-only: it opens no file for writing, removes nothing, and hands no body out (`doc-census`).
- *
  */
-import { readdirSync, readFileSync, statSync, type Stats } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, statSync, type Stats } from "node:fs";
+import { basename, join } from "node:path";
 import { capMintsAll } from "@lararium/mesh/mint-census";
-import {
-  censusDocuments,
-  decodeChunks,
-  type DocCensusReading,
-  type DocContent,
-  type DocRef,
-  type StoreDocEntry,
-} from "@lararium/mesh/doc-census";
-import { derivedDocAddresses } from "@lararium/mesh/deterministic-doc";
+import { censusDocuments, type DocCensusReading, type DocContent, type DocRef, type StoreDocEntry } from "@lararium/mesh/doc-census";
+import { derivedDocAddresses, isOpenGround } from "@lararium/mesh/deterministic-doc";
+import { documentIdAt } from "@lararium/mesh/automerge-repo";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { hiveDir } from "./hive-files.js";
 
-/** The root store's name in every census entry. */
-export const ROOT_STORE = "(root)";
-/** Automerge's chunk magic: a chunk that opens with it rests clear. */
-const AUTOMERGE_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
+/** The place's own home, in every census entry. */
+export const PLACE_HOME = "(place)";
 
 const stat = (p: string): Stats | null => { try { return statSync(p); } catch { return null; } };
-const list = (p: string): string[] => { try { return readdirSync(p); } catch { return []; } };
-const isShard = (name: string): boolean => name.length === 2 && !name.startsWith(".");
-const isTemp = (name: string): boolean => name.endsWith(".tmp");
-const readsClear = (bytes: Uint8Array): boolean => AUTOMERGE_MAGIC.every((b, i) => bytes[i] === b);
+const list = (p: string): string[] => { try { return readdirSync(p).sort(); } catch { return []; } };
+const isName = (name: string): boolean => /^[0-9a-f]+$/.test(name);
 
-/** Every store under `storageDir`: the root, then each folder that rests shards of its own. */
-export function censusStores(storageDir: string): Array<{ readonly name: string; readonly dir: string }> {
-  const stores = [{ name: ROOT_STORE, dir: storageDir }];
-  for (const name of list(storageDir).sort()) {
-    if (isShard(name) || name.startsWith(".")) continue;
-    const dir = join(storageDir, name);
-    if (!stat(dir)?.isDirectory()) continue;
-    if (list(dir).some((s) => isShard(s) && stat(join(dir, s))?.isDirectory())) stores.push({ name, dir });
-  }
-  return stores;
+/** Every home under `storageDir`, the place's first. A folder's name hides its face, so a home reads by its first letters. */
+export function censusHomes(storageDir: string, placeKey: string): Array<{ readonly name: string; readonly dir: string }> {
+  const place = hiveDir(storageDir, placeKey);
+  const others = list(join(storageDir, "hives")).filter((name) => name !== basename(place)).map((name) => ({ name: `home ${name.slice(0, 8)}`, dir: join(storageDir, "hives", name) }));
+  return [{ name: PLACE_HOME, dir: place }, ...others.filter(({ dir }) => stat(dir)?.isDirectory())];
 }
 
-/** One store's documents: counts and bytes per document, read off the files at rest. */
-export function walkStore(name: string, dir: string): StoreDocEntry[] {
-  const items: StoreDocEntry[] = [];
-  for (const a of list(dir).sort()) {
-    if (!isShard(a) || !stat(join(dir, a))?.isDirectory()) continue;
-    for (const b of list(join(dir, a)).sort()) {
-      const docDir = join(dir, a, b);
-      if (!stat(docDir)?.isDirectory()) continue;
-      let bytes = 0, clearChunks = 0, sealedChunks = 0, syncStates = 0, temps = 0;
-      for (const kind of list(docDir)) {
-        const kindDir = join(docDir, kind);
-        if (!stat(kindDir)?.isDirectory()) continue;
-        for (const f of list(kindDir)) {
-          const s = stat(join(kindDir, f));
-          if (!s?.isFile()) continue;
-          bytes += s.size;
-          if (isTemp(f)) { temps++; continue; }
-          if (kind === "sync-state") { syncStates++; continue; }
-          let head: Uint8Array;
-          try { head = readFileSync(join(kindDir, f)).subarray(0, 4); } catch { continue; }
-          if (readsClear(head)) clearChunks++; else sealedChunks++;
-        }
-      }
-      items.push({ id: a + b, store: name, bytes, clearChunks, sealedChunks, syncStates, temps });
+/** One home's documents, counted off its files at rest. */
+export function walkHome(name: string, dir: string): StoreDocEntry[] {
+  const guards = new Map<string, string[]>();
+  for (const store of list(join(dir, "locks")).filter(isName)) for (const lock of list(join(dir, "locks", store)).filter(isName)) guards.set(lock, [...guards.get(lock) ?? [], store]);
+  const found = new Map<string, StoreDocEntry>();
+  for (const lock of list(join(dir, "pieces")).filter(isName)) {
+    let bytes = 0, pieces = 0, temps = 0;
+    for (const file of list(join(dir, "pieces", lock))) {
+      const s = stat(join(dir, "pieces", lock, file));
+      if (!s?.isFile()) continue;
+      bytes += s.size;
+      if (isName(file)) pieces++; else temps++;
+    }
+    for (const store of guards.get(lock) ?? [lock]) {
+      const id = documentIdAt(store), at = found.get(id), clear = isOpenGround(store);
+      found.set(id, {
+        id, store: name, bytes: (at?.bytes ?? 0) + bytes, temps: (at?.temps ?? 0) + temps,
+        clearPieces: (at?.clearPieces ?? 0) + (clear ? pieces : 0), sealedPieces: (at?.sealedPieces ?? 0) + (clear ? 0 : pieces),
+      });
     }
   }
-  return items;
-}
-
-/** The clear chunks a document rests in one store, as bytes (snapshots and incrementals, temps passed over). */
-export function clearChunksAt(dir: string, id: string): Uint8Array[] {
-  const docDir = join(dir, id.slice(0, 2), id.slice(2));
-  const out: Uint8Array[] = [];
-  for (const kind of ["snapshot", "incremental"]) {
-    for (const f of list(join(docDir, kind)).sort()) {
-      if (isTemp(f)) continue;
-      try { const bytes = readFileSync(join(docDir, kind, f)); if (readsClear(bytes)) out.push(bytes); } catch { /* gone mid-walk */ }
-    }
-  }
-  return out;
+  return [...found.values()];
 }
 
 /** What the live composition lends the census. */
 export interface DocCensusDoor {
   readonly storageDir: string;
+  /** The place's key: its home reads first. */
+  readonly placeKey: string;
   /** The live Repo: its open handles and its cap mints name documents. */
   readonly repo: { readonly handles: Record<string, { isReady(): boolean; doc(): unknown } | undefined> };
   /** The roles the composition knows documents by (`catalog`, `control`, `daemon`), by document id. */
   readonly roles: () => ReadonlyMap<string, string>;
   /** The composition's pointer names beside its handles: the catalog pointer and kin, by document id. */
   readonly pointers?: () => ReadonlyArray<{ readonly id: string } & DocRef>;
-  /** Open one sealed document under the worn session (the sealed rest's own read); absent, a sealed document reads unread. */
-  readonly openSealed?: (id: string) => Promise<Uint8Array[]>;
+  /** Read one document no handle holds, and let it go again. Null where no standing home may read it. Absent, none opens. */
+  readonly open?: (id: string) => Promise<unknown>;
 }
 
 const idOfUrl = (url: string): string => documentIdOfUrl(url) ?? url;
 
-/** A read waits on its own answer; a refusal reads as no answer, and no timer decides a slow open absent. */
-function answered<T>(p: Promise<T>): Promise<T | null> {
-  return p.then((v) => v, () => null);
-}
-
 /** Read the census through the live composition's door. */
 export async function readDocCensus(door: DocCensusDoor): Promise<DocCensusReading> {
-  const stores = censusStores(door.storageDir);
-  const dirOf = new Map(stores.map((s) => [s.name, s.dir]));
-  const items = stores.flatMap((s) => walkStore(s.name, s.dir));
+  const homes = censusHomes(door.storageDir, door.placeKey);
   const named: Array<{ id: string } & DocRef> = [...(door.pointers?.() ?? [])];
   for (const [url, label] of derivedDocAddresses()) named.push({ id: idOfUrl(url), kind: "derived", by: label });
   for (const m of capMintsAll(door.repo)) named.push({ id: idOfUrl(m.url), kind: "cap-mint", by: m.cap });
   for (const [id, handle] of Object.entries(door.repo.handles)) if (handle) named.push({ id, kind: "live-handle", by: "the live Repo" });
   const read = async (item: StoreDocEntry): Promise<DocContent> => {
-    const handle = door.repo.handles[item.id];
-    if (handle?.isReady()) {
-      try { return { doc: handle.doc() ?? null, read: item.sealedChunks > 0 ? "opened" : "clear" }; } catch { /* read the rest */ }
-    }
-    if (item.sealedChunks === 0) {
-      const chunks = clearChunksAt(dirOf.get(item.store)!, item.id);
-      return chunks.length > 0 ? { doc: decodeChunks(chunks), read: "clear" } : { read: "unreadable" };
-    }
-    const opened = door.openSealed ? await answered(door.openSealed(item.id)) : null;
-    if (opened === null || opened.length === 0) return { read: "sealed-unread" };
-    try { return { doc: decodeChunks(opened), read: "opened" }; } catch { return { read: "sealed-unread" }; }
+    const as = item.sealedPieces > 0 ? "opened" : "clear", handle = door.repo.handles[item.id];
+    if (handle?.isReady()) return { doc: handle.doc() ?? null, read: as };
+    const doc = await door.open?.(item.id);
+    if (doc !== undefined && doc !== null) return { doc, read: as };
+    return { read: item.sealedPieces > 0 ? "sealed-unread" : "unreadable" };
   };
-  return censusDocuments({ entries: items, rootStore: ROOT_STORE, stores: stores.map((s) => s.name), named, roles: door.roles(), read });
+  return censusDocuments({ entries: homes.flatMap((home) => walkHome(home.name, home.dir)), rootStore: PLACE_HOME, stores: homes.map((home) => home.name), named, roles: door.roles(), read });
 }

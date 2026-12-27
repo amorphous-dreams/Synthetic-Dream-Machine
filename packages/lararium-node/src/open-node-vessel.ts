@@ -1,6 +1,6 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { bootPlanes } from "./boot-planes.js";
 import { circleSeeks } from "@lararium/mesh/home-dials";
 import type { GateLink } from "@lararium/mesh/gate-link";
@@ -3461,7 +3461,7 @@ async function prepareNodeBootOn(
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
           urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
-          read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
+          read: (url) => docAtRest(repo, url),
           face: {
             open: async () => {
               const holder = standingCustody();
@@ -5655,8 +5655,8 @@ async function prepareNodeBootOn(
     liftSessionSign,
     facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches].map((w) => w.down("down"))); },
     shoreFlush: () => flushShores(),
-    // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
-    // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
+    // THE DOCUMENT CENSUS reads this vessel's own homes, read-only: the pointers this composition reads back, the roles it knows
+    // its documents by, and one document at a time where no handle holds it and a standing home may read it.
     docCensus: () => {
       const idOf = (url: string | null | undefined): string | null => documentIdOfUrl(url);
       const daemonId = idOf(bootstrap?.daemonUrl);
@@ -5667,7 +5667,8 @@ async function prepareNodeBootOn(
       if (faceCatalogDocId !== null) { roles.set(faceCatalogDocId, "catalog"); pointers.push({ id: faceCatalogDocId, kind: "catalog", by: "the face's catalog" }); }
       if (daemonId !== null) { roles.set(daemonId, "daemon"); pointers.push({ id: daemonId, kind: "pointer", by: "the bootstrap's daemon document" }); }
       return readDocCensus({
-        storageDir, repo: repo as unknown as DocCensusDoor["repo"], roles: () => roles, pointers: () => pointers,
+        storageDir, placeKey: place.key, repo: repo as unknown as DocCensusDoor["repo"], roles: () => roles, pointers: () => pointers,
+        open: (id) => hives.read(id),
       });
     },
     floorStanding: () => checkoutFloorStanding,

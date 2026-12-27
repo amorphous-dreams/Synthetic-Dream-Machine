@@ -12,6 +12,8 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/vessel-hives
  */
 import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { readAtRest } from "@lararium/mesh/rest-read";
 import type { DocumentBackend } from "@lararium/mesh/document-backend";
 import type { PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "./hive.js";
@@ -29,6 +31,8 @@ export interface VesselHives {
   readonly place: LitHome;
   /** A lit face's home, by the face's key. */
   face(key: string): LitHome | null;
+  /** What rests of a document, read once through whichever standing home may read it. A dark face's home answers null. */
+  read(documentId: string): Promise<LarDoc | null>;
   /** Light a face; answers its home. A face already lit answers the home that stands. */
   light(key: string, lit: HomeLit): Promise<LitHome>;
   /** Close a face's hive and its rests. */
@@ -55,6 +59,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     place: own,
     backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => { const key = begun.get(id); return key === undefined ? undefined : key === null ? own.backend : standing.get(key)?.backend; }, (hear) => { moved = hear; }),
     face: (key) => standing.get(key) ?? null,
+    read: async (documentId) => { const at = addressOfDocument(documentId); for (const home of [own, ...standing.values()]) if (await home.backend.holds(at)) return await readAtRest(home.backend, at); return null; },
     light: (key, lit) => {
       let home = faces.get(key);
       if (!home) {

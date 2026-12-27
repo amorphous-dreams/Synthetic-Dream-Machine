@@ -13,16 +13,14 @@
  * ANERGIZES at the peer's gate and never syncs; the deny is load-bearing, not an incidental transport failure.
  * A dial with no pin in the index, or no presentation to make, stands INERT and says why by name.
  *
- * THE RETURN IS ARMED. A `find` that settled `unavailable` during a partition leaves nothing to re-offer.
- * `armDialReconnect` counts each dial's crossings: the first connects, every one after it RETURNS, and a return
- * re-folds through `onReconnect` and re-asks `docUrl`. A fallen link calls again by itself (`gate-dial`).
+ * THE RETURN IS ARMED. A fallen link calls again by itself (`gate-dial`), and each return re-folds through `onReconnect`.
  *
  * CLEAN LIFECYCLE. `stop()` stands each re-arm down and disconnects each dial, so no socket leaks past the vessel's close.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/nexus-client-dial
  */
 
-import { type GateDial, type GateDialOptions } from "@lararium/mesh/gate-dial";
+import { type GateDial, type GateDialOptions, type GateDialState } from "@lararium/mesh/gate-dial";
 import { homeDials, type HomeDialled, type HomeDials } from "@lararium/mesh/home-dials";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { nodeDialSocket } from "./node-dial-socket.js";
@@ -55,8 +53,8 @@ export interface NexusClientDialConfig {
   readonly homes:      readonly NexusHome[];
   /** The audience the dial names — the daemon bag, the gate's armed audience, where none is named. */
   readonly aud?:       string;
-  /** OPTIONAL: an island/doc URL to `repo.find()` once mounted, asked anew at each return. */
-  readonly repo?:      DialDocAsker;
+  /** OPTIONAL: a document to `repo.find()` once mounted. */
+  readonly repo?:      { find(url: string): Promise<unknown> };
   readonly docUrl?:    string | null;
   /** A log sink for the dial (defaults to a no-op). */
   readonly onLog?:     (line: string) => void;
@@ -64,65 +62,22 @@ export interface NexusClientDialConfig {
   readonly onReconnect?: () => Promise<void> | void;
 }
 
-/** The adapter shape the re-arm reads — its own `peer-candidate` event and nothing else. Named as a
- *  SHAPE rather than the concrete adapter so the arm constructs no socket and a witness can drive it. */
-export interface DialCandidateSource {
-  on(event: "peer-candidate", listener: (payload: { peerId: string }) => void): unknown;
-  off?(event: "peer-candidate", listener: (payload: { peerId: string }) => void): unknown;
-  removeListener?(event: "peer-candidate", listener: (payload: { peerId: string }) => void): unknown;
-}
-
-/** The one Repo reading the re-arm performs. */
-export interface DialDocAsker { find(url: string): Promise<unknown>; }
+/** What the return reads of a dial: each state it says. */
+export interface DialStates { onState(hear: (state: GateDialState) => void): () => void }
 
 /**
- * ARM THE RETURN on Socket A.
- *
- * The inherited `WebSocketClientAdapter` re-dials on its own and nothing above it hears, so a peer that
- * comes back from a partition re-attaches at the transport and NOTHING re-asks: `CollectionSynchronizer`
- * re-offers only the docs a live query already registered, and a `find` that settled `unavailable` during
- * the cut left no query to re-offer — so that document never crosses again, silently. Beside it, the
- * boards the cut staled (membership · posture · realm registrations) stay stale, and the Repo caches its
- * share verdict per (doc, peer) until something asks it to read anew.
- *
- * The adapter announces each successful gate crossing as `peer-candidate`. The FIRST is the connect; every
- * one after it is a RETURN. On a return the arm re-folds through `onReconnect` and then re-asks `docUrl`.
- *
- * FAIL-SOFT BOTH WAYS, and the order carries it: a torn re-fold MUST NOT cost the re-ask (the doc is the
- * thing the operator notices), and a down peer's rejected re-ask must cost the next return and never the
- * process. Both are caught here, and both are logged.
+ * ARM THE RETURN. The dial calls again by itself, and its link trades every open document anew; the boards a caller folded
+ * during the cut stay as they stood until somebody folds them again. So the first `connected` counts as the connect, and each
+ * one after it fires `onReconnect`. A re-fold that fails gets named and costs the next return nothing.
  */
-export function armDialReconnect(input: {
-  readonly adapter:      DialCandidateSource;
-  readonly repo:         DialDocAsker;
-  readonly docUrl?:      string | null;
-  readonly onReconnect?: () => Promise<void> | void;
-  readonly onLog?:       (line: string) => void;
-}): { stop(): void } {
-  const log = input.onLog ?? ((): void => { /* quiet */ });
-  let crossings = 0;
-  let stopped = false;
-  const onCandidate = ({ peerId }: { peerId: string }): void => {
-    crossings += 1;
-    if (stopped || crossings < 2) return;                    // the first crossing is the CONNECT
-    void (async () => {
-      log(`nexus dial-out RE-connected at peer ${peerId} — re-folding the boards and re-asking the peer doc`);
-      try { await input.onReconnect?.(); }
-      catch (err: unknown) { log(`nexus dial-out re-fold failed (the re-ask follows anyway): ${String(err)}`); }
-      if (stopped || !input.docUrl) return;
-      try { await input.repo.find(input.docUrl); log(`nexus dial-out re-asked peer doc ${input.docUrl}`); }
-      catch (err: unknown) { log(`nexus dial-out could not re-ask peer doc ${input.docUrl}: ${String(err)}`); }
-    })();
-  };
-  input.adapter.on("peer-candidate", onCandidate);
-  return {
-    stop(): void {
-      if (stopped) return;
-      stopped = true;
-      const drop = input.adapter.off ?? input.adapter.removeListener;
-      try { drop?.call(input.adapter, "peer-candidate", onCandidate); } catch { /* an adapter that drops nothing keeps a listener that now returns early */ }
-    },
-  };
+export function armDialReconnect(input: { readonly adapter: DialStates; readonly onReconnect?: () => Promise<void> | void; readonly onLog?: (line: string) => void }): { stop(): void } {
+  let linked = false, stopped = false;
+  const unhear = input.adapter.onState((state) => {
+    if (stopped || state.state !== "connected") return;
+    if (!linked) { linked = true; return; }
+    void (async () => { await input.onReconnect?.(); })().catch((error: unknown) => { input.onLog?.(`nexus dial-out re-fold failed: ${String(error)}`); });
+  });
+  return { stop(): void { if (!stopped) { stopped = true; unhear(); } } };
 }
 
 /**
@@ -137,25 +92,9 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
   });
   const arms = new Map<GateDial, { stop(): void }>();
 
-  /** THE RETURN. Without this a dial is connect-once to the documents a partition left unavailable. */
-  const arm = (dial: GateDial): { stop(): void } => {
-    let unhear = (): void => {};
-    const rearm = armDialReconnect({
-      adapter: {
-        on: (_event, listener) => { unhear = dial.onState((state) => { if (state.state === "connected") listener({ peerId: state.peer }); }); },
-        off: () => { unhear(); },
-      },
-      repo: { find: async (url) => cfg.repo?.find(url) },
-      ...(cfg.repo && cfg.docUrl ? { docUrl: cfg.docUrl } : {}),
-      ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}),
-      onLog: log,
-    });
-    return rearm;
-  };
-
   const stand = ({ home, ...dialled }: NexusHome): GateDial => {
     const dial = dials.stand(home, dialled)!;
-    if (!arms.has(dial)) arms.set(dial, arm(dial));
+    if (!arms.has(dial)) arms.set(dial, armDialReconnect({ adapter: dial, onLog: log, ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}) }));
     dial.connect();
     return dial;
   };

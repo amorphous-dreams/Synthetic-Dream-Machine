@@ -17,7 +17,8 @@ import {
   type IntentSigner,
 } from "@lararium/mesh/intent-issue";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { lightFaceOn } from "@lararium/keyhive/repo-homes";
+import { docAtRest, faceCardOn, lightFaceOn } from "@lararium/keyhive/repo-homes";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceIntentVerbs, intentIdTakenAdvice } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
@@ -54,7 +55,6 @@ import { larBootstrapPath } from "../vessel-paths.js";
 import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
 import { faceJoinNonce, ownSummonsOf, witnessed, watchHandles, type AuthorityAcquisition } from "@lararium/keyhive";
-import { faceCardOn } from "@lararium/keyhive/repo-homes";
 import { loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { loadPersonaGroupRootSeed } from "../node-vessel-identity.js";
@@ -165,7 +165,7 @@ function bootstrapPersonaUrlOf(group: string): string | null {
  * plane's projection, this vessel's face atom and the fleet's standing and frontier. A co-sign gate reads its device count here, so a
  * one-device face acts on its unlock alone even where its intents plane cannot load.
  */
-export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, selector: { index?: number | undefined } | { group: string }, opts?: { readonly foundingBootstrap?: boolean }) {
+export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, selector: { index?: number | undefined } | { group: string }, opts?: { readonly foundingBootstrap?: boolean; /** Read the persona plane as it rests, holding nothing open: for a report. */ readonly glance?: boolean }) {
   const held = await listAnchoredPersonas();
   let named: number | undefined;
   if ("group" in selector) {
@@ -199,7 +199,9 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   // where one stands, else off the bootstrap the founding wrote; either way its records verify against the face's KEL
   // lineage, so a url that holds no signed log projects nothing. The intents plane reads off the face's signed plane act.
   const personaUrl = (await catalog?.urlOf(personaBagIdFor(group)).catch(() => null)) ?? bootstrapPersonaUrlOf(group);
-  const persona = personaUrl ? await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null) : null;
+  const persona: { doc(): LarDoc | undefined } | null = !personaUrl ? null
+    : opts?.glance ? await docAtRest(repo, personaUrl).then((doc) => doc && { doc: () => doc })
+    : await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null);
   const projection = face.project(faceRecordsOf([persona?.doc()], group), group);
   if (!projection.founded || projection.fork) throw new IntentRefused("face-log-unreadable");
   const signer: IntentSigner = { key: atom.key, sign: atom.sign };
@@ -245,6 +247,13 @@ export type FaceFold = Awaited<ReturnType<typeof loadFaceFold>>;
 
 /** The face's intents plane, proved against the fold's signed plane act. */
 export async function loadFacePlane(fold: FaceFold) {
+  const plane = await findOrThrow(fold.repo, await facePlaneUrl(fold), "the face's intents plane").catch(() => null);
+  if (!plane) throw new IntentRefused("intent-plane-unregistered");
+  return plane;
+}
+
+/** Where the face's intents plane rests, by the face's signed plane act. */
+export async function facePlaneUrl(fold: FaceFold): Promise<string> {
   const bag = personaSiblingBagIds(personaBagIdFor(fold.group))?.intents;
   if (!bag) throw new IntentRefused("intent-plane-name-absent");
   // THE FACE'S PROOF ANSWERS WHAT THE PLANE ENTRY ANSWERED (sealed-store#/owed, U1): the intents plane reads off the face's signed plane
@@ -253,9 +262,7 @@ export async function loadFacePlane(fold: FaceFold) {
   const planeUrl = fold.projection.planes["intents"] ?? null;
   if (!planeUrl) throw new IntentRefused("intent-plane-unregistered");
   if (entryUrl !== null && entryUrl !== planeUrl) throw new IntentRefused("intent-plane-unproved: the catalog entry lacks the face's signed plane act");
-  const plane = await findOrThrow(fold.repo, planeUrl, "the face's intents plane").catch(() => null);
-  if (!plane) throw new IntentRefused("intent-plane-unregistered");
-  return plane;
+  return planeUrl;
 }
 
 export async function loadIntentFace(repo: Repo, catalogUrl: string | undefined, selector: { index?: number | undefined } | { group: string }) {

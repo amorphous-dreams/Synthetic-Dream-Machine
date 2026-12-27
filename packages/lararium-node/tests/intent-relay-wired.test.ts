@@ -105,7 +105,7 @@ function clockless() {
   });
 }
 
-test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL: a failed flush leaves no receipt on reopen", async () => {
+test("a killed relay reopens its receipt and a retry lands nothing twice, after a clean answer and after a save that answered a fault", async () => {
   const seed = new Uint8Array(32).fill(79), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
   const grant = await record("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"d".repeat(64)}` }) as { cid: string };
   const make = (x: number) => buildAgentIntent({ group, signer: agent, delegation: grant.cid, verb: "MOVE", args: { x }, nonce: "", audience: { mode: "every" }, verbs: faceIntentVerbs() });
@@ -123,10 +123,13 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
       });
       const receipt = await holdStore(storage, async (repo) => {
       const before = await loadIntentFace(repo, catalogUrl, { group });
-      expect(intentAdmissionRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === intentEntryCid(failedEntry))).toHaveLength(0);
-      expect(intentEntryRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(0);
+      // A fault says "ask again", never "nothing landed": each word rests as it gets made, so this one may already stand.
+      const landed = () => [intentAdmissionRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === intentEntryCid(failedEntry)).length, intentEntryRecordsOfGroup(before.plane.doc(), group).filter((r: any) => r.body.entry === "intent").length];
+      expect(landed(), "the receipt and its entry rested together, though the last save answered a fault").toEqual([1, 1]);
       const face = await resolveIntentRelayFace(group, { repo, catalogUrl });
       if (!face) throw Error("held face missing");
+      expect((await face.admit(failedEntry)).status, "the same ask again finds what landed").toBe("duplicate");
+      expect(landed()).toEqual([1, 1]);
       const admitted = await face.admit(entry);
       expect(admitted.status).toBe("admitted");
       if (admitted.status !== "admitted") throw Error("entry not admitted");
@@ -135,8 +138,8 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
       });
       await holdStore(storage, async (repo) => {
         const loaded = await loadIntentFace(repo, catalogUrl, { group });
-        expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(1);
-        expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map((a) => intentAdmissionCid(a as Parameters<typeof intentAdmissionCid>[0]))).toEqual([receipt]);
+        expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(2);
+        expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map((a) => intentAdmissionCid(a as Parameters<typeof intentAdmissionCid>[0]))).toHaveLength(2);
         const fresh = await resolveIntentRelayFace(group, { repo, catalogUrl });
         if (!fresh) throw Error("held face missing");
         const retry = await fresh.admit(entry);
@@ -146,7 +149,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
         const effect = vi.fn(async () => ({ result: "done" }));
         const door = makeFaceIntentDoor({ ...intentRelayPorts(loaded), atom: loaded.signer, effects: new Map([["MOVE", effect]]), log: () => {} });
         await door.heed(); await door.heed();
-        expect(effect).toHaveBeenCalledTimes(1);
+        expect(effect, "each of the two asks acted once").toHaveBeenCalledTimes(2);
       });
     } finally { vi.restoreAllMocks(); }
   });

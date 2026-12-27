@@ -1,11 +1,11 @@
 /**
  * `lares vessel census docs=true` — EVERY DOCUMENT THE STORES HOLD, AND WHO NAMES IT, read before any sweep.
  *
- * The vessel reads its own stores (the root and each island store standing beside it) through the custody door's
- * `doc-census` frame, read-only and asking no custody: each document by id, its store, bytes, clear and sealed chunks,
+ * The vessel reads its own homes (the place's, and one for each face, lit or dark) through the custody door's
+ * `doc-census` frame, read-only and asking no custody: each document by id, its home, bytes, clear and sealed pieces,
  * and the names that reach it (the catalog pointer and its entries, a slot pointer, a binding mint, a binding, a keyhive
  * bag-doc entry, a derived address, the control home and its entries, a cap's mint at compose, a live handle, or another
- * document's content). Each entry reads one class: `current`, `duplicate` (an island copy of a root document), `orphan`
+ * document's content). Each entry reads one class: `current`, `duplicate` (a face's copy of a document the place also rests), `orphan`
  * (no live name reaches it), `last-version` (a shape the current house does not read) or `sealed-unread` (sealed, and the vessel
  * could not open it: never guessed an orphan). The host never reads the hearth itself.
  *

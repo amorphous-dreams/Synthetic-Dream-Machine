@@ -10,9 +10,9 @@
  *
  * ── THE DOCUMENT CLASSES ────────────────────────────────────────────────────────────
  *   current        a live name reaches it: named by the composition, or by a document a live name reaches
- *   duplicate      an island store's copy of a document the root store also holds
+ *   duplicate      a face's copy of a document the place's own home also holds
  *   orphan         no live name reaches it (unnamed, or named only by documents no live name reaches)
- *   last-version   a shape the current house does not read: a document holding no chunk (sync state or a stranded temp
+ *   last-version   a shape the current house does not read: a document holding no piece (a stranded temp
  *                  alone), or one the composition marks by name
  *   sealed-unread  a sealed document this vessel could not open, which no live name reaches: never guessed an orphan
  *
@@ -20,19 +20,16 @@
  * document by id and never a byte of its body; a reference names the tiddler title that carries it.
  *
  */
-import * as A from "@automerge/automerge";
-
 /** One document as one store rests it: counts and bytes, never a body. */
 export interface StoreDocEntry {
   readonly id: string;
-  /** The store's name: `(root)` for the vessel's own store, an island's folder name otherwise. */
+  /** The home that rests it: `(place)` for the vessel's own, a folder's first letters for a face's. */
   readonly store: string;
   readonly bytes: number;
-  /** Chunks that rest as Automerge bytes (snapshot or incremental). */
-  readonly clearChunks: number;
-  /** Chunks that rest as anything else (a sealed pointer or a sealed value). */
-  readonly sealedChunks: number;
-  readonly syncStates: number;
+  /** Pieces that rest in the clear: a public board's, whose address no key guards. */
+  readonly clearPieces: number;
+  /** Pieces that rest under a lock. */
+  readonly sealedPieces: number;
   /** Staged temps a writer left before its rename. */
   readonly temps: number;
 }
@@ -64,7 +61,7 @@ export const DOC_CLASSES = ["current", "duplicate", "orphan", "last-version", "s
 export type DocClass = (typeof DOC_CLASSES)[number];
 
 /** How the census read a document's content. */
-export type DocRead = "clear" | "opened" | "sealed-unread" | "no-chunk" | "unreadable";
+export type DocRead = "clear" | "opened" | "sealed-unread" | "no-piece" | "unreadable";
 
 export interface DocCensusEntry extends StoreDocEntry {
   readonly class: DocClass;
@@ -97,7 +94,7 @@ export type DocContent = { readonly doc: unknown; readonly read: "clear" | "open
 
 export interface DocCensusInput {
   readonly entries: readonly StoreDocEntry[];
-  /** The root store's name among `entries` (`(root)`). */
+  /** The place's own home among `entries`. */
   readonly rootStore: string;
   /** Every store the walk found, an empty one among them (absent: the stores `entries` name). */
   readonly stores?: readonly string[];
@@ -107,7 +104,7 @@ export interface DocCensusInput {
   readonly roles?: ReadonlyMap<string, string>;
   /** Shapes the current house does not read, by document id and why (the composition's own marks). */
   readonly lastVersion?: ReadonlyMap<string, string>;
-  /** Read one document's content (clear chunks, a live handle, or the sealed rest under the worn session). */
+  /** Read one document's content. */
   readonly read: (entry: StoreDocEntry) => Promise<DocContent>;
 }
 
@@ -134,7 +131,7 @@ export async function censusDocuments(input: DocCensusInput): Promise<DocCensusR
   const firstCopy = new Map<string, StoreDocEntry>();
   for (const r of entries) if (!firstCopy.has(r.id) || r.store === rootStore) firstCopy.set(r.id, r);
   for (const [id, entry] of firstCopy) {
-    if (entry.clearChunks + entry.sealedChunks === 0 && !live.has(id)) { readOf.set(id, "no-chunk"); continue; }
+    if (entry.clearPieces + entry.sealedPieces === 0 && !live.has(id)) { readOf.set(id, "no-piece"); continue; }
     let content: DocContent;
     try { content = await input.read(entry); } catch { content = { read: "unreadable" }; }
     readOf.set(id, content.read);
@@ -156,15 +153,15 @@ export async function censusDocuments(input: DocCensusInput): Promise<DocCensusR
   }
   const out: DocCensusEntry[] = [];
   for (const r of entries) {
-    const read = readOf.get(r.id) ?? "no-chunk";
+    const read = readOf.get(r.id) ?? "no-piece";
     const named = names.get(r.id) ?? [];
     const entry = (cls: DocClass, why?: string): DocCensusEntry => ({ ...r, class: cls, read, names: named, ...(why !== undefined ? { why } : {}) });
-    if (r.store !== rootStore && rootIds.has(r.id)) { out.push(entry("duplicate", `the root store holds ${r.id} too`)); continue; }
+    if (r.store !== rootStore && rootIds.has(r.id)) { out.push(entry("duplicate", `${rootStore} holds ${r.id} too`)); continue; }
     if (reached.has(r.id)) { out.push(entry("current")); continue; }
     const mark = input.lastVersion?.get(r.id);
     if (mark !== undefined) { out.push(entry("last-version", mark)); continue; }
-    if (r.clearChunks + r.sealedChunks === 0) {
-      out.push(entry("last-version", r.syncStates > 0 ? "sync state alone, no chunk" : r.temps > 0 ? "a stranded temp alone, no chunk" : "no chunk"));
+    if (r.clearPieces + r.sealedPieces === 0) {
+      out.push(entry("last-version", r.temps > 0 ? "a stranded temp alone, no piece" : "no piece"));
       continue;
     }
     if (read === "sealed-unread") { out.push(entry("sealed-unread", "sealed, and this vessel could not open it")); continue; }
@@ -181,8 +178,8 @@ export async function censusDocuments(input: DocCensusInput): Promise<DocCensusR
   return { stores, entries: out, counts, unreadSealed, unreadSealedCopies };
 }
 
-/** A token that may spell a document id (base58). */
-const ID_TOKEN = /[1-9A-HJ-NP-Za-km-z]{16,40}/g;
+/** A token that may spell a document id (base58): about 27 letters for a public board, about 50 for a private document. */
+const ID_TOKEN = /[1-9A-HJ-NP-Za-km-z]{16,60}/g;
 const KEYHIVE_BAG_DOC = "lar:///ha.ka.ba/keyhive/bag-doc/";
 const SLOT_TITLE = /\/wikis\/[^/]+\/[^/]+$|daemon-slot\//;
 
@@ -239,11 +236,4 @@ export function refsInDocument(
     }
   }
   return out;
-}
-
-/** Decode a document's chunks (snapshots and incrementals, in any order the store lists them). */
-export function decodeChunks(chunks: readonly Uint8Array[]): unknown {
-  let doc = A.init<Record<string, unknown>>();
-  for (const c of chunks) doc = A.loadIncremental(doc, c);
-  return A.toJS(doc);
 }

@@ -4,12 +4,14 @@
  *   (1) INERT: no sync URL, no held pin or no home to present returns null, and the gate seats nobody;
  *   (2) CONFIGURED: the same inputs complete → one home links, and `stop()` lets the link go at both ends;
  *   (3) THE RETURN: a link the far gate drops comes back by itself and fires `onReconnect`.
+ *   (4) A REFUSED CALL: no admission, another's signer or another gate's pin links nobody; the same call made true links.
  *
  * Gate: lar:///ha.ka.ba/lararium/node/nexus-client-dial
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
-import { AUDIENCE, presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import type { FacePresentation } from "@lararium/mesh/gate-dial";
+import { AUDIENCE, presenter, rootOf, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { heardBackend } from "./gate-dial-fixture.js";
 import { standWorldNode } from "./gated-node-rig.js";
 import { maybeStartNexusClientDial, type NexusClientDialInput } from "../src/nexus-client-dial.js";
@@ -60,5 +62,25 @@ describe("the node's dial-out mount", () => {
     expect(returns).toBe(0);
     far.registry.drop(() => true);
     await expect.poll(() => [near.links.length, returns]).toEqual([2, 1]);
+  });
+
+  test("A REFUSED CALL: no admission, another's signer or another gate's pin links nobody; CONTROL: the same call made true links", async () => {
+    const { far, near, input } = await stood(), other = await world({ root: rootOf("another gate") });
+    expect(other.pin.signingKey, "control: the two gates hold two keys").not.toBe(far.pin.signingKey);
+    const [home] = input.homes, told = home!.presentation as FacePresentation, stranger = await presenter(far.world, "another signer"), wrongPins = hearthPinIndex();
+    wrongPins.put("hearth-far", { ...other.pin, nexus: far.pin.nexus });
+    const refused = (over: Partial<FacePresentation>, held = input.pins) => {
+      const backend = heardBackend(), dial = maybeStartNexusClientDial({ ...input, pins: held, homes: [{ ...home!, backend, presentation: { ...told, ...over } }] })!;
+      downs.push(() => dial.stop());
+      return { backend, dial };
+    };
+    const calls = { "no admission": refused({ arm: null }), "another's signer": refused({ signer: stranger.signer }), "another gate's pin": refused({}, wrongPins) };
+    // Each refused call starts first; the true one then links twice over, so the gate had the time to seat any of them.
+    for (const round of [1, 2]) {
+      const dial = maybeStartNexusClientDial(input)!;
+      await expect.poll(() => [near.links.length, far.backend.links.length]).toEqual([round, round]);
+      await dial.stop();
+    }
+    for (const [what, { backend, dial }] of Object.entries(calls)) expect([backend.links.length, dial.dials.dial("face")!.state.state === "connected"], what).toEqual([0, false]);
   });
 });

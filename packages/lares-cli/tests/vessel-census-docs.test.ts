@@ -24,7 +24,7 @@ function capture(): { out: string[]; err: string[] } {
   return { out, err };
 }
 
-const base = { clearChunks: 1, sealedChunks: 0, syncStates: 0, temps: 0, read: "clear" as const };
+const base = { clearPieces: 1, sealedPieces: 0, temps: 0, read: "clear" as const };
 const reading = (unreadSealed = 0, unreadSealedCopies: DocCensusReading["unreadSealedCopies"] = {}): DocCensusReading => ({
   stores: [{ name: "(root)", documents: 3, bytes: 3_400 }, { name: "notes", documents: 1, bytes: 1_000 }],
   entries: [
@@ -61,7 +61,7 @@ describe("the document census", () => {
 
   test("C2b — the unread footer names documents and copies apart, and its sealed-unread share reads the class line", async () => {
     const c = capture();
-    const sealedRecord = { clearChunks: 0, sealedChunks: 1, syncStates: 0, temps: 0, read: "sealed-unread" as const, bytes: 100, names: [] };
+    const sealedRecord = { clearPieces: 0, sealedPieces: 1, temps: 0, read: "sealed-unread" as const, bytes: 100, names: [] };
     const census: DocCensusReading = {
       stores: [{ name: "(root)", documents: 2, bytes: 200 }, { name: "notes", documents: 2, bytes: 200 }],
       entries: [

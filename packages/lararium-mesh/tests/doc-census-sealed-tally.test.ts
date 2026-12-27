@@ -10,7 +10,7 @@
 import { expect, test } from "vitest";
 import { censusDocuments, type StoreDocEntry } from "../src/index.js";
 
-const sealed = (id: string, store: string): StoreDocEntry => ({ id, store, bytes: 100, clearChunks: 0, sealedChunks: 1, syncStates: 0, temps: 0 });
+const sealed = (id: string, store: string): StoreDocEntry => ({ id, store, bytes: 100, clearPieces: 0, sealedPieces: 1, temps: 0 });
 const SHARED = "5hared5ea1edDoc111111111";
 const ISLAND = "1s1and5ea1edDoc111111111";
 const REACHED = "Reached5ea1edDoc11111111";

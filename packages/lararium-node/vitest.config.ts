@@ -38,19 +38,14 @@ export const heavy = [
   // binds a real HTTP listener to prove the desk-named Web root serves GET / as 200
   "tests/pronaos-desk.test.ts",
   // real WebSocketServer + Repo + sealed-gate crossings
-  "tests/browser-crossing.test.ts",
   // real face gates + FLOW-map read-faces on four listeners: the gate-native herm relay
   "tests/herm-carriage-relay.test.ts",
   "tests/carriage-head-events.test.ts",
   // a real worker thread: the herm's daemon door settles a receipt round (L29 mirror)
-  "tests/herm-daemon-settlement.test.ts",
   "tests/nexus-client-dial.test.ts",
   // a real WebSocketServer under the engine's own server adapter: a gate's leg seats each dialing peer (V6)
-  "tests/face-wire-alias.test.ts",
   "tests/gate-sync-hives.test.ts",
-  "tests/live-wire-node-crossing.test.ts",
   "tests/crossing-matrix.test.ts",
-  "tests/sibling-channel-stand.test.ts",
   "tests/bulb-kindle.test.ts",
   "tests/bulb-serves-boot-cas-alone.test.ts",
   "tests/herm-reshares-public-blob.test.ts",
@@ -138,9 +133,7 @@ export const heavy = [
   "tests/face-cell-lights-proved.test.ts",
   // Live MessageChannel ports between a vessel's sealed rest and the island's session and docstore doors (each hat its own
   // chain: a sibling's save travels the book-to-holder route).
-  "tests/face-slot-seal-restart.test.ts",
   // A real worker thread running the built heads door, a real Repo's handle table, and the worker handle's listener between them.
-  "tests/heads-rest-wiring.test.ts",
 ];
 
 /**
