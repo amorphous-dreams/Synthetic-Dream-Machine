@@ -50,5 +50,5 @@ export function larLens(source: TW5FilterSource, operator: TW5FilterOperator, op
   return results;
 }
 
-// The operator's name is its EXPORTED name (lar-uri states the law); a dot needs the string form.
+// The operator goes by its EXPORTED name (lar-uri states the law); a dot needs the string form.
 export { larLens as "lar.lens" };
