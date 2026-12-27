@@ -15,6 +15,17 @@ tags: $:/tags/Stylesheet
 	color: <<colour tiddler-subtitle-foreground>>;
 }
 
+/* The date and the author rest at the line's right end; a narrow line lets the crumbs wrap beneath them. */
+.lar-trail-when {
+	float: right;
+	margin-left: 1.5em;
+	font-weight: 300;
+}
+
+.lar-trail-when .tc-tiddlylink {
+	margin-right: 0.3em;
+}
+
 .lar-trail-rests {
 	margin-right: 0.45em;
 	cursor: default;

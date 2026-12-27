@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/name-system
+type: text/vnd.tiddlywiki
+
+<!-- THE NAME OF A `$:/` PAGE: its last segment as written. The line beneath (`frame/nav-line`) carries the path, `$:` first, and
+     the whole title rides the hover. A title that ends on its slash holds no last segment and falls to the core's own drawing. -->
+\whitespace trim
+<h2 class="tc-title" title=<<currentTiddler>>><$text text={{{ [<currentTiddler>split[/]last[]] }}}/></h2>

@@ -3,12 +3,18 @@ tags: $:/tags/ViewTemplate
 list-after: $:/core/ui/ViewTemplate/title
 type: text/vnd.tiddlywiki
 
-<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: a residency glyph, then the address as a trail of segments. A `lar:` address
+<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: the address as a trail of segments, a residency glyph ahead of it where
+     the page rests somewhere other than here, and the date and author at the line's right end. A `lar:` address
      reads through the one address reader (`lar.uri`), a `$:/` title splits on its slashes as the core reads it, and a plain title
      draws nothing. The literal address stands on the hover.
 
-     The glyph says where the copy rests: ⌂ in this wiki, ▤ in a bag the wiki reads, ◇ in a plugin, ⇄ in the wiki the address names.
-     Its hover names the bag or the plugin. The wiki's crumb reads the word the address carries, else the wiki drawn here
+     The glyph says where the copy rests: ▤ in a bag the wiki reads, ◇ in a plugin, ⇄ in the wiki the address names; its hover
+     names the bag or the plugin. A page resting in this wiki's own layers draws no glyph: absence says home.
+
+     WHEN. The core's subtitle segments (`$:/tags/ViewTemplate/Subtitle`: author, date, whatever a plugin adds) draw at the right
+     end of this line, and the core's own subtitle line yields wherever a trail draws (config/ViewTemplateSubtitleFilters/trail).
+     The segments read the page's own fields; no clock takes part. They stand first in the line and float right, so the narrow
+     fold still counts crumbs from the line's end. The wiki's crumb reads the word the address carries, else the wiki drawn here
      (`lar-wiki`), else the page's own.
 
      COST. A draw splits one title, once, and asks the layers for one bag. A press asks the store: it lists what rests at the pressed
@@ -43,12 +49,13 @@ type: text/vnd.tiddlywiki
 	plugin={{{ [<page>is[shadow]!is[tiddler]shadowsource[]] }}}
 	bag={{{ [<page>lar.bag[]!match<page>] }}}
 	rests={{{ [<elsewhere>!is[blank]] ~[<plugin>!is[blank]] ~[<bag>!is[blank]] ~[[here]] }}}
-	glyph={{{ [<elsewhere>!is[blank]then[⇄]] ~[<plugin>!is[blank]then[◇]] ~[<bag>lar.uri:trail[]nth[3]lar.uri:name[]!match[wikis]then[▤]] ~[[⌂]] }}}
+	glyph={{{ [<elsewhere>!is[blank]then[⇄]] ~[<plugin>!is[blank]then[◇]] ~[<bag>lar.uri:trail[]nth[3]lar.uri:name[]!match[wikis]then[▤]] }}}
 	trail-popup=<<qualify "$:/state/popup/lar-trail">>
 	fold={{{ [<page>addprefix[$:/temp/lares/trail/]] }}}>
 <$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" tag="div" retain="yes" animate="yes">
 <div class={{{ [<fold>get[text]match[open]then[lar-trail lar-trail-open]] ~[[lar-trail]] }}} title=<<page>>>
-<span class="lar-trail-rests" title=<<rests>>><$text text=<<glyph>>/></span>
+<span class="lar-trail-when"><$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Subtitle]!has[draft.of]]" variable="subtitleTiddler"><$transclude tiddler=<<subtitleTiddler>> mode="inline"/></$list></span>
+<%if [<glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<glyph>>/></span><%endif%>
 <%if [enlist<steps>count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
 <$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]] ~[[open]] }}} aria-label="the whole address">…</$button>
 <%endif%>
