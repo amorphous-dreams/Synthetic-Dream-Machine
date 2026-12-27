@@ -4,7 +4,7 @@
  * produced, and asserts the TS `principalAngles` hand-roll matches scipy.linalg.subspace_angles across the
  * cases. No Python runs here — the crossing carries DATA, never a live call (web3-only law). Subspace-distance
  * parity (angles), never a trajectory or an RNG seed. Regenerate the fixture with:
- *   ./.venv/bin/python packages/lararium-mesh/scripts/spectral_parity.py
+ *   ~/.venv/bin/python packages/lararium-mesh/scripts/spectral_parity.py
  */
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
