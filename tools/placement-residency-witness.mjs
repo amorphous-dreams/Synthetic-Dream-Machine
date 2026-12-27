@@ -152,7 +152,7 @@ for (const [path, needle] of [
   ["packages/lararium-node/src/open-node-vessel.ts", 'announceHandle:   await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey)'],
   ["packages/lararium-node/src/open-node-vessel.ts", "announceDoc:   () => hermAnnounces.doc()"],
   ["packages/lararium-mesh/src/deterministic-doc.ts", "    realmAnnounceDocUrl(nexus),"],
-  ["packages/lararium-mesh/src/federation-gate.ts", "nexusBoardUrls("],
+  ["packages/lararium-mesh/src/federation-gate.ts", "keys.flatMap(nexusBoardUrls)"],
 ]) if (!read(path).includes(needle)) throw new Error(`${path} lost the realm-announce board's seat: ${needle}`);
 // The publication board's seats: its two writers, every reader, and the gate that federates it.
 for (const [path, needle] of [
