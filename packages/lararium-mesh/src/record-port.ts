@@ -116,9 +116,9 @@ export interface PortMsg_Open {
 export type PortLeaveMode = DeleteMode;
 /**
  * `at` SAYS WHERE A PAGE'S EDIT BEGAN: the heads of the copy the page last showed, as the island named them. The island lands the write
- * there, so Automerge merges it with whatever the page had yet to hear.
+ * there, so Automerge merges it with whatever the page had yet to hear. A draft also carries `of`, the reading its page showed: its save begins there.
  */
-export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[] }
+export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[]; of?: readonly PortHeads[] }
   & ({ tombstone: true; mode: PortLeaveMode; from?: string } | { tombstone?: never; mode?: never; from?: never });
 
 export interface PortMsg_Write {
@@ -298,7 +298,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
         && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
-        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])))) return null;
+        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])) && (r["of"] === undefined || isHeadsList(r["of"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
