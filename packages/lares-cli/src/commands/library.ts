@@ -37,6 +37,7 @@ import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath,
 } from "@lararium/node";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
@@ -144,7 +145,7 @@ async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previ
 /** Put one page through the wiki and carry it into its library bag. */
 export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null, fields: Readonly<Record<string, string>> = {}): Promise<"moved" | "held"> {
   const { title, bag, bagFields, working, call } = await checkLibraryPage(ask, kind, text, previous);
-  const expectedFields = { ...fields, "lar-library-page-digest": sha256HexBytesSync(Buffer.from(text, "utf8")), type: "text/memetic-wikitext+tiddlywiki" };
+  const expectedFields = { ...fields, "lar-library-page-digest": sha256HexBytesSync(Buffer.from(text, "utf8")), type: CARRIER_TYPE };
   const fieldsMatch = Object.entries(expectedFields).every(([name, value]) => String(bagFields[name] ?? "") === value);
   if (bag === text && working === null && fieldsMatch) return "held";
   if (working === null) {
