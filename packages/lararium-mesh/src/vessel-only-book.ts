@@ -3,7 +3,7 @@
  * peer reaches. The node and the browser vessel each stand it here (isomorphic by intent).
  */
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT, FLOOR_LIFTED_ROOT, FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
+import { DAEMON_CANON_TITLE_ROOT, FLOOR_LIFTED_ROOT, FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { plainField } from "./stored-value.js";
 
@@ -26,7 +26,7 @@ export function vesselOnlyDocIds(stateDoc: LarDoc | null | undefined, stateUrl: 
   const addUrl = (url: string | null) => { const id = documentIdOfUrl(url); if (id) ids.add(id); };
   addUrl(stateUrl);
   for (const [title, record] of Object.entries(stateDoc?.tiddlers ?? {})) {
-    if (title.startsWith(DAEMON_SLOT_TITLE_ROOT) || title.startsWith(DAEMON_CANON_TITLE_ROOT)) addUrl(tiddlerText(record));
+    if (title.startsWith(DAEMON_CANON_TITLE_ROOT)) addUrl(tiddlerText(record));
   }
   return ids;
 }

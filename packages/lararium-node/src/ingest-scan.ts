@@ -26,7 +26,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ridesAsPointer, mediaTypeFromExt, isOversizedBody } from "@lararium/mesh/content-handle";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiSavingIn, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type WaveLimits, type WaveWeight, takeCrest, scaleLimits, addWeight, fitsWave } from "@lararium/mesh/wave-crest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
@@ -1562,9 +1562,10 @@ export function mirrorFiles(dir: string, skipTop: readonly string[] = []): strin
  * the wave's plane, the vessel's synced base first. A plain-title working tiddler (`My Notes.tid`, `Time_ dusk.tid` stating
  * `Time: dusk`) reads home under its own title, so a re-found's lay lands it beside the loci carriers instead of dropping it.
  * A personal layer's view state reads back only where a base stands at its path (`siteMirrorFile`).
+ * The layer a wiki saves in (the daemon wiki's personal layer) holds authored `$:/` tiddlers too, and each reads home.
  */
 export function siteWaveFile(wave: Pick<MirrorWave, "uriDir" | "toBag">, file: string, tree: SyncedTree): FileSiting {
-  return siteMirrorFile(wave.uriDir, file, tree, wave.toBag.endsWith("/personal"));
+  return siteMirrorFile(wave.uriDir, file, tree, wave.toBag.endsWith("/personal") && wikiSavingIn(wave.toBag) === null);
 }
 
 /**

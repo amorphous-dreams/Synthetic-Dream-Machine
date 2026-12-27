@@ -8,6 +8,7 @@
  *
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { provingDry } from "./dry-proof.js";
@@ -18,7 +19,7 @@ import type { TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { wornOrigin, type VerbReactor } from "./verb-dispatcher.js";
 
 /** The bag the course rests in. */
-export const WORKING_BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+export const COURSE_BAG = defaultWritableSlot(DAEMON_WIKI_SLUG);
 
 /** A store the act can ride: an atomic, guarded family write and a synchronous read. */
 export type CourseStore = LarTiddlerStore & {
@@ -60,7 +61,7 @@ export function makeCourseLeaveReactor(opts: TiddlerVerbOptions): VerbReactor {
     const title = stringArg(args, "title");
     if (title.trim() === "") throw new VerbRefusal("fields-malformed", "fields-malformed: course-leave names the course item by its title: `title=<the item's bold title>`. Nothing moved.");
     const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-    const { bag } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: "default", bag: WORKING_BAG }, origin, ctx.cap, "course leave", ctx.asker);
+    const { bag } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: "default", bag: COURSE_BAG }, origin, ctx.cap, "course leave", ctx.asker);
     const store = opts.composite.writableStoreForBag(bag) as CourseStore | null;
     if (store === null) throw new VerbRefusal("remove-bag-unmounted", `course-leave: this island mounts no writable layer for ${bag}. Nothing moved.`);
     const dry = args["dry"] === true || (typeof args["dry"] === "string" && args["dry"] !== "" && args["dry"] !== "false");

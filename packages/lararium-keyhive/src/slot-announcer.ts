@@ -14,7 +14,7 @@
  */
 import { nameSlotDoc, nameSlotDocFiled } from "@lararium/mesh/slot-notice";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { DAEMON_WIKI_SLUG, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isFaceSlotBag } from "@lararium/mesh/register-bags";
 import type { SlotBindings } from "@lararium/tw5";
 import type { SlotDocResolver } from "./slot-doc-resolver.js";
@@ -25,8 +25,6 @@ export interface SlotNoticeDoor { post(msg: unknown): void; listen?(cb: (msg: un
 export interface SlotAnnouncer {
   /** Name `url` as `slug`'s `kind` document (a null or absent url names nothing). */
   readonly announced: (slug: string, kind: WikiSlotKind, url: string | null | undefined) => void;
-  /** Name a daemon device slot's document (`announceDevice`). */
-  readonly device: (kind: Exclude<WikiSlotKind, "temp">, documentId: string) => void;
   /** The resolver, each answer it gives named before its caller writes. */
   readonly announcing: (resolver: SlotDocResolver) => SlotDocResolver;
 }
@@ -62,7 +60,6 @@ export function slotAnnouncer(door: SlotNoticeDoor | null | undefined, whose: "w
   };
   return {
     announced,
-    device: (kind, documentId) => post(wikiSlotUri(DAEMON_WIKI_SLUG, kind), documentId),
     announcing: (resolver) => ({
       ...resolver,
       bindings: async (...call: [string, Parameters<SlotDocResolver["bindings"]>[1], string, { readonly mint: boolean }?]): Promise<never> => {

@@ -29,7 +29,7 @@ import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/sr
 import { wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
 import { daemonFaceCanonBag, KAHUA_BAG } from "../../lararium-mesh/src/index.js";
 import {
-  daemonWorkingMirror, daemonCanonMirror, kahuaStageMirror, daemonTempMirror, daemonDiskMirrors, faceRoot, faceSegment,
+  daemonWikiMirror, daemonCanonMirror, kahuaStageMirror, daemonTempMirror, daemonDiskMirrors, faceRoot, faceSegment,
   faceSegmentRefusal, FaceSegmentRefused, FACES_PROJECTION_DIR, siteFileToTitle, type FaceSite,
 } from "../src/bag-paths.js";
 import { faceLabelsDir, writeFaceLabel, faceSiteOf } from "../src/face-labels.js";
@@ -42,7 +42,7 @@ const heron: FaceSite = { relation: F1, segment: "Heron" };
 describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
   test("daemon working, canon, stage and temp", () => {
     expect(FACES_PROJECTION_DIR).toBe("faces");
-    expect(daemonWorkingMirror(P, heron).mirrorRoot).toBe(`${P}/faces/Heron/wikis/daemon`);
+    expect(daemonWikiMirror(P, heron).mirrorRoot).toBe(`${P}/faces/Heron/wikis/daemon`);
     expect(daemonCanonMirror(P, heron)).toEqual({ bagId: daemonFaceCanonBag(F1), mirrorRoot: `${P}/faces/Heron/bags/daemon` });
     expect(kahuaStageMirror(P, heron)).toEqual({ bagId: KAHUA_BAG, mirrorRoot: `${P}/faces/Heron/bags/kahua`, titlePaths: true });
     expect(daemonTempMirror(P, heron).mirrorRoot).toBe(`${P}/faces/Heron/wikis/daemon/temp`);

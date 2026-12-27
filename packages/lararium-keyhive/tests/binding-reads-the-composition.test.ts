@@ -20,24 +20,21 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 import { Hive } from "../src/hive.js";
 import { nameWikiStore } from "@lararium/mesh/wiki-stores";
-import { ownLayerUrl } from "./own-layer.js";
+import { ownFaceLayerUrl, ownLayerUrl } from "./own-layer.js";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
-import { VerbTable } from "@lararium/tw5";
+import { VerbTable, layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wiring.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
-import { tiddlerText } from "@lararium/mesh/base-doc";
 import { testFaceCard } from "./test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -85,14 +82,12 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
   await standHermLayers(repo, daemonHandle as never, verifyingKey);
   const stateHandle = await repo.create<LarDoc>(emptyLarDoc());
   const vesselState = vesselStateStoreOf(stateHandle as never);
-  const working = wikiSlotUri("daemon", "working");
-  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
-  composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
   secretStore.markSyncComplete();
+  const handles = new Map<string, DocHandle<LarDoc>>();
   // THE COMPOSED CONTEXT holds no engine: any read of the engine or the shore's probes throws by name, so a stand that reached for
   // them before the daemon's TW5 boot fails this fixture.
-  const bare = { composite, vesselState, secretStore, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn(), ...(options.floorKey ? { floorKey: options.floorKey } : {}),
+  const bare = { composite, vesselState, secretStore, repo, recipe: { wikiSlug: "daemon" }, handles, standLayers: standLayersOf(layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] }), handles), post: vi.fn(), ...(options.floorKey ? { floorKey: options.floorKey } : {}),
     ...(options.catalogs ? { catalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url, faceCatalogUrl: (await repo.create<LarDoc>(emptyLarDoc())).url } : {}) };
   const engineless = new Set(["tw5", "requestDrain", "saveBagOf", "receipt"]);
   const ctx = new Proxy(bare, { get: (target, key, receiver) => {
@@ -115,7 +110,6 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
   const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const, ...(hivePort ? { hivePort } : {}) });
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
-    stateHandle,
     hear: (fn: (m: { type: string; slugs?: readonly string[]; left?: readonly string[] }) => void) => { bare.post.mockImplementation(fn as never); },
     posts: () => bare.post.mock.calls.map(([m]) => m as { type: string; slugs?: readonly string[] }),
     daemonDoc: () => daemonHandle.doc() as LarDoc,
@@ -132,7 +126,7 @@ const hostTask = () => new Promise<"waits">((resolve) => setImmediate(() => reso
 
 describe("a slot binding reads the composition first (unknown means wait)", () => {
   test("under a face composition, an ask ahead of the keyhive waits and answers the face's own binding once the seat stands", async () => {
-    const { ask, stand, stateHandle } = await island();
+    const { ask, stand } = await island();
     const early = ask();
     expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
 
@@ -140,22 +134,18 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const answered = await early;
     const late = await ask();
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
-    // The answer names the FACE's device slots, the entries the vessel state holds under the face's group.
-    const entries = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("working", ceremony.personaGroupId)])));
-    expect(answered.draftUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("draft", ceremony.personaGroupId)])));
+    // The answer names the FACE's own layers, at the addresses its private name computes; the vessel state names none.
+    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
-    const { ask, composed, stateHandle } = await island();
+    const { ask, composed } = await island();
     const early = ask();
     expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
     // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
     composed();
     const answered = await early;
-    const entries = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("working", ceremony.personaGroupId)])));
-    expect(answered.draftUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("draft", ceremony.personaGroupId)])));
+    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
   });
 
   test("the herm answers all three layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {

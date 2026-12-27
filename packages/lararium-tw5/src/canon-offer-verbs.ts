@@ -32,6 +32,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
+import { defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -52,7 +53,7 @@ export interface CanonOfferVerbOptions extends ActionHandlerOptions {
 /** A page named by its wiki's address (`lar://herm/<address>`) reads as the title that wiki's working layer holds it under. */
 const titleIn = (working: string, word: string): string => {
   const read = readQualifiedLar(word);
-  if (!read.ok || read.lar.slug === null || working !== `lar:///ha.ka.ba/wikis/${read.lar.slug}/working`) return word;
+  if (!read.ok || read.lar.slug === null || working !== defaultWritableSlot(read.lar.slug)) return word;
   return `lar:///${read.lar.inner.slice(`lar://${read.lar.slug}/`.length)}`;
 };
 

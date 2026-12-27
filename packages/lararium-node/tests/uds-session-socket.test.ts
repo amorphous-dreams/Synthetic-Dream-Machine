@@ -96,7 +96,7 @@ describe("UDS session socket", () => {
     const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
+    composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "personal")), writable: true });
     const dir = mkdtempSync(join(tmpdir(), "uds-session-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const placed: Array<{ requestedBy: string; face?: string; requestId: string }> = [];
@@ -152,7 +152,7 @@ describe("UDS session socket", () => {
     const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
+    composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "personal")), writable: true });
     const dir = mkdtempSync(join(tmpdir(), "uds-no-door-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, placeVerb: () => { throw new Error("no verb should run"); } });

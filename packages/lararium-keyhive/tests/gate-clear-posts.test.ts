@@ -77,10 +77,11 @@ async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear"
       doc.tiddlers[title] = { tiddler: { title, text: signedEpoch(options.epoch!) } } as never;
     });
   }
-  // The working layer already stands; the verifier can finish after the gate without a slot mint.
-  const working = wikiSlotUri("daemon", "working");
-  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
-  composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
+  // The daemon wiki's layers already stand; the verifier can finish after the gate without opening one.
+  for (const kind of ["personal", "working", "draft"] as const) {
+    const bag = wikiSlotUri("daemon", kind);
+    composite.addLayer({ bagId: bag, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), bag), writable: kind !== "working", defaultWritable: kind === "personal" });
+  }
   const post = vi.fn();
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
   secretStore.markSyncComplete();

@@ -69,7 +69,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
+  composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "personal")), writable: true });
   const dir = mkdtempSync(join(tmpdir(), "uds-chore-face-"));
   const claim = await claimStore(dir, { holder: "vessel" });
   const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "nexus", aid: "nexus-one.synthetic" }), open: async ({ faceRef }) => ({ ok: true, supply: {
@@ -485,7 +485,7 @@ test("RED XV5 (#407 M1, M3): the door refuses a private bag first, then a write 
   const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, petnames: [[1, "Wren"], [2, "wren"], [3, "4"]] });
   const env = await v.open("h0");
   const ask = (requestId: string, verb: string, args: Record<string, unknown>) => v.peer.ask({ op: "session:call", ...env, requestId, verb, args });
-  expect(await ask("private", "tiddler-get", { title: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "cross-face-private" });
+  expect(await ask("private", "tiddler-get", { title: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/draft", target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "cross-face-private" });
   expect(await ask("write", "tiddler-put", { ...READ, text: "x", target: 1 })).toMatchObject({ kind: "session:refused", refusal: "cross-face-write-refused" });
   expect(await ask("unknown", "tiddler-get", { ...READ, target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "target-unknown" });
   expect(await ask("doubled", "tiddler-get", { ...READ, target: "WREN" })).toMatchObject({ kind: "session:refused", refusal: "target-ambiguous" });

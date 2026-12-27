@@ -2,24 +2,21 @@
  * lit-face-target — THE FACE-NAMED WAVE'S TARGET on the daemon island (the lit set, sealed-store#/the-lit-set).
  *
  * One seed lays every open face's memory, each in its own layer. A wave naming face h<N> resolves h<N>'s OWN document for the
- * target bag: its daemon canon by h<N>'s relation (`daemon-canon/<relation>`), and the daemon wiki's device slots: the worn
- * face's mounted layer, or the document a sibling's own wear named. Each lit face
- * keeps a hive of its own, and its saves carry that hive's signature. A SIBLING'S DAEMON SLOT
- * OPENS ONLY WHERE ITS OWN WEAR NAMED IT: the vessel state names the document that face's wear minted under its own group
- * (`daemon-slot/<kind>/<group>`), so the slot opens as that face's own. This island never mints a sibling's slot: a slot
- * document minted ahead of the face's wear would have to stand in the vessel's map and in that wear's attach as the same
- * document, and no vector proves that crossing, so a kind the face's wear never named resolves nothing. The wave refuses
- * `face-unresolved` there, and the seed names the face as waiting for its own wear. The answer carries the document's OWNER as
+ * target bag: its daemon canon by h<N>'s relation (`daemon-canon/<relation>`), and the daemon wiki's own layers: the worn
+ * face's mounted layer, or the document at the address a sibling's private name computes. Each lit face
+ * keeps a hive of its own, and its saves carry that hive's signature. A SIBLING'S DAEMON LAYER OPENS ONLY WHERE IT RESTS: a
+ * layer no wear of that face began resolves nothing, the wave refuses `face-unresolved` there, and the seed names the face as
+ * waiting for its own wear. The answer carries the document's OWNER as
  * the vessel state names it, so the action handler lands the wave only where that owner is h<N>, and never on the worn
  * face. A face outside the lit set resolves nothing. The store door's per-face lane (`face-lane`) and each sibling's own
- * engine (`face-engine`, over `makeLitFaceDocs`) reach a lit sibling's daemon canon and named slots through this same
+ * engine (`face-engine`, over `makeLitFaceDocs`) reach a lit sibling's daemon canon and layers through this same
  * resolution.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import type { HeldLayer } from "./layer-standing.js";
 import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri, type HatLayers } from "@lararium/mesh/wiki-recipe";
-import { daemonCanonTitle, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { daemonCanonTitle } from "@lararium/mesh/device-daemon-docs";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -33,11 +30,18 @@ export interface LitFace {
   readonly relation: string | null;
 }
 
+/** A layer of the daemon wiki a face holds. */
+export type DaemonLayerKind = "working" | "draft" | "personal";
+
 export interface LitFaceTargetDeps {
   /** The worn (mounted) face, or null at the floor. */
   readonly worn: () => LitFace | null;
   /** Every sibling face lit beside it. */
   readonly siblings: () => Iterable<LitFace>;
+  /** The address of a lit face's own layer of its daemon wiki, computed from its private name; null where this island holds none. */
+  readonly layer: (face: number, kind: DaemonLayerKind) => string | null;
+  /** Whether that face's home on this device already keeps a document. */
+  readonly rests: (face: number, url: string) => Promise<boolean>;
   /** The vessel state's reader. */
   readonly state: () => { get(title: string): Promise<unknown> } | null;
   /** The worn face's mounted store for a bag (the composite's layer), or null. */
@@ -54,7 +58,6 @@ export interface LitFaceTargetDeps {
 const SLOT = /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|draft|personal)$/;
 const NAMED = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/;
 const CANON = /^lar:\/\/\/ha\.ka\.ba\/bags\/daemon-([^/]+)$/;
-const slotTitle = daemonSlotTitle;
 const canonTitle = daemonCanonTitle;
 
 /** The document id a store stands on, or null. */
@@ -63,26 +66,26 @@ const docIdOf = (store: unknown): string | null => {
   return typeof id === "string" && id.length > 0 ? id : null;
 };
 
-/** A lit face's own document for a daemon bag, as the vessel state names it: its url and the face that owns it. */
+/** A lit face's own document for a daemon bag: its url and the face that owns it. */
 export type LitFaceDocs = (face: number | null, bag: string) => Promise<{ readonly url: string; readonly owner: number | null } | null>;
 
 /**
- * THE LIT FACE'S OWN DOCUMENTS off the vessel state, read alone (nothing mints): a face's daemon canon by its own
- * relation, and a SIBLING's daemon slot where its own wear named one. The worn face's slots answer through its mounted layer
- * (`makeLitFaceTarget`), never here.
+ * THE LIT FACE'S OWN DOCUMENTS, read alone (nothing mints): a face's daemon canon by its own relation, as the vessel state names
+ * it, and a SIBLING's daemon layer at the address its private name computes, where that face's home here keeps it. The worn
+ * face's layers answer through its mounted store (`makeLitFaceTarget`), never here.
  */
-export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings" | "state">): LitFaceDocs & { ownerOf(bag: string, documentId: string | null): Promise<number | null> } {
+export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings" | "state" | "layer" | "rests">): LitFaceDocs & { ownerOf(bag: string, documentId: string | null): Promise<number | null> } {
   const lit = (): LitFace[] => [...(deps.worn() ? [deps.worn()!] : []), ...deps.siblings()];
   const named = async (title: string): Promise<string | null> => {
     const state = deps.state();
     return state ? documentIdOfUrl(tiddlerText((await state.get(title)) as never)) : null;
   };
-  /** The face of the lit set the vessel state names as `documentId`'s owner for `bag`, or null. */
+  /** The face of the lit set that holds `documentId` as its own `bag`, or null. */
   const ownerOf = async (bag: string, documentId: string | null): Promise<number | null> => {
     if (documentId === null) return null;
     const slot = SLOT.exec(bag);
     for (const face of lit()) {
-      if (slot && (await named(slotTitle(slot[1]!, face.group))) === documentId) return face.handleIndex;
+      if (slot && documentIdOfUrl(deps.layer(face.handleIndex, slot[1] as DaemonLayerKind)) === documentId) return face.handleIndex;
       if (!slot && face.relation !== null && (await named(canonTitle(face.relation))) === documentId) return face.handleIndex;
     }
     return null;
@@ -95,9 +98,12 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
     if (target === null) return null;
     let id: string | null = null;
     if (canon && target.relation !== null && decodeURIComponent(canon[1]!) === target.relation) id = await named(canonTitle(target.relation));
-    // A SIBLING'S DAEMON SLOT ITS OWN WEAR NAMED: the vessel state already names that face's document (minted at its own
-    // wear, under its own group), so it opens as that face's own. A kind its wear never named stays unresolved: nothing mints.
-    if (slot && (worn === null || target.handleIndex !== worn.handleIndex)) id = await named(slotTitle(slot[1]!, target.group));
+    // A SIBLING'S DAEMON LAYER stands at the address its private name computes, on every device of that face. A layer its home here
+    // keeps no word of stays unresolved: nothing mints.
+    if (slot && (worn === null || target.handleIndex !== worn.handleIndex)) {
+      const url = deps.layer(target.handleIndex, slot[1] as DaemonLayerKind);
+      if (url !== null && await deps.rests(target.handleIndex, url)) id = documentIdOfUrl(url);
+    }
     return id ? { url: `automerge:${id}`, owner: await ownerOf(bag, id) } : null;
   };
   return Object.assign(docs, { ownerOf });
@@ -105,7 +111,7 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
 
 /**
  * WHAT AN UNWORN HAT'S ISLAND MOUNTS: the hat's own daemon layers, its canon, the folders its light named and its hearth's name.
- * Each document answers only where the vessel state names this hat its owner. A layer its wear never made answers null, and nothing mints.
+ * Each document answers only where this hat owns it. A layer its wear never made answers null, and nothing mints.
  */
 export async function hatLayersOf(deps: {
   readonly face: LitFace;
@@ -118,7 +124,7 @@ export async function hatLayersOf(deps: {
     const doc = await deps.docs(face.handleIndex, bag);
     return doc !== null && doc.owner === face.handleIndex ? doc.url : null;
   };
-  const slot = (kind: "personal" | "draft" | "working") => own(wikiSlotUri(DAEMON_WIKI_SLUG, kind));
+  const slot = (kind: DaemonLayerKind) => own(wikiSlotUri(DAEMON_WIKI_SLUG, kind));
   const canonBag = face.relation !== null ? daemonFaceCanonBag(face.relation) : null;
   const canonUrl = canonBag !== null ? await own(canonBag) : null;
   return {

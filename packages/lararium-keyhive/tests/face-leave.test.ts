@@ -31,7 +31,7 @@ import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js
 
 /** A store that takes a plane at once. */
 const AT_REST = async (): Promise<void> => {};
-const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+const BAG = "lar:///ha.ka.ba/wikis/daemon/personal";
 /** The marks a fake store's changes carry (a change's own message), kept beside the `landed` map it stands for. */
 const marksOf = new WeakMap<object, Set<string>>();
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
@@ -473,7 +473,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     // A proof moved after signing reads forged; a personal layer refuses by name.
     const good = await carried({ group: "face-s", atom: s.atom });
     await expect(admitShoreVotum("face-r", "tiddler-put", { ...good, title: "Moved" }, null, grant, held, isl.roster)).rejects.toMatchObject({ reason: "votum-vower-forged" });
-    await expect(admitShoreVotum("face-r", "tiddler-put", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/personal"), null, grant, held, isl.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
+    await expect(admitShoreVotum("face-r", "tiddler-put", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/garden/personal"), null, grant, held, isl.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
     // A roster that cannot read the sender waits: the refusal-free error the door leaves open.
     await expect(admitShoreVotum("face-r", "tiddler-put", good, null, grant, held, { siblingOf: () => "waits" })).rejects.toBeInstanceOf(VotumWaits);
     void vi;
@@ -530,9 +530,9 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-x", atom: x.atom }), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
     const good = await carried({ group: "face-s", atom: s.atom });
     await expect(admitShoreVotum("face-r", "tiddler-delete", { ...good, title: "Moved" }, null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-forged" });
-    await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/personal"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
+    await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/garden/personal"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/draft"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
-    // A layer that is no working layer still asks the grant for a delete.
+    // A layer no wiki saves in still asks the grant for a delete.
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/canon"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
     void one;
   });

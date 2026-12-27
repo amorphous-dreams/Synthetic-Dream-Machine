@@ -60,7 +60,7 @@ The ruling names FOUR strata per recipe — ''canon bags'' ← ''named wiki bag'
 | `disk-projection#/projection-routing` rule 3 (`:142`) | siting overrides ride `config/disk-paths` and `config/disk-extensions` | `makeTw5FileInfo` accepts `pathFilters`/`extFilters` (`packages/lararium-tw5/src/tw5-file-info.ts:46-48`) and `exportCarrierFile` passes neither (`packages/lararium-tw5/src/meme-write.ts:57`, `:76`); the only mention sits in a comment (`bag-paths.ts:30`) | designed, unwired — MARKED OWED on the carrier |
 | `bag-wiki-uri-split` (`bag-wiki-uri-split.mem`) | `wikis/{slug}` = the live wiki; the `@working`/`@draft`/`@personal` binding per (PersonaGroup × fingerprint) | host and island read ONE resolver; the draft floor stands when no seat does | agrees |
 | `residency-model#/yang-yin-chao` (`residency-model.mem:208-211`) | temp among the coordinates "keyed by (PersonaGroup × recipe-fingerprint)" | temp holds no key; a fresh `MemoryTiddlerStore` per boot (`island-recipe.ts:67-70`) | overstated — HEALED (temp drawn outside the keyed set) |
-| `wiki-layer-ontology#/the-daemon-wiki` | the daemon wiki attaches its own working layer; a failed attach refuses the boot | `attachDaemonWorking`; the working layer projects to `wikis/daemon/` (`open-daemon-vm.ts` `diskMirrors`); `bags/daemon` stays mirrorless | agrees; the attach and the mirror both stand |
+| `wiki-layer-ontology#/the-daemon-wiki` | the daemon wiki attaches its own layers; a failed attach refuses the boot | `attachDaemonLayers`; the personal layer projects to `wikis/daemon/` (`open-daemon-vm.ts` `diskMirrors`); `bags/daemon` stays mirrorless | agrees; the attach and the mirror both stand |
 | genesis system recipes (`genesis-doc.ts` `systemRecipe`) and the user recipe (`wiki-mint-handlers.ts` init) | `writable-bag` = `wikis/{slug}/working`; the `bag-stack` = the expanded cascade minus the instance slots | both minters write `recipeRecordFields`; the mount reads `recipeFromRecord` | ONE shape — CONVERGED (`tests/recipe-record.test.ts`) |
 
 <<~/ahu>>
@@ -77,7 +77,7 @@ The ruling names FOUR strata per recipe — ''canon bags'' ← ''named wiki bag'
 # ''A non-meme file enters by three doors and leaves by one, and foreign titles leave by none.'' Enter: (a) `lares ingest source=true to=true` scans `.mem` and any extension, pairs a `.meta` sidecar, derives the URI by the address siting rule (`ingest-core.ts:83-88`, `:111-113`, `:171-181`); the island runs `tw5.parseFields(meta)` then `tw5.deserialize(ext, text, base)` (`action-handler.ts:863-873`) and packs foreign-titled members into `$:/config/OriginalTiddlerPaths` (`:815-833`). (b) `act LOAD to=` takes carriers with the verb, same registry route (`:641-707`). (c) the in-wiki drag-drop / `$:/Import` ride TW5's own DOM deserializer and then the cascade — no house code touches it. Leave: the ONE render shore `exportCarrierFile` (`meme-write.ts:40-77`) → `makeTw5FileInfo` (`tw5-file-info.ts:88-176`) picks `.tid` / content + `.meta` / `.json` exactly as `generateTiddlerFileInfo` does, base64 for a binary type (`:140`), and the projector sites it at `<uri-path><ext>` (`disk-projector.ts` `flush`). But `carrierBaseRelPath` sites only `lar:///w.w.w/…` names (`bag-paths.ts:84-99`): a `.png` ingested under a `lar:` URI round-trips; a `HelloThere.tid` pack member reaches disk only through REPACK of its pack (`action-handler.ts:352-370`).
 # ''The meme read over a recipe (`get title=lar://<wiki>/… aperture=arc`) reads the designated bag, not the stack'' — DISSOLVED by ruling ("The stack."). GET walks the whole cascade top-down and answers from the first bag holding a record under the root, where a tombstone answers the meme absent; PUT writes the designated bag alone. Witness: `tests/meme-verbs.test.ts` "READS THE STACK"; two-vessel e2e ⑦ ★ (canon answers through `recipe=` on B).
 # ''Two recipe shapes, one name'' — DISSOLVED. `recipeRecordFields` ⇆ `recipeFromRecord` (`@lararium/mesh` wiki-recipe.ts); `catalog` leaves the user stack; the live lararium bag mounts as a library (a record that names it mounts it), and the system recipe alone names it: every other wiki reads it through the floor's snapshot. The libraries a record names lay at boot AND reconcile live.
-# ''`working` and `personal` against the four strata'' — RULED. "named wiki bag" = `working`; `personal` keeps its own layer. The daemon wiki also mounts a working layer.
+# ''`working` and `personal` against the four strata'' — RULED. "named wiki bag" = `working`; `personal` keeps its own layer. The daemon wiki saves in its personal layer (operator ruling 2026-12-27).
 
 <<~/ahu>>
 
@@ -92,7 +92,7 @@ The ruling names FOUR strata per recipe — ''canon bags'' ← ''named wiki bag'
 # ''Does the meme read over a recipe (`get title=lar://<wiki>/… aperture=arc`) read the stack?'' RULED: "The stack."
 # ''Does the `draft.of` FIELD decide routing?'' RULED: `draft.of` drives draft routing; DELETE placement follows the landed ledger and layer order.
 # ''Which non-meme file types enter through `lares ingest`?'' Every extension, through TW5's registry; binaries under `bags/` read OPEN (talk-story).
-# ''Does the daemon wiki gain its `working` layer?'' RULED: working layers for all wikis; the late attach stands.
+# ''Does the daemon wiki gain its `working` layer?'' RULED: working layers for all wikis; the late attach stands, and the daemon wiki's saves land in its personal layer (operator ruling 2026-12-27).
 # ''Do the route skins and the in-VM face ship as one bundle, or two?'' RULED: ''one bundle, the caps decide what rings''. The ruling, its three grounds and what it leaves open stand at api/pono/recipe-layer-model#/one-bundle.
 
 <<~/ahu>>
@@ -138,9 +138,9 @@ Road A of the bridge would have added a packed module to that same bundle, apply
 
 ''Register: Model-Standing, measured 2026-11-14.'' Before this slot no one carrier set the two recipes side by side: api/pono/recipe-layer-model#/as-mounted lays the island, daemon and host composites by MOUNT, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>> #/the-working-layer rules the carry law by CAP CONTRACT, and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>> #/the-recipe tells the daemon stack by ORGAN. This slot reads all three against the code, a line per layer, top line winning a read.
 
-!!! The daemon's device slots (from api/pono/recipe-layer-model#/daemon-and-domain)
+!!! The daemon's layers (from api/pono/recipe-layer-model#/daemon-and-domain)
 
-''The status door, walked on a scratch hearth (2026-11-14):'' `temp` read unwritable through `wiki_status`, its `why` reading `bag not registered`. ''OWED'': whether the daemon's `draft` and `personal` device slots project to disk, seed or travel in an export stands unmeasured.
+''The status door, walked on a scratch hearth (2026-11-14):'' `temp` read unwritable through `wiki_status`, its `why` reading `bag not registered`. ''OWED'': whether the daemon's `draft` layer seeds or travels in an export stands unmeasured.
 
 !!! Two further classes, specified (from api/pono/recipe-layer-model#/daemon-and-domain)
 
@@ -159,7 +159,7 @@ The bag meta law owes the `derived` key beside `cap-tier` and `home` (<<~ loulou
 
 * ''Gaia 2026 ~ kāpae.'' Keoni keeps a team runbook wiki at work: canon holds the approved procedures, the working layer holds the team's edits. A deprecated procedure still sits in canon until the next review. He deletes it in the working layer; every teammate's wiki reads it gone that afternoon, canon keeps it for the reviewer, and a teammate's laptop that comes back online with a stale copy does not resurrect it.
 * ''Gaia 2026 ~ reveal.'' Mele drafted a rewrite of a recipe card in her `personal` layer of the family cookbook wiki, then decided Tūtū's original reads better. She deletes with `reveal`: her rewrite leaves, and Tūtū's card from the working layer shows again, untouched.
-* ''Elyncia 5492 ~ kāpae.'' At the Crossroads shrine of Harrowgate, a keeper learns that a ley-line rite in the lifted stage carries a corrupted verse. On her own device she sets it aside in the daemon working layer: the shrine's figure stops reciting it to her at once, the fleet's stage keeps the verse for the elders to judge, and her shadow shows its diff until the elders withdraw the item or re-lift it whole.
+* ''Elyncia 5492 ~ kāpae.'' At the Crossroads shrine of Harrowgate, a keeper learns that a ley-line rite in the shared canon carries a corrupted verse. She sets it aside in her daemon wiki's personal layer: the shrine's figure stops reciting it to her at once, on every device she wears, the canon keeps the verse for the elders to judge, and her shadow shows its diff until they mend it.
 * ''Elyncia 5492 ~ reveal.'' A Household shrine's young tender scrawled her own blessing over the family's copy of the harvest litany in her `personal` layer. At the festival she wants the household's words back: she reveals, her scrawl leaves, and the litany the household agreed surfaces beneath it.
 
 !!! What the delete doors owe (from api/pono/recipe-layer-model#/delete-reveals-or-shadows)
@@ -216,6 +216,6 @@ The bag meta law owes the `derived` key beside `cap-tier` and `home` (<<~ loulou
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wx3ImxkH9h9DtwA4dqoQxnQc_bbgfAKzdAX1U4oC46g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;35blH6O9F5Ac1dqSLTDzkWk2u3I5CDd3zwBSuT_hlnU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

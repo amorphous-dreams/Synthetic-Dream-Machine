@@ -10,7 +10,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { censusLines, cmdBagCensus } from "../src/commands/bag.js";
 
 const ANSWER = {
-  bagUrl: "lar:///ha.ka.ba/wikis/daemon/working", docUrl: "automerge:aC6pi6TJ1ZNx", changes: 9, ops: 99, titles: 2,
+  bagUrl: "lar:///ha.ka.ba/wikis/daemon/personal", docUrl: "automerge:aC6pi6TJ1ZNx", changes: 9, ops: 99, titles: 2,
   scalarChars: 2_000_000, textChars: 10, loadBytes: 10_001_240,
   ranked: [
     { title: "lar:///ha.ka.ba/shrine/spirit/x/stream", changes: 7, ops: 20, textVersions: 7, scalarChars: 2_000_000, textChars: 0, loadBytes: 10_000_000, bodyChars: 400_000, lastActor: "abcdef0123456789", lastTime: 1_797_480_000, lastWriter: { modifier: "spirit-ah" } },
@@ -27,7 +27,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("lares bag census prints the ranking", () => {
   test("C1 — totals, then titles heaviest first, then actors", () => {
     const lines = censusLines(ANSWER);
-    expect(lines[0]).toBe("bag census: lar:///ha.ka.ba/wikis/daemon/working");
+    expect(lines[0]).toBe("bag census: lar:///ha.ka.ba/wikis/daemon/personal");
     expect(lines[2]).toContain("2 titles · 9 changes · 99 ops");
     const first = lines.findIndex((l) => l.includes("shrine/spirit/x/stream"));
     const second = lines.findIndex((l) => l.includes("memory/note"));

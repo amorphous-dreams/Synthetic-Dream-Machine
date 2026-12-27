@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { ShareEntry } from "@lararium/mesh/share-config";
-import { mintsAtPour, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
+import { mintsAtPour, ownedElsewhere, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
 
 const SLUG = "rehearse-realm", LEAF = `realms/${SLUG}/wikis/${SLUG}`;
 const H1 = { handleIndex: 1, petname: "rehearse-second" };
@@ -28,6 +28,10 @@ describe("realm leaf membership: household scope by default, a share entry the e
     expect(realmLeafOutside(LEAF, SLUG, entry("*"), H1, false)).toBeNull();
     expect(realmLeafOutside(LEAF, SLUG, entry("rehearse-hearth"), H1, true)).toBeNull();
   });
+  test("RED: in a new house the owner's catalog names nothing yet, and the entry's own owner still pours its realm; CONTROL: another owner leaves it outside", () => {
+    expect(realmLeafOutside(LEAF, SLUG, { ...entry("rehearse-hearth"), owner: "rehearse-second" }, H1, false)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, { ...entry("rehearse-hearth"), owner: "rehearse-hearth" }, H1, false)?.outside).toMatch(/narrows it/);
+  });
 });
 
 describe("the disk declares: which leaves the pour mints, under the worn face's authority", () => {
@@ -43,5 +47,12 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
   });
   test("a leaf whose slug another realm's label holds mints nothing in this one", () => {
     expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu" } }))).toBe(false);
+  });
+  test("RED: a wiki another face owns waits for that face, whoever is worn first; CONTROL: its owner, and an entry naming no owner, mint", () => {
+    const owned = (owner?: string) => ownedElsewhere({ ...entry("*"), ...(owner ? { owner } : {}) }, "rehearse-hearth");
+    expect(mintsAtPour(leaf({ ownedElsewhere: owned("rehearse-second") }))).toBe(false);
+    expect(mintsAtPour(leaf({ ownedElsewhere: owned("rehearse-hearth") }))).toBe(true);
+    expect(mintsAtPour(leaf({ ownedElsewhere: owned() }))).toBe(true);
+    expect(ownedElsewhere(undefined, "rehearse-hearth")).toBe(false);
   });
 });

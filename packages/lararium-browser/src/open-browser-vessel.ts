@@ -107,7 +107,7 @@ import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
-import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, provenHearthDaemon, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
+import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
 import { makeSurfaceReturnLeg, type ReturnLegVerdict } from "./surface-return-leg.js";
 import {
   readLarControlResult,
@@ -1800,7 +1800,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // `bags/kahua` from this grant alone, and the catalog record rides as a hint that refuses by name when it disagrees.
         let provenKahuaUrl: string | null = null;
         let provenPromoteUrl: string | null = null;
-        let provenHearthWorkingUrl: string | null = null;
         const provenPlanes = new Map<string, string>();
         let wornFaceProjection: Parameters<typeof provenPlaneUrls>[0] | null = null;
         let wornRelation: string | null = null;
@@ -1860,13 +1859,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             persona: wornPlaneUrl, intents: wornIntentsUrl, kahua: provenKahuaUrl, promote: provenPromoteUrl,
             ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl, sessions: social.sessionsUrl } : {}),
           }));
-          // THE HEARTH'S DAEMON WORKING DOCUMENT CROSSES WITH THEM (road line `L4f`), where the face's signed log names one for this
-          // device and this crossing reaches the vessel's own hearth: the gate opens it, the share verdict lets that one
-          // vessel-only document reach the relay, and the daemon island mounts it as the daemon wiki's working slot (the grant
-          // below). A guest page, a face founded here and a log that names none open nothing and keep the device's own slot.
-          const hearthDaemonUrl = provenHearthDaemon(proof.projection, wornAtom.key);
-          const hearthDaemonId = crossing.openHearthDaemon(hearthDaemonUrl);
-          if (hearthDaemonId && hearthDaemonUrl) provenHearthWorkingUrl = hearthDaemonUrl;
           provenWornPlaneUrl = wornPlaneUrl;
           provenPlanes.set(wornGroup, wornPlaneUrl);
           // A browser's record names the worn face's plane alone; every other face proves at its own lift (`browserJoinedFacePorts`).
@@ -1966,7 +1958,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
-        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenKahuaUrl, provenPromoteUrl, provenHearthWorkingUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
+        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenKahuaUrl, provenPromoteUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
       })(bootFace);
       const wornMount = faced?.wornMount ?? null;
       const wornGroup = faced?.wornGroup ?? null;
@@ -1980,7 +1972,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const personaKelChain = faced?.personaKelChain ?? null;
       const provenWornPlaneUrl = faced?.provenWornPlaneUrl ?? null;
       const provenKahuaUrl = faced?.provenKahuaUrl ?? null;
-      const provenHearthWorkingUrl = faced?.provenHearthWorkingUrl ?? null;
       const wornRelation = faced?.wornRelation ?? null;
       const daemonCanon = faced?.daemonCanon ?? null;
       const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
@@ -2172,7 +2163,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           ...(provenKahuaUrl ? { kahuaUrl: provenKahuaUrl } : {}),
           // The hearth's daemon working document, from the face's signed log and the own-hearth crossing alone (road line `L4f`):
           // the daemon wiki's working slot mounts it, so a page edit lands in the document the hearth projects.
-          ...(provenHearthWorkingUrl ? { hearthWorkingUrl: provenHearthWorkingUrl } : {}),
           // One place names one floor: a face that brings its own daemon document reads the floor's registry from the place's.
           ...(bootstrap?.floor?.daemonUrl && bootstrap.floor.daemonUrl !== social.daemonUrl ? { placeDaemonUrl: bootstrap.floor.daemonUrl } : {}),
         },

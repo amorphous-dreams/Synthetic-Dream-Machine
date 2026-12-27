@@ -202,7 +202,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       kind: "bag-projected",
       match: (event) => {
         const data = event.data as Record<string, unknown>;
-        return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(lar.root);
+        return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/personal" && data["path"] === daemonWikiDir(lar.root);
       },
     }, { budgetMs: 60_000 });
     expect(existsSync(projection), `MCP write never projected to ${projection}`).toBe(true);

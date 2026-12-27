@@ -59,7 +59,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
   });
 
   test("a face's own wiki (the daemon's) holds no herm layer even where it writes a working layer: the herm's records never land there by fallback", () => {
-    const working = wikiSlotUri("daemon", "working");
+    const working = wikiSlotUri("daemon", "personal");
     const laid = layIslandComposition({ composite: new CompositeStore(), recipe: { wikiSlug: "daemon" }, ready: [{ slot: working, handle: fakeHandle() }] });
     expect(laid.writeLayer).toBe(working);
     expect(layerPointersOf("daemon", laid)["lar:///ha.ka.ba/lararium/config/current-wiki-herm"]).toBe("");

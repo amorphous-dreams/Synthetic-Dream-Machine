@@ -1,9 +1,8 @@
 /**
  * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER.
  *
- * Operator, 2026-12-02: "The herm has a realm, so it should have a working layer." The daemon wiki's working layer
- * (`wikis/daemon/working`) stands on the vessel's own grant, whatever realm seats the worn face: a device slot the vessel
- * names before its first byte, mirrored under the face root, laid back from disk after a re-found. The herm wiki (the work
+ * Operator, 2026-12-02: "The herm has a realm, so it should have a working layer."
+ * The herm wiki (the work
  * floor's judge, `HERM_WIKI_SLUG`) takes the same road at the place: its working layer (`wikis/herm/working`) rests in the
  * place's own floor document (`floor/slot/herm/working`), named to the vessel's sealed map before its first byte, and stands
  * under every face and under none. No realm seat gates it, no face's personal layer stands in for it, and no seat's lift
@@ -69,7 +68,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; writes?: boolean
   const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);
   const order: string[] = [];
   const base = {
-    repo, daemonStore: daemon, floor, deviceScoped: (slug: string) => slug === "daemon",
+    repo, daemonStore: daemon, floor,
     catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
     announceFloor: (slug: string, kind: string, documentId: string) => { order.push(`floor:${slug}:${kind}:${documentId}`); },
   };

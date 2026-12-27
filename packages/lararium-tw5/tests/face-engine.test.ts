@@ -38,7 +38,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 
-const WORKING = wikiSlotUri("daemon", "working");
+const WORKING = wikiSlotUri("daemon", "personal");
 const R1 = "11111111-1111-4111-8111-111111111111", R2 = "22222222-2222-4222-8222-222222222222";
 const downs: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
@@ -141,8 +141,8 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
 });
 
 describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skipNote}`, () => {
-  const PERSONAL = wikiSlotUri("daemon", "personal"), DRAFT = wikiSlotUri("daemon", "draft");
-  /** Face h1's daemon documents: canon and working as the face engine binds them, and a personal and a draft layer beside. */
+  const DRAFT = wikiSlotUri("daemon", "draft");
+  /** Face h1's daemon documents: canon and the layer it saves in, as the face engine binds them, and a draft layer beside. */
   async function visited(repo: RepoType) {
     const h1 = await faceDocs(repo, R1, "Canon of h1");
     const write = (h: DocHandle<LarDoc>, title: string, text: string): void => {
@@ -150,16 +150,14 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     };
     write(h1.working, "Note of h1", "the working word");
     write(h1.working, "Shadowed", "the working text");
-    const personal = await repo.create<LarDoc>(emptyLarDoc());
-    write(personal, "Private of h1", "the private word");
-    write(personal, "Shadowed", "the private text");
     const draft = await repo.create<LarDoc>(emptyLarDoc());
     write(draft, "Draft of Note", "the unsaved word");
-    const docs = new Map<string, DocHandle<LarDoc>>([[daemonFaceCanonBag(R1), h1.canon], [WORKING, h1.working], [PERSONAL, personal], [DRAFT, draft]]);
-    return { h1, personal, docs };
+    write(draft, "Shadowed", "the unsaved text");
+    const docs = new Map<string, DocHandle<LarDoc>>([[daemonFaceCanonBag(R1), h1.canon], [WORKING, h1.working], [DRAFT, draft]]);
+    return { h1, draft, docs };
   }
 
-  test("E5 RED: the view reads h1's canon and working layer, and its personal layer never appears", async () => {
+  test("E5 RED: the view reads h1's canon and the layer its daemon wiki saves in, and its drafts never appear", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
     const { docs } = await visited(repo);
     const asked: string[] = [];
@@ -167,33 +165,31 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
       boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
       bind: async (slot) => { asked.push(slot); const handle = docs.get(slot); return handle ? { slot, handle } : null; },
     });
-    expect(asked, "the view never asks for a private slot or a draft").not.toContain(PERSONAL);
-    expect(asked).not.toContain(DRAFT);
-    const view = await composeCrossFaceView(source, { privateDocs: new Set([docs.get(PERSONAL)!.documentId, docs.get(DRAFT)!.documentId]) }); downs.push(() => view.close());
+    expect(asked, "the view never asks for a draft").not.toContain(DRAFT);
+    const view = await composeCrossFaceView(source, { privateDocs: new Set([docs.get(DRAFT)!.documentId]) }); downs.push(() => view.close());
     const get = makeTiddlerGetReactor(view as never);
     expect(((await get({ recipe: "default", title: "Note of h1" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"]).toBe("the working word");
     expect(((await get({ recipe: "default", title: "Canon of h1" }, ctx()))["tiddler"] as { bag: string } | null)?.bag).toBe(daemonFaceCanonBag(R1));
-    expect((await get({ recipe: "default", title: "Private of h1" }, ctx()))["tiddler"], "a title only in the personal layer reads absent").toBeNull();
     expect((await get({ recipe: "default", title: "Draft of Note" }, ctx()))["tiddler"], "a draft never composes").toBeNull();
     expect(((await get({ recipe: "default", title: "Shadowed" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"], "a private record shadows nothing").toBe("the working text");
-    const filtered = await makeWikiFilterReactor(view as never)({ recipe: "default", filter: "[[Private of h1]is[tiddler]] [[Note of h1]is[tiddler]] [search:text:literal[the private word]]" }, ctx());
+    const filtered = await makeWikiFilterReactor(view as never)({ recipe: "default", filter: "[[Draft of Note]is[tiddler]] [[Note of h1]is[tiddler]] [search:text:literal[the unsaved word]]" }, ctx());
     expect(filtered["titles"]).toEqual(["Note of h1"]);
-    const rendered = await makeWikiRenderReactor(view as never)({ recipe: "default", text: "[{{Private of h1}}] [{{Note of h1}}] [{{Shadowed}}]" }, ctx());
+    const rendered = await makeWikiRenderReactor(view as never)({ recipe: "default", text: "[{{Draft of Note}}] [{{Note of h1}}] [{{Shadowed}}]" }, ctx());
     expect(rendered["text"]).toBe("[] [the working word] [the working text]");
   });
 
   test("E6 RED: a source binding a private layer refuses before any engine boots, and the view takes no write", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
-    const { h1, personal, docs } = await visited(repo);
+    const { h1, draft, docs } = await visited(repo);
     let booted = 0;
     const leaking = { boot: async (seedFor: Parameters<FaceEngineSource["boot"]>[0]) => { booted++; return bootTestWiki({ seed: await seedFor([]) }); }, recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
-      ready: [{ slot: WORKING, handle: h1.working }, { slot: PERSONAL, handle: personal }] };
+      ready: [{ slot: WORKING, handle: h1.working }, { slot: DRAFT, handle: draft }] };
     await expect(composeCrossFaceView(leaking, { privateDocs: new Set() })).rejects.toMatchObject({ reason: "cross-face-private" });
     expect(booted, "nothing boots over a private layer").toBe(0);
     const view = await composeCrossFaceView(await crossFaceViewSource({
       boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
       bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
-    }), { privateDocs: new Set([personal.documentId]) });
+    }), { privateDocs: new Set([draft.documentId]) });
     downs.push(() => view.close());
     // A visit reads by the target's standing read alone: its door's admin ask refuses, and the put refuses with it.
     const readOnly: VerbContext = { ...ctx(), cap: async (access) => (access === "read" ? { ok: true } : { ok: false, reason: "cross-face read" }) };
@@ -207,15 +203,15 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
 
   test("E7 RED: a private document under a visitable label refuses, as does another wiki's draft laid as a library", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
-    const { h1, personal } = await visited(repo);
+    const { h1, draft } = await visited(repo);
     let booted = 0;
     const boot: FaceEngineSource["boot"] = async (seedFor) => { booted++; return bootTestWiki({ seed: await seedFor([]) }); };
     const LIB = "lar:///ha.ka.ba/bags/shared-lib";
     const recipe = { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1), libraryBags: [LIB] };
-    const guard = { privateDocs: new Set([personal.documentId]) };
-    // The personal document, bound under a library's label and under the working layer's.
-    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: LIB, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
-    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: WORKING, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
+    const guard = { privateDocs: new Set([draft.documentId]) };
+    // The draft document, bound under a library's label and under the working layer's.
+    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: LIB, handle: draft }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
+    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: WORKING, handle: draft }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
     // Another wiki's draft laid as a library reads private by its address, whatever recipe lays it.
     const garden = { ...recipe, libraryBags: [wikiSlotUri("garden", "draft")] };
     await expect(composeCrossFaceView({ boot, recipe: garden, ready: [{ slot: wikiSlotUri("garden", "draft"), handle: h1.working }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
@@ -227,9 +223,9 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
 
   test("E7b RED: a visit to the herm reads the floor whole, canon and manual, off a hold that swaps; a store under the manual's name still refuses", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
-    const { h1, personal } = await visited(repo);
+    const { h1, draft } = await visited(repo);
     const boot: FaceEngineSource["boot"] = async (seedFor) => bootTestWiki({ seed: await seedFor([]) });
-    const recipe = { wikiSlug: "herm" }, guard = { privateDocs: new Set([personal.documentId]) };
+    const recipe = { wikiSlug: "herm" }, guard = { privateDocs: new Set([draft.documentId]) };
     const working = { slot: wikiSlotUri("herm", "working"), handle: h1.working };
     const law = "lar:///ha.ka.ba/lares/api/pono/lar-uri", manual = await shippedManualBag(TW5_DOCS_BAG);
     const hold = floorHold([floorBagOfTiddlers("lararium", { [law]: { tiddler: { title: law, text: "the address law" } } }), manual]);
@@ -240,7 +236,7 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     expect(manual.titles().filter((title) => title.startsWith("$:/")), "the edition's own configuration stays home").toEqual([]);
     const posing = floorReadFace({ bags: [manual] });
     await expect(composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: posing }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
-    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
+    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: draft }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
   });
 
   test("a save that crosses another shows in the view, and the view raises no draft: the page's own wiki stands it", async () => {

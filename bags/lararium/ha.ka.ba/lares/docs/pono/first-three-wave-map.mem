@@ -37,7 +37,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/first-three-wave-map"
 Each line reads its layers top to bottom in the order `expandRecipe` lays them (`packages/lararium-mesh/src/wiki-recipe.ts`; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/daemon-and-domain`>>). "Mirror" names the folder the working layer projects to and whether git tracks it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/two-workspaces`>>). The faces carry the rite's names: face 0 the steward (the Kahu chair), face 1 the engineer, face 2 the referee (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/the-three-face-rite`>>).
 
 |! slug |! class |! recipe (top first) |! owner · seats |! mirror · git |! holds |
-| `daemon` (one per face, `daemon-<F>`) | daemon | temp · working (the face's device slot) · `bags/daemon-<F>` (local canon, unsigned) · `bags/kahua-<F>` (the signed stage, lift-only) · the vessel's library bags · `bags/daemon` · `bags/floor` | one face; refuses every share (`share-face-private`) | `<root>/faces/<pet name>/wikis/daemon` under the house root; no git | the face's memory memes (`lar:///ha.ka.ba/memory/<branch>/<slug>`); in the steward's, the house laws (#/the-handoff-walk) and, until `works` opens, the wave's lane cards and handbacks (#/thing-two-the-work-as-tiddlers) |
+| `daemon` (one per face, `daemon-<F>`) | daemon | temp · draft · personal (where its saves land) · working (empty) · `bags/daemon-<F>` (local canon) · the vessel's library bags · `bags/daemon` · `bags/floor` | one face; refuses every share (`share-face-private`) | `<root>/faces/<pet name>/wikis/daemon` under the house root; no git | the face's memory memes (`lar:///ha.ka.ba/memory/<branch>/<slug>`); in the steward's, the house laws (#/the-handoff-walk) and, until `works` opens, the wave's lane cards and handbacks (#/thing-two-the-work-as-tiddlers) |
 | `lararium` | house canon | temp · draft · personal · working (the realm working layer, the steward's private cabal) · `bags/lararium` (the Kahu realm's standing document) · the recipe's libraries, and NEW: the derived library `codemap` beneath canon (decision 1 below) · `bags/floor` | the steward writes canon live (`requireKahuReach`); the rite seats the engineer `write` and the referee `read`, and on one vessel each face seated `write` writes the working layer (its rest seals for the roster) | the working layer in the checkout's `wikis/lararium`, tracked by git; each face's `personal` under `<root>/faces/<pet name>/personal/lararium`, untracked | the house's design canon: the road, the handoff meme, this map; the mesh, node and runbook canon; the code map read beside it |
 | `elyncia` | house canon | as `lararium`, canon `bags/elyncia` | the steward; never a lane's edit (controller-handoff #/the-lane-law) | `wikis/elyncia`, tracked | the fiction layer; out of this wave's work |
 | `sdm` | house canon | as `lararium`, canon `bags/sdm` | the steward; never a lane's edit | `wikis/sdm`, tracked | the RPG corpus; out of this wave's work |
@@ -383,12 +383,12 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 * ''The outline source under TypeScript 7'': the `unstable/sync` API, unmeasured at 1,565 files. Default: the adapter over it, with `oxc-parser` as the named fallback.
 * ''The worn face for AI days'' (decision 2): the steward. Default: the steward; the engineer wears only for the rite's offers and proofs.
 * ''The road's slot law for `L17-2d`'': a ruling owed before road items carry fields. Default: `#/item/<id>` slot children on the road carrier.
-* ''The bridge's move'': daemon-wiki cards re-put into `works`, then kāpae'd in the daemon wiki once each receipt stands. Default: re-put, never a residency `MOVE`, since the daemon working layer refuses every share.
+* ''The bridge's move'': daemon-wiki cards re-put into `works`, then kāpae'd in the daemon wiki once each receipt stands. Default: re-put, never a residency `MOVE`, since the daemon wiki refuses every share.
 * ''The house wiki's name'': `house`. Default: `house`, a plain word every face reads.
 * ''The unit suites' JSON reporter'': a `ci.yml` edit. Default: the controller's hand, in `L42b`'s window.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qvbMuWdgzNe5d29eUv4oRUnixJBCsnRVvSn3EKt5I6A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1aGeGnG5YXn68ioI8aiQ2Sd58uUH6wM8yNUUWlFyg6E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

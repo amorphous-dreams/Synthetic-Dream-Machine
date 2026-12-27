@@ -121,7 +121,7 @@ describe("a lit face receives visits: the door resolves a read's target", () => 
 
   test("SH8 — private first, then the write wall; pet names refuse by name; the worn face reads as none; the lit set is the actor's", async () => {
     const refusal = async (verb: string, args: Record<string, unknown>) => { const r = await door(verb, args); return r.ok ? null : r.refusal; };
-    expect(await refusal("tiddler-get", { bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: 1 })).toBe("cross-face-private");
+    expect(await refusal("tiddler-get", { bag: "lar:///ha.ka.ba/wikis/daemon/draft", target: 1 })).toBe("cross-face-private");
     expect(await refusal("tiddler-put", { bag: "lar:///ha.ka.ba/wikis/garden/personal", target: 7 })).toBe("cross-face-private");
     for (const verb of ["tiddler-put", "tiddler-delete", "meme-project"]) expect(await refusal(verb, { recipe: "default", target: 1 }), verb).toBe("cross-face-write-refused");
     // A shut target passes the door resolved: its own actor refuses it at the gate (`admitVisit`), never a second lit set here.
@@ -143,7 +143,7 @@ describe("a lit face receives visits: the door resolves a read's target", () => 
       const r = await call(word, { recipe: "default", title: "T", text: "x", target: "1" });
       expect(r.ok ? null : r.refusal, word).toBe("cross-face-write-refused");
     }
-    const bag = await call("get", { bag: "lar:///ha.ka.ba/wikis/daemon/personal", title: "T", target: "1" });
+    const bag = await call("get", { bag: "lar:///ha.ka.ba/wikis/daemon/draft", title: "T", target: "1" });
     expect(bag.ok ? null : bag.refusal).toBe("cross-face-private");
     expect(await call("put", { title: "T", target: "h0" })).toEqual({ ok: true, args: { verb: "put", params: { title: "T" }, surface: "cli" } });
     expect(await call("get", { title: "T" })).toEqual({ ok: true, args: { verb: "get", params: { title: "T" }, surface: "cli" } });
@@ -170,8 +170,9 @@ describe("a lit face receives visits: privacy before names, and names that canno
   const refusal = async (args: Record<string, unknown>, names: ReadonlyArray<readonly [number, string]> = [[1, "sibling-face"]]) => { const r = await door(args, names); return r.ok ? null : r.refusal; };
 
   test("SH10 — private first, ordinal-looking pet names refuse, names fold case", async () => {
-    expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" })).toBe("cross-face-private");
+    expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/draft", target: "nobody" })).toBe("cross-face-private");
     expect(await refusal({ bag: "LAR:///ha.ka.ba/wikis/daemon/draft/", target: "1" })).toBe("cross-face-private");
+    expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" }), "the daemon layer its saves land in answers a visit, so the name resolves next").toBe("target-unknown");
     expect(await refusal({ recipe: "default", target: "h1" }, [[2, "h1"]])).toBe("target-ambiguous");
     expect(await refusal({ recipe: "default", target: "1" }, [[2, "1"]])).toBe("target-ambiguous");
     expect(await door({ recipe: "default", target: "SIBLING-FACE" }, [[1, "sibling-face"]])).toEqual({ ok: true, args: { recipe: "default", target: 1 } });

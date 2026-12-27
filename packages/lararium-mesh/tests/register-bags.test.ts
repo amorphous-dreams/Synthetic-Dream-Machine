@@ -234,7 +234,7 @@ describe("the boot's register set carries every layer the worn face's catalog an
   const SLOT = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
   const layers = (slug: string) => [wikiSlotUri(slug, "personal"), wikiSlotUri(slug, "draft")];
 
-  test("each wiki the catalog names by its recipe entry announces its personal layer and its draft; a working layer, the daemon wiki and a tombstoned entry announce none", () => {
+  test("each wiki the catalog names by its recipe entry announces its personal layer and its draft; a working layer and a tombstoned entry announce none", () => {
     const catalog = { tiddlers: {
       [recipeUri("catalog", "notes")]: entry(recipeUri("catalog", "notes")),
       [recipeUri("catalog", "daemon")]: entry(recipeUri("catalog", "daemon")),
@@ -242,7 +242,7 @@ describe("the boot's register set carries every layer the worn face's catalog an
       [`${recipeUri("catalog", "notes")}/inner`]: entry("inner"),
       "lar:///ha.ka.ba/bags/notes": entry("lar:///ha.ka.ba/bags/notes"),
     } } as unknown as Parameters<typeof catalogFaceSlotBags>[0];
-    expect(catalogFaceSlotBags(catalog)).toEqual(layers("notes"));
+    expect(catalogFaceSlotBags(catalog)).toEqual([...layers("notes"), ...layers("daemon")]);
     expect(catalogFaceSlotBags(null)).toEqual([]);
   });
 
@@ -258,9 +258,9 @@ describe("the boot's register set carries every layer the worn face's catalog an
     const worn = deriveRegisterBags({ fleets: [{ personaGroupId: "ab".repeat(16) }], wikiBags: wornFaceWikiBags({ slot: SLOT, lit: true, announced: catalogFaceSlotBags(wornCatalog) }).registered });
     for (const bag of [...layers("lararium"), ...layers("notes")]) expect(worn, bag).toContain(bag);
     for (const bag of catalogFaceSlotBags(siblingCatalog)) expect(worn, bag).not.toContain(bag);
-    // The sibling registers what a lit face owns beside the worn one (`joined-face-auth`): no user wiki's personal layer or draft.
+    // The sibling registers what a lit face owns beside the worn one (`joined-face-auth`): its daemon wiki's layers, and no user wiki's.
     const sibling = deriveRegisterBags({ fleets: [], wikiBags: litFaceOwnBags("0a1b2c3d-0a1b-4a1b-8a1b-0a1b2c3d4e5f") });
-    expect(sibling.filter(isFaceSlotBag)).toEqual([]);
+    expect(sibling.filter(isFaceSlotBag).sort()).toEqual(layers("daemon").sort());
     for (const bag of [...layers("lararium"), ...layers("notes"), ...layers("ledger")]) expect(sibling, bag).not.toContain(bag);
   });
 });

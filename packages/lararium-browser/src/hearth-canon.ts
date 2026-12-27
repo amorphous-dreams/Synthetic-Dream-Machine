@@ -140,25 +140,17 @@ export function hearthCrossingOf(at: {
   readonly ownHearth: boolean; readonly hearthCanon: HearthCanonDocs; readonly gate: FederationGate | null;
   /**
    * THE CLEAR SHELF of this crossing: the Nexus's deterministic public boards, and at the own hearth the canon its admit names.
-   * Never a face's plane nor the hearth's daemon working document (`openFacePlanes`, `openHearthDaemon` widen the fetch gate
-   * alone): those cross to fetch, yet rest sealed under the face. The clear-name roster reads this gate (`clearRosterOf`).
+   * Never a face's plane (`openFacePlanes` widens the fetch gate alone): it crosses to fetch, yet rests sealed under the face. The clear-name roster reads this gate (`clearRosterOf`).
    */
   readonly clearShelf: FederationGate | null;
   /** Open the worn face's proven planes at the own-hearth crossing (`provenCrossingPlanes`); true where the gate widened. */
   readonly openFacePlanes: (urls: readonly unknown[]) => boolean;
-  /**
-   * Open the HEARTH'S DAEMON WORKING DOCUMENT at the own-hearth crossing (road line `L4f`): the url the worn face's signed
-   * log names for this device (`provenHearthDaemon`). Answers the document id the gate now federates, which the vessel's
-   * share verdict lets reach the relay; null at every other crossing (a guest page), for an absent name, a torn url or a
-   * reserved document.
-   */
-  readonly openHearthDaemon: (url: unknown) => DocumentId | null;
 } {
   const ownHearth = isOwnHearthCrossing(at);
   const hearthCanon: HearthCanonDocs = ownHearth ? admittedCanonDocs(at.hearthCanonDocs, at.nexusPubkey) : {};
-  if (!at.pinnedGatePubKey) return { ownHearth, hearthCanon, gate: null, clearShelf: null, openFacePlanes: () => false, openHearthDaemon: () => null };
+  if (!at.pinnedGatePubKey) return { ownHearth, hearthCanon, gate: null, clearShelf: null, openFacePlanes: () => false };
   const boards = new DeterministicFederationGate(at.nexusPubkey);
-  if (!ownHearth) return { ownHearth, hearthCanon, gate: boards, clearShelf: boards, openFacePlanes: () => false, openHearthDaemon: () => null };
+  if (!ownHearth) return { ownHearth, hearthCanon, gate: boards, clearShelf: boards, openFacePlanes: () => false };
   const gate = new HearthCanonGate(boards, hearthCanon);
   // A SECOND GATE OVER THE SAME CANON, whose planes never open: the fetch gate widens, the clear shelf never does.
   const clearShelf = new HearthCanonGate(boards, hearthCanon);
@@ -167,25 +159,7 @@ export function hearthCrossingOf(at: {
     gate.admitPlanes(ids);
     return ids.size > 0;
   };
-  const openHearthDaemon = (url: unknown): DocumentId | null => {
-    const [id] = [...facePlaneDocIds([url], at.nexusPubkey)];
-    if (id === undefined) return null;
-    gate.admitPlanes(new Set([id]));
-    return id;
-  };
-  return { ownHearth, hearthCanon, gate, clearShelf, openFacePlanes, openHearthDaemon };
-}
-
-/**
- * THE HEARTH'S DAEMON WORKING DOCUMENT AS THE FACE'S SIGNED LOG NAMES IT FOR THIS DEVICE (road line `L4f`). The root holder's
- * admit door signs the name into the device's `device-edge` act, and the face proof folds it (`hearthDaemons`); the
- * bootstrap carries no copy, so nothing unsigned names the document. Null where the log names none for `deviceKey`, or
- * names a torn url.
- */
-export function provenHearthDaemon(projection: { readonly hearthDaemons?: Readonly<Record<string, string>> }, deviceKey: string | null | undefined): string | null {
-  if (!deviceKey) return null;
-  const url = projection.hearthDaemons?.[deviceKey.toLowerCase()];
-  return typeof url === "string" && isValidAutomergeUrl(url) ? url : null;
+  return { ownHearth, hearthCanon, gate, clearShelf, openFacePlanes };
 }
 
 /**

@@ -10,6 +10,7 @@ import type { IntentPaneModel } from "@lararium/mesh/intent-view";
 import type { IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/intent-issue";
 import { isShoreVotumVerb, readShoreVotum, vowShoreVotum, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot, wikiSavingIn } from "@lararium/mesh/wiki-recipe";
 import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
 import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
@@ -472,7 +473,7 @@ export const LEAVE_ENDS: ReadonlySet<string> = new Set([
   "bag-put-unreasoned", "bag-delete-unreasoned",
 ]);
 /** A face always owns its daemon wiki, so that layer reading unheld means it does not stand yet, never that the face holds no seat. */
-const OWN_LAYER = "lar:///ha.ka.ba/wikis/daemon/working";
+const OWN_LAYER = defaultWritableSlot(DAEMON_WIKI_SLUG);
 function endsLeave(refusal: VerbRefusal, args: unknown): boolean {
   if (refusal.reason === "votum-bag-unheld" && (args as { readonly bag?: unknown } | null)?.bag === OWN_LAYER) return false;
   return LEAVE_ENDS.has(refusal.reason);
@@ -534,8 +535,6 @@ export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceV
   };
 }
 
-/** A wiki's working layer, the one layer a sibling face leaves things in. */
-const WORKING_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/working$/;
 /** A face's own layer of a wiki, where no other face leaves anything. */
 const PRIVATE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:personal|draft)$/;
 
@@ -584,8 +583,9 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
-    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer of the face's own realm, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
-    if (WORKING_LAYER.test(bag)) return read.args;
+    // THE LAYER A WIKI SAVES IN takes what a sibling face leaves: the daemon wiki's personal layer among them.
+    if (wikiSavingIn(bag) !== null) return read.args;
+    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the face's own daemon wiki, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
   }
   const proof = await grant(read.vower.key, bag);
   if (!proof.ok) throw new VerbRefusal("votum-vower-ungranted", `votum-vower-ungranted: the vower ${read.vower.key.slice(0, 12)}… holds no write on ${bag} (${proof.reason ?? "no grant"}), so the holder pays nothing it asked; \`lares trust list\` names the grants.`);

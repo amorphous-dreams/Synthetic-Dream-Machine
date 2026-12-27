@@ -379,7 +379,7 @@ describe("synced-tree — CONCURRENT WRITERS over one tree (the island-per-worke
   // load — and a bag whose observations vanish reads `new` forever, so the echo gate
   // re-lands it and NO deletion is ever detectable (deletionsOf needs a syncedHash).
   const A = "lar:///ha.ka.ba/bags/lararium";
-  const B = "lar:///ha.ka.ba/wikis/daemon/working";
+  const B = "lar:///ha.ka.ba/wikis/daemon/personal";
 
   test("a sibling's observation survives another writer's persist", () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-"));

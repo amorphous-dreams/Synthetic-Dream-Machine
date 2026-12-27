@@ -190,7 +190,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // conflict stands the live words as a draft in the bag's main wiki working layer, which only the island composing that
     // wiki (its canon names this bag) reaches: elsewhere the conflicting entry waits for that island.
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
-      const mainWorking = slot === wikiCanonOf(recipe) ? wikiSlotUri(slug, "working") : null;
+      const mainWorking = slot === wikiCanonOf(recipe) ? defaultWritableSlot(slug) : null;
       armFloorAdoption(base, {
         bagFor: floorBagNaming,
         exposedBelow: (title) => exposedBeneath(composite, slot, title),

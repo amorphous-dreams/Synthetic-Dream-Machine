@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { SyncedTree, liveLay, mirrorFiles, type MirrorWave } from "@lararium/node";
 import { scanFiles, fileToUriForSource, skipLines } from "../src/ingest-core.js";
 
-const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
+const WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
 let root: string;
 const P = (rel: string): string => join(root, ...rel.split("/"));
 const put = (rel: string, text: string): string => { const p = P(rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return p; };

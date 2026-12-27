@@ -75,7 +75,7 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
   test("(0) a synced base standing at this exact path names its carrier before any other rule", () => {
     const tree = new SyncedTree(null);
     const file = put("Collide_1.tid", tid("Collide: one"));
-    tree.set(syncedTreeKey("lar:///ha.ka.ba/wikis/daemon/working", "Collide/one"), file, "sha256:" + "a".repeat(64));
+    tree.set(syncedTreeKey("lar:///ha.ka.ba/wikis/daemon/personal", "Collide/one"), file, "sha256:" + "a".repeat(64));
     const r = siteFileToTitle({ planeDir: plane, uriAt: (p) => tree.uriAt(p) }, file);
     expect(r).toEqual({ title: "Collide/one", by: "base" });
   });

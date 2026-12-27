@@ -31,7 +31,7 @@ async function raise(answer: Record<string, unknown> | null, asked: (args: unkno
   const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
+  composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "personal")), writable: true });
   const claim = await claimStore(larDataDir(), { holder: "vessel" });
   const front = serveUdsFront({ claim });
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, switchActs: { write: async () => {} }, mountOrdinal: () => 0,

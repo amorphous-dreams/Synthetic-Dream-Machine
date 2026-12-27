@@ -25,36 +25,36 @@
 import { digestsEqual } from "./agile-digest.js";
 import { HERM_WIKI_SLUG, LARARIUM_DOC_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
+import { defaultWritableSlot, wikiSavingIn } from "./wiki-recipe.js";
 
 /** The `meta` key naming the carrier identity of the canon record a working override forked from. */
 export const OVERRIDE_BASE_META = "overrideBase";
 
-const WORKING_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/;
 const CANON_BAG = /^lar:\/\/\/ha\.ka\.ba\/bags\/([^/]+)$/;
 
-/** Whether `bag` names a wiki's working layer (`lar:///ha.ka.ba/wikis/<slug>/working`). */
+/** Whether `bag` names the layer a wiki saves in (`wikiSavingIn`): its working layer, or the daemon wiki's personal one. */
 export function isWorkingLayerBag(bag: string): boolean {
-  return WORKING_LAYER.test(bag);
+  return wikiSavingIn(bag) !== null;
 }
 
 const HERM_WORKING = `lar:///ha.ka.ba/wikis/${HERM_WIKI_SLUG}/working`;
 
 /**
  * The working layer whose edits lie over a canon bag, or null: the herm's for the house's own canon (`bags/lararium`, which no wiki
- * of its own opens: lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm), else the bag's own wiki's (`bags/<slug>` →
- * `wikis/<slug>/working`).
+ * of its own opens: lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm), else the layer the bag's own wiki
+ * saves in (`defaultWritableSlot`).
  */
 export function workingLayerOfCanon(canonBag: string): string | null {
   if (canonBag === LARARIUM_DOC_URI) return HERM_WORKING;
   const m = CANON_BAG.exec(canonBag);
-  return m ? `lar:///ha.ka.ba/wikis/${m[1]}/working` : null;
+  return m ? defaultWritableSlot(m[1]!) : null;
 }
 
 /** The canon bag a working layer lies over, or null: {@link workingLayerOfCanon} read the other way. */
 export function canonOfWorkingLayer(workingBag: string): string | null {
   if (workingBag === HERM_WORKING) return LARARIUM_DOC_URI;
-  const m = WORKING_LAYER.exec(workingBag);
-  return m ? `lar:///ha.ka.ba/bags/${m[1]}` : null;
+  const slug = wikiSavingIn(workingBag);
+  return slug === null ? null : `lar:///ha.ka.ba/bags/${slug}`;
 }
 
 /** Whether two bases name one carrier identity (`digestsEqual`: a bare hex, or null, matches nothing). */

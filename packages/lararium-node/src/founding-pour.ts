@@ -54,11 +54,12 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
 /**
  * WHETHER A SHARE ENTRY NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
  * with no entry for the slug, every face of the one human seats in the realm and the leaf pours (null). An entry stands only as an
- * exception: the leaf reads OUTSIDE where the entry names the worn face nowhere (neither reader nor writer) and the worn face
- * holds no shell of the wiki (`owns`: its own catalog names the slug). The leaf then takes no watch and counts apart, never torn.
+ * exception: the leaf reads OUTSIDE where the entry names the worn face nowhere (neither reader nor writer) the worn face
+ * holds no shell of the wiki (`owns`: its own catalog named the slug before the pour), and the entry names another OWNER or none: a
+ * new house's catalog names no wiki yet, so the entry's owner carries that word across a founding. The leaf then takes no watch and counts apart, never torn.
  */
 export function realmLeafOutside(leaf: string, slug: string, entry: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
-  if (entry === undefined || owns) return null;
+  if (entry === undefined || owns || (entry.owner !== undefined && entry.owner === face.petname)) return null;
   if (resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: [face] }).read.includes(face.handleIndex)) return null;
   return { leaf, slug, outside: `the share entry for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
 }
@@ -72,16 +73,24 @@ export interface DeclaredLeaf {
   readonly listed: boolean;
   /** The realm label holding the slug, by its pet name. */
   readonly label: { readonly petName: string } | null;
+  /** The share entry names another face as the wiki's owner (`ownedElsewhere`). */
+  readonly ownedElsewhere?: boolean;
 }
+
+/** Whether a share entry names a face other than `petname` as the wiki's owner: that face founds the wiki when it is worn. */
+export const ownedElsewhere = (entry: ShareEntry | undefined, petname: string): boolean =>
+  entry?.owner !== undefined && entry.owner !== petname;
 
 /**
  * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority:
  * a leaf whose slug the worn face's catalog already names mints nothing (the wiki stands; a sibling face's seat comes by the
- * household landing). A realm leaf another realm's label holds mints nothing here.
+ * household landing). A realm leaf another realm's label holds mints nothing here, and neither does one whose share entry names
+ * another face as owner: a mint under the first face worn would hand that face the owner's wiki.
  */
 export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   if (leaf.listed) return false;
   if (leaf.owner === "face") return true;
+  if (leaf.ownedElsewhere === true) return false;
   return leaf.label === null || leaf.label.petName === leaf.pet;
 }
 

@@ -19,7 +19,7 @@ const F = "123e4567-e89b-42d3-a456-426614174000";
 describe("the daemon wiki's mirrors follow the worn face", () => {
   test("RED: a worn face with its canon mirrors the working top at faces/<pet name>/wikis/daemon and the canon bag bags/daemon-<F> at faces/<pet name>/bags/daemon; neither the daemon nor the control document mirrors", () => {
     const list = daemonDiskMirrors({ projectionRoot: "/p", face: { relation: F, segment: "Heron" }, canon: true });
-    expect(list.find((m) => m.scope === "daemon")).toMatchObject({ bagId: wikiSlotUri("daemon", "working"), mirrorRoot: "/p/faces/Heron/wikis/daemon" });
+    expect(list.find((m) => m.scope === "daemon")).toMatchObject({ bagId: wikiSlotUri("daemon", "personal"), mirrorRoot: "/p/faces/Heron/wikis/daemon" });
     expect(list.find((m) => m.scope === "daemon-canon")).toMatchObject({ bagId: daemonFaceCanonBag(F), mirrorRoot: "/p/faces/Heron/bags/daemon" });
     expect(list.map((m) => m.scope)).toEqual(expect.arrayContaining(["kahua"]));
     expect(list.some((m) => m.bagId === DAEMON_BAG_ID || m.bagId === ANSWER_HOME_ID)).toBe(false);
@@ -35,10 +35,10 @@ describe("the daemon wiki's mirrors follow the worn face", () => {
 });
 
 describe("the daemon wiki's canon per face", () => {
-  test("RED: the daemon recipe reads working -> bags/daemon-<F> -> bags/kahua, and the daemon document rides beneath every canon", () => {
+  test("RED: the daemon recipe reads personal and working -> bags/daemon-<F> -> bags/kahua, and the daemon document rides beneath every canon", () => {
     const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) }));
     const at = (slot: string) => slots.indexOf(slot);
-    expect(at(wikiSlotUri("daemon", "working"))).toBeLessThan(at(daemonFaceCanonBag(F)));
+    expect(at(wikiSlotUri("daemon", "personal"))).toBeLessThan(at(daemonFaceCanonBag(F)));
     expect(at(daemonFaceCanonBag(F))).toBe(at(wikiSlotUri("daemon", "working")) + 1);
     expect(at(KAHUA_BAG)).toBe(at(daemonFaceCanonBag(F)) + 1);
     expect(at(DAEMON_BAG_ID)).toBeGreaterThan(at(KAHUA_BAG));

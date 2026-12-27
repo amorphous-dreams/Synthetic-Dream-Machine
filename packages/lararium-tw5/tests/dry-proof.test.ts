@@ -8,7 +8,7 @@ import { emptyLarDoc } from '@lararium/mesh/base-doc';
 import type { ChangeOrigin } from '@lararium/mesh/tiddler-store';
 import { provingDry } from '../src/dry-proof.js';
 import { COURSE, leaveCourse } from '../src/course-leaving.js';
-import { storeGroundOf, WORKING_BAG, type CourseStore } from '../src/course-leave-verb.js';
+import { storeGroundOf, COURSE_BAG, type CourseStore } from '../src/course-leave-verb.js';
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -31,9 +31,9 @@ describe('provingDry', () => {
   });
   it('a real store: the course-leave preview leaves the heads level; the real cut moves them', async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
-    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()) as never, WORKING_BAG);
+    const store = new AutomergeDocStore(await repo.create(emptyLarDoc()) as never, COURSE_BAG);
     await store.put({ tiddler: { title: COURSE, text: "!! Rank\n\n# ''A.'' Alpha.\n" } }, origin);
-    const ground = storeGroundOf(store as unknown as CourseStore, WORKING_BAG, origin);
+    const ground = storeGroundOf(store as unknown as CourseStore, COURSE_BAG, origin);
     const dry = await provingDry(() => store.headsNow(), () => leaveCourse(ground, { title: 'A.', preview: true }));
     expect(dry.proof.proved).toBe(true);
     await expect(provingDry(() => store.headsNow(), () => leaveCourse(ground, { title: 'A.' }))).rejects.toMatchObject({ reason: 'dry-wrote' });

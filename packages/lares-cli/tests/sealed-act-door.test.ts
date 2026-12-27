@@ -126,7 +126,7 @@ async function standVessel(opts: { unlocked: boolean; table?: (act: string, args
   const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
+  composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "personal")), writable: true });
   const seat = makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, placeVerb: () => {},
     sessionActs: { names: SESSION_ACTS, run: async (act, args) => ({ ...(await door.act(act, args)) }) },
     sessions: { anchorNow: async () => PLACE, open: async ({ faceRef }) => {

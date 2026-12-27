@@ -154,7 +154,7 @@ Evidence: `docs/pono/third-ways-scout` §4.1, §4.4 and §10; the portable-engin
 ''One headless engine per wiki, lived as an actor'': one id, one writer, a capability manifest, hibernation. The actor adds no layer and moves no waist; it wraps the engine and its store↔engine waist in a lifecycle and an authority boundary, and ''exposes blur'': a projection that cannot hand back its attachment and resume after a wake holds something that belongs to the engine.
 
 |! State |! Store |! Engine |! Camera |! Transition |
-| ''daemon'' | persisted, fleet-synced; the daemon wiki's working layer late-attached | always awake | mounted when summoned (Ctrl+Shift+D, ☰) | never hibernates |
+| ''daemon'' | persisted, fleet-synced; the daemon wiki's own layers late-attached | always awake | mounted when summoned (Ctrl+Shift+D, ☰) | never hibernates |
 | ''pinned'' | persisted | awake | holds a glass slot (the vessel's default pinned primary wiki) | hibernates only when unpinned and its last attachment goes quiet |
 | ''sleeping'' | persisted | cold | none | wakes on `open`; per-port attachments restored |
 | ''recipe'' | a bag stack named in a record; no document opened for the wiki's slots yet | none | none | spawn: resolve slot docs, boot the engine over the stack, mount the root |
@@ -654,6 +654,6 @@ The lateral web: writes travel as writes, and a branch-to-branch act travels as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8IUUwRfQP-mT9XRHZos3BtTB1Nthf9Th2uqBJGFG4PE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pz5tf2LzGQvBfTjSZxcwX-fGCF-wkGo3MYRYTQx1ubc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

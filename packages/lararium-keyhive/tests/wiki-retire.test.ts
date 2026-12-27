@@ -586,25 +586,24 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
 });
 
 describe("R13 (#433 cold read) — the home is the face's own slot, every retire leaves its outcome, and nothing orphans silently", () => {
-  const BAG = wikiSlotUri("daemon", "working");
-  const FACE_SLOT = "automerge:face-own-working";
+  const BAG = wikiSlotUri("daemon", "personal");
+  const FACE_SLOT = "automerge:face-own-personal";
   const store = { get: async () => null, put: async () => {} };
   const io = (over: Partial<Parameters<typeof daemonRetiredHome>[0]> = {}): Parameters<typeof daemonRetiredHome>[0] => ({
-    wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, stateSlotUrl: async () => FACE_SLOT, ...over,
+    wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, ownUrl: () => FACE_SLOT, ...over,
   });
 
-  test("a seated face's control-named slot answers its own store", async () => {
+  test("the layer the daemon wiki saves in, at the address the face computes, answers its own store", async () => {
     expect(await daemonRetiredHome(io())).toMatchObject({ bag: BAG });
   });
 
-  test("a layer held in memory alone, no layer, another wiki, a slot the vessel state names for no face, or a handle on another document answers none", async () => {
+  test("a layer held in memory alone, no layer, another wiki, a face whose name this island lacks, or a handle on another document answers none", async () => {
     expect(await daemonRetiredHome(io({ handleUrl: () => undefined }))).toBeNull();          // a floor that cannot seal: memory alone
     expect(await daemonRetiredHome(io({ hasBag: () => false }))).toBeNull();
     expect(await daemonRetiredHome(io({ store: () => null }))).toBeNull();
     expect(await daemonRetiredHome(io({ wikiSlug: "elyncia-referee" }))).toBeNull();
-    expect(await daemonRetiredHome(io({ stateSlotUrl: async () => null }))).toBeNull();      // the vessel state names no slot for this face
+    expect(await daemonRetiredHome(io({ ownUrl: () => null }))).toBeNull();      // this island holds no name for the face
     expect(await daemonRetiredHome(io({ handleUrl: () => "automerge:floor-working" }))).toBeNull();   // pinned, not yet seated: the floor's slot
-    expect(await daemonRetiredHome(io({ stateSlotUrl: async () => { throw new Error("secret-home-unavailable"); } }))).toBeNull();
   });
 
   test("an effect record landing between the carry and the erase stays where it rests, and the answer names it", async () => {

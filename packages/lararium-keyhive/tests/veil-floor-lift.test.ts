@@ -19,7 +19,7 @@ import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@larari
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { floorSlotTitle, floorDaemonSlotTitle, FLOOR_LIFTED_ROOT } from "@lararium/mesh/device-daemon-docs";
+import { floorSlotTitle, FLOOR_LIFTED_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
@@ -49,7 +49,7 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   // The vessel's fixed-title state (its secret home); `null`, a place that opened none (a faceless or locked floor).
   const control = opts.state === null ? null : opts.state ?? (() => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; })();
   const order: string[] = [];
-  const base = { repo, daemonStore: daemon, ...(control ? { state: control } : {}), floor: floorRegistry, deviceScoped: (slug: string) => slug === "daemon", catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY };
+  const base = { repo, daemonStore: daemon, ...(control ? { state: control } : {}), floor: floorRegistry, catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY };
   // The veil floor: no face.
   const floor = makeSlotDocResolver({ ...base, faceSeated: async () => false,
     announceFloor: (slug, kind, documentId) => { order.push(`announce:${slug}:${kind}:${documentId}`); } });
@@ -106,7 +106,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(await h.floor.slotDoc("garden", "working", { mint: false })).toBeNull();
     await expect(h.floor.slotDoc("garden", "working")).rejects.toThrow(/no-face/);
     expect((await h.daemon.listVisible()).filter((t) => t.includes("/floor/")), "a herm registers no floor entry").toEqual([]);
-    await expect(h.floor.slotDoc("daemon", "working"), "its daemon wiki's floor slot refuses by the floor's own name").rejects.toMatchObject({ name: "FloorUnavailable", refusal: FLOOR_UNKEYED });
+    await expect(h.floor.slotDoc("daemon", "working"), "its daemon wiki stands no layer of its own").rejects.toMatchObject({ name: "FloorUnavailable", refusal: FLOOR_UNKEYED });
     await h.done();
   });
 
@@ -164,18 +164,17 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     await h.done();
   });
 
-  test("RED V6 — the daemon wiki's floor memory lifts into the face's own daemon working slot (face-private), once", async () => {
+  test("RED V6 — the daemon wiki's floor memory lifts into the face's own daemon layer, at the address every device of the face computes, once", async () => {
     const h = await house();
-    const floorSlot = floorDaemonSlotTitle("working");
-    const at = (await h.floor.slotDoc("daemon", "working"))!;
+    const floorSlot = floorSlotTitle("daemon", "personal");
+    const at = (await h.floor.slotDoc("daemon", "personal"))!;
     expect(tiddlerText(await h.daemon.get(floorSlot))).toBe(at.url);
     await h.write(at.url, "Memory", "the veil remembers");
     const faced = h.faced();
     const lifted = await faced.liftFloor();
     expect(lifted.moved).toContain(floorSlot);
-    // The face's daemon slot stays a device slot of that face: the control document names it under the face's group, and no realm founds.
-    const faceSlot = (await faced.slotDoc("daemon", "working"))!;
-    expect(tiddlerText(await h.control!.get(`${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent(h.group.groupId)}`))).toBe(faceSlot.url);
+    const faceSlot = (await faced.slotDoc("daemon", "personal"))!;
+    expect(faceSlot.url).toBe(ownFaceLayerUrl("daemon", "personal"));
     expect(faceSlot.url).not.toBe(at.url);
     expect(await h.read(faceSlot.url, "Memory")).toBe("the veil remembers");
     expect(await h.daemon.get(floorSlot), "the floor's daemon slot entry leaves").toBeNull();
@@ -191,9 +190,9 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     // would lose them (smoke: the daemon working layer read unavailable after the reload).
     const h = await house();
     const pinned = h.pinned();
-    const daemonAt = (await pinned.slotDoc("daemon", "working"))!;
-    expect(tiddlerText(await h.daemon.get(floorDaemonSlotTitle("working"))), "the daemon wiki keeps the floor's slot").toBe(daemonAt.url);
-    expect(await h.control!.get(`${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent(h.group.groupId)}`), "no slot of the face mints").toBeNull();
+    const daemonAt = (await pinned.slotDoc("daemon", "personal"))!;
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle("daemon", "personal"))), "the daemon wiki keeps the floor's slot").toBe(daemonAt.url);
+    expect(daemonAt.url, "and stands no layer of the face").not.toBe(ownFaceLayerUrl("daemon", "personal"));
     const out = await pinned.bindings(h.fingerprint, h.trace, "garden");
     expect(out.workingUrl, "the wiki's working layer stands at the floor").toBe(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "working"))));
     await h.write(daemonAt.url, "Memory", "pinned words");
@@ -203,7 +202,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(lifted.skipped).toEqual([]);
     const bench = (await faced.slotDoc("garden", "working"))!.url;
     expect(await h.read(bench, "Note"), "the seat lifts the pinned wiki words into the face's working layer").toBe("written while pinned");
-    expect(await h.read((await faced.slotDoc("daemon", "working"))!.url, "Memory")).toBe("pinned words");
+    expect(await h.read((await faced.slotDoc("daemon", "personal"))!.url, "Memory")).toBe("pinned words");
     const again = await faced.liftFloor();
     expect(again.moved, "a replay moves nothing").toEqual([]);
     await h.done();

@@ -9,11 +9,11 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { storeMemeSink } from "../../lararium-tw5/src/meme-sinks.js";
-import { daemonWorkingMirror, faceRoot } from "../src/bag-paths.js";
+import { daemonWikiMirror, faceRoot } from "../src/bag-paths.js";
 import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeDir, syncedTreeKey } from "../src/synced-tree.js";
 
-const bag = wikiSlotUri("daemon", "working");
+const bag = wikiSlotUri("daemon", "personal");
 const title = "lar:///ha.ka.ba/t/daemon/shadow-test";
 const tag = "7b0f6c1e-4a52-4d3b-9c18-2e5a6f0d8b31";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: bag };
@@ -26,7 +26,7 @@ async function rig() {
   await store.put({ tiddler: { title, text: "live" } }, origin);
   const treeDir = syncedTreeDir(join(root, "checkpoints"));
   const projector = new LarDiskProjector({
-    mirrors: [daemonWorkingMirror(root, { relation: tag, segment: "Heron" })],
+    mirrors: [daemonWikiMirror(root, { relation: tag, segment: "Heron" })],
     carrierFileFn: async () => ({ ext: ".mem", body: "live", defaultRelPath: "ha.ka.ba/t/daemon/shadow-test.mem" }),
     bagStore: () => store,
     bagsHolding: async () => { const record = await store.get(title); return record && !record.meta?.deleted ? [bag] : []; },
@@ -124,7 +124,7 @@ test("★ a kāpae raised before the face root stood projects its shadow into th
   await store.put({ tiddler: { title, text: "live" } }, origin);
   await store.tombstone(title, origin);
   const projector = new LarDiskProjector({
-    mirrors: [daemonWorkingMirror(root, { relation: tag, segment: "Heron" })],
+    mirrors: [daemonWikiMirror(root, { relation: tag, segment: "Heron" })],
     carrierFileFn: async () => ({ ext: ".mem", body: "live", defaultRelPath: "ha.ka.ba/t/daemon/shadow-test.mem" }),
     bagStore: () => store,
     bagsHolding: async () => [],

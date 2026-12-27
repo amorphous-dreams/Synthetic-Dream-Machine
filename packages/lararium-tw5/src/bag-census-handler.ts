@@ -3,7 +3,7 @@
  *
  * The heavy-load meter names a document and its op count; the op count bills a whole-scalar version as one op, so it cannot
  * name the records that lift the engine (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17). This verb reads the bag's own
- * document, resolved by name (a device slot through the vessel state under the face that owns it, every
+ * document, resolved by name (a daemon layer at the address its face's private name computes, every
  * other bag through the catalog), and answers `censusRecordHistory` over its change graph: per title the changes, ops, body
  * versions, history characters, the estimated load bytes, and the last writer.
  *
@@ -18,8 +18,8 @@ import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
 import { AUDIT_ARRAY_CAP } from "./verb-vm.js";
 
-/** Where the daemon wiki's device slots stand: their names rest in the vessel state, never the catalog. */
-const DEVICE_SLOT_PREFIX = "lar:///ha.ka.ba/wikis/daemon/";
+/** Where the daemon wiki's layers stand: each at an address its face's private name computes, never in the catalog. */
+const DAEMON_LAYER_PREFIX = "lar:///ha.ka.ba/wikis/daemon/";
 
 export const CENSUS_UNRESOLVED = "bag-census-unresolved";
 export const CENSUS_UNOPENED = "bag-census-unopened";
@@ -29,7 +29,7 @@ export const CENSUS_TOP = AUDIT_ARRAY_CAP;
 export interface BagCensusOptions {
   readonly repo: Pick<Repo, "find">;
   readonly catalog: Pick<CatalogAccessor, "urlOf">;
-  /** The document the vessel state names for a device slot (`wikis/daemon/<kind>`) under the worn face, or null. */
+  /** The worn face's document of a daemon layer (`wikis/daemon/<kind>`), or null. */
   readonly slotUrl?: (bagUrl: string) => Promise<string | null>;
 }
 
@@ -39,11 +39,11 @@ export interface BagCensusAnswer extends HistoryCensus {
   readonly rates: { readonly scalarBytesPerChar: number; readonly textBytesPerChar: number };
 }
 
-/** The document a bag's name resolves to: a device slot through the vessel state, every other bag through the catalog. */
+/** The document a bag's name resolves to: a daemon layer at its computed address, every other bag through the catalog. */
 export async function censusDocUrl(opts: BagCensusOptions, bagUrl: string): Promise<string> {
-  if (bagUrl.startsWith(DEVICE_SLOT_PREFIX) && bagUrl.length > DEVICE_SLOT_PREFIX.length) {
+  if (bagUrl.startsWith(DAEMON_LAYER_PREFIX) && bagUrl.length > DAEMON_LAYER_PREFIX.length) {
     const named = await opts.slotUrl?.(bagUrl) ?? null;
-    if (!named) throw new VerbRefusal(CENSUS_UNRESOLVED, `${CENSUS_UNRESOLVED}: ${bagUrl} names a device slot, and this island names no document for it under a seated face. Nothing read.`);
+    if (!named) throw new VerbRefusal(CENSUS_UNRESOLVED, `${CENSUS_UNRESOLVED}: ${bagUrl} names a daemon layer, and this island names no document for it under a seated face. Nothing read.`);
     return named;
   }
   const url = await opts.catalog.urlOf(bagUrl);

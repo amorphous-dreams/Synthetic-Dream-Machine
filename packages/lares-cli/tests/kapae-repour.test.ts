@@ -19,7 +19,7 @@ import { MemoryTiddlerStore, registerActionReactors, VerbTable } from "@lararium
 import { scanSource, candidatesOf } from "../src/ingest-core.js";
 import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
-const bag = wikiSlotUri("daemon", "working");
+const bag = wikiSlotUri("daemon", "personal");
 const burned = "lar:///ha.ka.ba/t/repour/burned";
 const live = "lar:///ha.ka.ba/t/repour/live";
 const origin = { kind: "lares-verb", requestId: "kapae-repour-test" } as const;

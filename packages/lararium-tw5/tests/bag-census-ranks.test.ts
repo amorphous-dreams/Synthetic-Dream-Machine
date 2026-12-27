@@ -1,7 +1,7 @@
 /**
  * bag-census-ranks — `bag-census` RANKS THE RECORDS ONE BAG'S HISTORY HOLDS, BY THE LOAD A BOOT PAYS FOR THEM.
  *
- * The verb resolves a bag as `bag-compact` does (a device slot through the vessel state under the face that owns it, every
+ * The verb resolves a bag as `bag-compact` does (a daemon layer at its computed address, every
  * other bag through the catalog), reads its document's change graph and answers the census, read-only
  * (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17).
  *

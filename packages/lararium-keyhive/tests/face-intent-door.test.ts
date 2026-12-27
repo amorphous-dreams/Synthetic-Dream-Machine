@@ -882,7 +882,7 @@ describe("a write into another face's layer rides as a votum (comms-ux-enacts la
 
 
 describe("a face leaves a thing for a sibling face at once (a-face-leaves-things-for-another-at-once)", () => {
-  const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
+  const WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
   const putOf = (bag: string, title = "Left note") => ({ holder: "face-a", vower: "face-b", verb: "tiddler-put" as const, act: "acts/leave#r1",
     args: { bag, title, fields: { title, text: "left by b", modifier: "face-b" }, create: true } });
   /** The house's roster as the drain reads it: face-b's atom serves the group face-b. */
@@ -914,19 +914,19 @@ describe("a face leaves a thing for a sibling face at once (a-face-leaves-things
     await expect(admitShoreVotum("face-a", "tiddler-put", carried, { key: "agent", delegation: "d" }, grant, held, rosterOf(vowerAtom.key))).rejects.toMatchObject({ reason: "votum-agent-relayed" });
   });
 
-  test("RED: a sibling's put into a personal or draft layer refuses by name; a delete from a sibling lands in the working layer the same way and asks the grant elsewhere", async () => {
-    for (const layer of ["personal", "draft"]) {
-      const bag = `lar:///ha.ka.ba/wikis/daemon/${layer}`;
+  test("RED: a sibling's put into another wiki's personal layer or any draft layer refuses by name; a delete from a sibling lands in the layer the daemon wiki saves in the same way and asks the grant elsewhere", async () => {
+    for (const layer of ["garden/personal", "daemon/draft"]) {
+      const bag = `lar:///ha.ka.ba/wikis/${layer}`;
       const { vowerAtom, carried } = await carriedOf(bag);
       await expect(admitShoreVotum("face-a", "tiddler-put", carried, null, async () => ({ ok: true }), held, rosterOf(vowerAtom.key)), layer).rejects.toMatchObject({ reason: "votum-layer-private" });
     }
     const { vowerAtom, carried } = await carriedOf(WORKING, "tiddler-delete");
     expect(await admitShoreVotum("face-a", "tiddler-delete", carried, null, ungranted, held, rosterOf(vowerAtom.key)), "the lock is the gate: a sibling's delete lands").toMatchObject({ title: expect.any(String) });
-    for (const layer of ["personal", "draft"]) {
-      const own = await carriedOf(`lar:///ha.ka.ba/wikis/daemon/${layer}`, "tiddler-delete");
+    for (const layer of ["garden/personal", "daemon/draft"]) {
+      const own = await carriedOf(`lar:///ha.ka.ba/wikis/${layer}`, "tiddler-delete");
       await expect(admitShoreVotum("face-a", "tiddler-delete", own.carried, null, async () => ({ ok: true }), held, rosterOf(own.vowerAtom.key)), layer).rejects.toMatchObject({ reason: "votum-layer-private" });
     }
-    // A layer beyond the working one asks the grant for a delete (a held bag that names no working layer).
+    // A layer beyond the one its wiki saves in asks the grant for a delete (a held bag no wiki saves in).
     const canon = await carriedOf("lar:///ha.ka.ba/wikis/daemon/canon", "tiddler-delete");
     await expect(admitShoreVotum("face-a", "tiddler-delete", canon.carried, null, ungranted, () => true, rosterOf(canon.vowerAtom.key))).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
   });

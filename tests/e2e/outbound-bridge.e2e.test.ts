@@ -5,8 +5,8 @@
  *
  *   B1  the OUTBOUND BRIDGE: `lares put title=lar:///…` lands in the daemon's `$tw.wiki`
  *       (the anchor). Nothing carries that wiki change to `IslandAdaptor.saveTiddler`, so the daemon's
- *       working store never receives it — `get bag=wikis/daemon/working mu=!0` answers not-found.
- *   B2  the DAEMON MIRROR: a record put DIRECTLY into `wikis/daemon/working` (`bag=`, the composite
+ *       working store never receives it — `get bag=wikis/daemon/personal mu=!0` answers not-found.
+ *   B2  the DAEMON MIRROR: a record put DIRECTLY into `wikis/daemon/personal` (`bag=`, the composite
  *       sink — no bridge needed) reaches the daemon's wiki, but the daemon island mounts no disk
  *       projector and its manifest carries no `diskMirrors`, so `<root>/faces/<pet name>/wikis/daemon/…` never appears.
  *
@@ -27,7 +27,7 @@ const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
-const DAEMON_WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
+const DAEMON_WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
 const PATH_A = "ha.ka.ba/t/bridge/anchor";   // a three-term root — the siting law sites `lar:///w.w.w/…` names alone
 const uriOf  = (p: string): string => `lar:///${p}`;
 const REL    = (p: string): string => `${p}.mem`;

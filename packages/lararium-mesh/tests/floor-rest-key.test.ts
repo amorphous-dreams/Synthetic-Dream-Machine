@@ -6,7 +6,7 @@
  * own door, and the floor's registry (tiddlers of the place's daemon document) passes only where it stands.
  */
 import { describe, expect, test } from "vitest";
-import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
+import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, emptyLarDoc, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -65,7 +65,7 @@ describe("the floor registry's gate names the floor key", () => {
       await expect(registry.entries()).rejects.toMatchObject({ refusal });
     }
     // A grant that names no floor key at all reads as a place that derives none (fail closed).
-    await expect(floorRegistryOf(composite, undefined).put(floorDaemonSlotTitle("working"), { text: "automerge:abc" }, "test")).rejects.toMatchObject({ refusal: FLOOR_UNKEYED });
+    await expect(floorRegistryOf(composite, undefined).put(floorSlotTitle("daemon", "working"), { text: "automerge:abc" }, "test")).rejects.toMatchObject({ refusal: FLOOR_UNKEYED });
     expect(Object.keys(handle.doc()?.tiddlers ?? {}), "no floor tiddler landed in the daemon document").toEqual([]);
     await repo.shutdown();
   });
@@ -76,15 +76,15 @@ describe("the floor registry's gate names the floor key", () => {
     const title = floorSlotTitle("garden", "working");
     expect(await registry.get(title)).toBeNull();
     await registry.put(title, { text: "automerge:gardenfloor", "minted-by": "placekey" }, "test");
-    await registry.put(floorDaemonSlotTitle("working"), { text: "automerge:daemonfloor" }, "test");
+    await registry.put(floorSlotTitle("daemon", "working"), { text: "automerge:daemonfloor" }, "test");
     expect(await registry.get(title)).toBe("automerge:gardenfloor");
-    expect(Object.keys(handle.doc()?.tiddlers ?? {}).sort()).toEqual([floorDaemonSlotTitle("working"), title].sort());
+    expect(Object.keys(handle.doc()?.tiddlers ?? {}).sort()).toEqual([floorSlotTitle("daemon", "working"), title].sort());
     const tiddlers = await registry.entries();
-    expect(tiddlers.map((r) => r.title).sort()).toEqual([floorDaemonSlotTitle("working"), title].sort());
+    expect(tiddlers.map((r) => r.title).sort()).toEqual([floorSlotTitle("daemon", "working"), title].sort());
     expect(tiddlers.find((r) => r.title === title)?.record.tiddler).toMatchObject({ "face-reach": "vessel-only", "minted-by": "placekey" });
     await registry.remove(title, "test");
     expect(await registry.get(title)).toBeNull();
-    expect(Object.keys(handle.doc()?.tiddlers ?? {})).toEqual([floorDaemonSlotTitle("working")]);
+    expect(Object.keys(handle.doc()?.tiddlers ?? {})).toEqual([floorSlotTitle("daemon", "working")]);
     await expect(registry.put(`${ANSWER_HOME_ID}/floor-slot/garden/working`, { text: "automerge:x" }, "test"), "an answer title names no floor tiddler").rejects.toThrow(/names no floor tiddler/);
     await repo.shutdown();
   });

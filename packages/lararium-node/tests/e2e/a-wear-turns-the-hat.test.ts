@@ -29,7 +29,7 @@ import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
-import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT } from "@lararium/mesh/device-daemon-docs";
+import { DAEMON_CANON_TITLE_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, loadIdentityAnchors, openNodeVessel, larBootstrapPath,
@@ -38,6 +38,8 @@ import {
 } from "../../dist/src/index.js";
 import { mountHttpFaceDispatcher } from "../../dist/src/http-face-dispatcher.js";
 import { hearthSovereignPin } from "../../dist/src/hearth-sovereign-pin.js";
+import { readFaceAddressSecret } from "../../dist/src/fleet-join-custody.js";
+import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { bagProjectedEvent } from "../../dist/src/journal-append-gate.js";
@@ -61,7 +63,7 @@ describe("a wear turns the hat over a standing vessel", () => {
   let vessel: NodeVesselResult, http: Server, wss: WebSocketServer, url: string, pin: GateBundlePin, nexus: string, requestedBy: string;
   let release = (): void => {};
   let front: ReturnType<typeof serveUdsFront>;
-  const groups: string[] = [], planes: string[] = [];
+  const groups: string[] = [], planes: string[] = [], layers: string[][] = [];
   const callerFace = (): Promise<CrossingFace> => strangerFace(nexus, "calls at the gate");
   /** A public board resting at the place: what any peer the gate seats may read. */
   let board = "";
@@ -129,6 +131,8 @@ describe("a wear turns the hat over a standing vessel", () => {
       for (const face of [0, 1]) {
         const anchors = (await loadIdentityAnchors(face))!;
         groups.push(anchors.personaGroupId);
+        const secret = (await readFaceAddressSecret(anchors.personaGroupId))!;
+        layers.push((["personal", "working", "draft"] as const).map((kind) => layerDocUrl(wikiAddressKey(secret, "daemon"), kind).replace(/^automerge:/, "")));
         planes.push(...Object.values(personaScopedBagIds(anchors.personaGroupId)).flatMap((bag) => (typeof bag === "string" && entries[bag]?.text ? [`${face}|${entries[bag]!.text}`] : [])));
       }
       const at = deterministicDocUrl("wear-control-board");
@@ -251,7 +255,7 @@ describe("a wear turns the hat over a standing vessel", () => {
         planes: documentsOf(face).map(idOf),
         catalog: tiddlersHeld().filter(({ tiddlers }) => bags.circles in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
         selves: [idOf(selvesRecordOf(group).url)],
-        slots: named.flatMap(([title, t]) => title.startsWith(DAEMON_SLOT_TITLE_ROOT) && title.endsWith(`/${encodeURIComponent(group)}`) ? [idOf(String(t.text))] : []),
+        slots: layers[face]!.filter((id) => id in vessel.repo.handles),
         canon: named.flatMap(([title, t]) => title.startsWith(DAEMON_CANON_TITLE_ROOT) ? [idOf(String(t.text))] : []).filter((id) => id in vessel.repo.handles),
       };
     };

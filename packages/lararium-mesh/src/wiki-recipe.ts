@@ -464,11 +464,28 @@ export function daemonRecipe(r: WikiRecipe): WikiRecipe {
 }
 
 /**
- * The default writable: the working slot, or the face's own `personal` slot where the face holds no writer's seat in the
- * wiki's working layer (`writeSlot`, cabal-realm#/the-working-layer). An absent handle leaves no default writable.
+ * THE LAYER A WIKI'S SAVES LAND IN, by the wiki alone: `personal` for the daemon wiki, which holds what one face keeps for itself,
+ * and `working` for every other (operator ruling 2026-12-27). Each layer's own reach carries it from there: `personal` to the
+ * face's own devices, `working` to every face seated on it.
+ */
+export function defaultWriteKind(slug: string): "working" | "personal" {
+  return slug === DAEMON_WIKI_SLUG ? "personal" : "working";
+}
+
+/**
+ * The default writable: the wiki's own (`defaultWriteKind`), or the face's `personal` slot where the face holds no writer's seat
+ * in the wiki's working layer (`writeSlot`, cabal-realm#/the-working-layer). An absent handle leaves no default writable.
  */
 export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotUri {
-  return wikiSlotUri(slug, writeSlot ?? "working");
+  return wikiSlotUri(slug, writeSlot ?? defaultWriteKind(slug));
+}
+
+const INSTANCE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(working|personal)$/;
+
+/** The slug of the wiki whose saves land in `bag` (`defaultWritableSlot` read the other way), or null where no wiki saves there by default. */
+export function wikiSavingIn(bag: string): string | null {
+  const layer = INSTANCE_LAYER.exec(bag);
+  return layer !== null && layer[2] === defaultWriteKind(layer[1]!) ? layer[1]! : null;
 }
 
 /**
@@ -477,11 +494,11 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * UP into the wiki's default writable (Law 4) — the floor's one writer is the node home, by handle.
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's working layer
- * (`writeSlot: "personal"`) mounts the working layer it may read as a layer that takes no write, and its `personal` slot
+ * (`writeSlot: "personal"`), and the daemon wiki, whose saves stay personal, mounts the working layer it may read as a layer that takes no write, and its `personal` slot
  * takes the office. The live house canon mounts read-only in every wiki but its own.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
-  const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
+  const readOnlyBench = (writeSlot ?? defaultWriteKind(slug)) === "personal" && slot === wikiSlotUri(slug, "working");
   // THE HOUSE CANON READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the bottom"): in every
   // wiki but its own, an edit copies up into the working layer. In the herm every face sees it there, and the Kahu steward lifts it.
   const houseFloor = slot === LARARIUM_BAG && slot !== wikiBagUri(slug);
@@ -607,7 +624,7 @@ export function parsePluginOfferings(raw: unknown): string[] {
 /**
  * The record fields a minter writes for a recipe — the inverse of `recipeFromRecord`. `bag-stack`
  * is the expanded cascade bottom-up minus the instance slots (the oracle floor, the libraries, the
- * wiki's own canon); `writable-bag` names the working slot, the ONE default writable the mount lays.
+ * wiki's own canon); `writable-bag` names the layer the wiki saves in (`defaultWritableSlot`), the ONE default writable the mount lays.
  * The catalog registry never rides a bag-stack: it is an ACCESS grant, never a layer. `plugin-offerings`
  * carries the ordered CID list verbatim — present only when the recipe names at least one offering, so
  * an unadorned recipe round-trips with no stray empty field.
@@ -620,7 +637,7 @@ export function recipeRecordFields(
   return {
     label: r.wikiSlug,
     "bag-stack": stack.join(" "),
-    "writable-bag": wikiSlotUri(r.wikiSlug, "working"),
+    "writable-bag": defaultWritableSlot(r.wikiSlug),
     ...(r.floorPlugins?.length ? { "floor-plugins": r.floorPlugins.map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ") } : {}),
     ...(r.pluginOfferings?.length ? { "plugin-offerings": r.pluginOfferings.join(" ") } : {}),
   };

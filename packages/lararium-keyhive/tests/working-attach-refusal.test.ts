@@ -20,7 +20,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 
-const working = wikiSlotUri("daemon", "working");
+const saves = wikiSlotUri("daemon", "personal");
 const daemonBag = wikiBagUri("daemon");
 const manifest = {
   daemonAuth: { atom: { seed: "00".repeat(32), key: "b".repeat(64) }, placeVerifyingKey: "a".repeat(64), registerBags: [], archiveOpens: false },
@@ -52,7 +52,7 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
     },
     recipe: { wikiSlug: "daemon" },
     // The engine as the marker finds it: its wiki already reads the working layer as the one that takes its saves.
-    tw5: { $tw: { wiki: { getTiddlerText: () => working } } },
+    tw5: { $tw: { wiki: { getTiddlerText: () => saves } } },
     handles,
     post: () => {},
   };
@@ -67,9 +67,9 @@ beforeEach(() => {
 });
 
 describe("daemon working-layer attachment is a boot condition", () => {
-  // sealed-store#/U1: at the floor the daemon's working slot stands on the floor's own device document (the control document
+  // sealed-store#/U1: at the floor each daemon layer stands on the floor's own document (the floor registry
   // names it under the floor's key), so a faceless floor's verb outcomes land there (a herm's verb answers) and never meet
-  // NO_WORKING_LAYER. No floor anchor gates it: the device slot reads none.
+  // NO_WORKING_LAYER. No floor anchor gates it: the daemon's layers read none.
   test("a faceless floor attaches its daemon working slot as the default writable, on the marker and on ea", async () => {
     const floorAuth = { daemonAuth: { placeVerifyingKey: "a".repeat(64), registerBags: [] } } as never;
     harness.slotDoc.mockResolvedValue({ url: "automerge:daemon-working-floor", reach: "vessel-only" });
@@ -85,16 +85,16 @@ describe("daemon working-layer attachment is a boot condition", () => {
         ? await makeOperatorDaemonBehavior(floorAuth).onWritable!(ctx as never)
         : await operatorDaemonOptions(floorAuth).verifierFactory!(ctx as never);
       if (hook === "onWritable") expect(out).toMatchObject({ state: "standing" });
-      expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
+      expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "personal");
       expect(harness.boot).not.toHaveBeenCalled();
-      expect(ctx.composite.defaultWritableBagId()).toBe(working);
+      expect(ctx.composite.defaultWritableBagId()).toBe(saves);
       await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/floor-outcome", text: "landed" } }, { kind: "lares-verb", requestId: "test" });
       expect(workingDoc.tiddlers["lar:///ha.ka.ba/floor-outcome"]).toBeDefined();
       // The floor verifier reaches the slot it attached, on the local channel alone.
       if (hook === "verifierFactory") {
         const verifier = out as { verify: (a: unknown) => Promise<{ ok: boolean }> };
-        await expect(verifier.verify({ bagUrl: working, channel: "local" })).resolves.toMatchObject({ ok: true });
-        await expect(verifier.verify({ bagUrl: working, channel: "peer" })).resolves.toMatchObject({ ok: false });
+        await expect(verifier.verify({ bagUrl: saves, channel: "local" })).resolves.toMatchObject({ ok: true });
+        await expect(verifier.verify({ bagUrl: saves, channel: "peer" })).resolves.toMatchObject({ ok: false });
       }
     }
     log.mockRestore();
@@ -106,7 +106,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const error = await behavior.onWritable!(context({ daemonHandle: true }) as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
-    expect((error as Error | undefined)?.message).toContain(working);
+    expect((error as Error | undefined)?.message).toContain(saves);
     expect((error as Error | undefined)?.message).toContain("resolver planted");
     expect((error as Error | undefined)?.message).toMatch(/fresh store/);
   });
@@ -116,14 +116,14 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const error = await behavior.onWritable!(context() as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
-    expect((error as Error | undefined)?.message).toContain(working);
+    expect((error as Error | undefined)?.message).toContain(saves);
   });
 
   test("a daemon test rig without Keyhive fails closed by the same refusal name", async () => {
     const behavior = makeOperatorDaemonBehavior({} as never);
     const error = await Promise.resolve(behavior.onEa(context() as never)).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
-    expect((error as Error | undefined)?.message).toContain(working);
+    expect((error as Error | undefined)?.message).toContain(saves);
   });
 
   test("CONTROL — successful attachment announces the slot and makes it the default writable", async () => {
@@ -134,10 +134,10 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const workingHandle = { url: "automerge:daemon-working", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: async (fn: (doc: typeof workingDoc) => void) => { fn(workingDoc); } };
     (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
     await makeOperatorDaemonBehavior(manifest, await hive()).onWritable!(ctx as never);
-    expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
+    expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "personal");
     expect(harness.bindings).not.toHaveBeenCalled();
-    expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] working layer attached: ${working}`);
-    expect(ctx.composite.defaultWritableBagId()).toBe(working);
+    expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] layers attached; saves land in ${saves}`);
+    expect(ctx.composite.defaultWritableBagId()).toBe(saves);
     await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/working-attach-save", text: "landed" } }, { kind: "lares-verb", requestId: "test" });
     expect(workingDoc.tiddlers["lar:///ha.ka.ba/working-attach-save"]).toBeDefined();
     await expect((ctx.composite.storeForBag(daemonBag) as unknown as { get: (title: string) => Promise<unknown> }).get("lar:///ha.ka.ba/working-attach-save")).resolves.toBeNull();

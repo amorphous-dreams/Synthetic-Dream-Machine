@@ -89,7 +89,7 @@ async function stand(label: string, opts: {
   const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
+  composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "personal")), writable: true });
   const dir = mkdtempSync(join(tmpdir(), `uds-switch-${label}-`));
   const claim = await claimStore(dir, { holder: "vessel" });
   const placed: Array<{ verb: string; requestedBy: string; face?: string; requestId: string }> = [];
@@ -149,7 +149,7 @@ async function stand(label: string, opts: {
   };
   /** A known write into the composite's working layer, so a watcher proves it hears. */
   const probe = (title: string) => composite.put({ tiddler: { title, text: "probe" } }, { kind: "tw-local", instanceId: "probe" },
-    { bag: wikiSlotUri("daemon", "working") });
+    { bag: wikiSlotUri("daemon", "personal") });
   return { placed, drawn, connect, done, watchActs, probe, ran, ranFirst, composite, channel };
 }
 

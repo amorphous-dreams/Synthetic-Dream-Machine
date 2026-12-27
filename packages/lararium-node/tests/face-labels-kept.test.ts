@@ -4,20 +4,16 @@
  *   K1  a label writes once, rewrites where the pet-name moved, and refuses no face (never throws)
  *   K2  the bases keeper writes a face's sidecar off its working documents, rewrites on each change, keeps the sidecar
  *       while a document stands unhydrated, and lets go on stop
- *   K3  two faces: the owner table files each face's working slot under its own group, so each face's keeper writes its
- *       own sidecar, never the bases of the face lit now
+ *   K3  two faces: each face's keeper reads its own documents and writes its own sidecar, never the bases of the
+ *       face lit now
  *   K4  a fresh face that pins no stage lists an empty stage named `none`, never a refusal; every other refusal stands
  *   K5  the label and the sidecar name their shape by what they hold (`lar-face-label`, `lar-face-bases`); a sidecar
  *       whose bytes stand as the keeper would write them takes no write
  */
-import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
 import { listStage, KahuaRefused } from "../src/commands/kahua.js";
 const F1 = "11111111-1111-4111-8111-111111111111";
@@ -68,20 +64,9 @@ describe("the vessel keeps each face's label and bases", () => {
     expect(readFaceBases(F1, root)).toEqual({ lake: B2, pond: B1 });
   });
 
-  test("K3 — two faces: each keeper reads its own group's working slot through the owner table", async () => {
-    const table = deviceDaemonDocs();
-    const control: LarDoc = emptyLarDoc();
-    const G1 = "group-one", G3 = "group-three";
-    control.tiddlers[`${VESSEL_STATE_HOME}/daemon-slot/working/${G1}`] = storedLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/${G1}`, { text: "automerge:2DrjgbFdhNzMs7KwYv3jcFpqxH3L" }, "t") as never;
-    control.tiddlers[`${VESSEL_STATE_HOME}/daemon-slot/working/${G3}`] = storedLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/${G3}`, { text: "automerge:3TzPkAHbW2dVcYgnJ1ofoaJv7mNS" }, "t") as never;
-    table.readState(control);
-    const docs: Record<string, Doc> = {
-      "2DrjgbFdhNzMs7KwYv3jcFpqxH3L": new Doc({ tiddlers: { pond: { meta: { overrideBase: B1 } } } }),
-      "3TzPkAHbW2dVcYgnJ1ofoaJv7mNS": new Doc({ tiddlers: { pond: { meta: { overrideBase: B3 } } } }),
-    };
-    const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
-    const keep = (group: string, relation: string) => keepFaceBases({ relation, projections: root, docs: () => table.docsOf(WORKING, [{ group, relation }]).map((id) => docs[id]!).filter(Boolean) });
-    const one = keep(G1, F1), three = keep(G3, F3);
+  test("K3 — two faces: each keeper reads its own documents and writes its own sidecar", async () => {
+    const own = (base: string) => [new Doc({ tiddlers: { pond: { meta: { overrideBase: base } } } })];
+    const one = keepFaceBases({ relation: F1, projections: root, docs: () => own(B1) }), three = keepFaceBases({ relation: F3, projections: root, docs: () => own(B3) });
     expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
     expect(readFaceBases(F3, root)).toEqual({ pond: B3 });
     one.stop(); three.stop();

@@ -21,6 +21,7 @@
  */
 
 import { faceWho } from "@lararium/mesh/face-who";
+import { wikiSavingIn } from "@lararium/mesh/wiki-recipe";
 import { MSG_HEADS, writerWord } from "../summoned-stream.js";
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { fstatSync, readFileSync } from "node:fs";
@@ -756,8 +757,8 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       const counted = (key: string): number | null => Array.isArray(receipt[key]) ? (receipt[key] as unknown[]).length : null;
       const landed = counted("landed"), kept = counted("kept"), tombstoned = counted("tombstoned");
       if (landed !== null || kept !== null || tombstoned !== null) console.log(`  landed ${landed ?? 0} · kept ${kept ?? 0} · tombstoned ${tombstoned ?? 0}`);
-      // THE ANSWER NAMES THE LAYER: a face that holds no writer's seat in the wiki's working layer lands in its own personal layer.
-      if (typeof receipt["bag"] === "string" && decision === "put") console.log(receipt["layer"] === "personal"
+      // THE ANSWER NAMES THE LAYER: a face that holds no writer's seat in the wiki's working layer lands in its own personal layer. The daemon wiki saves in its personal layer by law.
+      if (typeof receipt["bag"] === "string" && decision === "put") console.log(receipt["layer"] === "personal" && wikiSavingIn(receipt["bag"]) === null
         ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's working layer; \`lares meme offer\` carries a record from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
       // THE ANSWER NAMES ITS REST: `rested` once the vessel's store holds the put on disk; otherwise the vessel's reason.

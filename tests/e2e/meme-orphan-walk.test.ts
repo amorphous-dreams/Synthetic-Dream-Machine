@@ -28,7 +28,7 @@ import { targetInstance, awaitRendezvous, daemonWikiDir, type LarInstance } from
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
-const DAEMON_WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
+const DAEMON_WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
 
 const PATH = "ha.ka.ba/t/orphan-walk/npc";
 const URI  = `lar:///${PATH}`;

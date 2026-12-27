@@ -61,30 +61,30 @@ import { answersOf } from "./island-context.js";
 import type { RunnableHulls } from "@lararium/mesh/flow";
 import { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 import { canonicalJson } from "@lararium/mesh/crypto";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { defaultWritableSlot, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 
 const WRITE_LAYER_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 
 /**
- * Resolves once the wiki reads the working slot as its write-layer pointer. A working layer that
- * stands as the composite's default writable re-seeds that pointer through the shore's landing queue;
+ * Resolves once the wiki reads the layer it saves in as its write-layer pointer. That layer, once it
+ * stands as the composite's default writable, re-seeds that pointer through the shore's landing queue;
  * a hand write routed before the pointer lands refuses as unrouted. The wait rides the wiki's own change
- * event, never a timer. Without a standing working default there is nothing to wait for.
+ * event, never a timer. Without it standing there is nothing to wait for.
  */
 function writeLayerPointerStands(ctx: IslandContext): Promise<void> {
-  const working = wikiSlotUri(ctx.recipe.wikiSlug, "working");
-  if (ctx.composite.defaultWritableBagId() !== working) return Promise.resolve();
+  const saves = defaultWritableSlot(ctx.recipe.wikiSlug);
+  if (ctx.composite.defaultWritableBagId() !== saves) return Promise.resolve();
   if (!ctx.composite.hasWritableBag(wikiSlotUri(ctx.recipe.wikiSlug, "temp"))) return Promise.resolve();
   const wiki = ctx.tw5.$tw.wiki as unknown as {
     getTiddlerText(title: string, fallback?: string): string | undefined;
     addEventListener(type: string, listener: (changes: Record<string, unknown>) => void): void;
     removeEventListener(type: string, listener: (changes: Record<string, unknown>) => void): void;
   };
-  if (wiki.getTiddlerText(WRITE_LAYER_POINTER, "") === working) return Promise.resolve();
+  if (wiki.getTiddlerText(WRITE_LAYER_POINTER, "") === saves) return Promise.resolve();
   return new Promise<void>((resolve) => {
     const onChange = (changes: Record<string, unknown>): void => {
-      if (!(WRITE_LAYER_POINTER in changes) || wiki.getTiddlerText(WRITE_LAYER_POINTER, "") !== working) return;
+      if (!(WRITE_LAYER_POINTER in changes) || wiki.getTiddlerText(WRITE_LAYER_POINTER, "") !== saves) return;
       wiki.removeEventListener("change", onChange);
       resolve();
     };

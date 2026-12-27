@@ -70,7 +70,7 @@ for (const [family, prefix] of Object.entries(families)) {
 // The fixed-title families (lease slots, device pointers) title under the vessel's state, its secret home.
 // The place's floor accepts rest beside the floor's registry in its daemon document, which stands before any face.
 if (typeof mesh.FLOOR_ACCEPT_PREFIX !== "string" || !mesh.FLOOR_ACCEPT_PREFIX.startsWith(mesh.FLOOR_REGISTRY_ROOT)) throw new Error(`floor accepts title outside the floor's registry: ${mesh.FLOOR_ACCEPT_PREFIX}`);
-const stateFamilies = { "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
+const stateFamilies = { "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
 for (const [family, prefix] of Object.entries(stateFamilies)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.SECRET_HOME_ID}/`)) throw new Error(`state family ${family} titles outside the vessel state: ${prefix}`);
 }
@@ -101,7 +101,7 @@ const familyWriters = [
   ["packages/lararium-node/src/open-node-vessel.ts", /handStoreWiki: custodyHandStoreWiki\(\)/, /controlHandStoreWiki/],
   ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|ANSWER_HOME_ID/],
   // The verb door reads the vessel's answer store alone, never a wiki layer.
-  ["packages/lararium-node/src/uds-channel/seat.ts", /const composite = opts\.answers;/, /wikiSlotUri\("daemon", "working"\)/],
+  ["packages/lararium-node/src/uds-channel/seat.ts", /const composite = opts\.answers;/, /wikiSlotUri\("daemon", "personal"\)/],
 ];
 for (const [path, must, mustNot] of familyWriters) {
   const text = read(path);

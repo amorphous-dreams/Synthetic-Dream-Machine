@@ -45,7 +45,7 @@ import { BAG_IDS, CATALOG_DOC_URI, DAEMON_BAG_ID, isBagId, recipeUri, wikiUri } 
 import { isFaceScopedBag, personaScopedBagIds, personaSelvesBagIdFor } from "./persona-scope.js";
 import { ownEntry, plainMeta } from "./stored-value.js";
 import { houseCanonBagsSeated, isHouseCanonBag } from "./kahu-canon-reach.js";
-import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
+import { daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
 import { documentIdOfUrl } from "./document-id.js";
 
 /**
@@ -171,8 +171,8 @@ export interface WikiSlotBags {
 }
 
 /**
- * THE DAEMON WIKI'S OWN SLOTS: its working and draft slots, the D half of the daemon bag (sealed-store#/owed, U1). The
- * working slot carries the daemon wiki's working records; each seals under the lit face. The daemon wiki's
+ * THE DAEMON WIKI'S OWN LAYERS: the personal layer its saves land in, its draft layer, and its working layer, which takes no write.
+ * Each seals under the lit face at the address the face's private name computes. The daemon wiki's
  * canon bag and the daemon document (`DAEMON_BAG_ID`) stand on the floor, clear and signed, and never join this set.
  */
 /** The bag the face's own catalog document answers to (`catalog-view`), sealed under the lit face. */
@@ -190,7 +190,7 @@ export function standingDaemonCanonBag(input: { readonly lit: boolean; readonly 
 }
 
 /**
- * THE LIT SET: the bags a face OWNS while it stands lit, worn or beside the worn face: the daemon wiki's device slots, its daemon
+ * THE LIT SET: the bags a face OWNS while it stands lit, worn or beside the worn face: the daemon wiki's layers, its daemon
  * canon (where its relation stands known), its own catalog half, and its own selves record (`personaSelvesBagIdFor`, where its
  * group stands known). A sibling face's hive registers these and never a user wiki's bags, which belong to the worn face's mount.
  *
@@ -240,9 +240,8 @@ function facePersonalBeside(draftBagId: string): string | null {
 }
 
 /**
- * A FACE'S OWN LAYER OF A WIKI: `wikis/<slug>/personal` or `wikis/<slug>/draft` for any wiki but the daemon's (whose slots
- * file by their owner as device documents, `device-daemon-docs`). The face's resolver binds each to that face alone (the
- * PersonaGroup × recipe binding), so it seals under that face. A wiki's working layer stays out: it rests in the wiki's
+ * A FACE'S OWN LAYER OF A WIKI: `wikis/<slug>/personal` or `wikis/<slug>/draft` for any wiki, the daemon's
+ * among them. Each stands at the address the face's private name computes, so it seals under that face. A wiki's working layer stays out: it rests in the wiki's
  * realm working layer, which a realm's faces share.
  */
 export function isFaceSlotBag(bagId: string): boolean {
@@ -252,6 +251,6 @@ export function isFaceSlotBag(bagId: string): boolean {
   const at = rest.lastIndexOf("/");
   if (at <= 0) return false;
   const slug = rest.slice(0, at), kind = rest.slice(at + 1);
-  if (slug === DAEMON_WIKI_SLUG || (kind !== "personal" && kind !== "draft")) return false;
+  if (kind !== "personal" && kind !== "draft") return false;
   return wikiSlotUri(slug, kind) === bagId;
 }

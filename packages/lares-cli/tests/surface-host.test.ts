@@ -21,7 +21,7 @@ import { git, openSurfaceRig, plant, surfaceArgs, type SurfaceRig } from "./supp
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BIN = join(HERE, "..", "bin", "lares.mjs");
-const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+const BAG = "lar:///ha.ka.ba/wikis/daemon/personal";
 const HERON = "11111111-2222-4333-8444-555555555555";
 const OWL = "66666666-7777-4888-9999-aaaaaaaaaaaa";
 

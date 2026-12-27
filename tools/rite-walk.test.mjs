@@ -137,7 +137,7 @@ test("rite-walk-names-unreached: a step whose ground never stood reads `unreache
 
 // ── rite-walk-wears-what-stood ──────────────────────────────────────────────────────────────────────────────────────
 
-const ATTACH_CAUSE = "[vessel-host] fault while waiting for ea: manifest handler threw: WorkingLayerAttachRefusal: [daemon] WorkingLayerAttachRefusal: working layer \"lar:///ha.ka.ba/wikis/daemon/working\" could not attach (" + "the cause the walker must carry whole ".repeat(20) + "); start the vessel again";
+const ATTACH_CAUSE = "[vessel-host] fault while waiting for ea: manifest handler threw: WorkingLayerAttachRefusal: [daemon] WorkingLayerAttachRefusal: working layer \"lar:///ha.ka.ba/wikis/daemon/personal\" could not attach (" + "the cause the walker must carry whole ".repeat(20) + "); start the vessel again";
 const switchRefusedAnswer = (wears) => ({ op: "unlock", reading: "already-unlocked", wears, standing: "hearth", held: true, switchRefused: ATTACH_CAUSE, face: 2, wornAgain: 1 });
 const runStep = (id, answer) => STEPS.find((s) => s.id === id).run({ vars: {}, wear: async () => answer });
 

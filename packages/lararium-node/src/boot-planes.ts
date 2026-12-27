@@ -10,14 +10,18 @@ import { CustodyLocked } from "./custody-holder.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { readBootTiddlers } from "./vessel-private.js";
 
-/** A face's edge board, off its own anchors; null while its custody rests locked or before its edge rests. */
+/** A face's edge board, off its own anchors; null while its custody rests locked or before its edge rests. A sibling's record that
+ *  does not read never stops this face; where no record names the face, the one that did not read may be its own, so its fault stands. */
 async function fleetBoardOf(group: string): Promise<string | null> {
-  try {
-    for (const index of await listAnchoredPersonas()) {
+  let unread: { readonly fault: unknown } | null = null;
+  const lit = await listAnchoredPersonas().catch((fault: unknown): number[] => { if (fault instanceof CustodyLocked) return []; throw fault; });
+  for (const index of lit) {
+    try {
       const anchors = await loadIdentityAnchors(index);
       if (anchors?.personaGroupId === group) return anchors.deviceEdge ? fleetEdgeBoardDocUrl(anchors.deviceEdge.personaRootDid) : null;
-    }
-  } catch (error) { if (!(error instanceof CustodyLocked)) throw error; }
+    } catch (fault) { if (!(fault instanceof CustodyLocked)) unread ??= { fault }; }
+  }
+  if (unread) throw unread.fault;
   return null;
 }
 

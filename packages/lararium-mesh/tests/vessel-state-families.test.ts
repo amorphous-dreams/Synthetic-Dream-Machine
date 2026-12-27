@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { SECRET_HOME_ID, bagUri } from "../src/lar-uris.js";
 import { leaseEpochPrefix, leaseEpochSlotUri } from "../src/epoch-lease.js";
-import { daemonCanonTitle, daemonSlotTitle, deviceDaemonDocs } from "../src/device-daemon-docs.js";
+import { daemonCanonTitle, deviceDaemonDocs } from "../src/device-daemon-docs.js";
 import { standFaceDaemonCanon } from "../src/face-daemon-canon.js";
 import { vesselOnlyDocIds } from "../src/vessel-only-book.js";
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
@@ -23,7 +23,7 @@ const FACE_1 = "11111111-1111-4111-8111-111111111111";
 describe("the fixed-title families rest in the vessel's state", () => {
   test("RED: lease slots and device pointers title under the secret home", () => {
     expect(VESSEL_STATE_HOME).toBe(SECRET_HOME_ID);
-    for (const title of [leaseEpochPrefix("group"), leaseEpochSlotUri("group", "writer"), daemonSlotTitle("working", "group"), daemonCanonTitle("face")]) {
+    for (const title of [leaseEpochPrefix("group"), leaseEpochSlotUri("group", "writer"), daemonCanonTitle("face")]) {
       expect(title.startsWith(`${SECRET_HOME_ID}/`), title).toBe(true);
       expect(title.startsWith(`${CONTROL}/`), title).toBe(false);
     }

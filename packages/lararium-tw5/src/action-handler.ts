@@ -278,7 +278,7 @@ export const LOAD_YIELD_QUANTUM = 25;
  */
 export type FaceTargetResolver = (face: number | null, bag: string) => Promise<{ readonly store: LarTiddlerStore; readonly owner: number | null; readonly worn: number | null } | null>;
 
-/** Is `bag` a face-owned layer a face-named wave may target: the daemon wiki's device slots or a face's daemon canon? */
+/** Is `bag` a face-owned layer a face-named wave may target: the daemon wiki's layers or a face's daemon canon? */
 export function isFaceOwnedLayer(bag: string): boolean {
   return /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|draft|personal)$/.test(bag) || /^lar:\/\/\/ha\.ka\.ba\/bags\/daemon-[^/]+$/.test(bag);
 }

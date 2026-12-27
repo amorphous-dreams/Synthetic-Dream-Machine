@@ -1417,11 +1417,11 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("a render door that refuses never fails the wake: om says why in one line, and hum reads unfolded", async () => {
-    const denied = (): string => { throw new Error("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required"); };
+    const denied = (): string => { throw new Error("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/personal required"); };
     stage({ carrier: denied, wakingCard: denied });
     const om = await run(argv(["om", "lares-alpha"]));
     expect(om.exit, JSON.stringify(om.printed)).toBe(0);
-    expect(String(data(om)["text"]).split("\n")[0]).toBe(`No waking card stands: the render door refused: cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required. Read it whole: lares get title='${URI}' aperture=arc`);
+    expect(String(data(om)["text"]).split("\n")[0]).toBe(`No waking card stands: the render door refused: cap-denied: read on lar:///ha.ka.ba/wikis/daemon/personal required. Read it whole: lares get title='${URI}' aperture=arc`);
     expect(data(om)).toMatchObject({ card: { absent: expect.stringContaining("cap-denied") } });
     const hum = await run(argv(["hum", "lares-alpha"]));
     expect(hum.exit).toBe(0);

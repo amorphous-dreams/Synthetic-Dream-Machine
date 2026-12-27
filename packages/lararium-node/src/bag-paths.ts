@@ -10,7 +10,7 @@
 import { resolve as resolvePath, join as joinPath, dirname, basename, extname, isAbsolute, relative as relativePath, sep } from "path";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "fs";
 import { stripMemeExt } from "@lararium/mesh/mirror-paths";
-import { wikiSlotUri, daemonFaceCanonBag, isPlaceWiki, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri, defaultWritableSlot, daemonFaceCanonBag, isPlaceWiki, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { projectionWithheld, type ProjectionClass } from "@lararium/mesh/projection-filter";
 import { namesTw5Docs } from "@lararium/mesh/tw5-docs-name";
 
@@ -319,12 +319,13 @@ export function facePersonalRoot(projectionRoot: string, segment: string): strin
 }
 
 /**
- * The daemon wiki's disk mirror: its working layer, bound to the daemon mount, writes files to `<root>/faces/<pet name>/wikis/daemon/`.
+ * The daemon wiki's disk mirror: the layer the daemon wiki saves in (`defaultWritableSlot`, its personal layer) writes files to
+ * `<root>/faces/<pet name>/wikis/daemon/`. Its working layer takes no write, so no mirror stands for it.
  * The daemon document has no mirror, and a verb's answers rest in no document at all (`answer-home`: memory alone), so
  * placement keeps them off these mirrors.
  */
-export function daemonWorkingMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
-  return { bagId: wikiSlotUri("daemon", "working"), mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.wiki) };
+export function daemonWikiMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
+  return { bagId: defaultWritableSlot("daemon"), mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.wiki) };
 }
 
 /**
@@ -360,7 +361,7 @@ export function daemonCanonMirror(projectionRoot: string, face: FaceSite): BagMi
 export type DaemonDiskMirror = BagMirrorConfig & { readonly scope: string };
 
 /**
- * THE DAEMON VM'S DISK MIRRORS, the one list its island receives: the daemon mount's working top (`faces/<pet name>/wikis/daemon`), its
+ * THE DAEMON VM'S DISK MIRRORS, the one list its island receives: the layer the daemon wiki saves in (`faces/<pet name>/wikis/daemon`), its
  * daemon canon (`faces/<pet name>/bags/daemon`, where the face's catalog names one), its kahua stage (`faces/<pet name>/bags/kahua`, items
  * sited by title). The daemon document and the control document have no mirror.
  *
@@ -379,7 +380,7 @@ export function daemonDiskMirrors(opts: {
   const { projectionRoot, face, canon = false, temp = false } = opts;
   if (face === null) return [];
   return [
-    { ...daemonWorkingMirror(projectionRoot, face), scope: "daemon" },
+    { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
     ...(canon ? [{ ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" }] : []),
     { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
     ...(temp ? [{ ...daemonTempMirror(projectionRoot, face), scope: "daemon-temp" }] : []),
@@ -387,7 +388,7 @@ export function daemonDiskMirrors(opts: {
 }
 
 /**
- * A LIT FACE'S OWN MIRRORS, the grants a face that stands lit but unworn projects through: its daemon working top, its daemon
+ * A LIT FACE'S OWN MIRRORS, the grants a face that stands lit but unworn projects through: the layer its daemon wiki saves in, its daemon
  * canon and its kahua stage, each under ITS OWN face root, never another face's. The temp layer stays with the
  * worn composition's list (`daemonDiskMirrors`), so no file answers two projectors. With no face site (no pet name, or one the
  * segment rule refuses) the face projects nothing.
@@ -395,7 +396,7 @@ export function daemonDiskMirrors(opts: {
 export function litFaceDiskMirrors(projectionRoot: string, face: FaceSite | null): readonly DaemonDiskMirror[] {
   if (face === null) return [];
   return [
-    { ...daemonWorkingMirror(projectionRoot, face), scope: "daemon" },
+    { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
     { ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" },
     { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
   ];

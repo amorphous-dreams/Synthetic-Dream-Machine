@@ -26,7 +26,7 @@
  * A LIT FACE RECEIVES VISITS (`crossFaceReactor`, operator ruling 2026-11-20, state/decisions "the cross-face reach"): a read
  * or render verb (`CROSS_FACE_READ_VERBS`) naming another face as its `target` keeps the session's worn face (its presenter
  * and asker stay its own) and answers from the TARGET's cross-face view (`composeCrossFaceView`: its daemon canon and working
- * layer, the shared libraries and the floor, never its personal layer), with no lei, under the target's own standing read; no
+ * layer, the shared libraries and the floor, never a private one), with no lei, under the target's own standing read; no
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
  * the read set refuses `cross-face-write-refused` (a put leaves its record through the address of the face's own realm, under its pet name, `<realm>:lar:///x`); a target neither
  * mounted nor lit refuses `face-not-open`; a realm refuses `cross-face-wiki-unreached`. A NAMED WIKI (`recipe=<slug>`) composes
@@ -45,7 +45,8 @@
 import { bareId as bare } from "./bare-id.js";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { faceWho } from "@lararium/mesh/face-who";
-import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -191,10 +192,10 @@ function targetOrdinal(raw: unknown): number | null {
 }
 
 /** A visit's answer: what the view answered, the face read, and the face worn. */
-const visitAnswer = (verb: string, out: Record<string, unknown>, target: number, worn: number | null): Record<string, unknown> => ({
+const visitAnswer = (verb: string, out: Record<string, unknown>, target: number, worn: number | null, slug: string): Record<string, unknown> => ({
   ...withFace(out, target), ...(worn !== null ? { worn } : {}), visit: true,
   // A LIST NAMES WHAT IT NEVER OPENED: a draft rests in a private layer, so `0 of 0` alone would read as "none stands".
-  ...(verb === "wiki-filter" ? { unsearched: VISIT_UNSEARCHED } : {}),
+  ...(verb === "wiki-filter" ? { unsearched: visitUnsearched([slug]) } : {}),
 });
 
 /**
@@ -244,13 +245,13 @@ export function crossFaceReactor(
       const wiki = await ports.wikiView!(target, named);
       const { recipe: _named, ...forWiki } = rest;
       const answered = await viewOf(wiki)(forWiki, { ...ctx, cap: ports.readAs(target) });
-      return { ...visitAnswer(verb, answered, target, worn), wiki: named };
+      return { ...visitAnswer(verb, answered, target, worn, named), wiki: named };
     }
     const view = await ports.view(target);
     if (view === null) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${faceWho(target)} composes no cross-face view on this island; nothing ran.`);
     }
     const out = await viewOf(view)(rest, { ...ctx, cap: ports.readAs(target) });
-    return visitAnswer(verb, out, target, worn);
+    return visitAnswer(verb, out, target, worn, DAEMON_WIKI_SLUG);
   };
 }

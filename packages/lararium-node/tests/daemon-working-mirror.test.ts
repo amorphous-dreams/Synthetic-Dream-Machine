@@ -2,14 +2,14 @@
  * daemon-working-mirror — the daemon wiki's working layer projects to `faces/<pet name>/wikis/daemon/`, and its private bag to nowhere.
  *
  * THE FACE-BOUND DAEMON WIKI (operator rulings, 2026-11-01 and 2026-11-08): the wiki the operator works in binds to the
- * worn face and projects to `<root>/faces/<pet name>/wikis/daemon`. The layer keeps its bag (`wikis/daemon/working`); only its
+ * worn face and projects to `<root>/faces/<pet name>/wikis/daemon`. The layer keeps its bag (`wikis/daemon/personal`); only its
  * disk folder takes the face relation.
  * The kahua recipe (its `bags/daemon` working layer over the fleet `bags/kahua`) stays design: `docs/pono/kahua-memory-stage`.
  *
  * The daemon reads as a wiki (operator ruling: "working layers for all wikis"), and a wiki's working
  * slot projects to `wikis/{slug}/` through the `wikiSlot: "working"` grant `resolveDiskMirrors` fills
  * from the slug at mount. The daemon island mounts outside the pool, so nothing fills that grant for
- * it — the mirror it owes wears the SAME shape, minted once by `daemonWorkingMirror`. The daemon bag
+ * it — the mirror it owes wears the SAME shape, minted once by `daemonWikiMirror`. The daemon bag
  * beneath (verbs, outcomes, bindings — the control plane) stays off disk by design.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/outbound-bridge
@@ -20,14 +20,14 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LarDiskProjector } from "./view-projector.js";
-import { daemonWorkingMirror } from "../src/bag-paths.js";
+import { daemonWikiMirror } from "../src/bag-paths.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import type { CarrierFile } from "@lararium/tw5";
 
 const URI = "lar:///ha.ka.ba/t/daemon/note";
 const REL = "ha.ka.ba/t/daemon/note.mem";
-const DAEMON_WORKING = wikiSlotUri("daemon", "working");
+const DAEMON_WORKING = wikiSlotUri("daemon", "personal");
 /** The worn face: its pet name names its root (`faces/Heron/`); its relation names its bags alone. */
 const TAG = "7b0f6c1e-4a52-4d3b-9c18-2e5a6f0d8b31";
 const SITE = { relation: TAG, segment: "Heron" };
@@ -40,7 +40,7 @@ function rig(bagsHolding?: (uri: string) => Promise<string[]>): { projector: Flu
   root = mkdtempSync(join(tmpdir(), "lar-daemon-mirror-"));
   const file: CarrierFile = { ext: ".mem", body: "<<^ code=`&#x0001;`>>\n" };
   const projector = new LarDiskProjector({
-    mirrors: [daemonWorkingMirror(root, SITE)],
+    mirrors: [daemonWikiMirror(root, SITE)],
     carrierFileFn: async () => file,
     ...(bagsHolding ? { bagsHolding } : {}),
   }) as unknown as Flushable;
@@ -50,13 +50,13 @@ function rig(bagsHolding?: (uri: string) => Promise<string[]>): { projector: Flu
 describe("the daemon wiki projects to faces/<pet name>/wikis/daemon/", () => {
   test("★ the daemon working mirror keeps its bag and projects under its face folder ★", () => {
     const rootDir = "/vessel/root";
-    const minted = daemonWorkingMirror(rootDir, SITE);
-    expect(minted.bagId).toBe(wikiSlotUri("daemon", "working"));
+    const minted = daemonWikiMirror(rootDir, SITE);
+    expect(minted.bagId).toBe(wikiSlotUri("daemon", "personal"));
     expect(minted.bagId).toBe(DAEMON_WORKING);
     expect(minted.mirrorRoot).toBe(join(rootDir, "faces", "Heron", "wikis", "daemon"));
   });
 
-  test("★ a record landing in wikis/daemon/working projects to <root>/faces/<pet name>/wikis/daemon/<uri-path>.mem ★", async () => {
+  test("★ a record landing in wikis/daemon/personal projects to <root>/faces/<pet name>/wikis/daemon/<uri-path>.mem ★", async () => {
     const { projector, root } = rig();
     await projector.flush(DAEMON_WORKING, URI);
     const at = join(root, "faces", "Heron", "wikis", "daemon", REL);
@@ -72,11 +72,11 @@ describe("the daemon wiki projects to faces/<pet name>/wikis/daemon/", () => {
   });
 
   /**
-   * The residency MOVE's unlink leg. A MOVE retracts the carrier from `wikis/daemon/working`; the
+   * The residency MOVE's unlink leg. A MOVE retracts the carrier from `wikis/daemon/personal`; the
    * projector's `sited` memory carries the unlink for the mirror whose bag no longer holds it, and
    * keeps the file where a bag still does (the shadow-aware gate).
    */
-  test("★ a carrier that LEFT wikis/daemon/working unlinks from faces/<pet name>/wikis/daemon/; one still held there stays ★", async () => {
+  test("★ a carrier that LEFT wikis/daemon/personal unlinks from faces/<pet name>/wikis/daemon/; one still held there stays ★", async () => {
     let holding: string[] = [DAEMON_WORKING];
     const { projector, root } = rig(async () => holding);
     await projector.flush(DAEMON_WORKING, URI);
@@ -86,6 +86,6 @@ describe("the daemon wiki projects to faces/<pet name>/wikis/daemon/", () => {
     expect(existsSync(at), "the file left while the working layer still holds the carrier").toBe(true);
     holding = [DAEMON_BAG_ID];
     await projector._scheduleUnlinkByTitle(URI);
-    expect(existsSync(at), "the carrier left wikis/daemon/working and its file stayed").toBe(false);
+    expect(existsSync(at), "the carrier left wikis/daemon/personal and its file stayed").toBe(false);
   });
 });

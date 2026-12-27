@@ -135,7 +135,7 @@ test("F2 · F3 a typed tiddler previews, follows its own link, and rests across 
   await tile(MINE).locator("strong").waitFor(); await quiet();
   await page.reload(); await stood();
   const kept = await rests("daemon", MINE);
-  assert.match(kept.text, /''strong'' marks\.$/); assert.deepEqual(kept.bag, ["lar:///ha.ka.ba/wikis/daemon/working"]);
+  assert.match(kept.text, /''strong'' marks\.$/); assert.deepEqual(kept.bag, ["lar:///ha.ka.ba/wikis/daemon/personal"]);
   assert.deepEqual(await alerts(), []);
   await story(MINE); await tile(MINE).locator("strong").waitFor(); await shot("f2-after-reload");
 });
@@ -176,7 +176,7 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
   await page.locator(".lar-note-badge").first().waitFor(); await quiet(); await shot("f5-note");
   const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);
-  assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/working"], text: "The faced walk's note." });
+  assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/personal"], text: "The faced walk's note." });
 });
 
 test("F6 the herm stays beneath through a link, and a wiki pinned by its word takes an edit in its own working bag", async () => {

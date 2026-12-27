@@ -21,7 +21,7 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { fileWardRefusal } from "../../lararium-tw5/src/worker-data-verbs.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 
-const WORKING = wikiSlotUri("daemon", "working");
+const WORKING = wikiSlotUri("daemon", "personal");
 let engine: TW5Engine;
 let diskRoot = "";
 

@@ -18,7 +18,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
-  projectionRoots, daemonWorkingMirror, kahuaStageMirror, daemonDiskMirrors, isPrivateProjectionSlug,
+  projectionRoots, daemonWikiMirror, kahuaStageMirror, daemonDiskMirrors, isPrivateProjectionSlug,
 } from "../src/bag-paths.js";
 import { atomicWriteFileSync, durableSyncIo } from "../src/fs-atomic.js";
 import { PROJECTION_FILE_MODE } from "../src/disk-projector.js";
@@ -83,7 +83,7 @@ describe("the daemon VM's mirrors under distinct state, canon and projection roo
     const { state, projections, canon } = tree("crossroads");
     const mirrors = daemonDiskMirrors({ projectionRoot: projections, face: { relation: TAG, segment: "Heron" } });
     const byBag = new Map(mirrors.map((m) => [m.bagId, m.mirrorRoot]));
-    expect(byBag.get(wikiSlotUri("daemon", "working"))).toBe(join(projections, "faces", "Heron", "wikis", "daemon"));
+    expect(byBag.get(wikiSlotUri("daemon", "personal"))).toBe(join(projections, "faces", "Heron", "wikis", "daemon"));
     expect(byBag.has(ANSWER_HOME_ID)).toBe(false);
     expect(byBag.get(KAHUA_BAG)).toBe(join(projections, "faces", "Heron", "bags", "kahua"));
     expect(byBag.has(CROSSROADS_DOC_URI)).toBe(false);
@@ -92,9 +92,9 @@ describe("the daemon VM's mirrors under distinct state, canon and projection roo
     expect(mirrors.some((m) => m.mirrorRoot.startsWith(join(canon, "daemon")))).toBe(false);
   });
   test("the daemon wiki's folder and the kahua stage rest in the face's root, named by its pet name", () => {
-    expect(daemonWorkingMirror("/p", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe(join("/p", "faces", "Heron", "wikis", "daemon"));
+    expect(daemonWikiMirror("/p", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe(join("/p", "faces", "Heron", "wikis", "daemon"));
     expect(kahuaStageMirror("/p", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe(join("/p", "faces", "Heron", "bags", "kahua"));
-    expect(() => daemonWorkingMirror("/p", { relation: TAG, segment: "../escape" })).toThrow(/face-segment-separator/);
+    expect(() => daemonWikiMirror("/p", { relation: TAG, segment: "../escape" })).toThrow(/face-segment-separator/);
   });
 });
 
@@ -124,11 +124,11 @@ describe("the projector's write lands durably", () => {
     let nth = 0;
     durableSyncIo.sync = async (fh) => { onSync(++nth, file); await sync(fh); };
     const projector = new LarDiskProjector({
-      mirrors: [daemonWorkingMirror(dir, { relation: TAG, segment: "Heron" })],
+      mirrors: [daemonWikiMirror(dir, { relation: TAG, segment: "Heron" })],
       carrierFileFn: async () => ({ ext: ".mem", body: "carrier", defaultRelPath: "ha.ka.ba/t/x.mem" }),
     });
     try {
-      await (projector as unknown as { flush(b: string, t: string): Promise<void> }).flush(wikiSlotUri("daemon", "working"), "lar:///ha.ka.ba/t/x");
+      await (projector as unknown as { flush(b: string, t: string): Promise<void> }).flush(wikiSlotUri("daemon", "personal"), "lar:///ha.ka.ba/t/x");
     } finally { durableSyncIo.sync = sync; }
     return file;
   }

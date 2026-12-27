@@ -55,8 +55,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, KAHUA_BAG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { DAEMON_WIKI_SLUG, KAHUA_BAG, defaultWritableSlot, defaultWriteKind, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
@@ -191,7 +190,7 @@ import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { type SlotNoticeDoor, slotAnnouncer } from "./slot-announcer.js";
-import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
+import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type DaemonLayerKind, type LitFace } from "./lit-face-target.js";
 import { bootForRecipe, composeCrossFaceViewSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
@@ -281,7 +280,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   if (!daemonAuth) {
     return {
       ...daemonExtra,
-      verifierFactory: async () => { throw new WorkingLayerAttachRefusal(wikiSlotUri("daemon", "working"), "daemonAuth absent"); },
+      verifierFactory: async () => { throw new WorkingLayerAttachRefusal(defaultWritableSlot(DAEMON_WIKI_SLUG), "daemonAuth absent"); },
       facesSettled: async () => {},
     };
   }
@@ -518,7 +517,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }
     // The record names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`).
     const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
-    const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
+    // A leave lands where the wiki's own saves land: a face's daemon wiki in its personal layer, every other wiki in its working one.
+    const bag = defaultWritableSlot(input.wiki ?? DAEMON_WIKI_SLUG);
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act, verb: input.verb };
@@ -716,7 +716,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const litSiblingFaces = (): LitFace[] => [...litSiblings.values()].map(asLit).filter((f): f is LitFace => f !== null);
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
-   * face's daemon canon and working layer and the shared slots (never its personal layer, never a draft), laid read-only, and
+   * face's daemon canon, the layer its daemon wiki saves in and the shared slots (never a private layer), laid read-only, and
    * closed when the face drops or no visit touched it for the cold span. The worn face's view reads the documents its island
    * mounted; a sibling's the documents its own wear named.
    */
@@ -730,12 +730,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const guard = await crossFacePrivateDocs({
       faces: [...(worn ? [worn] : []), ...litSiblingFaces()],
       mounted: (slot) => ctx.handles.get(slot) ?? null,
-      state: ctx.vesselState ?? null,
+      layer: daemonLayerOf(ctx),
       daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
     });
     return composeCrossFaceView(await composeCrossFaceViewSource({
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
-      docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
+      docs: makeLitFaceDocs(litDaemonDocs(ctx)),
       shared: (slot) => ctx.handles.get(slot) ?? null,
       open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (${faceWho(handleIndex)}, its own layer, visited)`) as never,
       // Only the worn face's own view reads the documents this island mounted: a sibling's never borrows the mount's.
@@ -854,7 +854,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const guard = await crossFacePrivateDocs({
         faces: [...(asLit(daemonAuth) ? [asLit(daemonAuth)!] : []), ...litSiblingFaces()],
         mounted: (slot) => ctx.handles.get(slot) ?? null,
-        state: ctx.vesselState ?? null,
+        layer: daemonLayerOf(ctx),
         daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
       });
       // The view lays every layer read-only, with no actor door and no write slot (`composeCrossFaceView`).
@@ -871,11 +871,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       throw unreached(cause instanceof Error ? cause.message : String(cause));
     }
   };
+  /** The address of a lit face's own layer of its daemon wiki, computed from its private name; null where this island holds none. */
+  const daemonLayerOf = (ctx: IslandContext) => (face: number, kind: DaemonLayerKind): string | null => {
+    const { secret } = litFaceOf(ctx, face);
+    return secret ? ownLayerUrl(secret, DAEMON_WIKI_SLUG, kind) : null;
+  };
+  /** What reads the lit faces' own daemon documents: who stands lit, where each one's layers stand, and which rest here. */
+  const litDaemonDocs = (ctx: IslandContext) => ({
+    worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null,
+    layer: daemonLayerOf(ctx), rests: (face: number, url: string) => restsWith(litFaceOf(ctx, face).key)(url),
+  });
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
-      worn: () => asLit(daemonAuth),
-      siblings: litSiblingFaces,
-      state: () => ctx.vesselState ?? null,
+      ...litDaemonDocs(ctx),
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
       storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag),
       // THE VISIT'S OWN LAYER: the engine the visit composes for that face and wiki carries the working layer its seat opens; no seat refuses there.
@@ -969,10 +977,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (slotDocs) return slotDocs;
     slotDocs = mintsHeard(announcing(makeSlotDocResolver({
       repo: ctx.repo,
-      deviceScoped: (slug) => slug === DAEMON_WIKI_SLUG, ...(ctx.vesselState ? { state: ctx.vesselState } : {}), floor: floorOf(ctx),
-      // The hearth's daemon working document, where the vessel granted one (a leaf at its own hearth, road entry `L4f`).
-      hearthWorking: () => ctx.hearthWorkingUrl ?? null,
-      ...(slotNotices ? { announceDevice: wornSlots.device } : {}),
+      floor: floorOf(ctx),
       // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
       ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
       ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
@@ -1006,74 +1011,44 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
 
   /**
-   * THE DAEMON WIKI'S EDIT SLOTS: its draft and personal layers, device documents the vessel state names beside its
-   * working slot (`deviceSlot`). A projected daemon surface edits: TW5 writes each `Draft of …` to the draft slot and its
-   * story list to the personal slot through the recipe's own routing (`current-wiki-draft`, `current-wiki-personal`). With
-   * neither mounted, every such write refused `unrouted-save`, and a control event that wrote one never settled, so the
-   * frame's save click after it fell as `control-event-pending` (e2e stage-walk S6). (The story list here means the FACE layout's
-   * `$:/lares/story/face`; TW5's own `$:/StoryList` rests in the island's temp layer, `@lararium/mesh/face-story`.) A floor whose rest key does not stand
-   * holds each in this island's memory alone, as it holds its working layer.
+   * THE DAEMON WIKI'S THREE LAYERS, each at the address the worn face's private name computes (`SlotDocResolver`), or the floor's own
+   * with no face. The daemon island mounts them over its composition once custody stands: the personal layer its saves land in
+   * (`defaultWritableSlot`) first, so a stand that fails names the layer the words need. TW5's own routing writes each `Draft of …` to the draft layer and
+   * the face layout's story list to the personal one (`current-wiki-draft`, `current-wiki-personal`).
+   *
+   * A FLOOR THAT CANNOT SEAL FAILS CLOSED: a floor whose rest key does not stand (a locked hearth, a herm) names no document and mints
+   * none, and a face's layer waits the same way on a home the vessel cannot open. The layer then rests in this island's memory
+   * alone: no document, no rest, no sync, gone at the next composition. Every keyed act still refuses by name.
    */
-  const attachDaemonEditSlots = async (ctx: IslandContext): Promise<void> => {
+  const attachDaemonLayers = async (ctx: IslandContext): Promise<void> => {
     const slug = ctx.recipe.wikiSlug;
-    for (const kind of ["personal", "draft"] as const) {
+    for (const kind of ["personal", "working", "draft"] as const) {
       const bag = wikiSlotUri(slug, kind);
-      if (ctx.composite.hasBag(bag)) continue;
-      // Each lays just above the layer beneath it in the recipe's order (temp · draft · personal · working).
-      // Each seat reads at its own addLayer: the face canon may mount across the awaits between.
-      if (!ctx.composite.hasBag(wikiSlotUri(slug, "working"))) return;
-      let resolved: Awaited<ReturnType<SlotDocResolver["slotDoc"]>>;
-      try { resolved = await slotDocsOf(ctx).slotDoc(slug, kind); }
-      catch (cause) {
-        if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) { console.warn(`[daemon] the ${kind} slot stands not: ${cause instanceof Error ? cause.message : String(cause)}`); continue; }
-        await ctx.standLayers!([{ slot: bag, store: new MemoryTiddlerStore(bag) }]);
+      try {
+        if (ctx.composite.hasBag(bag)) continue;
+        let resolved: Awaited<ReturnType<SlotDocResolver["slotDoc"]>>;
+        try { resolved = await slotDocsOf(ctx).slotDoc(slug, kind); }
+        catch (cause) {
+          if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) throw cause;
+          await ctx.standLayers!([{ slot: bag, store: new MemoryTiddlerStore(bag) }]);
+          ownBags.add(bag);
+          console.log(`[daemon] ${kind} layer held in memory at the floor (${cause.refusal}): nothing it holds rests`);
+          continue;
+        }
+        if (!resolved) throw new Error(`the ${kind} layer did not resolve`);
+        const url = resolved.url;
+        const handle = await bootWait(`island-${kind}-doc`, `the daemon wiki's ${kind} layer, hydrating from the store`, findOrThrow(ctx.repo, url, `${bag} (the daemon wiki's ${kind} layer)`),
+          (opened) => `${Object.keys((opened.doc() as LarDoc | undefined)?.tiddlers ?? {}).length} record(s)`);
+        await ctx.standLayers!([{ slot: bag, handle }]);
         ownBags.add(bag);
-        continue;
+      } catch (cause) {
+        if (cause instanceof WorkingLayerAttachRefusal) throw cause;
+        throw new WorkingLayerAttachRefusal(bag, cause);
       }
-      if (!resolved) continue;
-      const handle = await findOrThrow(ctx.repo, resolved.url, `${bag} (the daemon's ${kind} layer)`);
-      await ctx.standLayers!([{ slot: bag, handle }]);
-      ownBags.add(bag);
     }
-  };
-
-  // Every write made by the daemon wiki, including its receipts and audit records, lands in its working
-  // layer. The daemon bag beneath holds only records the daemon wiki names explicitly.
-  const attachDaemonWorking = async (ctx: IslandContext): Promise<void> => {
-    const slug = ctx.recipe.wikiSlug;
-    const working = wikiSlotUri(slug, "working");
-    try {
-      if (ctx.composite.hasBag(working)) {
-        if (ctx.composite.defaultWritableBagId() !== working) throw new Error("the working layer is not the default writable");
-        return;
-      }
-      const daemonUrl = ctx.handles.get(wikiBagUri(slug))?.url;
-      if (!daemonUrl) throw new Error(`daemon bag ${wikiBagUri(slug)} is unavailable`);
-      let resolved: Awaited<ReturnType<SlotDocResolver["slotDoc"]>>;
-      try { resolved = await slotDocsOf(ctx).slotDoc(slug, "working"); }
-      catch (cause) {
-        // A FLOOR THAT CANNOT SEAL FAILS CLOSED: the daemon wiki's floor working slot is a device document the floor registry
-        // names, and a floor whose rest key does not stand (a locked hearth, a herm) names none and mints none; a face's
-        // slot waits the same way on a vessel state the vessel cannot read. The daemon wiki then writes its engine
-        // state into a layer held in this island's memory alone: no document, no rest, no sync, gone at the next
-        // composition. Every keyed act still refuses by name; nothing here waits for a key.
-        if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) throw cause;
-        await ctx.standLayers!([{ slot: working, store: new MemoryTiddlerStore(working) }]);
-        ownBags.add(working);
-        console.log(`[daemon] working layer held in memory at the floor (${cause.refusal}): nothing it holds rests`);
-        return;
-      }
-      if (!resolved) throw new Error("working slot did not resolve");
-      const workingUrl = resolved.url;
-      const handle = await bootWait("island-working-doc", "the daemon working layer's document, hydrating from the store", findOrThrow(ctx.repo, workingUrl, `${working} (the daemon's working layer)`),
-        (opened) => `${Object.keys((opened.doc() as LarDoc | undefined)?.tiddlers ?? {}).length} record(s)`);
-      await ctx.standLayers!([{ slot: working, handle }]);
-      ownBags.add(working);
-      console.log(`[daemon] working layer attached: ${working}`);
-    } catch (cause) {
-      if (cause instanceof WorkingLayerAttachRefusal) throw cause;
-      throw new WorkingLayerAttachRefusal(working, cause);
-    }
+    const saves = defaultWritableSlot(slug);
+    if (ctx.composite.defaultWritableBagId() !== saves) throw new WorkingLayerAttachRefusal(saves, new Error("the daemon wiki's saves land in no layer of its own"));
+    console.log(`[daemon] layers attached; saves land in ${saves}`);
   };
 
   // ── PERSONA-SCOPED ACTS NEED A FACE, AND SAY SO ────────────────────────────────────────────────
@@ -1131,9 +1106,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (standing) return standing;
     const fresh = (async () => {
       const custody = await standCustody(ctx);
-      await bootWait("island-working", "the daemon working layer's attach (its slot's address, its document, its registration)", attachDaemonWorking(ctx));
-      // The edit slots stand beside the working layer; one that stands not names itself and holds no boot.
-      await bootWait("island-edit-slots", "the daemon wiki's draft and personal layers, beside its working layer", attachDaemonEditSlots(ctx)).catch((cause: unknown) => console.warn(`[daemon] the daemon wiki's edit slots stand not: ${cause instanceof Error ? cause.message : String(cause)}`));
+      await bootWait("island-layers", "the daemon wiki's three layers (each one's address, its document, its registration)", attachDaemonLayers(ctx));
       attachOf(ctx).settle();
       return custody;
     })();
@@ -2011,17 +1984,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             released: async (bags) => {
               for (const slug of [...boundTraces.keys()]) if ((["working", "draft", "personal"] as const).some((kind) => bags.includes(wikiSlotUri(slug, kind)))) { boundTraces.delete(slug); seatWatchOf(ctx).left(slug); }
               await namedWikiEngines?.dropAll().catch(() => undefined); },
-            // THE RECORD OF LEAVING'S HOME: the worn face's own daemon working slot, only where the composition holds it in a
-            // document (`ctx.handles`) and that document matches the one the vessel state names for this face (`daemonRetiredHome`).
+            // THE RECORD OF LEAVING'S HOME: the layer the worn face's daemon wiki saves in, only where the composition holds it in a
+            // document (`ctx.handles`) and that document stands at the address this face computes (`daemonRetiredHome`).
             retiredHome: () => daemonRetiredHome({
               wikiSlug: ctx.recipe.wikiSlug,
               hasBag: (bag) => ctx.composite.hasBag(bag),
               store: (bag) => ctx.composite.storeForBag(bag),
               handleUrl: (bag) => ctx.handles.get(bag)?.url,
-              stateSlotUrl: async () => {
-                const text = (await vesselStateOf(ctx).get(daemonSlotTitle("working", daemonAuth.personaGroupId!)))?.tiddler?.text;
-                return typeof text === "string" && text.length > 0 ? text : null;
-              },
+              ownUrl: () => typeof daemonAuth.handleIndex === "number" ? daemonLayerOf(ctx)(daemonAuth.handleIndex, defaultWriteKind(DAEMON_WIKI_SLUG)) : null,
             }),
           }),
         }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries and its slot bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
@@ -2033,11 +2003,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("remove-bag",    underFace("remove-bag", makeRemoveBagReactor({ catalog, ...(sysPlane ? { floor: sysPlane } : {}), post: ctx.post })));
         // Catalog-writing residency verbs — mint/oracle via accessor + repo, command
         // residency via post. No live-layer swap (oracle/recipe sync; islands reconcile).
-        // A daemon device slot's name rests in the vessel state, under the face that owns it.
+        // A daemon layer stands at the address the worn face's private name computes.
         const slotUrl = async (bagUrl: string): Promise<string | null> => {
-          const kind = bagUrl.slice(DAEMON_SLOT_PREFIX.length), group = daemonAuth.personaGroupId, state = ctx.vesselState;
-          if (!group || !state || !["working", "draft", "personal"].includes(kind)) return null;
-          return tiddlerText(await state.get(daemonSlotTitle(kind, group))) || null;
+          const kind = wikiSlotKindOf(DAEMON_WIKI_SLUG, bagUrl);
+          return kind === null || kind === "temp" ? null : (await slotDocsOf(ctx).slotDoc(DAEMON_WIKI_SLUG, kind, { mint: false }))?.url ?? null;
         };
         // THE CENSUS: which records hold the bag's history, ranked by the load they cost. Read-only.
         registry.register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slotUrl }), { summary: "Rank the records whose history one bag's document holds, by the load bytes a boot pays for them: per title the changes, ops, body versions, history characters and last writer. Read-only.", surfaces: [VERB_SURFACE.cli] });
@@ -2325,7 +2294,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // AT THE FLOOR THE DAEMON'S SLOT STANDS ON THE FLOOR'S OWN DEVICE DOCUMENT (sealed-store#/U1), named in the floor
         // registry (`floor/daemon-slot/working` in the place's daemon document) and sealed under the floor's rest key. No user wiki stands a
         // working layer here: each rests in a realm working layer, which a face stands (cabal-realm#/the-working-layer).
-        await attachDaemonWorking(ctx);
+        await attachDaemonLayers(ctx);
         return { state: "standing" };
       }
       await standWorking(ctx);
@@ -2335,7 +2304,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     grantOf: (_ctx, slug, context, hat) => grantOf ? grantOf(slug, context, hat) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
-        await attachDaemonWorking(ctx);
+        await attachDaemonLayers(ctx);
         return floorVerifier;
       }
       await standWorking(ctx);
@@ -2562,7 +2531,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const lit = litByKeyId(hat), face = lit && asLit(lit);
         if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
         return hatLayersOf({
-          face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
+          face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
           ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
         });
       }
@@ -2572,17 +2541,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (wikiSlug !== DAEMON_WIKI_SLUG) boundTraces.set(wikiSlug, { fingerprint, recipeTrace });
       const bindings = wikiSlug === DAEMON_WIKI_SLUG ? await bind() : await seatWatchOf(composed).answer(wikiSlug, bind);
       // The first mount mints each slot's bag cap in the same act as its document binding, on the face when seated.
-      // A wiki's working bag rides its realm's Document (the working layer adopted it); the daemon wiki's working slot keeps its own.
+      // A wiki's working bag rides its realm's Document (the working layer adopted it).
       // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the working layer writes there.
-      for (const kind of (wikiSlug === DAEMON_WIKI_SLUG ? ["working", "draft"] : ["draft", "personal"]) as readonly ("working" | "draft" | "personal")[]) {
+      for (const kind of ["draft", "personal"] as const) {
         const bag = wikiSlotUri(wikiSlug, kind);
         if (bindings[`${kind}Url`] === null) continue;
         ownBags.add(bag);
       }
       // A WIKI'S WORKING DOCUMENT STANDS AT A DERIVED ADDRESS (its realm working layer), stood here after this island asked the
       // vessel for it, and the vessel answered `unavailable`. Its bytes cross with its name (`stood-document`), so the vessel
-      // holds the document before its mount reads it. The daemon wiki's device slot mints at a fresh id no peer was asked for.
-      if (wikiSlug !== DAEMON_WIKI_SLUG && bindings.workingUrl) {
+      // holds the document before its mount reads it.
+      if (bindings.workingUrl) {
         const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`);
         return { ...bindings, workingDoc: stoodDocumentBytes(stood) };
       }

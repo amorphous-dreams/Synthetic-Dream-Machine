@@ -19,8 +19,8 @@
  *              the VEIL FLOOR's own document instead, where its floor key stands (`floor/slot/<slug>/working` in the
  *              place's daemon document, the-veil-ladder#/the-base-model), its rest key gating every write; where it does
  *              not stand (a locked floor, a herm that derives none) no working layer stands and a mint refuses `no-face`. A seat that lands lifts the
- *              floor's entries into the working layer (`liftFloor`). The daemon wiki keeps its face-private device slot
- *              (`deviceScoped`), the AI-memory ruling.
+ *              floor's entries into the working layer (`liftFloor`). The daemon wiki stands its three
+ *              layers by the same law, and its saves land in `personal` (`defaultWriteKind`).
  *              THE CROSSROADS' working layer the PLACE holds too: the Nexus's document, which the catalog names on every vessel class.
  *              THE HERM WIKI's working layer the PLACE holds (`isPlaceWiki`): the floor's own document
  *              (`floor/slot/herm/working`) under every face and under none, as a daemon face stands its own. It rests clear
@@ -34,12 +34,13 @@
  * Canon: lar:///ha.ka.ba/lararium/api/personal-slot · lar:///ha.ka.ba/lares/api/pono/recipe-layer-model
  */
 
-import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { FloorUnavailable, floorRegistryOf, type FloorRegistry } from "@lararium/mesh/floor-registry";
-import { floorDaemonSlotTitle, floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import {
   computeRecipeFingerprint,
+  DAEMON_WIKI_SLUG,
+  defaultWriteKind,
   CROSSROADS_BAG,
   isHermWiki,
   isPlaceWiki,
@@ -49,7 +50,7 @@ import {
   type SlotReach,
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
-import { mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
+import { tiddlerText } from "@lararium/mesh/base-doc";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid } from "@lararium/mesh/lar-did";
@@ -78,22 +79,12 @@ export interface SlotDocResolverArgs {
   readonly repo: SlotDocRepo;
   /** The worn face's own home: each of its documents begins there. An island that reaches no hive hands none, and `repo` mints. */
   readonly faceHome?: FaceHome;
-  readonly deviceScoped?: (slug: string) => boolean;
-  /**
-   * THE HEARTH'S DAEMON WORKING DOCUMENT (road entry `L4f`): the url the worn face's signed log names for this device, handed
-   * only by a vessel that crosses to its own hearth (the island's grant, `IslandGrants.hearthWorkingUrl`). Where it answers
-   * one, the face's working device slot mounts that document; null or absent, the slot stays this device's own.
-   */
-  readonly hearthWorking?: () => string | null;
-  readonly state?: CompositeStore;
   /**
    * THE FLOOR'S REGISTRY (`floorRegistryOf` over the daemon composite): where the floor's own documents take their names,
    * gated on the floor's rest key. Absent, this resolver stands no floor document and its floor acts refuse `floor-unkeyed`
    * (a lit sibling's resolver holds none).
    */
   readonly floor?: FloorRegistry;
-  /** Name a device slot's document to the vessel before anyone may write there (`slot-notice`). */
-  readonly announceDevice?: (kind: Exclude<WikiSlotKind, "temp">, documentId: string) => void;
   /**
    * Name a VEIL FLOOR wiki slot's document to the vessel before anyone may write there: the place owns it (`slot-notice`, `floor`).
    */
@@ -292,16 +283,17 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    * rests in a floor document the floor's registry names (`floor/slot/<slug>/personal`); the Lift carries its words into the
    * face's layer when a seat lands. A floor with no key keeps the daemon document's binding entry.
    */
-  const personalDoc = async (slug: string, fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> => {
+  const personalDoc = async (slug: string, trace: () => Promise<{ fingerprint: string; recipeTrace: RecipeTrace }>): Promise<SlotDoc> => {
     if (await faced()) return (await faceLayerDoc(slug, "personal", true))!;
     if (floorStands()) return (await floorSlot(slug, "personal", true))!;
+    const { fingerprint, recipeTrace } = await trace();
     return binding("personal", fingerprint, recipeTrace);
   };
 
-  /** A seated face's write layer: `working` where it writes the layer it stands in, `personal` where that layer only lets it read. */
-  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
+  /** A seated face's write layer: the wiki's own default, and `personal` where the working layer it stands in only lets it read. */
+  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? defaultWriteKind(slug) : "personal";
 
-  const draftDoc = async (slug: string, _fingerprint: string, _recipeTrace: RecipeTrace): Promise<SlotDoc> =>
+  const draftDoc = async (slug: string): Promise<SlotDoc> =>
     resolveSlotDoc({
       seated: faced,
       faceDoc:  async () => (await faceLayerDoc(slug, "draft", true))!.url,
@@ -315,62 +307,11 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return { fingerprint: await computeRecipeFingerprint(recipeTrace), recipeTrace };
   };
 
-  const deviceMints = new Map<string, Promise<SlotDoc>>();
-  const deviceSlot = async (kind: Exclude<WikiSlotKind, "temp">, mint: boolean): Promise<SlotDoc | null> => {
-    // leaf-fleet (Leaf-Finisher): A FACE PINNED AND NOT YET SEATED keeps the floor's slot. Its own slot would seal under a
-    // session that stands only once the face seats, so its bytes would wait in memory and a reload would lose them; the
-    // floor's slot rests under the floor's key, and the Lift carries it into the face's slot when the seat lands.
-    const owner = args.personaGroupId && await seated() ? args.personaGroupId : null;
-    // A FACE'S SLOT takes its name in the vessel state (it mints with the face); THE FLOOR'S takes its name in the floor
-    // registry, in the place's daemon document, and refuses by name where the floor's rest key does not stand.
-    let names: { readonly title: string; get(): Promise<string | null>; put(url: string): Promise<void> };
-    if (owner !== null) {
-      if (!args.state) throw new Error("secret-home-unavailable: slot-doc: a face's device slot takes its name in the vessel state, and this island holds none");
-      const state = args.state;
-      const title = daemonSlotTitle(kind, owner);
-      names = {
-        title,
-        get: async () => tiddlerText(await state.get(title)),
-        put: async (url) => { await state.put(mutableLarRecord(title, { text: url, kind: "registry", "face-reach": "vessel-only" }, "slot-doc:device"), { kind: "lares-verb", requestId: "slot-doc:device" }); },
-      };
-    } else {
-      const registry = floorRegistry;
-      const title = floorDaemonSlotTitle(kind);
-      names = { title, get: () => registry.get(title), put: (url) => registry.put(title, { text: url }, "slot-doc:device") };
-    }
-    const title = names.title;
-    const named = await names.get();
-    // AT ITS OWN HEARTH A LEAF MOUNTS THE HEARTH'S WORKING DOCUMENT (road entry `L4f`): the vessel hands the document its worn
-    // face's signed log names for this device, and the face's working slot answers it. The state entry takes that name (the
-    // vessel's sealed map hears the id first), so the document files under the face that owns the slot and seals under its
-    // key like a slot minted here; a slot this device stood before the name arrived stays in the repo, unnamed by the entry.
-    const hearth = owner !== null && kind === "working" ? (args.hearthWorking?.() ?? null) : null;
-    if (hearth) {
-      if (named !== hearth) {
-        await args.faceHome?.begins(documentIdOfUrl(hearth) ?? hearth);
-        args.announceDevice?.(kind, documentIdOfUrl(hearth) ?? hearth);
-        await names.put(hearth);
-      }
-      return { url: hearth, reach: "vessel-only" };
-    }
-    if (named) return { url: named, reach: "vessel-only" };
-    if (!mint) return null;
-    const pending = deviceMints.get(title);
-    if (pending) return pending;
-    const created = (async (): Promise<SlotDoc> => {
-      const existing = await names.get();
-      if (existing) return { url: existing, reach: "vessel-only" };
-      return { url: await standFreshDoc((owner !== null ? args.faceHome : null) ?? args.repo, { tell: (id) => args.announceDevice?.(kind, id), name: names.put }), reach: "vessel-only" };
-    })();
-    deviceMints.set(title, created);
-    try { return await created; } finally { deviceMints.delete(title); }
-  };
-
   /**
    * THE VEIL FLOOR'S WORKING LAYER (the-veil-ladder#/the-base-model; the one slot-doc law: "never refuses for want of a
    * group"). A vessel that wears no face and whose floor key stands stands a wiki's working layer in a floor document
    * the floor registry names (`floor/slot/<slug>/working`), named before its first byte, exactly as the daemon wiki's
-   * floor device slot stands. A vessel whose floor key does not stand (a locked hearth, a herm that derives none)
+   * floor layers stand. A vessel whose floor key does not stand (a locked hearth, a herm that derives none)
    * stands none and answers null. The Lift moves its entries into the face's working layer when a seat lands (`anon-lift`).
    */
   const floorMints = new Map<string, Promise<SlotDoc | null>>();
@@ -424,28 +365,32 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     if (isHermWiki(slug)) return floorSlot(slug, kind, opts?.mint ?? true);   // the place's own three layers: no seat moves one
     await args.seatSettled?.();
     const mint = opts?.mint ?? true;
-    if (args.deviceScoped?.(slug)) return deviceSlot(kind, mint);
+    // THE DAEMON WIKI STANDS BEFORE ANY CATALOG READS: with no seated face and no floor key, no document can seal its words and no
+    // registry names one, so the ask refuses in the floor's own word and the island holds the layer in memory.
+    if (slug === DAEMON_WIKI_SLUG && !(await faced())) {
+      const refusal = floorRegistry.refusal();
+      if (refusal !== null) { if (!mint) return null; throw new FloorUnavailable(refusal); }
+    }
     // The working kind derives from the face and the wiki's slug, never from the recipe's trace.
     if (kind === "working") return workingDoc(slug, mint);
-    const { fingerprint, recipeTrace } = await traceOf(slug);
     if (kind === "draft") {
-      if (mint) return draftDoc(slug, fingerprint, recipeTrace);
+      if (mint) return draftDoc(slug);
       if (await faced()) return faceLayerDoc(slug, "draft", false);
       const url = await floor(slug, false);
       return url ? { url, reach: "vessel-only" } : null;
     }
-    if (mint) return personalDoc(slug, fingerprint, recipeTrace);
+    if (mint) return personalDoc(slug, () => traceOf(slug));
     if (await faced()) return faceLayerDoc(slug, "personal", false);
     if (floorStands()) return floorSlot(slug, "personal", false);
-    return standingBinding("personal", fingerprint);
+    return standingBinding("personal", (await traceOf(slug)).fingerprint);
   };
 
   /** A wiki's bindings as they stand, every layer read and none minted: what the minting answer names once each layer stands. */
   const standingBindings = async (slug: string): Promise<SlotBindings> => {
     const urlOf = async (kind: "personal" | "draft" | "working"): Promise<string | null> => (await slotDoc(slug, kind, { mint: false }))?.url ?? null;
     const personalUrl = await urlOf("personal"), draftUrl = await urlOf("draft"), workingUrl = await urlOf("working");
-    const byRealm = !args.deviceScoped?.(slug) && !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayer && await seated();
-    const writeSlot = byRealm ? await seatedWriteSlot(slug) : "working";
+    const byRealm = !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayer && await seated();
+    const writeSlot = byRealm ? await seatedWriteSlot(slug) : defaultWriteKind(slug);
     return { personalUrl, draftUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}) };
   };
 
@@ -459,16 +404,10 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       await args.seatSettled?.();
       mounted.set(slug, { fingerprint, recipeTrace });
       if (opts?.mint === false) return standingBindings(slug);
-      if (args.deviceScoped?.(slug)) {
-        const personal = (await deviceSlot("personal", true))!;
-        const draft = (await deviceSlot("draft", true))!;
-        const working = (await deviceSlot("working", true))!;
-        return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: working.url };
-      }
-      const personal = await personalDoc(slug, fingerprint, recipeTrace);
-      const draft    = await draftDoc(slug, fingerprint, recipeTrace);
+      const personal = await personalDoc(slug, async () => ({ fingerprint, recipeTrace }));
+      const draft    = await draftDoc(slug);
       // A PLACE WIKI'S WORKING LAYER STANDS AT THE PLACE, under every face and under none: and its saves
-      // land there (no `personal` write slot), as the daemon wiki's land in its device slot.
+      // land there (no `personal` write slot).
       if (isPlaceWiki(slug)) return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await placeWorking(slug, true))?.url ?? null };
       // THE FACELESS FLOOR: a working layer belongs to a face, so none stands here. Where the floor's rest key stands, the
       // veil floor stands the wiki's working layer in its own floor document (`floorWorking`); where it does not (a locked
@@ -483,9 +422,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     writeSlot: async (slug) => {
       if (isHermWiki(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
       await args.seatSettled?.();
-      if (args.deviceScoped?.(slug)) return "working";
       if (isPlaceWiki(slug)) return (await placeWorking(slug, false)) ? "working" : null;
-      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return floorStands() ? "working" : null;
+      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return floorStands() ? defaultWriteKind(slug) : null;
       return seatedWriteSlot(slug);
     },
     slotDoc,
@@ -508,8 +446,6 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         }, keeps: isPlaceWiki } } : {}),
         // THE FLOOR'S DRAFT AND PERSONAL LAYER lift into the face's own layer of that kind, stood on ask.
         ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "draft" | "personal") => (await faceLayerDoc(slug, kind, true))!.url } } : {}),
-        // THE DAEMON WIKI'S FLOOR MEMORY lifts into the face's own device slot of each kind (face-private).
-        ...(args.floor ? { daemon: { floor: args.floor, faceSlot: async (kind: "working" | "personal" | "draft") => (await deviceSlot(kind, true))!.url } } : {}),
         // THE CANON OF A WIKI THE VEIL MINTED stays where it stands; the vessel files it under the face on this word.
         ...(args.floor ? { canon: { floor: args.floor, lifted: (slug: string, documentId: string) => { args.announceLifted?.(slug, documentId); } } } : {}),
         traceOf: (slug) => traceOf(slug).catch(() => null),

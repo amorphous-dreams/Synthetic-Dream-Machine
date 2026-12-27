@@ -287,7 +287,7 @@ describe("a lit face receives visits: a read names another lit face as its targe
   it("V3 RED: PRIVATE FIRST: a bag naming a private layer refuses `cross-face-private` before the verb, the lit set or a view is read", async () => {
     const r = visitRig("tiddler-get");
     for (const target of [1, 7]) {
-      await expect(r.reactor({ uri: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/personal", target }, r.ctx(`0x${MOUNT}`))).rejects.toMatchObject({ reason: "cross-face-private" });
+      await expect(r.reactor({ uri: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/draft", target }, r.ctx(`0x${MOUNT}`))).rejects.toMatchObject({ reason: "cross-face-private" });
     }
     const write = visitRig("tiddler-put");
     await expect(write.reactor({ uri: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/garden/personal", target: 1 }, write.ctx(`0x${MOUNT}`))).rejects.toMatchObject({ reason: "cross-face-private" });

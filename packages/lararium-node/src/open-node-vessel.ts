@@ -97,7 +97,8 @@ import {
   noiAsk,
   NOI_LISTENABLES,
 } from "@lararium/mesh/lar-uris";
-import { recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { defaultWritableSlot, recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
 import { materializeSharedLarDoc, crossroadsDocUrl, realmAnnounceDocUrl, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -229,7 +230,7 @@ import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
-import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -258,7 +259,7 @@ import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
 import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
 import type { FederationPosture, NexusMembership } from "@lararium/mesh/federation-gate";
-import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
+import { deviceDaemonDocs, floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
@@ -327,8 +328,8 @@ import { composedWords, faceStandsAfter, wakeHat } from "./hat-wake.js";
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
 // herm wiki's `$:/config/lares/wiki/hold-budget` record sets (default `HOLD_BUDGET_DEFAULT`, ten); the cap refuses by name past
 // it and drops no hold. The `holdBudgetCell` inside `openNodeVessel` holds the last reading.
-/** The daemon wiki's working slot (sealed-store#/owed, U1). */
-const DAEMON_WORKING_SLOT = wikiSlotUri("daemon", "working");
+/** The layer the daemon wiki saves in (sealed-store#/owed, U1). */
+const DAEMON_SAVES_IN = defaultWritableSlot("daemon");
 
 import { larSealHome, larStructurePalaceDir, larFormPalaceDir, memorySensoriumDir, meshSensoriumDir, larContentDir, sensoriumDir }  from "./vessel-paths.js";
 import { makeFormPalace, type FormPalace, makeStructurePalace, type StructurePalace }  from "./sensorium.js";
@@ -1206,7 +1207,7 @@ async function prepareNodeBootOn(
     }
   };
   /** `catalogDoc`: the document id of the sibling's own catalog half, derived from its address secret at its light; null where the entry carries none. */
-  const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null; readonly catalogDoc: string | null }>();
+  const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null; readonly catalogDoc: string | null; readonly daemonDocs: readonly string[] }>();
   /** THE FACES WHOSE NEXT LIGHT RECARDS (`lares vault recard face=N`, the custody door arms it): one use, taken the moment that
    *  light starts, and cleared at the face's drop, its hold before a lock, or a whole close (`recard-arms`). */
   const recardArmed = recardArms();
@@ -1283,18 +1284,18 @@ async function prepareNodeBootOn(
     const secret = Buffer.from(entry.faceAddressSecret, "hex");
     try { return documentIdOfUrl(faceCatalogDocUrl(secret)) ?? null; } catch { return null; } finally { secret.fill(0); }
   };
-  const litDevices = (): LitDeviceFaces => {
-    const worn = wornLit();
-    return [
-      ...(worn ? [{ group: worn.group, relation: worn.proof?.relation ?? null }] : []),
-      ...[...siblingFaces].filter(([group]) => group !== worn?.group).map(([group, f]) => ({ group, relation: f.relation })),
-    ];
+  /** The document ids of a face's own daemon layers, each at the address its private name computes; none where no name stands here. */
+  const daemonDocsOf = (secretHex: string | null): readonly string[] => {
+    if (secretHex === null) return [];
+    const secret = Buffer.from(secretHex, "hex");
+    try { return (["working", "personal", "draft"] as const).map((kind) => documentIdOfUrl(layerDocUrl(wikiAddressKey(secret, "daemon"), kind))).filter((id): id is string => id !== null); }
+    finally { secret.fill(0); }
   };
   /** THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte, so the vessel knows which bag it fills. Where it begins, the island
    *  tells that face's own door. A lit sibling's documents get named through its own island. */
   const onSlotNamed = (bagId: string, documentId: string, floor = false, lifted = false, sibling = false): void => {
     if (lifted) deviceDocs.release(documentId);
-    if (bagId.startsWith(DAEMON_SLOT_PREFIX) || floor) deviceDocs.announced(bagId, documentId);
+    if (floor) deviceDocs.announced(bagId, documentId);
     else if (sibling) return;
     slotDocsNamed.set(bagId, (slotDocsNamed.get(bagId) ?? new Set<string>()).add(documentId));
   };
@@ -2231,9 +2232,8 @@ async function prepareNodeBootOn(
     if (!expected || siblingFaces.get(group) !== expected) return;
     siblingFaces.delete(group);
     if (!keepPlanes) dropSiblingPlanes(group);
-    // THE VISIT'S READ LEAVES WITH THE FACE: its device documents and its catalog half drop from this Repo's cache with its light.
-    const owned = deviceDocs.ids().filter((id) => deviceDocs.workingGroupOf(id)?.toLowerCase() === group.toLowerCase());
-    for (const id of [...owned, ...(expected.catalogDoc === null ? [] : [expected.catalogDoc])]) void repo.removeFromCache(id as never).catch(() => {});
+    // THE VISIT'S READ LEAVES WITH THE FACE: its daemon layers and its catalog half drop from this Repo's cache with its light.
+    for (const id of [...expected.daemonDocs, ...(expected.catalogDoc === null ? [] : [expected.catalogDoc])]) void repo.removeFromCache(id as never).catch(() => {});
     dropSiblingSession(group);
     siblingBasesKeepers.get(group)?.stop();
     siblingBasesKeepers.delete(group);
@@ -2541,10 +2541,6 @@ async function prepareNodeBootOn(
   // The per-device daemon documents the vessel's fixed-title state names, each filed by its owner (answers whether any moved).
   const readDeviceDaemonDocs = (stateDoc: LarDoc | undefined): boolean => {
     const moved = deviceDocs.readState(stateDoc);
-    for (const hat of hats.all()) {
-      const id = deviceDocs.workingOf(hat.group), working = id === null ? null : `automerge:${id}`;
-      if (working !== hat.docs.working) hats.dress(hat.group, { docs: { ...hat.docs, working } });
-    }
     if (moved) { faceBasesKeeper?.refresh(); for (const k of siblingBasesKeepers.values()) k.refresh(); }
     return moved;
   };
@@ -2560,8 +2556,8 @@ async function prepareNodeBootOn(
   };
   // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.
   let faceBasesKeeper: { stop(): void; refresh(): void } | null = null;
-  /** A face's working documents this vessel holds a ready copy of. */
-  const heldWorkingDocs = (ids: readonly string[]): KeptDoc[] =>
+  /** The documents of these this vessel holds a ready copy of. */
+  const heldDocs = (ids: readonly string[]): KeptDoc[] =>
     ids.map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never;
   // ONE BASES KEEPER PER LIT SIBLING: each keeps its own face's sidecar off its own working slots (the lit set).
   const siblingBasesKeepers = new Map<string, { stop(): void; refresh(): void }>();
@@ -3504,8 +3500,8 @@ async function prepareNodeBootOn(
     // THE LIT FACE'S DEVICE DAEMON DOCUMENTS (the vessel state names them): they seal under that face from here on.
     dress({ session: faceStandsLit ? { place: wornPlace() } : null });
     // THE FACE LABEL AND ITS BASES, written by the vessel whenever a face stands (`face-labels`): the label names the pet-name
-    // the face's relation wears, and the sidecar keeps each working copy's override base, read off the working slots the
-    // owner table files under this face's group (never whichever face stands lit later), so a seed after a re-founding
+    // the face's relation wears, and the sidecar keeps each working copy's override base, read off the daemon
+    // layers this face's own private name computes (never whichever face stands lit later), so a seed after a re-founding
     // keeps each fork's base with no CLI door having run. The pet name then names the face's root (`faces/<pet name>/`).
     faceBasesKeeper?.stop();
     faceBasesKeeper = null;
@@ -3518,8 +3514,8 @@ async function prepareNodeBootOn(
       const folder = await faceSegmentOf(relation, handleIndex);
       dress({ folder });
       if (folder !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), folder)]);
-      const workingDocs = (): string[] => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation }]);
-      faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => heldWorkingDocs(workingDocs()) });
+      const savesIn = daemonDocsOf(faceAddressSecret);
+      faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => heldDocs(savesIn) });
     }
     // A place whose secret home does not open (a locked or faceless floor) names no device document here.
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
@@ -3570,7 +3566,7 @@ async function prepareNodeBootOn(
         held = undefined;
       }
       if (!held) {
-        held = { ordinal: entry.handleIndex, relation, face, catalogDoc };
+        held = { ordinal: entry.handleIndex, relation, face, catalogDoc, daemonDocs: daemonDocsOf(entry.faceAddressSecret ?? null) };
         siblingFaces.set(group, held);
         if (catalogDoc !== null) vesselPrivate.add(catalogDoc, group);
       }
@@ -3610,8 +3606,7 @@ async function prepareNodeBootOn(
           }
         }
         if (current() && !siblingBasesKeepers.has(group)) {
-          const workingDocs = (): string[] => current() ? deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation }]) : [];
-          siblingBasesKeepers.set(group, keepFaceBases({ relation, projections, docs: () => heldWorkingDocs(workingDocs()) }));
+          siblingBasesKeepers.set(group, keepFaceBases({ relation, projections, docs: () => current() ? heldDocs(mine.daemonDocs) : [] }));
         }
       })().catch((e: unknown) => { if (current()) console.warn(`[lit-set] the sibling ${group.slice(0, 8)}…'s canon or sidecar stands not yet: ${e instanceof Error ? e.message : String(e)}`); });
     };
@@ -5111,7 +5106,7 @@ async function prepareNodeBootOn(
       })).answer;
       const submit = islandIngestSubmit((verb, args, requestId) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId })).answer);
       const log = (line: string): void => console.log(`[faces] ${line}`);
-      const bags = { wiki: DAEMON_WORKING_SLOT, stage: KAHUA_BAG, ...(poolHat.docs.canonBag !== null ? { canon: poolHat.docs.canonBag } : {}) };
+      const bags = { wiki: DAEMON_SAVES_IN, stage: KAHUA_BAG, ...(poolHat.docs.canonBag !== null ? { canon: poolHat.docs.canonBag } : {}) };
       // ONE OWNER OF PENDING STATE: each island's own Synced tree holds its projector's pending pins, so a wave's bases land
       // through the shore (`base`) of the island that PROJECTS their bag, and this thread lands none itself. The roads for a
       // bag: each resident wiki island whose recipe grants that bag a mirror, and the daemon island, the wave's own island
@@ -5254,11 +5249,20 @@ async function prepareNodeBootOn(
           const listed = new Set<string>(await askDaemon("list-wikis", {}).then(
             (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; },
             (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; }));
+          // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
+          const exceptions = (() => {
+            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
+            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki") : []; }
+            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+          })();
+          const handleIndex = poolHat.ordinal;
+          const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
+          const entryOf = (slug: string): ShareEntry | undefined => exceptions.find((r) => r.slug === slug);
           for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
-            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label })) continue;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(entryOf(leaf.slug), petname) })) continue;
             try {
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
@@ -5273,22 +5277,16 @@ async function prepareNodeBootOn(
           // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).
           try {
             const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; }));
+            for (const e of exceptions) if (ownedElsewhere(e, petname)) now.add(e.slug);
             const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
           const folders = readWorkspaces();
           const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
-          // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
-          const exceptions = (() => {
-            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
-            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki") : []; }
-            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
-          })();
-          const handleIndex = poolHat.ordinal;
-          const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null
-            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
+            : !listed.has(leaf.slug) && ownedElsewhere(entryOf(leaf.slug), petname) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" waits for its owner ${entryOf(leaf.slug)!.owner} to be worn; that wear founds the wiki and pours this folder` }
+            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, entryOf(leaf.slug), { handleIndex, petname },
               // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
               poolHat.session !== null && listed.has(leaf.slug));
           // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label
@@ -5430,9 +5428,8 @@ async function prepareNodeBootOn(
     if (worn === null) return [];
     const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
     const urls = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
-    const device = deviceDocs.ids().filter((id) => deviceDocs.workingGroupOf(id)?.toLowerCase() === worn.group.toLowerCase());
     const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) ? [...ids] : []);
-    return [...new Set([...urls, faceCatalogDocId, ...device, ...layers])].filter((id): id is string => id !== null && id !== undefined);
+    return [...new Set([...urls, faceCatalogDocId, ...layers])].filter((id): id is string => id !== null && id !== undefined);
   };
   /** The hat's documents leave the Repo with it, each saved first: the next wear reads them from rest. */
   const leaveDocuments = async (ids: readonly string[]): Promise<void> => {
@@ -5592,7 +5589,7 @@ async function prepareNodeBootOn(
           return faces;
         }, {
           // A record opens where its face's hive stands lit, and stays shut until then.
-          restOf: (documentId) => litDevices().some(({ group }) => group !== null && documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
+          restOf: (documentId) => [wornLit()?.group, ...siblingFaces.keys()].some((group) => group !== undefined && documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
           opened: (record) => { selvesCatalogEntry?.(record); },
         })
       : null),

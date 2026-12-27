@@ -16,7 +16,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, wikiSavingIn } from "@lararium/mesh/wiki-recipe";
 import { VotumWaits, type FaceVowSeat, type ShoreVowInput, type VotumOutcome } from "./face-intent-door.js";
 
 /** The word one leave carries: the receiving face's pet name, the bag it lands in, the door verb's own arguments, and the act. */
@@ -68,9 +68,9 @@ export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unkn
   const left = typeof said["leftBy"] === "string" && said["leftBy"] !== "" ? { ...said, leftId: votum } : said;
   if (verb !== "tiddler-rename" && !(verb === "tiddler-delete" && typeof said["mode"] === "string")) return left;
   const { bag, because: _because, ...move } = left;
-  const wiki = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/.exec(String(bag))?.[1];
+  const wiki = wikiSavingIn(String(bag));
   // Any other layer names no wiki whose engine writes there: the bag rides on, a rename refuses it by name, and a delete takes that one layer.
-  return wiki === undefined ? (verb === "tiddler-delete" ? left : { ...move, bag }) : { ...move, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : wiki };
+  return wiki === null ? (verb === "tiddler-delete" ? left : { ...move, bag }) : { ...move, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : wiki };
 }
 
 /** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */

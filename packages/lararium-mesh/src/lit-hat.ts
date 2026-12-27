@@ -61,13 +61,11 @@ export interface HatDocs {
   readonly stage:    string | null;
   /** Its promote board's document url. */
   readonly board:    string | null;
-  /** Its daemon wiki's working document: the wiki a page shows. */
-  readonly working:  string | null;
   readonly plane:    HatPlane | null;
 }
 
 /** No document stands yet. */
-const NO_DOCS: HatDocs = Object.freeze({ canonBag: null, stage: null, board: null, working: null, plane: null });
+const NO_DOCS: HatDocs = Object.freeze({ canonBag: null, stage: null, board: null, plane: null });
 
 /** The hat lit and proved. */
 export interface HatSession {

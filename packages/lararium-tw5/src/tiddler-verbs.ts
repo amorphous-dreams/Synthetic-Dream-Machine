@@ -107,7 +107,7 @@ import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/compo
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
-import { isPrivateBag, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
+import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -1056,7 +1056,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
     ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
     total: page.total, next: page.next, asOf: page.asOf,
     ...(withheld > 0 ? { withheld } : {}),
-    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: VISIT_UNSEARCHED },
+    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: visitUnsearched([...asks.keys()].map((wiki) => wiki.slug)) },
   };
 }
 

@@ -53,7 +53,7 @@
  * DAM: every document write here lands through mesh's `landRecords` door; the daemon bag and the floor registry take theirs through their own stores.
  */
 import { FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
-import { floorDaemonSlotTitle, floorLiftedTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
+import { floorLiftedTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
 import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { canonicalJson, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -127,11 +127,6 @@ export interface LiftArgs {
     /** The wikis whose draft and personal layers the place keeps (the herm): no seat's lift carries them off. */
     readonly keeps?: (slug: string) => boolean;
     readonly faceSlot: (slug: string, kind: "draft" | "personal") => Promise<string | null>;
-  };
-  /** THE DAEMON WIKI'S FLOOR SLOTS: the floor registry that names them, and the face's own device slot of a kind (stood on ask). */
-  readonly daemon?: {
-    readonly floor: FloorRegistry;
-    readonly faceSlot: (kind: "working" | "personal" | "draft") => Promise<string>;
   };
   /**
    * THE CANON OF A WIKI THE VEIL MINTED (in-house Ruling 2): the floor registry that names it (`floor/slot/<slug>/canon`) and
@@ -415,8 +410,8 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     }
   }
 
-  // 3 — the veil floor's own documents the floor registry names: each wiki's working entries go to the face's realm
-  // working layer, and the daemon wiki's floor memory goes to the face's own daemon device slot (face-private, never a working layer).
+  // 3 — the veil floor's own documents the floor registry names: each wiki's working entries go to the working layer the face
+  // stands in, the daemon wiki's among them.
   const working = args.working;
   /** Carry one floor document's entries into `intoUrl` additively; where every entry rests there, the lifted entry names the document and the floor's leaves. */
   const carryFloor = async (registry: FloorRegistry, title: string, floorUrl: string, intoUrl: string, slug: string, slot: string): Promise<void> => {
@@ -438,7 +433,6 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   };
   // A floor whose rest key does not stand (a locked hearth, a place that derives none) holds no floor to lift: the legs skip.
   const floorEntries = async (registry: FloorRegistry) => { try { return await registry.entries(); } catch (error) { if (error instanceof FloorUnavailable) return []; throw error; } };
-  const floorText = async (registry: FloorRegistry, title: string) => { try { return await registry.get(title); } catch (error) { if (error instanceof FloorUnavailable) return null; throw error; } };
   if (working) {
     for (const { title, record } of await floorEntries(working.floor)) {
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
@@ -464,18 +458,6 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
         if (into === null || into === floorUrl) continue;
         await carryFloor(faceLayers.floor, title, floorUrl, into, `${named.slug}/${named.kind}`, title.slice(FLOOR_SLOT_ROOT.length));
       } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
-    }
-  }
-  // THE DAEMON WIKI'S FLOOR MEMORY (operator ruling 2026-10-22, "all its keyed material"; the AI-memory ruling keeps it
-  // face-private): each floor device slot (`floor/daemon-slot/<kind>`) carries into the face's own slot of that kind.
-  const daemon = args.daemon;
-  if (daemon) {
-    for (const kind of ["working", "personal", "draft"] as const) {
-      const title = floorDaemonSlotTitle(kind);
-      const floorUrl = await floorText(daemon.floor, title);
-      if (!floorUrl) continue;
-      try { await carryFloor(daemon.floor, title, floorUrl, await daemon.faceSlot(kind), `daemon/${kind}`, `daemon/${kind}`); }
-      catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
   // 4 — THE CANON OF EACH WIKI THE VEIL MINTED stays where it stands: the cap, the entry's mark, the floor entry, then the word.

@@ -30,7 +30,7 @@ The model in one line: ''the daemon wiki keeps working memory; a face's intents 
 
 |! Part |! Its home |! Why |
 | The face's pins (group, signer, KEL prefix, device edge) | the face's custody and `@persona-<tag>` | identity belongs to the face; the floor reads none of them until the face's atom lights (`K15` step 2c) |
-| The working-memory stage (`wikis/daemon/working`) | ''the daemon wiki, unchanged'' | the slate two minds leave things on before either knows where they belong, per vessel and per hand; it reads pono |
+| The working memory (`wikis/daemon/personal`) | ''the daemon wiki, unchanged'' | the slate two minds leave things on before either knows where they belong, across the face's own devices; it reads pono |
 | Verb summonses and their answers | ''the face's intent plane'' (#/the-plane) | the channel of intent: addressed, answered by receipt, face-owned, clockless |
 | Per-vessel records (boot outcomes, residency, alerts, claims in flight, local verbs' receipts) | the vessel's daemon bag, unmirrored | they belong to one vessel; one owner, the vessel |
 
@@ -155,7 +155,7 @@ An agent off every device of the face (a cloud sandbox, another machine) never h
 
 |! An act |! Where it goes |
 | a keystroke in a tiddler | working memory; never written as an entry |
-| a draft mid-edit | `wikis/<slug>/working` or the daemon wiki's working stage |
+| a draft mid-edit | `wikis/<slug>/draft`, the daemon wiki's among them |
 | saving a tiddler in the face's own wiki | that wiki's bag and its own sync; no intent |
 | "move this carrier to the crossroads" | an `intent`, its `outcome` on the plane |
 | "admit this new device to the face" | an `intent` pinned to the hearth that holds the root |
@@ -207,6 +207,6 @@ Road item `I1` at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-roa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qox2ypz-UNLc0QRTf_Dc9EV0-PI9eZPkvLm9Zztw8To`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eJ6De2ek98x7cg8BsNoTU2cMUvKfitIzz2gPA4yPhh8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

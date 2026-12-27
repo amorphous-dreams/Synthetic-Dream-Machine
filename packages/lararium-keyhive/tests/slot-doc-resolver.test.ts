@@ -71,48 +71,24 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
 }
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
-  test("device-scoped slots stay in each vessel state with a seated face", async () => {
+  test("RED: the daemon wiki's three layers stand at the addresses the face's private name computes, the same on two devices, and the vessel state names none", async () => {
     const repo = memoryRepo();
     const store = () => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; };
-    const control = store(), otherControl = store();
-    const resolver = (home: CompositeStore) => makeSlotDocResolver({ repo, daemonStore: home, state: home, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY, personaGroupId: "face", faceSeated: async () => true, faceLayer: ownFaceLayer(), deviceScoped: slug => slug === "daemon" });
-    const a = resolver(control), b = resolver(otherControl);
+    const here = store(), there = store();
+    const resolver = (home: CompositeStore, fill = 7) => makeSlotDocResolver({ repo, daemonStore: home, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
+      personaGroupId: "face", faceSeated: async () => true, faceLayer: ownFaceLayer(fill), workingLayer: ownLayer(fill), workingLayerDoc: (url) => materializeSharedLarDoc(repo, url as never, "board:working-layer") });
     for (const kind of ["working", "draft", "personal"] as const) {
-      const first = await a.slotDoc("daemon", kind);
-      expect(first?.reach).toBe("vessel-only");
-      expect((await control.get(`${VESSEL_STATE_HOME}/daemon-slot/${kind}/face`))?.tiddler.text).toBe(first?.url);
-      expect((await a.slotDoc("daemon", kind))?.url).toBe(first?.url);
-      expect((await b.slotDoc("daemon", kind))?.url).not.toBe(first?.url);
+      const own = kind === "working" ? ownLayerUrl("daemon") : ownFaceLayerUrl("daemon", kind);
+      const first = await resolver(here).slotDoc("daemon", kind);
+      expect([first?.reach, first?.url], kind).toEqual(["face", own]);
+      expect((await resolver(there).slotDoc("daemon", kind))?.url, `${kind}: another device of the face reads the same document`).toBe(own);
+      expect((await resolver(there, 9).slotDoc("daemon", kind))?.url, `CONTROL ${kind}: another face reads its own`).not.toBe(own);
     }
+    expect([await here.listVisible(), await there.listVisible()], "no vessel state names a daemon layer").toEqual([[], []]);
     await repo.shutdown();
   });
 
-  test("RED: a device slot's document is told to the vessel, rests, and only then takes its name in the vessel state", async () => {
-    const repo = memoryRepo();
-    const control = new CompositeStore();
-    control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
-    const events: string[] = [];
-    const minter = {
-      create: async (v: never) => { events.push("create"); return await repo.create(v); },
-      flush: (ids?: string[]) => { events.push("flush"); return repo.flush(ids as never); },
-    };
-    const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, state: control, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
-      personaGroupId: "face", faceSeated: async () => true, faceLayer: ownFaceLayer(), deviceScoped: (slug) => slug === "daemon",
-      announceDevice: (kind, documentId) => { events.push(`announce:${kind}:${documentId}`); } });
-    const put = control.put.bind(control);
-    control.put = (async (...args: Parameters<typeof put>) => {
-      const [record] = args;
-      const id = (record.tiddler.text as string | undefined)?.replace(/^automerge:/, "");
-      if (id) events.push(`pointer:${id}`);
-      return put(...args);
-    }) as typeof put;
-    const slot = await resolver.slotDoc("daemon", "working");
-    const id = slot!.url.replace(/^automerge:/, "");
-    expect(events).toEqual(["create", `announce:working:${id}`, "flush", `pointer:${id}`]);
-    await repo.shutdown();
-  });
-
-  test("RED (locked floor mints no device slot): over a locked vessel's floor (its key stays shut) the device slot refuses `vessel-locked`; no id announces, no document mints", async () => {
+  test("RED (a locked floor mints no daemon layer): over a locked vessel's floor (its key stays shut) the daemon wiki's layer refuses `vessel-locked`; no id announces, no document mints", async () => {
     const repo = memoryRepo();
     // A locked floor opened no vessel state: the resolver holds none, and the floor's registry refuses by the floor key's name.
     const control = new CompositeStore();
@@ -123,7 +99,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       flush: (ids?: string[]) => { events.push("flush"); return repo.flush(ids as never); },
     };
     const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, floor: floorRegistryOf(control, () => VESSEL_LOCKED), catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
-      faceSeated: async () => false, deviceScoped: (slug) => slug === "daemon", announceDevice: (kind) => { events.push(`announce:${kind}`); } });
+      faceSeated: async () => false, announceFloor: (_slug, kind) => { events.push(`announce:${kind}`); } });
     for (const kind of ["working", "draft", "personal"] as const) {
       await expect(resolver.slotDoc("daemon", kind)).rejects.toMatchObject({ refusal: VESSEL_LOCKED });
     }

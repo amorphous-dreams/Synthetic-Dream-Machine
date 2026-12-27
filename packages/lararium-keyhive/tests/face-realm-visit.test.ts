@@ -2,7 +2,7 @@
  * face-realm-visit — ANOTHER FACE'S REALM IS A VISIT (lar:///ha.ka.ba/memory/forge/design/lit-faces; faces-are-one-human): the
  * address fold hands the REAL cross-face reactor (`crossFaceReactor`) the form it reads, `title=lar:///x target=h<N>`, so
  * `<realm>:lar:///x` asked from face A answers out of face B's own wiki and names B's face. The same title rests in both faces'
- * wikis; B's words come back and A's never do. The reactor's laws stand unchanged: B's personal layer refuses, a write refuses.
+ * wikis; B's words come back and A's never do. The reactor's laws stand unchanged: B's draft layer refuses, a write refuses.
  */
 import { describe, expect, it } from "vitest";
 import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
@@ -40,7 +40,7 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(visited.params).toMatchObject({ title: TITLE, target: "h1" });
     expect(await reactorFor("tiddler-get")(visited.params!, ctx)).toEqual({ face: 1, text: "FACE-B-WORDS", worn: 0, visit: true });
     // A list from another face's wiki names the layers it never opened, so "none" never reads as the whole answer; a list at home names none.
-    expect(await reactorFor("wiki-filter")(visited.params!, ctx)).toMatchObject({ visit: true, unsearched: ["personal", "draft", "temp"] });
+    expect(await reactorFor("wiki-filter")(visited.params!, ctx)).toMatchObject({ visit: true, unsearched: ["draft", "temp"] });
     expect(await reactorFor("wiki-filter")(own.params!, ctx)).not.toHaveProperty("unsearched");
   });
 
@@ -70,8 +70,10 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(rename.ran).toEqual([]);
   });
 
-  it("the reactor's laws stand: B's personal layer refuses cross-face-private; a write refuses cross-face-write-refused", async () => {
-    const visited = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/personal" });
+  it("the reactor's laws stand: B's personal daemon layer answers and its draft refuses cross-face-private; a write refuses cross-face-write-refused", async () => {
+    const visited = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/draft" });
+    const kept = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/personal" });
+    expect(await reactorFor("tiddler-get")(kept.params!, ctx)).toMatchObject({ face: 1, text: "FACE-B-WORDS" });
     await expect(reactorFor("tiddler-get")(visited.params!, ctx)).rejects.toMatchObject({ reason: "cross-face-private" });
     await expect(reactorFor("tiddler-put")(fold({ title: `ahi-nalu:${TITLE}` }).params!, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
   });

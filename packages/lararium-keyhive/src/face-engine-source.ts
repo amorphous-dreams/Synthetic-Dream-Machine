@@ -2,8 +2,8 @@
  * face-engine-source — what a lit face's daemon wiki answers a VISIT from on the daemon island, and the boot every engine composed
  * here takes: a fresh one from the very bytes the island's engine booted from (`IslandContext.bootSet`, each re-hashed against its CID).
  *
- * A LIT FACE RECEIVES VISITS (`composeCrossFaceViewSource`): a face's CROSS-FACE VIEW lays its daemon canon and working layer
- * and the shared libraries and floor (`crossFaceViewSlots`), and asks for no other: never its personal layer (PRIVATE), never a
+ * A LIT FACE RECEIVES VISITS (`composeCrossFaceViewSource`): a face's CROSS-FACE VIEW lays its daemon canon, the layer its daemon wiki saves in
+ * and the shared libraries and floor (`crossFaceViewSlots`), and asks for no other: never another wiki's personal layer (PRIVATE), never a
  * draft. The worn face's own layers answer from the documents its island mounted; a sibling's from the documents its own wear
  * named, each only where the vessel state names that face as the owner. The view takes no actor door: it reads.
  * `crossFacePrivateDocs` names every document a private slot names on this island, which the view refuses by identity, so a
@@ -11,17 +11,16 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
-import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { daemonFaceCanonBag, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { PRIVATE_SLOT_KINDS } from "@lararium/mesh/cross-face-reach";
+import { PRIVATE_SLOT_KINDS, isPrivateBag } from "@lararium/mesh/cross-face-reach";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { TW5Engine, crossFaceViewSource, preloadsFromCasBlob, type CrossFaceViewSource, type FaceBoot } from "@lararium/tw5";
-import type { LitFace, LitFaceDocs } from "./lit-face-target.js";
+import type { LitFace, LitFaceDocs, LitFaceTargetDeps } from "./lit-face-target.js";
 import type { BindingKind } from "./resolve-binding.js";
 
 interface VisitDeps {
@@ -95,7 +94,7 @@ export async function composeCrossFaceViewSource(deps: CrossFaceViewDeps): Promi
   const { canonBag: _mounted, ...base } = deps.recipe;
   const canon = face.relation !== null ? daemonFaceCanonBag(face.relation) : null;
   const recipe: WikiRecipe = canon !== null ? { ...base, canonBag: canon } : base;
-  const own = new Set<string>([wikiSlotUri(recipe.wikiSlug, "working"), ...(canon !== null ? [canon] : [])]);
+  const own = new Set<string>([wikiSlotUri(recipe.wikiSlug, "working"), wikiSlotUri(recipe.wikiSlug, "personal"), ...(canon !== null ? [canon] : [])]);
   return crossFaceViewSource({
     boot: bootFromSet(deps.bootSet, deps.resolveByCid),
     recipe,
@@ -118,8 +117,8 @@ export interface CrossFacePrivateDocsDeps {
   readonly faces: readonly LitFace[];
   /** The worn face's own document for a daemon slot its island mounted, or null. */
   readonly mounted: (slot: string) => Pick<DocHandle<LarDoc>, "documentId"> | null;
-  /** The vessel state's reader (each face's daemon slots, `daemon-slot/<kind>/<group>`), or null. */
-  readonly state: { get(title: string): Promise<unknown> } | null;
+  /** The address of a lit face's own daemon layer of a kind (`LitFaceTargetDeps.layer`), or null where this island computes none. */
+  readonly layer: LitFaceTargetDeps["layer"];
   /** The daemon document's store (each wiki's slot bindings), or null. */
   readonly daemon: Pick<LarTiddlerStore, "listVisible" | "get"> | null;
 }
@@ -133,14 +132,13 @@ export interface CrossFacePrivateDocs {
 }
 
 /**
- * THE DOCUMENTS A VISIT NEVER COMPOSES: every document a PRIVATE slot names here. Each lit face's daemon personal and draft
- * documents (the worn face's as its island mounted them, every face's as the vessel state names them), and each personal or
+ * THE DOCUMENTS A VISIT NEVER COMPOSES: every document a PRIVATE slot names here. Each lit face's daemon draft
+ * document (the worn face's as its island mounted it, every face's at the address its private name computes), and each personal or
  * draft binding the daemon document records for any wiki: a binding entry's `kind`, or a mint entry's `binding-kind`, read as the
  * resolver writes them (`BindingKind`: `personal-binding`, `draft-binding`).
- * IT FAILS CLOSED (`unread`): a deny set that cannot read a source (no state reader while faces stand lit, no daemon store), or
- * that meets a private record naming no document it can read (a slot entry or a binding whose url names none), cannot vouch that a
- * binding stands outside every private layer, so the view refuses (`composeCrossFaceView`, `cross-face-private-unread`). A face
- * whose private slot never minted names no entry, and holds no private document to guard.
+ * IT FAILS CLOSED (`unread`): a deny set that cannot read a source (no daemon store), or
+ * that meets a private record naming no document it can read (a face whose private name this island lacks, or a binding whose url names none), cannot vouch that a
+ * binding stands outside every private layer, so the view refuses (`composeCrossFaceView`, `cross-face-private-unread`).
  */
 export async function crossFacePrivateDocs(deps: CrossFacePrivateDocsDeps): Promise<CrossFacePrivateDocs> {
   const docs = new Set<string>();
@@ -152,18 +150,9 @@ export async function crossFacePrivateDocs(deps: CrossFacePrivateDocsDeps): Prom
     if (typeof id === "string" && id.length > 0) docs.add(id);
     else unread.push(`${where} names no document`);
   };
-  const kinds = [...PRIVATE_SLOT_KINDS];
+  const kinds = [...PRIVATE_SLOT_KINDS].filter((kind) => isPrivateBag(wikiSlotUri("daemon", kind)));
   for (const kind of kinds) add(deps.mounted(wikiSlotUri("daemon", kind))?.documentId);
-  if (deps.faces.length > 0 && deps.state === null) unread.push("the vessel state (each face's daemon slots)");
-  if (deps.state) {
-    for (const face of deps.faces) {
-      for (const kind of kinds) {
-        const title = daemonSlotTitle(kind, face.group);
-        const record = await deps.state.get(title);
-        if (record !== null && record !== undefined) named(title, tiddlerText(record as never));
-      }
-    }
-  }
+  for (const face of deps.faces) for (const kind of kinds) named(`face h${face.handleIndex}'s daemon ${kind} layer`, deps.layer(face.handleIndex, kind as "personal" | "draft"));
   if (deps.daemon === null) unread.push("the daemon document (each wiki's slot bindings)");
   else {
     for (const title of await deps.daemon.listVisible()) {

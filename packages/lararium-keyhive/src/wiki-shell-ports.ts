@@ -31,7 +31,7 @@ import {
 import { isHouseEffectRecordOf } from "@lararium/mesh/effect-record";
 import { plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { landRecords } from "@lararium/mesh/stored-record";
-import { wikiBagUri, wikiSlotUri, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri, defaultWritableSlot, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -103,7 +103,7 @@ export async function faceOwnSlot(entries: BindingEntries | null, prefix: string
 export interface ShellLayerDoc { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }
 
 /**
- * THE FACE'S DURABLE HOME for the record of a retired shell's leaving: its daemon wiki working layer, read and written as one
+ * THE FACE'S DURABLE HOME for the record of a retired shell's leaving: the layer its daemon wiki saves in, read and written as one
  * store. Supplied only where that layer rests in a document (never a layer held in memory alone).
  */
 export interface RetiredShellHome {
@@ -112,7 +112,7 @@ export interface RetiredShellHome {
   put(record: LarTiddlerRecord): Promise<void>;
 }
 
-/** What `daemonRetiredHome` reads of the daemon's composition and the vessel state. */
+/** What `daemonRetiredHome` reads of the daemon's composition and the worn face. */
 export interface DaemonRetiredHomeIo {
   /** The slug of the wiki this composition runs (the home stands only in the daemon wiki's). */
   readonly wikiSlug: string;
@@ -120,24 +120,22 @@ export interface DaemonRetiredHomeIo {
   readonly store: (bag: string) => { get(title: string): Promise<LarTiddlerRecord | null>; put(record: LarTiddlerRecord, origin: ChangeOrigin): Promise<void> } | null;
   /** The url of the document the composition holds for `bag`, or undefined where none rests (a layer held in memory alone). */
   readonly handleUrl: (bag: string) => string | undefined;
-  /** The url the vessel state names for the worn face's working slot (`daemonSlotTitle("working", group)`), or null. */
-  readonly stateSlotUrl: () => Promise<string | null>;
+  /** The address the worn face's private name computes for that layer, or null where this island holds no name. */
+  readonly ownUrl: () => string | null;
 }
 
 /**
- * THE FACE'S OWN DAEMON WORKING SLOT, as the home of the record of leaving: the daemon wiki's working layer, only where it rests
- * in a document AND that document matches the one the vessel state names for the worn face (`daemon-slot/working/<group>`).
- * A layer held in memory alone (a floor that cannot seal), a slot the state names for no face, a state read that faults, or
- * a handle on another document (the floor's slot, under a face pinned and not yet seated) answers null, and the carry refuses.
+ * THE LAYER THE FACE'S DAEMON WIKI SAVES IN, as the home of the record of leaving: only where it rests in a document AND that
+ * document stands at the address the worn face computes. A layer held in memory alone (a floor that cannot seal), a face whose
+ * name this island lacks, or a handle on another document (the floor's, under a face pinned and not yet seated) answers null, and
+ * the carry refuses.
  */
 export async function daemonRetiredHome(io: DaemonRetiredHomeIo): Promise<RetiredShellHome | null> {
-  const bag = wikiSlotUri(DAEMON_WIKI_SLUG, "working");
+  const bag = defaultWritableSlot(DAEMON_WIKI_SLUG);
   if (io.wikiSlug !== DAEMON_WIKI_SLUG || !io.hasBag(bag)) return null;
   const held = io.handleUrl(bag);
   if (!held) return null;
-  let named: string | null;
-  try { named = await io.stateSlotUrl(); } catch { return null; }
-  if (named === null || named !== held) return null;
+  if (io.ownUrl() !== held) return null;
   const store = io.store(bag);
   if (!store) return null;
   return { bag, get: (title) => store.get(title), put: (record) => store.put(record, { kind: "lares-verb", requestId: "retire-wiki" }) };
@@ -155,7 +153,7 @@ export interface WikiShellPortsArgs {
   /** The face's documents for each layer of the slug, null where none stands. A fault throws. */
   readonly layers: (slug: string) => Promise<Readonly<Record<"working" | "draft" | "personal", ShellLayerDoc | null>>>;
   readonly unbindSlots: WikiShellPorts["unbindSlots"];
-  /** The face's durable home for retirement records (its daemon wiki working layer, `daemonRetiredHome`), or null where none
+  /** The face's durable home for retirement records (the layer its daemon wiki saves in, `daemonRetiredHome`), or null where none
    *  rests: a retire that would carry effect records then refuses, erasing nothing. */
   readonly retiredHome: () => Promise<RetiredShellHome | null>;
   /** Runs once the shell's layers emptied, with their bags: a holder closes what it composed over them. */

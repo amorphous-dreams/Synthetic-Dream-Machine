@@ -24,15 +24,15 @@ const fakeCtx = () => ({
 }) as never;
 
 /**
- * The floor's verifier context: the daemon wiki's working layer already stands as the default writable (the floor stands its
- * daemon slot on its own device document, `daemon-slot/working/floor`), so the factory's attach finds it and the verifier reads alone.
+ * The floor's verifier context: the daemon wiki's layers already stand, the personal one its default writable, so the factory's attach
+ * finds them and the verifier reads alone.
  */
 const floorCtx = () => {
-  const working = "lar:///ha.ka.ba/wikis/daemon/working";
+  const saves = "lar:///ha.ka.ba/wikis/daemon/personal";
   return {
     ...(fakeCtx() as object),
     recipe: { wikiSlug: "daemon" },
-    composite: { hasBag: (bag: string) => bag === working, defaultWritableBagId: () => working },
+    composite: { hasBag: (bag: string) => bag.startsWith("lar:///ha.ka.ba/wikis/daemon/"), defaultWritableBagId: () => saves },
   } as never;
 };
 

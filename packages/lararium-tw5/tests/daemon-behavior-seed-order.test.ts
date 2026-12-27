@@ -61,7 +61,7 @@ async function rig(releaseAttach: Promise<void>, attach: boolean) {
   const { tw5: engine, adaptor } = await standIslandOverSeed({ composite, recipe: { wikiSlug: slug }, ready: [{ slot: wikiBagUri(slug), handle: canon }] });
   const stop = bridgeWikiToAdaptor(engine, adaptor);
   await seedDrained(engine);
-  const workingSlot = wikiSlotUri(slug, "working");
+  const workingSlot = wikiSlotUri(slug, "personal");
   const behavior = makeDaemonBehavior({
     runnableHulls: HULLS_TS_ONLY,
     verifierFactory: async () => {
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`daemon behavior boot order${skipNote}`, () => {
     await booting;
     await eventsDelivered(r.engine);
     await r.adaptor.stop();
-    expect(wiki.getTiddlerText(POINTER, "")).toBe(wikiSlotUri("daemon", "working"));
+    expect(wiki.getTiddlerText(POINTER, "")).toBe(wikiSlotUri("daemon", "personal"));
     expect(wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]field:alert-kind[unrouted-save]]")).toEqual(alertsBeforeAttach);
     expect(held(r.working).length, "no seed tiddler reached the working document").toBeGreaterThan(0);
     expect(held(r.canon), "a seed tiddler fell into the daemon bag").toEqual([]);

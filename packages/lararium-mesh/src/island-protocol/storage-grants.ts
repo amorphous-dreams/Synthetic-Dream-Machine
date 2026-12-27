@@ -64,10 +64,6 @@ export interface IslandGrants {
   /** The face's kahua stage, the url its VERIFIED `plane` act pins (`adoptKahuaPlane`); `bags/kahua` mounts from this
    *  grant alone and never from a catalog entry. Absent/null: the layer stands absent. */
   kahuaUrl?:    string | null;
-  /** The HEARTH's daemon working document (road line `L4f`): the url the worn face's signed log names for this device, granted
-   *  to the daemon island of a vessel that crosses to its own hearth. The daemon wiki's working slot mounts it. Absent/null:
-   *  the slot stays this device's own. */
-  hearthWorkingUrl?: string | null;
   /** THE PLACE'S OWN DAEMON DOCUMENT, granted to the daemon island where the worn face brings another one: the floor's registry
    *  rests here (`floor-registry`), so one place names one floor whatever face sits. Absent: the island's daemon document serves. */
   placeDaemonUrl?: string | null;

@@ -118,7 +118,7 @@ A thread may host more than one layer. The test: **does the co-located copy own 
 
 | State | Store | Engine | Camera | Transition |
 |---|---|---|---|---|
-| **daemon** | persisted, fleet-synced; `wikis/daemon/working` late-attached as its write layer (`wiki-layer-ontology.mem#/the-daemon-wiki`) | always awake | mounted when summoned (Ctrl+Shift+D, ☰) | never hibernates |
+| **daemon** | persisted, fleet-synced; `wikis/daemon/personal` late-attached as its write layer (`wiki-layer-ontology.mem#/the-daemon-wiki`) | always awake | mounted when summoned (Ctrl+Shift+D, ☰) | never hibernates |
 | **pinned** | persisted | awake | holds a glass slot (the vessel's default pinned primary wiki, `lares`-as-wiki by ruling) | hibernates only when unpinned and its last attachment goes quiet |
 | **sleeping** | persisted | cold | none | wake on `open`; per-port attachments restored |
 | **recipe** | a bag stack named in a record; no doc opened for the wiki's slots yet | none | none | spawn: resolve slot docs, boot the engine over the stack, mount the root |
@@ -373,6 +373,6 @@ Held here as **draft**; the thread's telling wins over this copy where they diff
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QlGjbR09ziIUtngLlbJGie2-K6RUqwm1_-XxKwHzF1U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uYXV781cEmXnuWbGwUjkzfMG-UcTCgWeyjOMlOZBJTs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

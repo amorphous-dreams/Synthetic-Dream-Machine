@@ -2,7 +2,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { carrierBaseRelPath, projectionRoots, daemonWorkingMirror } from "../src/bag-paths.js";
+import { carrierBaseRelPath, projectionRoots, daemonWikiMirror } from "../src/bag-paths.js";
 
 describe("carrierBaseRelPath — the extension-less carrier siting function", () => {
   // Post-#37: the siting returns the carrier's base path with NO extension — the caller adds the
@@ -57,7 +57,7 @@ describe("the projection pre-check — what the founding rite reads before it tr
     const canonBags = fixtureCanon();
     const roots = projectionRoots({ projectionRoot: "/state", canonBags });
     expect(roots.sourcedSlugs()).not.toContain("daemon");
-    expect(daemonWorkingMirror("/state", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe("/state/faces/Heron/wikis/daemon");
+    expect(daemonWikiMirror("/state", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe("/state/faces/Heron/wikis/daemon");
   });
 
   test("the checkout's real bags/ sources no `daemon` slug either", () => {
