@@ -25,7 +25,7 @@ export async function founderAndJoineeActs(input: {
   /** The numbered test vessels behind the founder's and the joinee's admissions (`vessel-tag-fixture`): 1 and 2 unless named. */
   founderVessel?: number;
   joineeVessel?: number;
-  /** planes the founding pins beside the five (kahua, promote): a pin made after the founding span pins nothing. */
+  /** planes the founding pins beside the five (promote): a pin made after the founding span pins nothing. */
   extraPlanes?: Readonly<Record<string, string>>;
 }): Promise<unknown[]> {
   const { face } = input;

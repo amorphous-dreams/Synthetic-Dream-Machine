@@ -6,7 +6,6 @@
 import { automergeSave } from "@lararium/mesh/automerge";
 import type { DocHandle, DocumentId, Repo } from "@lararium/mesh/automerge-repo";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { kahuaStageDocUrl } from "@lararium/mesh/kahua-stage";
 import { mintDocumentId } from "@lararium/mesh/layer-address";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
@@ -43,7 +42,7 @@ export function faceHomeOver(repo: Pick<Repo, "import" | "find" | "flush">, door
  * they would open at the place, which no other device of the face answers. The word lives in memory: each lighting says it again.
  */
 export function nameFaceDocuments(hives: { begins(documentId: string, key: string): void }, key: string, group: string, planes: readonly (string | null | undefined)[]): void {
-  for (const url of [...planes, kahuaStageDocUrl(group), promoteBoardDocUrl(group), selvesRecordOf(group).url]) {
+  for (const url of [...planes, promoteBoardDocUrl(group), selvesRecordOf(group).url]) {
     const id = url ? documentIdOfUrl(url) : null;
     if (id) hives.begins(id, key);
   }

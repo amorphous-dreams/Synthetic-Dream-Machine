@@ -55,7 +55,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, KAHUA_BAG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
@@ -213,8 +213,6 @@ import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
 import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
-import { answerKahuaCap } from "./kahua-cap.js";
-import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
@@ -1787,11 +1785,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // thread alone: the ask carries the vessel key's signature over this request id and these facts. A
           // wiki island's surface, a session island and a peer's summons hold no such key, whatever requester
           // they name. The check runs before any read of the facts.
-          // `kahua-cap` — THE LŌKAHI CAP for the face this island wears: the stage bag belongs to that face, so its own books
-          // name it. It answers for the mounted face's own atom, never a presenter the args name; the operator's grant
-          // over the lift itself reads on the stage (`kahua-stage`).
-          ownBags.add(KAHUA_BAG);
-          registry.register("kahua-cap", async () => ({ verb: "kahua-cap", ...(await answerKahuaCap({ verify: intentVerifier ? (a) => intentVerifier!.verify(a) : null, presenter: faceAtom().key })) }));
           registry.register("seat-duties", async (args, context) => {
             const unlicensed = seatDutiesAskRefusal({
               requestId: context.invocation.requestId, facts: args["facts"], ask: args["ask"], vesselVerifyingKey: faceAtom().key,
@@ -2389,16 +2382,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             registerIntentView = () => {
               if (intentRegistry && !intentRegistry.has("intent-view"))
                 intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane));
-              // `kahua-propose` — THE PAGE'S HAND TOWARD A LIFT: this device's atom signs one `kahua-lift` batch over the drafts
-              // the daemon top holds, digests only, on this plane; the operator's `lares kahua lift proposal=` binds each body.
-              if (intentRegistry && !intentRegistry.has("kahua-propose"))
-                intentRegistry.register("kahua-propose", async (args) => {
-                  const nonce = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-                  const out = await proposeDraftsToKahua({ group, atom: { key: atom.key, sign: atom.sign }, plane, composite: ctx.composite,
-                    titles: pageTitleList(args["titles"]), taint: pageTitleList(args["taint"]),
-                    session: typeof args["session"] === "string" && args["session"] ? args["session"] : atom.key, nonce, verbs: faceIntentVerbs() });
-                  return { verb: "kahua-propose", id: out.id, cid: out.cid, proposals: out.proposals.map((p) => ({ ...p })) };
-                });
               if (intentVerifier) void intentVerifier.verify({ presenter: atom.key, bagUrl: intentsBag, access: "read", channel: "local" })
                 .then((proof) => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: proof.ok ? "1" : "0" }))
                 .catch(() => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "0" }));
