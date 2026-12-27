@@ -72,7 +72,6 @@
   "packages/lararium-node/tests/pulama-standby-lit-set.test.ts",
   "packages/lararium-node/tests/pulama-standby-names-refusal.test.ts",
   "packages/lararium-node/tests/realm-placement.test.ts",
-  "packages/lararium-node/tests/same-operator-refold.test.ts",
   "packages/lararium-node/tests/seat-duties-ask.test.ts",
   "packages/lararium-node/tests/seat-hand.test.ts",
   "packages/lararium-node/tests/seed-fixed-point-corpus.test.ts",
