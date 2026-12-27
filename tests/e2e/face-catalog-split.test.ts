@@ -4,25 +4,18 @@
  * boots and serves on the floor with no face entry to read.
  *
  *   S1 — a lit vessel CREATEs a user bag: the floor's catalog, decoded off its rest, names no face-class entry at all
- *        (POSITIVE FIRST: the floor decodes to its public entries); the face's own catalog rests at its own shard, clear,
- *        in the replica home, and decodes to the bag's entry there
+ *        (POSITIVE FIRST: the floor decodes to its public entries); the face's own catalog rests in the face's own hive,
+ *        which the place's hive never reads, and decodes to the bag's entry there
  *   S2 — CONTROL, the floor: the same root restarts LOCKED, reaches live, opens no face's catalog and binds its rendezvous
  *   S3 — the locked floor's catalog, decoded at rest after its boot, still names no face-class entry: nothing at the floor
  *        wrote one
  *
- * One staged vessel; scratch LAR_ROOT; no LAR_BAGS. The split stands by face, never by seal: the seal narrows to custody
- * (lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed, "R1 overruled (operator, 2026-11-28)": every face's bag and every
- * floor document rests clear in the replica home, beside its mirror; only the secret home seals).
+ * One staged vessel; scratch LAR_ROOT; no LAR_BAGS. The split stands by face: each hive keeps its own documents, so the
+ * floor's catalog and the face's rest apart.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { cpSync, mkdtempSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { awaitRendezvous, bootDocUrl, openStaged, stagedTarget, vesselStorageDir, type LarInstance } from "../harness/instance.js";
+import { awaitRendezvous, bootDocUrl, openStaged, readStagedAtRest, stagedTarget, type LarInstance } from "../harness/instance.js";
 import { catalogEntryHalf } from "../../packages/lararium-mesh/src/catalog-view.js";
-import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const BAG = `lar:///ha.ka.ba/bags/split-${process.pid}`;
 let A: LarInstance | null = null;
@@ -30,23 +23,20 @@ let root = "";
 let port = 0;
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
 
-/** The live titles one document's rest decodes to, read by a fresh Repo over a copy of its shard alone; null: no shard. The
- *  store rests by fate (`<store>/custody/`, `<store>/replica/`), so the shard reads where `docHomePath` names it. */
-async function titlesAtRest(store: string, url: string): Promise<string[] | null> {
-  const id = url.replace(/^automerge:/, "");
-  const shard = docHomePath(store, id);
-  if (!statSync(shard, { throwIfNoEntry: false })?.isDirectory()) return null;
-  const copy = mkdtempSync(join(tmpdir(), "split-rest-"));
-  cpSync(shard, join(copy, id.slice(0, 2), id.slice(2)), { recursive: true });
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(copy), network: [] });
-  try {
-    const handle = await Promise.race([
-      repo.find<{ tiddlers?: Record<string, unknown> }>(url as AutomergeUrl),
-      new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
-    ]);
-    return handle ? Object.keys(handle.doc()?.tiddlers ?? {}) : [];
-  } catch { return []; }
-  finally { await repo.shutdown().catch(() => undefined); }
+/** The live titles one document's rest decodes to, read off a copy of the vessel's store: through the place's hive alone,
+ *  or with face `face`'s hive lit beside it. null: no hive opened for the read holds the document. */
+async function titlesAtRest(vessel: LarInstance, url: string, face?: number): Promise<string[] | null> {
+  return readStagedAtRest(vessel, async (repo) => {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const handle = await Promise.race([
+        repo.find<{ tiddlers?: Record<string, unknown> }>(url as never),
+        new Promise<null>((r) => { timer = setTimeout(() => r(null), 15_000); }),
+      ]);
+      return handle ? Object.keys(handle.doc()?.tiddlers ?? {}) : null;
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }, face);
 }
 const faceCatalogOf = (v: LarInstance): string | null => /\[catalog\] the face's own catalog stands: (automerge:[A-Za-z0-9]+)/.exec(v.bootLog())?.[1] ?? null;
 
@@ -58,7 +48,7 @@ beforeAll(async () => {
 afterAll(async () => { await A?.stop(); });
 
 describe.skipIf(!stagedTarget)("the catalog splits by face on a running node vessel", () => {
-  test("S1 — a lit vessel's user bag rests in the face's own catalog, clear in the replica home; the floor's names no face-class entry", async () => {
+  test("S1 — a lit vessel's user bag rests in the face's own catalog, in the face's own hive; the floor's names no face-class entry", async () => {
     const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
     const faceUrl = faceCatalogOf(A!);
@@ -67,16 +57,14 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
     expect(floorUrl).not.toBeNull();
     await A!.stopDaemonOnly();
     // barrier: the stand-down's own exit.
-    const store = vesselStorageDir(A!);
-    const floor = await titlesAtRest(store, floorUrl!);
+    const floor = await titlesAtRest(A!, floorUrl!);
     expect(floor?.length ?? 0, "POSITIVE: the floor decodes to its public entries").toBeGreaterThan(0);
     expect(floor!.filter((t) => catalogEntryHalf(t) === "face")).toEqual([]);
     expect(floor).not.toContain(BAG);
-    // barrier: the face's catalog rests at its own shard (a scan of nothing proves nothing), apart from the floor's, in replica.
+    // barrier: the face's catalog rests apart from the floor's: the place's hive alone reads no entry of it, the lit face's does.
     expect(faceUrl, "the face's catalog stands apart from the floor's").not.toBe(floorUrl);
-    const faceId = faceUrl!.replace(/^automerge:/, "");
-    expect(docHomePath(store, faceId), "the face catalog rests in the replica home").toBe(join(store, "replica", faceId.slice(0, 2), faceId.slice(2)));
-    const face = await titlesAtRest(store, faceUrl!);
+    expect(await titlesAtRest(A!, faceUrl!), "the place's hive holds no copy of the face's catalog").toBeNull();
+    const face = await titlesAtRest(A!, faceUrl!, 0);
     expect(face, `the face catalog's rest at ${faceUrl}`).not.toBeNull();
     expect(face, "the face catalog names the bag the face minted").toContain(BAG);
   });
@@ -91,7 +79,7 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
   test("S3 — the locked floor's catalog, at rest after its boot, still names no face-class entry", async () => {
     const floorUrl = bootDocUrl(A!, "catalog");
     await A!.stopDaemonOnly();
-    const floor = await titlesAtRest(vesselStorageDir(A!), floorUrl!);
+    const floor = await titlesAtRest(A!, floorUrl!);
     expect(floor?.length ?? 0).toBeGreaterThan(0);
     expect(floor!.filter((t) => catalogEntryHalf(t) === "face")).toEqual([]);
   });

@@ -19,14 +19,11 @@
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { readFileSync } from "node:fs";
-import { stagedTarget, targetInstance, bootDocUrl, vesselStorageDir, type LarInstance } from "../harness/instance.js";
+import { stagedTarget, targetInstance, bootDocUrl, readStagedAtRest, type LarInstance } from "../harness/instance.js";
 import { memeticWikitextDeserializer } from "../../packages/lararium-tw5/src/deserializer.js";
 import { realmStandingDocUrl } from "../../packages/lararium-mesh/src/realm-bag.js";
-import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
@@ -64,22 +61,22 @@ type FloorRecord = { tiddler?: { text?: string }; meta?: { authority?: string } 
 /**
  * Wait until the catalog doc's STORED history names the Kahu realm's standing registration for `bag` (the live system
  * documents rest in the realm, never in a catalog entry), and answer the document url it names plus whether a catalog entry
- * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read, over the home its shard rests in
- * (the store rests by fate, `custody/` or `replica/`; `docHomePath` names which).
+ * ALSO names the bag. Each read opens a copy of the vessel's own store through the place's hive (`readStagedAtRest`).
  */
 async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogEntry: boolean }> {
   const deadline = Date.now() + ceilingMs;
+  let last = "no read ran";
   for (;;) {
-    const home = dirname(dirname(docHomePath(vesselStorageDir(instance), catalogUrl.replace(/^automerge:/, ""))));
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(home) });
     try {
-      const isle = await repo.find(catalogUrl as never);
-      const doc = isle.doc() as { tiddlers?: Record<string, FloorRecord> };
-      const docUrl = realmStandingDocUrl(doc as never, bag);
-      if (docUrl) return { docUrl, catalogEntry: doc?.tiddlers?.[bag] !== undefined };
-    } catch { /* the stored doc is not yet loadable: the next read sees what has landed since */ }
-    finally { await repo.shutdown().catch(() => {}); }
-    if (Date.now() > deadline) throw new Error(`the stored catalog doc ${catalogUrl} never named a realm registration for ${bag} within ${ceilingMs}ms`);
+      const named = await readStagedAtRest(instance, async (repo) => {
+        const doc = (await repo.find(catalogUrl as never)).doc() as { tiddlers?: Record<string, FloorRecord> };
+        const docUrl = realmStandingDocUrl(doc as never, bag);
+        return docUrl ? { docUrl, catalogEntry: doc?.tiddlers?.[bag] !== undefined } : null;
+      });
+      if (named) return named;
+      last = "the stored doc names no registration yet";
+    } catch (e) { last = String(e); /* the stored doc is not yet loadable: the next read sees what has landed since */ }
+    if (Date.now() > deadline) throw new Error(`the stored catalog doc ${catalogUrl} never named a realm registration for ${bag} within ${ceilingMs}ms: ${last}`);
     await new Promise((r) => setTimeout(r, READ_PACE_MS * 5));
   }
 }

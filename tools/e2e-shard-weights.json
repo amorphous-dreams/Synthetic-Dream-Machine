@@ -53,8 +53,7 @@
     "the-catalog-answers.test.ts": 40,
     "face-catalog-split.test.ts": 37,
     "residency-create.test.ts": 36,
-    "working-loop.test.ts": 31,
-    "leaf-sibling-sync.test.ts": 5
+    "working-loop.test.ts": 31
   },
   "node-unit": {
     "tests/action-handler-crossing.test.ts": 1,

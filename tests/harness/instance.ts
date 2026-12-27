@@ -651,6 +651,26 @@ export async function vesselStoreRepo(dir: string): Promise<import("../../packag
   return restingRepo(dir);
 }
 
+/**
+ * Read a STAGED vessel's documents off its own store, under its own root: the place's hive, and face `face`'s too when
+ * named (custody opens under the test route for that read). The read rides a copy (`readCopyAtRest`).
+ */
+export async function readStagedAtRest<T>(
+  instance: Pick<LarInstance, "mode" | "root">,
+  act: (repo: import("../../packages/lararium-mesh/src/automerge-repo.js").Repo) => Promise<T>,
+  face?: number,
+): Promise<T> {
+  if (instance.mode !== "staged") throw new Error("readStagedAtRest: a live hearth's store opens under its operator's route alone");
+  const { withLarRoot } = await import("./with-lar-root.js");
+  const { seatStagedCustody } = await import("./test-door.js");
+  const { readCopyAtRest } = await import("../../packages/lararium-node/tests/resting-repo.js");
+  return withLarRoot(instance.root, async () => {
+    const seat = face === undefined ? null : await seatStagedCustody(instance.root);
+    try { return await readCopyAtRest(join(instance.root, "hearth", "vessel"), act, face); }
+    finally { await seat?.drop(); }
+  });
+}
+
 /** Read a `key: automerge:...` line from the staged boot log (e.g. "lararium", "catalog"). */
 export function bootDocUrl(instance: LarInstance, key: string): string | null {
   const m = instance.bootLog().match(new RegExp(`${key}:\\s+(automerge:[A-Za-z0-9]+)`));

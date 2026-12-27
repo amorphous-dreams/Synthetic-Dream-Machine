@@ -1,14 +1,16 @@
 // opened-store — read every document a STOPPED vessel's store rests, opened through the vessel itself.
 //
-// A face's documents rest SEALED (lar:///ha.ka.ba/lararium/mesh/sealed-store): a plain Repo over the raw rest loads a
-// sealed pointer and no change chunk. This reader stands the floor in the calling process, seats custody over the
-// root's own homes, opens the node key and the vessel's face under the published TEST route, composes the vessel over
-// the root's own store with that route as its boot ward, and reads every document through the vessel's Repo. It then
-// tears the composition down, releases the floor and unseats every seat it took, so a caller's process ends clean.
+// A store rests every document as SEALED pieces, one directory to a document under the hive that holds it
+// (`hives/<home>/pieces/<document address>/…`, packages/lararium-node/src/hive-files.ts), so the raw files say which
+// documents rest and nothing of what they hold. This reader takes those names, stands the floor in the calling process,
+// seats custody over the root's own homes, opens the node key and the vessel's face under the published TEST route,
+// composes the vessel over the root's own store with that route as its boot ward, and opens every named document through
+// the vessel's Repo. It then tears the composition down, releases the floor and unseats every seat it took, so a
+// caller's process ends clean.
 //
 // One reader for every suite: custody-door K1 (node:test) and the root e2e set (vitest) both import it. The root
 // must hold no live daemon (the floor claims the store), and its custody must open under TEST_PASSPHRASE.
-import { EventEmitter } from "node:events";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { TEST_PASSPHRASE } from "./test-custody-route.mjs";
@@ -19,23 +21,33 @@ const nodeDist = (file) => pathToFileURL(join(repo, "packages/lararium-node/dist
 /** The built node package, as both callers load it. */
 export const loadNode = () => import(nodeDist("index.js"));
 
-/** The documents that rest SEALED: a plain Repo over the raw rest cannot load them (a sealed pointer, no change chunk). */
-export async function restsSealed(node, storageDir) {
-  const { Repo } = await import(pathToFileURL(join(repo, "packages/lararium-node/node_modules/@automerge/automerge-repo/dist/index.js")).href);
-  const { DurableNodeFSStorageAdapter } = await import(nodeDist("durable-storage-adapter.js"));
-  const store = new Repo({ storage: new DurableNodeFSStorageAdapter(storageDir) });
-  const sealed = [];
-  try {
-    for (const id of node.enumerateStoreDocs(storageDir)) {
-      try { const h = await store.find(`automerge:${id}`); h.doc(); } catch { sealed.push(id); }
+/**
+ * The address of every document whose pieces rest in some hive of the store at `storageDir`, each named once. Pieces
+ * rest and travel by LOCK: `pieces/<lock>/` holds them, and `locks/<document>/<lock>` notes which document a lock drawn
+ * apart from its address belongs to. A pieces directory no other document claims carries its own address. A directory
+ * whose lock two documents claim names them both.
+ */
+export function restedAddresses(storageDir) {
+  const list = (dir) => { try { return readdirSync(dir); } catch (e) { if (e.code === "ENOENT") return []; throw e; } };
+  const address = (name) => /^[0-9a-f]{64}$/.test(name);
+  const held = new Set(), claims = new Map();
+  for (const home of list(join(storageDir, "hives"))) {
+    const at = join(storageDir, "hives", home);
+    for (const lock of list(join(at, "pieces"))) if (address(lock) && list(join(at, "pieces", lock)).length > 0) held.add(lock);
+    for (const doc of list(join(at, "locks"))) {
+      for (const lock of list(join(at, "locks", doc))) if (address(doc) && address(lock)) claims.set(lock, (claims.get(lock) ?? new Set()).add(doc));
     }
-  } finally { await store.shutdown(); }
-  return sealed;
+  }
+  return [...new Set([...held].flatMap((lock) => [...(claims.get(lock) ?? [lock])]))].sort();
 }
 
+/** How long one document may take to open before the read refuses it by name. */
+const OPEN_BOUND_MS = 30_000;
+
 /**
- * Every document `root`'s stopped store rests, opened through the vessel: `{ docs: [{ id, doc }], sealedIds, opened }`,
- * where `opened` counts the sealed documents the vessel read. A sealed document that refuses to open throws, by name.
+ * Every document `root`'s stopped store rests, opened through the vessel: `{ docs: [{ id, doc }], rested, released }`, where
+ * `rested` counts the documents the hive files name and the store still keeps. `released` names those whose pieces the
+ * composing vessel let go before they opened. A document the store keeps and the vessel refuses throws, by name.
  */
 export async function openedStored(root, { node: given, wikiId = "lararium", hostId = "opened-store-reader" } = {}) {
   const node = given ?? await loadNode();
@@ -43,7 +55,8 @@ export async function openedStored(root, { node: given, wikiId = "lararium", hos
   process.env.LAR_ROOT = root;
   try {
     const storageDir = node.larDataDir();
-    const sealedIds = await restsSealed(node, storageDir);
+    const rested = restedAddresses(storageDir);
+    const { documentIdAt } = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/automerge-repo.js")).href);
     const floor = await node.standNodeFloor(storageDir);
     let vessel = null;
     try {
@@ -59,16 +72,22 @@ export async function openedStored(root, { node: given, wikiId = "lararium", hos
       if (!node.sovereignStands()) throw new Error("opened-store: the reader composes no sovereign vessel");
       // The unlock's own route rides the composition as its boot ward, as the custody door's recomposition hands it.
       node.seatWardGatherer(async () => route);
-      vessel = await node.openNodeVessel({ hostId, floor, bootWard: node.wardCredential(route), wikiId, storageDir, genesisDir: join(root, "genesis"), rootDir: root, wss: new EventEmitter() });
+      vessel = await node.openNodeVessel({ hostId, floor, bootWard: node.wardCredential(route), wikiId, storageDir, genesisDir: join(root, "genesis"), rootDir: root });
       await vessel.daemon.workerEa;
-      const docs = [];
-      let opened = 0;
-      for (const id of node.enumerateStoreDocs(storageDir)) {
-        const h = await vessel.repo.find(`automerge:${id}`);
-        docs.push({ id, doc: h.doc() });
-        if (sealedIds.includes(id)) opened += 1;
+      const docs = [], released = [];
+      for (const address of rested) {
+        const id = documentIdAt(address);
+        let timer;
+        const bound = new Promise((_, refuse) => { timer = setTimeout(() => refuse(new Error(`no answer in ${OPEN_BOUND_MS}ms`)), OPEN_BOUND_MS); });
+        try { docs.push({ id, doc: (await Promise.race([vessel.repo.find(`automerge:${id}`), bound])).doc() }); }
+        catch (e) {
+          // A document whose pieces left the store while the vessel composed is one the store keeps no longer.
+          if (restedAddresses(storageDir).includes(address)) throw new Error(`opened-store: the vessel opens no rested document ${id}`, { cause: e });
+          released.push(id);
+        }
+        finally { clearTimeout(timer); }
       }
-      return { docs, sealedIds, opened };
+      return { docs, rested: rested.length - released.length, released };
     } finally {
       if (vessel !== null) await vessel.teardown();
       await floor.release();
@@ -85,8 +104,7 @@ export async function openedStored(root, { node: given, wikiId = "lararium", hos
 const plain = (doc) => JSON.parse(JSON.stringify(doc, (_k, v) => (v !== null && typeof v === "object" && typeof v.val === "string" && Object.keys(v).length === 1 ? v.val : v)));
 
 /**
- * The same reading in a process of its own: `node tools/opened-store.mjs <root> <out.json>` writes `{ docs, sealedIds,
- * opened }` (each document as plain JSON) and exits. A vitest caller reads through this child: the reader seats
+ * The same reading in a process of its own: `node tools/opened-store.mjs <root> <out.json>` writes `{ docs, rested }` (each document as plain JSON) and exits. A vitest caller reads through this child: the reader seats
  * process-wide custody, a mounted face and a ward gatherer, and the store's holder, and a child that exits takes every
  * one of them with it, so nothing the reading took outlives it inside the test worker.
  */
@@ -110,6 +128,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const [root, out] = process.argv.slice(2);
   const { writeFileSync } = await import("node:fs");
   const read = await openedStored(root);
-  writeFileSync(out, JSON.stringify({ docs: read.docs.map(({ id, doc }) => ({ id, doc: plain(doc) })), sealedIds: read.sealedIds, opened: read.opened }));
+  writeFileSync(out, JSON.stringify({ docs: read.docs.map(({ id, doc }) => ({ id, doc: plain(doc) })), rested: read.rested, released: read.released }));
   process.exit(0);
 }

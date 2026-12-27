@@ -17,9 +17,10 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { growStagedQuorum, STAGED_KAHU_FACES, openStagedJoinee, vesselStorageDir, vesselCasDir, offeredOn, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { growStagedQuorum, STAGED_KAHU_FACES, openStagedJoinee, readStagedAtRest, vesselStorageDir, vesselCasDir, offeredOn, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 import { runNexusInspectOffering, NexusOfferingInspectError } from "../../packages/lararium-node/src/commands/nexus-offering-inspect.js";
-import { ownedStore } from "../../packages/lararium-node/src/owned-store.js";
+import { withLarRoot } from "../harness/with-lar-root.js";
+import { ownedStore, vesselPlace } from "../../packages/lararium-node/src/owned-store.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 // The PoC signed offering (R2c) — a LOCAL source dir this suite publishes from, never genesis (H3:
@@ -156,12 +157,11 @@ describe("source offering → receiver Crossroads evidence", () => {
     // leaves, so from here on no holder writes this directory.
     await receiver.stopDaemonOnly();
     const store = vesselStorageDir(receiver);
-    const boardDocId = boardUrl.replace(/^automerge:/, "");
     const before = snapshotStoreAtRest(store);
-    // The store splits by fate (`custody/`, `replica/`); the board's chunks shard beneath whichever home holds it.
-    const boardShard = `/${boardDocId.slice(0, 2)}/${boardDocId.slice(2)}/`;
-    expect(before.some((entry) => entry.startsWith(boardShard) || entry.startsWith(`/replica${boardShard}`) || entry.startsWith(`/custody${boardShard}`)), "the board's chunks sit inside the witnessed store").toBe(true);
-
+    // The board rests as sealed pieces in the place's hive; the witnessed store holds it when a copy of that store reads it.
+    const board = await readStagedAtRest(receiver, async (repo) => JSON.stringify((await repo.find(boardUrl as never)).doc() ?? {}));
+    expect(board.length, "the board sits inside the witnessed store").toBeGreaterThan(2);
+    expect(before.some((entry) => entry.startsWith("/hives/")), "the witnessed store holds the hives' files").toBe(true);
     // The inspect runs through the direct holder: it claims the store for its act, and its adapter closes before
     // the claim releases.
     const inspected = await receiver.cli(["nexus", "offering", "inspect", offeringCid, "json=true"]);
@@ -178,13 +178,15 @@ describe("source offering → receiver Crossroads evidence", () => {
     expect(snapshotStoreAtRest(store)).toEqual(before);
 
     // A board from the wrong Nexus island refuses. The read runs over a copy of the store, taken while it rests.
+    // The copy opens under the receiver's own vessel key, so the refusal comes from the island and never from a shut hive.
+    const place = await withLarRoot(receiver.root, async () => { const held = await vesselPlace(); const seed = await held.seed(); return { ...held, seed: async () => seed.slice() }; });
     const wrongRoot = mkdtempSync(join(tmpdir(), "lares-wrong-island-"));
     const priorRoot = process.env["LAR_ROOT"];
     process.env["LAR_ROOT"] = wrongRoot;
     try {
       const copy = join(wrongRoot, "store");
       cpSync(store, copy, { recursive: true });
-      await expect(ownedStore(copy, (repo) => runNexusInspectOffering({
+      await expect(ownedStore(copy, place, (repo) => runNexusInspectOffering({
         offeringCid,
         storageDir: copy,
         ownVesselKey: "f".repeat(64),
