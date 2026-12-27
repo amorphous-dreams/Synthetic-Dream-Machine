@@ -9,19 +9,17 @@
  * shape that wraps a vessel key (`keyslot`). Everything else rests inside the sealed body.
  *
  * ── ONE FRESH KEY PER BUNDLE ────────────────────────────────────────────────────────────────────
- * `mintBundleKey` draws 32 random bytes. Two keys derive from it under two names, and neither equals it:
- *   · the BODY KEY (`FACE_BUNDLE_BODY_INFO`) seals the body under XChaCha20-Poly1305, with the format mark as
- *     associated data. A body altered by one bit, or opened under another bundle's key, opens for nobody.
- *   · the MEMORY PAIR's secret half (`FACE_BUNDLE_MEMORY_INFO`): the content-key holder seals the memory section
- *     to that pair's public half (`memory-section`), so the bundle key's holder alone opens the section.
+ * `mintBundleKey` draws 32 random bytes. The BODY KEY derives from it (`FACE_BUNDLE_BODY_INFO`) and seals the body under
+ * XChaCha20-Poly1305, with the format mark as associated data. A body altered by one bit, or opened under another bundle's
+ * key, opens for nobody.
  * Two bundles share no key, no salt, no identifier and no visible field.
  *
  * ── WHAT THE BODY NAMES ─────────────────────────────────────────────────────────────────────────
  * One face: its root, the roster line that names it, the two fixed names of its anchors, its key event log, its
  * own names, its face proof keys, its own handle-book records, the recovery contact set its typed first enrolment committed
  * (null where its log commits none), its address secret (the 32 bytes the face's own catalog document derives its
- * address from, so a restored face finds its catalog half; its working layers rest in realms and derive
- * nothing from it; null where a reader built the body from paper, which carries none) and its memory section. `readFaceBundleBody`
+ * address from; null where a reader built the body from the card, which grows it) and its CIRCLE: the face's circle key, closed,
+ * with everything a new device needs to take a seat beside that key. `readFaceBundleBody`
  * reads SHAPE alone and refuses any key it does not name; the restore judges every relation between the parts.
  * The body names no veil key, no vessel key, no seat and no record of another face, and its shape gives none a home.
  *
@@ -34,9 +32,9 @@ import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { canonicalJsonBytes, defaultCryptoProvider, utf8Bytes, type RandomProvider } from "./crypto.js";
-import { FACE_BUNDLE_BODY_INFO, FACE_BUNDLE_DOMAIN, FACE_BUNDLE_MEMORY_INFO } from "./domains.js";
+import type { CircleFile } from "./anchor-store.js";
+import { FACE_BUNDLE_BODY_INFO, FACE_BUNDLE_DOMAIN } from "./domains.js";
 import { bindSlot, decodeSlotTree, encodeSlotTree, openTreeKey, type Credential, type KdfPort, type SlotSpec, type SlotTree } from "./keyslot.js";
-import { memoryKeypairOf, type MemoryKeypair } from "./memory-section.js";
 import { coercePersonaKelEvent } from "./persona-kel-board.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
 import type { RecoveryContactRegistration } from "./recovery-registration.js";
@@ -65,13 +63,6 @@ function assertKey(bundleKey: Uint8Array): void {
 }
 const derive = (bundleKey: Uint8Array, info: string): Uint8Array => hkdf(sha256, bundleKey, faceBundleMark(), utf8Bytes(info), 32);
 
-/** The key pair a bundle's memory section seals to. The bundle key alone derives it. */
-export function bundleMemoryKeypair(bundleKey: Uint8Array): MemoryKeypair {
-  assertKey(bundleKey);
-  const secret = derive(bundleKey, FACE_BUNDLE_MEMORY_INFO);
-  try { return memoryKeypairOf(secret); } finally { secret.fill(0); }
-}
-
 /** Wrap `bundleKey` under each route of `routes`, one slot per route: any one slot opens the key. */
 export async function bindBundleRoutes(bundleKey: Uint8Array, routes: readonly SlotSpec[], kdf: KdfPort, rng: RandomProvider = defaultCryptoProvider): Promise<SlotTree> {
   assertKey(bundleKey);
@@ -83,8 +74,25 @@ export async function bindBundleRoutes(bundleKey: Uint8Array, routes: readonly S
 
 // ── The body ────────────────────────────────────────────────────────────────────────────────────
 
-/** One version a memory section carries, as the cut names it: a bag, its founding and a key version id. No key. */
-export interface FaceBundleHolding { readonly bagId: string; readonly founding: string; readonly keyVersion: string }
+/**
+ * What a new device needs to rejoin the face's circle beside the card, with no other device near. The archive opens under the
+ * card's circle key alone, so the file by itself seats nobody. `missed` holds the public events that key has not heard since it
+ * closed: it hears them first and seats after, or the new device opens nothing sealed since.
+ */
+export interface FaceBundleCircle extends CircleFile {
+  readonly missed:    readonly string[];
+  /** The face's group on the hive, and the cabal its founding seated it in. */
+  readonly group:     string;
+  readonly meshCabal: string;
+  /** The face's persona plane, its signed acts, and its fleet's signed frontier: what a joining device founds by. */
+  readonly personaUrl: string;
+  /** The face\'s shared planes by url, each the whole saved document in base64. */
+  readonly planes: Readonly<Record<string, string>>;
+  readonly acts:      readonly unknown[];
+  /** The lease epoch the cutting device had accepted: the new device's edge binds no lower one, or its siblings read it stale. */
+  readonly leaseEpoch: number;
+  readonly frontier:  { readonly records: readonly unknown[]; readonly snapshots: readonly (readonly [string, readonly string[]])[] };
+}
 
 /**
  * The recovery contact set a face's typed first enrolment committed, as the face's own sealed record holds it: the digest
@@ -114,12 +122,12 @@ export interface FaceBundleBody {
   readonly handleBook: { readonly records: readonly Record<string, unknown>[] };
   /** The recovery contact set the face's log commits by its typed first enrolment; null where the log still stands one-of-one. */
   readonly recoveryContactSet: FaceBundleRecoveryContactSet | null;
-  /** The memory section, sealed to the pair this bundle's key derives (base64), and what it holds. */
-  readonly memory:     { readonly section: string; readonly holds: readonly FaceBundleHolding[] };
+  /** The face's circle; null where the body came from the card alone, which founds a fresh one. */
+  readonly circle:     FaceBundleCircle | null;
   /**
    * The face's address secret, 64 lower hex: every device that wears the face derives the face's catalog document from it
    * (`faceCatalogDocUrl`); working layers rest in realms and derive nothing from it.
-   * Null where the body came from paper (the root cards carry none). Absent, the body reads whole and the restore
+   * Null where a body names none. Absent, the body reads whole and the restore
    * refuses it `no-address-secret`: a restore never mints a fresh one.
    */
   readonly addressSecret?: string | null;
@@ -158,6 +166,22 @@ function readRecoveryContactSet(v: unknown): FaceBundleRecoveryContactSet | null
   return { recoveryContactSetHash: set["recoveryContactSetHash"], threshold: set["threshold"] as number, recoveryContacts };
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const isBase64 = (v: unknown): v is string => typeof v === "string" && v.length > 0 && BASE64.test(v);
+
+/** A circle's SHAPE. The key's bytes, the acts and the frontier get judged where the new device joins by them. */
+function readCircle(v: unknown): FaceBundleCircle | null {
+  const c = plain(v, ["key", "archive", "missed", "group", "meshCabal", "personaUrl", "planes", "acts", "leaseEpoch", "frontier"]);
+  const frontier = c && plain(c["frontier"], ["records", "snapshots"]);
+  if (!c || !frontier || !isLabel(c["key"]) || !isBase64(c["archive"]) || !isLabel(c["group"]) || !isLabel(c["meshCabal"]) || !isLabel(c["personaUrl"])) return null;
+  const { missed, planes, acts, leaseEpoch } = c, { records, snapshots } = frontier;
+  if (!Array.isArray(missed) || !missed.every(isBase64) || !Array.isArray(acts) || !acts.every(isObject) || !isIndex(leaseEpoch) || !Array.isArray(records) || !records.every(isObject)) return null;
+  if (!isObject(planes) || Array.isArray(planes) || !Object.values(planes).every(isBase64) || !Object.hasOwn(planes, c["personaUrl"])) return null;
+  if (!Array.isArray(snapshots) || !snapshots.every((s) => Array.isArray(s) && s.length === 2 && typeof s[0] === "string" && Array.isArray(s[1]) && s[1].every((h) => typeof h === "string"))) return null;
+  return { key: c["key"], archive: c["archive"], missed, group: c["group"], meshCabal: c["meshCabal"], personaUrl: c["personaUrl"], planes: planes as Record<string, string>, acts, leaseEpoch,
+    frontier: { records, snapshots: snapshots as [string, string[]][] } };
+}
+
 /**
  * Read a body's SHAPE off the bytes a bundle's seal opened. Null where the bytes read as no body: a key the
  * shape does not name, a field of another type, or bytes that spell the same body another way (a body rides
@@ -166,7 +190,7 @@ function readRecoveryContactSet(v: unknown): FaceBundleRecoveryContactSet | null
 export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   let raw: unknown;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { return null; }
-  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "handleBook", "recoveryContactSet", "memory"], ["addressSecret"]);
+  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "handleBook", "recoveryContactSet", "circle"], ["addressSecret"]);
   if (!top) return null;
   const addressSecret = top["addressSecret"];
   if (addressSecret !== undefined && addressSecret !== null && (typeof addressSecret !== "string" || !HEX64.test(addressSecret))) return null;
@@ -175,13 +199,12 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   const anchors = plain(top["anchors"], ["signerDid", "personaKelPrefix"]);
   const names = plain(top["names"], [], ["petname", "handle"]);
   const handleBook = plain(top["handleBook"], ["records"]);
-  const memory = plain(top["memory"], ["section", "holds"]);
-  if (!root || !rosterLine || !anchors || !names || !handleBook || !memory) return null;
+  if (!root || !rosterLine || !anchors || !names || !handleBook) return null;
   if (typeof root["signingKey"] !== "string" || !HEX64.test(root["signingKey"]) || typeof root["verifyingKey"] !== "string" || !HEX64.test(root["verifyingKey"])) return null;
   if (!isIndex(rosterLine["handleIndex"]) || typeof rosterLine["verifyingKey"] !== "string" || !HEX64.test(rosterLine["verifyingKey"])) return null;
   if (!isLabel(anchors["signerDid"]) || !isLabel(anchors["personaKelPrefix"])) return null;
   if ((names["petname"] !== undefined && !isLabel(names["petname"])) || (names["handle"] !== undefined && !isLabel(names["handle"]))) return null;
-  if (!Array.isArray(top["kel"]) || !Array.isArray(top["faceProofKeys"]) || !Array.isArray(handleBook["records"]) || !Array.isArray(memory["holds"])) return null;
+  if (!Array.isArray(top["kel"]) || !Array.isArray(top["faceProofKeys"]) || !Array.isArray(handleBook["records"])) return null;
   const kel: PersonaKelEvent[] = [];
   for (const one of top["kel"] as unknown[]) {
     const event = coercePersonaKelEvent(one);
@@ -215,20 +238,15 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   }
   const recoveryContactSet = top["recoveryContactSet"] === null ? null : readRecoveryContactSet(top["recoveryContactSet"]);
   if (top["recoveryContactSet"] !== null && recoveryContactSet === null) return null;
-  if (typeof memory["section"] !== "string" || !BASE64.test(memory["section"])) return null;
-  const holds: FaceBundleHolding[] = [];
-  for (const one of memory["holds"] as unknown[]) {
-    const record = plain(one, ["bagId", "founding", "keyVersion"]);
-    if (!record || !isLabel(record["bagId"]) || typeof record["founding"] !== "string" || !HEX64.test(record["founding"]) || typeof record["keyVersion"] !== "string" || !HEX64.test(record["keyVersion"])) return null;
-    holds.push({ bagId: record["bagId"], founding: record["founding"], keyVersion: record["keyVersion"] });
-  }
+  const circle = top["circle"] === null ? null : readCircle(top["circle"]);
+  if (top["circle"] !== null && circle === null) return null;
   const body: FaceBundleBody = {
     root: { signingKey: root["signingKey"], verifyingKey: root["verifyingKey"] },
     rosterLine: { handleIndex: rosterLine["handleIndex"], verifyingKey: rosterLine["verifyingKey"] },
     anchors: { signerDid: anchors["signerDid"], personaKelPrefix: anchors["personaKelPrefix"] },
     kel,
     names: { ...(names["petname"] !== undefined ? { petname: names["petname"] as string } : {}), ...(names["handle"] !== undefined ? { handle: names["handle"] as string } : {}) },
-    faceProofKeys, handleBook: { records }, recoveryContactSet, memory: { section: memory["section"], holds },
+    faceProofKeys, handleBook: { records }, recoveryContactSet, circle,
     ...(addressSecret !== undefined ? { addressSecret: addressSecret as string | null } : {}),
   };
   // ONE BODY, ONE SPELLING: the bytes must equal the canonical image of what they parsed to.

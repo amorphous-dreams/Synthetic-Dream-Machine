@@ -338,7 +338,7 @@ describe("the custody door's backup frame", () => {
   const KEY = "5a".repeat(32);
   const BODY = Uint8Array.from({ length: 48 }, (_, i) => 0xc0 ^ i);
   const cut: FaceBundleCut = {
-    sealedBody: BODY, holds: [{ bagId: "lar:///ha.ka.ba/@test/bags/garden-notes", founding: "11".repeat(32), keyVersion: "22".repeat(32) }],
+    sealedBody: BODY,
     face: { handleIndex: 2, verifyingKey: "ab".repeat(32) },
     carries: { keyEvents: 1, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 },
   };
@@ -353,7 +353,7 @@ describe("the custody door's backup frame", () => {
     const h = cutting();
     await h.send(unlockFrame(RIGHT)).answer;
     const a = await h.send(backupFrame(RIGHT)).answer;
-    expect(a).toEqual({ op: "backup", sealedBody: Buffer.from(BODY).toString("base64"), holds: cut.holds, face: cut.face, carries: cut.carries });
+    expect(a).toEqual({ op: "backup", sealedBody: Buffer.from(BODY).toString("base64"), face: cut.face, carries: cut.carries });
     expect(h.proved.length).toBe(1);
     expect(h.cuts).toEqual([{ face: 2, key: KEY }]);
     expect(h.heard.length, "a backup never asks the holder to open").toBe(1);

@@ -25,11 +25,11 @@ export function stoodDocumentBytes(handle: DocHandle<unknown>): Uint8Array {
  * The vessel's side: land `bytes` at `url` in `repo`. A handle the repo already holds (the earlier ask's verdict, or a copy
  * that synced first) takes the bytes as an incremental merge, so the call is idempotent and never forks the document.
  */
-export function landStoodDocument(repo: Repo, url: string, bytes: Uint8Array): void {
-  repo.import(bytes, { docId: interpretAsDocumentId(url as AutomergeUrl) as DocumentId });
+export async function landStoodDocument(repo: Repo, url: string, bytes: Uint8Array): Promise<void> {
+  await repo.import(bytes, { docId: interpretAsDocumentId(url as AutomergeUrl) as DocumentId });
 }
 
 /** The vessel lands every stood document a binding answer carries, before the answer settles and the mount reads it. */
-export function landBindingDocuments(repo: Repo, msg: Pick<DaemonMsg_ResolveBindingResult, "workingUrl" | "workingDoc">): void {
-  if (msg.workingUrl && msg.workingDoc) landStoodDocument(repo, msg.workingUrl, msg.workingDoc);
+export async function landBindingDocuments(repo: Repo, msg: Pick<DaemonMsg_ResolveBindingResult, "workingUrl" | "workingDoc">): Promise<void> {
+  if (msg.workingUrl && msg.workingDoc) await landStoodDocument(repo, msg.workingUrl, msg.workingDoc);
 }

@@ -102,7 +102,6 @@ import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
 import { materializeSharedLarDoc, crossroadsDocUrl, realmAnnounceDocUrl, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
 import { type RealmBagRegistration, } from "@lararium/mesh/realm-bag";
-import { MEMORY_CUT_SHADOW_READ } from "@lararium/mesh/memory-section";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { BagStowage } from "@lararium/mesh/bag-residency";
 import {
@@ -355,7 +354,8 @@ import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
 import { makeSeatSettler, type SeatDutiesAnswer } from "./seat-settle.js";
 import { islandAsk } from "./daemon-island-ask.js";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
-import { askIslandMemory, askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
+import { readFaceCircle } from "./face-circle-part.js";
+import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { fallAwareProbeDoors, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
@@ -5683,45 +5683,8 @@ async function prepareNodeBootOn(
         const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
         return standing === "aside" || standing === "unknown";
       },
-      // Null while no daemon island stands, so a cut there refuses `memory-unavailable` by name.
-      get cutMemory() {
-        if (!daemonVm) return null;
-        return async (to: Uint8Array) => {
-          // The cut read this vessel's shadow at its entry; the ask says so, and the holder reads none of its own.
-          const out = await islandAsk(daemonHolder)((ports) => askIslandMemory({
-            ...ports, act: "cut",
-            facts: { to: Buffer.from(to).toString("hex"), shadow: MEMORY_CUT_SHADOW_READ },
-            vesselKey: wornAtomKey(), sign: (image) => wornAtom().sign(image),
-          })).answer;
-          const holds = Array.isArray(out["holds"]) ? out["holds"] as Array<{ bagId: string; founding: string; keyVersion: string }> : [];
-          if (typeof out["section"] !== "string") throw new Error("the island answered no memory section");
-          return { section: out["section"], holds };
-        };
-      },
+      circle: async () => mountFace === null ? { lacks: "a worn face" } : readFaceCircle(repo, mountFace, wornAtomKey()),
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
-      // THE IMPORT'S TWO ASKS (custody#/the-restore), each signed as the vessel: the island names a door for one
-      // import, then takes the section beside its pair's secret half sealed to that door.
-      get memoryDoor() {
-        if (!daemonVm) return null;
-        return async () => {
-          const out = await islandAsk(daemonHolder)((ports) => askIslandMemory({
-            ...ports, act: "door", facts: {},
-            vesselKey: wornAtomKey(), sign: (image) => wornAtom().sign(image),
-          })).answer;
-          if (typeof out["door"] !== "string" || !/^[0-9a-f]{64}$/.test(out["door"])) throw new Error("the island named no door");
-          return Uint8Array.from(Buffer.from(out["door"], "hex"));
-        };
-      },
-      get importMemory() {
-        if (!daemonVm) return null;
-        return async (section: string, sealedSecret: string) => {
-          const out = await islandAsk(daemonHolder)((ports) => askIslandMemory({
-            ...ports, act: "import", facts: { section, secret: sealedSecret },
-            vesselKey: wornAtomKey(), sign: (image) => wornAtom().sign(image),
-          })).answer;
-          return Array.isArray(out["results"]) ? out["results"] as Array<{ bagId: string; keyVersion: string; outcome: string; cause?: string }> : [];
-        };
-      },
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,
     openDaemon, wireVerbs, afterDaemon,

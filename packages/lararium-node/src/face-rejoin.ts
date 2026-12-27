@@ -1,0 +1,88 @@
+/**
+ * face-rejoin — a restored face takes a seat in the circle it already had, by its card and its backup, with no other device near.
+ *
+ * The card wakes the circle key, which hears what it missed and seats this device; the face's root signs the same admission and
+ * edge it signs for any joining device; then this device lands that admission as any joining device does. One face keeps one
+ * circle, so whatever stands sealed to that circle opens here, and a device that comes back finds its face where it left it.
+ *
+ * A RUN THAT STOPPED RUNS AGAIN WHOLE: the atom, the tag and the edge answer the same, and a second seat for the same device
+ * changes nothing it may do.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/node/face-rejoin
+ */
+import type { DocumentId, Repo } from "@automerge/automerge-repo";
+import { base64ToBytes, bytesToBase64 } from "@lararium/mesh/keeper-wire";
+import { seatDeviceInFace } from "@lararium/mesh/device-seat";
+import { buildDeviceDelegationRootHalf } from "@lararium/mesh/device-delegation";
+import { mintFaceAnchor, type FaceAnchor } from "@lararium/mesh/face-anchor";
+import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import type { FaceBundleCircle } from "@lararium/mesh/face-bundle";
+import { readFace } from "@lararium/mesh/face-reading";
+import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { landStoodDocument } from "@lararium/mesh/stood-document";
+import { InMemoryEventStore, KeyhiveProvider, runDeviceAdmitEdge, seatFromCard } from "@lararium/keyhive";
+import { runInit } from "./commands/init.js";
+import { bindFaceCustody, faceStandingCustody } from "./custody-seat.js";
+import { standFaceAtom } from "./face-atom-store.js";
+import { landFaceAddressSecret } from "./fleet-join-custody.js";
+import { keepNodeVeilLift } from "./node-veil-lift.js";
+import { loadPersonaGroupRootSeed } from "./node-vessel-identity.js";
+import { personaGroupDigest } from "./persona-group-file.js";
+import { vesselFaceTagDoor } from "./vessel-face-tag-store.js";
+import type { WardCredential } from "./ward-credential.js";
+
+export interface FaceRejoin {
+  readonly repo:          Repo;
+  readonly handleIndex:   number;
+  readonly circle:        FaceBundleCircle;
+  readonly kel:           readonly PersonaKelEvent[];
+  readonly prefix:        string;
+  readonly signerDid:     string;
+  /** The card's circle key for this face. The caller zero-fills it. */
+  readonly circleSeed:    Uint8Array;
+  readonly addressSecret: Uint8Array | null;
+  /** This vessel's own hearth: the seed charter the new edge binds. */
+  readonly hearthTrueName: string;
+  readonly genesisDir?:   string;
+  readonly ward?:         WardCredential;
+}
+
+export async function rejoinFaceByCard(args: FaceRejoin): Promise<void> {
+  const { repo, circle, kel, prefix, circleSeed, ward, hearthTrueName } = args, group = circle.group;
+  const standing = await faceStandingCustody({ ordinal: args.handleIndex });
+  if (standing === null) throw new Error(`face-rejoin: no custody stands at h${args.handleIndex}`);
+  if (standing.group === null) await bindFaceCustody(standing.custodyId, personaGroupDigest(group));
+  const atomSeed = await standFaceAtom(group), signerSeed = await loadPersonaGroupRootSeed(args.handleIndex, ward), device = new KeyhiveProvider();
+  try {
+    await device.init({ seed: atomSeed, eventStore: new InMemoryEventStore() });
+    const closed = await seatFromCard(circleSeed, { key: circle.key, archive: base64ToBytes(circle.archive), missed: circle.missed.map(base64ToBytes) }, group, device);
+    const archiveBytes = await device.exportArchive();
+
+    // The backup names the acts and the lease epoch its device had accepted: this device signs from there and never below.
+    const deviceKey = faceAtomKeyFromSeed(atomSeed, group).key, bare = mintFaceAnchor({ personaGroup: group, personaKelPrefix: prefix, personaRootDid: args.signerDid, edge: null, leaseEpoch: circle.leaseEpoch });
+    const read = (anchor?: FaceAnchor) => { const face = readFace([...kel], anchor); if (!face) throw new Error("face-rejoin: the backup's key history names no lineage"); return face; };
+    const head = read().project([...circle.acts], group).head;
+    const anchor: FaceAnchor = head ? { ...bare, frontier: { leaseEpoch: circle.leaseEpoch, actSeq: head.seq, actCid: head.cid } } : bare;
+    const { payload } = await seatDeviceInFace({
+      personaGroupId: group, reading: read(anchor), issuerAnchor: anchor, kelEpoch: kel[kel.length - 1]!.seq, records: circle.acts, leaseSlotValues: [], signerSeed,
+      hearthTrueName, deviceKey, vesselTag: await vesselFaceTagDoor(ward)(group, deviceKey), rootHalf: buildDeviceDelegationRootHalf,
+      enrol: ({ boundEpoch, personaActs }) => runDeviceAdmitEdge({
+        signerSeed, joineeVerifyingKey: deviceKey, personaKelPrefix: prefix, personaKelChain: kel, personaActs, edgeFrontier: circle.frontier, hearthTrueName,
+        personaGroupId: group, meshCabalDocIdHex: circle.meshCabal, boundEpoch, syncUrl: null, hearthDaemonUrl: null, personaUrl: circle.personaUrl,
+        circle: { key: closed.key, archive: bytesToBase64(closed.archive) },
+      }),
+    });
+
+    if (args.addressSecret) await landFaceAddressSecret(group, args.addressSecret);
+    await keepNodeVeilLift(group, atomSeed);
+    await runInit({
+      repo, force: true, archiveBytes, custody: { slots: [] }, ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}),
+      // The face lands on this vessel's own hearth, so its key history seats on this hearth's own board.
+      admitPayload: { ...payload, hearthIslandKind: "charter", hearthIslandScope: hearthTrueName },
+    });
+    // The join named each plane to the face's home. Its own history lands there, and merges with whatever another device sends.
+    for (const [url, bytes] of Object.entries(circle.planes)) await landStoodDocument(repo, url, base64ToBytes(bytes));
+    await repo.flush(Object.keys(circle.planes).map((url) => documentIdOfUrl(url)! as DocumentId));
+  } finally { atomSeed.fill(0); signerSeed.fill(0); await device.dispose(); }
+}

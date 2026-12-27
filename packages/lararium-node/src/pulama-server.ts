@@ -39,9 +39,6 @@
  *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
  *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
  *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
- *   `face.backup-key`  THE VESSEL READS A BACKUP GRANT'S MEMORY KEY: it names a lit face by ordinal and nothing beside it, and
- *                  the pūlama answers the public half of the pair the grant's bundle key derives (64 lower hex), or null where
- *                  no grant stands. The vessel seals the bundle's memory section to it, and never holds the bundle key.
  *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
  *                  stands. The pūlama checks the body names the face's own root, writes the seed in, seals the body under the
  *                  grant's bundle key, and answers the whole bundle (base64) once; the grant spends with the answer. The

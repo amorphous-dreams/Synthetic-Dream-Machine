@@ -62,13 +62,13 @@ import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registr
 import { mintBundleKey, openFaceBundleBody, readFaceBundleBody, sealFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
 import { mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
-import { personaBagIdFor } from "@lararium/mesh/persona-scope";
-import { sealMemorySection } from "@lararium/mesh/memory-section";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import * as init from "../src/commands/init.js";
+import * as rejoin from "../src/face-rejoin.js";
+import { loadFaceFold } from "../src/commands/intent.js";
 import { removeCustodyRecord, seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
 import { cutFaceBundle } from "../src/face-bundle-cut.js";
-import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle } from "../src/face-bundle-restore.js";
+import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
 import { FACE_PROOF_KEY_FILE, storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
 import { recoveryContactOffer, recoveryContactSetFile, readRecoveryContactSet, recoveryContactStanding, runRecoveryContactEnrolment, signRecoveryContactEnrolment } from "../src/recovery-contact-enrolment.js";
@@ -96,9 +96,16 @@ import { FIXTURE_PASSPHRASE, seatScratchCustody } from "./custody-seat-fixture.j
 import { nodeSessionDoor } from "../src/uds-session-door.js";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { grownFace } from "./support/test-face-card.js";
+import { backupDoorHere, cardOfRoot, hiveHere } from "./support/face-circle-here.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
+/** A restore beside the card that grew the bundle's face; `card: null` hands none. */
+const restoreFaceBundle = (args: Omit<Parameters<typeof restoreBeside>[0], "card"> & { readonly card?: init.RestoreCard | null }) => {
+  const { card, ...rest } = args, plain = openFaceBundleBody(args.sealedBody, args.bundleKey), body = plain && readFaceBundleBody(plain);
+  const held = card === undefined && body ? cardOfRoot(body.root.verifyingKey) : card;
+  return restoreBeside({ ...rest, ...(held ? { card: held } : {}) });
+};
 const withRepo = async <T>(act: Parameters<typeof ownedStore<T>>[2]): Promise<T> => ownedStore(larDataDir(), await vesselPlace(), act);
 const secretOf = (fill: number): Uint8Array => Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + fill) & 0xff);
 const publicOf = async (secret: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(secret));
@@ -166,17 +173,12 @@ async function readHeldKeys(): Promise<{ fck: Uint8Array; nodeKey: Uint8Array; c
   return { fck: Uint8Array.from(face.fck), nodeKey: Uint8Array.from(node.treeKey), custodyId: standing.custodyId };
 }
 
-/** Cut face 0's bundle on the standing vessel under a fresh key, with an empty memory section. */
+/** Cut face 0's bundle on the standing vessel under a fresh key, its circle read off its own hive. */
 async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Array; body: FaceBundleBody }> {
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: {
-      mountFace: () => 0, ownEdgeShadowed: async () => false,
-      cutMemory: async (to) => ({ section: Buffer.from(sealMemorySection([], to)).toString("base64"), holds: [] }),
-      kel: (prefix) => withRepo((repo) => readLocalPersonaKelChain(repo, prefix)),
-      memoryDoor: null, importMemory: null,
-    },
+    door: backupDoorHere(withRepo),
   });
   return { sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
 }
@@ -282,8 +284,8 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const anchors = (await loadIdentityAnchors(1))!;
     expect(anchors.personaKelPrefix).toBe(a.prefix);
     expect(anchors.signerDid?.toLowerCase().replace(/^0x/, "")).toBe(a.rootKey);
-    // A new seat has another group and atom, and an edge for its atom.
-    expect(anchors.personaGroupId).not.toBe(a.group);
+    // The face keeps its circle; the new device stands in it under an atom and an edge of its own.
+    expect(anchors.personaGroupId).toBe(a.group);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(a.atomKey);
     // The restored face binds THIS hearth: its edge names the seed charter this vessel founded.
@@ -312,25 +314,41 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(pendingStands()).toBe(false);
   });
 
-  // KNOWN RED, strict: face-keyed names, ruled 2026-11-02, next lane. A face's private names (its persona planes, its kahua
-  // stage, its kahua-<tag> folders) key off the FACE, derived from its address secret, never the seat group; a restore keeps
-  // them and a burn stays a new face. `restoreFaceBundle` re-mints the group today and R1 pins that; the next lane re-derives
-  // the names from the face, and this case then flips green, where `test.fails` reads it as the cue to drop the mark.
-  test.fails("R17 — RED (recovery keeps the identifier): the restored face keeps its PersonaGroup, so its derived tag, its persona-plane name and its kahua-<tag> folders stay; CONTROL: the prefix and the working address already stay", async () => {
-    // The recovery law (layered, 2026-09-06): the name rotates under a FIXED identifier. A face's tag derives from its
-    // PersonaGroup id alone (`personaScopeTag`), so a restore that re-mints the group moves the plane name
-    // (`personaBagIdFor`) and every `kahua-<tag>` folder the face projects. This red names the restore's re-mint
-    // (`runFoundTheFace` -> a fresh `createGroup`); R1 pins the opposite today ("another key group"), the fork the
-    // operator's ruling settles.
-    const a = await cutOnDestroyedVessel("a");
+  test("R17 — the restored face stands in the circle it had, and a word sealed before the backup opens with no other device near", async () => {
+    const root = await foundVessel("a");
+    const rootKey = (await listPersonaRosterLines())[0]!.verifyingKey, anchors = (await loadIdentityAnchors(0))!;
+    const word = await withRepo(async (repo) => {
+      const { hive } = await hiveHere(repo, 0), store = await hive.storeBorn(anchors.personaGroupId);
+      return { store, sealed: (await hive.seal(store, new TextEncoder().encode("before the backup"))).bytes };
+    });
+    const planeAt = (ordinal: number) => withRepo(async (repo) => {
+      await hiveHere(repo, ordinal);
+      const url = (await loadFaceFold(repo, undefined, { index: ordinal }, { foundingBootstrap: true })).personaPlane!.url;
+      return { url, heads: (await repo.find(url)).heads() };
+    });
+    const plane = await planeAt(0);
+    const cut = await cutHere();
+    const carried = [cut.body.root.signingKey, ...cut.body.faceProofKeys.map((k) => k.secret), cut.body.addressSecret!];
+    expect(carried, "no device's own seed rides").not.toContain(hex((await loadFaceAtomOfGroup(anchors.personaGroupId))!));
+    await leave();
+    rmSync(root, { recursive: true, force: true });
+
     await foundVessel("b");
-    await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo });
-    const anchors = (await loadIdentityAnchors(1))!;
-    expect(anchors.personaKelPrefix, "CONTROL: the identifier stays").toBe(a.prefix);
-    expect(await workingUrlOf(anchors.personaGroupId), "CONTROL: the secret-derived address stays").toBe(a.workingUrl);
-    expect({ plane: personaBagIdFor(anchors.personaGroupId) },
-      "the restore re-minted the PersonaGroup: the face's tag, plane and kahua folders moved")
-      .toEqual({ plane: personaBagIdFor(a.group) });
+    const before = homeTree();
+    expect(await refusalOf(restoreFaceBundle({ ...cut, as: 1, withRepo, card: null })), "the file alone seats nobody").toBe("card-absent");
+    const stranger = (await listPersonaRosterLines())[0]!.verifyingKey;
+    expect(await refusalOf(restoreFaceBundle({ ...cut, as: 1, withRepo, card: cardOfRoot(stranger) }))).toBe("card-another-face");
+    expect(homeTree()).toBe(before);
+
+    await restoreFaceBundle({ ...cut, as: 1, withRepo });
+    const back = (await loadIdentityAnchors(1))!;
+    expect(back.personaGroupId).toBe(anchors.personaGroupId);
+    expect(back.circle, "the closed circle key rests on the new device, so its next backup carries it on").toMatchObject({ key: anchors.circle!.key });
+    expect(await withRepo(async (repo) => new TextDecoder().decode((await (await hiveHere(repo, 1)).hive.open(word.store, word.sealed))!.plain))).toBe("before the backup");
+    expect(await planeAt(1), "the persona plane came back as the document it was, so a device that returns merges with it").toEqual(plane);
+    // CONTROL: another face of the same place opens nothing of it.
+    expect(await withRepo(async (repo) => (await hiveHere(repo, 0)).hive.open(word.store, word.sealed).catch(() => null))).toBeNull();
+    expect(rootKey).toBe((await listPersonaRosterLines())[1]!.verifyingKey);
   });
 
   test("R16 — the bundle carries the face's address secret, so the face restored on B derives the working address it derived on A; CONTROL: a second face derives another; a bundle without the secret refuses no-address-secret before any write", async () => {
@@ -347,7 +365,6 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // The bundle as cut lands the secret: B derives A's address for the same face, and never mints a fresh one.
     await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo });
     const group = (await loadIdentityAnchors(1))!.personaGroupId;
-    expect(group, "a new seat on B").not.toBe(a.group);
     expect(await workingUrlOf(group), "one face, one secret-derived address on every device that wears it").toBe(a.workingUrl);
     expect(await workingUrlOf((await loadIdentityAnchors(0))!.personaGroupId), "CONTROL: B's own persona zero derives its own").not.toBe(a.workingUrl);
   });
@@ -569,7 +586,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect([...RESTORE_REFUSALS]).toEqual([
       "bundle-refused", "bundle-inconsistent", "root-superseded", "face-already-held", "restore-pending", "place-unfounded",
       "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "record-conflict",
-      "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret",
+      "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret", "card-absent", "card-another-face",
     ]);
   });
 
@@ -609,8 +626,8 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const other = await cutOnDestroyedVessel("other", "the potter", 5);
     await foundVessel("b");
     // The face rite fails once, after the commit record and the records landed.
-    const real = init.runFoundTheFace;
-    const rite = vi.spyOn(init, "runFoundTheFace").mockImplementationOnce(async () => { throw new Error("the rite stopped"); });
+    const real = rejoin.rejoinFaceByCard;
+    const rite = vi.spyOn(rejoin, "rejoinFaceByCard").mockImplementationOnce(async () => { throw new Error("the rite stopped"); });
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("threw: the rite stopped");
     expect(pendingStands(), "the commit record stands: this restore owes its rest").toBe(true);
     expect(await loadIdentityAnchors(1)).toBeNull();

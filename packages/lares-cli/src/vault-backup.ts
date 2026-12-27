@@ -15,7 +15,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-cut
  */
 import { existsSync, writeFileSync } from "node:fs";
-import { bindBundleRoutes, encodeFaceBundle, mintBundleKey, readFaceBundle, type FaceBundleHolding } from "@lararium/mesh/face-bundle";
+import { bindBundleRoutes, encodeFaceBundle, mintBundleKey, readFaceBundle } from "@lararium/mesh/face-bundle";
 import { hex } from "@lararium/mesh/crypto";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
@@ -29,7 +29,6 @@ export interface BackupLanded {
   readonly bytes:   number;
   readonly face:    { readonly handleIndex: number; readonly verifyingKey: string };
   readonly slots:   number;
-  readonly holds:   readonly FaceBundleHolding[];
   readonly carries: { readonly keyEvents: number; readonly faceProofKeys: number; readonly handleBookRecords: number; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
 }
 /** A cut that refused, under the name the vessel or this command gave it. No file was written. */
@@ -37,8 +36,8 @@ export interface BackupRefusal { readonly ok: false; readonly reason: string; re
 
 /** What the house says at every cut and again at every restore (custody#/the-bundle). */
 export const SEALED_BYTES_LINE =
-  "Memory needs BOTH halves, and this bundle holds one: the keys ride the bundle, and the sealed BYTES must survive " +
-  "elsewhere (a carrier that held them blind, another seat, or a copy of this vessel's `sealed/` and `cad/` rests).";
+  "A face comes back from this file AND its card together. Its notes come back from wherever their sealed words still rest: " +
+  "another device of this face, a relay that carries them, or the files on disk. This file holds none of them.";
 
 /**
  * Cut face `face`'s bundle through the standing vessel's custody door and write it to `out`. `send` carries the
@@ -70,7 +69,7 @@ export async function cutBundleToFile(args: {
     writeFileSync(args.out, bytes, { mode: 0o600, flag: "wx" });
     return {
       ok: true, out: args.out, bytes: bytes.length, slots: tree.slots.length,
-      face: a["face"] as BackupLanded["face"], holds: (a["holds"] ?? []) as FaceBundleHolding[], carries: a["carries"] as BackupLanded["carries"],
+      face: a["face"] as BackupLanded["face"], carries: a["carries"] as BackupLanded["carries"],
     };
   } finally { bundleKey.fill(0); }
 }
@@ -98,11 +97,11 @@ export async function cutBundleAtPulama(args: {
   writeFileSync(args.out, bytes, { mode: 0o600, flag: "wx" });
   return {
     ok: true, out: args.out, bytes: bytes.length, slots: read.tree.slots.length,
-    face: a["face"] as BackupLanded["face"], holds: (a["holds"] ?? []) as FaceBundleHolding[], carries: a["carries"] as BackupLanded["carries"],
+    face: a["face"] as BackupLanded["face"], carries: a["carries"] as BackupLanded["carries"],
   };
 }
 
-/** The lines a landed cut prints: the file, the face, each bag and version the bundle holds, and the half it lacks. */
+/** The lines a landed cut prints: the file, the face, what it carries, and what it lacks. */
 export function backupLines(landed: BackupLanded): string[] {
   const lines = [
     `cut: ${faceWho(landed.face.handleIndex)} (root ${landed.face.verifyingKey.slice(0, 16)}…) rests sealed in ${landed.out} (${landed.bytes} bytes, ${landed.slots} route(s)).`,
@@ -111,14 +110,8 @@ export function backupLines(landed: BackupLanded): string[] {
       `${landed.carries.recoveryContacts > 0 ? `, the recovery-contact set its key history commits (${landed.carries.recoveryContacts} recovery contact key(s))` : ""}.`,
     "  never in a bundle: a veil key, a vessel key, a seat, or a record of another face. A restore takes a NEW seat.",
   ];
-  if (landed.holds.length === 0) {
-    lines.push("  memory: no content key. This vessel counted and held none for this face at the cut.");
-  } else {
-    lines.push(`  memory: ${landed.holds.length} key version(s). The bundle opens every surviving value sealed under each, values written after this cut included:`);
-    for (const h of landed.holds) lines.push(`    ${h.bagId}  version ${h.keyVersion.slice(0, 16)}…  (founding ${h.founding.slice(0, 16)}…)`);
-    lines.push("  it opens no version minted after this cut: cut again after a key roll to cover the newer span.");
-  }
+  lines.push("  circle: the face's circle key, closed, and what it needs to seat a new device. The card opens it; this file alone seats nobody.");
   lines.push(`  ${SEALED_BYTES_LINE}`);
-  lines.push("  whoever holds this file AND one of its routes restores this face onto a vessel of their own. Keep the two apart.");
+  lines.push("  whoever holds this file, one of its routes and the card takes this face. Keep the card apart from both.");
   return lines;
 }

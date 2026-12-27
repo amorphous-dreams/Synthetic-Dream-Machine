@@ -90,9 +90,6 @@ export interface PulamaHolder extends CustodyHolder {
   /** Spend the recard grant the pūlama's hand door rested for the lit face at `ordinal`: true once, false where none stands.
    *  The custody door's recard alone calls it, with the ordinal alone. */
   takeRecard(ordinal: number): Promise<boolean>;
-  /** The memory key of the backup grant the pūlama's hand door rested for the lit face at `ordinal` (64 lower hex), or null
-   *  where none stands. The custody door's backup alone calls it, with the ordinal alone. */
-  backupKey(ordinal: number): Promise<string | null>;
   /** Hand the pūlama the body this vessel cut for the face at `ordinal` (base64, the root's seed a placeholder): it answers the
    *  whole bundle (base64) once and spends the grant, or null where none stands. The custody door's backup alone calls it. */
   backupSeal(ordinal: number, body: string): Promise<string | null>;
@@ -329,7 +326,6 @@ export function makePulamaHolder(a: {
     worn: () => session?.standing.worn,
     async tellWorn(ordinal) { await call("face.worn", { ordinal }); },
     async takeRecard(ordinal) { return (await call("face.recard", { ordinal })) === true; },
-    async backupKey(ordinal) { const k = await call("face.backup-key", { ordinal }); return typeof k === "string" ? k : null; },
     async backupSeal(ordinal, body) { const b = await call("face.backup-seal", { ordinal, body }); return typeof b === "string" ? b : null; },
     async goodbye() {
       const s = session, life = a.life?.();

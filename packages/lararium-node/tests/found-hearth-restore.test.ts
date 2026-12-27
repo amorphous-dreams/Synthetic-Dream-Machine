@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mintBundleKey } from "@lararium/mesh/face-bundle";
-import { sealMemorySection } from "@lararium/mesh/memory-section";
+import { backupDoorHere, cardOfRoot } from "./support/face-circle-here.js";
 import { HearthFoundingRefused } from "../src/commands/found-hearth.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { cutFaceBundle } from "../src/face-bundle-cut.js";
@@ -34,7 +34,6 @@ import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { listPersonaRosterLines, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
 import { holdStore as ownedStore } from "./direct-store.js";
-import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { heldSeatKey } from "../src/seat-key-store.js";
 import { faceRecordNames } from "./face-paths.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
@@ -78,12 +77,7 @@ async function cutAndDestroy(label: string, name: string): Promise<Bundle> {
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: {
-      mountFace: () => 0, ownEdgeShadowed: async () => false,
-      cutMemory: async (to) => ({ section: Buffer.from(sealMemorySection([], to)).toString("base64"), holds: [] }),
-      kel: (p) => withRepo((repo) => readLocalPersonaKelChain(repo, p)),
-      memoryDoor: null, importMemory: null,
-    },
+    door: backupDoorHere(withRepo),
   });
   await leave();
   rmSync(root, { recursive: true, force: true });
@@ -101,7 +95,7 @@ describe("a restore as persona zero, through the founding act", () => {
   test("F1 — the bundle's face stands as persona zero of a fresh seed charter, bound to its new AID, provisional", async () => {
     const a = await cutAndDestroy("a", "the gardener");
     const root = await freshRoot("b");
-    const founded = await found(root, { name: "", restore: { sealedBody: a.sealedBody, bundleKey: a.bundleKey } });
+    const founded = await found(root, { name: "", restore: { sealedBody: a.sealedBody, bundleKey: a.bundleKey, card: cardOfRoot(a.rootKey) } });
 
     expect(founded.restored).toMatchObject({ face: { handleIndex: 0, verifyingKey: a.rootKey }, prefix: a.prefix, resumed: false });
     expect((await listPersonaRosterLines()).map((l) => [l.handleIndex, l.verifyingKey])).toEqual([[0, a.rootKey]]);
@@ -124,7 +118,7 @@ describe("a restore as persona zero, through the founding act", () => {
     const a = await cutAndDestroy("a", "the gardener");
     const other = await cutAndDestroy("o", "a stranger");
     const root = await freshRoot("b");
-    const restore = { sealedBody: a.sealedBody, bundleKey: a.bundleKey };
+    const restore = { sealedBody: a.sealedBody, bundleKey: a.bundleKey, card: cardOfRoot(a.rootKey) };
 
     expect(await refusalOf(found(root, { name: "", restore, readBack: stopAtCard }))).toBe("threw: the card did not read back");
     expect(pendingStands(), "the restore's commit entry holds the founding's own root").toBe(true);
@@ -133,7 +127,7 @@ describe("a restore as persona zero, through the founding act", () => {
 
     // A BARE FOUNDING mints no root over the pending restore; ANOTHER FACE'S BUNDLE refuses by name.
     expect(await refusalOf(found(root, { name: "keeper" }))).toBe("hearth-founding-refused");
-    expect(await refusalOf(found(root, { name: "", restore: { sealedBody: other.sealedBody, bundleKey: other.bundleKey } }))).toBe("restore-pending");
+    expect(await refusalOf(found(root, { name: "", restore: { sealedBody: other.sealedBody, bundleKey: other.bundleKey, card: cardOfRoot(other.rootKey) } }))).toBe("restore-pending");
     expect((await listPersonaRosterLines()).map((l) => l.verifyingKey)).toEqual([a.rootKey]);
     expect(readNexusDoc(larSealHome())).toBeNull();
 
@@ -154,7 +148,7 @@ describe("a restore as persona zero, through the founding act", () => {
 
   test("F3 + F4 — a root that differs at h0 refuses, and over a standing hearth the founding lands no persona zero", async () => {
     const a = await cutAndDestroy("a", "the gardener");
-    const restore = { sealedBody: a.sealedBody, bundleKey: a.bundleKey };
+    const restore = { sealedBody: a.sealedBody, bundleKey: a.bundleKey, card: cardOfRoot(a.rootKey) };
 
     const c = await freshRoot("c");
     expect(await refusalOf(found(c, { name: "keeper", readBack: stopAtCard }))).toBe("threw: the card did not read back");

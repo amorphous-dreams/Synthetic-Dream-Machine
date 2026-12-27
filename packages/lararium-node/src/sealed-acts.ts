@@ -53,7 +53,7 @@ import {
 } from "./node-vessel-identity.js";
 import type { Repo } from "@automerge/automerge-repo";
 import type { BackupDoor } from "./face-bundle-cut.js";
-import { ImportRefused, RestoreRefused, importFaceBundleMemory, restoreFaceBundle } from "./face-bundle-restore.js";
+import { RestoreRefused, restoreFaceBundle } from "./face-bundle-restore.js";
 import { HostRefusal, runHostInvite, runHostRoll, runHostState } from "./commands/host.js";
 import { runWalkInvite, runWalkState, runWalkTake, WalkRefusal } from "./commands/walk.js";
 import { NexusKeyReissueRefused, runNexusKeyReissue } from "./nexus-key-reissue.js";
@@ -362,7 +362,7 @@ async function enrolOrRefuse<T>(run: Promise<T>): Promise<T> {
  * plane takes a name only by `selves.carry`); the persona reads (`roots`, `recovery-contact.show`, `provisional`, `head`) and
  * `selves.read`, `walk.state`, `host.state`, `carriage.readings` and `crossing.state` sign no face's key, and
  * `persona.view` signs as a held chair (a seat key), never as a face; crossing.open/bind/seal are the charter's rite; `walk.invite` and `host.invite` hand the place's wallet;
- * and `bundle.restore`/`bundle.import` land a face anew as recovery.
+ * and `bundle.restore` lands a face anew as recovery.
  */
 export const SESSION_ACTS: ReadonlySet<string> = new Set([
   // Sign under the face's key or root: its Nexus credential, its walk record, its hosting epoch, its hand and witness in
@@ -426,12 +426,9 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
  *   host.invite           mint this hearth's own invite at the current epoch; the answer returns to the one caller
  *   handle-book.load|save the recogniser's private memory, as one snapshot
  *   bundle.restore        bring ONE face back from its backup bundle, as a recovery act: the record takes the bundle's
- *                         body still sealed and the bundle key, opens the body behind this door, and lands the face
+ *                         body still sealed, the bundle key and the card's two keys for the face, opens the body behind this door, and lands the face
  *                         at a NEW seat (`face-bundle-restore`). A root comes IN through this record; nothing of it
  *                         answers. A refusal answers its own name (`refused`) and moves nothing
- *   bundle.import         land a bundle's memory section on the restored seat: the standing vessel, wearing that
- *                         face, hands the section to its daemon island's import door. A command running the act in
- *                         its own process holds no island, and refuses by name
  */
 
 export const SEALED_ACTS = Object.freeze({
@@ -700,26 +697,17 @@ export const SEALED_ACTS = Object.freeze({
 
   // A NAMED REFUSAL ANSWERS, IT DOES NOT THROW: the command prints the refusal's own name (custody#/the-restore),
   // and the door's log carries the act's name and how it ended, never the name of a face or a word of a bundle.
-  "bundle.restore": act({ body: sealedBody, key: bundleKey, as: optional(index), ward: optional(ward), faceRouteRef: optional(text) }, async (a, ctx) => {
+  "bundle.restore": act({ body: sealedBody, key: bundleKey, circleKey: optional(bundleKey), recovery: optional(digest), as: optional(index), ward: optional(ward), faceRouteRef: optional(text) }, async (a, ctx) => {
     try {
       if (!ctx.hosting) throw refuse("no store stands to land a face on: stand the vessel, or run the restore with no vessel standing");
       const hosting = ctx.hosting;
-      const restored = await withFaceRoute(a.faceRouteRef, "bundle.restore", faceRouteBindDigest("bundle.restore", { body: a.body, as: a.as }), () => restoreFaceBundle({ sealedBody: a.body, bundleKey: a.key, withRepo: hosting.withRepo, ...(a.as !== undefined ? { as: a.as } : {}), ...(a.ward ? { ward: a.ward } : {}) }));
+      const restored = await withFaceRoute(a.faceRouteRef, "bundle.restore", faceRouteBindDigest("bundle.restore", { body: a.body, as: a.as }), () => restoreFaceBundle({ sealedBody: a.body, bundleKey: a.key, withRepo: hosting.withRepo, ...(a.as !== undefined ? { as: a.as } : {}), ...(a.ward ? { ward: a.ward } : {}), ...(a.circleKey && a.recovery ? { card: { circle: a.circleKey, recovery: a.recovery } } : {}) }));
       return { ...restored };
     } catch (err) {
       if (err instanceof RestoreRefused) return { refused: err.reason, message: err.message };
       if (err instanceof FaceRouteRefused) return { refused: "face-route-refused", message: err.message };
       throw err;
-    } finally { a.key.fill(0); }
-  }),
-  "bundle.import": act({ body: sealedBody, key: bundleKey }, async (a, ctx) => {
-    try {
-      const imported = await importFaceBundleMemory({ sealedBody: a.body, bundleKey: a.key, door: ctx.backup });
-      return { face: imported.face, results: imported.results.map((r) => ({ ...r })) };
-    } catch (err) {
-      if (err instanceof ImportRefused) return { refused: err.reason, message: err.message };
-      throw err;
-    } finally { a.key.fill(0); }
+    } finally { a.key.fill(0); a.circleKey?.fill(0); }
   }),
 } satisfies Record<string, ActEntry>);
 

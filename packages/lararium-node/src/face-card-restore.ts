@@ -1,5 +1,5 @@
 /**
- * face-card-restore — THE CARD READER: one cold card re-lands one face's lineage and root, and opens no memory.
+ * face-card-restore — THE CARD READER: one card re-lands one face's lineage and root, and opens nothing sealed before.
  *
  * ── WHAT THE CARD HOLDS ─────────────────────────────────────────────────────────────────────────
  * One card spells one cold seed, and each face of a person grows from it (`face-card`): its root, and the recovery key its
@@ -9,15 +9,13 @@
  *
  * It then BUILDS the body `restoreFaceBody` lands: the root and its verifying key, a roster line at the target
  * index, the anchors (the signer's name, and the prefix of the inception), the inception alone as the carried key
- * history, no names, no proof keys, no handle-book records, no recovery contact set, no address secret (null: paper carries
- * none, and the restore mints none, so the face's catalog document refuses `no-address-secret` until a fleet join lands the
- * secret from a device that wears the face). The board supplies any later key event, and the restore's head check folds
+ * history, no names, no proof keys, no handle-book records, no recovery contact set, the address
+ * secret the card grows, and no circle: the restore founds a fresh one under the card's circle key. The board supplies any later key event, and the restore's head check folds
  * both: a rotation away from the root refuses `root-superseded`.
  *
- * ── PAPER RESTORES A ROOT, NEVER MEMORY ─────────────────────────────────────────────────────────
- * The memory section of the built body holds no entry, sealed to a public key whose secret half this reader never
- * keeps. Content keys stay random and wrap under the vessel key or a bundle's own key; no key the card grows opens
- * memory. A person recovers memory through a bundle (`lares vault restore <file> memory=true`).
+ * ── THE CARD ALONE BRINGS THE FACE BACK, NEVER ITS SEALED WORDS ─────────────────────────────────────
+ * The keys behind sealed words belong to the circle the face had, and only the backup file carries that circle. A person who holds
+ * both restores from the file, beside the card (`lares vault restore <file>`).
  *
  * Node-main only: a worker never imports this module. The door `lares vault restore cards=true` reads the card on a
  * terminal by the custody prompt's law, builds the body in the person's own process, and hands it to the vessel
@@ -27,9 +25,9 @@
 import type { Repo } from "@automerge/automerge-repo";
 import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
 import { hex } from "@lararium/mesh/crypto";
-import { faceInception, findFaceOnCard } from "@lararium/mesh/face-card";
-import { bundleMemoryKeypair, mintBundleKey, type FaceBundleBody } from "@lararium/mesh/face-bundle";
-import { sealMemorySection } from "@lararium/mesh/memory-section";
+import { faceInception, findFaceOnCard, type FaceFromCard } from "@lararium/mesh/face-card";
+import type { FaceBundleBody } from "@lararium/mesh/face-bundle";
+import type { RestoreCard } from "./commands/init.js";
 import { restoreFaceBody, type FaceBundleRestored } from "./face-bundle-restore.js";
 
 /** The names the reader refuses under, beside the restore's own (`RESTORE_REFUSALS`), which pass through untouched. */
@@ -48,16 +46,24 @@ export interface FaceNamed { readonly verifyingKey?: string; readonly prefix?: s
 
 const bare = (s: string): string => s.trim().toLowerCase().replace(/^0x/, "");
 
-/** A memory section with no entry, sealed to a public key whose secret half falls away at once: it opens for nobody. */
-function emptyMemorySection(): string {
-  const key = mintBundleKey();
-  const pair = bundleMemoryKeypair(key);
-  try { return Buffer.from(sealMemorySection([], pair.public)).toString("base64"); }
-  finally { key.fill(0); pair.secret.fill(0); }
-}
-
 /** One typed card and the face it should bring back, at the free handle-index `as`. */
 export interface CardAsk { readonly code: string; readonly face: FaceNamed; readonly as: number }
+
+/** The face `named` as the card grows it, or a refusal by name. */
+async function faceOnCard(code: string, named: FaceNamed): Promise<FaceFromCard> {
+  let cardSeed: Uint8Array;
+  try { cardSeed = coldKeySeedFromCode(code); }
+  catch (err) { return refuse("card-malformed", `the code reads as no card (${(err as Error).message}). Nothing moved.`); }
+  const face = await findFaceOnCard(cardSeed, named).finally(() => cardSeed.fill(0));
+  return face ?? refuse("card-another-face", "this card grows no face under that name: another card grew it, or the name carries a slip. Nothing moved.");
+}
+
+/** The two keys a restore takes off the card for the face its key history names. The caller zero-fills the circle key. */
+export async function restoreCardFor(code: string, prefix: string): Promise<RestoreCard> {
+  const face = await faceOnCard(code, { prefix });
+  face.root.seed.fill(0); face.recovery.seed.fill(0);
+  return { recovery: face.recovery.verifyingKey, circle: face.circle.seed };
+}
 
 /**
  * Build the body the restore lands from the typed card, at `as`. Refuses by name before it builds: a code that reads as no
@@ -71,11 +77,7 @@ export async function buildCardBody(args: CardAsk): Promise<FaceBundleBody> {
     ...(args.face.prefix !== undefined ? { prefix: args.face.prefix.trim() } : {}),
   };
   if (Object.keys(named).length === 0) refuse("face-unnamed", "name the face the card should bring back, by its first root's public key or by its prefix: one card grows many faces, and its code names none. Nothing moved.");
-  let cardSeed: Uint8Array;
-  try { cardSeed = coldKeySeedFromCode(args.code); }
-  catch (err) { return refuse("card-malformed", `the code reads as no card (${(err as Error).message}). Nothing moved.`); }
-  const face = await findFaceOnCard(cardSeed, named).finally(() => cardSeed.fill(0));
-  if (face === null) return refuse("card-another-face", "this card grows no face under that name: another card grew it, or the name carries a slip. Nothing moved.");
+  const face = await faceOnCard(args.code, named);
   try {
     const { verifyingKey } = face.root;
     const inception = faceInception(face);
@@ -85,7 +87,7 @@ export async function buildCardBody(args: CardAsk): Promise<FaceBundleBody> {
       anchors: { signerDid: `0x${verifyingKey}`, personaKelPrefix: inception.prefix },
       kel: [inception],
       names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, addressSecret: bare(face.name),
-      memory: { section: emptyMemorySection(), holds: [] },
+      circle: null,
     };
   } finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }
 }
@@ -99,6 +101,7 @@ export async function buildCardBody(args: CardAsk): Promise<FaceBundleBody> {
 export async function restoreFaceFromCard(args: CardAsk & {
   readonly withRepo: <T>(act: (repo: Repo) => Promise<T>) => Promise<T>;
 }): Promise<FaceBundleRestored> {
-  const body = await buildCardBody(args);
-  return restoreFaceBody({ body, as: args.as, withRepo: args.withRepo, fromPaper: true });
+  const body = await buildCardBody(args), card = await restoreCardFor(args.code, body.anchors.personaKelPrefix);
+  try { return await restoreFaceBody({ body, as: args.as, card, withRepo: args.withRepo }); }
+  finally { card.circle.fill(0); }
 }

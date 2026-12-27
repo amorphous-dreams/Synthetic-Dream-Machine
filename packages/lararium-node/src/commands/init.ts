@@ -85,6 +85,8 @@ export interface InitOptions {
    *  ceremony and joins this vessel, a place that stands (with `force`), to the face's PersonaGroup. A second
    *  OPERATOR joins by carriage contract-receive. */
   readonly admitPayload?: CarriedAdmitPayload;
+  /** The face's key archive on this device, where the act that admits it already seated it in the circle (`face-rejoin`). */
+  readonly archiveBytes?: Uint8Array;
   /**
    * The human route the founding binds. REQUIRED: a founding seals the slot tree and the custody root from birth,
    * and a vessel with no passphrase or paper route has no way back in, so a founding without one refuses by name.
@@ -326,6 +328,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       secretHandle: secret.handle,
       vesselDisplayName:  operatorIdentity.displayName ?? "operator",
       payload,
+      ...(opts.archiveBytes ? { archiveBytes: opts.archiveBytes } : {}),
       // THE ISLAND. An admit carries a SNAPSHOT of the founder's own RESOLVED NexusIdentity — `kind` +
       // `scope`, minted from the SAME `nexusIdentity` ruling the boot composes (device-admit.ts). A
       // `charter` kind re-enters as a genesis epoch (every charter holder derives the identical scope);
@@ -388,10 +391,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     writeFileSync(bootstrap, encodeSocialBootstrap({
       ...placeTiddlers(daemonUrl),
       ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
-      ...hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
+      ...(payload.hearthIslandKind === "charter" && payload.hearthIslandScope === hearthAid() ? {} : hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
         kind:  payload.hearthIslandKind,
         scope: payload.hearthIslandScope,
-      }, payload.hearthGatePin, payload.islandDocUrl),
+      }, payload.hearthGatePin, payload.islandDocUrl)),
     }), "utf8");
     await retireApplyCheckpoint(secret.handle, admitSeed);
     await repo.flush();
@@ -446,12 +449,15 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
 // The face half — landed by an operator act, onto a place that already stands
 // ---------------------------------------------------------------------------
 
+/** What a restore takes off the person's card, for the one face it brings back: the recovery key's public half, and the circle key. */
+export interface RestoreCard { readonly recovery: string; readonly circle: Uint8Array }
+
 export interface FoundFaceOptions {
   /**
-   * A RESTORED FACE's commitment, as its own inception carries it: the restore landed the root already, and the same prefix stands
-   * again with no card asked. Absent, the founding grows the root and the recovery key from the person's card (`gatherFaceCard`).
+   * A face founded again FROM ITS CARD ALONE: the restore landed the root already, so the founding takes the card's two other keys
+   * and asks nobody. Absent, the founding grows the root and both keys from the person's card (`gatherFaceCard`).
    */
-  readonly recoverySetHash?: string;
+  readonly restoredBy?: RestoreCard;
   /** The face's ward route for this founding (seat-harness#/the-ward). Absent, the founding rides the route its face's custody was born under; a face that already stood names one here. */
   readonly ward?: WardCredential;
   /** The store's one holder: the standing vessel's own Repo, or the direct holder's (`ownedStore`). */
@@ -634,7 +640,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
   // THE CARD COMES BEFORE THE FACE'S CUSTODY AND ROOT: no card refuses `face-card-missing` with nothing of the face written.
-  const card = opts.recoverySetHash === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }) : null;
+  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }) : null;
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;
@@ -675,7 +681,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
-    binding: { mode: "self-stood", signerSeed, ...(card ? { recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed } : { recoverySetHash: opts.recoverySetHash! }) },
+    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card ? card.recovery.verifyingKey : opts.restoredBy!.recovery, circleSeed: card ? card.circle.seed : opts.restoredBy!.circle },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.

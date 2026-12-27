@@ -5,7 +5,7 @@
  *
  *   B1  a shut face refuses `face-shut`, a route that opens no slot refuses `no-slot-opens`, an unlit keeper `pulama-locked`;
  *       none of them grants, and the vessel's session reads no key.
- *   B2  the face's own route grants ONE backup: the vessel reads the memory key, hands a body naming the face's own root with the
+ *   B2  the face's own route grants ONE backup: the vessel hands a body naming the face's own root with the
  *       placeholder seed, and gets a bundle whose key opens under the SAME route and whose body carries the real seed. The grant
  *       spends with the seal; no answer or log line carries the route or the seed. A face outside the lit set refuses `outside-the-lei`.
  *   B3  a body naming another root refuses `backup-body-foreign` and leaves the grant standing.
@@ -17,7 +17,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bindBundleRoutes, bundleMemoryKeypair, faceBundleBodyBytes, mintBundleKey, openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
+import { bindBundleRoutes, faceBundleBodyBytes, mintBundleKey, openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
 import { hex } from "@lararium/mesh/crypto";
 import { nativeKdf } from "@lararium/mesh/node";
 import { personaGroupDigest } from "../src/persona-group-file.js";
@@ -47,7 +47,7 @@ const SEED = randomBytes(32);
 const bodyFor = (verifyingKey: string, handleIndex = 0): FaceBundleBody => ({
   root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey }, rosterLine: { handleIndex, verifyingKey },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: { petname: "kiaʻi" },
-  faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, memory: { section: "", holds: [] }, addressSecret: "cd".repeat(32),
+  faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, circle: null, addressSecret: "cd".repeat(32),
 });
 const b64 = (body: FaceBundleBody) => Buffer.from(faceBundleBodyBytes(body)).toString("base64");
 
@@ -86,7 +86,7 @@ describe("the pūlama keeps a face's backup in its own hand: one route proves, o
     const wrong = await p.door({ op: "backup", face: 0, credentials: [{ kind: "passphrase", passphrase: "not-this-face's-route" }] });
     expect(wrong).toMatchObject({ op: "backup", reading: "no-slot-opens", face: 0 });
     expect(p.grants).toEqual([]);
-    expect(await p.vessel.backupKey(0)).toBeNull();
+    expect(await p.vessel.backupSeal(0, b64(bodyFor(ROOT_KEY)))).toBeNull();
     await p.door({ op: "lock" });
     expect(await p.door({ op: "backup", face: 0, credentials: ROUTE })).toMatchObject({ op: "backup", reading: "pulama-locked" });
   });
@@ -96,22 +96,19 @@ describe("the pūlama keeps a face's backup in its own hand: one route proves, o
     const a = await p.door({ op: "backup", face: 0, credentials: ROUTE });
     expect(a).toMatchObject({ op: "backup", reading: "granted", face: 0 });
     expect((a["lines"] as string[]).join("\n")).toContain("lares vault backup face=0");
-    const key = await p.vessel.backupKey(0);
-    expect(key).toMatch(/^[0-9a-f]{64}$/);
     const bundle = await p.vessel.backupSeal(0, b64(bodyFor(ROOT_KEY)));
     expect(typeof bundle).toBe("string");
     const read = readFaceBundle(Uint8Array.from(Buffer.from(bundle!, "base64")));
     if (read.reading !== "readable") throw new Error(read.why);
     const opened = await openBundleKey(read.tree, ROUTE, nativeKdf);
     if (!("bundleKey" in opened)) throw new Error(`the bundle did not open under the face's own route: ${JSON.stringify(opened)}`);
-    expect(hex(bundleMemoryKeypair(opened.bundleKey).public), "the memory key the vessel sealed to derives from the bundle's own key").toBe(key);
     const body = readFaceBundleBody(openFaceBundleBody(read.sealedBody, opened.bundleKey)!);
     expect(body?.root).toEqual({ signingKey: hex(SEED), verifyingKey: ROOT_KEY });
     expect(await p.vessel.backupSeal(0, b64(bodyFor(ROOT_KEY))), "a grant spends once").toBeNull();
     expect(JSON.stringify([a, p.lines, fx!.lines])).not.toContain(FIXTURE_PASSPHRASE);
     expect(JSON.stringify([a, p.lines, fx!.lines])).not.toContain(hex(SEED));
     expect(await p.door({ op: "backup", face: 1, credentials: ROUTE })).toMatchObject({ reading: "granted", face: 1 });
-    await expect(p.vessel.backupKey(1)).rejects.toMatchObject({ reading: "outside-the-lei" });
+    await expect(p.vessel.backupSeal(1, b64(bodyFor(ROOT_KEY, 1)))).rejects.toMatchObject({ reading: "outside-the-lei" });
   });
 
   test("B3 a body naming another root seals nothing, and the grant stands", async () => {
@@ -128,7 +125,7 @@ describe("the pūlama keeps a face's backup in its own hand: one route proves, o
     await p.door({ op: "light", credentials: ROUTE });
     vessel = fx!.vessel();
     await vessel.unlock([]);
-    expect(await vessel.backupKey(0)).toBeNull();
+    expect(await vessel.backupSeal(0, b64(bodyFor(ROOT_KEY)))).toBeNull();
   });
 
   test("B5 a backup that granted exits 0, any other reading 1", () => {

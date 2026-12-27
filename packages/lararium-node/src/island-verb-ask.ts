@@ -19,7 +19,6 @@
  */
 import { islandAskRefusal, type EngineWatch } from "./engine-watch.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
-import { signMemoryAsk, type MemoryAct } from "@lararium/mesh/memory-section";
 import { signSeatDutiesAsk } from "@lararium/mesh/seat-duties";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { askIslandVerb as askOnIsland, IslandAskAbandoned, type IslandAsk, type PlaceIslandVerb } from "@lararium/mesh/island-verb-ask";
@@ -73,39 +72,4 @@ export function askSeatDuties(opts: {
   });
   void answer.then(release, release);
   return { answer, abandon: () => { abandoned = true; inner?.abandon(); release(); } };
-}
-
-/** The island verb each memory act names. */
-const MEMORY_VERBS: Readonly<Record<MemoryAct, string>> = { cut: "sealed-memory-cut", door: "sealed-memory-door", import: "sealed-memory-import" };
-
-/**
- * ASK ONE OF THE ISLAND'S THREE MEMORY VERBS AS THE VESSEL (custody#/the-bundle). Each answers its own vessel's
- * main thread alone: the ask carries the vessel key's signature over its own request id and the facts it hands in
- * (`signMemoryAsk`), and this function holds the one place that signature gets made. A cut hands in a public key
- * and draws ciphertext; a door draws a public key; an import hands in a section and its pair's secret half sealed
- * to that door. No bare content key rides this road in either direction, so an outcome the answer store
- * holds names bags, versions and ciphertext alone.
- */
-export function askIslandMemory(opts: {
-  readonly answers:      Pick<CompositeStore, "get" | "subscribe">;
-  readonly placeVerb:    PlaceIslandVerb;
-  readonly act:          MemoryAct;
-  /** What the act hands in: `{ to }` for a cut, `{}` for a door, `{ section, secret }` for an import. */
-  readonly facts:        Readonly<Record<string, unknown>>;
-  readonly vesselKey:    string;
-  readonly sign:         (bytes: Uint8Array) => Promise<string>;
-}): IslandAsk {
-  const requestId = newRequestId();
-  const verb = MEMORY_VERBS[opts.act];
-  let inner: IslandAsk | null = null;
-  let abandoned = false;
-  const answer = signMemoryAsk({ requestId, act: opts.act, facts: opts.facts, sign: opts.sign }).then((ask) => {
-    if (abandoned) throw new IslandAskAbandoned(verb);
-    inner = askIslandVerb({
-      answers: opts.answers, placeVerb: opts.placeVerb,
-      verb, args: { ...opts.facts, ask }, requestedBy: `0x${opts.vesselKey}`, requestId,
-    });
-    return inner.answer;
-  });
-  return { answer, abandon: () => { abandoned = true; inner?.abandon(); } };
 }

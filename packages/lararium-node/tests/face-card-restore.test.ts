@@ -1,5 +1,5 @@
 /**
- * face-card-restore — one card re-lands a face's lineage and root, and opens no memory, on the real doors.
+ * face-card-restore — one card re-lands a face's lineage and root, and opens nothing sealed before, on the real doors.
  *
  * Vessel A founds a hearth and a second face from one card and gets destroyed; the person keeps the paper. Vessel B founds fresh,
  * from a card of its own, and the reader restores.
@@ -139,7 +139,7 @@ function homeTree(): string {
 const identityNames = (): string[] => [...readdirSync(larIdentityDir()), ...faceRecordNames()].sort();
 const pendingStands = (): boolean => faceRecordNames().some((n) => RESTORE_PENDING_FILE.test(n));
 
-describe("one card re-lands a face's lineage and root, and open no memory", () => {
+describe("one card re-lands a face's lineage and root, and opens nothing sealed before", () => {
   test("C1 — the card restores the face onto a fresh hearth at a free index, under a new seat, holding no key and no memory", async () => {
     const a = await cardOfDestroyedVessel("a");
     await foundVessel("b");
@@ -154,9 +154,8 @@ describe("one card re-lands a face's lineage and root, and open no memory", () =
     expect(restored.prefix).toBe(face.prefix);
     expect(restored.resumed).toBe(false);
     expect(restored.recoveryContactSet).toBe("none");
-    // PAPER LANDED THE ROOT AND NOTHING ELSE: no proof key, no name, no handle-book record, no memory entry.
+    // PAPER LANDED THE ROOT AND NOTHING ELSE: no proof key, no name, no handle-book record. The face founds a fresh circle under its old name.
     expect(restored.landed).toEqual({ faceProofKeys: 0, petname: false, handle: false, handleBook: { landed: 0, kept: 0 } });
-    expect(restored.holds, "the memory section holds no key version").toEqual([]);
     expect(faceRecordNames().filter((n) => FACE_PROOF_KEY_FILE.test(n))).toHaveLength(0);
     expect(await (await makeNodePersonaPetnameStore()).get(1)).toBeUndefined();
     expect((await loadNodeHandleBook(1)).snapshotFor(face.rootKey).records).toEqual([]);

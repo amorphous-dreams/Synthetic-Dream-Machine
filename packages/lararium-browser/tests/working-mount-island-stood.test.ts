@@ -56,7 +56,7 @@ async function islandAnswer(island: Repo, carry: boolean) {
 
 /** The host's mount of the lares wiki over a settled answer, as the vessel core settles it (`landBindingDocuments` first). */
 async function hostMount(host: Repo, answer: ReturnType<typeof mkDaemonResolveBindingResult>): Promise<CompositeStore> {
-  landBindingDocuments(host, answer);
+  await landBindingDocuments(host, answer);
   const wikiHandle = await host.create<LarDoc>(emptyLarDoc());
   const draftHandle = await host.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
@@ -96,7 +96,7 @@ describe("the stood working document crosses with its name", () => {
     const answer = await islandAnswer(island, true);
     const first = await hostMount(host, answer);
     expect(first.defaultWritableBagId()).toBe(wikiSlotUri("lararium", "working"));
-    landBindingDocuments(host, answer);
+    await landBindingDocuments(host, answer);
     const held = await host.find<LarDoc>(answer.workingUrl as never);
     const islandHeads = A.getHeads((await island.find<LarDoc>(answer.workingUrl as never)).doc()!);
     expect(A.getHeads(held.doc()!)).toEqual(islandHeads);

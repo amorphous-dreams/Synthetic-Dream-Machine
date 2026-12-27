@@ -1,0 +1,34 @@
+/** What a standing vessel lends a backup's cut, with no vessel composed: the face's own home, lit in the store this process holds. */
+import type { Repo } from "@automerge/automerge-repo";
+import type { Hive } from "@lararium/keyhive/hive";
+import { homesOf, lightFaceOn } from "@lararium/keyhive/repo-homes";
+import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import type { RestoreCard } from "../../src/commands/init.js";
+import { loadFaceAtomOfGroup } from "../../src/face-atom-store.js";
+import type { BackupDoor } from "../../src/face-bundle-cut.js";
+import { readFaceCircle } from "../../src/face-circle-part.js";
+import { loadIdentityAnchors } from "../../src/identity-anchors.js";
+import { readLocalPersonaKelChain } from "../../src/local-persona-kel.js";
+import { grownFace } from "./test-face-card.js";
+
+type WithRepo = <T>(act: (repo: Repo) => Promise<T>) => Promise<T>;
+
+/** The hive of the face at `ordinal`, lit, and the key it stands under. */
+export async function hiveHere(repo: Repo, ordinal: number): Promise<{ readonly key: string; readonly hive: Hive }> {
+  const group = (await loadIdentityAnchors(ordinal))!.personaGroupId, seed = (await loadFaceAtomOfGroup(group))!;
+  const key = faceAtomKeyFromSeed(seed, group).key;
+  await lightFaceOn(repo, key, seed, group);
+  return { key, hive: homesOf(repo).hives.face(key)!.hive };
+}
+
+export const backupDoorHere = (withRepo: WithRepo, ordinal = 0): BackupDoor => ({
+  mountFace: () => ordinal, ownEdgeShadowed: async () => false,
+  circle: () => withRepo(async (repo) => readFaceCircle(repo, ordinal, (await hiveHere(repo, ordinal)).key)),
+  kel: (prefix) => withRepo((repo) => readLocalPersonaKelChain(repo, prefix)),
+});
+
+/** The two keys the card that grew `rootKey` hands a restore: a copy, since a restore's caller zero-fills its own. */
+export const cardOfRoot = (rootKey: string): RestoreCard => {
+  const face = grownFace(rootKey);
+  return { recovery: face.recovery.verifyingKey, circle: Uint8Array.from(face.circle.seed) };
+};

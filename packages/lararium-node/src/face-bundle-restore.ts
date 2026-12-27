@@ -13,9 +13,9 @@
  *                  moved; after it the restore completes, in this run or the next.
  *   4  LAND        each record from the pending record: the provisional mark, the proof keys, the names, the handle-book
  *                  records, the recovery contact set, the root and its roster line. Each lands only where nothing stands or where the same bytes stand.
- *   5  RE-ADMIT    the carried key history seats on this vessel's own board and the face lights under this
- *                  vessel's own veil: a fresh key group, the same fixed prefix, a device edge the root signs for
- *                  this vessel's key, and the face's own address secret, landed from the bundle and never minted
+ *   5  RE-ADMIT    the carried key history seats on this vessel's own board, and the card seats this device in the circle
+ *                  the face already had: the same group, the same planes, a new device edge the root signs, and the
+ *                  face's own address secret, landed from the bundle and never minted
  *                  (a body that names none refuses `no-address-secret` before any write). The pending record leaves
  *                  once the face stands lit.
  *
@@ -63,18 +63,15 @@ import {
 } from "@lararium/mesh/persona-kel";
 import { HANDLE_BOOK_SNAPSHOT_ERA } from "@lararium/mesh/handle-book";
 import {
-  bundleMemoryKeypair,
   openFaceBundleBody,
   readFaceBundleBody,
   type FaceBundleBody,
-  type FaceBundleHolding,
 } from "@lararium/mesh/face-bundle";
 import { canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { recoveryContactCompartmentCheck } from "@lararium/mesh/recovery-keel-core";
-import { sealMemorySecret } from "@lararium/mesh/memory-section";
-import { faceStands, runFoundTheFace } from "./commands/init.js";
-import type { BackupDoor } from "./face-bundle-cut.js";
-import { IslandVerbRefused } from "./island-verb-ask.js";
+import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
+import { faceStands, runFoundTheFace, type RestoreCard } from "./commands/init.js";
+import { rejoinFaceByCard } from "./face-rejoin.js";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { openColdCustodyRecord, removeColdCustodyRecord, updateColdCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 import { recoveryContactKeysOfOtherFaces, recoveryContactSetFile, readRecoveryContactSet, type RecoveryContactSetRecord } from "./recovery-contact-enrolment.js";
@@ -97,7 +94,7 @@ import { larBootstrapPath } from "./vessel-paths.js";
 export const RESTORE_REFUSALS = [
   "bundle-refused", "bundle-inconsistent", "root-superseded", "face-already-held", "restore-pending", "place-unfounded",
   "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "record-conflict",
-  "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret",
+  "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret", "card-absent", "card-another-face",
 ] as const;
 export type RestoreRefusal = (typeof RESTORE_REFUSALS)[number];
 
@@ -127,8 +124,6 @@ export interface FaceBundleRestored {
     readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean;
     readonly handleBook: { readonly landed: number; readonly kept: number };
   };
-  /** What the bundle's memory section holds, for the command's own words: an import lands it (`bundle.import`). */
-  readonly holds:    readonly FaceBundleHolding[];
 }
 
 /** The pending record's plaintext: the target index and the whole body the restore lands. */
@@ -338,6 +333,7 @@ export async function restoreFaceBundle(args: {
   readonly genesisDir?: string;
   readonly founding?:   () => Promise<void>;
   readonly ward?:       WardCredential;
+  readonly card?:       RestoreCard;
 }): Promise<FaceBundleRestored> {
   const { sealedBody, bundleKey, ...rest } = args;
   return restoreFaceBody({ body: openRestoreBody(sealedBody, bundleKey), ...rest });
@@ -353,7 +349,8 @@ export async function restoreFaceBody(args: {
   /** The target face's ward route (seat-harness#/the-ward): landing a root is a ward act. Absent, the route the target face is born under. */
   readonly ward?:    WardCredential;
   readonly as?:      number;
-  readonly fromPaper?: boolean;
+  /** The person's card, for this face. Absent, the restore refuses: a backup's file seats nobody by itself. */
+  readonly card?:    RestoreCard;
   readonly withRepo: <T>(act: (repo: Repo) => Promise<T>) => Promise<T>;
   /** The genesis the face's rite reads (the founding's own, where a founding act runs the restore). */
   readonly genesisDir?: string;
@@ -367,11 +364,15 @@ export async function restoreFaceBody(args: {
 }): Promise<FaceBundleRestored> {
   const { body } = args;
   // THE ADDRESS SECRET RIDES THE BUNDLE: a restore lands the face's own, so its catalog document follows it here, and
-  // never mints a fresh one. A body that names none refuses by name; paper names null, and lands none.
-  if (body.addressSecret === undefined || (body.addressSecret === null && args.fromPaper !== true)) {
+  // never mints a fresh one. A body that names none refuses by name.
+  if (!body.addressSecret) {
     refuse("no-address-secret", "the bundle carries no address secret for the face, so the restored face could find no catalog document of its own: cut the bundle again on a vessel that wears the face; only the paper door may carry none. Nothing moved.");
   }
   const { signerDid, recoveryCommit } = await consistent(body);
+  const card = args.card ?? refuse("card-absent", "a backup file brings a face back only beside its card, since the card alone seats a new device in the face's circle. Nothing moved. Two ways on: run this again with the card or any two of its sheets, or join this device from one that still wears the face (`lares fleet join`).");
+  if (sealKeySetHash([card.recovery], 1) !== recoveryCommit || (body.circle !== null && bare(body.circle.key) !== publicOfSeed(Buffer.from(card.circle).toString("hex")))) {
+    refuse("card-another-face", "this card grew another face than the one the backup carries. Nothing moved.");
+  }
 
   let pending = await readPending();
   const resumed = pending !== null;
@@ -405,79 +406,28 @@ export async function restoreFaceBody(args: {
       } finally { rec.fill(0); }
     }
     const { recoveryContactSet: setLanded, ...landed } = await land(pending, checked, ward);
-    // RE-ADMIT. The carried history seats on this vessel's own board, then the face lights under this vessel's own
-    // veil. `runFoundTheFace` reads the root the roster now names and founds: the same fixed prefix, a fresh key
-    // group, a device edge the root signs for this vessel's key. A face that already stands lit reads so and moves nothing.
+    // RE-ADMIT. The carried history seats on this vessel's own board. Then the card seats this device in the circle the face
+    // already had (`face-rejoin`); a face brought back from its card alone founds a fresh circle under its old name.
     await seatLocalPersonaKelChain(repo, pending.body.kel);
     if (args.founding) await args.founding();
     const carried = pending.body.addressSecret ? Uint8Array.from(Buffer.from(pending.body.addressSecret, "hex")) : null;
-    let lit: Awaited<ReturnType<typeof runFoundTheFace>>;
     try {
-      lit = await runFoundTheFace({ repo, recoverySetHash: pending.body.kel[0]!.recoverySetHash, handleIndex: pending.target, ...(carried ? { addressSecret: carried } : {}), ...(args.genesisDir ? { genesisDir: args.genesisDir } : {}), ...(ward ? { ward } : {}) });
+      const { circle, kel, anchors } = pending.body, genesis = args.genesisDir ? { genesisDir: args.genesisDir } : {};
+      if (circle) {
+        await rejoinFaceByCard({ repo, handleIndex: pending.target, circle, kel, prefix: anchors.personaKelPrefix, signerDid, circleSeed: card.circle, addressSecret: carried, hearthTrueName: hearthAid()!, ...genesis, ...(ward ? { ward } : {}) });
+      } else {
+        const lit = await runFoundTheFace({ repo, restoredBy: card, handleIndex: pending.target, ...(carried ? { addressSecret: carried } : {}), ...genesis, ...(ward ? { ward } : {}) });
+        if (!lit.alreadyStood && lit.personaKelPrefix !== anchors.personaKelPrefix) {
+          throw new Error(`face-bundle-restore: the face lit under prefix ${lit.personaKelPrefix}, and the card grew ${anchors.personaKelPrefix}; the pending record stays for a person to read`);
+        }
+      }
     } finally { carried?.fill(0); }
-    if (!lit.alreadyStood && lit.personaKelPrefix !== pending.body.anchors.personaKelPrefix) {
-      throw new Error(`face-bundle-restore: the face lit under prefix ${lit.personaKelPrefix}, and the bundle carried ${pending.body.anchors.personaKelPrefix}; the pending record stays for a person to read`);
-    }
     await removeColdCustodyRecord("identity", restorePendingFile(pending.target));
     return {
       face: { handleIndex: pending.target, verifyingKey: pending.body.root.verifyingKey },
       prefix: pending.body.anchors.personaKelPrefix, resumed, checked: { seq: checked.seq, from: checked.from }, landed,
-      recoveryContactSet: checked.enrolledSet === null ? "none" : setLanded ?? "absent", holds: pending.body.memory.holds,
+      recoveryContactSet: checked.enrolledSet === null ? "none" : setLanded ?? "absent",
       provisional: { couldConfirm: await couldConfirm(pending.target) },
     };
   });
-}
-
-// ── The import: the bundle's memory section lands on the restored seat ───────────────────────────────────────────
-
-/** The names an import refuses under before the island's own door judges an entry (custody#/the-restore). */
-export const IMPORT_REFUSALS = ["bundle-refused", "bundle-inconsistent", "face-not-worn", "another-face", "memory-unavailable"] as const;
-export type ImportRefusal = (typeof IMPORT_REFUSALS)[number];
-
-/** An import that refuses whole. `reason` names the refusal; an island's own refusal rides under its own name. */
-export class ImportRefused extends Error {
-  override readonly name = "ImportRefused";
-  constructor(readonly reason: string, message: string) { super(message); }
-}
-
-/** One entry's outcome, as the island's import door names it (`MEMORY_OUTCOMES`). */
-export interface MemoryImported { readonly bagId: string; readonly keyVersion: string; readonly outcome: string; readonly cause?: string }
-
-/**
- * Import a bundle's memory section through the standing vessel's daemon island (`lares vault restore memory=true`).
- * The vessel stands unlocked and WEARS the face the bundle carries: the island wraps each key for this vessel's own
- * seat in that face's key group. The section's secret half derives from the bundle key on this thread and crosses
- * to the island sealed to a key the island named for this one import; no bare content key crosses the port.
- * The caller owns `bundleKey` and zero-fills it.
- */
-export async function importFaceBundleMemory(args: {
-  readonly sealedBody: Uint8Array;
-  readonly bundleKey:  Uint8Array;
-  readonly door:       BackupDoor | null;
-}): Promise<{ readonly face: { readonly handleIndex: number; readonly verifyingKey: string }; readonly results: readonly MemoryImported[] }> {
-  let body: FaceBundleBody;
-  try { body = openRestoreBody(args.sealedBody, args.bundleKey); }
-  catch (err) { if (err instanceof RestoreRefused) throw new ImportRefused(err.reason, err.message); throw err; }
-  const door = args.door;
-  const worn = door?.mountFace() ?? null;
-  if (door === null || worn === null) {
-    throw new ImportRefused("face-not-worn", "this vessel stands wearing no face: an import wraps each key for this vessel's own seat in the face's key group. Stand the vessel wearing the restored face, unlock it, then import.");
-  }
-  const line = (await listPersonaRosterLines()).find((l) => l.handleIndex === worn);
-  if (!line || line.verifyingKey !== body.root.verifyingKey) {
-    throw new ImportRefused("another-face", `the bundle carries another face than the one this vessel wears (h${worn}): its keys would land on another face's seat. Nothing imported.`);
-  }
-  if (door.memoryDoor === null || door.importMemory === null) {
-    throw new ImportRefused("memory-unavailable", "no daemon island stands in this vessel, so no content-key holder takes the memory section. Nothing imported.");
-  }
-  const pair = bundleMemoryKeypair(args.bundleKey);
-  try {
-    const named = await door.memoryDoor();
-    const sealedSecret = sealMemorySecret(pair.secret, named);
-    const results = await door.importMemory(body.memory.section, Buffer.from(sealedSecret).toString("base64"));
-    return { face: { handleIndex: worn, verifyingKey: line.verifyingKey }, results };
-  } catch (err) {
-    if (err instanceof IslandVerbRefused) throw new ImportRefused(err.reason ?? "memory-unavailable", err.message);
-    throw err;
-  } finally { pair.secret.fill(0); }
 }

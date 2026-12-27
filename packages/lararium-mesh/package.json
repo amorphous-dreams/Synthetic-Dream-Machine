@@ -1016,10 +1016,6 @@
       "import": "./dist/membership-channel.js",
       "types": "./dist/membership-channel.d.ts"
     },
-    "./memory-section": {
-      "import": "./dist/memory-section.js",
-      "types": "./dist/memory-section.d.ts"
-    },
     "./mesh-couple": {
       "import": "./dist/mesh-couple.js",
       "types": "./dist/mesh-couple.d.ts"

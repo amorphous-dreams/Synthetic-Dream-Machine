@@ -42,9 +42,6 @@
  *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
  *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
  *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
- *   `face.backup-key`  THE VESSEL READS A BACKUP GRANT'S MEMORY KEY: it names a lit face by ordinal and nothing beside it, and
- *                  the pūlama answers the public half of the pair the grant's bundle key derives (64 lower hex), or null where
- *                  no grant stands. The vessel seals the bundle's memory section to it, and never holds the bundle key.
  *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
  *                  stands. The pūlama checks the body names the face's own root, writes the seed in, seals the body under the
  *                  grant's bundle key, and answers the whole bundle (base64) once; the grant spends with the answer. The
@@ -78,7 +75,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import { faceWho } from "./face-who.js";
-import { bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "./face-bundle.js";
+import { encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "./face-bundle.js";
 import { hex } from "./crypto.js";
 import type { SlotTree } from "./keyslot-door.js";
 import {
@@ -196,7 +193,7 @@ export interface KeeperServer {
   /**
    * REST ONE BACKUP GRANT for the face at `ordinal`, once the hand door proved that face's own route and opened its root: the
    * bundle key, the slot tree bound over that same route, and the root's seed. A vessel holding the face lit spends it once
-   * (`face.backup-key`, then `face.backup-seal`). Memory alone; the lock zero-fills and forgets every grant, and a second grant
+   * (`face.backup-seal`). Memory alone; the lock zero-fills and forgets every grant, and a second grant
    * for one face stands as the one. Answers the custody id the grant names, or null where no face stands at that ordinal.
    */
   grantBackup?(ordinal: number, grant: KeeperBackupGrant): string | null;
@@ -528,19 +525,16 @@ export function serveKeeper(a: {
         log(`recard: ${faceWho(found.ordinal)}'s grant spent by a vessel; it arms that face's next light`);
         return true;
       }
-      case "face.backup-key":
       case "face.backup-seal": {
         const ordinal = args["ordinal"];
-        const keys = op === "face.backup-key" ? ["ordinal"] : ["ordinal", "body"];
-        if (Object.keys(args).some((k) => !keys.includes(k)) || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0 || (op === "face.backup-seal" && typeof args["body"] !== "string")) {
-          throw new PulamaRefused("pulama-frame-malformed", op === "face.backup-key" ? "a backup key names the face by its ordinal, a whole number from 0, and nothing beside it" : "a backup seal names the face by its ordinal and carries the cut body (base64), and nothing beside them");
+        if (Object.keys(args).some((k) => k !== "ordinal" && k !== "body") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0 || typeof args["body"] !== "string") {
+          throw new PulamaRefused("pulama-frame-malformed", "a backup seal names the face by its ordinal and carries the cut body (base64), and nothing beside them");
         }
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return null;
         if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         const grant = backupGrants.get(found.custodyId);
         if (grant === undefined || !found.unlocked || closedTo(s, found.custodyId)) return null;
-        if (op === "face.backup-key") { const pair = bundleMemoryKeypair(grant.bundleKey); pair.secret.fill(0); return hex(pair.public); }
         // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
         const body = readFaceBundleBody(base64ToBytes(args["body"] as string));
         if (body === null || body.root.verifyingKey !== grant.verifyingKey || body.rosterLine.handleIndex !== found.ordinal || !/^0{64}$/.test(body.root.signingKey)) {

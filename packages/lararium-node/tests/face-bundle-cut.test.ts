@@ -24,25 +24,23 @@ import { afterEach, beforeEach, describe, expect, vi } from "vitest";
 import * as ed from "@noble/ed25519";
 import { HandleBook } from "@lararium/mesh/handle-book";
 import {
-  bundleMemoryKeypair,
+  
   mintBundleKey,
   openFaceBundleBody,
   readFaceBundleBody,
-  type FaceBundleBody,
+  type FaceBundleBody, type FaceBundleCircle,
 } from "@lararium/mesh/face-bundle";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { hex } from "@lararium/mesh/crypto";
 import { mintRecoveryContactEnrolment, mintPersonaInception, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
-import { openMemorySection, sealMemorySection } from "@lararium/mesh/memory-section";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { BUNDLE_EXTRACTOR_CARRIERS, BackupRefused, CUT_REFUSALS, cutFaceBundle, type BackupDoor } from "../src/face-bundle-cut.js";
 import { storeFaceProofKey, storeVesselFaceKey } from "../src/face-key-custody.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { keepFaceAtom } from "../src/face-atom-store.js";
-import { IslandVerbRefused } from "../src/island-verb-ask.js";
 import { saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
   loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
@@ -58,9 +56,6 @@ import { openedCustody, removeCustodyRecord, standingCustody, unseatCustody, wri
 import { faceAddressSecretFile, landFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { recoveryContactSetFile } from "../src/recovery-contact-enrolment.js";
 
-const CONTENT_KEY = Uint8Array.from({ length: 32 }, (_, i) => 0x60 ^ i);
-const BAG = "lar:///ha.ka.ba/@test/bags/garden-notes";
-const HOLD = { bagId: BAG, founding: "11".repeat(32), keyVersion: "22".repeat(32) };
 const secretOf = (fill: number): Uint8Array => Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + fill) & 0xff);
 const publicOf = async (secret: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(secret));
 
@@ -125,21 +120,20 @@ afterEach(async () => {
   }
 });
 
-/** A composition's lit set, as a standing vessel mounting face `mounted` would hand it. `asked` keeps what reached the island. */
-function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { door: BackupDoor; asked: Uint8Array[] } {
-  const asked: Uint8Array[] = [];
+/** The circle a standing vessel hands the cut: made-up bytes, since the cut carries the part and never opens it. */
+const CIRCLE: FaceBundleCircle = {
+  key: "ab".repeat(32), archive: "AAEC", missed: ["AwQ="], group: "cd".repeat(32), meshCabal: "ef".repeat(32), personaUrl: "automerge:test", planes: { "automerge:test": "AAEC" },
+  acts: [], leaseEpoch: 0, frontier: { records: [], snapshots: [] } as unknown as FaceBundleCircle["frontier"],
+};
+/** A composition's lit set, as a standing vessel mounting face `mounted` would hand it. `asked` counts how often the circle was read. */
+function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { door: BackupDoor; asked: number[] } {
+  const asked: number[] = [];
   return {
     asked,
     door: {
-      memoryDoor: null, importMemory: null,
       mountFace: () => (over.mounted === undefined ? 0 : over.mounted),
       ownEdgeShadowed: over.ownEdgeShadowed ?? (async () => false),
-      cutMemory: over.cutMemory === undefined
-        ? async (to) => {
-            asked.push(Uint8Array.from(to));
-            return { section: Buffer.from(sealMemorySection([{ bagId: BAG, locator: HOLD.founding, keyVersion: HOLD.keyVersion, key: CONTENT_KEY }], to)).toString("base64"), holds: [HOLD] };
-          }
-        : over.cutMemory,
+      circle: over.circle ?? (async () => { asked.push(1); return CIRCLE; }),
       kel: over.kel ?? (async () => kel0),
     },
   };
@@ -157,7 +151,7 @@ function opened(sealedBody: Uint8Array, bundleKey: Uint8Array): { body: FaceBund
 }
 
 describe("a cut carries one face's standing section and its memory section", () => {
-  test("C1 — the body holds the face's root, lines, history, names, proof keys, records and memory, and opens under the bundle key alone", async () => {
+  test("C1 — the body holds the face's root, lines, history, names, proof keys, records and circle, and opens under the bundle key alone", async () => {
     const bundleKey = mintBundleKey();
     const lend = door();
     const cut = await cutFaceBundle({ face: 0, bundleKey, door: lend.door });
@@ -171,8 +165,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(body.faceProofKeys).toHaveLength(1);
     expect(body.faceProofKeys[0]!.secret).toBe(hex(secretOf(3)));
     expect(body.handleBook.records.map((r) => (r as { petname: string }).petname)).toEqual(["Ana"]);
-    expect(body.memory.holds).toEqual([HOLD]);
-    expect(cut.holds).toEqual([HOLD]);
+    expect(body.circle).toEqual(CIRCLE);
     expect(cut.face).toEqual({ handleIndex: 0, verifyingKey: keys.face0 });
     expect(cut.carries).toEqual({ keyEvents: 1, faceProofKeys: 1, handleBookRecords: 1, petname: true, handle: true, recoveryContacts: 0 });
     expect(body.recoveryContactSet, "a one-of-one face carries no recovery contact set").toBeNull();
@@ -192,7 +185,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     const strangers = [
       otherSeed, keys.face1, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), "FRIEND-OF-ONE", "LABEL-OF-FACE-ONE",
       "UNTAGGED-FRIEND", "LABEL-OF-NOBODY",
-      hex(secretOf(21)), hex(secretOf(22)), hex(secretOf(32)), "DEVICE-EDGE-OF-FACE-ZERO", GROUP0, "CABAL-DOC-OF-FACE-ZERO", "GROUP-AGENT-OF-FACE-ZERO",
+      hex(secretOf(21)), hex(secretOf(22)), hex(secretOf(32)), "DEVICE-EDGE-OF-FACE-ZERO", "GROUP-AGENT-OF-FACE-ZERO",
       "CHAIR-OF-FACE-ZERO", "\"seat\"", hex(secretOf(9)), hex(seat.treeKey),
     ];
     for (const word of strangers) expect(text.includes(word), `the body carries ${word.slice(0, 24)}`).toBe(false);
@@ -204,18 +197,6 @@ describe("a cut carries one face's standing section and its memory section", () 
     const otherText = opened(other.sealedBody, otherKey).text;
     for (const word of [otherSeed, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), hex(secretOf(32)), "LABEL-OF-FACE-ONE"]) expect(otherText.includes(word)).toBe(true);
     expect(otherText.includes("the gardener")).toBe(false);
-  });
-
-  test("C5 — the island receives the public half of the pair the bundle key derives, and the section opens under that pair alone", async () => {
-    const bundleKey = mintBundleKey();
-    const lend = door();
-    const cut = await cutFaceBundle({ face: 0, bundleKey, door: lend.door });
-    const pair = bundleMemoryKeypair(bundleKey);
-    expect(lend.asked.map((to) => hex(to))).toEqual([hex(pair.public)]);
-    const { body } = opened(cut.sealedBody, bundleKey);
-    const entries = openMemorySection(Uint8Array.from(Buffer.from(body.memory.section, "base64")), pair.secret);
-    expect(entries?.map((e) => hex(e.key))).toEqual([hex(CONTENT_KEY)]);
-    expect(openMemorySection(Uint8Array.from(Buffer.from(body.memory.section, "base64")), bundleMemoryKeypair(mintBundleKey()).secret)).toBeNull();
   });
 });
 
@@ -242,7 +223,7 @@ describe("the table picks the records a bundle carries", () => {
 
 describe("a cut refuses by name, and a refused cut seals nothing", () => {
   test("C4 — the refusal names stand closed", () => {
-    expect([...CUT_REFUSALS]).toEqual(["face-not-held", "face-not-worn", "own-edge-shadowed", "key-history-unread", "memory-unavailable", "no-address-secret"]);
+    expect([...CUT_REFUSALS]).toEqual(["face-not-held", "face-not-worn", "own-edge-shadowed", "key-history-unread", "circle-unread", "no-address-secret"]);
   });
 
   test("C4 — a face whose address secret stands nowhere here refuses `no-address-secret`, before any island ask", async () => {
@@ -299,15 +280,10 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: foreign.door }))).toBe("key-history-unread");
   });
 
-  test("C4 — no island, or an island that refuses, reads `memory-unavailable`; the island's own shadow reads `own-edge-shadowed`", async () => {
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ cutMemory: null }).door }))).toBe("memory-unavailable");
-    const refusing = (reason: string | null) => door({ cutMemory: async () => { throw new IslandVerbRefused("sealed-memory-cut", "the island said no", reason); } }).door;
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: refusing(null) }))).toBe("memory-unavailable");
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: refusing("holder-locked") }))).toBe("memory-unavailable");
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: refusing("own-edge-shadowed") }))).toBe("own-edge-shadowed");
-    // A fault that names no refusal passes through under its own words.
-    const faulting = door({ cutMemory: async () => { throw new Error("the port closed"); } }).door;
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: faulting }))).toBe("threw: the port closed");
+  test("C4 — a vessel that lacks a part of the circle refuses `circle-unread` and names the part; a fault passes through under its own words", async () => {
+    const lacking = await cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => ({ lacks: "the face's hive, lit" }) }).door }).catch((e: unknown) => e);
+    expect(lacking).toMatchObject({ reason: "circle-unread", message: expect.stringContaining("the face's hive, lit") });
+    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => { throw new Error("the port closed"); } }).door }))).toBe("threw: the port closed");
   });
 });
 

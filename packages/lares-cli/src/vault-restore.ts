@@ -7,7 +7,7 @@
  * environment variable.
  *
  * WHAT CROSSES THE DOOR. One act of the sealed-act table: `bundle.restore` (the lineage: a recovery act that takes
- * a NEW seat) or, under `memory=true`, `bundle.import` (the content keys, onto the restored seat). The act carries the
+ * a NEW seat) beside the card's two keys for that face. The act carries the
  * body still SEALED and the bundle key; the vessel opens the body behind its own door, so the face's root reaches
  * no receipt, outcome, argument digest or log line. With no vessel standing the same act runs in this process.
  *
@@ -19,14 +19,13 @@
  */
 import { readFileSync } from "node:fs";
 import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
-import { mintBundleKey, openBundleKey, readFaceBundle, sealFaceBundleBody } from "@lararium/mesh/face-bundle";
+import { mintBundleKey, openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody, sealFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
-import { CardRestoreRefused, buildCardBody, type FaceNamed } from "@lararium/node";
+import { CardRestoreRefused, buildCardBody, restoreCardFor, type FaceNamed, type RestoreCard } from "@lararium/node";
 import { SEALED_BYTES_LINE } from "./vault-backup.js";
-import { faceWho } from "@lararium/mesh/face-who";
 
-/** A restore or an import that refused, under the name the command or the vessel gave it. */
+/** A restore that refused, under the name the command or the vessel gave it. */
 export interface RestoreRefusal { readonly ok: false; readonly reason: string; readonly message: string }
 
 /** What a restore that landed answers (the act's own answer; nothing secret). */
@@ -41,21 +40,12 @@ export interface RestoreLanded {
   readonly recoveryContactSet: "none" | "landed" | "held" | "absent";
   readonly provisional: { readonly couldConfirm: readonly string[] };
   readonly landed: { readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean; readonly handleBook: { readonly landed: number; readonly kept: number } };
-  readonly holds: ReadonlyArray<{ readonly bagId: string; readonly founding: string; readonly keyVersion: string }>;
 }
-/** What an import that ran answers: one outcome per version the bundle's memory section carries. */
-export interface ImportLanded {
-  readonly ok: true;
-  readonly kind: "import";
-  readonly face: { readonly handleIndex: number; readonly verifyingKey: string };
-  readonly results: ReadonlyArray<{ readonly bagId: string; readonly keyVersion: string; readonly outcome: string; readonly cause?: string }>;
-}
-
 /** One act of the sealed-act table, as `sealed-act-door` runs it: the act's answer and where it ran. */
-export type RunAct = (act: "bundle.restore" | "bundle.import", args: Readonly<Record<string, unknown>>) => Promise<{ readonly result: Record<string, unknown>; readonly via: "vessel" | "direct" }>;
+export type RunAct = (act: "bundle.restore", args: Readonly<Record<string, unknown>>) => Promise<{ readonly result: Record<string, unknown>; readonly via: "vessel" | "direct" }>;
 
 /**
- * Open the bundle at `file` under `credentials` and run its restore, or its memory import. Refuses by name: a
+ * Open the bundle at `file` under `credentials` and run its restore beside the face's card. Refuses by name: a
  * file that reads as no bundle (`bundle-malformed`), a route that opens no slot (`no-slot-opens`), and whatever
  * the vessel's own act refuses.
  */
@@ -63,9 +53,10 @@ export async function restoreFromBundle(args: {
   readonly file:        string;
   readonly credentials: readonly Credential[];
   readonly as?:         number;
-  readonly memory:      boolean;
+  /** Read the face's card on the person's terminal: asked once the bundle opens, so a wrong file asks for no card. */
+  readonly cardCode:    () => Promise<string>;
   readonly run:         RunAct;
-}): Promise<RestoreLanded | ImportLanded | RestoreRefusal> {
+}): Promise<RestoreLanded | RestoreRefusal> {
   let bytes: Uint8Array;
   try { bytes = new Uint8Array(readFileSync(args.file)); }
   catch (err) { return { ok: false, reason: "bundle-unreadable", message: `no bundle reads at ${args.file} (${(err as NodeJS.ErrnoException).code ?? "unreadable"})` }; }
@@ -75,32 +66,42 @@ export async function restoreFromBundle(args: {
   if (opened.reading !== "opens") {
     return { ok: false, reason: "no-slot-opens", message: `no route of the bundle opens under what was presented${opened.notes.length ? ` (${opened.notes.join("; ")})` : ""}. Nothing moved.` };
   }
+  let card: RestoreCard | null = null;
   try {
-    const body = Buffer.from(read.sealedBody).toString("base64");
-    const key = hex(opened.bundleKey);
-    const { result, via } = await args.run(args.memory ? "bundle.import" : "bundle.restore", args.memory ? { body, key } : { body, key, ...(args.as !== undefined ? { as: args.as } : {}) });
+    // The card grows many faces: the backup's own key history names which one.
+    const plain = openFaceBundleBody(read.sealedBody, opened.bundleKey);
+    const prefix = plain ? readFaceBundleBody(plain)?.anchors.personaKelPrefix : undefined;
+    plain?.fill(0);
+    if (prefix === undefined) return { ok: false, reason: "bundle-refused", message: `${args.file} opened and reads as no backup of a face. Nothing moved.` };
+    try { card = await restoreCardFor(await args.cardCode(), prefix); }
+    catch (err) { if (err instanceof CardRestoreRefused) return { ok: false, reason: err.reason, message: err.message }; throw err; }
+    const { result, via } = await args.run("bundle.restore", {
+      body: Buffer.from(read.sealedBody).toString("base64"), key: hex(opened.bundleKey), ...cardArgs(card), ...(args.as !== undefined ? { as: args.as } : {}),
+    });
     if (typeof result["refused"] === "string") {
       return { ok: false, reason: result["refused"], message: typeof result["message"] === "string" ? result["message"] : "the vessel refused" };
     }
-    if (args.memory) return { ok: true, kind: "import", face: result["face"] as ImportLanded["face"], results: (result["results"] ?? []) as ImportLanded["results"] };
     return landedOf(result, via);
-  } finally { opened.bundleKey.fill(0); }
+  } finally { opened.bundleKey.fill(0); card?.circle.fill(0); }
 }
+
+/** The card's two keys, as the act takes them. */
+const cardArgs = (card: RestoreCard): { readonly circleKey: string; readonly recovery: string } => ({ circleKey: hex(card.circle), recovery: card.recovery.replace(/^0x/, "") });
 
 /** A restore's answer, as the act gave it. */
 function landedOf(result: Record<string, unknown>, via: "vessel" | "direct"): RestoreLanded {
   return {
     ok: true, kind: "restore", via, face: result["face"] as RestoreLanded["face"], prefix: String(result["prefix"]), resumed: result["resumed"] === true,
     checked: result["checked"] as RestoreLanded["checked"], recoveryContactSet: (result["recoveryContactSet"] ?? "none") as RestoreLanded["recoveryContactSet"],
-    provisional: (result["provisional"] ?? { couldConfirm: [] }) as RestoreLanded["provisional"], landed: result["landed"] as RestoreLanded["landed"], holds: (result["holds"] ?? []) as RestoreLanded["holds"],
+    provisional: (result["provisional"] ?? { couldConfirm: [] }) as RestoreLanded["provisional"], landed: result["landed"] as RestoreLanded["landed"]
   };
 }
 
 /**
  * Grow the named face from its card and run its restore at `as`. Refuses by name: the card reader's own refusals (a
  * malformed card, no face named, a card that grows no such face), then
- * whatever the vessel's own act refuses. The face lands with no names, proof keys, handle-book or memory: paper
- * restores a root, never memory.
+ * whatever the vessel's own act refuses. The face lands with no names, proof keys or handle-book,
+ * and founds a fresh circle: the card alone opens nothing sealed before.
  */
 export async function restoreFromCard(args: {
   readonly code:  string;
@@ -108,21 +109,24 @@ export async function restoreFromCard(args: {
   readonly as:    number;
   readonly run:   RunAct;
 }): Promise<RestoreLanded | RestoreRefusal> {
-  let plain: Uint8Array;
-  try { plain = canonicalJsonBytes(await buildCardBody({ code: args.code, face: args.face, as: args.as })); }
+  let plain: Uint8Array, card: RestoreCard;
+  try {
+    const built = await buildCardBody({ code: args.code, face: args.face, as: args.as });
+    plain = canonicalJsonBytes(built); card = await restoreCardFor(args.code, built.anchors.personaKelPrefix);
+  }
   catch (err) { if (err instanceof CardRestoreRefused) return { ok: false, reason: err.reason, message: err.message }; throw err; }
   const bundleKey = mintBundleKey();
   try {
     const body = Buffer.from(sealFaceBundleBody(plain, bundleKey)).toString("base64");
-    const { result, via } = await args.run("bundle.restore", { body, key: hex(bundleKey), as: args.as });
+    const { result, via } = await args.run("bundle.restore", { body, key: hex(bundleKey), ...cardArgs(card), as: args.as });
     if (typeof result["refused"] === "string") {
       return { ok: false, reason: result["refused"], message: typeof result["message"] === "string" ? result["message"] : "the vessel refused" };
     }
     return landedOf(result, via);
-  } finally { plain.fill(0); bundleKey.fill(0); }
+  } finally { plain.fill(0); bundleKey.fill(0); card.circle.fill(0); }
 }
 
-/** The lines a landed restore prints: the face, its NEW seat, the head the check read, and what the import still owes. */
+/** The lines a landed restore prints: the face, its NEW seat, the head the check read. */
 export function restoreLines(landed: RestoreLanded): string[] {
   const lines = [
     `${landed.resumed ? "restored (a restore that stood pending completed)" : "restored"}: the face ${landed.face.verifyingKey.slice(0, 16)}… stands at face=${landed.face.handleIndex} under its own fixed prefix ${landed.prefix.slice(0, 16)}….`,
@@ -139,11 +143,6 @@ export function restoreLines(landed: RestoreLanded): string[] {
       ? "  the face mounts when the vessel stands again: `lares vessel stand restart=true`, then `lares wear`."
       : "  the face mounts when the vessel stands: `lares vessel stand`, then `lares wear`.",
   ];
-  if (landed.holds.length > 0) {
-    lines.push(`  memory: the bundle carries ${landed.holds.length} key version(s). With the vessel standing unlocked and wearing this face, run:  lares vault restore <file> memory=true`);
-  } else {
-    lines.push("  memory: the bundle carries no content key.");
-  }
   lines.push(`  ${SEALED_BYTES_LINE}`);
   return lines;
 }
@@ -156,14 +155,4 @@ function recoveryContactLines(set: RestoreLanded["recoveryContactSet"]): string[
     return ["  recovery contacts: the face's key history commits a recovery contact set this bundle did not carry (it was cut before the enrolment). The recovery contacts still hold their own keys; cut a fresh bundle from a vessel that holds the set to carry it."];
   }
   return [];
-}
-
-/** The lines an import prints: each version's outcome, and the half the bundle never held. */
-export function importLines(landed: ImportLanded): string[] {
-  const lines = [`imported onto the seat of ${faceWho(landed.face.handleIndex)} (${landed.face.verifyingKey.slice(0, 16)}…):`];
-  if (landed.results.length === 0) lines.push("  the bundle's memory section holds no content key.");
-  for (const r of landed.results) lines.push(`  ${r.outcome.padEnd(22)} ${r.bagId}  version ${r.keyVersion.slice(0, 16)}…${r.cause ? `  (${r.cause})` : ""}`);
-  lines.push("  each key opens only where the sealed BYTES stand in this vessel's rests.");
-  lines.push(`  ${SEALED_BYTES_LINE}`);
-  return lines;
 }

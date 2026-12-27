@@ -84,11 +84,11 @@ describe("the sealed-act table", () => {
     const credentialish = /credential|passphrase|password|sheet|secret|seed|treeKey\b|key$/i;
     const named = SEALED_ACT_NAMES.flatMap((name) => Object.keys(SEALED_ACTS[name].shape).map((arg) => `${name}:${arg}`));
     expect(named.length).toBeGreaterThan(8);                           // CONTROL: the scan read real shapes
-    // ONE STATED EXCEPTION, and it names no credential of this vessel: the restore's two records take a BUNDLE's own
-    // key, which the person's route already opened in the command's process. It opens that one bundle's body and
-    // nothing this vessel holds (custody#/the-restore).
-    expect(named.filter((n) => credentialish.test(n.split(":")[1]!))).toEqual(["bundle.restore:key", "bundle.import:key"]);
-    for (const record of ["bundle.restore", "bundle.import"] as const) {
+    // THREE STATED EXCEPTIONS, none a credential of this vessel. An enrolment names the recovery key's PUBLIC half. A restore takes
+    // the bundle's own key, which the person's route already opened in the command's process, and the circle key their card grew for
+    // that one face: together they open that face's circle and nothing this vessel holds (custody#/the-restore).
+    expect(named.filter((n) => credentialish.test(n.split(":")[1]!))).toEqual(["persona.recovery-contact.enrol:recoveryKey", "bundle.restore:key", "bundle.restore:circleKey"]);
+    for (const record of ["bundle.restore"] as const) {
       const body = Buffer.from("a sealed body").toString("base64");
       // A bundle record reads a key as 64 lower hex and nothing else, and takes no route beside it.
       for (const key of ["a-passphrase-not-a-key", "AB".repeat(32), "ab".repeat(31), 7, ["ab".repeat(32)]]) {
@@ -202,9 +202,8 @@ describe("the sealed-act table", () => {
     // With a store lent, a body that fails its tag answers its own name and moves nothing.
     const lent: SealedActContext = { ...ctx, hosting: { withRepo: async () => { throw new Error("no restore reaches the store before its body opens"); }, rolled: async () => {} } };
     expect(await runSealedAct("bundle.restore", { body, key }, lent)).toMatchObject({ refused: "bundle-refused" });
-    expect(await runSealedAct("bundle.import", { body, key }, ctx)).toMatchObject({ refused: "bundle-refused" });
     // An answer names no key and no body.
-    const said = JSON.stringify([await runSealedAct("bundle.restore", { body, key }, lent), await runSealedAct("bundle.import", { body, key }, ctx)]);
+    const said = JSON.stringify([await runSealedAct("bundle.restore", { body, key }, lent)]);
     expect(said).not.toContain(key);
     expect(said).not.toContain(body);
   });

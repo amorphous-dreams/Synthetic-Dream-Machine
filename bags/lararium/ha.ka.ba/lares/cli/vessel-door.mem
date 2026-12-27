@@ -197,8 +197,8 @@ removes the slot, and its census passes before any byte moves
 backup bundle through the standing vessel's custody door: it reads the vessel's own route and the bundle's new
 route on a terminal, and no flag, environment variable or pipe carries either
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-cut`>>). `lares vault restore <file>` brings a face back from
-its bundle as a recovery act: it reads the bundle's route on a terminal, and the vessel takes a NEW seat under the
-face's fixed prefix (`as=<N>` names the index; `memory=true` lands the bundle's content keys on that seat)
+its bundle as a recovery act: it reads the bundle's route and then the face's card on a terminal, and the vessel takes a seat in the
+circle the face already had (`as=<N>` names the index)
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>). Both verbs live on `vault` because they move
 nothing of the vessel's substrate: they ask the custody door, as the dial and `lock` do.
 
@@ -273,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JOlQHVQ9r3YQxawuR4T17aFiJNrkfXId5dSRrv0J_Eo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0K_897F96RyU_8KFDWudyJufeV3yKpGLeAGuHaUjIMM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -24,7 +24,7 @@ import { backupLines, cutBundleAtPulama } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
 import { readFaceCardCode } from "../face-card-prompt.js";
-import { importLines, restoreFromBundle, restoreFromCard, restoreLines } from "../vault-restore.js";
+import { restoreFromBundle, restoreFromCard, restoreLines } from "../vault-restore.js";
 import { sealedActVia } from "../sealed-act-door.js";
 import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { udsAlive } from "../local-connector.js";
@@ -320,32 +320,24 @@ async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number>
 }
 
 /**
- * `vault restore <file> [as=<N>] [memory=true]`: bring one face back from its backup bundle. The command reads the
- * bundle's route on a terminal and opens the slot tree; the vessel opens the body behind its custody door and lands
- * the face as a recovery act, at a NEW seat. `memory=true` lands the bundle's content keys on that seat instead: it
- * needs the vessel standing unlocked and wearing the face.
+ * `vault restore <file> [as=<N>]`: bring one face back from its backup file and its card. The command reads the file's route and then
+ * the card on a terminal; the vessel opens the body behind its custody door and seats this device in the circle the face already had.
  */
 async function vaultRestore(args: ParsedArgs, daemonUp: boolean): Promise<number> {
   if (args.flags["cards"] === true) return vaultRestoreCards(args);
   const file = args.positional[1];
-  if (!file) throw new UsageError("restore needs the bundle's file: `lares vault restore <file> [as=<N>] [memory=true]`");
+  if (!file) throw new UsageError("restore needs the bundle's file: `lares vault restore <file> [as=<N>]`");
   const asRaw = args.options["as"];
   if (asRaw !== undefined && (!/^(0|[1-9]\d*)$/.test(asRaw) || !Number.isSafeInteger(Number(asRaw)))) throw new UsageError("as= takes a handle-index: `lares vault restore <file> as=<N>`");
-  const memory = args.flags["memory"] === true;
-  if (memory && asRaw !== undefined) throw new UsageError("memory=true lands keys on the seat of the face the daemon mount runs under, and takes no as=");
-  if (memory && !daemonUp) {
-    const why = "an import needs the vessel standing unlocked, its daemon mount running under the restored face: its island wraps each key for this vessel's own seat. Stand it (`lares up`), wear the restored face (`lares wear N`), then import.";
-    emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault restore: ${why}`) });
-    return 1;
-  }
+  if (args.flags["memory"] !== undefined) throw new UsageError("restore takes no memory=: the file and the card together bring back everything the backup carries");
   if (!wantsJson(args)) console.log("The bundle's own route: the passphrase or the paper sheet it got sealed under.");
   const credentials = await gatherCredentials("lares vault restore", { kind: "vessel" }, routeFlag(args));
   // The restored face takes a route of its own; inside a standing vessel it rides the custody door first.
   seatNewFaceRoute();
   const result = await restoreFromBundle({
-    file, credentials, memory, ...(asRaw !== undefined ? { as: Number(asRaw) } : {}),
+    file, credentials, cardCode: () => readFaceCardCode("lares vault restore"), ...(asRaw !== undefined ? { as: Number(asRaw) } : {}),
     run: async (act, actArgs) => {
-      const faceRouteRef = daemonUp && act === "bundle.restore"
+      const faceRouteRef = daemonUp
         ? await handFaceRouteToVessel(asRaw === undefined ? "restored" : `h${asRaw}`, "bundle.restore", actArgs) : undefined;
       return sealedActVia(act, { ...actArgs, ...(faceRouteRef ? { faceRouteRef } : {}) });
     },
@@ -354,14 +346,14 @@ async function vaultRestore(args: ParsedArgs, daemonUp: boolean): Promise<number
     emit(args, { ok: false, error: { code: result.reason, message: result.message }, data: { reason: result.reason }, human: () => console.error(`lares vault restore: ${result.reason}: ${result.message}`) });
     return 1;
   }
-  emit(args, { ok: true, data: { ...result }, human: () => { for (const line of result.kind === "restore" ? restoreLines(result) : importLines(result)) console.log(line); } });
+  emit(args, { ok: true, data: { ...result }, human: () => { for (const line of restoreLines(result)) console.log(line); } });
   return 0;
 }
 
 /**
  * `vault restore cards=true face=<key|prefix> as=<N>`: bring a face back from its card. The command reads
  * the card on a terminal, builds the face's body in its own process and hands it, sealed under a fresh key, to the
- * same act a bundle rides. Paper restores a root, never memory: a bundle carries the memory (`memory=true`).
+ * same act a bundle rides. The card alone opens nothing sealed before: the backup file carries that.
  */
 async function vaultRestoreCards(args: ParsedArgs): Promise<number> {
   if (args.positional[1] !== undefined || args.flags["memory"] === true) throw new UsageError("cards=true reads the face card on a terminal and takes no bundle file and no memory=true: paper restores a root, never memory");

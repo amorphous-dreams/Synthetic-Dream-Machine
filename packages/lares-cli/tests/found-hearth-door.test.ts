@@ -9,7 +9,7 @@
  *   D4 · `persona new 0` on a place with no seed charter refuses, naming the act — CONTROL: after the act it answers.
  *   D5 · `restore=<bundle>` takes no name=, opens the bundle under its own route in this process, and refuses by
  *        name before the founding's charter or root moves: a file that reads as no bundle, a route that opens no
- *        slot, and a body that opens and reads as no face (the restore's own `bundle-inconsistent`).
+ *        slot, and a body that opens and reads as no face (`bundle-refused`, before the card gets asked).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // The suite stands as the person at the terminal: a hearth founded over a place whose custody already stands reads no route,
@@ -117,7 +117,7 @@ describe("lares found hearth=true", () => {
     const said = errors.join("\n");
     expect(said).toMatch(/bundle-unreadable/);
     expect(said).toMatch(/bundle-malformed/);
-    expect(said).toMatch(/bundle-inconsistent/);
+    expect(said).toMatch(/bundle-refused/);
     expect(said).toMatch(/no-slot-opens/);
     expect(said).not.toMatch(/needs a private label/);
     expect(readNexusDoc(larSealHome())).toBeNull();

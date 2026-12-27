@@ -597,7 +597,7 @@ async function main(): Promise<void> {
       await first;
       for (;;) { const current = recomposing; await current; if (current === recomposing) return; }
     },
-    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), litSet: () => pulama.litSet(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
+    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), litSet: () => pulama.litSet(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
@@ -621,10 +621,10 @@ async function main(): Promise<void> {
       hosting: composition?.hosting ?? null, backup: composition?.backup ?? null, island: composition?.island ?? null,
     }),
     // A BACKUP'S CUT RUNS HERE TOO, against the same seated holder, once the frame's own route proves: the
-    // standing composition lends it the mounted face, its own edge's shadow, the island's memory section and the
+    // standing composition lends it the mounted face, its own edge's shadow, the face's circle and the
     // board's key history (custody#/the-cut).
     backup: (face, bundleKey, ward) => cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }),
-    backupBody: (face, memoryTo) => cutFaceBundleBody({ face, memoryTo, door: composition?.backup ?? null, rootAtThePulama: true }),
+    backupBody: (face) => cutFaceBundleBody({ face, door: composition?.backup ?? null, rootAtThePulama: true }),
     standing: () => composition?.standing ?? "recomposing",
     floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,

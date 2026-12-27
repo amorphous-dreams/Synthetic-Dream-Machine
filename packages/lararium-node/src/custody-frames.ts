@@ -133,8 +133,8 @@ export type CustodyAnswer =
   | { readonly op: "shore-flush"; readonly reading: ShoreFlushReading; readonly standing: string }
   | { readonly op: "face-route"; readonly ref: string }
   | { readonly op: "ward"; readonly ref: string }
-  | { readonly op: "backup"; readonly bundle: string; readonly holds: FaceBundleCut["holds"]; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
-  | { readonly op: "backup"; readonly sealedBody: string; readonly holds: FaceBundleCut["holds"]; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
+  | { readonly op: "backup"; readonly bundle: string; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
+  | { readonly op: "backup"; readonly sealedBody: string; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
   /** A recard whose light stood: the face lit again under its own identity. What it reminted reads on the vessel's log. */
   | { readonly op: "recard"; readonly face: number; readonly recarded: true }
   | { readonly op: string; readonly status: "error"; readonly errorMessage: string; readonly refusal: { readonly reason: string; readonly home?: string; readonly file?: string; readonly reading?: string; readonly attemptsLeft?: number } };
@@ -246,9 +246,8 @@ export interface CustodyFrameDeps {
     /** Spend the recard grant the pūlama's hand door rested for a lit face (`PulamaHolder.takeRecard`): true once. The recard
      *  alone calls it, after its guard reads. Absent, a recard under the pūlama refuses `recard-under-pulama`. */
     readonly takeRecard?: (ordinal: number) => Promise<boolean>;
-    /** The backup grant's memory key and its seal (`PulamaHolder.backupKey`, `backupSeal`): the backup alone calls them. Absent,
+    /** The backup grant's seal (`PulamaHolder.backupSeal`): the backup alone calls it. Absent,
      *  a backup under the pūlama refuses `backup-under-pulama`. */
-    readonly backupKey?: (ordinal: number) => Promise<string | null>;
     readonly backupSeal?: (ordinal: number, body: string) => Promise<string | null>;
   };
   /**
@@ -262,8 +261,8 @@ export interface CustodyFrameDeps {
    */
   /** Cut a face's bundle; the cut hands the root off the vessel, so it opens under the face's ward (`ward`, one act). */
   readonly backup?: (face: number, bundleKey: Uint8Array, ward: WardCredential) => Promise<FaceBundleCut>;
-  /** UNDER A PŪLAMA: cut a face's bundle BODY, its memory sealed to `memoryTo` and its root left to the pūlama (`cutFaceBundleBody`). */
-  readonly backupBody?: (face: number, memoryTo: Uint8Array) => Promise<FaceBundleBodyCut>;
+  /** UNDER A PŪLAMA: cut a face's bundle BODY, its root left to the pūlama (`cutFaceBundleBody`). */
+  readonly backupBody?: (face: number) => Promise<FaceBundleBodyCut>;
   /** Arm face `ordinal`'s NEXT light as a recard (`face-recard`), one use. Absent, every `recard` frame refuses `recard-unavailable`. */
   readonly armRecard?: (ordinal: number) => void;
   /** Clear face `ordinal`'s recard arm: the door calls it once the awaited light settled, whether the light took the arm or never reached it. It answers true where an arm still stood (no light took it). */
@@ -633,7 +632,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
 
   /**
    * One cut UNDER A PŪLAMA, run on the door's one chain. The face's own route proved at the pūlama's hand door (`pulama backup`),
-   * which rested one grant: the door reads its memory key, cuts the body with the root left out, and the pūlama writes the root
+   * which rested one grant: the door cuts the body with the root left out, and the pūlama writes the root
    * in, seals and binds the bundle. No route, bundle key or root reaches this vessel; the answer carries the whole bundle.
    */
   const runPulamaBackup = (face: number) => async (): Promise<CustodyAnswer> => {
@@ -643,17 +642,15 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     };
     const atHand = `tools/lares-container.sh pulama backup ${face} (the face's own route, typed at that terminal)`;
     const p = deps.pulama;
-    if (!p || !p.backupKey || !p.backupSeal || !deps.backupBody) return refuse("backup-under-pulama", `this vessel's custody rests with its pūlama, and this door reaches no backup grant there: ${atHand}; nothing was cut`);
+    if (!p || !p.backupSeal || !deps.backupBody) return refuse("backup-under-pulama", `this vessel's custody rests with its pūlama, and this door reaches no backup grant there: ${atHand}; nothing was cut`);
     if (!holder.isUnlocked()) return refuse("custody-locked", new CustodyLocked().message);
     try {
-      const key = await p.backupKey(face);
-      if (key === null) return refuse("no-backup-grant", `no backup grant stands at the pūlama for ${faceWho(face)}: ${atHand}; nothing was cut`);
-      const cut = await deps.backupBody(face, Uint8Array.from(Buffer.from(key, "hex")));
+      const cut = await deps.backupBody(face);
       const body = Buffer.from(faceBundleBodyBytes(cut.body)).toString("base64");
       const bundle = await p.backupSeal(face, body);
-      if (bundle === null) return refuse("no-backup-grant", `the pūlama's backup grant for ${faceWho(face)} stood no longer at the seal (a lock forgets it): ${atHand}; nothing was cut`);
+      if (bundle === null) return refuse("no-backup-grant", `no backup grant stands at the pūlama for ${faceWho(face)} (a lock forgets it): ${atHand}; nothing was cut`);
       deps.onLog("backup: done at the pūlama");
-      return { op: "backup", bundle, holds: cut.holds, face: cut.face, carries: cut.carries };
+      return { op: "backup", bundle, face: cut.face, carries: cut.carries };
     } catch (e) {
       if (e instanceof BackupRefused) return refuse(e.reason, e.message);
       const reading = (e as { reading?: unknown }).reading;
@@ -682,7 +679,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     try {
       const cut = await deps.backup(face, bundleKey, wardCredential(wardRoute));
       deps.onLog("backup: done");
-      return { op: "backup", sealedBody: Buffer.from(cut.sealedBody).toString("base64"), holds: cut.holds, face: cut.face, carries: cut.carries };
+      return { op: "backup", sealedBody: Buffer.from(cut.sealedBody).toString("base64"), face: cut.face, carries: cut.carries };
     } catch (e) {
       if (e instanceof BackupRefused) return refuse(e.reason, e.message);
       const fault = actFault(e);

@@ -170,12 +170,6 @@ export type FoundingBinding =
       readonly circleSeed: Uint8Array;
     }
   | {
-      readonly mode:       "self-stood";
-      readonly signerSeed: Uint8Array;
-      /** A RESTORED face: the commitment its own inception carries, so the same prefix stands again. */
-      readonly recoverySetHash: string;
-    }
-  | {
       readonly mode:             "contracted";
       /** The edge the contracting operator signed elsewhere — this vessel holds it, never the seed behind it. */
       readonly edge:             DeviceDelegationRootHalf;
@@ -604,11 +598,11 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // so the Binding Gate pins the PREFIX and the op-key rotates beneath it.
   // SELF-STOOD mints its own inception, armed from birth: it commits by digest the recovery key the face's card grew beside the
   // root (`face-card`), which no byte of the root reaches. That key signs the first rotation; a real recovery contact set
-  // arrives by the face's typed first enrolment (`mintRecoveryContactEnrolment`). A RESTORED face hands over the commitment its
-  // own inception carries, and the same inception stands again. CONTRACTED mints NONE: the contracting operator's identifier
+  // arrives by the face's typed first enrolment (`mintRecoveryContactEnrolment`). The same card grows the same inception, so a
+  // face founded again from its card alone keeps its prefix. CONTRACTED mints NONE: the contracting operator's identifier
   // already stands, and a second one minted here would fork the continuity the pin holds.
   const seatedEvents: readonly PersonaKelEvent[] = input.binding.mode === "self-stood"
-    ? [mintPersonaInception(signerDid, "recoverySetHash" in input.binding ? input.binding.recoverySetHash : sealKeySetHash([input.binding.recoveryVerifyingKey], 1))]
+    ? [mintPersonaInception(signerDid, sealKeySetHash([input.binding.recoveryVerifyingKey], 1))]
     : input.binding.personaKelChain;
   const personaKelPrefix = input.binding.mode === "self-stood"
     ? seatedEvents[0]!.prefix

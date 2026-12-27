@@ -49,12 +49,12 @@
 
 import { readFileSync } from "node:fs";
 import { OccupiedStoreRefusal, assertStoreUnoccupied } from "@lararium/mesh/sealed-writer";
-import { openBundleKey, readFaceBundle } from "@lararium/mesh/face-bundle";
+import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import {
-  runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
+  CardRestoreRefused, restoreCardFor, type RestoreCard, runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
@@ -65,7 +65,7 @@ import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "..
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
-import { dropFaceCard, seatFaceCardPrompt } from "../face-card-prompt.js";
+import { dropFaceCard, readFaceCardCode, seatFaceCardPrompt } from "../face-card-prompt.js";
 import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -88,6 +88,10 @@ export function setFoundingRoute(gather: FoundingRoute): void { gatherRoute = ga
 export type BundleRoute = () => Promise<readonly Credential[]>;
 let gatherBundle: BundleRoute = () => gatherCredentials("lares found hearth=true restore=true", { kind: "bundle" });
 export function setFoundingBundleRoute(gather: BundleRoute): void { gatherBundle = gather; }
+
+/** The card a restore as persona zero reads, on a TTY by default. A test installs its own. */
+let readRestoreCard: () => Promise<string> = () => readFaceCardCode("lares found hearth=true restore=true");
+export function setFoundingRestoreCard(read: () => Promise<string>): void { readRestoreCard = read; }
 
 /**
  * THE HAND BEHIND A RE-SEED. `force=true` over a standing custody tree re-seeds the bootstrap and asks no route (a standing tree
@@ -411,7 +415,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood });
     }
     return zero; });
-  } finally { restore?.bundleKey.fill(0); }
+  } finally { restore?.bundleKey.fill(0); restore?.card.circle.fill(0); }
   const restored: RestoreLanded | null = founded.restored === null ? null : { ok: true, kind: "restore", via: "direct", ...founded.restored };
   emit(args, {
     ok: true,
@@ -453,9 +457,9 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
 /**
  * Open the bundle a restore as persona zero names, in this process: read the file, open its slot tree under the
  * bundle's own route, and hand the body still sealed, beside the bundle key, to the founding act. Refuses by name
- * before any byte of the founding moves. The caller zero-fills the key.
+ * before any byte of the founding moves. The card reads last. The caller zero-fills both keys.
  */
-async function openRestoreBundle(file: string): Promise<{ readonly sealedBody: Uint8Array; readonly bundleKey: Uint8Array }> {
+async function openRestoreBundle(file: string): Promise<{ readonly sealedBody: Uint8Array; readonly bundleKey: Uint8Array; readonly card: RestoreCard }> {
   let bytes: Uint8Array;
   try { bytes = new Uint8Array(readFileSync(file)); }
   catch (err) { throw new HearthFoundingRefused(`bundle-unreadable: no bundle reads at ${file} (${(err as NodeJS.ErrnoException).code ?? "unreadable"}). Nothing landed on disk.`); }
@@ -463,5 +467,14 @@ async function openRestoreBundle(file: string): Promise<{ readonly sealedBody: U
   if (read.reading !== "readable") throw new HearthFoundingRefused(`bundle-malformed: ${file} reads as no backup bundle (${read.why}). Nothing landed on disk.`);
   const opened = await openBundleKey(read.tree, await gatherBundle(), nativeKdf);
   if (opened.reading !== "opens") throw new HearthFoundingRefused(`no-slot-opens: no route of the bundle opens under what the hand presented${opened.notes.length ? ` (${opened.notes.join("; ")})` : ""}. Nothing landed on disk.`);
-  return { sealedBody: read.sealedBody, bundleKey: opened.bundleKey };
+  const plain = openFaceBundleBody(read.sealedBody, opened.bundleKey), prefix = plain ? readFaceBundleBody(plain)?.anchors.personaKelPrefix : undefined;
+  plain?.fill(0);
+  try {
+    if (prefix === undefined) throw new HearthFoundingRefused(`bundle-refused: ${file} opened and reads as no backup of a face. Nothing landed on disk.`);
+    return { sealedBody: read.sealedBody, bundleKey: opened.bundleKey, card: await restoreCardFor(await readRestoreCard(), prefix) };
+  } catch (err) {
+    opened.bundleKey.fill(0);
+    if (err instanceof CardRestoreRefused) throw new HearthFoundingRefused(`${err.reason}: ${err.message}`);
+    throw err;
+  }
 }

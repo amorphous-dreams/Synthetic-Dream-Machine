@@ -1,0 +1,57 @@
+/**
+ * face-circle-part — what a worn face's backup takes of its circle: enough for a new device to rejoin beside the card, alone.
+ *
+ * Every part reads off this device as it stands: the closed circle key off the face's anchors, the public events that key missed
+ * off the face's own hive, the signed acts off its persona plane and the acts this device still carries for it, and the fleet's
+ * signed frontier off the fleet's board. Nothing here opens the circle key, and no peer gets asked.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/node/face-circle-part
+ */
+import type { Repo } from "@automerge/automerge-repo";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
+import { findOrThrow } from "@lararium/mesh/find-or-throw";
+import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
+import { bytesToBase64 } from "@lararium/mesh/keeper-wire";
+import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import type { FaceBundleCircle } from "@lararium/mesh/face-bundle";
+import { fleetFrontierCarriage } from "@lararium/mesh/fleet-frontier";
+import { homesOf } from "@lararium/keyhive/repo-homes";
+import { personaBagIdFor } from "@lararium/mesh/persona-scope";
+import { larBootstrapPath } from "./vessel-paths.js";
+import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
+import { loadIdentityAnchors } from "./identity-anchors.js";
+import { readLocalPersonaKelChain } from "./local-persona-kel.js";
+import { openVesselSecretHomeIfNamed } from "./secret-home-store.js";
+import { readSocialBootstrap } from "./social-bootstrap.js";
+
+/** The circle of the face at `handleIndex`, or the name of the part this device lacks. `wornKey` names the hive the face stands on. */
+export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: string): Promise<FaceBundleCircle | { readonly lacks: string }> {
+  const anchors = await loadIdentityAnchors(handleIndex);
+  if (!anchors?.circle) return { lacks: "the face's closed circle key" };
+  const { personaGroupId: group, meshCabalDocIdHex: meshCabal, circle, signerDid } = anchors;
+  const personaUrl = readSocialBootstrap(larBootstrapPath())[personaBagIdFor(group)]?.text;
+  const accepted = await loadFaceAnchorOfGroup(group);
+  const hive = homesOf(repo).hives.face(wornKey)?.hive;
+  if (!personaUrl) return { lacks: "the face's persona plane" };
+  if (!accepted) return { lacks: "the face's sealed anchor" };
+  if (!hive) return { lacks: "the face's hive, lit" };
+  const persona = await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null);
+  if (!persona) return { lacks: "the face's persona plane, held here" };
+  const acts = faceRecordsOf([persona.doc(), (await openVesselSecretHomeIfNamed(repo))?.handle.doc() as LarDoc | undefined], group);
+  // THE PLANES RIDE AS THE DOCUMENTS THEY ARE, history and all: their addresses came by chance, so no new device could begin one
+  // again, and a copy written fresh would never merge with the one another device holds.
+  const named = readFace(await readLocalPersonaKelChain(repo, anchors.personaKelPrefix!), accepted)?.project([...acts], group).planes ?? {};
+  const planes: Record<string, string> = { [personaUrl]: bytesToBase64(stoodDocumentBytes(persona)) };
+  for (const url of [named["intents"], named["identities"], named["circles"]]) {
+    const held = url ? await findOrThrow(repo, url, "a plane of the face").catch(() => null) : null;
+    if (held) planes[held.url] = bytesToBase64(stoodDocumentBytes(held));
+  }
+  const root = signerDid!.toLowerCase().replace(/^0x/, "");
+  const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
+  return {
+    ...circle, missed: (await hive.eventsFor(circle.key)).map(bytesToBase64), group, meshCabal, personaUrl, planes,
+    acts: JSON.parse(JSON.stringify(acts)) as unknown[], leaseEpoch: accepted.frontier.leaseEpoch,
+    frontier: JSON.parse(JSON.stringify(fleetFrontierCarriage(board.doc(), root))) as FaceBundleCircle["frontier"],
+  };
+}

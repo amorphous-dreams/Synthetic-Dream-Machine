@@ -63,7 +63,7 @@ import { larSealHome, larHouseRoot } from "../vessel-paths.js";
 import { writeFaceLabel } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
-import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
+import { type RestoreCard, runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
 import { loadOrMaterializeFloor } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -84,9 +84,9 @@ export interface FoundHearthOptions extends Omit<InitOptions, "admitPayload"> {
   readonly name:     string;
   /**
    * A RESTORE AS PERSONA ZERO: a face's backup bundle, its body still sealed, and the bundle key a person's route
-   * opened. The caller owns `bundleKey` and zero-fills it.
+   * opened, beside the person's card for that face. The caller owns both keys and zero-fills them.
    */
-  readonly restore?: { readonly sealedBody: Uint8Array; readonly bundleKey: Uint8Array };
+  readonly restore?: { readonly sealedBody: Uint8Array; readonly bundleKey: Uint8Array; readonly card: RestoreCard };
   /** The private label of the one chair the seat claim stands for (default: the face's own chair label). */
   readonly chair?:   string;
   /**
@@ -278,7 +278,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   }
   let charter: Awaited<ReturnType<typeof seed>> | null = null;
   const restored = await asFounding(() => restoreFaceBody({
-    body, as: 0, withRepo: (act) => act(opts.repo), ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), ...(ward.value ? { ward: ward.value } : {}),
+    body, as: 0, card: restore.card, withRepo: (act) => act(opts.repo), ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), ...(ward.value ? { ward: ward.value } : {}),
     founding: async () => { charter = await seed(); },
   }));
   const face = await light();

@@ -13,12 +13,11 @@ import { describe, expect, it } from "vitest";
 import { canonicalJsonBytes, hex, utf8Bytes } from "../src/crypto.js";
 import { FACE_BUNDLE_BODY_INFO, FACE_BUNDLE_DOMAIN } from "../src/domains.js";
 import {
-  bindBundleRoutes, bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, faceBundleMark, faceBundleResidue,
+  bindBundleRoutes, encodeFaceBundle, faceBundleBodyBytes, faceBundleMark, faceBundleResidue,
   mintBundleKey, openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody, sealFaceBundleBody,
   type FaceBundleBody,
 } from "../src/face-bundle.js";
 import { confirmPaperPin, draftPaperPin, bindSlot, openTreeKey, type SlotSpec } from "../src/keyslot.js";
-import { openMemorySection, sealMemorySection } from "../src/memory-section.js";
 import { mintPersonaInception } from "../src/persona-kel.js";
 import { mintTreeKey } from "../src/tree-key.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -40,11 +39,7 @@ function paperRoute(): { spec: SlotSpec; sheets: readonly string[] } {
 }
 const b64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64");
 
-function bodyFor(bundleKey: Uint8Array): FaceBundleBody {
-  const section = sealMemorySection(
-    [{ bagId: "lar:///ha.ka.ba/@test/bags/garden-notes", locator: "11".repeat(32), keyVersion: "22".repeat(32), key: KEY }],
-    bundleMemoryKeypair(bundleKey).public,
-  );
+function bodyFor(): FaceBundleBody {
   return {
     root: { signingKey: ROOT_SEED, verifyingKey: ROOT_KEY },
     rosterLine: { handleIndex: 2, verifyingKey: ROOT_KEY },
@@ -57,7 +52,10 @@ function bodyFor(bundleKey: Uint8Array): FaceBundleBody {
       recoveryContactSetHash: "9a".repeat(32), threshold: 1,
       recoveryContacts: [{ slot: "contact-a", label: "Recovery-contact-A (unassigned)", recoveryPubKey: "7b".repeat(32), confirmPhrase: "" }],
     },
-    memory: { section: b64(section), holds: [{ bagId: "lar:///ha.ka.ba/@test/bags/garden-notes", founding: "11".repeat(32), keyVersion: "22".repeat(32) }] },
+    circle: {
+      key: `0x${"5c".repeat(32)}`, archive: b64(KEY), missed: [b64(KEY)], group: "0xgroup-test", meshCabal: "0xcabal-test", personaUrl: "automerge:plane-test", planes: { "automerge:plane-test": b64(KEY) },
+      acts: [{ body: { act: "founding" } }], leaseEpoch: 3, frontier: { records: [{ body: {} }], snapshots: [["cid-test", ["raise-test"]]] },
+    },
   };
 }
 /** One whole cut: a fresh key, two routes, the body sealed and framed. */
@@ -65,7 +63,7 @@ async function cut() {
   const bundleKey = mintBundleKey();
   const paper = paperRoute();
   const tree = await bindBundleRoutes(bundleKey, [{ t: 1, pins: [PASS] }, paper.spec], nativeKdf);
-  const body = bodyFor(bundleKey);
+  const body = bodyFor();
   const bytes = encodeFaceBundle(tree, sealFaceBundleBody(faceBundleBodyBytes(body), bundleKey));
   return { bundleKey, tree, body, bytes, sheets: paper.sheets };
 }
@@ -130,22 +128,6 @@ describe("authenticated encryption covers the whole inner body", () => {
     const opened = await openBundleKey(spliced.tree, [PASS], nativeKdf);
     expect(opened.reading).toBe("opens");
     expect(opened.reading === "opens" && openFaceBundleBody(spliced.sealedBody, opened.bundleKey)).toBeNull();
-  });
-
-  it("the body key and the memory pair's secret half each differ from the bundle key and from one another", async () => {
-    const made = await cut();
-    const pair = bundleMemoryKeypair(made.bundleKey);
-    expect(hex(pair.secret)).not.toBe(hex(made.bundleKey));
-    // The body does not open under the pair's secret half, nor the section under the bundle key itself.
-    const read = readFaceBundle(made.bytes);
-    if (read.reading !== "readable") throw new Error("setup");
-    expect(openFaceBundleBody(read.sealedBody, pair.secret)).toBeNull();
-    const section = Uint8Array.from(Buffer.from(made.body.memory.section, "base64"));
-    expect(openMemorySection(section, made.bundleKey)).toBeNull();
-    // CONTROL: the pair the bundle key derives opens the section, and the same key derives the same pair.
-    const entries = openMemorySection(section, bundleMemoryKeypair(made.bundleKey).secret);
-    expect(entries).toHaveLength(1);
-    expect(hex(entries![0]!.key)).toBe(hex(KEY));
   });
 });
 
@@ -232,10 +214,10 @@ describe("two bundles share nothing, and a holder with no route reads the residu
     const residue = faceBundleResidue(made.bytes);
     expect(residue).toEqual({ length: made.bytes.length, slots: [{ t: 1, pins: ["passphrase"] }, { t: 1, pins: ["paper"] }] });
     const text = Buffer.from(made.bytes).toString("latin1");
-    for (const word of ["garden-notes", "the gardener", ROOT_SEED, ROOT_KEY, "nym-test", "E-test-prefix", "0xsigner-test"]) expect(text.includes(word)).toBe(false);
+    for (const word of ["automerge:plane-test", "0xgroup-test", "the gardener", ROOT_SEED, ROOT_KEY, "nym-test", "E-test-prefix", "0xsigner-test"]) expect(text.includes(word)).toBe(false);
     // CONTROL: the opened body does carry those words.
     const plain = Buffer.from(faceBundleBodyBytes(made.body)).toString("latin1");
-    for (const word of ["garden-notes", "the gardener", ROOT_SEED]) expect(plain.includes(word)).toBe(true);
+    for (const word of ["automerge:plane-test", "0xgroup-test", "the gardener", ROOT_SEED]) expect(plain.includes(word)).toBe(true);
   });
 
   it("a slot lifted from a bundle's tree into a vessel's tree opens nothing there", async () => {
@@ -247,7 +229,7 @@ describe("two bundles share nothing, and a holder with no route reads the residu
 });
 
 describe("the body's shape gives a seat key no home", () => {
-  const whole = (): Record<string, unknown> => JSON.parse(JSON.stringify(bodyFor(mintBundleKey()))) as Record<string, unknown>;
+  const whole = (): Record<string, unknown> => JSON.parse(JSON.stringify(bodyFor())) as Record<string, unknown>;
 
   it("CONTROL: a whole body reads back, in one spelling alone", () => {
     const body = whole();
@@ -266,11 +248,13 @@ describe("the body's shape gives a seat key no home", () => {
     ["a device edge inside the anchors", (b: Record<string, unknown>) => { (b["anchors"] as Record<string, unknown>)["deviceEdge"] = {}; }],
     ["a key group id inside the anchors", (b: Record<string, unknown>) => { (b["anchors"] as Record<string, unknown>)["personaGroupId"] = "ab"; }],
     ["a second face's root", (b: Record<string, unknown>) => { b["roots"] = [b["root"]]; }],
-    ["a bare key inside a holding", (b: Record<string, unknown>) => { ((b["memory"] as { holds: Record<string, unknown>[] }).holds[0]!)["key"] = "aa".repeat(32); }],
+    ["the circle key's own seed beside its archive", (b: Record<string, unknown>) => { (b["circle"] as Record<string, unknown>)["seed"] = "aa".repeat(32); }],
     ["a root seed of another width", (b: Record<string, unknown>) => { (b["root"] as Record<string, unknown>)["signingKey"] = "aa".repeat(31); }],
     ["a proof key scope named twice", (b: Record<string, unknown>) => { (b["faceProofKeys"] as unknown[]).push((b["faceProofKeys"] as unknown[])[0]); }],
     ["a key event that reads torn", (b: Record<string, unknown>) => { (b["kel"] as Record<string, unknown>[])[0]!["seq"] = -1; }],
-    ["no memory part", (b: Record<string, unknown>) => { delete b["memory"]; }],
+    ["no circle part", (b: Record<string, unknown>) => { delete b["circle"]; }],
+    ["an archive that reads as no base64", (b: Record<string, unknown>) => { (b["circle"] as Record<string, unknown>)["archive"] = "not base64!"; }],
+    ["a lease epoch below zero", (b: Record<string, unknown>) => { (b["circle"] as Record<string, unknown>)["leaseEpoch"] = -1; }],
     ["a handle-book record with a part the shape does not name", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["veilKey"] = "aa".repeat(32); }],
     ["a handle-book record tagged by two faces", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["recognisedBy"] = [{ face: "a1".repeat(32), petname: null }, { face: "b2".repeat(32), petname: "other" }]; }],
     ["a handle-book record whose tag carries a stray part", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["recognisedBy"] = [{ face: "a1".repeat(32), petname: null, seat: true }]; }],
@@ -294,7 +278,7 @@ describe("the body's shape gives a seat key no home", () => {
   });
 
   it("the sealer refuses a body that reads as no body, and seals nothing", () => {
-    const body = { ...bodyFor(mintBundleKey()), veilKey: "aa".repeat(32) } as unknown as FaceBundleBody;
+    const body = { ...bodyFor(), veilKey: "aa".repeat(32) } as unknown as FaceBundleBody;
     expect(() => faceBundleBodyBytes(body)).toThrow(/no bundle body/);
   });
 });

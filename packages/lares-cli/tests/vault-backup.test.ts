@@ -27,7 +27,6 @@ const VESSEL_ROUTE = "the-vessel-route-for-a-backup-test";
 const BUNDLE_ROUTE = "the-bundle-route-for-a-backup-test";
 const routes: SlotSpec[] = [{ t: 1, pins: [{ kind: "passphrase", passphrase: BUNDLE_ROUTE }] }];
 const vesselCredentials = [{ kind: "passphrase", passphrase: VESSEL_ROUTE }] as const;
-const HOLD = { bagId: "lar:///ha.ka.ba/@test/bags/garden-notes", founding: "11".repeat(32), keyVersion: "22".repeat(32) };
 const BODY = new TextEncoder().encode("a body the vessel sealed for this test");
 const FACE = { handleIndex: 2, verifyingKey: "ab".repeat(32) };
 const CARRIES = { keyEvents: 1, faceProofKeys: 1, handleBookRecords: 3, petname: true, handle: false, recoveryContacts: 0 };
@@ -42,7 +41,7 @@ function vessel() {
   const send = async (frame: CustodyFrame) => {
     frames.push(frame);
     if (frame.op !== "backup" || !("key" in frame)) throw new Error("another frame");
-    return { op: "backup", sealedBody: Buffer.from(sealFaceBundleBody(BODY, hexToBytes(frame.key))).toString("base64"), holds: [HOLD], face: FACE, carries: CARRIES };
+    return { op: "backup", sealedBody: Buffer.from(sealFaceBundleBody(BODY, hexToBytes(frame.key))).toString("base64"), face: FACE, carries: CARRIES };
   };
   return { frames, send };
 }
@@ -52,7 +51,7 @@ describe("a cut writes a bundle only where the vessel answered a sealed body", (
     const v = vessel();
     const out = join(dir, "face.bundle");
     const landed = await cutBundleToFile({ face: 2, out, vesselCredentials, bundleRoutes: routes, send: v.send });
-    expect(landed).toMatchObject({ ok: true, out, face: FACE, holds: [HOLD], carries: CARRIES, slots: 1 });
+    expect(landed).toMatchObject({ ok: true, out, face: FACE, carries: CARRIES, slots: 1 });
     expect(statSync(out).mode & 0o777).toBe(0o600);
     const read = readFaceBundle(new Uint8Array(readFileSync(out)));
     expect(read.reading).toBe("readable");
@@ -115,18 +114,13 @@ describe("a cut writes a bundle only where the vessel answered a sealed body", (
     expect(existsSync(fresh)).toBe(false);
   });
 
-  it("V6 — a landed cut names each bag and version, and says the sealed bytes must survive elsewhere", async () => {
+  it("V6 — a landed cut names the circle it carries, and says the sealed bytes must survive elsewhere", async () => {
     const v = vessel();
     const landed = await cutBundleToFile({ face: 2, out: join(dir, "face.bundle"), vesselCredentials, bundleRoutes: routes, send: v.send });
     if (!landed.ok) throw new Error("setup");
     const text = backupLines(landed).join("\n");
-    expect(text).toContain(HOLD.bagId);
-    expect(text).toContain(HOLD.keyVersion.slice(0, 16));
     expect(text).toContain(SEALED_BYTES_LINE);
-    expect(text).toContain("values written after this cut included");
-    expect(text).toContain("no version minted after this cut");
-    const bare = backupLines({ ...landed, holds: [] }).join("\n");
-    expect(bare).toContain("no content key");
-    expect(bare).toContain(SEALED_BYTES_LINE);
+    expect(text).toContain("this file alone seats nobody");
+    expect(text).toContain("Keep the card apart");
   });
 });

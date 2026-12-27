@@ -358,32 +358,17 @@ export const SEALED_HAND_OVER_DOMAIN = mint("sealed-hand-over");
 export const NEXUS_KEY_HAND_OVER_DOMAIN = mint("nexus-key-hand-over");
 /** A KEY PARCEL: one lockbox, its key version record and the wrap's public operations, for one reader. */
 export const SEALED_KEY_PARCEL_DOMAIN = mint("sealed-key-parcel");
-/** A MEMORY-IMPORT RECORD: its clear part hashes to the record id under this name. */
-export const SEALED_MEMORY_IMPORT_DOMAIN = mint("sealed-memory-import");
 /** A RE-SEAL RECORD: one replacement a roll's successor re-sealed; its clear part hashes to the record id under this name. */
 export const SEALED_RESEAL_DOMAIN = mint("sealed-re-seal");
-/** A backup bundle's MEMORY SECTION: the image of its entries, each a bag's id, its locator, a key version
- *  id and that version's content key. */
-export const SEALED_MEMORY_SECTION_DOMAIN = mint("sealed-memory-section");
-/** The seal a MEMORY SECTION rides under: sealed to the public half of the pair its bundle key derives. */
-export const SEALED_MEMORY_BOX_INFO = mint("sealed-memory-box");
-/** The seal the section pair's SECRET half rides under to the one island that imports: sealed to a public
- *  key that island named for one import. */
-export const SEALED_MEMORY_DOOR_INFO = mint("sealed-memory-door");
-/** What a vessel's MAIN THREAD signs when it asks its own daemon island to cut or import a memory section. */
-export const MEMORY_ASK_DOMAIN = mint("memory-ask");
 
 // ── THE BACKUP BUNDLE ───────────────────────────────────────────────────────────────────────────
 // Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-bundle.
 /** The BACKUP BUNDLE's own name: its SHA-256 prefix stands as the format mark, and it leads the associated
  *  data of the bundle's sealed body. A changed format takes a new name: the body that carries the face's
- *  enrolled recovery contact set took this one. */
-export const FACE_BUNDLE_DOMAIN = mint("face-bundle-recovery-contact-set");
+ *  circle took this one. */
+export const FACE_BUNDLE_DOMAIN = mint("face-bundle-circle");
 /** The HKDF `info` a bundle's BODY KEY derives under, from the bundle key. */
 export const FACE_BUNDLE_BODY_INFO = mint("face-bundle-body");
-/** The HKDF `info` a bundle's MEMORY SECTION key pair derives under, from the bundle key. Apart from the
- *  body key's name, so the pair's secret half never equals the key that opens the body. */
-export const FACE_BUNDLE_MEMORY_INFO = mint("face-bundle-memory");
 /** A PARTY'S OWN LOG VIEW of one face: the head a recovery contact, a seated chair or a sibling device holds for that
  *  face's key history, signed by the party's own key. A restored face stands provisional until one agrees. */
 export const FACE_LOG_VIEW_DOMAIN = mint("face-log-view");

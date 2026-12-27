@@ -19,23 +19,22 @@ const ROOT_KEY = "ab".repeat(32);
 const body: FaceBundleBody = {
   root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey: ROOT_KEY }, rosterLine: { handleIndex: 0, verifyingKey: ROOT_KEY },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: {}, faceProofKeys: [], handleBook: { records: [] },
-  recoveryContactSet: null, memory: { section: "", holds: [] }, addressSecret: "cd".repeat(32),
+  recoveryContactSet: null, circle: null, addressSecret: "cd".repeat(32),
 };
 
 function door(opts: { granted: boolean }) {
-  const cutTo: string[] = [];
+  const cutTo: number[] = [];
   const sealed: string[] = [];
   const handle = custodyFrameHandler({
     holder: { isUnlocked: () => true } as unknown as CustodyHolder,
     testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
-    backupBody: async (face, memoryTo) => {
-      cutTo.push(Buffer.from(memoryTo).toString("hex"));
-      return { body, holds: [], face: { handleIndex: face, verifyingKey: ROOT_KEY }, carries: { keyEvents: 0, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 } };
+    backupBody: async (face) => {
+      cutTo.push(face);
+      return { body, face: { handleIndex: face, verifyingKey: ROOT_KEY }, carries: { keyEvents: 0, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 } };
     },
     pulama: {
       standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [0], tellWorn: async () => {},
-      backupKey: async () => (opts.granted ? "11".repeat(32) : null),
-      backupSeal: async (_ordinal, b) => { sealed.push(b); return Buffer.from("the-whole-bundle").toString("base64"); },
+      backupSeal: async (_ordinal, b) => { if (!opts.granted) return null; sealed.push(b); return Buffer.from("the-whole-bundle").toString("base64"); },
     },
   });
   const send = (frame: unknown): Promise<Record<string, unknown>> => new Promise((resolve) => {
@@ -46,22 +45,22 @@ function door(opts: { granted: boolean }) {
 }
 
 describe("the custody door's backup under a pūlama", () => {
-  test("F1 the door cuts to the grant's memory key and the pūlama seals the bundle whole", async () => {
+  test("F1 the door cuts the body and the pūlama seals the bundle whole", async () => {
     const d = door({ granted: true });
     const a = await d.send({ op: "backup", credentials: [], face: 0 });
     expect(a).toMatchObject({ op: "backup", bundle: Buffer.from("the-whole-bundle").toString("base64"), face: { handleIndex: 0 } });
-    expect(d.cutTo).toEqual(["11".repeat(32)]);
+    expect(d.cutTo).toEqual([0]);
     const handed = readFaceBundleBody(Uint8Array.from(Buffer.from(d.sealed[0]!, "base64")));
     expect(handed?.root.signingKey).toBe(ROOT_AT_THE_PULAMA);
     expect(Buffer.from(faceBundleBodyBytes(body)).toString("base64")).toBe(d.sealed[0]);
   });
 
-  test("F2 with no grant the door refuses by name and cuts nothing", async () => {
+  test("F2 with no grant the door refuses by name and hands out nothing", async () => {
     const d = door({ granted: false });
     const a = await d.send({ op: "backup", credentials: [], face: 0 });
     expect(a).toMatchObject({ op: "backup", status: "error", refusal: { reason: "no-backup-grant" } });
     expect(String(a["errorMessage"])).toContain("tools/lares-container.sh pulama backup 0");
-    expect(d.cutTo).toEqual([]);
+    expect(a["bundle"]).toBeUndefined();
   });
 
   test("F3 a frame carrying a key reads as the vessel-held frame", async () => {
