@@ -328,6 +328,9 @@ describe.skipIf(wikiSkip)(`two hands on one canon page${skipNote}`, () => {
     }
     expect(s.fields(A_SLOT)["text"]).toMatch(/one line\nanother line/);
     expect(s.fields(A_SLOT)["text"]).not.toContain("toml meta");
+    // Words put back as they stand move nothing, and the answer still names where the next write begins.
+    const same = await read();
+    expect(await put({ title: A_SLOT, text: same.body.trim(), base: same.base })).toMatchObject({ decision: "noop", base: expect.stringMatching(/^heads:/) });
     // A field the hand changed in the fence moves; fences of stamps already sitting in the words leave with the next save.
     const { body, base } = await read();
     const stamp = '```toml meta\nmodified = "20261227000000000"\n```\n\n';
