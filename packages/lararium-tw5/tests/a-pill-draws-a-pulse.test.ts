@@ -114,8 +114,20 @@ describe.skipIf(wikiSkip)(`a pill draws a pulse${skipNote}`, () => {
       expect(listed(html)).toEqual(["Herbs", "mint", "first-seed", "Room 6", "sage"]);
     });
 
+    test("two quiet words tell the groups apart: \"marks\" over the pages the tag marks, \"holds\" over what rests beneath it", () => {
+      const html = dropped(`<<tag "${HERB}">>`);
+      expect([...html.matchAll(/<div class="lar-place-word">([^<]*)<\/div>/g)].map((hit) => hit[1])).toEqual(["marks", "holds"]);
+      const at = (word: string): number => html.indexOf(word, html.indexOf(`class="lar-place"`));
+      expect(at(">marks<")).toBeLessThan(at(">mint<"));
+      expect(at(">Room 6<")).toBeLessThan(at(">holds<"));
+      expect(at(">holds<")).toBeLessThan(at(">sage<"));
+      e.setTiddler({ title: "Room 7", tags: "loose", text: "x" });
+      expect([...dropped(`<<tag "loose">>`).matchAll(/lar-place-word">([^<]*)</g)].map((hit) => hit[1])).toEqual(["marks"]);
+    });
+
     test("a tag with no page of its own still offers its link, as the core's does", () => {
       expect(listed(dropped(`<<tag "never-made">>`))).toEqual(["never-made"]);
+      expect(dropped(`<<tag "never-made">>`)).not.toContain("lar-place-word");
     });
   });
 });

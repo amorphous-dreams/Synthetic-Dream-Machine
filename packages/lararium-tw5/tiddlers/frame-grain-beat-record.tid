@@ -1,0 +1,25 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/beat-record
+type: text/vnd.tiddlywiki
+
+<!-- A RECORD'S CARD: its name above (the headline and the trail), and here its value: the first line of its text, as written,
+     in the fixed-width face. Where the record says what it holds (`caption`, else `description`) those words follow, quiet.
+     A record that holds no text says how many other fields it holds.
+
+     COST. Three field reads of the one page. -->
+\whitespace trim
+<$let value={{{ [<currentTiddler>get[text]splitregexp[\n]first[]] }}}
+	said={{{ [<currentTiddler>get[caption]!is[blank]] ~[<currentTiddler>get[description]!is[blank]] }}}>
+<div class="lar-grain lar-grain-beat lar-beat-record">
+<p>
+<%if [<value>!is[blank]] %>
+<code class="lar-beat-value"><$text text=<<value>>/></code>
+<%else%>
+<span class="lar-grain-bare"><$text text={{{ [<currentTiddler>fields[]] -title -text +[count[]addprefix[holds no value; ]addsuffix[ other fields]] }}}/></span>
+<%endif%>
+<%if [<said>!is[blank]] %>
+<span class="lar-beat-said"><$text text=<<said>>/></span>
+<%endif%>
+</p>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/open" $mode="inline"/>
+</div>
+</$let>

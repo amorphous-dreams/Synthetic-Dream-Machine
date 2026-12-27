@@ -76,6 +76,13 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 }
 
+.lar-place-word {
+	padding: 0.35em 14px 0 14px;
+	font-size: 0.75em;
+	letter-spacing: 0.06em;
+	color: <<colour muted-foreground>>;
+}
+
 .lar-place-section {
 	font-style: italic;
 	font-weight: 300;

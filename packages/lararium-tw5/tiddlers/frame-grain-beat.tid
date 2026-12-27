@@ -9,8 +9,7 @@ type: text/vnd.tiddlywiki
      The block draws as wikitext where the page holds wikitext and stands outside `$:/`; any other page's block draws as the
      plain characters it holds, so a stylesheet's or a module's first lines never run.
 
-     IN A RESTING RIVER (filters/lar-lens) a folded card ends in one press, ›, whose reach covers the whole card (styles/frame-grain):
-     it navigates to the page, the window's history names it as the page under reading, and the fold moves.
+     In a resting river a folded card ends in its one press (grain/open).
 
      COST. Two field reads, one scan of the page's text for its first slot mark, and one section's text split on blank lines. -->
 \whitespace trim
@@ -32,8 +31,6 @@ type: text/vnd.tiddlywiki
 <%else%>
 <p class="lar-grain-bare">This page holds no words yet.</p>
 <%endif%>
-<%if [<currentTiddler>lar.lens[folded]] %>
-<$button class="tc-btn-invisible lar-beat-open" to=<<currentTiddler>> tooltip="open this page; the page under reading folds" aria-label={{{ [<currentTiddler>lar.name[]addprefix[open ]] }}}>›</$button>
-<%endif%>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/open" $mode="inline"/>
 </div>
 </$let>

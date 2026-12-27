@@ -12,7 +12,8 @@ type: text/vnd.tiddlywiki
      draws as a link, by the name it declares or else by its own segment. A long level stops at forty pages and says how many it holds; a press draws them all.
 
      For a tag the list leads with the pages the tag marks, through the core's own draggable list, and the pages beneath leave
-     those out.
+     those out. A tag that names a place does two things, and two quiet words tell the groups apart: "marks" over the pages
+     it marks anywhere, "holds" over what rests beneath it. Each word draws only over a group that holds something.
 
      COST. Nothing here runs before a press. A press asks the store for the titles under one prefix and the sections of one page;
      a tag's press also asks for what it tags. -->
@@ -42,7 +43,13 @@ type: text/vnd.tiddlywiki
 <div class="lar-place-item lar-place-section"><$link to=<<section>>><$text text={{{ [<section>removeprefix<level>] }}}/></$link></div>
 </$list>
 <%if [<tagged>match[yes]] :filter[<level>match<at>] %>
+<%if [<at>tagging[]first[]] %>
+<div class="lar-place-word">marks</div>
+<%endif%>
 <$macrocall $name="list-tagged-draggable" tag=<<at>> class="lar-place-marked" itemTemplate="$:/core/ui/ListItemTemplate"/>
+<%if [function[lar.place.folders]] [function[lar.place.pages]] +[first[]] %>
+<div class="lar-place-word">holds</div>
+<%endif%>
 <%endif%>
 <$list filter="[function[lar.place.folders]]" variable="folder">
 <$let into={{{ [<under>addsuffix<folder>] }}}>

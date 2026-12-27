@@ -154,11 +154,49 @@ describe.skipIf(wikiSkip)(`the dial on a page${skipNote}`, () => {
     (e.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler("$:/config/lares/aperture");
   });
 
-  test("a record draws its table at every grain, and its dial greys", () => {
-    const rest = page(RECORD), pulse = at(RECORD, "pulse");
-    expect(pulse).toContain("lar-record");
-    expect(dial(pulse)).toEqual({ off: true, at: null, stops: ["pulse", "beat", "measure", "arc", "theme"] });
-    expect(pulse.match(/<button[^>]*lar-dial-stop[^>]*>/g)!.every((button) => button.includes("disabled"))).toBe(true);
-    expect(plain(pulse)).toBe(plain(rest));
+  test("measure draws each line as words: emphasis, code and a fence's language render, and nothing in a quoted line runs", () => {
+    const OTHER = "lar:///ha.ka.ba/garden/notes/marked";
+    const marked = ["```toml meta", `title = "${OTHER}"`, 'type = "text/memetic-wikitext+tiddlywiki"', "```", "",
+      "<<~ ahu slot=`#/head`>>", "", "!! Ahu", "", "//ahu// — a ''heap'' with `#/name` inside.", "", "<<~/ahu>>", "",
+      "<<~ ahu slot=`#/schema`>>", "", "!! Schema", "", "```toml", "x = 1", "```", "", "<<~/ahu>>", "",
+      "<<~ ahu slot=`#/calls`>>", "", "See {{leak-source}} and <$text text=\"LEAK-TWO\"/> here.", "", "<<~/ahu>>"].join("\n");
+    for (const record of deserializeCarrier(frameCarrier({ head: { uri: OTHER, namespace: "⊙" }, body: marked }), { title: OTHER }).records) e.setTiddler(record as Record<string, string>);
+    e.setTiddler({ title: "leak-source", text: "LEAK-ONE" });
+    const html = at(OTHER, "measure");
+    const lines = [...html.matchAll(/<span class="lar-measure-first">([\s\S]*?)<\/span><\/div>/g)].map((hit) => hit[1]!);
+    expect(lines.length).toBe(3);
+    expect(lines[0]).toMatch(/Ahu · <em>ahu<\/em> — a <strong>heap<\/strong> with <code>#\/name<\/code> inside\./);
+    expect(lines[1]).toMatch(/^Schema · <code>toml<\/code>$/);
+    expect(lines[2]).toContain("{{leak-source}}");
+    expect(html).not.toContain("LEAK-ONE");
+    expect(lines[2]).not.toMatch(/See .*LEAK-TWO here/);
+    expect(html).not.toContain("```");
+  });
+
+  test("a record knows a card and the whole: its value at beat, its table from measure up, and no dial", () => {
+    const rest = page(RECORD), pulse = at(RECORD, "pulse"), beat = at(RECORD, "beat");
+    expect(rest).toContain("lar-record");
+    expect(rest).not.toContain(`class="lar-dial"`);
+    expect(plain(at(RECORD, "measure"))).toBe(plain(rest));
+    expect(plain(at(RECORD, "theme"))).toBe(plain(rest));
+    expect(pulse).not.toContain("lar-record");
+    expect(pulse).toContain("lar-at-pulse");
+    expect(beat).toContain("lar-at-beat");
+    expect(beat).not.toContain(`class="tc-view-field-table`);
+    expect(beat).toMatch(/<code class="lar-beat-value">3<\/code>/);
+    expect(beat).toMatch(/<span class="lar-beat-said">How deep the beds run<\/span>/);
+    expect(beat).not.toContain(`class="lar-dial"`);
+  });
+
+  test("a tool's card says one line and offers its press; from measure up the tool draws its own body", () => {
+    e.setTiddler({ title: "lar:///ha.ka.ba/garden/tools/almanac", "lar-kind": "tool", description: "When to sow, by the moon", text: "<$button>sow</$button> the almanac's own body" });
+    const TOOL = "lar:///ha.ka.ba/garden/tools/almanac";
+    const beat = at(TOOL, "beat");
+    expect(beat).toMatch(/<span class="lar-beat-said">When to sow, by the moon<\/span>/);
+    expect(beat).toMatch(/<button[^>]*class="[^"]*lar-beat-press[^"]*"[^>]*>open<\/button>/);
+    expect(plain(beat)).not.toContain("almanac's own body");
+    expect(beat).not.toContain(`class="lar-dial"`);
+    expect(plain(at(TOOL, "measure"))).toContain("almanac's own body");
+    expect(plain(page(TOOL))).toContain("almanac's own body");
   });
 });
