@@ -5,8 +5,8 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  CAST_METHOD, CAST_TITLE_PREFIX, OPERATOR_COINS, ORACLE_THROW_STANDS, askingCastTitle, askingId, castFields, castFromCoins,
-  castFromLines, castReadingTitles, castText, castThreeCoins, castTitle, figureOf, hexagramOf, normalizeAsking, parseCoins, readingTitle,
+  CAST_METHOD, CAST_TITLE_PREFIX, NO_READING_READ, OPERATOR_COINS, ORACLE_THROW_STANDS, askingCastTitle, askingId, castFields, castFromCoins,
+  castFromLines, castReadingTitles, castText, castThreeCoins, castTitle, figureOf, hexagramOf, normalizeAsking, parseCoins,
   throwLine, type LineValue, DIE_METHOD, castDie, drawDie, castFromDie, dieFace, dieReadingTitle, RUN_METHODS,
   DEFAULT_JING, ORACLE_SPREAD_PARAM, jingLayoutFault, parseJing,
 } from "../src/oracle-cast.js";
@@ -161,7 +161,16 @@ describe("oracle-cast — the result as a tiddler, written once", () => {
     });
     expect(fields["readings"]).toBe(castReadingTitles(cast).map((t) => `[[${t}]]`).join(" "));
     expect(fields["text"]).toContain(ORACLE_THROW_STANDS);
-    expect(fields["text"]).toContain(`{{${readingTitle("doa", 15)}#/reading}}`);
+  });
+
+  test("the body holds the readings its caller quoted, and with none in hand says so in words; no body leans on a transclusion", () => {
+    const quoted = castFields(cast, undefined, "''15. Turn Me On''\n\nthe words\n\n//DOA//")["text"]!;
+    expect(quoted).toContain("the words\n\n//DOA//");
+    expect(quoted).not.toContain(NO_READING_READ);
+    const die = castFromDie(3, 6, "seeded", ASK, "d6");
+    for (const text of [castFields(cast)["text"]!, castFields(die)["text"]!]) expect(text).toContain(NO_READING_READ);
+    expect(castFields(die, undefined, "the third face")["text"]).toContain("the third face");
+    for (const text of [quoted, castFields(cast)["text"]!, castFields(die)["text"]!]) expect(text).not.toContain("{{");
   });
 
   test("the readings name both sources for both hexagrams", () => {
