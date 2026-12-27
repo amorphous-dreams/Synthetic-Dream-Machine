@@ -71,6 +71,18 @@ describe("the browser probe waits on the page's verdict", () => {
     expect(p.listening()).toBe(0);
   });
 
+  test("RED: a worker that arrives while it still boots gets asked again once it speaks", async () => {
+    const wiki: FakeWorker = { name: "wiki.worker", face: false }, p = fakePage([wiki]);
+    let got: unknown = null;
+    const waiting = awaitFaceIsland(p.page, holds).then((r) => { got = r; return r; });
+    p.waits[0]!.answer({ live: true }); p.emit("worker");
+    await turns();
+    expect(got, "it stands and publishes no face yet, and no other worker comes").toBeNull();
+    wiki.face = true; p.emit("console");
+    expect(await waiting).toEqual({ island: { name: "wiki.worker", face: true } });
+    expect(p.listening()).toBe(0);
+  });
+
   test("RED: a worker that arrives while the others get asked counts as heard", async () => {
     const workers: FakeWorker[] = [{ name: "keeper.worker", face: false }], p = fakePage(workers);
     const waiting = awaitFaceIsland(p.page, async (w) => {

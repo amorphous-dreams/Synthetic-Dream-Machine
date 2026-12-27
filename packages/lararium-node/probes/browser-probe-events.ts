@@ -8,11 +8,14 @@
  * until the harness owner cancels the run.
  */
 
+/** What the wait hears: the page's end, a worker's arrival, and each line the page or a worker speaks (`console`). */
+export type ProbeEvent = "crash" | "close" | "worker" | "console";
+
 /** The slice of a Playwright page this wait reads. */
 export interface ProbePage<W> {
   workers(): W[];
-  on(event: "crash" | "close" | "worker", listener: () => void): unknown;
-  off(event: "crash" | "close" | "worker", listener: () => void): unknown;
+  on(event: ProbeEvent, listener: () => void): unknown;
+  off(event: ProbeEvent, listener: () => void): unknown;
   waitForFunction(fn: () => unknown, arg: undefined, options: { timeout: 0 }): Promise<{ jsonValue(): Promise<unknown> }>;
 }
 
@@ -34,8 +37,9 @@ export const pageVerdict = async (): Promise<{ live: true } | { failed: string }
 
 /**
  * Wait for the page's verdict, then answer the worker that publishes the face. `holdsFace` asks one worker whether its
- * global scope publishes it. A page holds several workers and the first to arrive may keep the keys alone, so each arrival
- * asks them all again, until one publishes the face or the page ends.
+ * global scope publishes it. A page holds several workers and the first to arrive may keep the keys alone; one arrives while
+ * its engine still boots, and its kernel speaks a line at each boot phase. So each arrival and each spoken line asks them all
+ * again, until one publishes the face or the page ends.
  */
 export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker: W) => Promise<boolean>): Promise<FaceIsland<W>> {
   let onCrash: () => void = () => {}, onClose: () => void = () => {}, onWorker: () => void = () => {};
@@ -43,6 +47,7 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
   let arrivals = 0, hear: () => void = () => {};
   onWorker = () => { arrivals++; hear(); };
   page.on("worker", onWorker);
+  page.on("console", onWorker);
   const arrivalPast = (seen: number): Promise<null> => new Promise((resolve) => { hear = () => resolve(null); if (arrivals > seen) resolve(null); });
   const ended = new Promise<string>((resolve) => {
     onCrash = () => resolve("the page crashed before it read live");
@@ -69,5 +74,6 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
     page.off("crash", onCrash);
     page.off("close", onClose);
     page.off("worker", onWorker);
+    page.off("console", onWorker);
   }
 }
