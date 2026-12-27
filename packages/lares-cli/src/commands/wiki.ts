@@ -275,7 +275,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
     const ownRealm = /\(own realm ([0-9a-f]{64})\)/.exec(msg)?.[1];
     if (code === "no-such-wiki" && !dryRun && ownRealm !== undefined && labelRealmOf(realmDoors, slug) === ownRealm) {
       const seat = await realmDoors.seat(slug);
-      if (seat.answered && seat.realms.length === 0) {
+      if (seat.house === "seated" && seat.realms.length === 0) {
         const done = await localHalf(true);
         emit(args, { ok: true, requestId: r.requestId, data: { slug, status: "already-retired", ...done.folder ? { folderSetAside: done.folder.to } : {} },
           human: () => console.log(`wiki: ${slug}  status: already-retired (the vessel holds no shell of it; this face's local half finished${done.folder ? `, its folder set aside at ${done.folder.to}` : ""})`) });

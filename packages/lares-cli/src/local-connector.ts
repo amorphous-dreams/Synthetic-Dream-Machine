@@ -228,7 +228,9 @@ export function whoHolds(dataDir?: string | null, requestId?: string): Promise<W
 }
 
 /** The local socket refused (absent/stale) — `runVerb` turns this into DaemonUnreachable. */
-export class UdsUnreachable extends Error {}
+export class UdsUnreachable extends Error {
+  override readonly name = "UdsUnreachable";
+}
 
 /**
  * THE SOCKET WENT BEFORE ITS ANSWER CAME: the outcome stays unknown, never a verdict on the act itself.

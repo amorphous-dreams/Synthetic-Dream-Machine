@@ -94,6 +94,12 @@ describe("a put or msg rests before it is sent", () => {
     expect(kept!.flight).toBeUndefined();
   });
 
+  it("a waking vessel's answer never burns the letter", async () => {
+    door.answer = (requestId) => ({ status: "error", requestId, errorMessage: "vessel-waking: the house wakes", refusal: { reason: "vessel-waking" } });
+    expect(await put()).not.toBe(0);
+    expect(listOutbox()).toHaveLength(1);
+  });
+
   it("a read and a delete rest nothing while the door answers", async () => {
     door.answer = done({ decision: "removed" });
     await cmdCall(parseArgs(["delete", "title=Room 4"]));

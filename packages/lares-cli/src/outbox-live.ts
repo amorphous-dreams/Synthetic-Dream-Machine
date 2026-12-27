@@ -4,53 +4,52 @@
  *
  * A CALL ENTRY rides the door with its own request id (minted at queue time): a face entry on a session of its face, every other
  * through `houseAsk`, the vessel's socket inside or the relay on the host. A LINE ENTRY replays the CLI line whole in a child
- * `lares` (its stdin fed back, `LARES_OUTBOX_POURING=1` so the child never pours in turn); the child's exit reads the answer.
+ * `lares` (its stdin fed back, `LARES_OUTBOX_POURING=1` so the child never pours in turn); the child's exit and envelope read the answer.
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
-import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
-import { DaemonUnreachable } from "./verb-call.js";
-import { callPourAnswer, notYet, outboxDir, owesPour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { readFault, readRefusal } from "./house-reading.js";
+import { OutcomeUnknown } from "./local-connector.js";
+import { callPourAnswer, outboxDir, owesPour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 import { pour } from "./outbox-pour.js";
 import { MSG_HEADS } from "./summoned-stream.js";
-
-/** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
- *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
-function silentFault(err: unknown): boolean {
-  if (err instanceof DaemonUnreachable || err instanceof OutcomeUnknown || err instanceof UdsUnreachable) return true;
-  const name = err instanceof Error ? err.name : "";
-  return name === "VesselKeyAbsent" || name === "HouseRootUnnamed";
-}
-
-/** Words a replayed line prints where its own door went silent again (it queued, or found no daemon). */
-const SILENT_WORDS = /daemon-unreachable|no lares daemon|door-silent|no-vessel|queued in the outbox|outcome-unknown/;
-
-/** Words a replayed line prints where its write stands in memory and waits unsealed. */
-const OWED_WORDS = /\bowed: the write landed/;
 
 /** The lares entry a line replays through. */
 export const LARES_BIN = fileURLToPath(new URL("./bin/lares.js", import.meta.url));
 
-/** Replay one CLI line in a child `lares`; its exit and its words read the answer. */
+/**
+ * What a replayed line's exit and envelope say. Exit 0 lands. A refusal burns nothing here either way; it holds only where the
+ * envelope names one the house judged. A child that printed no envelope told nobody anything, so its entry keeps.
+ */
+export function replayAnswer(exit: number | null, stdout: string, said: string): PourAnswer {
+  if (exit === 0) return { state: "landed" };
+  type Failure = { code?: string; message?: string; dark?: boolean };
+  let error: Failure | undefined;
+  for (const line of stdout.split("\n").reverse()) {
+    try { const read = JSON.parse(line) as { ok?: unknown; error?: Failure }; if (read.ok === false && read.error) { error = read.error; break; } }
+    catch { /* a line of prose */ }
+  }
+  if (error === undefined) return { state: "owed", message: said.trim().split("\n").slice(-3).join(" · ") || `exit ${exit}` };
+  const { code = "", message = `exit ${exit}`, dark } = error;
+  if (code === "owed" || code.startsWith("outcome-")) return { state: "owed", message };
+  if (code === "queued" || code === "daemon-unreachable" || code === "house-down" || dark === true) return { state: "silent", message };
+  return { state: readRefusal(message) === "refused" ? "refused" : "waiting", message };
+}
+
+/** Replay one CLI line in a child `lares`, asking for its envelope. */
 export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env): Promise<PourAnswer> {
   return new Promise((resolve) => {
     // The line replays under the summons it ran under, never the pouring hand's own.
     const { LARES_SUMMONED: _pourer, ...rest } = env;
     const summons = entry.summoned !== undefined ? { LARES_SUMMONED: entry.summoned } : {};
-    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
-    let said = "";
-    child.stdout.on("data", (b: Buffer) => { said += b.toString("utf8"); });
+    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv, "json=true"], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "", said = "";
+    child.stdout.on("data", (b: Buffer) => { stdout += b.toString("utf8"); said += b.toString("utf8"); });
     child.stderr.on("data", (b: Buffer) => { said += b.toString("utf8"); });
     child.on("error", (err) => resolve({ state: "silent", message: `the replay could not start: ${err.message}` }));
-    child.on("close", (code) => {
-      const tail = said.trim().split("\n").slice(-3).join(" · ") || `exit ${code}`;
-      if (code === 0) return resolve({ state: "landed" });
-      if (OWED_WORDS.test(said)) return resolve({ state: "owed", message: tail });
-      if (notYet(said)) return resolve({ state: "waiting", message: tail });
-      resolve(SILENT_WORDS.test(said) ? { state: "silent", message: tail } : { state: "refused", message: tail });
-    });
+    child.on("close", (exit) => resolve(replayAnswer(exit, stdout, said)));
     child.stdin.end(entry.stdin ?? "");
   });
 }
@@ -105,12 +104,15 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
     const outcome = readVerbOutcome(result);
     // OWED: the write ran and its save waits unsealed (sealed-store#/owed). A stop before the seal loses it, so the entry keeps.
     if (!outcome.ok && outcome.code === "owed") return { state: "owed", message: outcome.error ?? "owed" };
-    if (!outcome.ok && writer !== undefined && /^face-not-open:/.test(outcome.error ?? "")) return { state: "waiting", message: outcome.error! };
+    if (!outcome.ok && writer !== undefined && outcome.named === "face-not-open") return { state: "waiting", message: outcome.error! };
     const verb = typeof intent.args["verb"] === "string" ? intent.args["verb"] : intent.verb;
-    return callPourAnswer({ ok: outcome.ok, output: outcome.output, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) }, verb);
+    return callPourAnswer({ ok: outcome.ok, output: outcome.output, named: outcome.named ?? null, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) }, verb);
   } catch (err) {
-    if (silentFault(err)) return { state: "silent", message: err instanceof Error ? err.message : String(err) };
-    return { state: "refused", message: `door-fault: ${err instanceof Error ? err.message : String(err)}` };
+    const message = err instanceof Error ? err.message : String(err);
+    const read = readFault(err);
+    // A door still silent stops the line, and an unknown outcome re-sends its own request id at the next pour.
+    if (read === "asleep" || err instanceof OutcomeUnknown) return { state: "silent", message };
+    return { state: read === "refused" ? "refused" : "owed", message: `door-fault: ${message}` };
   }
 }
 

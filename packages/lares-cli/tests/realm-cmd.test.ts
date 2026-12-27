@@ -34,7 +34,7 @@ beforeEach(() => {
   said = []; live = false;
   doors = {
     projections: () => p,
-    seat: async (slug) => (live ? { answered: true, realms: slug === "notes" ? [ID] : [] } : { answered: false, realms: [] }),
+    seat: async (slug) => (live ? { house: "seated", realms: slug === "notes" ? [ID] : [] } : { house: "asleep", realms: [] }),
     wikis: async () => (live ? ["notes", "elyncia"] : null),
     out: (l) => { said.push(l); },
     err: (l) => { said.push(l); },
