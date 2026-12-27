@@ -63,6 +63,37 @@ export function offerOf(canon: Canon | null, build: WaitingBuild | null): CanonO
   return null;
 }
 
+/**
+ * THE FLOOR THIS BROWSER'S VESSEL MOUNTS AT ITS NEXT BOOT, kept for the page's keeper: the keeper gates each session by the floor
+ * the page mounts, and it stands before the vessel reads its own documents. The vessel's word writes it (`status.canon`, and the
+ * answer of a take or a go-back); a floor that merely waits never does.
+ */
+export const MOUNTED_FLOOR_KEY = "lares:mounted-floor";
+const FLOOR_CID = /^[0-9a-f]{64}$/;
+type FloorStorage = () => Pick<Storage, "getItem" | "setItem"> | undefined;
+
+/** The floor the next boot mounts: a take pressed this boot (it left the floor that stands), else the floor that stands. Pure. */
+export const nextMountOf = (canon: Pick<Canon, "floor" | "left" | "taken">): string | null =>
+  canon.taken !== null && canon.left === canon.floor ? canon.taken : canon.floor;
+
+/** Keep `floor`; a value of another shape, or a browser that withholds storage, keeps nothing. */
+export function keepMountedFloor(storageOf: FloorStorage, floor: unknown): void {
+  if (typeof floor !== "string" || !FLOOR_CID.test(floor)) return;
+  try { storageOf()?.setItem(MOUNTED_FLOOR_KEY, floor); } catch { /* storage withheld: the keeper falls to the served floor */ }
+}
+
+/** Keep the floor a take or a go-back answered for the next boot; a refusal moves nothing. Answers the answer itself. */
+export function keepAnsweredFloor<T>(storageOf: FloorStorage, answer: T): T {
+  const said = answer as { ok?: unknown; floor?: unknown } | null | undefined;
+  if (said?.ok === true) keepMountedFloor(storageOf, said.floor);
+  return answer;
+}
+
+/** The kept floor, or null where none reads. */
+export function readMountedFloor(storageOf: FloorStorage): string | null {
+  try { const floor = storageOf()?.getItem(MOUNTED_FLOOR_KEY); return typeof floor === "string" && FLOOR_CID.test(floor) ? floor : null; } catch { return null; }
+}
+
 const short = (cid: string | null): string => cid ? `${cid.slice(0, 12)}…` : "none named";
 
 /** The alert's words while an offer waits untaken. */

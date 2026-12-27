@@ -47,6 +47,7 @@ import { standCeremonyBroker } from "../ceremony-page.js";
 import { standFloorTab } from "../floor-tab.js";
 import { foundingHello, makeFoundingDoor, takeStashedFounding, type FoundingAct } from "./found-face.js";
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase } from "../genesis-anchor.js";
+import { keepMountedFloor, nextMountOf, readMountedFloor } from "./canon-standing.js";
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
 import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
 import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
@@ -208,12 +209,13 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     keeperWorker = keeper;
     return keeper;
   };
-  /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
+  /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. The door names the
+   *  floor this vessel mounts, as an earlier stand left it (`canon-standing.ts`); null at a first arrival. */
   const vesselWorkerBesideKeeper = (): Worker => {
     const keeper = keeperBesidePage();
     const worker = new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" });
     const { port1, port2 } = new MessageChannel();
-    keeper.postMessage({ t: "vessel" }, [port1]);
+    keeper.postMessage({ t: "vessel", mounted: readMountedFloor(marks) }, [port1]);
     worker.postMessage({ t: "keeper:port" }, [port2]);
     return worker;
   };
@@ -259,6 +261,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       onStatus: (next) => {
         status = next;
         emit({ kind: "status", status: next });
+        if (next.canon) keepMountedFloor(marks, nextMountOf(next.canon));
         if (next.vessel) opened(next.vessel);
         // THE FACE'S LAST SESSION CLOSED AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its back-forward
         // cache holds a session that stands closed, so it boots afresh and asks for its unlock again.
