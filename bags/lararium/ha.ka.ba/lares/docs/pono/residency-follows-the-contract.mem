@@ -31,7 +31,7 @@ A moʻolelo of the talk-story between the operator and the house on 2026-11-14, 
 ''A document follows its cap contract, and every carry act follows the document.'' A carry act names any of: a disk mirror, a seed, a keep's tree push, a restore's clone and pour, a sync to a fleet device. None of them asks which face stands worn first; each asks which document it carries and who holds that document.
 
 |! document |! held by |! folder |! seeded and carried |
-| a daemon wiki, a kahua stage | one face | the face's root, named by its pet name (`faces/<pet name>/wikis/daemon`, `.../bags/kahua`) | per face, where the root stands |
+| a daemon wiki | one face | the face's root, named by its pet name (`faces/<pet name>/wikis/daemon`) | per face, where the root stands |
 | a face's `personal` layer of a wiki | one face | `faces/<pet name>/personal/<slug>` | per face |
 | a wiki's working layer (`wikis/<slug>/working`) | the realm: its owner and every seated face | one folder for the wiki | once per document, at any seated writer's wear |
 | house canon | the Kahu seat | `bags/<slug>` | at the steward |
@@ -174,6 +174,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XuC1hmqOxANtZRBvuIGcQHtpjxp7DBIJ4ZiGdgdYSis`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LPkDsOcqN6nTRLo3flXYTOjwL9wm-yS2d_9cJFOmLxA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

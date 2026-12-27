@@ -4,7 +4,7 @@
  * `promotedFor(wiki)` answers one wiki's promoted digests (its own entries, verified, bytes written to the CAS and pinned) and names what
  * needs the hand's attention; `arrive()` reads the board and restarts exactly the wikis whose loaded edge a raise shadowed. A locked
  * vessel loads no promoted code and never throws at boot. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import {

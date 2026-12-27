@@ -2,7 +2,7 @@
 // extra) per class. It must be able to fail, so this test plants the reds it owes:
 //
 //   P1  the comparison over census readings: equal readings read par; a missing, a changed and an extra entry each name their
-//       class and key; the classes a restore re-mints by design (face relations, kahua cids, CRDT heads, the Nexus AID, the
+//       class and key; the classes a restore re-mints by design (face relations, CRDT heads, the Nexus AID, the
 //       floor pin) never decide the verdict; a new-base reading takes the new house's own founding entries out of `extra`.
 //   P2  TWO REAL HOUSES: found a scratch house, write memory into its steward's daemon wiki (a free-titled record among it),
 //       found a second face after the stand, share one wiki with a page and one with none, take its census into a file and
@@ -54,23 +54,22 @@ const reading = (over = {}) => ({
       memes: { "default lar:///ha.ka.ba/memory/state/heron": "sha256:aa", "default lar:///ha.ka.ba/memory/reference/pond": "sha256:bb" },
       index: { "lar:///ha.ka.ba/memory/state/heron": "the heron" },
       plain: { "default plain note": "sha256-cc" },
-      kahua: {},
       kapae: {},
       ...over.steward,
     },
   },
   house: { shares: { "wiki notes": "owner=steward read=engineer write=" }, wikis: { notes: "user", quiet: "user" }, ...over.house },
-  allowed: { relations: { steward: "11111111-1111-4111-8111-111111111111" }, kahuaCids: {}, ...over.allowed },
+  allowed: { relations: { steward: "11111111-1111-4111-8111-111111111111" }, ...over.allowed },
 });
 
 test("P1 equal readings read par, and what a restore re-mints by design never decides it", () => {
   const old = reading();
-  const fresh = reading({ allowed: { relations: { steward: "22222222-2222-4222-8222-222222222222" }, kahuaCids: { "t": "bafy-new" } } });
+  const fresh = reading({ allowed: { relations: { steward: "22222222-2222-4222-8222-222222222222" } } });
   fresh.faces = [{ ...fresh.faces[0], relation: "22222222-2222-4222-8222-222222222222" }];
   const r = compareCensus([old], [fresh]);
   assert.equal(r.verdict, "par", JSON.stringify(r.differences));
   assert.deepEqual(r.differences, []);
-  for (const name of ["face relations", "CRDT heads", "kahua cids", "Nexus AID", "floor pin"]) {
+  for (const name of ["face relations", "CRDT heads", "Nexus AID", "floor pin"]) {
     assert.ok(MAY_DIFFER.some((m) => m.name === name), `the may-differ list names ${name}`);
   }
 });
@@ -139,23 +138,23 @@ test("P1 RED: a census of nothing never reads par: a side that read no face, or 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("P1 RED: the census reads the face entry the vessel answers `mounted`, and an entry that names no mount reads no face classes", async () => {
+test("P1 RED: the census reads the face the roster names worn, and a roster that names no worn slot reads no face classes", async () => {
   const dir = mkdtempSync(join(tmpdir(), "lares-census-drill-mount-"));
   try {
     // A stand-in `lares` answering each read door the census walks, its face entry marked by the given word. The worn face's
-    // read (`kahua get`, no face=) answers as the store door does: `mount` names the daemon mount, `mounted` whether the read face stands as it.
+    // read (`vessel roster`) answers the one slot the house wears under `rotation.worn`.
     const fake = join(dir, "lares.mjs");
     writeFileSync(fake, [
       "const [, , ...a] = process.argv; const s = a.join(' '); const out = (x) => console.log(JSON.stringify(x));",
       "if (s.startsWith('persona list')) out({ ok: true, data: { personas: [{ petname: 'steward', handleIndex: 0 }] } });",
-      "else if (s.startsWith('kahua get')) out({ mount: Number(process.env.FAKE_MOUNT ?? 0), [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
+      "else if (s.startsWith('vessel roster')) out({ ok: true, data: { rotation: process.env.FAKE_FACE_WORD === 'worn' ? { worn: Number(process.env.FAKE_MOUNT ?? 0) } : {} } });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
       "else if (s.startsWith('get title=lar:/// meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
       "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
       "else { console.error('unread door: ' + s); process.exit(9); }",
     ].join("\n"));
     const root = join(dir, "root");
-    process.env.FAKE_FACE_WORD = "mounted";
+    process.env.FAKE_FACE_WORD = "worn";
     const r = await census({ root, lares: `${process.execPath} ${fake}`, label: "mounted" });
     assert.deepEqual(Object.keys(r.face), ["steward"], JSON.stringify(r.faces));
     assert.deepEqual(Object.keys(r.face.steward.memes), ["default lar:///ha.ka.ba/memory/state/heron"]);
@@ -163,7 +162,7 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
     const none = await census({ root, lares: `${process.execPath} ${fake}`, label: "no mount" });
     assert.deepEqual(Object.keys(none.face), [], `an entry that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
     assert.equal(none.faces[0].mounted, false);
-    process.env.FAKE_FACE_WORD = "mounted"; process.env.FAKE_MOUNT = "1";
+    process.env.FAKE_FACE_WORD = "worn"; process.env.FAKE_MOUNT = "1";
     const other = await census({ root, lares: `${process.execPath} ${fake}`, label: "another face worn" });
     assert.deepEqual(Object.keys(other.face), [], `a mount that names another face leaves this one unworn: ${JSON.stringify(other.faces)}`);
   } finally { delete process.env.FAKE_FACE_WORD; delete process.env.FAKE_MOUNT; rmSync(dir, { recursive: true, force: true }); }
@@ -217,7 +216,7 @@ test("P1 one --old, --new or --base takes every census path after it (a shell gl
       const r = reading();
       r.faces = [{ petname: "engineer", handleIndex: 1, mounted: true, relation: "33333333-3333-4333-8333-333333333333" }];
       r.face = { engineer: { ...r.face.steward, ...over } };
-      r.allowed = { relations: { engineer: "33333333-3333-4333-8333-333333333333" }, kahuaCids: {} };
+      r.allowed = { relations: { engineer: "33333333-3333-4333-8333-333333333333" } };
       return r;
     };
     const p = (name, body) => { const f = join(dir, name); writeFileSync(f, JSON.stringify(body)); return f; };
@@ -338,16 +337,17 @@ const witness = (snapshot, fresh) => {
   return { status: r.status, answer, stdout: r.stdout };
 };
 
-test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standing vessel composes at its birth, so its stage reads and its owner tree stands for the keep", async () => {
+test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standing vessel composes at its birth, so its wear reads and its owner tree stands for the keep", async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-census-drill-late-"));
   let house = null;
   try {
     house = await standHouse("late", "steward");
     await house.lateFace(1, "engineer");
-    // The late face's stage reads at its own wear: kahua reaches the worn face alone.
+    // The late face reads at its own wear: the roster names it as the worn slot.
     house.must(["wear", "1", "json=false"]);
-    const stage = house.lares(["kahua", "get"]);
-    assert.equal(stage.status, 0, `the late face's stage reads: ${stage.stdout}${stage.stderr}`);
+    const roster = house.lares(["vessel", "roster", "json=true"]);
+    assert.equal(roster.status, 0, `the roster reads at the late face's wear: ${roster.stdout}${roster.stderr}`);
+    assert.equal(JSON.parse(roster.stdout.trim().split("\n").pop()).data?.rotation?.worn, 1, roster.stdout);
     const { keepTreesOf } = await import(pathToFileURL(join(repo, "packages/lararium-node/dist/src/index.js")).href);
     const rels = keepTreesOf(house.root).map((t) => t.rel);
     assert.ok(rels.includes("faces/steward") && rels.includes("faces/engineer"), rels.join(" "));
@@ -403,7 +403,7 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
     const fresh = await standHouse("new", "steward", (root) => {
       for (const dir of ["faces", "realms", "config"]) if (existsSync(join(old.root, dir))) cpSync(join(old.root, dir), join(root, dir), { recursive: true });
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
-      for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels", "kahua-index.toml"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
+      for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });
     }, ["engineer"]);
     houses.push(fresh);

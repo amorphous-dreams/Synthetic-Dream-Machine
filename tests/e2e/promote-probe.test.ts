@@ -18,13 +18,13 @@
  *   P5  the orphan: the herm's canon drops the module's item; the boot names the orphan and the module KEEPS running;
  *       `trust orphan keep=true` ends the asking.
  *
- * The node's own reads decide each step. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/promote
+ * The node's own reads decide each step. Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote
  */
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { foundStagedHearth, openStaged, stagedTarget, type CliResult, type LarInstance } from "../harness/instance.js";
+import { foundStagedHearth, openStaged, stagedHearthRelation, stagedTarget, type CliResult, type LarInstance } from "../harness/instance.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const built = existsSync(join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js")) && existsSync(join(REPO_ROOT, "packages/lararium-node/dist/src/main.js"));
@@ -129,7 +129,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
   test("CONTROL (daemon-native) — the same pair written into the daemon wiki runs natively at boot, with no promotion", async () => {
     // The daemon CONTROL rests in the face's own daemon canon (`bags/daemon-<F>`, F the relation the face's founding pins); no ward
     // stands there, so nothing waits on a hand.
-    const relation = String(answer(await hearth!.cli(["kahua", "get"]))["relation"] ?? "");
+    const relation = stagedHearthRelation(hearth!.root);
     expect(relation, "the face names its relation").toMatch(/^[0-9a-f-]{36}$/);
     for (const [title, body, fields] of [["rites/probe-daemon-observer", DAEMON_OBSERVER, STARTUP_MODULE], ["rites/probe-daemon-module", DAEMON_MODULE, STARTUP_MODULE], ["rites/probe-daemon-action", DAEMON_ACTION, STARTUP_ACTION]] as const) {
       const put = await hearth!.cli(["put", `title=${title}`, `bag=daemon-${relation}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);

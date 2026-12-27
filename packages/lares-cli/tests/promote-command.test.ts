@@ -3,7 +3,7 @@
  *
  * Each act reaches the store door's matching entry (`promote-list|prepare|commit|drop|orphan`, `kapae-raise|lower|flag`) with the arguments
  * the entry reads (a wiki, a digest, a reason) and prints the entry's answer as JSON. A malformed ask refuses before the door. The wiki
- * rides `--wiki` (absent: the daemon wiki). Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * rides `--wiki` (absent: the daemon wiki). Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
 

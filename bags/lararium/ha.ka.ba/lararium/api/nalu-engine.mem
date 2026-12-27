@@ -122,7 +122,7 @@ still sleeps, so wave zero raises no `change` dispatch, and it defines their mod
 plugins and runs their startup actions as it does any store's. The shore then mounts
 (`mountIslandShore`) and stands its account from the seed itself (`standFromSeed`, TW5's
 `Syncer.readTiddlerInfo` shape): the landed tiddlers, the landed heads and the draft bases come from the seed's
-own read, the kahua shadow stamps ride the preloads, and no layer re-emits its corpus. A startup action's
+own read, and no layer re-emits its corpus. A startup action's
 write over a preload therefore stands in the VM and never saves, as native TW5 keeps it. Every change the composition told while the
 engine booted lands afresh, so a record that left every layer during the boot leaves the wiki too.
 The shore's seed checkpoint resolves once its queue and its tracked work settle, and the kernel awaits
@@ -176,6 +176,6 @@ gates (`mesh/meme-provider.ts`, `mesh/nalu/coalesce.ts`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bz00si88K2dN-kb9Oup0beFhaPfGuISYd7256oCUpHo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8vmKSxNljRZdy_xBAz9EljqFCuE3TnjK0f9auXAwr8E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

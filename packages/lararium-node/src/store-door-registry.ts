@@ -5,7 +5,7 @@
  * the panel's handler of the name is already registered and the door's own reactor serves its socket and CLI road alone. Every other
  * name registers, and a duplicate throws `duplicate handler` as the table's guard does.
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { PROMOTE_PANEL_OWNED_VERBS } from "@lararium/mesh/promote-main-verbs";
 import type { VerbReactor, VerbTable } from "@lararium/tw5";

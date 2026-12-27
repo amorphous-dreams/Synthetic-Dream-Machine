@@ -1,7 +1,7 @@
 /**
  * promote-verbs — the store door names the promote and kapae entries: each rides a face (it acts as the worn face), the hand-only set
  * carries its own refusal codes, and the prepare, flag and list entries stay open to a seat.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { expect, test } from "vitest";
 import { PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "../src/store-door-verbs.js";

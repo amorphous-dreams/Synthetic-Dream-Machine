@@ -4,7 +4,7 @@
  * The ledger (entries keyed by (wiki, digest)) and the kāpae cache rest as sealed custody entries named by the PersonaGroup digest, in the
  * face's own folder, and ride no CRDT document and no face bundle. A locked vessel refuses a read and never reads empty. The CAS door
  * writes only bytes that hash to their digest, and pins them against the sweep. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";

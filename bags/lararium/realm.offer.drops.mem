@@ -94,13 +94,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · kahua-memory-stage
+!! edges ~ affordance · memory-stage
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/memory-stage`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NX3j-sAv4q5KGqdfzkNrx4tm0SdJe424uoGefpvzx4Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t4gof0rJu4YAj3jVodqhXWRmunUC9J2qE75A211ZzLA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

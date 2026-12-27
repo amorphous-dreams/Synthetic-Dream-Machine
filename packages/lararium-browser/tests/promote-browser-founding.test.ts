@@ -12,7 +12,7 @@
  * device class). Control: the log folds whole (founded, no fork), and the browser's founder atom stands as the face's first
  * admission (the founding device holds the face; no hearth names it).
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test, vi } from "vitest";
 import { heldDocOf, personaActRecordsOfGroup } from "@lararium/mesh/persona-act-board";

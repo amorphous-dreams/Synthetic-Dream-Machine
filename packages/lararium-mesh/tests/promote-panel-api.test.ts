@@ -1,7 +1,7 @@
 /**
  * promote-panel-api — what the page's "rites waiting here" list asks of the vessel: one snapshot across the wikis, and the hand's
  * click as commit, drop, orphan, raise and lower. Platform-blind; a wiki that cannot read answers an error tiddler and never hides the others.
- * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { promotePanelApi } from "../src/promote-panel-api.js";

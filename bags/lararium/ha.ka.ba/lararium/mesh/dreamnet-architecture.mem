@@ -298,8 +298,7 @@ Users keep full caps over their own wikis, and so do each daemon-face wiki (its 
 Bound acts:
 * promote-commit in the herm wiki, and kāpae-lower;
 * the hand's push lei (the house cap and lane shares burned with the old spirit code);
-* every act that changes who belongs to a face, or what it trusts: admit, fleet-join, recovery contact, publication, the founder certificate;
-* the kahua lift.
+* every act that changes who belongs to a face, or what it trusts: admit, fleet-join, recovery contact, publication, the founder certificate.
 
 kāpae-raise only adds a brake, so it fails safe and needs no hand.
 
@@ -307,7 +306,7 @@ kāpae-raise only adds a brake, so it fails safe and needs no hand.
 
 !!! The reach law
 
-''Motion stays local; a decision that crosses devices takes a hand.'' The working top serves as the free local floor the AI writes on. A kahua lift crosses devices, because the stage syncs to every device the face wears, so it rides the ward: one passphrase per verified batch. Memory steers the spirit, since the Lares read the kahua at cold boot, so memory carries weight the way code does.
+''Motion stays local; a decision that crosses devices takes a hand.'' The working top serves as the free local floor the AI writes on. Memory steers the spirit, since the Lares read the memory stage at cold boot, so memory carries weight the way code does.
 
 ''The co-sign binds by reach.'' An act whose effect leaves the device (kāpae-lower, the house cap, the push lei) also needs a second device of the same face to answer through the face intent plane. A one-device fleet needs the fresh unlock alone. An offline second device refuses and never falls back. Distinctness reads by the face's own atoms. An answer counts only when its signer stands in that face's device set and differs from the asker.
 
@@ -319,7 +318,7 @@ The AI proposes into the working top. Each proposal posts by digest, with its bo
 
 !!! Across the shrine tiers
 
-Temples relay and store; they never sign a face's lift. A face's kahua stays face-private at every tier, so a poisoned lift reaches one face's devices at most.
+Temples relay and store; they never sign a face's act. A face's daemon wiki stays face-private at every tier, so a poisoned memory reaches one face's devices at most.
 
 * ''Household Nexus.'' Each person wears their own face, and each holds their own ward. No operator lifts for another person. A recovery contact helps a face re-enroll, and never lifts for it. The batch lift reads as the household's feeding rite, at the person's own cadence, with no timer and no nudge.
 * ''Neighborhood temple.'' Civic memory (a district's stories, its canon) lives in shared stages. A lift into a shared stage composes several warded hands by threshold.
@@ -732,6 +731,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rQoPZVgtJVOtKhda2LVxXLW-yaa3rSlmx4WoMu3egDM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7cMqJQkOGFTaMFP-B8oFWM766FMxLYMuyLkGxAyzIhs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

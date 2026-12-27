@@ -4,7 +4,7 @@
  *
  * A scripted click works (no trusted-event gate): the operator drives, and so does the AI beside them; the gate on commit sits in the
  * island's dispatcher (an ask must arrive on the surface path), never in the DOM. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { PROMOTE_PANEL_VERBS } from "@lararium/mesh/promote-main-verbs";

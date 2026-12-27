@@ -3,7 +3,7 @@
  * `arrive` when the board changes, and the fail-closed rule for a face that pins no board.
  *
  * Platform-blind: node and browser run this one module over their own stores. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { openRepo } from "../src/automerge-repo.js";
 import { MemoryBackend } from "../src/document-backend.js";

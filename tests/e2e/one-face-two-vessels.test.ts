@@ -4,8 +4,8 @@
  * A founds and answers B's join; the answer seats B's hive in the face's circle, and B boots dialing A by the pin the answer carried.
  * No second ask, and no hand on B: the seat crossed with the edge.
  *
- * THE DAEMON WIKI STAYS ON ITS DEVICE (kahua-memory-stage#/the-four-organs, the operator's ruling of 2026-11-01): each device keeps
- * its own private working memory, and the kahua stage carries what a person lifts. So its words get read last, once a word of
+ * THE DAEMON WIKI STAYS ON ITS DEVICE (the operator's ruling of 2026-11-01): each device keeps
+ * its own private working memory. So its words get read last, once a word of
  * another wiki proved the road open both ways.
  */
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";

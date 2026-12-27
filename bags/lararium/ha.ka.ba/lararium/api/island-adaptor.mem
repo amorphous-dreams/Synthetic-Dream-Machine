@@ -114,7 +114,7 @@ unlanded marks. A restart stands its start baseline afresh from the wiki, as TW5
 
 ''I-9 A slice lands in one wiki tick.''
 The adaptor hands the queue a split lander (`SliceLander`): `_prepareLanding` does every read that awaits
-(the composition, the heads, the kahua shadow) and `_applyLanding` writes the wiki synchronously. The
+(the composition, the heads) and `_applyLanding` writes the wiki synchronously. The
 queue prepares every change of a slice, then applies them all with no await between, so the wiki
 dispatches ONE `change` for the slice; a dispatch per tiddler re-runs the trackers over a tag index each add
 cleared, O(N²) across a bulk feed. The apply reads the hand afresh (the drain, `sent`, the ledger, the
@@ -130,8 +130,8 @@ hearing the corpus again. `mountIslandShore` hands the adaptor the island seed (
 preloaded title (the wiki's value, with the seed's bag and heads), each layer's heads, and the draft bases. `start()`
 then stands a START BASELINE for every other persisting title the wiki holds (a startup action's creation): the hand
 decision and the bridge's foam test read it as synced, so a boot-pass write stands in the VM and never saves, as in
-native TW5 and in the glass. A title leaves the baseline the first time it moves. The kahua shadow stamps ride the
-seed's preloads as ordinary tiddlers. No layer re-emits its records at mount.
+native TW5 and in the glass. A title leaves the baseline the first time it moves.
+No layer re-emits its records at mount.
 
 A flush settles only where a landed tiddler or the start baseline covers its title; anywhere else the state leaves
 and the store decides. The seed checkpoint (`armSeedCheckpoint`) resolves once the mount's own waves drain; the
@@ -155,6 +155,6 @@ whose topmost record the join moves, nothing for a title a higher layer already 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ueKLVaDoMmZ8TYntcRfg1D2grnX1zLsqF8WWUaFNWlg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C8l8Czyau7i0clRn3Hm8u4-_G1GvKr2fLEQrLZEv6rQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -149,7 +149,7 @@ test("E6 numbered formats and numeric version fields read; string version does n
   assert.equal(scanText("a.ts", 'const url = "https://example.org/version";').length, 0);
 });
 test("E6b a minted tag that ends in a bare number reads; paths, urls, dates and ratios do not", () => {
-  for (const body of ['export const FACE_LABEL_SCHEMA = "lar-face-label/1";', "const KAHUA_PENDING_SCHEMA = 'lar-kahua-pending/1';",
+  for (const body of ['export const FACE_LABEL_SCHEMA = "lar-face-label/1";', "const PENDING_SCHEMA = 'lar-pending/1';",
     'emit({ schema: "lar-carry-census/12" });', "const tag = `lararium-seed/3`;"]) {
     assert.equal(scanText("a.ts", body).filter(f => f.rule === "version").length, 1, body);
   }

@@ -1,7 +1,7 @@
 /**
  * store-door-registration — the store door's reactors join the main-thread verb table by name. The panel owns the island route of FOUR
  * shared promote verbs; the door's own reactor of those names serves its socket and CLI road alone. Any other duplicate still throws.
- * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { PROMOTE_PANEL_OWNED_VERBS } from "@lararium/mesh/promote-main-verbs";

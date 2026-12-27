@@ -1,5 +1,5 @@
 /**
- * A LAYER THAT JOINS AFTER BOOT RUNS ITS CODE AS IT JOINS (lar:///ha.ka.ba/lares/docs/pono/promote#/promote: every wiki
+ * A LAYER THAT JOINS AFTER BOOT RUNS ITS CODE AS IT JOINS (lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote: every wiki
  * but the herm runs code natively). TW5 defines modules and runs startup work once, over the records its boot store holds; a
  * daemon-face wiki adds its face canon (`bags/daemon-<F>`) and its working layer after its engine boots, so without this road a
  * module there never defines and a StartupAction there never runs. The shore hands each join's code records here once they land,

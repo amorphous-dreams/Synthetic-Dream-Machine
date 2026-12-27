@@ -330,7 +330,7 @@ export function stagedFaceRoot(root: string): string {
   return faceRoot(root, label.petname);
 }
 
-/** Where a staged hearth's daemon wiki (the kahua wiki's working top, bag `wikis/daemon/working`) projects on disk: the face
+/** Where a staged hearth's daemon wiki (bag `wikis/daemon/working`) projects on disk: the face
  *  root's `wikis/daemon/`, `<root>/faces/<pet name>/wikis/daemon`. */
 export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);
@@ -351,11 +351,6 @@ export function wikiWorkspaceDir(root: string, slug: string): string {
 export function wikiCanonBagDir(root: string, slug: string): string {
   const projections = root;
   return join(realmPlacement(projections).bagsBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.bags), slug);
-}
-
-/** The face's kahua stage on a staged hearth: `<root>/faces/<pet name>/bags/kahua`. */
-export function kahuaStageDir(root: string): string {
-  return join(stagedFaceRoot(root), FACE_PLANES.stage);
 }
 
 /**

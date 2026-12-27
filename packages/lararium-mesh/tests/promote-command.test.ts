@@ -1,7 +1,7 @@
 /**
  * promote-command — the one request shape `lares trust` and `lares kapae` send, and what the vessel's tiddler does with it: the wiki
  * defaults to the daemon wiki, a seat prepares and flags and a hand commits and raises, a malformed ask refuses by name before any door.
- * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/promote
+ * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { promoteCommand, type PromoteCommandDeps } from "../src/promote-command.js";

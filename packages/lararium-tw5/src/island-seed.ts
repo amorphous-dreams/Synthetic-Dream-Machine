@@ -24,7 +24,7 @@
  * There a composition record a boot would define or run as code (a `module-type`, a plugin bundle, a `$:/tags/StartupAction`;
  * `promoteClass`) never preloads: it lands after boot as a wave, data the engine never defines and a startup it never runs, so
  * code written into the herm runs only once a hand trusts its digest and the boot set carries it
- * (lar:///ha.ka.ba/lares/docs/pono/promote#/promote). Every other wiki (each daemon-face wiki, the forge, each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
+ * (lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote). Every other wiki (each daemon-face wiki, the forge, each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
  *
  * PER TITLE, ONE ANSWER: the composition's topmost record (`resolveLayered`, kāpae honoured). A title whose topmost record
  * stands as a tombstone preloads nothing, so a lower live copy never shows.

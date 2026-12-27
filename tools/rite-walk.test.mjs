@@ -103,7 +103,7 @@ test("rite-walk-names-unreached: a passphrase ward the staged custody answered r
   const { entries } = await stubWalk();
   const wards = STEPS.filter((s) => s.via === "staged-custody").map((s) => s.id);
   assert.ok(wards.length >= 19, `only ${wards.length} steps name the staged custody`);
-  for (const id of ["found", "up", "unlock-all", "wear-steward", "lift", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
+  for (const id of ["found", "up", "unlock-all", "wear-steward", "engineer-word", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
   for (const id of wards) assert.equal(verdict(entry(entries, id)), "pass (staged-custody)");
   assert.equal(verdict(entry(entries, "memory")), "pass (seat-stdio)");
   // Every `wear` and `persona new` of the fences rides the ward.
@@ -147,32 +147,32 @@ test("rite-walk-wears-what-stood: a wear whose switch refused fails the step, wh
   }
 });
 
-// ── walk-holds-the-kahua-item ───────────────────────────────────────────────────────────────────────────────────────
+// ── walk-holds-the-engineers-word ────────────────────────────────────────────────────────────────────────
 
-const KAHUA_ITEM = "lar:///ha.ka.ba/rite-walk/staged";
-const kahuaCtx = ({ list = "" } = {}) => ({
+const ENGINEER_LINE = "the rite walk wrote this at the engineer's wear";
+const wordCtx = ({ reads = "" } = {}) => ({
   vars: {}, wear: async (f) => ({ op: "unlock", reading: "already-unlocked", wears: f, standing: "hearth", held: true }),
-  cli: async (args) => (args[0] === "kahua" ? { code: 0, stdout: list, stderr: "" } : { code: 0, stdout: "", stderr: "" }),
+  cli: async (args) => (args[0] === "get" ? { code: 0, stdout: reads, stderr: "" } : { code: 0, stdout: "", stderr: "" }),
 });
 const pourEngineer = STEPS.find((s) => s.id === "pour-wear-engineer");
 
-test("walk-holds-the-kahua-item: the engineer's wear fails by name where its stage never reads the item", async () => {
-  const r = await pourEngineer.run(kahuaCtx());
+test("walk-holds-the-engineers-word: the engineer's wear fails by name where its daemon wiki never reads the word", async () => {
+  const r = await pourEngineer.run(wordCtx());
   assert.equal(r.ok, false);
-  assert.ok(r.answer.includes(KAHUA_ITEM));
+  assert.ok(r.answer.includes("rite-walk-engineer"));
 });
 
-test("CONTROL walk-holds-the-kahua-item: a wear whose pour lands the item on its stage passes, with no count typed", async () => {
-  assert.equal((await pourEngineer.run(kahuaCtx({ list: KAHUA_ITEM }))).ok, true);
+test("CONTROL walk-holds-the-engineers-word: a wear whose pour lands the word in its daemon wiki passes, with no count typed", async () => {
+  assert.equal((await pourEngineer.run(wordCtx({ reads: ENGINEER_LINE }))).ok, true);
 });
 
-test("walk-holds-the-kahua-item: the final wear wears the engineer first and fails where its stage never reads the item", async () => {
+test("walk-holds-the-engineers-word: the final wear wears the engineer first and fails where its daemon wiki never reads the word", async () => {
   const imp = STEPS.find((s) => s.id === "pour-again");
   const wears = [];
-  const mk = (list) => ({ wear: async (f) => (wears.push(f), { wears: f }),
-    cli: async (args) => (args[0] === "kahua" ? { code: 0, stdout: list, stderr: "" } : { code: 0, stdout: "landed 0 already 1", stderr: "" }) });
+  const mk = (reads) => ({ wear: async (f) => (wears.push(f), { wears: f }),
+    cli: async (args) => (args[0] === "get" ? { code: 0, stdout: reads, stderr: "" } : { code: 0, stdout: "landed 0 already 1", stderr: "" }) });
   assert.equal((await imp.run(mk(""))).ok, false);
-  const ok = await imp.run(mk(KAHUA_ITEM));
+  const ok = await imp.run(mk(ENGINEER_LINE));
   assert.equal(ok.ok, true);
   assert.ok(wears[0] === 1 && wears.at(-1) === 2);
 });
