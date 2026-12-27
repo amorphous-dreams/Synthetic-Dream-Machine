@@ -15,14 +15,14 @@
  *      through TW5's own deserializer with its sidecar merged over (`nativeCarrierLanding`).
  *      The compare reads each record as the house holds it, so a file equal to what the floor holds reads floor-equal and
  *      moves nothing.
- *   3. LANDS THE WORDS at the heads the file was drawn from, which its base names, so Automerge merges them with whatever moved in
- *      the records since; over a base that names no heads, only where the records stand as it left them. ONE wiki act writes
- *      each record the file moved, the shape the wiki shore reads as a SAVE, so each merges at field grain through the CRDT
- *      with any hand that moved since. Each target must save into the moved file's own bag. A landing never deletes: a
+ *   3. LANDS THE WORDS, for a saved file shows as every write of TiddlyWiki does. Each record lands at the heads the file was drawn
+ *      from, which its base names, so Automerge merges it with whatever moved since. A record with no such place takes a plain write: a
+ *      page set aside comes back, and other words it covers stand as `Draft of '<title>' by house at <hearth>`. ONE wiki act writes
+ *      each record the file moved, the shape the wiki shore reads as a SAVE. A landing never deletes: a
  *      family record the file omits (a truncated save, a rename caught mid-flight) stands as a removal draft
  *      beside its record, and a deletion rides the vanished-file path alone.
- *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: no base, both moved over a base that names no heads, a page set aside since, a dropped carrier, records that lost the
- *      history their base read, a save that would land in another bag. Each record the file says differently takes
+ *   4. STANDS THE FILE'S WORDS AS PARALLEL DRAFTS where they cannot land: a save the cascade sends to another bag, and words the house
+ *      turns down. Each record the file says differently takes
  *      `Draft of '<title>' by disk at <hearth>` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
  *      `@lararium/mesh` parallel-drafts). The draft names the version its edit began from (`lar-conflict-base`): a hand still saving over that
  *      version edits its one draft, and an edit begun from another version stands as a draft of its own. Words the grade
@@ -69,6 +69,8 @@ export interface DiskCaptureDeps {
   readonly landAt?: (title: string, bagId: string, heads: readonly string[]) => void;
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
   readonly saveBag: (title: string) => string | null;
+  /** The layer the standing copy of `title` rests in: a copy in another layer stays beneath the file's, covered by nothing. */
+  readonly restsIn?: (title: string) => string | null;
   /** Whether the vessel's grant lets `bagId`'s mirror carry the file at `path`. */
   readonly grants: (bagId: string, path: string) => boolean;
   /** Whether `bagId` was DROPped and takes no writes. */
@@ -79,8 +81,8 @@ export interface DiskCaptureDeps {
   readonly notice?: (line: string) => void;
 }
 
-/** The draft the disk stands beside a title: its writer names the disk and its hearth, and `n` numbers an edit begun from another version. */
-export const captureDraftTitle = (title: string, hearth: string | undefined, n = 1): string => parallelDraftTitle(title, `${handAt("disk", hearth)}${n === 1 ? "" : ` (${n})`}`);
+/** The draft this door stands beside a title: its writer names the disk, or the house whose words a file covered, and its hearth, and `n` numbers an edit begun from another version. */
+export const captureDraftTitle = (title: string, hearth: string | undefined, n = 1, hand = "disk"): string => parallelDraftTitle(title, `${handAt(hand, hearth)}${n === 1 ? "" : ` (${n})`}`);
 
 /** A carrier read off the disk. */
 export interface DiskCarrier { readonly body: string; readonly meta?: string; readonly binary: boolean }
@@ -167,37 +169,37 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
-  // THE FILE SAYS WHERE ITS EDIT BEGAN: the heads its render was drawn from. What the hand moved reads against the records as they
-  // stood there, and lands there, so AUTOMERGE MERGES it with whatever moved in the records since. A base that names no heads lands
-  // its words only where the records stand as it left them.
+  // A SAVED FILE SHOWS, as every write of TiddlyWiki does: its words land in the records with no draft to take. The file says where its
+  // edit began, the heads its render was drawn from: what the hand moved reads against each record as it stood there, and lands there, so
+  // AUTOMERGE MERGES it with whatever moved since. A record that names no such place takes the words as a plain write, which brings back a
+  // page set aside; where that covers other words nobody can call older, those words stand beside as a draft.
   const heads = moved.behind !== true && deps.landAt && deps.drawnAt ? moved.base?.heads : undefined;
-  const drawn = heads === undefined ? undefined : new Map(records.map((r) => [r.title, deps.drawnAt!(bagId, r.title, heads)]));
-  const atDrawing = drawn !== undefined && ![...drawn.values()].includes(undefined);
+  const drawn = new Map(records.map((r) => [r.title, heads === undefined ? undefined : deps.drawnAt!(bagId, r.title, heads)]));
   const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.disk);
-  if (atDrawing || recordsUnmoved) {
-    const began = (title: string): Fields | undefined => atDrawing ? drawn!.get(title) ?? undefined : heldOf(title);
-    const writes = records.filter((r) => movedFields(r, began(r.title)).length > 0);
-    if (writes.every((w) => deps.saveBag(w.title) === bagId)) {
-      if (writes.length > 0) {
-        await deps.wiki.act((put) => {
-          for (const w of writes) {
-            const now = (atDrawing ? began(w.title) : deps.wiki.get(w.title)) ?? {};
-            const next: Record<string, unknown> = {};
-            for (const [k, v] of Object.entries(now)) if (BOOKKEEPING.has(k) || k in w) next[k] = v;
-            Object.assign(next, w);
-            if (atDrawing) deps.landAt!(w.title, bagId, heads!);
-            put(next);
-          }
-          return writes.length;
-        });
-      }
-      const drafts = await standDrafts(deps, from, heldOf, [], omitted, "");
-      if (writes.length > 0 || drafts.length > 0) deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; ${drafts.length} record(s) the file omits stand as removal drafts` : ""}`);
-      return drafts.length > 0 ? { kind: "drafted", drafts } : { kind: "landed" };
+  const began = (title: string): Fields | undefined => { const at = drawn.get(title); return at === undefined ? heldOf(title) : at ?? undefined; };
+  const writes = records.filter((r) => movedFields(r, began(r.title)).length > 0);
+  if (writes.every((w) => deps.saveBag(w.title) === bagId)) {
+    const covered = recordsUnmoved ? [] : writes.filter((w) => drawn.get(w.title) === undefined).flatMap((w) => { const held = heldOf(w.title); return held === undefined || (deps.restsIn?.(w.title) ?? bagId) !== bagId ? [] : [{ ...held, title: w.title }]; });
+    // The covered words stand first: a house that stops between the two keeps both.
+    const drafts = await standDrafts(deps, `disk:${moved.disk}`, (title) => writes.find((w) => w.title === title), covered, [], "", undefined, "house");
+    if (writes.length > 0) {
+      await deps.wiki.act((put) => {
+        for (const w of writes) {
+          const now = began(w.title) ?? {}, next: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(now)) if (BOOKKEEPING.has(k) || k in w) next[k] = v;
+          Object.assign(next, w);
+          if (drawn.get(w.title) !== undefined) deps.landAt!(w.title, bagId, heads!);
+          put(next);
+        }
+        return writes.length;
+      });
     }
+    const left = await standDrafts(deps, from, heldOf, [], omitted, "");
+    if (writes.length > 0 || left.length > 0) deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; the words they cover stand as ${drafts.join(", ")}` : ""}${left.length > 0 ? `; ${left.length} record(s) the file omits stand as removal drafts` : ""}`);
+    return drafts.length + left.length > 0 ? { kind: "drafted", drafts: [...drafts, ...left] } : { kind: "landed" };
   }
 
-  // EVERYWHERE ELSE THE FILE'S WORDS STAND AS PARALLEL DRAFTS beside the records, and the records stay as the CRDT holds them.
+  // A SAVE THAT WOULD LAND IN ANOTHER BAG stands the file's words as parallel drafts, and the records stay as the CRDT holds them.
   const drafts = await standDrafts(deps, from, heldOf, records, omitted, "");
   if (drafts.length === 0) return { kind: "landed" };
   deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: the file's words stand as ${drafts.length} parallel draft(s) beside the records: ${drafts.join(", ")}`);
@@ -210,15 +212,15 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
  * save over the version `from` names edits the draft that began there, and its earlier words stand in the document's history.
  * Nothing here weighs two texts against each other. Answers every draft title standing for these.
  */
-async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*", why?: string): Promise<string[]> {
+async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*", why?: string, hand = "disk"): Promise<string[]> {
   const drafts: string[] = [];
   const writes: Array<Record<string, unknown>> = [];
   const stand = (title: string, draft: Record<string, unknown>): void => {
-    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": handAt("disk", deps.hearth), "lar-conflict-base": from, ...(deps.hearth ? { "lar-conflict-hearth": deps.hearth } : {}), "lar-conflict-live": "" };
-    const first = captureDraftTitle(title, deps.hearth);
+    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": handAt(hand, deps.hearth), "lar-conflict-base": from, ...(deps.hearth ? { "lar-conflict-hearth": deps.hearth } : {}), "lar-conflict-live": "" };
+    const first = captureDraftTitle(title, deps.hearth, 1, hand);
     const standing = deps.wiki.titles().filter((t) => t === first || t.startsWith(`${first} (`));
     let at = standing.find((t) => deps.wiki.get(t)?.["lar-conflict-base"] === from);
-    for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, deps.hearth, n))) at = captureDraftTitle(title, deps.hearth, n);
+    for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, deps.hearth, n, hand))) at = captureDraftTitle(title, deps.hearth, n, hand);
     drafts.push(at);
     if (movedFields(deps.wiki.get(at), words).length > 0) writes.push({ ...words, title: at });
   };

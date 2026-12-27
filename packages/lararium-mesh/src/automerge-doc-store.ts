@@ -875,6 +875,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     }
     for (const title of movedRetracts) fired.push({ title, record: null, ...envelope });
     this.provider.fireFamily(fired);
+    // A delete made before its hand heard newer words takes the page, and those words stand as a draft, as one from another device does.
+    if (atBaseRoad && movedRetracts.length > 0) this._surfaceUnseen(movedRetracts, docNow);
     for (const [title, { record, fields }] of removing) {
       const standing = ownEntry(tiddlersNow, title);
       if (!standing || _gone(standing)) continue;

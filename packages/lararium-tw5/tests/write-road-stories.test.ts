@@ -93,9 +93,9 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     expect(d.one.held(X, "tags")).toBe("a b d");
     d.a.reopen(); await d.idle();
     await d.sync();
-    // The page and its island share one now, so the later whole write stands over what the island had merged.
+    // The page's write names what it had heard, so it merges with the tag that reached the island first.
     expect(both(d, (h, p) => ({ tags: sorted(h.held(X, "tags")), shown: sorted(p.field(X, "tags")), drafts: p.drafts(), alerts: p.alerts() })))
-      .toEqual({ tags: ["a", "b", "c"], shown: ["a", "b", "c"], drafts: {}, alerts: [] });
+      .toEqual({ tags: ["a", "b", "c", "d"], shown: ["a", "b", "c", "d"], drafts: {}, alerts: [] });
     await d.close();
   });
 });
@@ -148,14 +148,14 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("story 7: a save goes again over an island another tab wrote meanwhile; the later whole write stands, tags and all", async () => {
+  test("story 7: a save goes again over an island another tab wrote meanwhile; both tabs' tags stand", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
     a.road.shut = true; a.type(X, { tags: "a b c" }); b.type(X, { tags: "a b d" });
     await h.idle();
     expect(a.unsent()).toEqual([X]);
     a.reopen(); await h.idle();
-    for (const p of [a, b]) expect([p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["a b c", {}, [], []]);
-    expect(h.held(X, "tags")).toBe("a b c");
+    for (const p of [a, b]) expect([sorted(p.field(X, "tags")), p.drafts(), p.alerts(), p.unsent()]).toEqual([["a", "b", "c", "d"], {}, [], []]);
+    expect(sorted(h.held(X, "tags"))).toEqual(["a", "b", "c", "d"]);
     await h.close();
   });
 
@@ -281,13 +281,42 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("story 14: two tabs cross on one tiddler; the later whole write stands on both, with no draft and no alert", async () => {
+  test("story 14: two tabs cross on two fields of one tiddler; both edits stand on both, with no draft and no alert", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a", { person: "ana" }), b = await h.page("b", { person: "ana" });
     b.road.holdsPosts = true;
     a.type(X, { tags: "a b c" }); await h.idle();
     b.type(X, { text: "second tab" }); await turns(20); b.hear(); await h.idle();
-    for (const p of [a, b]) expect([p.text(X), p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["second tab", "a b", {}, [], []]);
-    expect([h.held(X, "text"), h.held(X, "tags")]).toEqual(["second tab", "a b"]);
+    for (const p of [a, b]) expect([p.text(X), p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["second tab", "a b c", {}, [], []]);
+    expect([h.held(X, "text"), h.held(X, "tags")]).toEqual(["second tab", "a b c"]);
+    await h.close();
+  });
+
+  test("story 14, the same field: two tabs cross on one text; one shows on both, and the other waits as a draft", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a", { person: "ana" }), b = await h.page("b", { person: "ana" });
+    b.road.holdsPosts = true;
+    a.type(X, { text: "first tab" }); await h.idle();
+    b.type(X, { text: "second tab" }); await turns(20); b.hear(); await h.idle();
+    for (const p of [a, b]) expect([p.text(X), ...Object.values(p.drafts())].sort()).toEqual(["first tab", "second tab"]);
+    expect(a.text(X)).toBe(b.text(X));
+    await h.close();
+  });
+
+  test("a page types over its own words before any answer comes, and leaves no draft of itself", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
+    a.road.holdsPosts = true;
+    for (const text of ["one", "one two", "one", "one two three"]) { a.type(X, { text }); await turns(6); }
+    b.type(X, { caption: "beside" }); await turns(40);
+    a.type(X, { text: "one two three four" }); await turns(20); a.hear(); await h.idle();
+    for (const p of [a, b]) expect([p.text(X), p.field(X, "caption"), p.drafts()]).toEqual(["one two three four", "beside", {}]);
+    await h.close();
+  });
+
+  test("a tab deletes a tiddler whose newer words it never heard: the words wait as a draft", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
+    a.road.holdsPosts = true;
+    b.type(X, { text: "newer words" }); await turns(40);
+    a.wiki.deleteTiddler(X); await turns(20); a.hear(); await h.idle();
+    expect([h.held(X, "text"), ...Object.values(b.drafts())].filter((words) => words === "newer words")).toEqual(["newer words"]);
     await h.close();
   });
 

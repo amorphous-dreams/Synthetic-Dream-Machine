@@ -133,27 +133,28 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
     await h.down();
   });
 
-  test("edited from the page while the records moved keeps every word: the records on the page, each edit in a draft of its own", async () => {
+  test("edited while the records moved, over a base that names no heads, keeps every word: the file on the page, the records it covers in a draft", async () => {
     const h = await agreed(kind);
     await h.write("The page reads thus.");
     // The records move far past the page the second edit began from, and that edit still counts as a fresh one.
     for (const [n, text] of [[1, "The page reads so."], [2, "Other words altogether, and many more of them."]] as const) {
-      await h.apart(`${String(h.onDisk())} Hand ${n}.`, () => h.records(text));
-      expect([h.says(), h.onDisk()]).toEqual([text, text]);
+      const saved = `${String(h.onDisk())} Hand ${n}.`;
+      await h.apart(saved, () => h.records(text));
+      expect([h.says(), h.onDisk()]).toEqual([saved, saved]);
     }
-    expect(h.drafts()).toEqual(["The page reads thus. Hand 1.", "The page reads so. Hand 2."]);
-    expect(h.draftFiles()).toEqual(["The page reads so. Hand 2.", "The page reads thus. Hand 1."]);
+    expect(h.drafts()).toEqual(["The page reads so.", "Other words altogether, and many more of them."]);
+    expect(h.draftFiles()).toEqual(["Other words altogether, and many more of them.", "The page reads so."]);
     await h.down();
   });
 
-  test("edited after its record left keeps the words as a draft", async () => {
+  test("edited after its record left brings the page back with those words", async () => {
     const h = await agreed(kind);
     await h.down();
     h.hand("late words");
     h.wiki.delete(URI);
     await h.up();
     await h.look();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual([undefined, null, ["late words"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["late words", "late words", []]);
     await h.down();
   });
 
@@ -167,13 +168,13 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
     await h.down();
   });
 
-  test("that stands where no agreement covers it keeps its words beside the records", async () => {
+  test("that stands where no agreement covers it shows its words, and the records' own wait beside", async () => {
     const h = await agreed(kind);
     await h.down();
     h.forgetAgreements();
     h.hand("a stranger's words");
     await h.up();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["a stranger's words"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a stranger's words", "a stranger's words", ["v0"]]);
     await h.down();
   });
 });
@@ -220,30 +221,27 @@ describe("a body beside its sidecar", () => {
   });
   test("edited after such a crash still keeps the hand's words", async () => {
     const h = await cut("the hand's words");
-    expect([h.onDisk(), h.says(), h.drafts()]).toEqual(["v1", "v1", ["the hand's words"]]);
+    expect([h.onDisk(), h.says(), h.drafts()]).toEqual(["the hand's words", "the hand's words", ["v1"]]);
     await h.down();
   });
 });
 
-describe("a hand's next words beside its standing draft", () => {
+describe("a hand saves again and again while the records move", () => {
   /** Each save lands while the records moved too, so each begins from another version of the page. */
-  const saves = async (texts: readonly string[], sidecars: readonly string[] = []) => {
+  const saves = async (texts: readonly string[]) => {
     const h = await agreed(".txt");
     for (const [n, text] of texts.entries()) {
       await h.down();
       h.hand(text);
-      writeFileSync(`${h.file}.meta`, `title: ${URI}\n${sidecars[n] ?? "caption: c0"}\n`);
+      writeFileSync(`${h.file}.meta`, `title: ${URI}\ncaption: c0\n`);
       h.records(`records ${n}`);
       await h.up();
     }
     await h.down();
     return [...h.wiki.values()].filter((f) => f["draft.of"] !== undefined).map((f) => [f["text"], f["note"]].filter(Boolean).join(" / ")).sort();
   };
-  test("each edit begun from another version of the page stands as a draft of its own, however alike the words", async () => {
-    expect(await saves(["- buy", "- buy milk", "call Dan"])).toEqual(["- buy", "- buy milk", "call Dan"]);
-  });
-  test("a field one edit held stays in its draft when the next drops it", async () => {
-    expect(await saves(["the gate", "the gate"], ["caption: c0\nnote: gate code 4417", "caption: c0"])).toEqual(["the gate", "the gate / gate code 4417"]);
+  test("each save covers another version of the page, and each covered version waits as a draft of its own", async () => {
+    expect(await saves(["- buy", "- buy milk", "call Dan"])).toEqual(["records 0", "records 1", "records 2"]);
   });
 });
 
@@ -300,11 +298,11 @@ describe("the door between the file and the records", () => {
     await h.write("The page stands.");
     await h.apart("The page stands. One.|The slot stands. Two.", () => h.records("The page stood."));
     await h.apart("The page stands. One. And more.|The slot stands. Another.", () => h.records("The page stood up."));
-    expect(h.drafts().sort()).toEqual(["The page stands. One.", "The page stands. One. And more.", "The slot stands. Another.", "The slot stands. Two."]);
+    expect(h.drafts().sort()).toEqual(["The page stood up.", "The page stood.", "The slot stands.", "The slot stands. Two."]);
     await h.down();
   });
 
-  test("two hearths that stood apart each name their own drafts, so both hands' words stand when their records meet", async () => {
+  test("two hearths that stood apart each name their own drafts, so every covered word stands when their records meet", async () => {
     const met = new Map<string, Fields>();
     for (const hearth of ["home", "studio"]) {
       const h = await agreed(".mem", { hearth });
@@ -312,7 +310,7 @@ describe("the door between the file and the records", () => {
       for (const [title, fields] of h.wiki) if (fields["draft.of"] === URI) met.set(title, fields);
       await h.down();
     }
-    expect([...met.values()].map((f) => f["text"])).toEqual(["v0 1 at home.", "Records 1, moved on. 2 at home.", "v0 1 at studio.", "Records 1, moved on. 2 at studio."]);
+    expect([...met.values()].map((f) => f["text"])).toEqual(["Records 1, moved on.", "Records 2, moved on.", "Records 1, moved on.", "Records 2, moved on."]);
   });
 
   test("a slot the file no longer says stays, with a removal draft beside it", async () => {
@@ -323,9 +321,9 @@ describe("the door between the file and the records", () => {
     await h.look();
     expect([h.says(), h.wiki.get(SLOT)!["text"]]).toEqual(["the page alone", "a slot"]);
     expect(h.wiki.get(`Draft of '${SLOT}' by disk`)).toMatchObject({ "draft.of": SLOT, "lar-conflict-removed": "*" });
-    // The slot comes back in the file with words of its own: they stand beside the removal, never in its place.
+    // The slot comes back in the file with words of its own: they show, and the words they cover stand beside the removal.
     await h.apart("the page alone|a slot again", () => h.records("the page moved"));
-    expect(h.drafts().sort()).toEqual(["", "a slot again", "the page alone"]);
+    expect(h.drafts().sort()).toEqual(["", "a slot", "the page moved"]);
     await h.down();
   });
 
@@ -351,7 +349,7 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  test("words that came in, then a newer save, then a stop: the older words stand as a draft and never cover the newer", async () => {
+  test("words that came in, then a newer save, then a stop: the file shows again, and the newer save waits as a draft", async () => {
     let cut = true;
     const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (cut) throw new Error("the house stopped here"); return outcome; } });
     // Another layout, so no reading finds the file already drawn and pins it before the stop.
@@ -362,7 +360,7 @@ describe("the door between the file and the records", () => {
     h.records("a newer save");
     cut = false;
     await h.up();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a newer save", "a newer save", ["a hand's words"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a hand's words", "a hand's words", ["a newer save"]]);
     await h.down();
   });
 
@@ -376,7 +374,7 @@ describe("the door between the file and the records", () => {
     await h.write("a newer save");
     writeFileSync(h.file, words);
     await h.look();
-    expect([h.says(), h.drafts()]).toEqual(["a newer save", ["a hand's words"]]);
+    expect([h.says(), h.drafts()]).toEqual(["a hand's words", ["a newer save"]]);
     await h.down();
   });
 
