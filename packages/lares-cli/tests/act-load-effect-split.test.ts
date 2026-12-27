@@ -202,7 +202,7 @@ describe("the residency act door splits requestId from effectKey", () => {
     expect(received[0]!.effectKey).toBe(received[1]!.effectKey);     // the SAME content-addressed effect
     expect(received[0]!.requestId).not.toBe(received[0]!.effectKey); // never collapsed to one id
     // the wire args carry no change-id for a bag verb — the nonce rides CLI-side only
-    expect(received[0]!.args).toEqual({ bag: "lar:///test/catalog" });
+    expect(received[0]!.args).toEqual({ bag: "lar:///ha.ka.ba/wikis/daemon/draft" });
   });
 
   test("★ a non-LOAD verb's abandoned-then-retry ALSO closes (fresh id per attempt, never wedged under one id) ★", async () => {
