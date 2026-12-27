@@ -27,6 +27,8 @@ const BAG = "lar:///ha.ka.ba/wikis/probe/working";
 const T = "lar:///ha.ka.ba/probe/written";
 const OTHER = "lar:///ha.ka.ba/probe/elsewhere";
 const engine: ChangeOrigin = { kind: "lares-verb", requestId: "engine" };
+const FACE = "persona-group-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const worn: ChangeOrigin = { kind: "lares-verb", requestId: "worn", face: FACE };
 const rec = (title: string, fields: Record<string, string>): LarTiddlerRecord => ({ tiddler: { title, ...fields }, meta: {} });
 
 const downs: Array<() => Promise<void>> = [];
@@ -136,12 +138,26 @@ describe("a stale-base write reads its own titles", () => {
   });
 
   test.each([["the engine's hand", engine], ["a worn face", worn]] as const)("W6: %s, saving at heads from before the page left, stands the page again whole", async (_who, origin) => {
-    const { store } = stand();
+    const { store } = await stand();
     await store.put(rec(T, { text: "first", caption: "c" }), engine);
     const base = store.headsNow()!;
     await store.writeFamily([], [], engine, { retracts: [T] });
     expect(await store.get(T)).toBeNull();
     await store.writeFamily([rec(T, { text: "late words", caption: "c" })], [], origin, { base });
     expect((await store.get(T))?.tiddler).toEqual({ title: T, text: "late words", caption: "c" });
+  });
+
+  test("W7: two hands on one line at one base show one text, and the other waits as a draft; on two lines both land", async () => {
+    const { store } = await stand();
+    await store.put(rec(T, { text: "one\ntwo\nthree" }), engine);
+    const base = store.headsNow()!;
+    await store.put(rec(T, { text: "one\ntwo here\nthree" }), engine);
+    await store.writeFamily([rec(T, { text: "one\ntwo\nthree there" })], [], worn, { base });
+    expect((await store.get(T))?.tiddler["text"], "CONTROL: two lines merge").toBe("one\ntwo here\nthree there");
+    expect(store.parallelDrafts(T)).toEqual([]);
+    await store.writeFamily([rec(T, { text: "one\ntwo elsewhere\nthree" })], [], worn, { base });
+    const shown = (await store.get(T))?.tiddler["text"] as string, waiting = JSON.stringify(store.parallelDrafts(T));
+    expect(["two here", "two elsewhere"].filter((words) => shown.includes(words)), shown).toHaveLength(1);
+    expect(waiting).toContain(shown.includes("two here") ? "two elsewhere" : "two here");
   });
 });
