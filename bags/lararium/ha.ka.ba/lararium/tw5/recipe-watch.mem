@@ -32,7 +32,7 @@ standing registration (`libraryDocUrl`).
   whose topmost record it moves).
 * ''bag removed'' → `CompositeStore.removeLayerLive`: departed titles
   tombstone to projections, records the bag shadowed resurface.
-* ''oracle URL moved'' (bag compact / rotate-recipe) → swap the layer's store
+* ''oracle URL moved'' (rotate-recipe) → swap the layer's store
   in place at the same cascade position; the new doc lands its visible delta.
 
 Reconciles serialize (one at a time; a change mid-run queues one rerun). The
@@ -78,10 +78,9 @@ CRDT slot the oracles point at.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/engine-watch`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/recipe`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/compaction-handlers`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BM-K7BnIX2gi3pid686P3hHbzKOcrkmAq5av-b-3cHw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MOC_3LmIpH3OlV9BF7nsUx1jZyHoIET4yRVOoxAci-Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

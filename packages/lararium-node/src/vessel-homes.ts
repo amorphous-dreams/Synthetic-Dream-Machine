@@ -1,5 +1,5 @@
 /**
- * vessel-homes — the node vessel's three homes by fate (lar:///ha.ka.ba/lararium/mesh/fate-storage).
+ * vessel-homes — a node vessel's homes on disk (lar:///ha.ka.ba/lararium/mesh/vessel-homes).
  *
  * Every store door names a vessel by its storage dir alone (`open-node-vessel`, `owned-store`, the load probe, the census),
  * so both durable homes nest inside it: `<storageDir>/custody/` and `<storageDir>/replica/`, each an automerge-repo NodeFS

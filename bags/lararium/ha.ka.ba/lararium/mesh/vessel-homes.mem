@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/vessel-homes"
 
 <<~ ahu slot=`#/purpose`>>
 
-The module names `<storageDir>/custody/` and `<storageDir>/replica/`, and answers the shard dir a document rests in (custody where custody holds it, else replica); the load probe, the integrity precheck and the quarantine read every chunk path through it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>>). The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries its observations.
+The module names a vessel's two homes on disk, `<storageDir>/custody/` and `<storageDir>/replica/`, and the cache of bodies inside the replica (`replica/cas`), which any git head re-derives. A live vessel's documents rest sealed in its hives' own files beside them (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store`>>), and what each file on disk may hold reads off one table (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-table`>>). The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ The module names `<storageDir>/custody/` and `<storageDir>/replica/`, and answer
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z74gAQ-XwV-vUpSQxU3WgHGWe-Wtrpz-8irryeZpMww`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mcnT604YNT_EWxrwXwaJFnnoY3RT9YiZKI24QxYldK4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

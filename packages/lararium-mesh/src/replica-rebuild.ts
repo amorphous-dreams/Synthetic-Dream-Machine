@@ -1,7 +1,7 @@
 /**
  * replica-rebuild — the narrow rebuild's own precondition.
  *
- * THE RITE BY DIRECTORY (lar:///ha.ka.ba/lararium/mesh/fate-storage#/rites). The narrow rebuild flushes every replica
+ * THE RITE BY DIRECTORY (lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild). The narrow rebuild flushes every replica
  * document's mirror to owed-zero (`lares shore flush`), then an operator's hand removes `hearth/vessel/replica/`, and the
  * next boot pours the checkout's `bags/` and the projection trees back. Custody and identity stay; nothing in them rebuilds.
  *

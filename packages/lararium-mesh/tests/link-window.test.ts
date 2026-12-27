@@ -53,7 +53,7 @@ describe("a link lets out one window at a time", () => {
     expect([...one.faults, ...two.faults]).toEqual([]);
     expect(most()).toBeLessThan(LINK_WINDOW + 16 * 1024);
     ends[0].close();
-  }, 30_000);
+  });
 
   test("many stores greeted at once stay within the window", async () => {
     const one = vessel(1, 0, 0), two = vessel(2, 0, 0), { ends, most } = channels(), spoken: string[] = [];
@@ -66,7 +66,7 @@ describe("a link lets out one window at a time", () => {
     expect(one.faults).toEqual([]);
     expect(most()).toBeLessThan(LINK_WINDOW + 16 * 1024);
     ends[0].close();
-  }, 30_000);
+  });
 
   test("a far end that sends past the window, or takes what never left, breaks the talk", () => {
     const at = new LinkWindow({ put: () => {}, took: () => {} }), full = new Uint8Array(LINK_WINDOW - FRAME_COST);

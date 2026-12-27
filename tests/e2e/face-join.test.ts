@@ -256,7 +256,7 @@ describe("e2e/face-join — the join against a live hearth", () => {
     const rec = await recordedGrant(g);
     expect(rec, "the record at the title is V1's, byte for byte").toEqual(v1Record);
     expect(rec.capEvents).toEqual(v1Record!.capEvents);
-  }, 120_000);
+  });
 
   test("V3 — force re-keys a seated device", async () => {
     const g = await summon({ contactCard: joineeCard, deviceEdge: edge, force: true });

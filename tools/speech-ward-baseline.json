@@ -12,7 +12,7 @@
   },
   "auxiliary": {
     "lararium-browser": 12,
-    "lararium-keyhive": 8,
+    "lararium-keyhive": 6,
     "lararium-memetic-frame": 1,
     "lararium-mesh": 38,
     "lararium-node": 44,

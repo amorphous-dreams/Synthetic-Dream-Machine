@@ -41,9 +41,6 @@ export function restedAddresses(storageDir) {
   return [...new Set([...held].flatMap((lock) => [...(claims.get(lock) ?? [lock])]))].sort();
 }
 
-/** How long one document may take to open before the read refuses it by name. */
-const OPEN_BOUND_MS = 30_000;
-
 /**
  * Every document `root`'s stopped store rests, opened through the vessel: `{ docs: [{ id, doc }], rested, released }`, where
  * `rested` counts the documents the hive files name and the store still keeps. `released` names those whose pieces the
@@ -57,6 +54,7 @@ export async function openedStored(root, { node: given, wikiId = "lararium", hos
     const storageDir = node.larDataDir();
     const rested = restedAddresses(storageDir);
     const { documentIdAt } = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/automerge-repo.js")).href);
+    const { docAtRest } = await import(pathToFileURL(join(repo, "packages/lararium-keyhive/dist/src/repo-homes.js")).href);
     const floor = await node.standNodeFloor(storageDir);
     let vessel = null;
     try {
@@ -77,15 +75,12 @@ export async function openedStored(root, { node: given, wikiId = "lararium", hos
       const docs = [], released = [];
       for (const address of rested) {
         const id = documentIdAt(address);
-        let timer;
-        const bound = new Promise((_, refuse) => { timer = setTimeout(() => refuse(new Error(`no answer in ${OPEN_BOUND_MS}ms`)), OPEN_BOUND_MS); });
-        try { docs.push({ id, doc: (await Promise.race([vessel.repo.find(`automerge:${id}`), bound])).doc() }); }
-        catch (e) {
-          // A document whose pieces left the store while the vessel composed is one the store keeps no longer.
-          if (restedAddresses(storageDir).includes(address)) throw new Error(`opened-store: the vessel opens no rested document ${id}`, { cause: e });
-          released.push(id);
-        }
-        finally { clearTimeout(timer); }
+        // What rests answers at once, whole or not at all: this read asks no peer and holds no document open.
+        const doc = await docAtRest(vessel.repo, `automerge:${id}`);
+        if (doc !== null) docs.push({ id, doc });
+        // The composing vessel may let a document's pieces go; one the store still keeps must open.
+        else if (restedAddresses(storageDir).includes(address)) throw new Error(`opened-store: the vessel opens no rested document ${id}`);
+        else released.push(id);
       }
       return { docs, rested: rested.length - released.length, released };
     } finally {
