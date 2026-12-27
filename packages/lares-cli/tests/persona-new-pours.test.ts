@@ -5,6 +5,7 @@
  * catch-up over the same tree lands nothing and adds no heads.
  */
 import { describe, test, expect } from "vitest";
+import { litPourLines } from "../src/commands/wear.js";
 import { pourFoundedFace } from "../src/face-pours.js";
 
 const WHOLE = { leaves: [{ leaf: "faces/heron/", reading: { landed: 3, refused: [], standsOff: [], unanswered: 0 } }, { leaf: "realms/other/wikis/other", outside: "no seat" }] };
@@ -97,6 +98,15 @@ describe("persona new pours its face, then wears the prior face again", () => {
     expect(await pourFoundedFace(1, door.send, async () => { throw new Error("share-apply refused"); }))
       .toMatchObject({ poured: false, why: "household share landing: share-apply refused", wornAgain: 0 });
     expect(door.sent.at(-1)).toEqual({ op: "wear", face: 0, yes: true });
+  });
+
+  test("RED: a share that waits for a person's hand tears no pour: the face's own leaves stand whole and the answer says what waits; CONTROL: an unheld leaf still reads torn", async () => {
+    const stand = (pour: unknown) => fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", ...(f["settle"] ? { pour } : {}) });
+    const refuse = async (): Promise<never> => { throw new Error("share-needs-hand: the vessel refused this landing"); };
+    const whole = await pourFoundedFace(1, stand(WHOLE).send, refuse);
+    expect(whole).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1, wornAgain: 0, waitsForHand: true });
+    expect(litPourLines({ rest: 0, whole: true, faces: [{ handleIndex: 1, petname: "heron", relation: "r", pour: whole }] }).out[0]).toMatch(/heron@daemon poured whole: .*1 realm leaf\(s\) belong to other faces and wait for a person's hand/);
+    expect(await pourFoundedFace(1, stand({ leaves: [WHOLE.leaves[0]!, { leaf: "realms/kahu/wikis/kahu", unheld: "no-such-bag" }] }).send, refuse)).toMatchObject({ poured: false, why: expect.stringContaining("no-such-bag") });
   });
 
   test("an unanswered share landing fails the pour", async () => {

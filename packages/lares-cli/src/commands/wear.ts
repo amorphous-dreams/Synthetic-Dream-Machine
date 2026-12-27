@@ -235,7 +235,7 @@ export function litPourLines(read: LitFacesPour): { readonly out: string[]; read
   for (const f of read.faces) {
     const named = f.petname !== null ? faceWho(f.handleIndex, f.petname) : `${faceWho(f.handleIndex)} (no sealed pet-name answered)`;
     const label = f.relation !== null ? `labelled ${f.relation}` : "no label written (its stage answered no relation)";
-    if (f.pour.poured) out.push(`pour: ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces` : ""}; ${label}`);
+    if (f.pour.poured) out.push(`pour: ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces${f.pour.waitsForHand ? " and wait for a person's hand (`lares wiki share` at a terminal)" : ""}` : ""}; ${label}`);
     else { err.push(`pour: ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
   }
   if (read.why !== undefined) err.push(`pour: ${read.why}`);

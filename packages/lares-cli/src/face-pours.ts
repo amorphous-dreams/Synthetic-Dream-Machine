@@ -18,6 +18,7 @@ import { LIVE_SHARE_DOORS, landShares } from "./share-doors.js";
 import { labelFaceAtNaming, faceRelationAtDoor } from "./face-labels.js";
 import { sealedPetnameStore } from "./sealed-records.js";
 import { faceWho } from "@lararium/mesh/face-who";
+import { handCodeOf } from "@lararium/mesh/hand-refusal";
 
 /** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
 async function landHouseholdShares(): Promise<unknown> {
@@ -27,7 +28,9 @@ async function landHouseholdShares(): Promise<unknown> {
 /** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
  *  it did not (each leaf that failed, stood unheld or refused, by name). */
 export type FoundingPour =
-  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number }
+  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number;
+      /** The other faces' leaves wait for a person to land their shares (`share-needs-hand`): nothing of this face's own failed. */
+      readonly waitsForHand?: true }
   | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly wornAgain?: number };
 
 /**
@@ -52,6 +55,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   const firstOutcome = pourOutcomeOf(first["pour"]);
   let there = first;
   const failures: string[] = [];
+  let waitsForHand = false;
   const wearBack = async (): Promise<boolean> => {
     const back = await send({ op: "wear", face: worn!, yes: true });
     const why = back === null ? "the vessel stopped answering"
@@ -66,8 +70,13 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
       try {
         if (await land() === null) failures.push("household share landing: share-apply received no vessel answer");
       }
-      catch (error) { failures.push(`household share landing: ${error instanceof Error ? error.message : String(error)}`); }
-      if (failures.length === 0) {
+      catch (error) {
+        // A SHARE IS A PERSON'S ACT: a stand no person's hand runs lands none, and this face's own pour stands as its first settle read it.
+        const why = error instanceof Error ? error.message : String(error);
+        if (why.startsWith(`${handCodeOf("share-apply")}:`)) waitsForHand = true;
+        else failures.push(`household share landing: ${why}`);
+      }
+      if (failures.length === 0 && !waitsForHand) {
         const again = await send({ op: "wear", face: index, yes: true, settle: true, ...returns });
         if (again === null) failures.push("settled wear after household share landing: the vessel stopped answering");
         else if (again["status"] === "error" || typeof again["switchRefused"] === "string") failures.push(`settled wear after household share landing: ${again["switchRefused"] ?? again["errorMessage"] ?? "the wear refused"}`);
@@ -88,7 +97,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
   const verdict = pourVerdict(outcome);
   return verdict.whole
-    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again }
+    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again, ...(waitsForHand ? { waitsForHand } : {}) }
     : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...again };
 }
 
