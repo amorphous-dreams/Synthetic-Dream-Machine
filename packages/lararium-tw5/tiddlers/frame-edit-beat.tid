@@ -1,0 +1,15 @@
+title: lar:///ha.ka.ba/lararium/templates/edit/beat
+type: text/vnd.tiddlywiki
+
+<!-- EDITING FOLLOWS THE DIAL, AT BEAT: the pencil edits what a card shows, the one line a page says of itself. This body draws
+     that line alone: the `description` field, the first words the card and the doors' has line both quote. The words, the
+     tags, the type and the fields stay out of sight (styles/frame-grain) and unchanged; a wider stop brings each back.
+
+     The body cascade picks this for a document's draft where the window draws it at beat
+     (config/EditTemplateBodyFilters/grain). -->
+\whitespace trim
+<div class="lar-edit-grain lar-edit-beat">
+<label class="lar-edit-grain-label">says of itself
+<$edit-text field="description" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder="one line: what this page holds" focus="yes"/>
+</label>
+</div>

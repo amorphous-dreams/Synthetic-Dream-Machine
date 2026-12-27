@@ -126,6 +126,27 @@ describe.skipIf(wikiSkip)(`a river rests at beat${skipNote}`, () => {
     expect(settings).toContain(`<$select tiddler="$:/config/lares/aperture" default="arc">`);
   });
 
+  test("editing follows the dial: a draft at pulse edits the name, at beat the one line, and from measure up the words", () => {
+    const DRAFT = "Draft of 'first-seed'";
+    e.setTiddler({ title: DRAFT, "draft.of": ROOT, "draft.title": ROOT, text: "Seed words open the page." });
+    const edit = (rank: string | null): string => { set("$:/temp/lares/aperture/$:/StoryList", rank); try { return draw(`<$tiddler tiddler="${DRAFT}"><$transclude $tiddler="$:/core/ui/EditTemplate" $mode="block"/></$tiddler>`); } finally { set("$:/temp/lares/aperture/$:/StoryList", null); } };
+    const pulse = edit("pulse"), beat = edit("beat"), arc = edit(null);
+    expect(pulse).toMatch(/<div class="lar-edit-grain lar-edit-pulse">/);
+    expect(pulse).toMatch(/<input[^>]*placeholder="first-seed"/);
+    expect(pulse).not.toContain("<textarea");
+    expect(pulse).toContain("lar-rests-at");
+    expect(frame(pulse)).toContain("lar-at-pulse");
+    expect(beat).toMatch(/<div class="lar-edit-grain lar-edit-beat">/);
+    expect(beat).not.toContain("<textarea");
+    expect(arc).not.toContain("lar-edit-grain");
+    expect(edit("measure")).not.toContain("lar-edit-grain");
+    rest(ROOT);
+    try { expect(ask(DRAFT, "folded")).toBe(""); expect(ask(DRAFT)).toBe("arc"); } finally { rest(null); }
+    rest(PLAIN);
+    try { expect(ask(DRAFT)).toBe("beat"); } finally { rest(null); }
+    set(DRAFT, null);
+  });
+
   test("a card outside a resting river carries no press", () => {
     set("$:/temp/lares/aperture/$:/StoryList", "beat");
     expect(page(PLAIN)).not.toContain("lar-beat-open");

@@ -76,6 +76,29 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 }
 
+/* A PAGE INSIDE A LIST, AT BEAT (templates/grain/list-beat): under the name, one quiet line of what the page says of itself,
+   cut at the line's end. Inside a dropdown the list keeps to names. */
+.lar-list-said {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.85em;
+	line-height: 1.35;
+	color: <<colour muted-foreground>>;
+}
+
+.tc-drop-down .lar-list-said {
+	display: none;
+}
+
+.lar-witness-says {
+	margin-bottom: 0.4em;
+	font-size: 0.75em;
+	letter-spacing: 0.04em;
+	color: <<colour muted-foreground>>;
+}
+
 .lar-place-word {
 	padding: 0.35em 14px 0 14px;
 	font-size: 0.75em;

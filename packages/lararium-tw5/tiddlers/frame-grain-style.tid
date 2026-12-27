@@ -163,6 +163,40 @@ tags: $:/tags/Stylesheet
 	margin-bottom: 0;
 }
 
+/* A CARD'S DRAFT (templates/edit/pulse, edit/beat): editing follows the dial, so a draft at pulse or beat keeps the card's
+   dress and shows one line to type in. Its toolbar stays in sight, and the tags, the type and the field table rest out of
+   sight until a wider stop. */
+.tc-tiddler-edit-frame.lar-at-pulse .tc-tiddler-controls,
+.tc-tiddler-edit-frame.lar-at-beat .tc-tiddler-controls {
+	opacity: 1;
+}
+
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-tags,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-type-selector-wrapper,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-fields,
+.tc-tiddler-edit-frame.lar-at-pulse .tc-edit-field-add,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-tags,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-type-selector-wrapper,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-fields,
+.tc-tiddler-edit-frame.lar-at-beat .tc-edit-field-add {
+	display: none;
+}
+
+.lar-edit-grain-label {
+	display: block;
+	font-size: 0.75em;
+	letter-spacing: 0.04em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-edit-grain-label input.lar-edit-grain-line {
+	display: block;
+	width: 100%;
+	margin-top: 0.2em;
+	font-size: 1.35em;
+	letter-spacing: 0;
+}
+
 /* A FOLDED CARD (a resting river, filters/lar-lens) draws a little quieter than the page under reading, and its one press, ›,
    reaches over the whole card. Each link, crumb and button of the card stands above that reach and keeps its own press. */
 .tc-tiddler-frame.lar-folded {
