@@ -66,7 +66,7 @@ describe("what the residency act door says when its own local wait ends", () => 
       mkdirSync(dir, { recursive: true });
       const source = join(dir, "bundle.json");
       writeFileSync(source, "[]");
-      const options = verb === "REPACK" ? { source, from: "lar:///sdm" } : { bag: "lar:///sdm" };
+      const options = verb === "REPACK" ? { source, from: "lar:///sdm" } : { bag: "lar:///ha.ka.ba/wikis/daemon/draft" };
       const output: string[] = [];
       vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { output.push(String(chunk)); return true; });
       const code = await cmdAct({ command: "act", positional: [verb], options, flags: { json: true, yes: true } } as ParsedArgs);

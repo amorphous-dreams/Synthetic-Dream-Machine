@@ -192,8 +192,8 @@ describe("the residency act door splits requestId from effectKey", () => {
     // across both attempts is what tells the daemon's effect index this is one retry of one change,
     // never the bare bag args alone (two genuinely distinct CLEARs of the same bag must NOT collapse).
     const { received } = await standScripted([doneReply(1), doneReply(1)]);
-    const codeA = await cmdAct(actLine("CLEAR", "bag=lar:///test/catalog", "change-id=cid-clear-split"));
-    const codeB = await cmdAct(actLine("CLEAR", "bag=lar:///test/catalog", "change-id=cid-clear-split"));
+    const codeA = await cmdAct(actLine("CLEAR", "bag=lar:///ha.ka.ba/wikis/daemon/draft", "change-id=cid-clear-split"));
+    const codeB = await cmdAct(actLine("CLEAR", "bag=lar:///ha.ka.ba/wikis/daemon/draft", "change-id=cid-clear-split"));
     expect(codeA).toBe(0);
     expect(codeB).toBe(0);
     expect(received).toHaveLength(2);
@@ -207,9 +207,9 @@ describe("the residency act door splits requestId from effectKey", () => {
 
   test("★ a non-LOAD verb's abandoned-then-retry ALSO closes (fresh id per attempt, never wedged under one id) ★", async () => {
     const { received } = await standScripted([abandonedReply(), doneReply(1)]);
-    const codeFirst = await cmdAct(actLine("CLEAR", "bag=lar:///test/catalog", "change-id=cid-clear-retry"));
+    const codeFirst = await cmdAct(actLine("CLEAR", "bag=lar:///ha.ka.ba/wikis/daemon/draft", "change-id=cid-clear-retry"));
     expect(codeFirst).toBe(6); // request-abandoned
-    const codeRetry = await cmdAct(actLine("CLEAR", "bag=lar:///test/catalog", "change-id=cid-clear-retry"));
+    const codeRetry = await cmdAct(actLine("CLEAR", "bag=lar:///ha.ka.ba/wikis/daemon/draft", "change-id=cid-clear-retry"));
     expect(codeRetry).toBe(0); // the retry actually ran — never refused again under the same id
     expect(received).toHaveLength(2);
     expect(received[0]!.requestId).not.toBe(received[1]!.requestId);
