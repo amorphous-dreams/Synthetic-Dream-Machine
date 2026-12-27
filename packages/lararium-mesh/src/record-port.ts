@@ -65,6 +65,8 @@ export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string; reason?:
  * LATER SINGLE SOURCE: `ARRIVING_PREFIX`, exported from `@lararium/mesh/floor-bag` once the missing-page stream lands; this constant then reads from it.
  */
 export const PORT_ARRIVING_PREFIX = "$:/temp/lares/arriving/";
+/** Where one layer's document stood: its bag, and the heads it read at. */
+export interface PortHeads { readonly bag: string; readonly heads: readonly string[] }
 /** A record as the port carries it: every field at the port's width, whole. A record the wire cannot carry whole stays out, named. */
 export interface PortWireRecord {
   title: string;
@@ -74,6 +76,8 @@ export interface PortWireRecord {
   bag?: string;
   /** What the herm's answer holds of canon: `held` for canon's own page, `edited` for an edit resting over one. It rides beside the fields, so no save carries it back. */
   canon?: "held" | "edited";
+  /** Where the layer a save of this title lands in stood when this copy was read. */
+  at?: PortHeads;
 }
 
 export interface PortMsg_Open {
@@ -110,7 +114,11 @@ export interface PortMsg_Open {
  * the same write stands back (`save-refused`), so a rename loses no words.
  */
 export type PortLeaveMode = DeleteMode;
-export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string }
+/**
+ * `at` SAYS WHERE A PAGE'S EDIT BEGAN: the heads of the copy the page last showed, as the island named them. The island lands the write
+ * there, so Automerge merges it with whatever the page had yet to hear. A draft also carries `of`, the reading its page showed: its save begins there.
+ */
+export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[]; of?: readonly PortHeads[] }
   & ({ tombstone: true; mode: PortLeaveMode; from?: string } | { tombstone?: never; mode?: never; from?: never });
 
 export interface PortMsg_Write {
@@ -178,6 +186,8 @@ export interface PortMsg_Snapshot {
   i: number;
   n: number;
   records: PortWireRecord[];
+  /** Where each layer this wiki writes stood when the snapshot was read: every title it names, or names nothing of, stood so there. */
+  at?: readonly PortHeads[];
 }
 
 export interface PortMsg_Changes {
@@ -229,6 +239,8 @@ const boundedBytes = (v: unknown, max: number): boolean => {
 /** Whether a record's fields cross the wire as they stand: at most 256, each a string of any length. TiddlyWiki bounds no tiddler, so neither does the port. */
 export const isPortFields = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 256
   && Object.values(v).every((x) => typeof x === "string");
+const isHeads = (v: unknown): v is PortHeads => isRecord(v) && isName(v["bag"]) && isNames(v["heads"]);
+const isHeadsList = (v: unknown): v is PortHeads[] => Array.isArray(v) && v.length <= 256 && v.every(isHeads);
 const isArgs = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 64
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 65_536);
 const PORT_BYTES_MAX = 16 * 1024 * 1024;
@@ -261,7 +273,8 @@ const wireRecord = (r: unknown): boolean =>
   isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
   && (r["deleted"] === undefined || r["deleted"] === true)
   && (r["bag"] === undefined || isName(r["bag"]))
-  && (r["canon"] === undefined || r["canon"] === "held" || r["canon"] === "edited");
+  && (r["canon"] === undefined || r["canon"] === "held" || r["canon"] === "edited")
+  && (r["at"] === undefined || isHeads(r["at"]));
 
 /** Read a vessel-to-island port message whole, or null. */
 export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
@@ -285,7 +298,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
         && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
-        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])))) return null;
+        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])) && (r["of"] === undefined || isHeadsList(r["of"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
@@ -336,7 +349,7 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
       return v as unknown as PortMsg_Boot;
     case PORT_SNAPSHOT:
       if (!isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
-      if (!Array.isArray(v["records"]) || v["records"].length > 4096 || !v["records"].every(wireRecord)) return null;
+      if (!Array.isArray(v["records"]) || v["records"].length > 4096 || !v["records"].every(wireRecord) || (v["at"] !== undefined && !isHeadsList(v["at"]))) return null;
       return v as unknown as PortMsg_Snapshot;
     case PORT_CHANGES:
       if (!Array.isArray(v["entries"]) || v["entries"].length > 4096 || !v["entries"].every(wireRecord)) return null;

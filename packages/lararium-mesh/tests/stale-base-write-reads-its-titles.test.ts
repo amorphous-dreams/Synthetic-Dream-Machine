@@ -13,6 +13,7 @@
  *       value, so a concurrent field value merges and a same-field one stands as a conflict (fields merge, never refuse)
  *   W5  CONTROL: a title rewritten since the base to the SAME value counts as moved (the engine's diff names the op),
  *       so a concurrent op the visible value hides never gets overwritten unseen
+ *   W6  RED: a page that left since the base stands again with the whole record the late save carries, worn or not
  */
 import { describe, expect, test, afterEach } from "vitest";
 import * as A from "@automerge/automerge";
@@ -132,5 +133,15 @@ describe("a stale-base write reads its own titles", () => {
     const [change] = added(before, handle.doc()!);
     expect(actorsBefore.has(change!.actor), "the write keeps the changeAt road").toBe(false);
     expect(store.parallelDrafts(T).length, "the peer's value stands beside the hand's").toBeGreaterThan(0);
+  });
+
+  test.each([["the engine's hand", engine], ["a worn face", worn]] as const)("W6: %s, saving at heads from before the page left, stands the page again whole", async (_who, origin) => {
+    const { store } = stand();
+    await store.put(rec(T, { text: "first", caption: "c" }), engine);
+    const base = store.headsNow()!;
+    await store.writeFamily([], [], engine, { retracts: [T] });
+    expect(await store.get(T)).toBeNull();
+    await store.writeFamily([rec(T, { text: "late words", caption: "c" })], [], origin, { base });
+    expect((await store.get(T))?.tiddler).toEqual({ title: T, text: "late words", caption: "c" });
   });
 });

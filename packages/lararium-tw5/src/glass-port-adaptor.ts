@@ -1,7 +1,7 @@
 import type { RefusedWrite } from "./refused-words.js";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
 import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@lararium/mesh/record-port";
-import type { PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
+import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 import { islandSays, portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
@@ -77,7 +77,7 @@ export interface GlassPortOptions {
    * the records the boot census kept out of the engine's boot, which land now as ordinary records (after boot TW5 evaluates no
    * module from a record, so a held plugin stands as data). The adaptor sends no `port:open` of its own.
    */
-  opened?: { preloaded: readonly PortWireRecord[]; held: readonly PortWireRecord[] };
+  opened?: { preloaded: readonly PortWireRecord[]; held: readonly PortWireRecord[]; at?: readonly PortHeads[] };
   /**
    * THE ENGINE'S CREST DOOR (`$tw.lares.applyNaluCrest`): every record a port message lands crosses it, through the crest's own
    * land hand, so a glass landing meets the wiki through the same door, the same nalu form and the same crest law as an island
@@ -212,6 +212,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const inStore = <R extends { title: string }>(record: R): R => (opts.titles ? { ...record, title: opts.titles.toStore(record.title) } : record);
   /** The titles the island holds, and the layer each copy rests in: a snapshot sweeps by them, and a delete names the layer it takes from. */
   const landed = new Map<string, string | undefined>();
+  /**
+   * WHERE THE COPY THIS PAGE SHOWS OF A TITLE WAS READ, as the island named it: a write says so, and Automerge merges from there. A title
+   * with none of its own reads by the last snapshot. A copy the page holds back moves nothing here.
+   */
+  const heard = new Map<string, readonly PortHeads[]>();
+  let snapshotAt: readonly PortHeads[] | undefined = opts.opened?.at;
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
@@ -311,8 +317,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (told.has(record.title) || (!record.deleted && !local(record.title) && staysHere(record.fields))) tell(record.title);
   };
   /** Nothing moves where the page reads so already. */
-  const land = ({ title, fields: { title: _name, ...fields }, bag, deleted, canon: word }: PortWireRecord, peer: boolean): void => {
+  const land = ({ title, fields: { title: _name, ...fields }, bag, deleted, canon: word, at }: PortWireRecord, peer: boolean): void => {
     if (local(title)) return;
+    if (at) heard.set(title, [at]);
     if (deleted) landed.delete(title); else landed.set(title, bag);
     // A leave the house refused has nothing left to ask once the title left by another hand.
     if (deleted && turnedDown.has(title) && turnedDown.get(title)!.act !== "save") { turnedDown.delete(title); opts.journal?.drop(title); tell(title); }
@@ -345,13 +352,19 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (!untap) moved.forEach(rest);
     go(moved);
   };
+  /** An island's copy this page holds back. Where it reads as the page already does, the page has heard it. */
+  const heldBack = ({ title, fields: { title: _name, ...fields }, deleted }: PortWireRecord, at: readonly PortHeads[] | undefined): void => {
+    const own = ownFields(wiki, title);
+    if (at && (deleted ? own === null : own !== null && sameFields(own, fields))) heard.set(title, at);
+  };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
-    const fields = ownFields(wiki, title);
-    if (fields) return { title: toWire(title), fields };
-    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae" };
+    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, page = fields?.["draft.of"], of = page ? heard.get(page) ?? snapshotAt : undefined;
+    const began = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
+    if (fields) return { title: toWire(title), fields, ...began };
+    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...began };
     const from = landed.get(title);
-    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }) };
+    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...began };
   };
   /**
    * EVERY TITLE THAT MOVED LEAVES IN ONE WRITE, saves before leaves: TiddlyWiki lets a draft go before it writes the page, and the island reads
@@ -406,10 +419,15 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     say({ title: opts.wikiUri, reason, shut: () => { if (!closed && road === "shut") open(); } });
   };
   /** The wiki whole, as the island reads it: every title this page owes nothing takes it, then what the page still owes goes once, as it reads now. */
-  const whole = (records: readonly PortWireRecord[]): void => {
+  const whole = (records: readonly PortWireRecord[], at: readonly PortHeads[] | undefined): void => {
     const titles = new Set(records.map((record) => record.title));
+    // Words still owed began at an earlier reading, and keep it; every other title reads by this snapshot.
+    const owing = new Map([...landed.keys(), ...titles, ...sent.keys(), ...waiting].filter(holds).map((title) => [title, heard.get(title) ?? snapshotAt]));
+    heard.clear();
+    for (const [title, began] of owing) if (began) heard.set(title, began);
+    snapshotAt = at;
     for (const title of [...landed.keys()]) if (!titles.has(title) && !holds(title)) show({ title, fields: {}, deleted: true });
-    for (const record of records) if (!holds(record.title)) show(record);
+    for (const record of records) if (!holds(record.title)) show(record); else heldBack(record, at);
     road = "open";
     say({ title: opts.wikiUri, reason: "", kept: true });
     const owed = [...new Set([...sent.keys(), ...waiting])];
@@ -422,13 +440,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** One title's answer; `behind` names the deletes the island held back in the same write. */
   const answered = ({ refused, ...record }: PortWrittenRecord, behind: readonly string[], down: readonly string[]): void => {
     const { title } = record, left = (sent.get(title) ?? 0) - 1;
-    if (left > 0) { sent.set(title, left); return; }
+    if (left > 0) { sent.set(title, left); heldBack(record, record.at && [record.at]); return; }
     sent.delete(title);
     const word = recordOf(title);
     const hides = hiding.get(title);
     hiding.delete(title);
     for (const settle of hides ?? []) settle(refused === undefined ? { status: "answered", answer: { title, mode: "kapae" } } : { status: "refused", reason: refused });
-    if (waiting.has(title) || typed(title)) return;   // a later word of this title goes out next
+    if (waiting.has(title) || typed(title)) { heldBack(record, record.at && [record.at]); return; }   // a later word of this title goes out next
     const kept = refused === undefined || (record.deleted === true && word.tombstone === true);   // a refused leave of a title gone anyway asks nothing more
     if (kept) { replays.delete(title); pressed.delete(title); opts.journal?.drop(title); } else turnDown(word, title, refused, down.filter((other) => other !== title));
     tell(title);
@@ -455,9 +473,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (msg.type === "port:snapshot") {
       if (msg.i === 1) chunks = [];
       for (const record of msg.records) chunks.push(inStore(record));
-      if (msg.i === msg.n) whole(chunks.splice(0));
+      if (msg.i === msg.n) whole(chunks.splice(0), msg.at);
     } else if (msg.type === "port:changes") {
-      for (const entry of msg.entries.map(inStore)) if (!holds(entry.title)) show(entry, true);
+      for (const entry of msg.entries.map(inStore)) if (!holds(entry.title)) show(entry, true); else heldBack(entry, entry.at && [entry.at]);
     } else if (msg.type === "port:written") {
       const records = msg.records.map(inStore);
       const behind = records.filter(({ title, refused, deleted }) => refused === "save-refused" && !deleted && !hiding.has(title)).map(({ title }) => title);
@@ -581,10 +599,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       const own = mute(title) ? null : ownFields(wiki, title);
       if (mute(title) || (record.tombstone ? own === null : own !== null && sameFields(own, record.fields))) opts.journal!.drop(title);
       else if (record.refused !== undefined) {
+        if (record.at) heard.set(title, record.at);
         if (!record.tombstone) { crested(() => hand!({ title, record: { tiddler: { ...record.fields, title } }, origin })); mark(title); unkept.add(title); }
         turnDown(record, title, record.refused, record.beside ?? []);
         tell(title);
       } else {
+        // The earlier page's edit began where that page read, never at what this one shows.
+        if (record.at) heard.set(title, record.at);
         if (!record.tombstone) wiki.addTiddler(new Tiddler({ ...record.fields, title }));
         else if (record.mode === "kapae") void raiseKapae(title);
         else wiki.deleteTiddler(title);

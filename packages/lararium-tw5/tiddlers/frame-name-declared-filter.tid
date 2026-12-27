@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTitleFilters/declared
+tags: $:/tags/ViewTemplateTitleFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateTitleFilters/address
+type: text/vnd.tiddlywiki
+
+[has[lar-name]then[lar:///ha.ka.ba/lararium/templates/frame/name-declared]]

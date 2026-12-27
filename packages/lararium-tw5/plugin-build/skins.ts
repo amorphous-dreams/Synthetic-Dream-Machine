@@ -106,6 +106,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`
   "widgets/edit-lar-text",
+  // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
+  "filters/lar-name", "widgets/name-link",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */

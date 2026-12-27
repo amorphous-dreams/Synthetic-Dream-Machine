@@ -1,0 +1,22 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/record-body
+type: text/vnd.tiddlywiki
+
+<!-- THE BODY OF A RECORD: its fields as a table. A page of the record kind (`lar.kind`) holds a value more than prose, so the
+     frame draws what the record holds, each field as written: the text first, then every other field by name. The core's own
+     field template draws each line, as the info panel's Fields tab draws it. The title stays in the headline, and the tags
+     cascade draws no pills, since the table lists the tags.
+
+     A title of the record kind that holds no page falls through to the core's own body and its missing-page words.
+
+     COST. A draw reads the fields of the one page. -->
+\whitespace trim
+<%if [all[current]fields[]] -title -text [all[current]has[text]] %>
+<table class="tc-view-field-table lar-record">
+<tbody>
+<$list filter="[all[current]has[text]then[text]]" template="$:/core/ui/TiddlerFieldTemplate" variable="listItem"/>
+<$list filter="[all[current]fields[]sort[title]] -title -text" template="$:/core/ui/TiddlerFieldTemplate" variable="listItem"/>
+</tbody>
+</table>
+<%else%>
+<div class="lar-record-bare">holds no field beyond its title</div>
+<%endif%>

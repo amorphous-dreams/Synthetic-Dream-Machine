@@ -4,22 +4,48 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * lar-uri — one part of an address, read in a filter. `[lar.uri:bare[]]` answers the address with its fragment dropped, the record a
- * slot stands in; a title without a fragment, or outside the address grammar, answers as written.
+ * lar-uri — one part of an address, read in a filter through the one address reader.
+ *
+ *   [[lar://herm/ha.ka.ba/notes#/entry]lar.uri:bare[]]      -> lar://herm/ha.ka.ba/notes   the record a slot stands in
+ *   [[lar://herm/ha.ka.ba/notes#/entry]lar.uri:name[]]      -> notes                       the last segment, as written
+ *   [[lar://herm/ha.ka.ba/notes#/entry]lar.uri:fragment[]]  -> #/entry
+ *   [[lar://herm/ha.ka.ba/notes#/entry]lar.uri:trail[]]     -> lar://herm/ lar://herm/ha.ka.ba lar://herm/ha.ka.ba/notes, then the address
+ *
+ * `bare` answers a title without a fragment, or outside the address grammar, as written; every other part says nothing of a title
+ * outside the grammar, or of an address that lacks the part. An address with no path names a wiki, so its name reads the wiki's
+ * word (`elyncia:kahu@forge`), and `lar:///` alone holds no name.
  *
  * AN UNKNOWN PART THROWS. TiddlyWiki answers an empty list for an unregistered operator, so a misspelled part would read like a part
  * that found nothing, and the author of a filter could not tell the two apart.
  *
  * DAM: no clock, no state; imports the one address reader.
  */
-import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
+import { islandWordOf, qualifiedLarOf, qualifiedLarText, type QualifiedLar } from "@lararium/mesh/realm-prefix";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
+/** An address's last segment as written, or its wiki's word where it carries no path. `lar.name` reads this too. */
+export const nameOf = (lar: QualifiedLar): string =>
+  lar.path !== "" ? lar.path.slice(lar.path.lastIndexOf("/") + 1) : `${lar.owner === null ? "" : `${lar.owner}:`}${islandWordOf(lar) ?? ""}`;
+
+/** Each address on the way to this one: its wiki, then one per segment, then the address itself where a fragment names a section. */
+function trailOf(lar: QualifiedLar, title: string): string[] {
+  const at = (path: string): string => qualifiedLarText({ ...lar, path, pin: null, fragment: null });
+  const segments = lar.path === "" ? [] : lar.path.split("/");
+  return [at(""), ...segments.map((_segment, n) => at(segments.slice(0, n + 1).join("/"))), ...(lar.fragment ? [title] : [])];
+}
+
+const PARTS: Readonly<Record<string, (lar: QualifiedLar | null, title: string) => string[]>> = {
+  bare:     (lar, title) => [lar?.fragment ? title.slice(0, title.indexOf("#")) : title],
+  name:     (lar) => (lar === null ? [] : [nameOf(lar)].filter((name) => name !== "")),
+  fragment: (lar) => (lar?.fragment ? [`#${lar.fragment}`] : []),
+  trail:    (lar, title) => (lar === null ? [] : trailOf(lar, title)),
+};
+
 export function larUri(source: TW5FilterSource, operator: TW5FilterOperator): string[] {
-  const part = (operator.suffix ?? "").trim();
-  if (part !== "bare") throw new Error(`[lar-uri] no such part "${part}" — this operator reads bare`);
+  const part = (operator.suffix ?? "").trim(), read = Object.hasOwn(PARTS, part) ? PARTS[part] : undefined;
+  if (read === undefined) throw new Error(`[lar-uri] no such part "${part}" — this operator reads ${Object.keys(PARTS).join(", ")}`);
   const results: string[] = [];
-  source((_tiddler, title: string) => { results.push(qualifiedLarOf(title)?.fragment ? title.slice(0, title.indexOf("#")) : title); });
+  source((_tiddler, title: string) => { results.push(...read(qualifiedLarOf(title), title)); });
   return results;
 }
 

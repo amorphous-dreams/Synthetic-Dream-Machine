@@ -88,7 +88,7 @@ export async function standStockPage(options: StockPageOptions) {
       adaptors.push(adaptor);
       return adaptor;
     };
-    const first = seat(options.port, { preloaded: wikiCensus.preloaded, held: wikiCensus.held });
+    const first = seat(options.port, { preloaded: wikiCensus.preloaded, held: wikiCensus.held, ...(options.inputs.at ? { at: options.inputs.at } : {}) });
     // The page's own store answers for the canon marks its first port heard (a page that stands in the herm); they rest beside its records.
     seatLayerAnswers(tw.wiki, first);
     (tw.wiki as unknown as { canonHidden?: (title: string) => string[] }).canonHidden = first.canonHidden;

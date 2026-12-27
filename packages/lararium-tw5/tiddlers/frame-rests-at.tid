@@ -1,0 +1,13 @@
+title: $:/core/ui/EditTemplate/title
+tags: $:/tags/EditTemplate
+type: text/vnd.tiddlywiki
+
+<!-- WHERE A DRAFT RESTS, ONE SMALL LINE UNDER ITS WORDS (frame/rests-at). This tiddler stands over the core's title segment and
+     draws the core's own editor inside one line, read out of the core plugin by `$subtiddler`: a rename still warns of a held
+     address and still offers to relink, and a change to the core's editor arrives here with no copy to tend. The styles
+     (styles/frame-edit) shrink the editor to the line; `$:/tags/EditTemplate` seats the line beneath the words. -->
+\whitespace trim
+<div class="lar-rests-at">
+<span class="lar-rests-at-label">rests at</span>
+<$transclude $tiddler="$:/core" $subtiddler="$:/core/ui/EditTemplate/title" $mode="block"/>
+</div>

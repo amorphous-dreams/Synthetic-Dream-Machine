@@ -1,0 +1,77 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame
+tags: $:/tags/Stylesheet
+
+/* The name's own fragment, and the line beneath it that says where the page rests (templates/frame). */
+.lar-name-fragment {
+	font-weight: 300;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-trail {
+	font-size: 0.85em;
+	line-height: 1.6;
+	color: <<colour tiddler-subtitle-foreground>>;
+}
+
+.lar-trail-rests {
+	margin-right: 0.45em;
+	cursor: default;
+}
+
+.lar-trail .lar-trail-step,
+.lar-trail .lar-trail-more {
+	font-size: 1em;
+	line-height: inherit;
+	text-align: left;
+	overflow-wrap: anywhere;
+	color: <<colour tiddler-subtitle-foreground>>;
+}
+
+.lar-trail button.lar-trail-step:hover,
+.lar-trail button.lar-trail-step:focus-visible,
+.lar-trail .lar-trail-more:hover,
+.lar-trail .lar-trail-more:focus-visible {
+	color: <<colour foreground>>;
+	text-decoration: underline;
+}
+
+.lar-trail .lar-trail-fragment {
+	font-style: italic;
+	font-weight: 300;
+}
+
+.lar-trail-joint {
+	margin: 0 0.35em;
+	opacity: 0.6;
+}
+
+.tc-drop-down.lar-trail-popup {
+	min-width: min(18em, 86vw);
+	max-width: min(32em, 86vw);
+	max-height: 60vh;
+	overflow-y: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.lar-trail-count {
+	padding: 0 14px;
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-trail .lar-trail-more {
+	display: none;
+}
+
+/* A narrow screen keeps the glyph and the last three crumbs; the … between them unfolds the rest. */
+@media (max-width: 600px) {
+	.lar-trail .lar-trail-more {
+		display: inline;
+		margin-right: 0.35em;
+	}
+
+	.lar-trail:not(.lar-trail-open) > .lar-trail-crumb:nth-last-child(n+4) {
+		display: none;
+	}
+}

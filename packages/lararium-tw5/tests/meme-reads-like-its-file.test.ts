@@ -136,7 +136,7 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
       const sections = html.match(/<header class="lar-marks lar-ahu-slot">/g)!.length;
       expect(html.match(/<button[^>]*lar-mark-pencil/g)).toHaveLength(sections);
     }
-    const line = body(ROOT).match(/<div class="lar-marks lar-meme-open">[\s\S]*?<\/div>/)![0];
+    const line = body(ROOT).match(/<div class="lar-marks lar-meme-open lar-band lar-band-head">[\s\S]*?<\/div>/)![0];
     expect(line).not.toContain("lar-mark-pencil");
   });
 
@@ -164,6 +164,29 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
     expect(tips(draw("Draft of the root", EDIT))).toEqual(tips(body(ROOT)).slice(0, 3));
     expect(draw("Draft of a note", EDIT)).not.toContain("lar-mark");
     expect(body("A plain note")).not.toContain("lar-mark");
+  });
+
+  test("the opening marks rest on a head band and the closing marks on a foot band; section marks and a draft's marks take no band", () => {
+    const html = body(ROOT), bands = [...html.matchAll(/<div class="lar-marks (lar-meme-\w+) lar-band (lar-band-\w+)">/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(bands).toEqual(["lar-meme-open lar-band-head", "lar-meme-close lar-band-foot"]);
+    expect(html.match(/lar-band(?![\w-])/g)).toHaveLength(2);
+    e.setTiddler({ title: "Draft of the root", "draft.of": ROOT, "draft.title": ROOT, text: "x" });
+    for (const other of [body(`${ROOT}#/first`), draw("Draft of the root", EDIT)]) expect(other).not.toContain("lar-band");
+  });
+
+  test("the style sheet wraps every mark's word in angle glyphs, rests the bands faint and wakes them under a hand, in the palette's rubric names", () => {
+    const names = { "rubric-foreground": "#010203", "rubric-background": "#040506", "rubric-rule": "#070809" };
+    e.setTiddler({ title: "lar:///test/rubric-palette", type: "application/x-tiddler-dictionary", text: Object.entries(names).map(([name, value]) => `${name}: ${value}`).join("\n") });
+    e.setTiddler({ title: "$:/palette", text: "lar:///test/rubric-palette" });
+    e.setTiddler({ title: "lar:///test/draws", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}\\import [all[shadows+tiddlers]tag[$:/tags/Macro]!is[draft]]\n<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/styles/memetic-gradient" $mode="block"/>` });
+    const css = e.wiki.renderTiddler("text/plain", "lar:///test/draws");
+    e.wiki.deleteTiddler("$:/palette");
+    // Generated content carries the glyphs, so a copy takes the word alone.
+    expect(css).toMatch(/\.lar-mark-word::before\s*\{[^}]*content:\s*"⟪"/);
+    expect(css).toMatch(/\.lar-mark-word::after\s*\{[^}]*content:\s*"⟫"/);
+    expect(css).toMatch(/\.tc-tiddler-frame:hover \.lar-band,\s*\.tc-tiddler-frame:focus-within \.lar-band/);
+    expect(css).toMatch(/@media \(hover: none\)\s*\{\s*\.lar-band/);
+    for (const value of Object.values(names)) expect(css).toContain(value);
   });
 
   test("lar.sigil refuses a mark outside its list", () => {

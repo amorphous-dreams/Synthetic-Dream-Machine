@@ -34,6 +34,13 @@ async function meet(s: Shore, layer: "canon" | "working" | "personal", theirs: (
   } else await s.peer(layer, theirs, async () => { mine(); await s.rest(); });
   await s.rest();
 }
+/** The store refuses this page's hand, then canon moves under it. */
+async function refused(s: Shore, mine: string, theirs: string): Promise<void> {
+  s.failures.family = new Error("disk full"); s.failures.in = workingBag;
+  s.type(X, mine); await s.rest();
+  await s.peer("canon", put(theirs)); await s.rest();
+  s.failures.family = null;
+}
 const ORDERS = ["theirs stands unheard", "mine left first"];
 
 describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
@@ -74,7 +81,9 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       const s = await shore({ [_name.includes("copy") ? "canon" : "working"]: [{ title: X, text: "old" }], personal: [{ title: Y, text: "other page" }] });
       await meet(s, layer, theirs, await hand(s), "theirs stands unheard");
       expect([act, [...await standing(s), s.beneath("working", X)].includes("mine")]).toEqual([act, true]);
-      if (theirs !== theirDelete && theirs !== theirKapae) expect([act, await standing(s)]).toEqual([act, ["mine", "theirs"]]);
+      // Canon's newer words lie beneath the copy that covers them; two copies in one layer stand side by side.
+      if (layer === "canon") expect([act, await standing(s), s.canon.readNow(X).record?.tiddler.text]).toEqual([act, ["mine"], "theirs"]);
+      else if (theirs !== theirDelete && theirs !== theirKapae) expect([act, await standing(s)]).toEqual([act, ["mine", "theirs"]]);
       await s.stop();
     }
   });
@@ -97,12 +106,18 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("three times over keep each hand's words: a later draft takes no earlier one's place", async () => {
+  test("where a draft opened over canon, and another device's first copy landed before its save, keep both", async () => {
     const s = await shore({ canon: [{ title: X, text: "old" }] });
-    for (const n of [1, 2]) {
-      s.hold(); await s.peer("canon", put(`theirs ${n}`));
-      s.type(X, `mine ${n}`); await s.rest(); await s.release();
-    }
+    const draft = await s.draftOf(X, "mine");
+    await s.peer("working", put("theirs")); await s.rest();
+    expect(s.says(X)).toBe("theirs");
+    s.save(draft); await s.rest();
+    expect(await standing(s)).toEqual(["mine", "theirs"]);
+  });
+
+  test("three times over, each refused by the store, keep each hand's words: a later draft takes no earlier one's place", async () => {
+    const s = await shore({ canon: [{ title: X, text: "old" }] });
+    for (const n of [1, 2]) await refused(s, `mine ${n}`, `theirs ${n}`);
     expect(await standing(s)).toEqual(["mine 1", "mine 2", "theirs 2"]);
   });
 
@@ -111,8 +126,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     const docs = { canon: seed.export("canon"), working: seed.export("working"), draft: seed.export("draft") };
     const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
     for (const [name, s] of [["home", home], ["studio", studio]] as const) {
-      s.hold(); await s.peer("canon", put("theirs"));
-      s.type(X, `mine at ${name}`); await s.rest(); await s.release();
+      await refused(s, `mine at ${name}`, "theirs");
     }
     studio.draftHandle.merge(home.draftHandle); await turns(12); await studio.rest();
     expect(studio.kept(X)).toEqual(["mine at home", "mine at studio"]);
@@ -173,8 +187,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
 
   test("with no draft layer to keep one in put its words on the alert rail before the other lands", async () => {
     const s = await shore({ canon: [{ title: X, text: "old" }] }, { noDraft: true });
-    s.hold(); await s.peer("canon", put("theirs"));
-    s.type(X, "mine"); await s.rest(); await s.release();
+    await refused(s, "mine", "theirs");
     expect(s.says(X)).toBe("theirs");
     expect(s.wiki.filterTiddlers("[tag[$:/tags/Alert]]").some((title) => String(s.fields(title)["text"]).includes("mine"))).toBe(true);
   });
@@ -200,13 +213,14 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("a draft that still holds the page's older words, saved over a newer edit, leaves page and store agreeing", async () => {
+  test("a draft that still holds the page's older words, saved over a newer edit, leaves page and store agreeing and the newer words standing", async () => {
     for (const layer of ["canon", "working", "personal"] as const) {
       const s = await shore({ [layer]: [{ title: X, text: "old" }] });
       const draft = await s.draftOf(X, "old");
       s.type(X, "newer"); await s.rest();
       s.save(draft); await s.rest();
-      expect([layer, s.says(X), (await s.composite.getLive(X))!.tiddler.text]).toEqual([layer, "newer", "newer"]);
+      expect([layer, s.says(X)]).toEqual([layer, (await s.composite.getLive(X))!.tiddler.text]);
+      expect([layer, await standing(s)]).toEqual([layer, expect.arrayContaining(["newer"])]);
       await s.stop();
     }
   });

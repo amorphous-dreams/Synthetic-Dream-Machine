@@ -714,7 +714,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const tiddlers = doc.tiddlers as unknown as Record<string, MutableLarTiddlerRecord>;
       for (const record of moved) {
         const title = record.tiddler.title;
-        const existing = ownEntry(tiddlers, title);
+        // A page that left since the base takes the whole record: fields set inside the record a delete dropped would leave with it.
+        const existing = based && !hasOwnEntry(docNow?.tiddlers, title) ? undefined : ownEntry(tiddlers, title);
         if (existing) {
           const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
           mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen));
@@ -771,6 +772,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     }
     for (const title of movedRetracts) fired.push({ title, record: null, ...envelope });
     this.provider.fireFamily(fired);
+    // A delete made before its hand heard newer words takes the page, and those words stand as a draft, as one from another device does.
+    if (atBaseRoad && movedRetracts.length > 0) this._surfaceUnseen(movedRetracts, docNow);
     for (const [title, { record, fields }] of removing) {
       const standing = ownEntry(tiddlersNow, title);
       if (!standing || _gone(standing)) continue;

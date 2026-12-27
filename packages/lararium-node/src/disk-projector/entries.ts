@@ -40,7 +40,8 @@ export interface MovedFile {
   readonly uri: string;
   readonly path: string;
   readonly disk: string;
-  readonly base: { readonly disk: string } | null;
+  /** `heads`: where the bag's document stood when that base was drawn, for a base that names them. */
+  readonly base: { readonly disk: string; readonly heads?: readonly string[] } | null;
   readonly records: string | null;
   /** The digest of the sidecar this reading found beside the file. */
   readonly meta?: string;

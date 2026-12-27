@@ -1,7 +1,7 @@
 /**
- * A WINDOW PIECE DRAWS BARE: a house UI piece that declares `lar-frame: bare` shows its caption as its title, with no carrier
- * marks and no tag pills. The core's own ViewTemplate draws every page here, so its three cascades (title, tags, body) do the
- * choosing. An ordinary meme drawn the same way keeps its address, its pills and all five marks.
+ * A WINDOW PIECE DRAWS BARE BY KIND: window tags classify tools without a per-tiddler frame flag. The view frame publishes
+ * that kind, tools get the core body and no tag pills, and documents keep the meme frame. The headline falls down the name gradient: a declared `lar-name`,
+ * else an address's last segment, else the title as the core draws it.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
   };
   beforeAll(async () => { e = await bootTestWiki(); seat(MEME); });
 
-  test("the herm window shows its caption and its tabs, and none of a document's frame", () => {
+  test("the herm window shows its declared name, its tool body and no document frame", () => {
     // The piece holds a head sigil, so the meme rule would choose it too.
     expect(e.wiki.filterTiddlers(`[[${HERM}]lar.sigil[head]]`)).toHaveLength(1);
     const html = page(HERM);
@@ -40,28 +40,38 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
     // Volantis finds a window by the tags its frame carries, and those stay.
     expect(html).toMatch(/data-tags="[^"]*\$:\/Volantis/);
     expect(html).toContain("tc-tiddler-controls");
+    expect(html).toContain('data-lar-kind="tool"');
   });
 
-  test("CONTROL: an ordinary meme keeps its address, its pills and all five marks, caption or no", () => {
+  test("CONTROL: an ordinary meme keeps its address's name, its pills and all five marks, caption or no", () => {
     const html = page(MEME);
-    expect(heading(html)).toBe(MEME);
+    expect(heading(html)).toBe("an-ordinary-meme");
     expect(marks(html)).toEqual(MARKS);
     expect(pills(html)).toBe(1);
+    expect(html).toContain('data-lar-kind="document"');
   });
 
-  test("the declared field chooses, on any address; a bare piece with no caption shows its title", () => {
+  test("the declared field chooses, on any address; a tool that declares no name shows its title", () => {
     const BARE = "lar:///test/a-bare-meme";
-    seat(BARE, ['lar-frame = "bare"']);
+    seat(BARE, ['lar-kind = "tool"', 'lar-name = "A declared name"']);
     const html = page(BARE);
-    expect([heading(html), marks(html), pills(html)]).toEqual(["A caption", [], 0]);
+    expect([heading(html), marks(html), pills(html)]).toEqual(["A declared name", [], 0]);
     expect(html).toContain("Words on the page.");
-    e.setTiddler({ title: "plain piece", "lar-frame": "bare", text: "x" });
+    e.setTiddler({ title: "plain piece", "lar-kind": "tool", text: "x" });
     expect(heading(page("plain piece"))).toBe("plain piece");
   });
 
-  test("every glass piece that floats as a window declares itself bare", () => {
+  test("the core system prefixes and explicit field classify records and tools", () => {
+    e.setTiddler({ title: "$:/config/example", text: "record" });
+    e.setTiddler({ title: "lar:///test/field-tool", "lar-kind": "tool", text: "tool" });
+    expect(e.wiki.filterTiddlers('[[$:/config/example]lar.kind[]]')).toEqual(["record"]);
+    expect(e.wiki.filterTiddlers('[[lar:///test/field-tool]lar.kind[]]')).toEqual(["tool"]);
+    expect(page("$:/config/example")).toContain('data-lar-kind="record"');
+  });
+
+  test("every glass piece that floats as a window draws by its window tag", () => {
     const floats = e.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/Volantis]prefix[lar:]] [all[shadows+tiddlers]tag[$:/MentatWindow]prefix[lar:]] +[unique[]]");
     expect(floats).toContain(HERM);
-    expect(e.wiki.filterTiddlers(`[enlist[${floats.join(" ")}]!field:lar-frame[bare]]`)).toEqual([]);
+    expect(e.wiki.filterTiddlers(`[enlist[${floats.join(" ")}]lar.kind[]!match[tool]]`)).toEqual([]);
   });
 });
