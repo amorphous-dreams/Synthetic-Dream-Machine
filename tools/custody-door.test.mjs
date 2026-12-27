@@ -107,7 +107,7 @@ function privateEntries(node, root) {
 /** Every document the stopped vessel's store holds, OPENED through the vessel (`openedStored`), plus every file's raw bytes as latin1. */
 async function everythingStored(node, root) {
   // The shared opened reader (tools/opened-store.mjs): the vessel's own Repo reads each sealed rest as its plaintext.
-  const { docs: read, sealedIds, opened } = await openedStored(root, { node, hostId: "custody-door-reader" });
+  const { docs: read, rested, released } = await openedStored(root, { node, hostId: "custody-door-reader" });
   const text = read.map(({ doc }) => JSON.stringify(doc)).join("\n") + "\n";
   const docs = read.length;
   const raw = [];
@@ -118,7 +118,7 @@ async function everythingStored(node, root) {
     }
   };
   walk(root);
-  return { text, docs, sealedIds, opened, raw: raw.join("\n") };
+  return { text, docs, rested, released, raw: raw.join("\n") };
 }
 
 test("the custody door opens the vessel key and leaves no trace of the credential", async () => {
@@ -172,10 +172,11 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     const log = vessel.log();
     await vessel.stop();
     const stored = await everythingStored(node, root);
+    console.log(`K1 reads ${stored.docs} of ${stored.rested} kept document(s); ${stored.released.length} left the store mid-read`);
     assert.ok(stored.docs > 0, "the store's documents loaded (a search over nothing proves nothing)");
-    // The daemon's documents rest SEALED, and the search reads what they HOLD: the reader opened every one of them.
-    assert.ok(stored.sealedIds.length > 0, "the daemon's documents rest sealed (a raw read alone would read nothing)");
-    assert.equal(stored.opened, stored.sealedIds.length, "the reader opened every sealed document through the vessel");
+    // Every document rests SEALED, and the search reads what each HOLDS: the reader opened every one the hive files name.
+    assert.ok(stored.rested > 0, "the hive files name resting documents");
+    assert.equal(stored.docs, stored.rested, "the reader opened every rested document through the vessel");
     // And no record of any kind names a custody act: the frames never became invocations.
     for (const word of ['"verb":"unlock"', '"verb":"lock"', '"verb":"custody"', '"credentials"', "vault-unlock"]) {
       assert.equal(stored.text.includes(word), false, `K1: no document records ${word}`);
