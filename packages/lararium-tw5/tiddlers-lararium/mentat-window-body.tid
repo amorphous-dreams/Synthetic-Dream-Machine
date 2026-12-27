@@ -1,0 +1,244 @@
+title: $:/plugins/S_Wilson/Mentat_Mark_3/templates/window-body
+type: text/vnd.tiddlywiki
+
+<!-- A MENTAT WINDOW'S BODY, LED BY THE HOUSE. This tiddler stands over the Mentat plugin's own template (Stephen Wilson, MIT;
+     lar:///ha.ka.ba/lares/api/vendor/s-wilson-mentat-mark-3) and changes three places, every other line standing as its author
+     wrote it:
+
+       a tab reads by its page's name (`lar.name`), the address staying on the tab's hover;
+       the move panel names the selected tab the same way;
+       the selected page draws through the view frame (`$:/core/ui/ViewTemplate`), so a window wears the name, the trail, the
+       bands and the kind's own body, where the plugin transcluded the page's text bare.
+
+     The frame's toolbar stands down inside a window (styles/frame-window): the tab strip already closes, returns and moves.
+     A test holds this body to the shelved one through those three edits and pins the shelf's digest (a-window-wears-the-frame),
+     so a shelf that moves asks for an eye here. -->
+\whitespace trim
+
+\procedure route-mentat-navigation()
+<$let
+  destination={{{ [<event-navigateTo>!is[blank]else<event-param>] }}}
+  routing={{{ [{$:/plugins/S_Wilson/Mentat_Mark_3/config/values##route-links}else[yes]] }}}>
+
+<% if [<destination>is[blank]] %>
+
+<% elseif [<routing>match[no]] %>
+
+<$action-navigate
+  $to=<<destination>>/>
+
+<% elseif [<destination>tag[$:/MentatWindow]] %>
+
+<$action-navigate
+  $to=<<destination>>/>
+
+<% else %>
+
+<$action-mentat-route
+  $window=<<mentatWindow>>
+  $to=<<destination>>/>
+
+<% endif %>
+
+</$let>
+\end route-mentat-navigation
+
+
+<$let
+  selectedTab={{{ [<mentatWindow>get[current-tab]] ~[list<mentatWindow>first[]] }}}>
+
+<div class="mentat-window">
+
+<$mentat-sortable-tabs
+  $window=<<mentatWindow>>>
+
+<$list
+  filter="[list<mentatWindow>]"
+  variable="tabTitle"
+  emptyMessage="//No tiddlers are open in this Mentat window.//">
+
+<span
+  class={{{ [<tabTitle>match<selectedTab>then[mentat-tab mentat-tab-selected]else[mentat-tab]] }}}
+  data-mentat-tab=<<tabTitle>>
+  role="tab"
+  aria-selected={{{ [<tabTitle>match<selectedTab>then[true]else[false]] }}}>
+
+<$button
+  class="tc-btn-invisible mentat-tab-select"
+  tooltip={{{ [<tabTitle>addsuffix[ — drag to reorder or move between Mentat windows; Ctrl+Shift+Arrow reorders]] }}}
+  aria-label={{{ [<tabTitle>addprefix[Select tab ]addsuffix[. Drag to reorder. Press Control Shift Left or Right to move.]] }}}
+  aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight Control+Shift+Home Control+Shift+End">
+
+<$action-setfield
+  $tiddler=<<mentatWindow>>
+  $field="current-tab"
+  $value=<<tabTitle>>/>
+
+<$text text={{{ [<tabTitle>lar.name[]] }}}/>
+
+</$button>
+
+<$button
+  class="tc-btn-invisible mentat-tab-return"
+  tooltip="Return tab to the story river"
+  aria-label="Return tab to the story river">
+
+<$action-mentat-return-tab
+  $window=<<mentatWindow>>
+  $tab=<<tabTitle>>/>
+
+{{$:/plugins/S_Wilson/Mentat_Mark_3/images/return-to-story}}
+
+</$button>
+
+<$button
+  class="tc-btn-invisible mentat-tab-close"
+  tooltip="Close tab"
+  aria-label="Close tab">
+
+<$list
+  filter="[<selectedTab>match<tabTitle>]"
+  variable="_">
+
+<$action-setfield
+  $tiddler=<<mentatWindow>>
+  $field="current-tab"
+  $value={{{ [list<mentatWindow>!match<tabTitle>first[]] }}}/>
+
+</$list>
+
+<$action-listops
+  $tiddler=<<mentatWindow>>
+  $field="list"
+  $subfilter="-[<tabTitle>]"/>
+
+&times;
+
+</$button>
+
+</span>
+
+</$list>
+
+</$mentat-sortable-tabs>
+
+
+<$list
+  filter="[<selectedTab>!is[blank]]"
+  variable="_">
+
+<$list
+  filter="[all[tiddlers+shadows]tag[$:/MentatWindow]!match<mentatWindow>first[1]]"
+  variable="_">
+
+<$let
+  movePanelState=<<qualify "$:/temp/Mentat/MoveTab">>>
+
+<div class="mentat-tab-move-panel">
+
+<$button
+  class="tc-btn-invisible mentat-tab-move-toggle"
+  set=<<movePanelState>>
+  setTo="show"
+  tooltip="Move the selected tab to another Mentat window"
+  aria-label="Move the selected tab to another Mentat window">
+
+<span aria-hidden="true">▸</span>
+<span>Move…</span>
+
+</$button>
+
+<$reveal
+  state=<<movePanelState>>
+  type="match"
+  text="show"
+  tag="div"
+  class="mentat-tab-move-reveal">
+
+<div class="mentat-tab-move-destinations">
+
+<div class="mentat-tab-move-heading">
+
+<span class="mentat-tab-move-label">
+<span>Move</span>
+<strong><$text text={{{ [<selectedTab>lar.name[]] }}}/></strong>
+<span>to:</span>
+</span>
+
+<$button
+  class="tc-btn-invisible mentat-tab-move-cancel"
+  set=<<movePanelState>>
+  setTo=""
+  tooltip="Close the move-tab panel"
+  aria-label="Close the move-tab panel">
+
+&times;
+
+</$button>
+
+</div>
+
+<$list
+  filter="[all[tiddlers+shadows]tag[$:/MentatWindow]!match<mentatWindow>sort[title]]"
+  variable="destinationWindow">
+
+<$button
+  class="mentat-tab-move-button"
+  tooltip={{{ [<destinationWindow>addprefix[Move selected tab to ]] }}}
+  aria-label={{{ [<selectedTab>addprefix[Move ]addsuffix[ to ]] [<destinationWindow>] +[join[]] }}}>
+
+<$action-mentat-move-tab
+  $source=<<mentatWindow>>
+  $destination=<<destinationWindow>>
+  $tab=<<selectedTab>>/>
+
+<$action-setfield
+  $tiddler=<<movePanelState>>
+  text=""/>
+
+<$text text=<<destinationWindow>>/>
+
+</$button>
+
+</$list>
+
+</div>
+
+</$reveal>
+
+</div>
+
+</$let>
+
+</$list>
+
+</$list>
+
+
+<div class="mentat-window-content">
+
+<$list
+  filter="[all[shadows+tiddlers]title<selectedTab>]"
+  variable="contentTitle"
+  emptyMessage="//Select a tab or add a tiddler to this window.//">
+
+<$messagecatcher
+  $tm-navigate=<<route-mentat-navigation>>>
+
+<$tiddler tiddler=<<contentTitle>>>
+
+<$transclude
+  $tiddler="$:/core/ui/ViewTemplate"
+  $mode="block"/>
+
+</$tiddler>
+
+</$messagecatcher>
+
+</$list>
+
+</div>
+
+</div>
+
+</$let>

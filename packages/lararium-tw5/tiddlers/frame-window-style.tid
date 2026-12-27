@@ -1,0 +1,32 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-window
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE FRAME INSIDE A MENTAT WINDOW (`$:/plugins/S_Wilson/Mentat_Mark_3/templates/window-body`, led by the house). A window already
+   draws its own edge and its tab strip closes, returns and moves a page, so the frame within lays down its border, its shadow
+   and its toolbar and keeps the name, the trail, the bands and the body. */
+.mentat-window-content .tc-tiddler-frame {
+	width: auto;
+	margin: 0;
+	padding: 0.6em 14px 0.8em;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+}
+
+.mentat-window-content .tc-tiddler-frame .tc-tiddler-controls {
+	display: none;
+}
+
+/* The tab above already says the name large; the headline within speaks at a section's size. */
+.mentat-window-content .tc-tiddler-frame .tc-titlebar {
+	font-size: 1.5em;
+	line-height: 1.2;
+}
+
+/* The band reaches the window's edges past the frame's narrower padding. */
+.mentat-window-content .tc-tiddler-frame :is(.tc-tiddler-body, .tc-tiddler-body > p) > .lar-meme > .lar-band {
+	margin-inline: -14px;
+	padding-inline: 14px 0;
+}
