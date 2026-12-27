@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTagsFilters/tool
+tags: $:/tags/ViewTemplateTagsFilter
+list-before: $:/config/ViewTemplateTagsFilters/default
+type: text/vnd.tiddlywiki
+
+[lar.kind[]match[tool]then[$:/core/ui/ViewTemplate/body/blank]]

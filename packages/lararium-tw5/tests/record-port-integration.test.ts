@@ -410,7 +410,7 @@ describe("port listener timing", () => {
 
 {
 describe("real store commit boundary", () => {
-  test.each([["its page left after the draft opened", true, undefined], ["its page stands (CONTROL)", false, undefined], ["the draft follows its page to a new name", true, "Moved"]] as const)("a draft taken where %s keeps its words", async (_what, leaves, moved) => {
+  test.each([["its page left after the draft opened", true, undefined], ["its page was set aside", "kapae", undefined], ["its page stands (CONTROL)", false, undefined], ["the draft follows its page to a new name", true, "Moved"]] as const)("a draft taken where %s keeps its words", async (_what, leaves, moved) => {
     const r = await realPort(), page = moved ?? "Page", draft = "Draft of 'Page'", bag = "second", gone = { fields: {}, tombstone: true, mode: "reveal", from: bag };
     const second = new AutomergeDocStore(new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()), bag);
     r.composite.addLayer({ bagId: bag, store: second, writable: true, defaultWritable: false });
@@ -422,7 +422,7 @@ describe("real store commit boundary", () => {
       await r.send(open);
       await write({ title: "Page", fields: { text: "first" } });
       await write({ title: draft, fields: { text: "half", "draft.of": "Page", "draft.title": "Page" } });
-      if (leaves) await write(...(moved ? [{ title: moved, fields: { text: "first" } }] : []), { title: "Page", ...gone });
+      if (leaves) await write(...(moved ? [{ title: moved, fields: { text: "first" } }] : []), { title: "Page", ...(leaves === "kapae" ? { fields: {}, tombstone: true, mode: leaves } : gone) });
       if (moved) await write({ title: draft, fields: { text: "half", "draft.of": moved, "draft.title": moved } });
       await write({ title: page, fields: { text: "half and whole" } }, { title: draft, ...gone });
       const now = await second.get(page), left = await second.get(draft);

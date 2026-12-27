@@ -21,7 +21,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, wikiLandedCovers, wikiLandedHeads, wikiLandsAt, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -287,14 +287,20 @@ export function mountDiskProjection(
   onRefusal: (info) => ctx.post(hostEvent(ctx.wikiUri, "disk-ward:refused", { verb: "ward-alert", requestedBy: "disk-ward", bagId: info.bagId, uri: info.uri, reason: info.reason })),
   // A FILE A HAND MOVED COMES INSIDE FIRST (`disk-capture.ts`): where the projector finds a file moved since it last wrote
   // it or last saw it captured, it writes nothing over it and hands it here. Its words land in the records through the
-  // ingest grade where only the disk moved, and stand as parallel drafts beside the records where both moved; the CRDT
-  // merges from there, and the projector's next reading renders what the records then say. No wave waits for a hand.
+  // ingest grade at the heads the file was drawn from, and the CRDT merges them; a base that names no heads stands them as drafts, and the projector's next reading renders what the records then say. No wave waits for a hand.
   capture: diskCapture({
     wiki: captureWikiOf(ctx.tw5.$tw as unknown as Tw5WikiLike),
     land: carrierLanding,
     landNative: (uri, ext, body, meta) => nativeCarrierLanding(makeTw5Deserializer(ctx.tw5), uri, ext, body, meta),
     // The save bag the adaptor's cascade names (a probe). An island with no adaptor names none, and its captures draft.
     saveBag: (title) => ctx.saveBagOf?.(title) ?? null,
+    // A page set aside since the file was drawn answers for no heads: words landed under its mark would show nowhere, so they stand as a draft.
+    drawnAt: (bagId, title, heads) => {
+      const store = ctx.composite.storeForBag(bagId);
+      if (!store?.getAt || store.holdsHeads?.(heads) !== true || ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
+      return store.getAt(title, heads)?.tiddler ?? null;
+    },
+    landAt: (title, bagId, heads) => wikiLandsAt(ctx.tw5, title, bagId, heads),
     // The vessel's grant, as this projector's mirrors carry it.
     // ONE CONTAINMENT WALL: the same ward every projector write passes (`confineMirrorWrite`, the widened bags-dir grant included).
     grants: (bag, path) => mirrors.some((m) => m.bagId === bag && confineMirrorWrite(m.mirrorRoot, relativePath(resolvePath(m.mirrorRoot), resolvePath(path)), m.allowBagsRootFiles).ok),

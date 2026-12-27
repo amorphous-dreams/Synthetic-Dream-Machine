@@ -45,7 +45,7 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     await expect(get({ title, at: "heads:00" }), "heads the layer never held refuse").rejects.toThrow(/read-at-unheld/);
     await r.stop();
   });
-  test("a put at heads read before the page left says the page stands empty and names the draft that keeps its words", async () => {
+  test("a put at heads read before the page left stands the page again with its words", async () => {
     const r = await shoreRig();
     seatShore(r.engine, r.adaptor);
     await r.adaptor.armSeedCheckpoint();
@@ -58,11 +58,9 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     expect(r.engine.wiki.tiddlerExists(title)).toBe(false);
     const answer = await put({ title, text: "the second ask", base: read });
     await r.adaptor.landingIdle();
-    const draft = r.engine.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").find((t) => r.engine.wiki.getTiddler(t)?.fields["draft.of"] === title);
-    expect(r.engine.wiki.getTiddler(draft ?? "")?.fields["text"], "the draft keeps the words").toBe("the second ask");
-    expect(r.engine.wiki.tiddlerExists(title), "the page stays gone").toBe(false);
-    expect(answer).toMatchObject({ decision: "put", created: false, draft });
-    expect(answer["note"]).toContain("stands empty");
+    expect([r.engine.wiki.getTiddler(title)?.fields["text"], storeText(r, workingBag, title)]).toEqual(["the second ask", "the second ask"]);
+    expect(r.engine.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]"), "no draft stands beside it").toEqual([]);
+    expect(answer).toMatchObject({ decision: "put", created: true });
     await r.stop();
   });
   test("a covering tells its face: the vower's msg lands once in the covered face's shrine, naming the title and the heads, and the heads read the words back", async () => {

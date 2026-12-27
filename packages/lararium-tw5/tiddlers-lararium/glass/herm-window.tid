@@ -1,7 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-window
 caption: Herm
 current-tab: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel
-lar-frame: bare
 lar-name: Herm
 list: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits
 role: The herm pulled out as a floating window (Volantis floats it by its tag): this device's vessel standing, the wiki switcher and what waits to send, each tab named by its caption through the stock tabs macro

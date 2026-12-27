@@ -61,7 +61,7 @@ class FakeTW5Engine {
         "[match[$:/layout]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[match[$:/isEncrypted]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[status[pending]plugin-type[import]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
-        "[lar.kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
+        "[lar.kind[route]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
         "[prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]",
         "[prefix[lar:///ha.ka.ba/herm/]then{lar:///ha.ka.ba/lararium/config/current-wiki-herm}]",
@@ -92,11 +92,11 @@ class FakeTW5Engine {
     filterTiddlers:  (filter: string, _widget: unknown, source: unknown): string[] => {
       // Minimal cascade-rule parser: `<op>[X]then[Y]` or `<op>[X]then{Z}`, for the operators the
       // shipped cascade uses — `prefix` · `match` · `regexp` on the title, `is[draft]` on the
-      // tiddler's `draft.of` field, and `lar.kind[]match[personal]` on the house's personal set.
+      // tiddler's `draft.of` field, and `lar.kind[route]match[personal]` on the house's personal set.
       // ⚠ Each MUST read the SOURCE: TW5's `[[X]]` and `[title[X]]` are CONSTRUCTORS that yield X
       // whatever the source holds, so an exclusion written that way withholds every write in the
       // vessel. Measured against the real engine before it shipped.
-      const re = /^\[(prefix|match|regexp|is|lar\.kind\[\]match)\[([^\]]*)\]then(?:\[([^\]]*)\]|\{([^}]+)\})\]$/;
+      const re = /^\[(prefix|match|regexp|is|lar\.kind\[route\]match)\[([^\]]*)\]then(?:\[([^\]]*)\]|\{([^}]+)\})\]$/;
       const m  = re.exec(filter);
       if (!m) return [];
       const op          = m[1] ?? "";
@@ -110,7 +110,7 @@ class FakeTW5Engine {
       const hit = op === "prefix" ? title.startsWith(operand)
                 : op === "match"  ? title === operand
                 : op === "is"     ? operand === "draft" && fields !== undefined && "draft.of" in fields
-                : op === "lar.kind[]match" ? operand === "personal" && isPersonalTitle(title)
+              : op === "lar.kind[route]match" ? operand === "personal" && isPersonalTitle(title)
                 :                   new RegExp(operand).test(title);
       if (!hit) return [];
       if (literalThen !== undefined) return [literalThen]; // empty string = explicit skip

@@ -15,12 +15,13 @@
  *      through TW5's own deserializer with its sidecar merged over (`nativeCarrierLanding`).
  *      The compare reads each record as the house holds it, so a file equal to what the floor holds reads floor-equal and
  *      moves nothing.
- *   3. LANDS THE WORDS only where the records stand exactly as the base left them (only the disk moved): ONE wiki act writes
+ *   3. LANDS THE WORDS at the heads the file was drawn from, which its base names, so Automerge merges them with whatever moved in
+ *      the records since; over a base that names no heads, only where the records stand as it left them. ONE wiki act writes
  *      each record the file moved, the shape the wiki shore reads as a SAVE, so each merges at field grain through the CRDT
  *      with any hand that moved since. Each target must save into the moved file's own bag. A landing never deletes: a
  *      family record the file omits (a truncated save, a rename caught mid-flight) stands as a removal draft
  *      beside its record, and a deletion rides the vanished-file path alone.
- *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: both moved, no base, a dropped carrier, records that lost the
+ *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: no base, both moved over a base that names no heads, a page set aside since, a dropped carrier, records that lost the
  *      history their base read, a save that would land in another bag. Each record the file says differently takes
  *      `Draft of '<title>' by disk at <hearth>` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
  *      `@lararium/mesh` parallel-drafts). The draft names the version its edit began from (`lar-conflict-base`): a hand still saving over that
@@ -62,6 +63,10 @@ export interface DiskCaptureDeps {
   readonly land: (uri: string, text: string, founds: boolean) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: readonly Fields[] };
   /** The one record a native carrier's bytes say (TW5's deserializer, the sidecar merged over), or why it lands nothing. */
   readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: undefined };
+  /** The record of `title` in `bagId` as it stood at `heads`: what the file was drawn from. Null where it stood nowhere; undefined where no layer answers for those heads. */
+  readonly drawnAt?: (bagId: string, title: string, heads: readonly string[]) => Fields | null | undefined;
+  /** Name the heads the next write of `title` builds on (`IslandAdaptor.landAt`). */
+  readonly landAt?: (title: string, bagId: string, heads: readonly string[]) => void;
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
   readonly saveBag: (title: string) => string | null;
   /** Whether the vessel's grant lets `bagId`'s mirror carry the file at `path`. */
@@ -162,18 +167,25 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
-  // ONLY THE DISK MOVED: the records stand exactly as the base left them, so the words land in the bag, merged at field grain.
+  // THE FILE SAYS WHERE ITS EDIT BEGAN: the heads its render was drawn from. What the hand moved reads against the records as they
+  // stood there, and lands there, so AUTOMERGE MERGES it with whatever moved in the records since. A base that names no heads lands
+  // its words only where the records stand as it left them.
+  const heads = moved.behind !== true && deps.landAt && deps.drawnAt ? moved.base?.heads : undefined;
+  const drawn = heads === undefined ? undefined : new Map(records.map((r) => [r.title, deps.drawnAt!(bagId, r.title, heads)]));
+  const atDrawing = drawn !== undefined && ![...drawn.values()].includes(undefined);
   const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.disk);
-  if (recordsUnmoved) {
-    const writes = records.filter((r) => movedFields(r, heldOf(r.title)).length > 0);
+  if (atDrawing || recordsUnmoved) {
+    const began = (title: string): Fields | undefined => atDrawing ? drawn!.get(title) ?? undefined : heldOf(title);
+    const writes = records.filter((r) => movedFields(r, began(r.title)).length > 0);
     if (writes.every((w) => deps.saveBag(w.title) === bagId)) {
       if (writes.length > 0) {
         await deps.wiki.act((put) => {
           for (const w of writes) {
-            const now = deps.wiki.get(w.title) ?? {};
+            const now = (atDrawing ? began(w.title) : deps.wiki.get(w.title)) ?? {};
             const next: Record<string, unknown> = {};
             for (const [k, v] of Object.entries(now)) if (BOOKKEEPING.has(k) || k in w) next[k] = v;
             Object.assign(next, w);
+            if (atDrawing) deps.landAt!(w.title, bagId, heads!);
             put(next);
           }
           return writes.length;

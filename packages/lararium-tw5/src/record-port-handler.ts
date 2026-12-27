@@ -211,21 +211,23 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     // A draft that followed its page to another name began on that page, so the base it carries names the wrong one.
     let base = held && !held.meta?.deleted && held.tiddler["draft.of"] === of ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
     if (!base) {
-      const page = await ctx.composite.resolveLayered(of);
-      if (!page?.heads?.length) return undefined;
-      base = { baseBag: page.bagId, baseHeads: page.heads, absent: Boolean(page.record.meta?.deleted) };
+      // The layer the page's save lands in: its own, or for a page that stands beneath the working layer the one its first copy takes.
+      const page = await ctx.composite.resolveLayered(of), { composite } = ctx, working = composite.defaultWritableBagId();
+      const bag = page && (working === null || composite.layerIndexOf(page.bagId) >= composite.layerIndexOf(working)) ? page.bagId : ctx.saveBagOf?.(of) ?? working;
+      const heads = bag === null ? null : composite.storeForBag(bag)?.headsNow?.();
+      if (!bag || !heads?.length) return undefined;
+      base = { baseBag: bag, baseHeads: heads, absent: page === null || page.record.meta?.deleted === true };
     }
     draftsOpen.set(title, { of, base });
     return base;
   };
   /**
-   * The heads a save of `title` into `bag` builds on: its open draft's, where that bag still holds them. None read as no base. Where the
-   * page has left that bag meanwhile, the save builds on now: at the draft's own heads the delete would win, and take the words with it.
+   * The heads a save of `title` into `bag` builds on: its open draft's, where that bag still holds them. None read as no base. A page set
+   * aside takes none: this hand wrote it anew, which lifts the kāpae (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page).
    */
-  const baseOf = async (ctx: IslandContext, title: string, bag: string): Promise<readonly string[] | undefined> => {
-    if (![...draftsOpen.values()].some((draft) => draft.of === title)) return undefined;
-    if (!(await ctx.composite.resolveAll(title)).some((layer) => layer.bagId === bag)) return undefined;
-    for (const { of, base } of draftsOpen.values()) if (of === title && base.baseBag === bag && !base.absent)
+  const baseOf = (ctx: IslandContext, title: string, bag: string): readonly string[] | undefined => {
+    if (ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
+    for (const { of, base } of draftsOpen.values()) if (of === title && base.baseBag === bag)
       return ctx.composite.layerHolding(base.baseHeads)?.bagId === bag ? base.baseHeads : undefined;
     return undefined;
   };
@@ -478,7 +480,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             const of = put["draft.of"], opened = of ? await noteDraft(ctx, put.title, of) : undefined;
             if (opened) Object.assign(put, draftBaseFields(opened));
           }
-          const base = puts.length === 1 ? await baseOf(ctx, puts[0]!.title, bag ?? working!) : undefined;
+          const base = puts.length === 1 ? baseOf(ctx, puts[0]!.title, bag ?? working!) : undefined;
           landing = true;
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
