@@ -11,8 +11,6 @@
  * browser vessel, so a browser label survives no re-founding, where the node's projections root does by design. The daemon
  * island reads the whole shelf back (`readBrowserFaceLabels`) to name each face's seat in an address; no seed, export or
  * adoption by pet-name runs here yet. A browser with no OPFS writes none and says so.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import {
   FACE_LABELS_DIR,

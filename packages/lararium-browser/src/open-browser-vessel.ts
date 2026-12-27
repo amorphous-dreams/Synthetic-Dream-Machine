@@ -97,7 +97,6 @@ import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { takeInvite, popInvite, type WalkRecord } from "@lararium/mesh/walk-client";
 import { type CarryOutcome } from "@lararium/mesh/walk-carry";
 import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
-import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
 import { browserGatePins, type BrowserFacePresentation, fileFloorCard, fileOwnHearthPins, hearthNameOf, flowNexusFor } from "./browser-gate-pins.js";
 import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
@@ -128,7 +127,7 @@ import {
   COHERENCE_FRAME,
   SENSORIUM_FRAME,
   createWikiSenseSupervisor, registerWikiSenseVerbs,
-  effectiveRecipe, liveKahuaFace,
+  effectiveRecipe, liveFace,
 }                                            from "@lararium/tw5";
 import type { WikiSenseSupervisor }          from "@lararium/tw5";
 import type { CoherenceStatus } from "@lararium/tw5";
@@ -161,8 +160,6 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { readFace, faceRecordsOf } from "@lararium/mesh/face-reading";
-import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
-import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { joinFaceDocumentsOnArrival } from "@lararium/mesh/join-face-documents";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { readFleetFrontier, fleetFrontierLinks, fleetRaiseCids, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
@@ -398,8 +395,8 @@ async function writeBootKeys(idbName: string, writes: BootKeyWrites): Promise<vo
 
 export interface BrowserVesselOptions extends LarariumVesselOptions {
   /**
-   * THE WARD'S ASK (seat-harness#/the-ward): the unlock ceremony asks the person for the face's passphrase for ONE ward act (a daemon or
-   * kahua commit, a kāpae-lower, a face's founding or mint, a handle publish, burn or attest) and answers it; the passphrase goes
+   * THE WARD'S ASK (seat-harness#/the-ward): the unlock ceremony asks the person for the face's passphrase for ONE ward act (a daemon
+   * commit, a kāpae-lower, a face's founding or mint, a handle publish, burn or attest) and answers it; the passphrase goes
    * to that one act and nothing keeps it. Where a keeper holds the store the answer arrives as the keeper's ticket, and the
    * passphrase rests at the keeper alone. Absent, every ward act in this browser refuses `ward-needs-fresh-unlock` by name. The
    * ask names its kind: `open` reads a standing ward, and a bind asks `bind` then `retype` and binds only where both match.
@@ -1717,7 +1714,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // its anchors — every face, the founding face among them — over the PersonaVault both vessel classes
       // implement, so the node and browser boots cannot drift on the answer.
       // THE VEIL FLOOR BOOTS NO FACE (the-veil-ladder#/the-base-model): a boot record that names no PersonaGroup proves no face,
-      // reads no atom, anchor or KEL, and stands none of the face's wiring (kahua, promote, ward). Everything a face proves
+      // reads no atom, anchor or KEL, and stands none of the face's wiring (promote, ward). Everything a face proves
       // lives in `faced`; the floor reads null there, and the island boots on the vessel's own key alone (the node's floor shape).
       const bootFace = facedBootstrap(social);
       const faced = bootFace === null ? null : await (async (social: FacedBootstrap) => {
@@ -1796,9 +1793,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // WHAT THE FACE PROOF VOUCHED FOR, read by everything below that mounts or authorizes a plane: the worn face's persona plane (the
         // url the proof checked) and the proven persona planes by group. Nothing below reads the founding bootstrap's singular fields.
         let provenWornPlaneUrl: string | null = null;
-        // THE FACE'S KAHUA STAGE, adopted off the same verified projection (`adoptKahuaPlane`): the daemon island mounts
-        // `bags/kahua` from this grant alone, and the catalog record rides as a hint that refuses by name when it disagrees.
-        let provenKahuaUrl: string | null = null;
         let provenPromoteUrl: string | null = null;
         let provenHearthWorkingUrl: string | null = null;
         const provenPlanes = new Map<string, string>();
@@ -1825,9 +1819,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (!proof.ok) throw new Error(`[lararium-browser] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
           wornRelation = faceRelationOf(proof.projection);
           if (wornRelation) daemonCanon = await standFaceDaemonCanon({ repo, state: await readStateDoc(), faceRelation: wornRelation });
-          const kahua = adoptKahuaPlane(proof.projection, wornGroup, kahuaCatalogEntry(assembly.catalogHandle.doc()));
-          if (kahua.staleEntry) console.warn(`[lararium-browser] kahua stage: the catalog record names ${kahua.staleEntry}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
-          provenKahuaUrl = adoptedKahuaUrl(kahua);
           provenPromoteUrl = adoptedPromoteUrl(adoptPromotePlane(proof.projection, wornGroup));
           // THE VERIFIED HEAD PINS THE ANCHOR'S LOG FRONTIER: a later boot that reads an older valid log names `frontier-falls`.
           // The LEASE rises with it, from a VERIFIED observation alone (a signed advance by the KEL's current roster), so a later
@@ -1855,9 +1846,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wornFaceProjection = proof.projection;
           // THE WORN FACE'S PLANES CROSS AT ITS OWN HEARTH as its signed log names them, and only now: no plane url read off the
           // unsealed bootstrap crossed before this proof. The repo asks the hearth again for what the gate now opens.
-          // The face's kahua stage crosses with them where its signed log pins the face's derived stage.
           crossing.openFacePlanes(provenCrossingPlanes(proof.projection, {
-            persona: wornPlaneUrl, intents: wornIntentsUrl, kahua: provenKahuaUrl, promote: provenPromoteUrl,
+            persona: wornPlaneUrl, intents: wornIntentsUrl, promote: provenPromoteUrl,
             ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl, sessions: social.sessionsUrl } : {}),
           }));
           // THE HEARTH'S DAEMON WORKING DOCUMENT CROSSES WITH THEM (road line `L4f`), where the face's signed log names one for this
@@ -1878,11 +1868,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: social.intentsUrl ?? null }) : null;
             registerProvenPlanes(registerInCatalog, wornGroup, named);
           }
-          // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION (node parity): a joined browser of the face stands the derived doc and
-          // its catalog record names it for the daemon wiki's recipe; the layer trusts the fold, never the record.
-          provenKahuaUrl = await adoptKahuaStage({ repo, group: wornGroup, projection: proof.projection, register: registerInCatalog });
           provenPromoteUrl = await adoptPromoteBoard({ repo, group: wornGroup, projection: proof.projection });
-          const promoteFace = liveKahuaFace({ group: wornGroup, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
+          const promoteFace = liveFace({ group: wornGroup, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
           const devices = new Set(proof.projection.devices);
           // THE PORT FOLDS THE WORN FACE AT EACH ACT (node parity: the node loads its face per act): the persona plane and the admit
           // bundle as they stand now, under the KEL as it stands now, so a second device admitted since boot holds the lower.
@@ -1897,7 +1884,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               fleet: () => fleetShadows });
           };
           promoteWiringRef = provenPromoteUrl ? promoteWiring({
-            repo, group: wornGroup, boardUrl: provenPromoteUrl, stageUrl: provenKahuaUrl,
+            repo, group: wornGroup, boardUrl: provenPromoteUrl,
             foldFace: () => { const f = promoteFace.read(); return { group: wornGroup, grant: f ? f.grant : () => false }; },
             // THE BOARD READS UNDER THE CO-SIGN WITNESS: on a face of two devices, a lower stands only beside its spent co-sign; a fold
             // that does not prove stands no lower, so the brake holds (seat-harness#/the-hand-store-slices).
@@ -1966,7 +1953,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
-        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenKahuaUrl, provenPromoteUrl, provenHearthWorkingUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
+        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenPromoteUrl, provenHearthWorkingUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
       })(bootFace);
       const wornMount = faced?.wornMount ?? null;
       const wornGroup = faced?.wornGroup ?? null;
@@ -1979,7 +1966,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const personaKelPrefix = faced?.personaKelPrefix ?? null;
       const personaKelChain = faced?.personaKelChain ?? null;
       const provenWornPlaneUrl = faced?.provenWornPlaneUrl ?? null;
-      const provenKahuaUrl = faced?.provenKahuaUrl ?? null;
       const provenHearthWorkingUrl = faced?.provenHearthWorkingUrl ?? null;
       const wornRelation = faced?.wornRelation ?? null;
       const daemonCanon = faced?.daemonCanon ?? null;
@@ -2017,11 +2003,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             personaGroupId,
             catalogNamed: personaGroupId === wornGroup ? catalogNamedBags(catalogHandle.doc()) : [],
           })),
-          wikiBags: [...wornFaceWikiBags({
+          wikiBags: wornFaceWikiBags({
             slot, lit: wornAtom !== null && wornGroup !== null && faced?.wornFaceProjection != null,
             ...(wornRelation ? { daemonCanon: daemonFaceCanonBag(wornRelation) } : {}),
             announced: catalogFaceSlotBags(catalogHandle.doc()),
-          }).registered, ...(provenKahuaUrl ? [KAHUA_BAG] : [])],
+          }).registered,
         }),
         // The WORN persona-root's binding (founder-signed): the gate pins personaKel.prefix and walks the KEL
         // to the current head; deviceEdge is the signed device→hearth edge. From the single bootstrap.
@@ -2168,8 +2154,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           catalogUrl: catalogHandle.url,
           ...(wornCatalog ? { faceCatalogUrl: wornCatalog.url } : {}),
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
-          // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
-          ...(provenKahuaUrl ? { kahuaUrl: provenKahuaUrl } : {}),
           // The hearth's daemon working document, from the face's signed log and the own-hearth crossing alone (road line `L4f`):
           // the daemon wiki's working slot mounts it, so a page edit lands in the document the hearth projects.
           ...(provenHearthWorkingUrl ? { hearthWorkingUrl: provenHearthWorkingUrl } : {}),
