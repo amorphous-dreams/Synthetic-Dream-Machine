@@ -2324,6 +2324,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (daemonAuth.atom && ctx.faceCatalogUrl) {
         const key = daemonAuth.atom.key, catalogUrl = ctx.faceCatalogUrl;
         const fault = (e: unknown): void => console.warn(`[handed-bags] the worn face's home could not learn a handed-over lock: ${e instanceof Error ? e.message : String(e)}`);
+        // THE HIVE'S OWN WORD MOVES THE WATCH: a seat that lands after the catalog named its layer, by news a peer sent,
+        // reads each mounted wiki again with no other event.
+        void doorOf(key).then((door) => { door.onSeatsMoved(() => seatWatch?.moved()); }).catch(fault);
         void (async () => { await followHandedBags(await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>, () => doorOf(key), fault); })().catch(fault);
       }
       // THE WEAR LIFTS WHAT CARRIED: this island stands for the worn face, whose own catalog half opens here, so each entry a

@@ -122,6 +122,9 @@ export class Hive {
 
   /** How often this hive's keys or seats moved since it opened. A caller compares two readings to learn whether peers need news. */
   get moves(): number { return this.#moves; }
+  readonly #movedHearers = new Set<() => void>();
+  /** Hear each act that moved a key or a seat, once it rested, whoever ran it: this device, or news a peer sent. Answers the stop. */
+  onMoved(hear: () => void): () => void { this.#movedHearers.add(hear); return () => { this.#movedHearers.delete(hear); }; }
 
   private constructor(private readonly kh: KH.Keyhive, private readonly rest: HiveRest, private readonly key: Uint8Array, private readonly heard: { moved: boolean }) {}
 
@@ -148,7 +151,10 @@ export class Hive {
     const turn = this.#gate.then(async () => {
       if (this.#shut) throw new Error("hive-shut: this hive closed; open it again from its rest");
       const answer = await run();
-      if (this.heard.moved) { this.#moves += 1; await this.rest.swap(sealHiveArchive(this.key, (await this.kh.toArchive()).toBytes())); this.heard.moved = false; }
+      if (this.heard.moved) {
+        this.#moves += 1; await this.rest.swap(sealHiveArchive(this.key, (await this.kh.toArchive()).toBytes())); this.heard.moved = false;
+        for (const hear of [...this.#movedHearers]) { try { hear(); } catch { /* a hearer's fault never undoes a rested act */ } }
+      }
       return answer;
     });
     this.#gate = turn.then(() => {}, () => {});
