@@ -359,7 +359,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
-    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, began = at === undefined ? {} : { at };
+    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, page = fields?.["draft.of"], of = page ? heard.get(page) ?? snapshotAt : undefined;
+    const began = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
     if (fields) return { title: toWire(title), fields, ...began };
     if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...began };
     const from = landed.get(title);
