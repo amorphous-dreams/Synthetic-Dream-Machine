@@ -55,14 +55,45 @@ tags: $:/tags/Stylesheet
 	opacity: 1;
 }
 
-.lar-dial.lar-dial-off button.lar-dial-stop {
-	cursor: default;
+/* THE DIAL AT A PHONE'S WIDTH (templates/frame/dial-strip): the toolbar's bars leave, and five dots stand under the trail, each
+   with a thumb's reach around it. A card at that width keeps its dots and lets the toolbar's line go. */
+.lar-dial-strip {
+	display: none;
 }
 
-.lar-dial.lar-dial-off .lar-dial-bar,
-.lar-dial.lar-dial-off button.lar-dial-stop:hover .lar-dial-bar {
-	background: <<colour muted-foreground>>;
-	opacity: 0.2;
+@media (max-width: 600px) {
+	.tc-tiddler-controls .lar-dial {
+		display: none;
+	}
+
+	.lar-dial-strip {
+		display: block;
+		line-height: 1;
+	}
+
+	.lar-dial-strip .lar-dial {
+		height: auto;
+		margin: 0;
+		gap: 0;
+		align-items: center;
+		vertical-align: baseline;
+	}
+
+	.lar-dial-strip .lar-dial button.lar-dial-stop {
+		height: auto;
+		padding: 0.5em 0.55em 0.5em 0;
+	}
+
+	.lar-dial-strip .lar-dial .lar-dial-stop .lar-dial-bar {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+	}
+
+	.tc-tiddler-frame.lar-at-pulse .tc-titlebar > .tc-tiddler-controls,
+	.tc-tiddler-frame.lar-at-beat .tc-titlebar > .tc-tiddler-controls {
+		display: none;
+	}
 }
 
 /* A CARD'S DRESS. A page drawn at pulse or beat wears its grain as a class on its frame (config/ClassFilters/TiddlerTemplate/grain)
@@ -168,6 +199,33 @@ tags: $:/tags/Stylesheet
 	font-style: italic;
 }
 
+.lar-beat-record .lar-beat-value {
+	display: inline-block;
+	max-width: 100%;
+	margin-right: 0.9em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
+.lar-beat-record .lar-beat-said,
+.lar-beat-tool .lar-beat-said {
+	color: <<colour muted-foreground>>;
+}
+
+.lar-grain-beat button.lar-beat-press {
+	position: relative;
+	z-index: 1;
+	margin-left: 0.9em;
+	color: <<colour primary>>;
+}
+
+.lar-grain-beat button.lar-beat-press:hover,
+.lar-grain-beat button.lar-beat-press:focus-visible {
+	text-decoration: underline;
+}
+
 .lar-beat-plain {
 	font-family: monospace;
 	white-space: pre-wrap;
@@ -189,6 +247,11 @@ tags: $:/tags/Stylesheet
 	flex: 0 0 auto;
 	font-size: 0.85em;
 	color: <<colour rubric-foreground>>;
+}
+
+.lar-measure-first code {
+	font-size: 0.9em;
+	white-space: nowrap;
 }
 
 .lar-measure-first {

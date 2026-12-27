@@ -1,0 +1,23 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/beat-tool
+type: text/vnd.tiddlywiki
+
+<!-- A TOOL'S CARD: its name above, and here one line and its press. The line reads the tool's `description`, else its
+     `caption`. The press, "open", floats the tool in a window of its own (the core's `tm-open-window`), since a tool gets
+     used more than read; the card stays in the river. In a resting river the folded card's own press (grain/open) brings the
+     tool under reading in place.
+
+     COST. Two field reads of the one page. -->
+\whitespace trim
+<$let said={{{ [<currentTiddler>get[description]!is[blank]] ~[<currentTiddler>get[caption]!is[blank]] }}}>
+<div class="lar-grain lar-grain-beat lar-beat-tool">
+<p>
+<%if [<said>!is[blank]] %>
+<span class="lar-beat-said"><$text text=<<said>>/></span>
+<%else%>
+<span class="lar-grain-bare">a tool</span>
+<%endif%>
+<$button class="tc-btn-invisible lar-beat-press" message="tm-open-window" param=<<currentTiddler>> tooltip="open this tool in a window of its own" aria-label={{{ [<currentTiddler>lar.name[]addprefix[open ]addsuffix[ in a window]] }}}>open</$button>
+</p>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/open" $mode="inline"/>
+</div>
+</$let>

@@ -18,6 +18,18 @@ Window positions (<code>$:/config/S_Wilson/Volantis_Mark_3/windows/…</code>), 
 
 Dock below this width: <$edit-text tiddler="$:/config/lares/glass/dock-below" tag="input" size="8" default="700px" placeholder="700px"/>
 
+!! How much of each page shows
+
+<$select tiddler="$:/config/lares/aperture" default="arc">
+<option value="pulse">Pulse: the name and where it rests</option>
+<option value="beat">Beat: the card</option>
+<option value="measure">Measure: the outline</option>
+<option value="arc">Arc: the page whole</option>
+<option value="theme">Theme: the page with its country</option>
+</$select>
+
+Each window of this face opens at this grain. The dial in a page's title bar turns one window for as long as it stays open; <kbd>alt-[</kbd> and <kbd>alt-]</kbd> turn the main window one stop.
+
 !! On this device alone
 
 <$select tiddler="$:/state/lares/glass/windows" default="">

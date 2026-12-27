@@ -5,13 +5,27 @@ type: text/vnd.tiddlywiki
      mark, then its heading and first line (the words the doors' has-stack quotes for that slot). A press on a mark opens that
      section. A page with no sections draws its card.
 
-     COST. One scan of the page's text for its slot marks; no section's record gets read. -->
+     THE LINE DRAWS AS WORDS, never as bytes. The has-stack quotes each first line as written, so emphasis, a code span and a
+     link arrive as their marks. Each line passes through the inline parser under a short list of rules (emphasis, code,
+     entities, dashes, a bracketed link): no call, no transclusion and no widget in a quoted line ever runs. A line that ends
+     on a fence's opening mark says the fence's language as a code word in its place.
+
+     COST. One scan of the page's text for its slot marks, and one inline parse of each line drawn; no section's record gets
+     read, and nothing parses before measure draws. -->
 \whitespace trim
+\define lar-measure-fence() ```+\s*([^\s`]+).*$
+\define lar-measure-bare-fence() \s*(·\s*)?```+.*$
+\define lar-measure-code() `$1`
+\define lar-measure-words()
+\rules only bold italic underscore strikethrough superscript subscript codeinline entity dash prettylink
+$(first)$
+\end
+\function lar.measure.line() [search-replace:g:regexp<lar-measure-fence>,<lar-measure-code>search-replace:g:regexp<lar-measure-bare-fence>,[]]
 <div class="lar-grain lar-grain-measure">
 <$list filter="[<currentTiddler>lar.has[measure]]" variable="slot">
 <div class="lar-measure-line">
 <$link to={{{ [<currentTiddler>addsuffix<slot>] }}} class="lar-measure-slot"><$text text=`⟪$(slot)$⟫`/></$link>
-<span class="lar-measure-first"><$text text={{{ [<currentTiddler>lar.has:first<slot>] }}}/></span>
+<span class="lar-measure-first"><$let first={{{ [<currentTiddler>lar.has:first<slot>function[lar.measure.line]] }}}><$transclude $variable="lar-measure-words" $mode="inline"/></$let></span>
 </div>
 <$list-empty>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/beat" $mode="block"/>

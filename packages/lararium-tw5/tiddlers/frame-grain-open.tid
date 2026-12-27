@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/open
+type: text/vnd.tiddlywiki
+
+<!-- A FOLDED CARD'S ONE PRESS. In a resting river (filters/lar-lens) a folded card ends in ›, whose reach covers the whole card
+     (styles/frame-grain): it navigates to the page, the window's history names it as the page under reading, and the fold
+     moves. Every card of every kind draws this one segment (grain/beat, beat-tool, beat-record). Outside a resting river it
+     draws nothing. -->
+\whitespace trim
+<%if [<currentTiddler>lar.lens[folded]] %>
+<$button class="tc-btn-invisible lar-beat-open" to=<<currentTiddler>> tooltip="open this page; the page under reading folds" aria-label={{{ [<currentTiddler>lar.name[]addprefix[open ]] }}}>›</$button>
+<%endif%>

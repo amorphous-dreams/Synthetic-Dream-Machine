@@ -2,4 +2,4 @@ title: lar:///ha.ka.ba/config/ClassFilters/TiddlerTemplate/grain
 tags: $:/tags/ClassFilters/TiddlerTemplate
 type: text/vnd.tiddlywiki
 
-[<storyTiddler>lar.kind[]match[document]then<storyTiddler>lar.lens[]addprefix[lar-at-]] [<storyTiddler>lar.kind[]match[document]then<storyTiddler>lar.lens[folded]then[lar-folded]]
+[<storyTiddler>lar.lens[drawn]addprefix[lar-at-]] [<storyTiddler>lar.lens[folded]then[lar-folded]]

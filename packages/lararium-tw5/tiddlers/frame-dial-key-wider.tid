@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/dial/wider
+tags: $:/tags/KeyboardShortcut
+key: ((lar-dial-wider))
+caption: the aperture dial, one stop wider
+type: text/vnd.tiddlywiki
+
+<!-- THE DIAL'S KEY, ONE STOP WIDER. A key pressed anywhere in the page turns the lens of the main window's river (the story list the
+     core's page template draws), the same state a press on a dial's stop writes (templates/frame/dial). The key reads the
+     window's own lens through `lar.lens[window]` and steps along the dial's five stops; at the last stop it rests. The
+     shortcut's keys rest at `$:/config/shortcuts/lar-dial-wider`, where the core's shortcut editor changes them. -->
+\whitespace trim
+<$let tv-story-list="$:/StoryList" tv-history-list="$:/HistoryList"
+	now={{{ [[$:/StoryList]lar.lens[window]] }}}
+	next={{{ [enlist[pulse beat measure arc theme]after<now>] ~[<now>] }}}>
+<$action-setfield $tiddler="$:/temp/lares/aperture/$:/StoryList" text=<<next>>/>
+</$let>

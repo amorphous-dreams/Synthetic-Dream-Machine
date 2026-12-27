@@ -47,12 +47,16 @@ describe.skipIf(wikiSkip)(`a river rests at beat${skipNote}`, () => {
     expect(() => ask(ROOT, "open")).toThrow(/no such part/);
   });
 
-  test("the frame wears its grain as a class, for a document alone", () => {
+  test("the frame wears the grain its kind draws at as a class", () => {
     expect(frame(page(ROOT))).toContain("lar-at-arc");
     set("$:/temp/lares/aperture/$:/StoryList", "beat");
     expect(frame(page(ROOT))).toContain("lar-at-beat");
     expect(frame(page(ROOT))).not.toContain("lar-folded");
-    expect(frame(page(RECORD))).not.toContain("lar-at-");
+    expect(frame(page(RECORD))).toContain("lar-at-beat");
+    set("$:/temp/lares/aperture/$:/StoryList", "measure");
+    expect(frame(page(RECORD))).toContain("lar-at-arc");
+    expect(ask(RECORD, "drawn")).toBe("arc");
+    expect(ask(RECORD)).toBe("measure");
     set("$:/temp/lares/aperture/$:/StoryList", null);
   });
 
@@ -71,6 +75,9 @@ describe.skipIf(wikiSkip)(`a river rests at beat${skipNote}`, () => {
       expect(plain(card)).toContain("first block.");
       expect(plain(card)).not.toContain("Its second block.");
       expect(card).toMatch(/<button[^>]*class="[^"]*lar-beat-open[^"]*"/);
+      const record = page(RECORD);
+      expect(frame(record)).toMatch(/lar-at-beat.*lar-folded|lar-folded.*lar-at-beat/);
+      expect(record).toMatch(/<button[^>]*class="[^"]*lar-beat-open[^"]*"/);
     } finally { rest(null); }
   });
 
@@ -84,6 +91,39 @@ describe.skipIf(wikiSkip)(`a river rests at beat${skipNote}`, () => {
       expect(ask(PLAIN)).toBe("beat");
       expect(ask(ROOT)).toBe("theme");
     } finally { rest(null); set("$:/temp/lares/aperture/$:/StoryList", null); }
+  });
+
+  test("two keys turn the main window's dial one stop, and rest at the ends", () => {
+    const wiki = e.wiki as unknown as { makeWidget(parser: unknown, options?: object): { render(parent: unknown, next: null): void; invokeActionString(actions: string, trigger: unknown, event: unknown, variables: object): void }; parseTiddler(title: string): unknown; getTiddler(title: string): { fields: Record<string, string> } | undefined; getTiddlerText(title: string): string | undefined };
+    const fake = (e.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument;
+    const press = (way: string): string | undefined => {
+      const title = `lar:///ha.ka.ba/lararium/templates/frame/dial/${way}`;
+      expect(wiki.getTiddler(title)!.fields["key"]).toBe(`((lar-dial-${way}))`);
+      const root = wiki.makeWidget(wiki.parseTiddler("$:/temp/test/draws"), { document: fake });
+      root.render(fake.createElement("div"), null);
+      root.invokeActionString(wiki.getTiddlerText(title)!, root, null, {});
+      return wiki.getTiddlerText("$:/temp/lares/aperture/$:/StoryList");
+    };
+    expect(press("wider")).toBe("theme");
+    expect(press("wider")).toBe("theme");
+    expect(press("narrower")).toBe("arc");
+    set("$:/temp/lares/aperture/$:/StoryList", "beat");
+    rest(ROOT);
+    try { expect(press("narrower")).toBe("pulse"); expect(press("narrower")).toBe("pulse"); expect(press("wider")).toBe("beat"); } finally { rest(null); }
+    set("$:/temp/lares/aperture/$:/StoryList", null);
+    // The core's key parser reads the text whole: a trailing line break names no key.
+    expect(wiki.getTiddlerText("$:/config/shortcuts/lar-dial-wider")).toBe("alt-closebracket");
+    expect(wiki.getTiddlerText("$:/config/shortcuts/lar-dial-narrower")).toBe("alt-openbracket");
+  });
+
+  test("the dial draws twice on a document, in the toolbar and as a strip under the trail, and the face's default rests in the house settings", () => {
+    const html = page(ROOT);
+    expect(html.match(/class="lar-dial"/g)!.length).toBe(2);
+    expect(html.indexOf(`class="lar-trail`)).toBeLessThan(html.indexOf(`class="lar-dial-strip"`));
+    expect(html.indexOf(`class="lar-dial-strip"`)).toBeLessThan(html.indexOf("tc-tiddler-body"));
+    expect(page(RECORD)).not.toContain(`class="lar-dial"`);
+    const settings = (e.wiki as unknown as { getTiddlerText(title: string): string }).getTiddlerText("lar:///ha.ka.ba/lararium/tw5/ui/glass/layout-settings");
+    expect(settings).toContain(`<$select tiddler="$:/config/lares/aperture" default="arc">`);
   });
 
   test("a card outside a resting river carries no press", () => {
