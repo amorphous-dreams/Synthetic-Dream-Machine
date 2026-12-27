@@ -125,11 +125,17 @@ describe.skipIf(wikiSkip)(`aka/kanawai render by target — reference card or fr
     expect(render(`<<~ law uri=\`${REF_URI}\`>>`)).toBe(render(`<<~ kanawai uri=\`${REF_URI}\`>>`));
   });
 
-  test("★ (e) an unresolved target renders a clearly marked unresolved line, naming the uri ★", () => {
+  test("★ (e) an unresolved target says what stands and what it waits on, by name, with the address on the hover ★", () => {
+    const words = (html: string): string => (html.match(/<div class="lar-pin-unresolved"[\s\S]*?<\/div>/)?.[0] ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
     const html = render(`<<~ aka uri=\`${NOWHERE_URI}\`>>`);
-    expect(html).toContain("lar-pin-unresolved");
-    expect(html).toContain("unresolved");
-    expect(html).toContain(NOWHERE_URI);
+    expect(html).toContain(`<div class="lar-pin-unresolved" data-pin-role="informative" title="${NOWHERE_URI}">`);
+    const name = (engine.wiki.filterTiddlers(`[[${NOWHERE_URI}]lar.name[]]`) as string[])[0]!;
+    expect(words(html)).toBe(`informative pin · waits on ${name} · no page rests at that address in this wiki`);
+    expect(words(render(`<<~ kanawai uri=\`${NOWHERE_URI}\`>>`))).toBe(`binding pin · waits on ${name} · no page rests at that address in this wiki`);
+    // The name links to the address, so a press goes where the page would rest.
+    expect(html).toMatch(/<a\b[^>]*class="[^"]*tc-tiddlylink-missing[^"]*"[^>]*>/);
+    // A page that stands and holds no such section says so, and names the section.
+    expect(words(render(`<<~ aka uri=\`${CONTENT_URI}#/never\`>>`))).toBe(`informative pin · waits on ${(engine.wiki.filterTiddlers(`[[${CONTENT_URI}#/never]lar.name[]]`) as string[])[0]} · its page holds no such section`);
   });
 
   test("★ (f) meme-pin — an unknown part THROWS, naming the registered parts ★", () => {

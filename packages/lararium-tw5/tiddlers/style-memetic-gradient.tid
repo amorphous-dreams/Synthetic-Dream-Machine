@@ -40,6 +40,18 @@ tags: $:/tags/Stylesheet
 	margin: 0.5em 0;
 }
 
+/* lar-pin-unresolved — a pin whose page rests nowhere here: one quiet line in the marks' own face and colour. */
+.lar-pin-unresolved {
+	margin: 0.3em 0;
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
+	font-size: 0.8em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-pin-unresolved .lar-pin-waits a {
+	font-style: normal;
+}
+
 .lar-pin-digest {
 	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
 	color: <<colour muted-foreground>>;
