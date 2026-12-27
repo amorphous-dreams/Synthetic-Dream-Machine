@@ -29,7 +29,7 @@ const seed = randomBytes(32);
 const stranger = await mesh.ed25519VerifyingKeyFromSeed(seed);
 const signStranger = mesh.ed25519SignerFromSeed(seed);
 try {
-  await store.ownedStore(paths.larDataDir(), async (repo) => {
+  await store.ownedStore(paths.larDataDir(), await store.vesselPlace(), async (repo) => {
     const open = async (url, label) => (await mesh.materializeSharedLarDoc(repo, url, label)).doc();
     const readings = await raise.placeCarriedNexuses({ sealHome: paths.larSealHome(), ownVesselKey: own, open });
     const reading = readings.find((r) => r.aid === bundle.aid);
