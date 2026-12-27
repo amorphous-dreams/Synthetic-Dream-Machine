@@ -2,11 +2,13 @@
 /**
  * pack-glyphs — PACK A SHELF OF BORROWED ICONS: ITS WORDS FOR THE CATALOGUE, ITS MEANINGS AND DRAWINGS AS PLUGINS (lar:///ha.ka.ba/course/glyphs-within-easy-reach).
  *
- *   node tools/pack-glyphs.mjs --icons <folder> --out <folder>
+ *   node tools/pack-glyphs.mjs --shelf <folder> --words <folder> --out <folder>
  *
- * `--icons` holds `icons/<artist>/<name>.svg`, `manifest.json` (artist, licence, `ni` anchor, origin) and `meaning/`
- * (`pr-1164-tags.json`; `site-meaning.json` where the fetch of each icon's own page has landed). `--out` takes the plugins; it
- * rests outside the tree, and nothing it holds gets committed.
+ * Both inputs rest on the library realm's shelves. `--shelf` names the drawings' shelf (`shelves/glyphs/game-icons`), each
+ * file there named `<artist>-<name>.svg`. `--words` names the shelf beside it (`shelves/glyphs/game-icons-words`):
+ * `manifest.json` (artist, licence, `ni` anchor, origin, and the shelf file's `name`), `pr-1164-tags.json`, and
+ * `site-meaning.json`, which `tools/fetch-glyph-meanings.mjs` writes from each icon's own page. `--out` takes the plugins;
+ * it rests outside the tree, and nothing it holds gets committed.
  *
  * THE SHELF'S CATALOGUE HOLDS EVERY GLYPH'S ONE ENTRY (`glyphs/game-icons` in the library realm, written by `lares library index`), so
  * no plugin here repeats one. The packer hands its words over and packs what the catalogue leaves to it:
@@ -44,19 +46,21 @@ const stringifyList = (words) => words.map((word) => (/[\s[\]]/.test(word) ? `[[
 const said = (name) => { const words = name.replaceAll("-", " "); return words[0].toUpperCase() + words.slice(1); };
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
-/** Read the folder: one entry per icon, its file's bytes checked against the manifest's anchor. */
-export function readIcons(root) {
-  const manifest = new Map(readJson(join(root, "manifest.json")).map((entry) => [entry.origin.split("/").slice(-2).join("/"), entry]));
-  const at = (file) => { const path = join(root, "meaning", file); return existsSync(path) ? readJson(path) : null; };
+/** Read the two shelves: one entry per icon the manifest names, its file's bytes checked against the manifest's anchor. */
+export function readIcons({ shelf, words }) {
+  const at = (file) => { const path = join(words, file); return existsSync(path) ? readJson(path) : null; };
+  const named = new Map(readJson(join(words, "manifest.json")).map((entry) => [entry.name, entry]));
   const proposal = at("pr-1164-tags.json") ?? { tags: {}, icons: {} };
   const site = new Map((at("site-meaning.json")?.icons ?? []).map((entry) => [`${entry.artist}/${entry.name}`, entry]));
   const icons = [];
-  for (const artist of readdirSync(join(root, "icons"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort(byText)) {
-    for (const file of readdirSync(join(root, "icons", artist)).filter((f) => f.endsWith(".svg")).sort(byText)) {
-      const name = file.slice(0, -4), key = `${artist}/${name}`, entry = manifest.get(`${artist}/${file}`);
+  {
+    for (const shelved of readdirSync(shelf).filter((f) => f.endsWith(".svg")).sort(byText)) {
+      const entry = named.get(shelved);
+      if (!entry) throw new Error(`pack-glyphs: the manifest names no ${shelved}`);
+      // The origin spells artist and name apart; the shelf's own file name joins them with a hyphen either may also hold.
+      const [artist, file] = entry.origin.split("/").slice(-2), name = file.slice(0, -4), key = `${artist}/${name}`;
       if (!TERM.test(artist) || !TERM.test(name)) throw new Error(`pack-glyphs: ${key} spells no address term (lower case, digits, hyphens)`);
-      if (!entry) throw new Error(`pack-glyphs: the manifest names no ${key}`);
-      const bytes = readFileSync(join(root, "icons", artist, file)), digest = createHash("sha256").update(bytes);
+      const bytes = readFileSync(join(shelf, shelved)), digest = createHash("sha256").update(bytes);
       const cid = digest.copy().digest("hex"), anchor = `ni:///sha-256;${digest.digest("base64url")}`;
       if (entry.ni !== anchor) throw new Error(`pack-glyphs: ${key} reads ${anchor}, and the manifest anchors ${entry.ni}`);
       const page = site.get(key), siteTags = page?.tags ?? null, proposed = proposal.icons[key] ?? [];
@@ -112,9 +116,9 @@ export function packGlyphs({ icons, labels }) {
 
 function main(argv) {
   const value = (flag) => { const at = argv.indexOf(flag); return at < 0 ? undefined : argv[at + 1]; };
-  const icons = value("--icons"), out = value("--out");
-  if (!icons || !out) { console.error("pack-glyphs: name both folders: --icons <folder> --out <folder>"); return 2; }
-  const { manifest, plugins, counts } = packGlyphs(readIcons(resolve(icons)));
+  const shelf = value("--shelf"), words = value("--words"), out = value("--out");
+  if (!shelf || !words || !out) { console.error("pack-glyphs: name three folders: --shelf <folder> --words <folder> --out <folder>"); return 2; }
+  const { manifest, plugins, counts } = packGlyphs(readIcons({ shelf: resolve(shelf), words: resolve(words) }));
   mkdirSync(resolve(out), { recursive: true });
   // One line per icon, so a changed word moves one line.
   writeFileSync(join(resolve(out), "manifest.json"), `[\n${manifest.map((entry) => JSON.stringify(entry)).join(",\n")}\n]\n`);
