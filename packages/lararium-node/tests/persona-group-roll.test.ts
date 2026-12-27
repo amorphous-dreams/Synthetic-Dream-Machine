@@ -3,13 +3,13 @@
  * every bag the group reaches (kapae#/keys; roadmap loop `K12`).
  *
  * Every step runs the production road: the founding ceremony stands the face, the persona crossing seats a
- * second device and delegates a bag to the face's group, and the seat executor's key shore (`keyhiveSeatShore`,
- * the shore `answerFleetSeatDuties` rides) revokes that device. What the device can still open afterwards reads
+ * second device and delegates a bag to the face's group, and the group's founder revokes that device (the act the
+ * card's circle key runs, `endSeat`; no device's seat duties end a seat). What the device can still open afterwards reads
  * the substrate: a sentinel Document's revocation rolls no bag key (`seat-roll-substrate.probe.test.ts`, 8), a
  * group's does (9).
  *
  *   R1  the founding stands the face's PersonaGroup as a Keyhive group, the founding veil seated in it.
- *   R2  THE ROLL: after the executor's shore revokes a device, content the vessel seals into the face's bag
+ *   R2  THE ROLL: after the group's founder revokes a device, content the vessel seals into the face's bag
  *       opens for the device no more; what it read before stays its own (forward only).
  *   R3  CONTROL: with no revocation the device opens the same later content.
  */
@@ -18,7 +18,6 @@ import { describe, test, expect } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   runFoundingCeremony, replayCapEvents, KeyhiveProvider, InMemoryEventStore, packPersonaCrossing, applyPersonaCrossing,
-  keyhiveSeatShore,
 } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
@@ -79,11 +78,11 @@ describe("a face's PersonaGroup stands as a Keyhive group", () => {
     expect(members).toContain(await veil.vesselIdentifierHex());
   });
 
-  test("R2: THE ROLL — after the executor's shore revokes the device, the face's bag opens nothing new for it", async () => {
+  test("R2: THE ROLL — after the group's founder revokes the device, the face's bag opens nothing new for it", async () => {
     const { f, veil, device, read, before, sealLater, opens } = await foundAndSeat();
     expect(new TextDecoder().decode(read[0]!.plaintext)).toBe("sealed while the device stood");
     const member = await device.vesselIdentifierHex();
-    expect(await keyhiveSeatShore(veil).revokeSeat({ group: f.personaGroupId, member })).toBe("revoked");
+    expect((await veil.revokeGroupSeat(member, f.personaGroupId)).how).toBe("revoked");
     const after = await sealLater("sealed after the device left");
     expect(await opens(after), "the removed device opens content sealed after its removal").toBeNull();
     expect(await opens(before)).toBe("sealed while the device stood");      // forward only: it keeps what it read

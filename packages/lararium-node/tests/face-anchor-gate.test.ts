@@ -7,13 +7,13 @@ const PERSONA_GROUP_ID_TIDDLER = `${PERSONA_NAMESPACE}/persona-group/group-id`;
 const PERSONA_KEL_PREFIX_TIDDLER = `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`;
 import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 
 async function boot(ctx: unknown, daemonAuth: unknown): Promise<void> {
-  const provider = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(ctx as never);
+  const provider = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() }).verifierFactory!(ctx as never);
   await (provider as { dispose?: () => Promise<void> }).dispose?.();
 }
 

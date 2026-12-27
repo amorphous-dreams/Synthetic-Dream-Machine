@@ -68,6 +68,12 @@ describe("the browser probe waits on the page's verdict", () => {
       expect(ended.listening()).toBe(0);
     }
 
+    // The page said its word, then its workers left with it: the cause gets its name, never "no worker published".
+    const gone = fakePage([{ name: "vessel.worker", face: false }]);
+    const e = awaitFaceIsland(gone.page, async (w) => { gone.emit("crash"); return w.face; }); await turns(3);
+    gone.waits[0]!.answer({ live: true });
+    expect(await e).toMatchObject({ island: null, why: expect.stringMatching(/crashed right after it read live, so its workers left/) });
+
     const left = fakePage([]);
     const d = awaitFaceIsland(left.page, holds); await turns(3);
     left.waits[0]!.leave("Target page, context or browser has been closed");

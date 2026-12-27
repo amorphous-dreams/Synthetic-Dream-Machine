@@ -9,7 +9,6 @@
  */
 import { afterEach, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { BAG_IDS, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
@@ -19,7 +18,7 @@ import { openKahuCabalAct, signKahuCabalAct } from "@lararium/mesh/kahu-cabal-ad
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { VerbTable } from "@lararium/tw5";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -45,7 +44,7 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const board = await boardAdmitting(kahuRealmGroup(a.daemonAuth.personaGroupId));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", kahuCabal: () => board });
+    { dyadReading: () => "clear", hivePort: await foundedHivePort(), kahuCabal: () => board });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   // CONTROL first: the mounted presenter holds the hand, so it hears where a canon edit rests, and `kahu-reach` below reads the
@@ -61,7 +60,7 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
 test("L1: a repeated face-lit with changed inputs refuses by name; the same inputs settle as they stand", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   const host = (message: unknown) => opts.onHostMessage!(message as never, a.ctx);
@@ -80,10 +79,10 @@ test("L1: a repeated face-lit with changed inputs refuses by name; the same inpu
   expect(await verifier.verify({ presenter: `0x${b.daemonAuth.atom.key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" })).toMatchObject({ ok: true });
 });
 
-test("L2: a face's drop waits for a verb past its verify that still holds the face's provider", async () => {
+test("L2: a face's drop waits for a verb past its verify that still holds the face", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear" });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
   const registry = new VerbTable();
@@ -97,7 +96,6 @@ test("L2: a face's drop waits for a verb past its verify that still holds the fa
   const reading = new Promise<void>((resolve) => { entered = resolve; });
   const listVisible = daemonStore.listVisible.bind(daemonStore);
   const read = vi.spyOn(daemonStore, "listVisible").mockImplementation(async () => { entered(); await gate; return listVisible(); });
-  const dispose = vi.spyOn(KeyhiveProvider.prototype, "dispose");
   try {
     const ctx = { daemon: {} as never, invocation: { requestId: "l2" } as never, presenter: sibling,
       cap: (access: "read", bagUrl: string) => verifier.verify({ presenter: sibling, bagUrl, access, channel: "local" }) } as never;
@@ -107,11 +105,13 @@ test("L2: a face's drop waits for a verb past its verify that still holds the fa
     })();
     await reading;
     const drop = opts.onHostMessage!({ type: "daemon:face-drop", atomKey: b.daemonAuth.atom.key }, a.ctx);
+    let dropped = false;
+    void drop.then(() => { dropped = true; });
     await turns(50);
-    expect(dispose, "the drop disposed under a running verb").not.toHaveBeenCalled();
+    expect(dropped, "the drop ended under a running verb").toBe(false);
     release();
     await run;
     await drop;
-    expect(dispose).toHaveBeenCalled();
-  } finally { read.mockRestore(); dispose.mockRestore(); release(); }
+    expect(await verifier.verify({ presenter: sibling, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" })).toMatchObject({ ok: false });
+  } finally { read.mockRestore(); release(); }
 });

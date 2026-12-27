@@ -87,7 +87,7 @@ test("a long history and a text larger than one message both reach a fresh devic
   linkOverGate(ends[1]!, "answerer", { homes: () => [{ key: wireKey(new Uint8Array(32).fill(seeds[1]!)), backend: phone.backend }], fault });
   for (const { url, heads } of [...made].reverse()) expect((await phone.acts.text(url, heads)) === (await laptop.acts.text(url, heads))).toBe(true);
   expect([...faults, ...await laptop.acts.faults(), ...await phone.acts.faults()]).toEqual([]);
-}, 90_000);
+});
 
 test("a guest with one seat overhears nothing of the rest: no other document's address, lock, piece or device crosses the link", async () => {
   const rests = [memoryRest(), memoryRest(), memoryRest()], seeds = [81, 82, 83];

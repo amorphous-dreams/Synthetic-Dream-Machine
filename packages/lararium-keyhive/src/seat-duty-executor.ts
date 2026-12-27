@@ -4,11 +4,12 @@
  * The plan arrives pure (`planSeatDuties`, mesh). This module answers each entry through a key shore and reports
  * what it did, so the vessel marks the raises it answered in its own ledger.
  *
- * NO COORDINATOR. Every vessel that counted the raise runs its own plan. Any admin hand
- * revokes the seat; one that holds no such standing, or meets the founder's own seat, says so and moves nothing. Two
- * hands that revoke at once land one outcome, and a second act that finds the party gone reads as done.
+ * NO COORDINATOR, AND NO DEVICE ENDS A SEAT. Every vessel that counted the raise runs its own plan. A device holds `edit` in
+ * its face's circle: it invites the next device and ends nobody's seat. A seat that still stands answers `needs-the-card`, since
+ * the card's circle key alone ends it (`endSeat`, circle-founding); the raise stays owed and nothing gets marked. Once the
+ * card's act reaches this hive the seat reads gone, and the raise settles.
  *
- * ORDER, AND WHY. For one entry: the key act, then the roll's subscribers, then the fresh seat. The subscribers
+ * ORDER, AND WHY. For one entry: the seat's reading, then the roll's subscribers, then the fresh seat. The subscribers
  * hear the roll BEFORE any fresh seat lands, so a content-key roll never keys to a seat that returned. A raise
  * counts as answered only once the subscribers took the roll: a subscriber that rejects leaves the raise
  * unmarked, no fresh seat follows, and the next run brings the roll again.
@@ -16,41 +17,40 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
  */
 import type { SeatDuty, SeatRef, SeatRoll, SeatRollSink } from "@lararium/mesh/seat-duties";
+import type { HiveDoor } from "./hive-port.js";
 
-/** What the executor asks of a key group. `keyhiveSeatShore` answers it over a `KeyhiveProvider`. */
+/** What the executor asks of a face's circle. `hiveSeatShore` answers it from the face's own hive. */
 export interface SeatKeyShore {
-  revokeSeat(seat: SeatRef): Promise<"revoked" | "gone" | "no-authority">;
+  /** Read a seat a counted raise names: `gone` once it left, `needs-the-card` while it stands. It ends none. */
+  revokeSeat(seat: SeatRef): Promise<"gone" | "needs-the-card">;
   /** Seat a party at a fresh key epoch. `unknown-party` where this shore cannot name the member. */
   seatAfresh(seat: SeatRef): Promise<"seated" | "unknown-party">;
 }
 
-/** The slice of a provider a seat shore rides: the face's key group stands as a Keyhive group. */
-export interface SeatShoreProvider {
-  revokeGroupSeat(memberIdentifierHex: string, groupId: string): Promise<{ how: "revoked" | "gone" | "no-authority" }>;
-  knowsAgent(agentIdentifierHex: string): Promise<boolean>;
-  addGroupMember(memberIdentifierHex: string, groupId: string): Promise<void>;
-}
+const bareId = (id: string): string => id.trim().toLowerCase().replace(/^0x/, "");
 
-export function keyhiveSeatShore(provider: SeatShoreProvider): SeatKeyShore {
+/** The shore over one face's hive: it reads the circle's seats and invites; it never ends a seat. */
+export function hiveSeatShore(hive: Pick<HiveDoor, "seats" | "knows" | "seat">): SeatKeyShore {
   return {
-    revokeSeat: async (seat) => (await provider.revokeGroupSeat(seat.member, seat.group)).how,
+    revokeSeat: async (seat) => (await hive.seats(seat.group)).has(bareId(seat.member)) ? "needs-the-card" : "gone",
     seatAfresh: async (seat) => {
-      if (!(await provider.knowsAgent(seat.member))) return "unknown-party";
-      await provider.addGroupMember(seat.member, seat.group);
+      if (!(await hive.knows(bareId(seat.member)))) return "unknown-party";
+      await hive.seat(seat.group, bareId(seat.member), "edit");
       return "seated";
     },
   };
 }
 
 /**
- *   · `revoked` · `gone` · `no-authority` — how the key group answered a `revoke` entry;
+ *   · `gone`           — the seat a raise names already left: the roll went out and the raise got marked;
+ *   · `needs-the-card` — the seat still stands, and the card's circle key alone ends it: nothing moved, nothing marked;
  *   · `settled`     — raises answered with no seat left to revoke;
  *   · `seated`      — a fresh seat landed;
  *   · `unseated`    — standing holds and no seat could land here: the party waits on a fresh crossing;
  *   · `forked`      — this vessel stands under its own shadow in the scope and performed no key act;
  *   · `undelivered` — a subscriber rejected the roll: nothing got marked, and no fresh seat followed.
  */
-export type SeatDutyDid = "revoked" | "gone" | "no-authority" | "settled" | "seated" | "unseated" | "forked" | "undelivered";
+export type SeatDutyDid = "gone" | "needs-the-card" | "settled" | "seated" | "unseated" | "forked" | "undelivered";
 
 export interface SeatDutyOutcome {
   readonly duty:   SeatDuty;
@@ -86,13 +86,17 @@ export async function runSeatDuties(
       continue;
     }
     const how = await shore.revokeSeat(duty.seat);
+    if (how === "needs-the-card") {
+      out.push({ duty, did: how, marks: [], said: "this seat still stands, and no device ends a seat: wake the face's card to end it, then this raise settles" });
+      continue;
+    }
     if (duty.raiseCids.length > 0) {
       const failed = await deliver({ kind: "seat-roll", scope: duty.scope, edgeId: duty.edgeId, seat: duty.seat, raiseCids: duty.raiseCids, how });
       if (failed !== null) { out.push({ duty, did: "undelivered", marks: [], said: failed }); continue; }
     }
-    // A fresh seat follows only a seat that truly left: one that still stands under another hand keeps its
-    // earlier epoch, and a second seat beside it would roll nothing.
-    if (duty.then === "seat-afresh" && how !== "no-authority") {
+    // A fresh seat follows only a seat that truly left: one that still stands keeps its earlier epoch, and a second
+    // seat beside it would roll nothing.
+    if (duty.then === "seat-afresh") {
       const fresh = await shore.seatAfresh(duty.seat);
       out.push({ duty, did: how, marks: duty.raiseCids, fresh: fresh === "seated" ? "seated" : "unseated" });
       continue;

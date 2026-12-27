@@ -3,8 +3,7 @@
  * daemon wiki through the island's own wire (`operatorDaemonOptions` -> `wireWorkerVerbs` -> the `call` verb), the pet names
  * read off the label shelf at each call. A missing wire reads red here: the fold refuses `address-owner-unknown`.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { KeyhiveProvider } from "@lararium/keyhive";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +13,7 @@ import { hearthName } from "@lararium/mesh/hearth-roster";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { faceRealmsOf, houseFaceRealms } from "../src/face-realms.js";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const ATOM = "b".repeat(64);
 const DARK = "33333333-3333-4333-8333-333333333333";
@@ -86,7 +85,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     const a = await standFoundedIsland(teardown);
     const b = await standFoundedIsland(teardown, { seedOffset: 10 });
     const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
-    const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+    const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear", hivePort: await foundedHivePort() } as never);
     await opts.verifierFactory!(a.ctx);
     await opts.facesSettled();
     const registry = new VerbTable();
@@ -107,24 +106,22 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     await expect(visit("notes")).rejects.toMatchObject({ reason: "face-not-open" });
   });
 
-  test("RED: a face composed beside the worn one boots its hive only once the island sent its ea; a visit to it, a save from it and its own wiki's binding wait on that light and never read it shut, and each reads on once it stands", async () => {
+  test("RED: a face composed beside the worn one lights only once the island sent its ea; a visit to it, a save from it and its own wiki's binding wait on that light and never read it shut, and each reads on once it stands", async () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
     const a = await standFoundedIsland(teardown);
     const b = await standFoundedIsland(teardown, { seedOffset: 10 });
     const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
-    // B's own hive waits at its boot while the gate stands.
+    // B's light waits at its Binding Gate (the dyad's reading) while the gate stands.
     let open!: () => void;
     const gate = new Promise<void>((resolve) => { open = resolve; });
-    const providers: KeyhiveProvider[] = [];
-    const init = KeyhiveProvider.prototype.init;
-    const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(async function (this: KeyhiveProvider, ...args) {
-      providers.push(this);
-      if (Buffer.from((args[0] as { seed: Uint8Array }).seed).toString("hex") === b.daemonAuth.atom.seed) await gate;
-      return init.apply(this, args);
-    });
+    let lights = 0;
+    const dyadReading = async (_root: string, device: string): Promise<"clear"> => {
+      if (device === b.daemonAuth.deviceEdge.deviceVerifyingKey) { lights += 1; await gate; }
+      return "clear";
+    };
     try {
-      const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+      const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading, hivePort: await foundedHivePort() } as never);
       let sendEa!: () => void;
       const ctx = Object.assign(a.ctx, { eaSent: new Promise<void>((resolve) => { sendEa = resolve; }) });
       await opts.verifierFactory!(ctx);
@@ -143,11 +140,11 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       for (const [what, pending] of [["a fenced visit", fencedRead], ["a visit past the fence", laneRead], ["a fenced save", fencedSave], ["the hat wiki's binding", binding]] as const) {
         expect(await within(pending, 300), what).toBe("still-waiting");
       }
-      expect(providers.length, "only the worn face's hive boots ahead of the ea").toBe(1);
+      expect(lights, "the sibling's light begins only once the ea went out").toBe(0);
       sendEa();
       open();
       await opts.facesSettled();
-      expect(providers.length, "the sibling lights behind it").toBe(2);
+      expect(lights, "the sibling lights behind it").toBe(1);
       for (const pending of [fencedRead, laneRead]) {
         const after = await pending;
         expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unreached");
@@ -156,6 +153,6 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       const shut = ["face-not-open", "cross-face-write-refused"];
       expect(shut, "the save reads the face lit").not.toContain((await fencedSave)?.reason);
       expect(shut, "the binding reads the face lit").not.toContain((await binding)?.reason);
-    } finally { open(); spy.mockRestore(); await new Promise((r) => setTimeout(r, 50)); await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
+    } finally { open(); }
   });
 });

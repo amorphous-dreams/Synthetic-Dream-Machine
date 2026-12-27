@@ -23,6 +23,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
+import { hivePortFor } from "./stand-founded-island.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -131,7 +132,9 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
 
 const cer0AtomSeed = (auth: { atom: { seed: string } }): Uint8Array => hexToBytes(auth.atom.seed);
 const boot = async (daemonAuth: unknown, ctx: unknown) => {
-  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" });
+  // The worn face's own hive stands at the vessel, grown from its atom seed.
+  const { atom } = daemonAuth as { atom: { seed: string; key: string } };
+  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", hivePort: await hivePortFor([atom]) });
   const kh = await opts.verifierFactory!(ctx as never);
   await (kh as { dispose?: () => Promise<void> }).dispose?.();
 };

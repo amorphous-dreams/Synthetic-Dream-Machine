@@ -3,16 +3,18 @@
  * hearth's founded island now reads system canon through it, with each of its two facts read apart:
  *
  *   · the COUNTED ADMISSION: the shore's board (charter roster plus the acts its carriage board carries),
- *   · the SENTINEL MEMBERSHIP: this island's own Keyhive provider, over the REAL founded face.
+ *   · the SENTINEL SEAT: the face's own hive, grown over the REAL founding's Archive.
  *
  * Proven: the founded face's group, admitted at the one seat, holds the reach; CONTROLS each lose one fact and refuse
- * by the reason the predicate names: a board with no admission (`joined-without-admission`), a provider that never
+ * by the reason the predicate names: a board with no admission (`joined-without-admission`), a hive that never
  * saw the group (`admitted-not-joined`), a vessel with no board reader or no charter (a stranger). The island's
  * group rides the one accessor (`kahuRealmGroup`), so the `0x` PersonaGroup id and the cabal's bare hex agree.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import { DaemonEventStore, KeyhiveProvider, kahuReachSourceOf } from "@lararium/keyhive";
+import { kahuReachSourceOf, sentinelSeat } from "@lararium/keyhive";
+import { Hive } from "@lararium/keyhive/hive";
+import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ed25519DoorAsks } from "@lararium/mesh/ed25519-door";
 import { kahuRealmGroup, kahuReachAccess, type KahuCabalBoard, type KahuCabalBoardReader } from "@lararium/mesh/kahu-canon-reach";
@@ -35,7 +37,6 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { holdStore as ownedStore } from "./direct-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
-import { memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -51,47 +52,48 @@ async function boardFor(group: string | null): Promise<KahuCabalBoardReader> {
   return () => ({ nexus: NEXUS, roster, acts });
 }
 
-/** The face's own veil provider over its sealed archive: the one that created, and so can read, the sentinel. */
-async function veilOf(st: Awaited<ReturnType<typeof standFoundedIsland>>): Promise<KeyhiveProvider> {
-  const v = new KeyhiveProvider();
-  await v.init({
-    seed: hexToBytes(st.veil.atom.seed), eventStore: new DaemonEventStore({ ...memorySecretStore(st.secretHandle), face: st.daemonAuth.personaGroupId }),
-    archiveBytes: st.veil.archive,
-  } as never);
-  await v.hydrateFromEventStore();
-  return v;
+/** The face's own hive over the Archive its founding left: the one that holds, and so can read, the sentinel's seats. */
+async function hiveOf(st: Awaited<ReturnType<typeof standFoundedIsland>>): Promise<Hive> {
+  const seed = hexToBytes(st.veil.atom.seed), key = hiveRestKey(seed);
+  let sealed: Uint8Array;
+  try { sealed = sealHiveArchive(key, st.veil.archive); } finally { key.fill(0); }
+  const hive = await Hive.open({ seed: async () => Uint8Array.from(seed), rest: { read: async () => sealed, swap: async () => {} } } as never);
+  teardown.push(() => { void hive.close(); });
+  return hive;
 }
+/** The source's seat reader over one hive, as the daemon island composes it. */
+const seatAt = (hive: Hive, st: Awaited<ReturnType<typeof standFoundedIsland>>) => () => sentinelSeat(hive, st.daemonAuth.personaGroupId, st.daemonAuth.meshCabalDocIdHex);
 
 describe("a one-seat founded island reads system canon through kahuCabalCanonAccess", () => {
   test("the founded face's group, admitted at the one seat, holds the reach", async () => {
     const st = await standFoundedIsland(teardown);
     const group = kahuRealmGroup(st.daemonAuth.personaGroupId);
-    const veil = await veilOf(st);
+    const veil = seatAt(await hiveOf(st), st);
     const source = kahuReachSourceOf({
       board: await boardFor(group), personaGroupId: st.daemonAuth.personaGroupId, meshCabalDocIdHex: st.daemonAuth.meshCabalDocIdHex,
-      sentinelProvider: () => veil,
+      sentinelMember: veil,
     });
     expect(await kahuReachAccess(source)).toMatchObject({ held: true, standing: "admitted", reason: "admitted-and-joined" });
   });
 
-  test("CONTROLS: a board with no admission, a provider that never saw the group, and no shore at all each refuse", async () => {
+  test("CONTROLS: a board with no admission, a hive that never saw the group, and no shore at all each refuse", async () => {
     const st = await standFoundedIsland(teardown);
     const group = kahuRealmGroup(st.daemonAuth.personaGroupId);
-    const veil = await veilOf(st);
+    const veil = seatAt(await hiveOf(st), st);
     const base = { personaGroupId: st.daemonAuth.personaGroupId, meshCabalDocIdHex: st.daemonAuth.meshCabalDocIdHex };
     // the sentinel member nobody admitted
-    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(null), sentinelProvider: () => veil })))
+    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(null), sentinelMember: veil })))
       .toMatchObject({ held: false, reason: "joined-without-admission" });
-    // admitted, yet this provider holds no membership of the group in the sentinel
-    const stranger = new KeyhiveProvider();
-    await stranger.init({ seed: new Uint8Array(32).fill(5) } as never);
-    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(group), sentinelProvider: () => stranger })))
+    // admitted, yet this hive holds no seat of the group on the sentinel
+    const stranger = await Hive.open({ seed: async () => new Uint8Array(32).fill(5), rest: { read: async () => null, swap: async () => {} } } as never);
+    teardown.push(() => { void stranger.close(); });
+    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(group), sentinelMember: seatAt(stranger, st) })))
       .toMatchObject({ held: false, reason: "admitted-not-joined" });
     // no board reader: the island composes no source, so every door reads a stranger
-    expect(kahuReachSourceOf({ ...base, board: undefined, sentinelProvider: () => veil })).toBeUndefined();
+    expect(kahuReachSourceOf({ ...base, board: undefined, sentinelMember: veil })).toBeUndefined();
     expect((await kahuReachAccess(undefined)).held).toBe(false);
     // a board that finds no charter
-    expect((await kahuReachAccess(kahuReachSourceOf({ ...base, board: () => null, sentinelProvider: () => veil }))).held).toBe(false);
+    expect((await kahuReachAccess(kahuReachSourceOf({ ...base, board: () => null, sentinelMember: veil }))).held).toBe(false);
   });
 });
 

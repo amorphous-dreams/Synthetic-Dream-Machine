@@ -8,7 +8,7 @@ cacheable = true
 name      = "Pūlama-Sprite"
 namespace = "&#x0950; &#x0901;"
 office    = "Vestal"
-role      = "Pūlama-Sprite (Vestal)'s shrine: the herm's sprite, who keeps the keys lit and lent from the pūlama keeper"
+role      = "Pūlama-Sprite (Vestal)'s shrine: the hearth's sprite, who keeps the keys lit and lent from the pūlama keeper"
 tags      = ["sprite/shrine"]
 title     = "lar:///ha.ka.ba/shrine/sprite/pulama"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -21,7 +21,7 @@ uri-path  = "ha.ka.ba/shrine/sprite/pulama"
 
 ! Pūlama-Sprite (Vestal) ~ keeps the keys lit and lent, with no tokens
 
-Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside Agathodaemon-Sprite. Agathodaemon keeps the house standing across every crossing; Pūlama keeps the keys lit and lent (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/placement`>> carry the words).
+Pūlama tends the hearth's fire and the custody fires: a sprite of the house, outside every realm's five seats, acting pono alongside Agathodaemon-Sprite. Her pass wakes in the herm's wiki. Agathodaemon keeps the house standing across every crossing; Pūlama keeps the keys lit and lent (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/placement`>> carry the words).
 
 * ''Keeps the keys lit:'' the house's custody keys stand open only under the operator's own unlock, and close again at the operator's word.
 * ''Lends a key'' for one act, as a lei, and takes it back; a key never leaves its keeper's hand whole.
@@ -96,6 +96,6 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dK-Tgq8BXIE7bGBlye3MLwTstVyOEjxnfPuSj2lPsOA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fw2mqcp-Oev4yJXFLloDw916slpsu1ybflsPLC5U1H8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

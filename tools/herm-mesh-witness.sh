@@ -52,10 +52,11 @@ follow_until() {
   return "$rc"
 }
 
-# A's staged boot can roll its seed charter before serving; join only after that product boot line lands.
+# A's staged boot unlocks, then rolls its seed charter to every chair, and prints the unlock's line only after. A place that
+# joins sooner signs at a charter the roll then closes, so the join waits on that line and never on "serving…".
 await_a_boot() {
-  if ! follow_until lararium-a '[boot] serving…'; then
-    refused "lararium-a" "boot line (the container left before it served)" "$($COMPOSE logs --tail 20 --no-color lararium-a 2>&1)"
+  if ! follow_until lararium-a '[boot] staged custody unlock: door rc'; then
+    refused "lararium-a" "unlock line (the container left before its chairs seated)" "$($COMPOSE logs --tail 20 --no-color lararium-a 2>&1)"
   fi
 }
 

@@ -223,7 +223,7 @@ describe("a delete from one bag's own store", () => {
     const BAG = { bag: "daemon", because: "custody" };
     await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]) });
     for (const because of [undefined, "whim"]) await expect(r.del({ bag: "daemon", because, title: MEME, family: true })).rejects.toMatchObject({ reason: "bag-delete-unreasoned" });
-    await expect(r.del({ ...BAG, title: MEME, family: true }, reader)).rejects.toThrow(/cap-denied: admin/);
+    await expect(r.del({ ...BAG, title: MEME, family: true }, reader)).rejects.toThrow(/cap-denied: edit/);
     await expect(r.del({ ...BAG, title: MEME, family: true, mode: "kapae" })).rejects.toMatchObject({ reason: "delete-mode-unread" });
     expect(await r.del({ ...BAG, title: MEME })).toMatchObject({ refusal: "tiddler-delete-in-a-family", bag: DAEMON });
     expect(await r.layer(DAEMON, B_SLOT)).toContain("body of b");

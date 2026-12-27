@@ -15,7 +15,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { bridgeWikiToAdaptor } from "../../lararium-tw5/src/outbound-bridge.js";
 import { seedDrained, standLayersOf } from "../../lararium-tw5/src/island-recipe.js";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const teardown: Array<() => void> = [];
@@ -47,7 +47,7 @@ describe("the real attach points a real wiki's saves at the working document", (
       };
       wiki.addEventListener("change", onChange);
     });
-    const kh = await operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(st.ctx);
+    const kh = await operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() }).verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
     await pointerLands;
     expect(composite.defaultWritableBagId()).toBe(working);

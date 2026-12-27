@@ -18,6 +18,8 @@
  *       write, read and remove land at the keeper and an empty record reads back; the act door holds no `face.read` act, so no record
  *       passes outside the lit-set law. CONTROL: unseated, this thread holds no face key and the same read refuses.
  *   KW6 THE VESSEL KEY RESTS APART: it rests outside custody and reads while the place stands locked.
+ *   KW10b THE MOUNTED FLOOR GATES: a floor accept's pass admits the floor a canon take names, at the surface's own pin, and the next
+ *       door that mounts it opens; a door that mounts the floor before the take, whose pin the take replaced, refuses by code.
  *   KW12 THE HAND PASS (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): a route read through a `hand` ask proves at
  *       the keeper against the slot trees and mints ONE pass bound to the act its window painted; a wrong passphrase mints nothing
  *       and spends the ticket; a route a non-hand ask read, or an ask whose digest disagrees with its words, mints none; a pass spends
@@ -432,6 +434,39 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(await refusal(second.act("hand.spend", [held.pass, "shore remove"])), "another door's pass").toBe("hand-pass-unknown");
     expect(await refusal(first.act("hand.spend", [held.pass, "shore remove"])), "the older vessel's pass went with its life").toBe("hand-pass-unknown");
+  });
+
+  it("KW10b: a canon take's password act admits the floor the next boot mounts; unadmitted, that floor refuses by code", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const TAKEN = "e".repeat(64);
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the mounted floor opens").toEqual(KEY);
+    // RED EDGE: the next boot mounts a floor nobody admitted.
+    first.dispose();
+    const early = dial(keeper, idbName, IMAGE, TAKEN);
+    expect(await early.session(), "no session over an unadmitted mounted floor").toBeNull();
+    expect(early.refusal()?.split(":")[0]).toBe("pulama-floor-unadmitted");
+    early.dispose();
+    // THE TAKE'S PASS admits it at the surface's own pin, from the door that mounts the standing floor.
+    const taking = dial(keeper, idbName);
+    const askId = crypto.randomUUID();
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, "hand", FLOOR_ACCEPT_ACT]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => { port1.postMessage({ passphrase: ROUTE.passphrase }); };
+    const ticket = (await taking.route({ t: "ask", askId, kind: "hand", act: FLOOR_ACCEPT_ACT, digest }, port2))!;
+    const pass = await taking.act<HandPass>("hand.prove", [ticket]);
+    expect(await taking.act("floor.admit", [pass.pass, null, TAKEN])).toMatchObject({ reading: "admitted", nexus: null, floor: TAKEN });
+    expect(taking.mirror().floors).toEqual([{ nexus: null, manifest: TAKEN }]);
+    taking.dispose();
+    const next = dial(keeper, idbName, IMAGE, TAKEN);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the taken floor opens").toEqual(KEY);
+    next.dispose();
+    const back = dial(keeper, idbName);
+    expect(await back.session(), "the floor the take left holds no pin now").toBeNull();
+    expect(back.refusal()?.split(":")[0]).toBe("pulama-floor-unadmitted");
+    back.dispose();
   });
 
   it("KW12b: at a bare floor (no slot tree yet) a hand pass needs the act's own words typed, and nothing else", async () => {

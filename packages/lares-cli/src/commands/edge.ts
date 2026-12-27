@@ -41,10 +41,9 @@ interface SeatAnswer {
 }
 
 const SEAT_LINES: Readonly<Record<string, string>> = {
-  "revoked":      "REVOKED — the seat left the face's key group",
   "gone":         "GONE — the seat had left already; the raise reads as answered",
-  "settled":      "SETTLED — no seat stood to revoke; the raise reads as answered",
-  "no-authority": "STANDS UNDER ANOTHER HAND — this vessel holds no hand over that seat; the vessel that seated it revokes it",
+  "settled":      "SETTLED — no seat stood; the raise reads as answered",
+  "needs-the-card": "NEEDS THE CARD — the seat still stands, and no device ends a seat; the face's card ends it, and the raise stays owed until then",
   "seated":       "SEATED AFRESH — a fresh seat at a fresh key epoch",
   "unseated":     "STANDING, NO SEAT — the party holds standing and no key until its own fresh crossing",
   "forked":       "FORK — a shadow stands over THIS vessel's own edge; it performs no key act here",
@@ -82,7 +81,7 @@ async function cmdSettle(args: ParsedArgs): Promise<number> {
         if (o.fresh === "seated") console.log("    then:   SEATED AFRESH — the lift stood, so a fresh seat followed the revocation");
         if (o.fresh === "unseated") console.log("    then:   standing holds and no seat landed here — the party takes one by its own fresh crossing");
         if (o.said) console.log(`    said:   ${o.said}`);
-        if (did === "no-authority" || did === "undelivered" || did === "forked") owed++;
+        if (did === "needs-the-card" || did === "undelivered" || did === "forked") owed++;
       }
       const rolls = answer.rolls ?? [];
       if (rolls.length > 0) {

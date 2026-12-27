@@ -38,10 +38,10 @@ export type { BagSighting, BagMoveOutcome } from "./bag-declare.js";
 // (`<root>/realms/library/shelves/<custody>/<content>/<name>`), fetched by file pet-name or by cid through each kind's index.
 export {
   LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath, libraryCataloguePath,
-  resolveLibraryRef, readLibraryBody, readLibraryBlob, libraryBlobReader, tendLibrary, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, listShelves, listShelf, verifyShelf, writeLibraryIndex,
+  resolveLibraryRef, readLibraryBody, readLibraryBlob, libraryBlobReader, tendLibrary, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, shelfLeft, listShelves, listShelf, verifyShelf, writeLibraryIndex,
   LIBRARY_REALM,
 } from "./library-store.js";
-export type { AcquireOutcome, AcquireOptions, FolderBody, FolderManifestEntry, ShelfMove, LibraryBodyRead, LibraryVerdict, LibraryTendReading, ShelfTend } from "./library-store.js";
+export type { AcquireOutcome, AcquireOptions, WriteIndexOptions, FolderBody, FolderManifestEntry, ShelfMove, LibraryBodyRead, LibraryVerdict, LibraryTendReading, ShelfTend } from "./library-store.js";
 
 // The per-daemon resource-override reader + the composable daemon resource caps (`<root>/config/config.json`
 // sites bags/genesis/cas away from the repo-relative default; genesis artifacts stay checked-in by default).

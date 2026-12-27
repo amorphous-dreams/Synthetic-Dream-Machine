@@ -314,15 +314,13 @@ cat > "$S6" <<'JSEOF'
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import * as M from "@lararium/mesh";
-import { Repo } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 const D = `${process.env.REPO_ROOT}/packages/lararium-node/dist/src`;
 const { larSealHome, larDataDir } = await import(`${D}/vessel-paths.js`);
 const { readNexusDoc }            = await import(`${D}/nexus-doc.js`);
 const { nodeNexusIsland }         = await import(`${D}/nexus-standing.js`);
 const { heldNexusLeaves }         = await import(`${D}/nexus-leaf.js`);
 const { loadVesselVerifyingKey } = await import(`${D}/node-vessel-identity.js`);
-const { vesselHomeDirs }          = await import(`${D}/vessel-homes.js`);
+const { ownedStore, vesselPlace } = await import(`${D}/owned-store.js`);
 // The persona roster and each root rest sealed under the vessel key. This helper stands where a command stands with
 // no vessel answering it: it seats its own holder and opens it, under the staged root's published test route, at the
 // first sealed record a mode reads.
@@ -343,16 +341,15 @@ async function reading() {
   const doc    = readNexusDoc(sealHome);
   const roster = M.foundingRoster(doc);
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome });
-  // The Nexus board and antigen rest CLEAR, in the store's replica home (fate-storage); custody holds the sealed records.
-  const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(larDataDir()).replica) });
-  try {
+  // The Nexus board and antigen rest in the place's own store, which one act holds at a time.
+  return await ownedStore(larDataDir(), await vesselPlace(), async (repo) => {
     const board   = await M.materializeSharedLarDoc(repo, M.carriageDocUrl(island), "board:carriage-contracts");
     const antigen = await M.materializeSharedLarDoc(repo, M.kapaeAntigenDocUrl(island), "board:kapae-antigen");
     // The anchors are the PRESENTER's read; the verdict reads the board as a deny board and nothing more.
     return { aid: M.nexusAidOf(doc), doc, roster, sealLineage: doc?.sealLineage ?? [], boardDoc: board.doc(),
              denyBoard: M.carriageEntriesFromBoard(board.doc()), anchors: M.rollAnchorsFromBoard(board.doc()),
              antigen: M.antigenEntriesFromBoard(antigen.doc()), antigenRoster: roster };
-  } finally { await repo.flush().catch(() => {}); }
+  });
 }
 const verdictOf = async (p, r) => M.verifyPresentedAdmit({ admit: p.admit, lineage: p.lineage, roster: r.roster,
   sealLineage: r.sealLineage, denyBoard: r.denyBoard, antigen: r.antigen, antigenRoster: r.antigenRoster,
@@ -538,7 +535,16 @@ switch (mode) {
   default: console.error(`s6: unknown mode ${mode}`); process.exit(2);
 }
 JSEOF
-s6_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
+# A STANDS THROUGH THE WHOLE RUN, and its store admits one holder. So each reading of A copies A's root as it rests on disk
+# and holds the COPY: the running house keeps its store, and what the copy lacks, A had not yet written down.
+s6_a() {
+  local rest rc=0
+  rest=$(mktemp -d "$XFER/a-at-rest-XXXXXX")
+  cp -a "$A_ROOT/." "$rest/" 2>/dev/null || true   # a file a live house replaces mid-copy leaves its next self
+  ( export LAR_ROOT="$rest" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ) || rc=$?
+  rm -rf "$rest"
+  return "$rc"
+}
 s6_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
 gate_b() {
   local reading

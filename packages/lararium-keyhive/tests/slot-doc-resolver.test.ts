@@ -33,14 +33,14 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor, makeInitWikiReactor, makePruneStaleReactor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
-import { makeFaceBagDoor } from "../src/face-bag-door.js";
-import { ownLayer, ownLayerUrl } from "./own-layer.js";
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
+import { ownFaceLayer, ownFaceLayerUrl, ownLayer, ownLayerUrl } from "./own-layer.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 const DID = didFromVerifyingKey(VERIFYING_KEY);
 
-async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; resting?: Set<string>; doorMints?: string[]; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; group: string }> {
+async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; resting?: Set<string>; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; group: string }> {
   const kh = new KeyhiveProvider();
   await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const group = await kh.createGroup();
@@ -54,13 +54,13 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const materialized = opts.resting ?? new Set<string>();
   const resolver = makeSlotDocResolver({
-    repo, daemonStore: daemon, keyhive: kh,
+    repo, daemonStore: daemon,
     catalog: makeCatalogAccessor(repo, catalogHandle.url),
     vesselDid: () => DID, mintedByHex: () => "0x" + "a".repeat(64),
     faceSeated: async () => (typeof opts.seated === "function" ? opts.seated() : opts.seated),
     ...(opts.faceless ? {} : {
       personaGroupId: group.groupId,
-      faceDoor: ((door) => (opts.doorMints ? { ...door, mint: async (url: string, level: never) => { opts.doorMints!.push(url); return door.mint(url, level); } } : door))(makeFaceBagDoor({ face: kh, groupId: group.groupId })) as never,
+      faceLayer: ownFaceLayer(),
       workingLayer: ownLayer(),
       workingLayerRests: async (url: string) => materialized.has(url),
       workingLayerDoc: (url: string) => { opts.order?.push(`materialize:${url}`); materialized.add(url); return materializeSharedLarDoc(repo, url as never, "board:working-layer"); },
@@ -75,8 +75,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const repo = memoryRepo();
     const store = () => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; };
     const control = store(), otherControl = store();
-    const mints: string[] = [];
-    const resolver = (home: CompositeStore) => makeSlotDocResolver({ repo, daemonStore: home, state: home, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY, personaGroupId: "face", faceSeated: async () => true, faceDoor: { mint: async (url: string) => { mints.push(url); } } as never, deviceScoped: slug => slug === "daemon" });
+    const resolver = (home: CompositeStore) => makeSlotDocResolver({ repo, daemonStore: home, state: home, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY, personaGroupId: "face", faceSeated: async () => true, faceLayer: ownFaceLayer(), deviceScoped: slug => slug === "daemon" });
     const a = resolver(control), b = resolver(otherControl);
     for (const kind of ["working", "draft", "personal"] as const) {
       const first = await a.slotDoc("daemon", kind);
@@ -85,7 +84,6 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       expect((await a.slotDoc("daemon", kind))?.url).toBe(first?.url);
       expect((await b.slotDoc("daemon", kind))?.url).not.toBe(first?.url);
     }
-    expect(mints).toEqual([]);
     await repo.shutdown();
   });
 
@@ -99,7 +97,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       flush: (ids?: string[]) => { events.push("flush"); return repo.flush(ids as never); },
     };
     const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, state: control, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
-      personaGroupId: "face", faceSeated: async () => true, faceDoor: { mint: async () => {} } as never, deviceScoped: (slug) => slug === "daemon",
+      personaGroupId: "face", faceSeated: async () => true, faceLayer: ownFaceLayer(), deviceScoped: (slug) => slug === "daemon",
       announceDevice: (kind, documentId) => { events.push(`announce:${kind}:${documentId}`); } });
     const put = control.put.bind(control);
     control.put = (async (...args: Parameters<typeof put>) => {
@@ -133,40 +131,53 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await repo.shutdown();
   });
 
-  test("S1 — seated: the draft is the PersonaGroup × fingerprint binding, reach = face", async () => {
+  test("S1 — seated: the draft stands at the address the face's private name computes, reach = face, and no binding entry names it", async () => {
     const r = await rig({ seated: true });
     const doc = await r.resolver.draft("garden");
     expect(doc.reach).toBe("face");
+    expect(doc.url).toBe(ownFaceLayerUrl("garden", "draft"));
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
-    const rec = await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp, r.group));
-    expect(rec?.tiddler["text"], "the binding record names the doc under the face's own group").toBe(doc.url);
+    expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp, r.group)), "no entry stands under the face's group").toBeNull();
     expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp)), "no entry stands at the floor's title").toBeNull();
-    expect(rec?.tiddler["face-reach"]).toBe("face");
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
-  test("RED (two faces, one wiki): each seated face of one vessel binds its OWN draft and personal layer over the one daemon store", async () => {
+  test("two faces, one wiki: each seated face of one vessel stands its OWN draft and personal layer, and two devices of one face compute the same", async () => {
     const a = await rig({ seated: true });
-    const khB = new KeyhiveProvider();
-    await khB.init({ seed: new Uint8Array(32).fill(5), eventStore: noopStore });
-    const groupB = await khB.createGroup();
-    const b = makeSlotDocResolver({
-      repo: a.repo, daemonStore: a.daemon, keyhive: khB, catalog: makeCatalogAccessor(a.repo, a.catalogUrl),
+    const other = (fill: number) => makeSlotDocResolver({
+      repo: a.repo, daemonStore: a.daemon, catalog: makeCatalogAccessor(a.repo, a.catalogUrl),
       vesselDid: () => DID, mintedByHex: () => "0x" + "b".repeat(64), faceSeated: async () => true,
-      personaGroupId: groupB.groupId, faceDoor: makeFaceBagDoor({ face: khB, groupId: groupB.groupId }) as never,
+      personaGroupId: "face-b", faceLayer: ownFaceLayer(fill),
+      workingLayerDoc: (url: string) => materializeSharedLarDoc(a.repo, url as never, "board:working-layer"),
     });
+    const b = other(9), sameFaceElsewhere = other(7);
     for (const kind of ["draft", "personal"] as const) {
       const first = (await a.resolver.slotDoc("garden", kind))!;
       const second = (await b.slotDoc("garden", kind))!;
-      expect(second.url, `the second face mounts its own ${kind}, never the first face's sealed document`).not.toBe(first.url);
+      expect(second.url, `the second face mounts its own ${kind}, never the first face's document`).not.toBe(first.url);
       expect(second.reach).toBe("face");
-      // Idempotent on each face, and a read without a mint answers the face's own document.
       expect((await a.resolver.slotDoc("garden", kind))!.url).toBe(first.url);
-      expect((await b.slotDoc("garden", kind))!.url).toBe(second.url);
       expect((await b.slotDoc("garden", kind, { mint: false }))?.url).toBe(second.url);
       expect((await a.resolver.slotDoc("garden", kind, { mint: false }))?.url).toBe(first.url);
+      expect((await sameFaceElsewhere.slotDoc("garden", kind))!.url, "one layer, one document: another device of the face names the same").toBe(first.url);
     }
-    await khB.dispose(); await a.kh.dispose(); await a.repo.shutdown();
+    await a.kh.dispose(); await a.repo.shutdown();
+  });
+
+  test("a seated face whose home holds no private name refuses by that word, and nothing mints", async () => {
+    const a = await rig({ seated: true });
+    const nameless = makeSlotDocResolver({
+      repo: a.repo, daemonStore: a.daemon, catalog: makeCatalogAccessor(a.repo, a.catalogUrl),
+      vesselDid: () => DID, mintedByHex: () => "0x" + "b".repeat(64), faceSeated: async () => true, personaGroupId: "face-b",
+      faceLayer: async (slug, kind) => { throw new WorkingLayerRefusal("face-name-absent", `no private name, so the ${kind} layer of "${slug}" has no address`); },
+    });
+    const before = (await a.daemon.listVisible()).length;
+    for (const kind of ["draft", "personal"] as const) {
+      await expect(nameless.slotDoc("garden", kind)).rejects.toThrow(/face-name-absent/);
+      await expect(nameless.slotDoc("garden", kind, { mint: false })).rejects.toThrow(/face-name-absent/);
+    }
+    expect((await a.daemon.listVisible()).length).toBe(before);
+    await a.kh.dispose(); await a.repo.shutdown();
   });
 
   test("S2 — unseated: the draft falls to the device floor keyed by the DID, says so, never throws", async () => {
@@ -190,13 +201,12 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   });
 
   for (const seated of [true, false]) test(`a read's binding of a never-opened wiki mints, founds and binds nothing (${seated ? "seated" : "floor"}), and names the minting answer once the layers stand`, async () => {
-    const doorMints: string[] = [];
-    const r = await rig({ seated, doorMints });
+    const r = await rig({ seated });
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     const fp = await computeRecipeFingerprint(trace);
     const catalog = makeCatalogAccessor(r.repo, r.catalogUrl);
     const stands = async () => JSON.stringify([
-      (await catalog.handle())!.doc(), (await r.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()), Object.keys(r.repo.handles).sort(), doorMints,
+      (await catalog.handle())!.doc(), (await r.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()), Object.keys(r.repo.handles).sort(),
     ]);
     const before = await stands();
     const read = await r.resolver.bindings(fp, trace, "garden", { mint: false });

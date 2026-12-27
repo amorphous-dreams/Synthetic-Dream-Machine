@@ -174,11 +174,11 @@ Testimony: the door checks; this slot grants nothing.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/library/oracles/e-jing/index`>>
+<<~ loulou uri=`lar://library/ha.ka.ba/lares/library/oracles/e-jing/index`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/library/oracles/doa/index`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GCAdVvFLYIiUhkHYSIhv68wrGR2dvnmqOavgUZzG7Fc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7__V_MDB8Y0rEFv5UxhsFnCdtJBj0CgudkeLonr7hSs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

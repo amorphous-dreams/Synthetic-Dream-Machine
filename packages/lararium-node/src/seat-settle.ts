@@ -18,7 +18,7 @@
  *
  * ── ONCE FOR EACH RAISE ─────────────────────────────────────────────────────────────────────────
  * A raise whose seat this vessel saw leave gets marked, and a marked raise owes nothing at any later fold. A
- * raise answered with no revoke authority keeps its roll in the ledger and stays owed: the next fold tries it
+ * raise whose seat still stands needs the card and stays owed: the next fold tries it
  * again, and no loop spins between folds, since a mark moves the ledger and never a board.
  *
  * A settle that faults names itself once in the log and leaves the raise owed for the next fold.
@@ -102,8 +102,8 @@ export function makeSeatSettler(deps: SeatSettleDeps): SeatSettler {
     const rolls = Array.isArray(answered.rolls) ? answered.rolls : [];
     const kept = rolls.length > 0 ? (await deps.mark(fleetRoot, rolls)).marked.length : 0;
     const did = (answered.outcomes ?? []).map((o) => o.did ?? "?");
-    const held = did.filter((d) => d === "no-authority" || d === "undelivered" || d === "forked").length;
-    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} entry(s) stay owed (${[...new Set(did.filter((d) => d === "no-authority" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}`);
+    const held = did.filter((d) => d === "needs-the-card" || d === "undelivered" || d === "forked").length;
+    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} entry(s) stay owed (${[...new Set(did.filter((d) => d === "needs-the-card" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}`);
     if (kept > 0) await deps.afterMarks();
   };
 

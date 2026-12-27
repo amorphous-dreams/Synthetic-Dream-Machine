@@ -4,7 +4,7 @@ import { runSeatDuties, subscribeSeatRolls, announceSeatRoll, type SeatKeyShore 
 
 const seat = { group: "group", member: "member" };
 const entry = (patch: Partial<Extract<SeatDuty, { kind: "revoke" }>> = {}): SeatDuty => ({ kind: "revoke", scope: "scope", edgeId: "edge", seat, raiseCids: ["raise"], then: "leave-out", ...patch });
-function shore(revoke: "revoked" | "gone" | "no-authority" = "revoked", fresh: "seated" | "unknown-party" = "seated", calls: string[] = []) {
+function shore(revoke: "gone" | "needs-the-card" = "gone", fresh: "seated" | "unknown-party" = "seated", calls: string[] = []) {
   const value: SeatKeyShore = {
     async revokeSeat() { calls.push("revoke"); return revoke; },
     async seatAfresh() { calls.push("seatAfresh"); return fresh; },
@@ -14,13 +14,13 @@ function shore(revoke: "revoked" | "gone" | "no-authority" = "revoked", fresh: "
 const sinkOf = (calls: string[], reject = false): SeatRollSink => async () => { calls.push("sink"); if (reject) throw new Error("sink refused"); };
 
 describe("runSeatDuties carries each owed act", () => {
-  test("a revoke rolls its raises through the sink", async () => {
+  test("a seat that left rolls its raises through the sink", async () => {
     const s = shore(), calls: string[] = [];
     const out = await runSeatDuties(s.value, [entry()], sinkOf(calls));
     expect(s.calls).toEqual(["revoke"]); expect(calls).toEqual(["sink"]); expect(out[0]?.marks).toEqual(["raise"]);
   });
   test("a fresh seat follows the delivered roll", async () => {
-    const calls: string[] = [], s = shore("revoked", "seated", calls);
+    const calls: string[] = [], s = shore("gone", "seated", calls);
     await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], sinkOf(calls));
     expect(calls).toEqual(["revoke", "sink", "seatAfresh"]);
   });
@@ -30,9 +30,11 @@ describe("runSeatDuties carries each owed act", () => {
     expect(out[0]?.did).toBe("undelivered"); expect(out[0]?.marks).toEqual([]); expect(s.calls).toEqual(["revoke"]);
     const control = await runSeatDuties(s.value, [entry()], sinkOf([])); expect(control[0]?.marks).toEqual(["raise"]);
   });
-  test("a seat without revoke authority keeps its seat", async () => {
-    const s = shore("no-authority"), out = await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], () => {});
-    expect(out[0]?.did).toBe("no-authority"); expect(out[0]?.marks).toEqual(["raise"]); expect(s.calls).toEqual(["revoke"]);
+  test("a seat that still stands needs the card: no roll leaves, nothing gets marked, and no fresh seat follows", async () => {
+    const s = shore("needs-the-card"), calls: string[] = [];
+    const out = await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], sinkOf(calls));
+    expect(out[0]?.did).toBe("needs-the-card"); expect(out[0]?.marks).toEqual([]); expect(out[0]?.said).toMatch(/card/);
+    expect(s.calls).toEqual(["revoke"]); expect(calls).toEqual([]);
   });
   test("a revoke without raises calls no sink", async () => {
     const s = shore(), calls: string[] = [];
@@ -49,7 +51,7 @@ describe("runSeatDuties carries each owed act", () => {
     expect(s.calls).toEqual([]); expect(out[0]?.did).toBe("forked");
   });
   test("a fresh seat reports when the shore cannot name its member", async () => {
-    const s = shore("revoked", "unknown-party"), duty: SeatDuty = { kind: "seat-afresh", scope: "scope", edgeId: "edge", seat };
+    const s = shore("gone", "unknown-party"), duty: SeatDuty = { kind: "seat-afresh", scope: "scope", edgeId: "edge", seat };
     const out = await runSeatDuties(s.value, [duty], () => {}); expect(out[0]?.did).toBe("unseated");
     const control = await runSeatDuties(shore().value, [duty], () => {}); expect(control[0]?.did).toBe("seated");
   });

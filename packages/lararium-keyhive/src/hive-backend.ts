@@ -343,10 +343,10 @@ export class HiveBackend implements DocumentBackend {
     this.#shelves.clear();
   }
 
-  #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "Backend is closed"); }
+  #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "the store stands closed"); }
   /** A 16-byte address that fails its own check belongs to a private document gone astray. */
   #served(operation: "open" | "store", store: string): void {
-    if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes were never computed as a public board's`);
+    if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes answer to no public board`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
     return isOpenGround(lock) || await this.ports.hive.power(lock, peer) !== null;

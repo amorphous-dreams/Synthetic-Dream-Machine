@@ -18,6 +18,8 @@ uri-path  = "library.collection.resolves"
 
 `lares library path <ref>` resolves a library reference for a caller that needs a path: `<custody>/<content>` answers the shelf's directory in the library realm; a `/<name>` (the file's pet-name) or `/<cid>` behind it answers one body, found through the shelf's index and re-digested against its line before the answer goes out. A reference names, it never paths: `library:oracles/doa/hexagram-01.mem` travels, a directory does not. A shelf standing one folder deep answers by that one segment until its custody has a name.
 
+Past the terminal (a seat, a page, the one call) the library wiki answers off its catalogue entries: the path inside the library realm, and for one body who made it and where it rests, `not recorded` where the entry holds nothing. It reads the entry alone and digests no bytes. A missing shelf, an unread catalogue and a missing body each refuse under a code of their own.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -32,9 +34,10 @@ uri-path  = "library.collection.resolves"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ ref
+!! takes ~ recipe · ref
 
 ```memetic-wikitext
+<<has entity=`arg` name=`recipe` params=`takes/slug default/library rides/home ~ the library wiki, where the shelf pages and catalogue entries stand; no caller speaks it`>>
 <<has entity=`arg` name=`ref` params=`takes/name needs/required seat/1 as/<ref> ~ <custody>/<content>, and a body behind it by name or cid, with or without library:`>>
 ```
 
@@ -42,22 +45,25 @@ uri-path  = "library.collection.resolves"
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ local
+!! gate ~ read
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ reads this host's own library home; this handler checks no ocap`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the library wiki as the caller's face may read it; the terminal reads this host's own library realm; it writes nothing`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage
+!! refuses ~ usage · library-shelf-absent · library-catalogue-unread · library-body-absent
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves ref/oracles/doa]] ~ no reference named, or one naming no shelf or body`>>
+<<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ the reference names a shelf the library wiki holds no page for`>>
+<<has entity=`refusal` name=`library-catalogue-unread` params=`cure/[[library.shelf.lists]] ~ the shelf stands and its catalogue laid no entry; `lares library verify <shelf>` reads it at the terminal`>>
+<<has entity=`refusal` name=`library-body-absent` params=`cure/[[library.collection.shows]] ~ the shelf stands and holds no body by that name or cid; show the shelf`>>
 ```
 
 <<~/ahu>>
@@ -72,16 +78,116 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/checks`>>
+
+!! checks ~ the code a fault answers under, its reason beneath; blank where the ask stands
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+<$let words={{{ [<ref>trim[]removeprefix[library:]] :else[<ref>trim[]] }}}>
+<$let first={{{ [<words>splitregexp[/]first[]lowercase[]] }}} second={{{ [<words>splitregexp[/]nth[2]lowercase[]] }}}>
+<$let two={{{ [<second>!is[blank]addprefix[/]addprefix<first>] }}}>
+<$let deep={{{ [<two>!is[blank]addprefix[lar:///ha.ka.ba/lares/library/]is[tiddler]then<two>] }}}>
+<$let shelf={{{ [<deep>!is[blank]] :else[<first>] }}} skip={{{ [<deep>!is[blank]then[2]else[1]] }}}>
+<$let page={{{ [<shelf>addprefix[lar:///ha.ka.ba/lares/library/]] }}} body={{{ [<words>splitregexp[/]rest<skip>join[/]] }}}>
+<$let cid={{{ [<body>lowercase[]] }}}>
+<$let found={{{ [all[shadows+tiddlers]tag<page>field:body<body>] :else[all[shadows+tiddlers]tag<page>field:cid<cid>] +[first[]] }}}>
+<$let bare={{{ [all[shadows+tiddlers]tag<page>count[]match[0]] }}}>
+<$let unread={{{ [<page>addsuffix[/catalogue]get[shelf-refused]] :else[<page>get[entries]!match[0]then<bare>!is[blank]then[its entries are not laid]] }}}>
+<$list filter="[<page>!is[tiddler]]" variable="x"><$text text=```library-shelf-absent```/><$text text={{{ [charcode[10]] }}}/><$text text=```no shelf the library wiki holds answers "$(words)$"```/></$list>
+<$list filter="[<page>is[tiddler]] :filter[<unread>!is[blank]] :filter[<body>!is[blank]]" variable="x"><$text text=```library-catalogue-unread```/><$text text={{{ [charcode[10]] }}}/><$text text=```the catalogue of library:$(shelf)$ cannot be read: $(unread)$```/></$list>
+<$list filter="[<page>is[tiddler]] :filter[<unread>is[blank]] :filter[<body>!is[blank]] :filter[<found>is[blank]]" variable="x"><$text text=```library-body-absent```/><$text text={{{ [charcode[10]] }}}/><$text text=```library:$(shelf)$ holds no body "$(body)$"```/></$list>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+````
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what the library wiki holds
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\procedure said(label field)
+<$text text=```  $(label)$: ${ [<entry>get<field>!is[blank]] :else[[not recorded]] }$```/><$text text={{{ [charcode[10]] }}}/>
+\end
+\procedure facts()
+<$text text=```  maker: ${ [<entry>get[artist]!is[blank]] :else[<entry>get[author]!is[blank]] :else[[not recorded]] }$```/><$text text={{{ [charcode[10]] }}}/>
+<<said "rests" "pin">>
+<<said "source" "source">>
+<<said "licence" "licence">>
+\end
+<$let words={{{ [<ref>trim[]removeprefix[library:]] :else[<ref>trim[]] }}}>
+<$let first={{{ [<words>splitregexp[/]first[]lowercase[]] }}} second={{{ [<words>splitregexp[/]nth[2]lowercase[]] }}}>
+<$let two={{{ [<second>!is[blank]addprefix[/]addprefix<first>] }}}>
+<$let deep={{{ [<two>!is[blank]addprefix[lar:///ha.ka.ba/lares/library/]is[tiddler]then<two>] }}}>
+<$let shelf={{{ [<deep>!is[blank]] :else[<first>] }}} skip={{{ [<deep>!is[blank]then[2]else[1]] }}}>
+<$let page={{{ [<shelf>addprefix[lar:///ha.ka.ba/lares/library/]] }}} body={{{ [<words>splitregexp[/]rest<skip>join[/]] }}}>
+<$let cid={{{ [<body>lowercase[]] }}}>
+<$let found={{{ [all[shadows+tiddlers]tag<page>field:body<body>] :else[all[shadows+tiddlers]tag<page>field:cid<cid>] +[first[]] }}}>
+<$list filter="[<body>is[blank]]" variable="x"><$text text=```ref: library:$(shelf)$```/><$text text={{{ [charcode[10]] }}}/><$text text=```path: shelves/$(shelf)$```/></$list>
+<$list filter="[<found>!is[blank]]" variable="entry"><$let name={{{ [<entry>get[body]] }}}><$text text=```ref: library:$(shelf)$/$(name)$```/><$text text={{{ [charcode[10]] }}}/><$text text=```path: shelves/$(shelf)$/$(name)$```/><$text text={{{ [charcode[10]] }}}/><<facts>></$let></$list>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares library path
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library path]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library path]] ~ the terminal, which reads the realm on its own disk`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///library.collection.resolves
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/registry checks/lar:///library.collection.resolves#/checks reads/lar:///library.collection.resolves#/draws spells/[[act lar:///library.collection.resolves]] ~ the seat; the library wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`handler/registry checks/lar:///library.collection.resolves#/checks reads/lar:///library.collection.resolves#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! library.collection.resolves
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`handler/registry checks/lar:///library.collection.resolves#/checks reads/lar:///library.collection.resolves#/draws spells/library.collection.resolves ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +203,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ol7NALZzDIC-PwrqJkasNamSpTUZUDf8EEZayuQiBd8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P1AdGzTNz-JfUiw_tlhnQrjZCi4Gd5o9lxVPqEayzqA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

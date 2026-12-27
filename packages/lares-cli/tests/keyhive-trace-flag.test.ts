@@ -33,7 +33,7 @@ describe("the flag asks by name", () => {
   });
 
   test("the name the CLI sets equals the name the provider reads", () => {
-    const provider = readFileSync(new URL("../../lararium-keyhive/src/keyhive-provider.ts", import.meta.url), "utf8");
+    const provider = readFileSync(new URL("../../lararium-keyhive/src/keyhive-wasm.ts", import.meta.url), "utf8");
     const named = /export const KEYHIVE_TRACE_ENV = "([^"]+)";/.exec(provider)?.[1];
     expect(named).toBe(KEYHIVE_TRACE_ENV);
   });

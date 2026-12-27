@@ -10,8 +10,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const boot = vi.hoisted(() => ({ kh: null as null | Record<string, unknown> }));
-vi.mock("@lararium/keyhive/boot-daemon-keyhive", () => ({ bootDaemonKeyhive: async () => ({ keyhive: boot.kh }) }));
+// The identity gate stands proven on its own (`face-identity-gate.test.ts`); here it clears, so the seat alone decides.
+vi.mock("@lararium/keyhive/face-identity-gate", () => ({ standFaceIdentity: async () => ({ unreadable: null }), FacelessIdentityRefused: class extends Error {} }));
 vi.mock("@lararium/keyhive/face-grant-record", async (original) => ({
   ...(await original<Record<string, unknown>>()),
   verifyFaceGrantRecord: async (record: { founderEdge: { deviceVerifyingKey: string } }, context: { dyad?: (key: string) => string }) =>
@@ -27,11 +27,10 @@ describe("the node island's seat wakes through the vessel's ring door", () => {
 
   const stand = async (seedByte: number) => {
     const kh = recordingKeyhive();
-    boot.kh = kh;
     vi.spyOn(console, "log").mockImplementation(() => {});
     let ring: EdgeShadowRing | null = null;
     const seat = await standJoineeSeat({
-      operatorDaemonOptions: operatorDaemonOptions as never, seedByte,
+      operatorDaemonOptions: operatorDaemonOptions as never, seedByte, kh,
       extra: async ({ repo, root, joinee, lineage }) => {
         ring = makeEdgeShadowRing({
           repo: repo as never, vesselKey: () => joinee, sealHome: mkdtempSync(join(tmpdir(), "seal-")), fleetRoots: () => [root],

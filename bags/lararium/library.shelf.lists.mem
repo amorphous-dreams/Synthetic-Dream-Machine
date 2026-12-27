@@ -18,6 +18,8 @@ uri-path  = "library.shelf.lists"
 
 `lares library list` reads the library realm (`<root>/realms/library`) and names each shelf by its `library:<custody>/<content>` reference, its body count and its bytes. Bodies a human did not author rest on `shelves/<custody>/<content>/<name>`, off every tracked SDM tree; each shelf's index carrier rests in the realm's bag folder. A realm holding no shelf says so and names its home.
 
+Past the terminal (a seat, a page, the one call) the library wiki answers off its shelf pages: each shelf's `library:` reference, body count and bytes, marked `catalogue not read` where the wiki laid none of its entries.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -32,18 +34,22 @@ uri-path  = "library.shelf.lists"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ none
+!! takes ~ recipe
+
+```memetic-wikitext
+<<has entity=`arg` name=`recipe` params=`takes/slug default/library rides/home ~ the library wiki, where the shelf pages and catalogue entries stand; no caller speaks it`>>
+```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ local
+!! gate ~ read
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ reads this host's own library realm; this handler checks no ocap`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the library wiki as the caller's face may read it; the terminal reads this host's own library realm; it writes nothing`>>
 ```
 
 <<~/ahu>>
@@ -58,16 +64,63 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what the library wiki holds
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[all[tiddlers]prefix[lar:///ha.ka.ba/lares/library/]has[kind]has[entries]!has[draft.of]sort[kind]]" variable="page" emptyMessage="no shelf stands in the library wiki">
+<$let kind={{{ [<page>get[kind]] }}} bare={{{ [all[shadows+tiddlers]tag<page>count[]match[0]] }}}>
+<$let unread={{{ [<page>addsuffix[/catalogue]has[shelf-refused]] :else[<page>get[entries]!match[0]then<bare>!is[blank]] }}}>
+<$text text=```library:$(kind)$ · ${ [<page>get[entries]] }$ ${ [<page>get[entries]match[1]then[body]] :else[[bodies]] }$ · ${ [<page>get[bytes]] }$ bytes```/><$list filter="[<unread>!is[blank]limit[1]]" variable="u"><$text text=" · catalogue not read"/></$list><$text text={{{ [charcode[10]] }}}/>
+</$let>
+</$let>
+</$list>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares library list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library list]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library list]] ~ the terminal, which reads the realm on its own disk`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///library.shelf.lists
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/registry reads/lar:///library.shelf.lists#/draws spells/[[act lar:///library.shelf.lists]] ~ the seat; the library wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`handler/registry reads/lar:///library.shelf.lists#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! library.shelf.lists
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`handler/registry reads/lar:///library.shelf.lists#/draws spells/library.shelf.lists ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -83,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yj_YpqYupNzYGe3ci_x3ObD0tzZWsGHwKtW7V5z0jF0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9c8l5iEpSUX8_7TvMHVPvbJUH6lx4o-EQrYxig7bDmM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

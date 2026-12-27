@@ -140,6 +140,7 @@ import { FLEETING, overView, viewOfReach, weighReach, type Reach } from "./reade
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
+import { collectEvents } from "./meme-ast/scanner.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { CALL_MESSAGE, wornOrigin, callHostNow, speakerOf, watchWithdrawn } from "./verb-dispatcher.js";
@@ -1979,7 +1980,10 @@ export const makeWikiParseReactor = everyWiki("wiki-parse", false, (opts: Tiddle
     if (bytes > maxBytes) {
       throw new VerbRefusal("parse-byte-budget", `parse-byte-budget: the ${rank} cut reads ${bytes} bytes, past the cap of ${maxBytes}; ask a narrower aperture (pulse · beat · measure · arc · theme) or a larger max-bytes.`);
     }
-    return { recipe: anchor.recipe, title, type, bytes, ...cut };
+    // A mark left open reads as prose, so the trees never show it: the answer names each one and its line.
+    const unclosed = (wikitext ? collectEvents(text) : []).filter((event) => event.unclosed)
+      .map((event) => ({ mark: event.sigilName, line: text.slice(0, event.pos).split("\n").length }));
+    return { recipe: anchor.recipe, title, type, bytes, ...(unclosed.length > 0 ? { unclosed } : {}), ...cut };
   };
 });
 

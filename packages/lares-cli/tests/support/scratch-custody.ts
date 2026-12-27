@@ -6,7 +6,7 @@
  * real identity home. The custody founds under the suite's fixed test passphrase (`found-route`) and the holder
  * adopts the minted key. `drop()` locks the holder and clears its seat; the test removes its own root.
  *
- * The root stands STAGED, as a harness stages one: it carries the scratch marker beside custody founded under the
+ * The root stands STAGED, as a harness stages one: it carries the place's key and the scratch marker beside custody founded under the
  * published test route. The shared Vitest setup separately seats card read-back; the marker grants no waiver.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,6 +15,7 @@ import {
   FsCustodyIo, foundCustody, makeCustodyHolder, seatCustody, unseatCustody, vesselCustodyHomes,
   type CustodyHolder, type CustodyHomes,
 } from "@lararium/node";
+import { generateOrLoadVesselIdentity } from "../../../lararium-node/src/node-vessel-identity.js";
 import { TEST_PASSPHRASE } from "./found-route.js";
 
 export interface ScratchCustody {
@@ -34,5 +35,7 @@ export async function seatScratchCustody(): Promise<ScratchCustody> {
   await holder.adopt(founded.treeKey);
   seatCustody(holder);
   writeFileSync(join(process.env["LAR_ROOT"]!, ".lar-test-scratch"), "");
+  // THE PLACE'S KEY STANDS TOO: every direct store act opens the place's own hive under it (`vesselPlace`).
+  await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
   return { homes, holder, async drop() { await holder.lock(); unseatCustody(holder); } };
 }

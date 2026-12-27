@@ -7,7 +7,7 @@
 cacheable         = true
 hydrate           = true
 pattern-integrity = true
-role              = "merge-grain — the form in which a field's concurrent writes merge: a register by default, finer only where five gates hold, declared by TW5's own field modules"
+role              = "merge-grain — the form in which a field's concurrent writes merge: plain words by the line, members and structures by the item, a register where the value states one intent, finer only where five gates hold and declared by TW5's own modules"
 source-file       = "packages/lararium-mesh/src/field-form.ts"
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/merge-grain"
@@ -21,7 +21,7 @@ uri-path          = "ha.ka.ba/lares/api/pono/merge-grain"
 
 ! Merge Grain ~ how fine a field's concurrent writes merge
 
-Every field of a record rests in the CRDT as the value `$tw.Tiddler` holds in memory, in the ''form'' TW5's own field module declares (`field-form.ts`), and merges in that form. A field no module types merges ''whole'': one register per field, the last writer wins at that field, and two writers that set it to different values leave a conflict the parallel-drafts reader surfaces (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store#/contract`>>). A form MAY merge finer than whole where the five gates below hold, and it MUST stay whole where any gate fails.
+Every field of a record rests in the CRDT as the value `$tw.Tiddler` holds in memory, in the ''form'' TW5's own field module declares (`field-form.ts`), and merges in that form. A field no module types holds plain words and merges by its ''lines'': two writers that change different lines both land, and two that change one line leave a conflict the parallel-drafts reader surfaces (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store#/contract`>>). A form MAY merge finer than whole where the five gates below hold, and it MUST stay whole where any gate fails.
 
 <<~/ahu>>
 
@@ -29,11 +29,11 @@ Every field of a record rests in the CRDT as the value `$tw.Tiddler` holds in me
 
 !! The five gates
 
-# ''Members carry acts.'' The value gathers members, each one written by its own act (an open, a close, a tag). A value that states one intent whole (a caption, a layout choice, a history) stays one register.
-# ''The engine already holds the CRDT.'' The finer merge rides a structure the store's engine merges natively (an Automerge list, an Automerge text). The house writes no merge function of its own.
+# ''Members carry acts.'' The value gathers members, each one written by its own act (an open, a close, a tag). A text gathers lines. A value that states one intent whole stays one register, and a value of one line rests as one.
+# ''The engine already holds the CRDT.'' The finer merge rides a structure the store's engine merges natively (an Automerge list or map). The house writes no merge function of its own.
 # ''Every island resolves alike.'' The merged value follows from the operations alone; no clock and no vessel decides. Any read-side normalisation (a member two writers both inserted collapses to its first place) runs in the one read door, on every vessel.
 # ''The loss names an act.'' Whole-field merging would drop something a person or a Lares did, not merely an opinion a later value replaced.
-# ''Declared by TW5.'' The form reads off a declaration: TW5's own `tiddlerfield` module for the field (what its `parse` answers), or TW5's own `isDraft` for a draft's text; never a value's shape and never a house table. A plugin that registers a list-parsing field module brings its field into members by TW5's own affordance. A finer form surfaces no parallel draft where it merges, since nothing loses.
+# ''Declared by TW5.'' The form reads off a declaration: TW5's own `tiddlerfield` module for the field (what its `parse` answers), TW5's own type registry for a `text` (`file-types.ts`), or TW5's own `isDraft` for a draft's text; never a value's shape and never a house table. A plugin that registers a list-parsing field module brings its field into members by TW5's own affordance. A finer form surfaces no parallel draft where it merges, since nothing loses.
 
 <<~/ahu>>
 
@@ -43,15 +43,16 @@ Every field of a record rests in the CRDT as the value `$tw.Tiddler` holds in me
 
 Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmergeable conflict becomes a set of `draft.of` tiddlers and the system proceeds (fail gracefully on a gradient). Nothing on the gradient blocks.
 
-* ''register'' (every field no module types): an immutable scalar; concurrent values surface as parallel drafts, the live value proceeds.
+* ''register'' (a field of one line; the `text` of a plugin, and of any type TW5 keeps as base64): an immutable scalar; concurrent values surface as parallel drafts, the live value proceeds.
+* ''lines'' (every field no module types, a plain `text` and a draft's `text` among them: `line-text.ts`): a field of several lines rests as a list of its lines. A save assigns the lines that moved and no others: a changed line takes its new words, a removed line takes an empty string, and added lines join the line they follow. So edits of different lines both stand, two hands' versions of one line stand as a conflict, and no letters braid. A field of one line rests as a string and becomes a list with its second line.
 * ''instant'' (`created`, `modified`: `parseDate`): an Automerge timestamp; a TW5 string and a `Date` of one instant compare unmoved. Clocks pace and annotate, never decide.
 * ''members'' (`tags` and `list` on every title: `parseStringArray`): an Automerge list, and a write at the writer's base edits it in place (the longest common run stays, every other member deletes or inserts), so each vessel's inserts and deletes all land. The read door reads the list through TW5's own invariant, `parse(stringify(x))`, so a member twice inserted reads once, at its first place. A close concurrent with a move of the same member leaves the member open: an add wins.
-* ''structure'' (the `text` of a tiddler whose `type` TW5 reads as data: `application/json`, `application/x-tiddler-dictionary`): an Automerge list or map, each item or key compared whole, so a trail merges as a trail (`$:/HistoryList` holds both vessels' navigations with no draft). TW5's own type mark chooses the form; a plugin tiddler (`plugin-type`) holds its text whole, and a text TW5's parser would lose (a comment line, a doubled key, text that does not parse) rests a register string. The read door renders the container back to one canonical text (keys sorted, JSON compact).
+* ''structure'' (the `text` of a tiddler whose `type` TW5 reads as data: `application/json`, `application/x-tiddler-dictionary`): an Automerge list or map, each item or key compared whole, so a trail merges as a trail (`$:/HistoryList` holds both vessels' navigations with no draft). TW5's own type mark chooses the form; a plugin tiddler (`plugin-type`) holds its text whole, and a text TW5's parser would lose (a comment line, a doubled key, text that does not parse) rests as its lines, and so does a draft's text whatever its type. The read door renders the container back to one canonical text (keys sorted, JSON compact).
 * ''the container fold'' (a members field two vessels each created at once): two list containers stand on one key; the form names the intent, so the store folds the losing container's members into the winner by a splice (`automerge-doc-store/fold.ts`), idempotent by intent, and no draft surfaces. Any island may fold; the read door collapses a doubled member. The next write of the key at a base that saw the conflict assigns the key whole, so a removed member never returns from the loser.
 * ''the stamp clause'': a conflict whose every field falls in the stamp set (`modified`, `modifier`, `created`, `creator`: the fields TW5's `getModificationFields` and `getCreationFields` write, pinned by `field-form-agreement.test.ts`) loses no act, since no global now lets a clock decide; it surfaces no parallel draft, and the live value is whichever stamp Automerge's clockless winner holds. Operator, 2026-11-28: the instant form syncs. A conflict that touches any other field surfaces as before, the stamps riding along in each draft. Two vessels that edit different fields of one tiddler both write `modified`, and no draft stands.
-* ''characters'' (a draft's `text`, TW5's `isDraft`): edited at character grain (operator, 2026-11-27: only a draft's text takes per-character edits); it assigns whole until its landing writes `updateText`.
+* ''the clash of lines'': where two hands' versions of one line differ, the reader surfaces one draft for each side, the whole field as it reads with that side's lines standing (`lineSides`). A save settles every clash its writer saw, as a save of a whole field does.
 
-''The base law.'' Members (and characters) diff only against the record as at the writer's base (the doc store runs a based write through `changeAt`). A write with no base on a standing field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps a concurrent value as a conflict and the parallel-drafts reader surfaces it, never a silent delete of a member the writer never saw.
+''The base law.'' Members and structures diff only against the record as at the writer's base. The doc store runs a based write through `changeAt` where a title it touches moved since that base. A write with no base on a standing members or structure field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps a concurrent value as a conflict and the parallel-drafts reader surfaces it, never a silent delete of a member the writer never saw. Lines ask no base: a save edits the lines that moved wherever the field already rests as lines.
 
 <<~/ahu>>
 
@@ -75,6 +76,6 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>
 The rulings above rest on two working-layer reads the checkout does not carry: the storylist-projects-as-shared-record and tw5-field-forms-crdt-bindings research, which no memory record carries; the next kūkulu may re-land them.
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qEktqf2CU-EqDK6q4pXGSkm6VnjsYOqHA1evaElYass`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AWyHikpkQNVFf48L3-e2mADd4PU4usVNm5zNjI5G-to`>>
 
 <<^ code=`&#x0004;` to=`?`>>

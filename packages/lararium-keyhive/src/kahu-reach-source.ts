@@ -1,3 +1,9 @@
+/** Whether a face's circle holds a seat on the cabal's sentinel store, as that face's own hive reads it. A hive that never heard of the store throws, and the source reads that as no seat. */
+export async function sentinelSeat(hive: { power(store: string, who: string): Promise<unknown> }, personaGroupId: string, meshCabalDocIdHex: string): Promise<boolean> {
+  const bare = (id: string): string => id.replace(/^0x/i, "").toLowerCase();
+  return (await hive.power(bare(meshCabalDocIdHex), bare(personaGroupId))) !== null;
+}
+
 /**
  * kahu-reach-source — the daemon island's source of the Kahu predicate's facts, composed where the sentinel read
  * lives.
@@ -22,14 +28,13 @@ import {
   type KahuReachSource,
 } from "@lararium/mesh/kahu-canon-reach";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
-import type { KeyhiveProvider } from "./keyhive-provider.js";
 
 export function kahuReachSourceOf(input: {
   readonly board:             KahuCabalBoardReader | undefined;
   readonly personaGroupId:    string | undefined;
   readonly meshCabalDocIdHex: string | undefined;
-  /** The provider that created the sentinel: the face's veil when one stands, else the vessel's. Read at ACCESS. */
-  readonly sentinelProvider:  () => Pick<KeyhiveProvider, "verifySentinelMembership"> | null;
+  /** Whether the face's circle holds a seat on the cabal's sentinel store, read at the worn face's own hive. Read at ACCESS. */
+  readonly sentinelMember:    () => Promise<boolean>;
   /**
    * Whether the hand wears a face this vessel lit from its own hearth (the household realm by founding, work/edit-not-publish).
    * Read at ACCESS; absent reads false.
@@ -41,12 +46,8 @@ export function kahuReachSourceOf(input: {
   return async () => {
     const read = await board();
     if (read === null) return null;
-    const provider = input.sentinelProvider();
-    let sentinelMember = false;
-    if (provider !== null) {
-      try { sentinelMember = (await provider.verifySentinelMembership(personaGroupId, meshCabalDocIdHex)).ok; }
-      catch { sentinelMember = false; }
-    }
+    // A hive that never heard of the sentinel answers no seat.
+    const sentinelMember = await input.sentinelMember().catch(() => false);
     const household = input.householdFace?.() === true;
     return { group: kahuRealmGroup(personaGroupId), nexus: read.nexus, roster: read.roster, acts: read.acts, sentinelMember, ...(household ? { household } : {}) };
   };

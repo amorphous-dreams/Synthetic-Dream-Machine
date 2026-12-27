@@ -480,12 +480,12 @@ export function acquireAllIntoLibrary(bodies: readonly FolderBody[], opts: Acqui
   return out;
 }
 
-/** What a move did: the shelf the bodies left, the one they stand on, their names, and the two commits (bodies, then indexes). */
+/** What a move did: the shelf the bodies left, the one they stand on, their names, and its commits: the bodies, then the indexes where the move wrote the pages. */
 export interface ShelfMove {
   readonly from:    string;
   readonly to:      string;
   readonly bodies:  readonly string[];
-  readonly commits: readonly [string, string];
+  readonly commits: readonly string[];
 }
 
 /**
@@ -496,8 +496,11 @@ export interface ShelfMove {
  * NOTHING MOVES UNTIL EVERY BODY ANSWERS: git must serve each one under its anchor, the shelf must hold no uncommitted change,
  * and the target must hold none of the names. The renames then commit once, each line pins that commit once the bytes there answer
  * its cid, and the two indexes commit once. A refused body commit puts every file back.
+ *
+ * `writePage: false` leaves both pages, and the commit that names the indexes, to the caller's record door: the catalogues stand
+ * written, and a shelf the move emptied keeps its page alone (`shelfLeft`) until the door takes its record.
  */
-export function moveShelf(from: string, to: string, only?: readonly string[], as?: string): ShelfMove {
+export function moveShelf(from: string, to: string, only?: readonly string[], as?: string, opts: { readonly writePage?: boolean } = {}): ShelfMove {
   assertStanding(from); assertKind(to);
   const realm = assertHistory();
   const lines = listShelf(from);
@@ -552,18 +555,21 @@ export function moveShelf(from: string, to: string, only?: readonly string[], as
     if (have !== e.cid) throw new LibraryRefusal("library-body-differs", `${libraryRef(to, e.name)}: commit ${commit} holds ${have}, and its line names ${e.cid}; the ${from} index still pins the older commit`);
     return { ...e, name, kind: to, rests: { realm: LIBRARY_REALM, commit, path } };
   });
+  const writePage = opts.writePage !== false, bodies = going.map((e) => as ?? e.name);
   if (from === to) {
-    writeIndex(to, [...staying, ...moved]);
+    writeIndex(to, [...staying, ...moved], writePage);
   } else {
-    writeIndex(to, [...standing, ...moved]);
-    if (staying.length > 0) writeIndex(from, staying); else for (const file of indexFiles(from)) rmSync(file, { force: true });
+    writeIndex(to, [...standing, ...moved], writePage);
+    if (staying.length > 0) writeIndex(from, staying, writePage);
+    else for (const file of indexFiles(from)) if (writePage || file !== libraryIndexPath(from)) rmSync(file, { force: true });
     sweepEmpty(fromDir);
     for (const file of indexFiles(from)) sweepEmpty(dirname(file));
   }
+  if (!writePage) return { from, to, bodies, commits: [commit] };
   // A file no commit ever held leaves nothing for git to remove.
   const known = [...indexFiles(to), ...indexFiles(from)].filter((file) => existsSync(file) || poolGit(realm, ["ls-files", "--", relative(realm, file)]).out.trim() !== "");
   const indexed = commitPaths(known.map((file) => relative(realm, file)), `lar:///library.moves.a-shelf/${to}/index — each moved line pins the commit that holds its new path`);
-  return { from, to, bodies: going.map((e) => as ?? e.name), commits: [commit, indexed] };
+  return { from, to, bodies, commits: [commit, indexed] };
 }
 
 /** Remove a folder a move emptied, and its custody folder where that stands empty too; never the homes above. */
@@ -572,6 +578,18 @@ function sweepEmpty(dir: string): void {
   for (let at = dir; !homes.has(at) && at !== dirname(at); at = dirname(at)) {
     try { rmdirSync(at); } catch { return; }
   }
+}
+
+/**
+ * True where a shelf left and its page alone stays: no catalogue, no file on the shelf, and no body at the realm's head. A page whose
+ * catalogue went missing while the head still holds a body reads false: that catalogue comes back from git.
+ */
+export function shelfLeft(kind: string): boolean {
+  if (!existsSync(libraryIndexPath(kind)) || existsSync(libraryCataloguePath(kind))) return false;
+  try { if (direntsOf(libraryShelfDir(kind)).some((e) => e.isFile())) return false; } catch { /* no folder stands */ }
+  // A custody folder's own shelves rest one level deeper: only a file directly on this shelf counts.
+  const held = poolGit(larLibraryRoot(), ["ls-tree", "HEAD", "--", `shelves/${kind}/`]);
+  return held.code === 0 && !held.out.split("\n").some((line) => line.split(" ")[1] === "blob");
 }
 
 /** Every shelf the realm holds — a folder of files under `shelves/`, or an index carrier, names it — ascending. */
@@ -735,9 +753,9 @@ export function writeLibraryIndex(kind: string, opts: WriteIndexOptions = {}): s
 /** What one tend found and did on one shelf. Each list names bodies by their pet-names, ascending. */
 export interface ShelfTend {
   readonly kind:      string;
-  /** Lines that named no commit and now name the one carrying their bytes. */
+  /** Lines that name no commit, where a commit carries their bytes: the index written next pins each. */
   readonly pinned:    readonly string[];
-  /** Of those, the bodies no commit carried until the tend's body commit took them in: named, so no line pins silently. */
+  /** Of those, the bodies no commit carried until this tend took them in: named, so no line pins silently. */
   readonly bodied:    readonly string[];
   /** Bodies git serves whose projection had left the shelf, written back from git. */
   readonly projected: readonly string[];
@@ -747,7 +765,7 @@ export interface ShelfTend {
   readonly unindexed: readonly string[];
   /** Lines whose body neither git nor the shelf holds. */
   readonly orphans:   readonly string[];
-  /** Lines that stay unpinned: the tend's body commit refused, so their bytes rest on the shelf in no commit. */
+  /** Lines no commit can pin: their bytes rest on the shelf and in no commit. */
   readonly unpinned:  readonly string[];
   /** Pinned lines git serves no verified bytes for, each with what disagreed. */
   readonly broken:    readonly { readonly name: string; readonly why: string }[];
@@ -755,28 +773,33 @@ export interface ShelfTend {
 
 export interface LibraryTendReading {
   readonly kinds:     readonly ShelfTend[];
-  /** The last commit the tend made (the index, after any body commit), or null where nothing moved. */
+  /** The commit that took in the bodies no commit held, or null where nothing moved. */
   readonly committed: string | null;
-  /** Why the tend did nothing at all, where it did nothing by name. */
+  /** Shelves whose catalogue or page stands behind their lines, or whose page outlived its shelf: `lares library index` carries each through the house's door. */
+  readonly owed:      readonly string[];
+  /** Why the tend stopped, or what it leaves to the door. */
   readonly why?:      string;
 }
 
 /**
  * TEND THE LIBRARY: scan every shelf the realm holds (each shelf folder and each index carrier, read off the
- * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
- * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
+ * disk and never off a list in code), and for each kind find the commit that carries each unpinned line's bytes,
+ * verify every line against the bytes git serves, project back each body whose shelf file left, and name what no
  * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. A body its line names and
- * no commit holds commits first, named in `bodied` so no line pins silently; the indexes it writes again then commit once, under the realm's own hooks, and only
- * where a byte moved; a second tend over a tended realm moves nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
- * with no hand.
+ * no commit holds commits, named in `bodied` so no line pins silently.
+ *
+ * THE TEND WRITES NO INDEX. A shelf's page draws from a record, so a page or catalogue the tend wrote would stand against the
+ * house's own words. Each shelf whose index stands behind reads in `owed`, and `lares library index` carries it through the door; an
+ * unpinned line still serves by scan at the head meanwhile. The vessel runs the tend at each stand beside the pools' heal.
  */
 export function tendLibrary(): LibraryTendReading {
   const realm = larLibraryRoot();
-  if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
+  if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, owed: [], why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
   const kinds: ShelfTend[] = [];
-  const moved: string[] = [];
+  const owed: string[] = [];
   // One shelf whose index would not read keeps no other from its tend: it stands named, and nothing writes over it.
   const shelves = listShelves().filter((kind) => {
+    if (shelfLeft(kind)) { owed.push(kind); return false; }
     try { readIndex(kind); return true; }
     catch (err) {
       const why = err instanceof Error ? err.message : String(err);
@@ -784,9 +807,8 @@ export function tendLibrary(): LibraryTendReading {
       return false;
     }
   });
-  // THE BODIES COMMIT FIRST: a line whose bytes rest on the shelf and in no commit takes its body into one commit under the
-  // realm's hooks, so the index pass below pins it. A line cannot name the commit that holds itself, so where a body moved the
-  // tend makes two commits, the bodies then the index; where none did, the index commit stands alone.
+  // A line whose bytes rest on the shelf and in no commit takes its body into one commit under the realm's hooks, so the index that
+  // follows through the door can pin it.
   const looseByKind = new Map(shelves.map((kind) => [kind, listShelf(kind).filter((meta) => {
     if (meta.rests || pinOf(kind, meta.name, meta.cid)) return false;
     const body = join(libraryShelfDir(kind), meta.name);
@@ -797,7 +819,7 @@ export function tendLibrary(): LibraryTendReading {
   const blobAt = gitBlobWalker();
   if (loose.length > 0) {
     try { bodies = commitPaths(loose, "lar:///library.tends.its-shelves/bodies — each body its index names and no commit held rests in the realm's history"); }
-    catch (err) { return { kinds: [], committed: null, why: err instanceof Error ? err.message : String(err) }; }
+    catch (err) { return { kinds: [], committed: null, owed: [], why: err instanceof Error ? err.message : String(err) }; }
   }
   for (const kind of shelves) {
     const dir = libraryShelfDir(kind);
@@ -827,16 +849,18 @@ export function tendLibrary(): LibraryTendReading {
       const named = new Set(lines.map((e) => e.name));
       for (const n of readdirSync(dir).sort()) if (!named.has(n) && statSync(join(dir, n)).isFile()) t.unindexed.push(n);
     }
-    if (standing !== null && standing.unread.length === 0) moved.push(...writeIndex(kind, lines));
+    if (standing !== null && standing.unread.length === 0 && lines.length > 0 && indexBehind(kind, lines)) owed.push(kind);
     for (const line of standing?.unread ?? []) t.broken.push({ name: line, why: "this index entry describes no body, so the tend writes nothing over it" });
     kinds.push({ kind, ...t });
   }
-  if (moved.length === 0) return { kinds, committed: bodies };
-  const rel = moved.map((p) => relative(realm, p));
-  const added = poolGit(realm, ["add", "--", ...rel]);
-  if (added.code !== 0) return { kinds, committed: bodies, why: `git add in the library realm answered ${added.code}: ${added.err.trim()}` };
-  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", ...rel]).code === 0) return { kinds, committed: bodies };
-  const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/index — each shelf's index pins its bodies to the commits that carry them", "--", ...rel]);
-  if (done.code !== 0) return { kinds, committed: bodies, why: `the library realm refused the tend's commit: ${(done.err || done.out).trim()}` };
-  return { kinds, committed: poolGit(realm, ["rev-parse", "HEAD"]).out.trim() };
+  owed.sort();
+  return { kinds, committed: bodies, owed, ...(owed.length > 0 ? { why: `the index of ${owed.map((kind) => libraryRef(kind)).join(", ")} stands behind its shelf; \`lares library index\` carries it through the house's door` } : {}) };
+}
+
+/** True where the catalogue on disk holds other bytes than these lines render, or the page names another catalogue. */
+function indexBehind(kind: string, lines: readonly LibraryEntryMeta[]): boolean {
+  const files = renderIndex(kind, lines).filter(([path]) => path !== libraryIndexPath(kind));
+  if (files.some(([path, text]) => !existsSync(path) || readFileSync(path, "utf8") !== text)) return true;
+  const page = libraryIndexPath(kind);
+  return !existsSync(page) || catalogueCidOf(readFileSync(page, "utf8")) !== sha256HexBytesSync(Buffer.from(files[0]![1], "utf8"));
 }

@@ -26,7 +26,7 @@ export function waitForSlotDocument<H>(deps: SlotWaitDeps<H>): Promise<SlotWaitO
     let offQuery = () => {};
     const done = (outcome: SlotWaitOutcome<H>) => {
       if (ended) return;
-      ended = true; offAnswer(); offQuery(); deps.signal.removeEventListener("abort", close); resolve(outcome);
+      ended = true; offAnswer(); offQuery(); offAnswer = offQuery = () => {}; deps.signal.removeEventListener("abort", close); resolve(outcome);
     };
     const close = () => done({ outcome: "refused", why: "slot-channel-closed" });
     const query = () => {

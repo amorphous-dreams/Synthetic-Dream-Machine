@@ -12,7 +12,7 @@
  *       from outside, and the ring reads the mark.
  *   S2  ONCE: a second board move (a lift, then a second raise) answers the new raise alone; the first raise's
  *       cid never reaches the key shore's plan again as owed.
- *   S3  NO AUTHORITY: a raise the key shore answers `no-authority` keeps its roll in the ledger, stays owed, and
+ *   S3  NEEDS THE CARD: a raise whose seat still stands yields no roll, stays owed, and
  *       gets tried again at the next fold; when the shore then sees the seat leave, the raise reads as answered.
  *   S4  a shadow over this vessel's own edge places nothing.
  *
@@ -67,8 +67,8 @@ describe("a fold of the fleet's board settles the key side", () => {
   let repo: Repo;
   let fleetRoot: string;
   let vesselKey: string;
-  /** How the stand-in key shore answers a seat: it saw the seat leave, or it holds no hand over it. */
-  let how: "revoked" | "no-authority";
+  /** How the stand-in key shore answers a seat: it saw the seat gone, or the seat still stands and needs the card. */
+  let how: "gone" | "needs-the-card";
   /** Every plan the key shore got asked: the raises its facts carried as not yet rolled. */
   let asked: string[][];
   let logs: string[];
@@ -84,7 +84,7 @@ describe("a fold of the fleet's board settles the key side", () => {
     await seedFleet(0, { repo });
     fleetRoot = bare((await loadPersonaGroupRootVerifyingKey(0))!);
     vesselKey = bare((await atomKeyOf()));
-    how = "revoked";
+    how = "gone";
     asked = [];
     logs = [];
     waiting = [];
@@ -104,10 +104,11 @@ describe("a fold of the fleet's board settles the key side", () => {
     const sign = ed25519SignerFromSeed(await atomSeedOf());
     const rolls = [];
     for (const [edgeId, raiseCids] of byEdge) {
-      const roll: SeatRoll = { kind: "seat-roll", scope: facts.fleetRoot, edgeId, raiseCids, how };
+      const roll: SeatRoll = { kind: "seat-roll", scope: facts.fleetRoot, edgeId, raiseCids, how: "gone" };
       rolls.push(await signSeatRoll(roll, sign));
     }
-    return { ran: true, outcomes: rolls.map(() => ({ did: how })), rolls };
+    // A seat that needs the card yields no roll: nothing left, so nothing gets told.
+    return how === "needs-the-card" ? { ran: true, outcomes: rolls.map(() => ({ did: how })), rolls: [] } : { ran: true, outcomes: rolls.map(() => ({ did: how })), rolls };
   };
 
   /**
@@ -168,7 +169,7 @@ describe("a fold of the fleet's board settles the key side", () => {
     await wired.settler!.idle();
     expect(asked).toEqual([[first, second].sort()]);
     expect([...raisesSeenThrough(await ledger(), fleetRoot, vesselKey)].sort()).toEqual([first, second].sort());
-    expect(keptSeatRolls(await ledger(), fleetRoot, vesselKey).map((r) => r.how)).toEqual(["revoked", "revoked"]);
+    expect(keptSeatRolls(await ledger(), fleetRoot, vesselKey).map((r) => r.how)).toEqual(["gone", "gone"]);
     // The ring read the marks: no raise stays owed, and a gate reads the seat as rolled.
     expect(raisesOwed(wired.ring.fold(), fleetRoot)).toEqual({ owed: [], selfAside: false });
     expect(logs.some((l) => l.includes("2 raise(s) owed, 2 marked"))).toBe(true);
@@ -190,13 +191,13 @@ describe("a fold of the fleet's board settles the key side", () => {
     wired.ring.dispose();
   });
 
-  vesselTest("S3 — no revoke authority keeps the roll, stays owed, and gets tried again at the next fold", async () => {
-    how = "no-authority";
+  vesselTest("S3 — a seat that needs the card yields no roll, stays owed, and gets tried again at the next fold", async () => {
+    how = "needs-the-card";
     const wired = await stand(true);
     const held = await raise("ab".repeat(32));
     await foldReads(wired.ring, held);
     await wired.settler!.idle();
-    expect(keptSeatRolls(await ledger(), fleetRoot, vesselKey).map((r) => r.how)).toEqual(["no-authority"]);   // the roll stays kept
+    expect(keptSeatRolls(await ledger(), fleetRoot, vesselKey)).toEqual([]);                                     // no roll leaves
     expect([...raisesSeenThrough(await ledger(), fleetRoot, vesselKey)]).toEqual([]);                            // and the raise owed
     expect(raisesOwed(wired.ring.fold(), fleetRoot)!.owed).toEqual([held]);
     const tries = asked.length;
@@ -204,8 +205,8 @@ describe("a fold of the fleet's board settles the key side", () => {
     await new Promise<void>((r) => setImmediate(r));
     await wired.settler!.idle();
     expect(asked.length).toBe(tries);
-    // The next fold tries again; the seat's own hand answered meanwhile, so this vessel sees the seat leave.
-    how = "revoked";
+    // The next fold tries again; the card ended the seat meanwhile, so this vessel reads it gone.
+    how = "gone";
     const other = await raise("cd".repeat(32));
     await foldReads(wired.ring, other);
     await wired.settler!.idle();

@@ -215,6 +215,10 @@ async function main(): Promise<number> {
     // A fresh vessel founds its first face over a slot: the harness types the published test route into the form.
     await armTestCustody(page, LABEL);
     page.on("pageerror", (e) => console.error(`[browser-vessel] page: ${e.message}`));
+    // THE PAGE'S OWN MOVES, in the order they come: a document that turns over after it painted takes its workers along.
+    page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) console.log(`[browser-vessel:${LABEL}] page opens ${frame.url()}`); });
+    page.on("worker", (w) => console.log(`[browser-vessel:${LABEL}] worker stands ${w.url().split("/").pop()}`));
+    page.on("crash", () => console.error(`[browser-vessel:${LABEL}] page crashed`));
     await page.goto(`http://localhost:${WEB_PORT}/`, { waitUntil: "domcontentloaded" });
 
     const r = await readContext(page);

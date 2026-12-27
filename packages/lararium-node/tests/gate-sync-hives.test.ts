@@ -81,4 +81,4 @@ test("two vessels link their hives over a local socket and one change crosses", 
   await made.change((doc) => { doc.word = "crossed"; });
   await farRepo.flush();
   expect(await word).toBe("crossed");
-}, 60_000);
+});

@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "working checklist: the vessel homes by fate, the modules that carry them, and what the landing saw"
+role      = "working checklist: where a vessel's documents and cached bytes rest, the modules that carry each, and what stands owed"
 title     = "lar:///ha.ka.ba/lararium/mesh/fate-storage-dam"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/mesh/fate-storage-dam"
@@ -15,33 +15,20 @@ uri-path  = "ha.ka.ba/lararium/mesh/fate-storage-dam"
 
 !! DAM checklist
 
-The homes-by-fate landing (the research stream vessel-homes-by-fate, spirit fate-smith, 2026-11-28) stood one router under the seal layer on both vessels. The "pono?" column records what the landing SAW; it prescribes no change.
+Every document of a vessel's Repo rests in a hive's home: the place keeps one, and each face keeps one. No router sorts documents by fate. The "pono?" column records what a reading of the code SAW; it prescribes no change.
 
-|!module (code-meme) |!lines |!does, holds, carries |!callers |!pono? (seen) |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>> `lararium-mesh/src/fate-storage.ts` | 213 | routes every key on `key[0]` over custody, replica and transit; records fate at first save; moves a named transit document home once; `memoryStorage` | node vessel, owned-store (via `vessel-fate-storage`), browser vessel, tests F1-F7b | Held state: `placed`, `named` and `inTransit` live in the process alone; the directory answers across a restart. A custody document whose rest seals never moves raw (`onStranded`); `sealsInCustody` lets a clear custody document move. |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>> `lararium-mesh/src/replica-rebuild.ts` | 41 | reads the narrow rebuild's precondition: `replica-owed` and its cure | tests R1-R4 | No verb reads it yet: the entries it takes (each owing layer, twinless layers, the accepted-lost list) still owe a reader over `shore()` and the face trees. |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-homes`>> `lararium-node/src/vessel-homes.ts` | 22 | names `<storageDir>/custody` and `<storageDir>/replica`; the shard dir a document rests in | store-integrity `docStorePath`, the load probe child | The homes nest inside the vessel dir, not at the hearth root: every store door names a vessel by its storage dir alone, and a suite's scratch dir keeps both homes inside it. A quarantined custody document releases into replica (`docStorePath` answers replica once custody's dir moved aside). |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-fate-storage`>> `lararium-node/src/vessel-fate-storage.ts` | 22 | stands the router over two durable homes and a memory transit | open-node-vessel, owned-store | `owned-store` names every document it opens replica unless the held homes file it; it stands no transit traffic (no peers). |
-| `lararium-node/src/open-node-vessel.ts` (touched, unsharded) | 6,157 | `sealedBagOf` answers the held homes alone; `vesselFate` stands under `holdBackStorage` and `restedOnSave`; `mapMoved` settles transit; `nameDocument` and `solicited` name for replica | — | A transit save tells no rest (`transits`). The per-face machinery (below) still compiles and now never fires. |
-| `lararium-browser/src/open-browser-vessel.ts` (touched, unsharded) | 2,939 | the same router over `<idbName>:custody` and `<idbName>:replica` | — | The old `<idbName>:repo` database stays where it stood, unread. |
-| `lararium-mesh/src/secret-home.ts` (touched) | 335 | files nothing beside the secret home (Road B cut; control-burn took the control home) | both vessels, owned-store | The floor's rest key still stands on the rest as the floor registry's grant and the verb gate's word; it seals nothing. |
+|!module |!does, holds, carries |!callers |!pono? (seen) |
+| `lararium-keyhive/src/repo-homes.ts`, `vessel-hives.ts`, `homes-backend.ts` | stand one Repo over the place's home and each lit face's; a document goes to the home that began it, or to the place | open-node-vessel, owned-store, open-browser-vessel | Whoever begins a document at a computed address names its home first (`begins`); one nobody named goes to the place. |
+| `lararium-node/src/hive-files.ts` | rests one home as files under `<storageDir>/hives/` | open-node-vessel, owned-store | The archive and the pieces rest sealed (a public board's pieces rest clear); the lock notes and the fold notes rest in the clear. |
+| `lararium-browser/src/hive-idb.ts` | rests one home as one IndexedDB database | open-browser-vessel | One browser lock holds each database. |
+| `lararium-mesh/src/secret-home.ts` | stands the secret home as an ordinary private document of the place's hive | both vessels, owned-store | It carries no key of its own, so it opens wherever the place's hive opens. The place's hive grows on the vessel's signing key, which rests outside every custody key. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-homes`>> `lararium-node/src/vessel-homes.ts` | names the cache of content-addressed bytes, `<storageDir>/replica/cas` (`vesselCasCacheDir`) | node-cas, the CLI's `env.ts` | It also reads a store laid as `custody/` and `replica/` shards, and no vessel lays one. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>> `lararium-mesh/src/replica-rebuild.ts` | reads the narrow rebuild's precondition: `replica-owed` and its cure | its test | No verb reads it. |
 
-!!! What closes, what stays open
-
-''Closes.''
-* Fate follows the mirror on both vessels: custody (the secret home, a face's persona planes and selves record), replica (what a bag, a device filing, the federatable shelf or a local caller names), transit (the rest, and every sync state).
-* The seal maps the vessel's held home alone, and floor documents file in the replica home beside every face document; transit carries each document nothing names yet, on both vessels.
-
-''Stays open (the per-face burn, next landing).'' Each still compiles and fires for no document, since no bag but the held homes maps:
-* `sealed-rest.ts`: `SaveBook`, `chunkActors`/`peerWriterName`, `vesselDocStoreDoor` with `docstore:seal`/`docstore:open`/`docstore:lock` and `answerDocStoreAsks` (island side in `lararium-keyhive/src/face-seat-table.ts`, `operator-daemon-behavior.ts`), `composeSealedRest`'s `rebook`/`drain`/`keep`/`forget`/`signs`/`watch`/`sealMapped`/`wrote`, the refusing-signer count, `sealedBagMap.bagOf`/`bagRecord`, `heldFateLine`'s inbox sentences.
-* `sealed-doc-store.ts`: the inbox (`inboxRestBag`), `namesClear`/`#solicited`/`save-unnamed`, `waitOverSealed`, sealed-pending, `refileHeld`, `sealClearRest`.
-* `open-node-vessel.ts`: `standingSaveSession`, `sessionOfFace`, `standingSaveSessionFor`, `sealNowMapped`, `rebookWaiting`, `settleFaceSaves`' keep/forget, `drainPlans`, the dial's rebook at `sealedRestLock`; `face-light.ts`; the browser's twins.
-* `islandRestGuard` burned with the island's own store (custody follows the keys, 2026-12-09): no island keeps a store for it to guard.
-* Sharding `sealed-rest.ts` and `open-node-vessel.ts` rides the per-face burn, so the shards cut once along what remains.
-* Tests that drive `composeSealedRest` or `sealedBagMap` directly (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`) still pass against machinery that no vessel fires; they burn with it. Tests that file a floor document beside the secret home (`floor-rest-key`, `secret-home`, `control-home-custody`, `sealed-store-instruments`, `secret-home-placement`) and vessel-level tests that expect a face's bag or a device slot to rest sealed (`face-slot-seal-restart`, `sealed-rest-vessel`, `sealed-crossing-vessel`, `device-daemon-docs-sealed`, `face-slot-docs-sealed`) read red now: each asserts a law the operator overruled, and burns rather than trues.
+▢ ''OWED: the narrow rebuild.'' `replica-rebuild.ts` names `hearth/vessel/replica/` as what a rebuild removes. Every document rests under `hives/`, so removing that folder drops the byte cache alone and rebuilds no document.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YgQfHIOXCqu0tmd80pe84oCInjxAYyRL-GX3Z0t6rSM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jG_VvcDVkEa4SW4-vO2ZI3CebAlypgc_8X6v3i65UdI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

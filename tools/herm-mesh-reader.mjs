@@ -32,7 +32,7 @@ function readerPull() {
     const ownPlaceKey = (await ident.loadVesselVerifyingKey()).toLowerCase();
     const signer = await ident.vesselPlaceSignerDoor();
     const index = mesh.hearthPinIndex();
-    return (peer, publisherKey) => store.ownedStore(paths.larDataDir(), async (repo) => {
+    return async (peer, publisherKey) => store.ownedStore(paths.larDataDir(), await store.vesselPlace(), async (repo) => {
       const open = async (url, label) => (await mesh.materializeSharedLarDoc(repo, url, label)).doc();
       const pull = herm.vesselCarriagePull({
         placeClass: "herm", ownPlaceKey,
